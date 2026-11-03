@@ -374,6 +374,7 @@ namespace pyRevitCLI {
             try {
                 var pong = PyRevitAgentClient.Ping(instance, WithClient(new JObject()));
                 entry["responding"] = true;
+                entry["disabled_by_admin"] = pong?.Value<bool?>("disabled_by_admin") ?? false;
                 if (pong?["session"] is JObject session)
                     entry["session"] = session;
             }
