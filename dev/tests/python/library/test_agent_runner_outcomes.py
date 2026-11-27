@@ -1,6 +1,7 @@
 """Host-free tests of the outcomes the agent runner reports (issue #3921)."""
 
 import builtins
+import json
 import sys
 import time
 import types
@@ -11,6 +12,13 @@ from test_agent_runner_lines import _load_runner
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
+
+
+class _IronPython2Str(str):
+    """IronPython 2 ``str``: text that also has the byte-string ``decode``."""
+
+    def decode(self, encoding):
+        return self.encode("latin-1").decode(encoding)
 
 
 class AgentRunnerOutcomeTests(unittest.TestCase):
@@ -130,6 +138,33 @@ class AgentRunnerOutcomeTests(unittest.TestCase):
         errors, results = self._run("result = [b'abc', bytearray(b'de')]\n")
         self.assertEqual([], errors)
         self.assertEqual(['["abc", "de"]'], results)
+
+    def test_utf8_byte_strings_are_text_on_ironpython_2(self):
+        """UTF-8 bytes in an IronPython 2 ``str`` come back decoded (issue #4279).
+
+        Text that is not valid UTF-8, the issue #3812 case, is kept as is.
+        """
+        utf8_bytes = "Caf\u00e9 Kitchen".encode("utf-8").decode("latin-1")
+        doubles = types.ModuleType("ironpython2_strings")
+        doubles.result = {
+            _IronPython2Str("name"): _IronPython2Str(utf8_bytes),
+            _IronPython2Str("text"): _IronPython2Str("Caf\u00e9"),
+            _IronPython2Str("tags"): [_IronPython2Str(utf8_bytes), 1],
+        }
+        with (
+            mock.patch.object(self.runner, "PY2", True),
+            mock.patch.dict(sys.modules, {"ironpython2_strings": doubles}),
+        ):
+            errors, results = self._run("from ironpython2_strings import result\n")
+        self.assertEqual([], errors)
+        self.assertEqual(
+            {
+                "name": "Caf\u00e9 Kitchen",
+                "text": "Caf\u00e9",
+                "tags": ["Caf\u00e9 Kitchen", 1],
+            },
+            json.loads(results[0]),
+        )
 
 
 class AgentRunnerUnresolvedRollbackTests(unittest.TestCase):
