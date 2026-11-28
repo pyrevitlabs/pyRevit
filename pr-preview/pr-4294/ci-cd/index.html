@@ -11422,7 +11422,7 @@
 <tr>
 <td><strong><code>pyRevitDocsCI</code></strong></td>
 <td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/docs.yml"><code>docs.yml</code></a></td>
-<td>Builds the mkdocs site and publishes one version of it to <code>gh-pages</code> with <code>.github/scripts/publish-gh-pages.sh</code>. Release tags publish <code>/X.Y/</code>, pushes to the <code>docs</code> branch republish the release it documents, pushes to <code>develop</code> publish <code>/dev/</code>, and a manual run publishes any ref. See <a href="#versioned-docs">Versioned docs</a>. It does not use the ModularPipelines project.</td>
+<td>Builds the mkdocs site and publishes one version of it to <code>gh-pages</code> with <code>.github/scripts/publish-gh-pages.sh</code>. Release tags publish <code>/X.Y/</code>, pushes to the <code>docs</code> branch republish the release it documents, pushes to <code>develop</code> publish <code>/dev/</code>, and a manual run publishes any ref. Branch pushes run only when they change a file in the workflow's <code>paths</code> filter. See <a href="#versioned-docs">Versioned docs</a>. It does not use the ModularPipelines project.</td>
 </tr>
 <tr>
 <td><strong><code>pyRevit Docs Check</code></strong></td>
@@ -11504,12 +11504,10 @@
 <td>Push to <code>develop</code></td>
 <td><code>/dev/</code>.</td>
 </tr>
-<tr>
-<td>Manual run</td>
-<td>Any <code>ref</code>, with an optional <code>version</code> override. Use it to backfill older releases, for example <code>ref: v7.0.1.26312+1155</code>. Do not go further back than 6.5.</td>
-</tr>
 </tbody>
 </table>
+<p>Branch pushes run only when they change a file matched by the <code>paths</code> filter of <code>docs.yml</code>: <code>docs/</code>, <code>mkdocs.yml</code>, <code>pyrevitlib/</code>, root <code>*.md</code> files, <code>pyRevitfile</code>, the CLI and runtime sources some pages are generated from, and the docs workflow and scripts. A push that changes nothing else, such as a <code>Pipfile.lock</code> update, publishes nothing; run the workflow manually to publish it. GitHub does not apply path filters to tag pushes, so every release tag publishes.
+| Manual run | Any <code>ref</code>, with an optional <code>version</code> override. Use it to backfill older releases, for example <code>ref: v7.0.1.26312+1155</code>. Do not go further back than 6.5. |</p>
 <p>Each <code>X.Y</code> folder records the release it was built from in <code>.release</code>. A deploy of an older patch than the one already published is skipped, so a slow build of <code>7.1.0</code> never replaces <code>7.1.1</code>. An equal release does publish, so build the minor that the <code>docs</code> branch documents from <code>ref: docs</code>, not from its tag, or the tag's older text replaces the doc fixes. A manual run whose <code>version</code> override does not match the release of its <code>ref</code> always publishes and keeps the recorded release, so later patch builds are still compared against it.</p>
 <p>The build wraps <code>mkdocs.yml</code> in a generated config that sets <code>site_url</code> to <code>/latest/</code>, so every version's canonical link points at the latest docs, and adds the version selector to older tags whose <code>mkdocs.yml</code> predates it.</p>
 <p>After copying the site, <code>publish-gh-pages.sh</code> runs <code>.github/scripts/docs_versions.py</code>, which keeps <code>versions.json</code> and rebuilds what derives from the highest <code>X.Y</code>:</p>
