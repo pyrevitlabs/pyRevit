@@ -283,7 +283,9 @@ pipenv run docs
 pipenv run ruff check pyrevitlib/pyrevit
 ```
 
-`pipenv run docs` is `mkdocs build`. Adding `--strict` makes warnings fail the build, but the build currently reports existing warnings (relative links to files outside `docs/` and docstring cross-references), so check that your change adds none. `pipenv run check-docstrings` runs the same `ruff check` and only reports findings. `pipenv run fix-docstrings` adds `--fix` and can rewrite files under `pyrevitlib/pyrevit`, so run it deliberately and review the diff. The `pyRevitDocsCI` workflow (`docs.yml`) publishes the site with `mkdocs gh-deploy` when the `docs` branch changes. It also runs on pull requests into `master` and on manual dispatch. Do not push to the `docs` branch directly.
+`pipenv run docs` is `mkdocs build`. Run `pipenv run mkdocs build --strict` before opening a pull request: the `pyRevit Docs Check` workflow runs it on pull requests that touch the docs or `pyrevitlib/pyrevit/` and fails on any warning, such as a broken link or a docstring griffe cannot parse. `pipenv run check-docstrings` runs the same `ruff check` and only reports findings. `pipenv run fix-docstrings` adds `--fix` and can rewrite files under `pyrevitlib/pyrevit`, so run it deliberately and review the diff.
+
+The `pyRevitDocsCI` workflow (`docs.yml`) publishes each minor release to its own folder of the site: release tags publish `/X.Y/`, pushes to the `docs` branch republish the release it documents, and pushes to `develop` publish `/dev/`. Pull requests that change `docs/` get a preview at `/pr-preview/pr-<number>/`. See [Versioned docs](ci-cd.md#versioned-docs) and [Docs previews](ci-cd.md#docs-previews). Do not push to the `docs` branch directly, and do not run `mkdocs gh-deploy`: it replaces the whole `gh-pages` branch, deleting every version and preview.
 
 ## Conclusion
 
