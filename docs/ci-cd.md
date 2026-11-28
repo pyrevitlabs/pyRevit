@@ -84,6 +84,8 @@ After copying the site, `publish-gh-pages.sh` runs `.github/scripts/docs_version
 - A redirect page at the root for every page of `latest/`, so links to the old unversioned site (`/get-started/`) and `/` keep working.
 - `404.html`, `robots.txt` (keeps search engines out of `/dev/` and `/pr-preview/`), and `llms.txt` with its links pointing at `/latest/`.
 
+`docs/llms.txt` links to the unversioned site, so on every deploy the script also rewrites the `llms.txt` of each version folder to link into that folder: `/7.0/llms.txt` links to `/7.0/` pages, and the copies in `latest/` and at the root link to `/latest/`.
+
 Anything else at the root of `gh-pages` is deleted on every deploy; version folders, `pr-preview/` and `CNAME` are kept. Do not go back to `mkdocs gh-deploy`: it rewrites the whole branch and deletes every version and open preview.
 
 ## Revit integration tests
