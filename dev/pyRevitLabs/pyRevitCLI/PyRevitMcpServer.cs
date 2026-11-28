@@ -380,16 +380,25 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Sends one request to the resolved Revit. Calls that need Revit's main thread wait for the
-        /// instance gate; <paramref name="exclusive"/> false skips it for requests the agent answers
-        /// on its pipe thread (<c>lookup_api</c>), so they finish while a run holds the gate.
+        /// instance gate; <paramref name="exclusive"/> false first tries the pipe without the gate for
+        /// requests the agent answers on its pipe thread (<c>lookup_api</c>), so they finish while a run
+        /// holds the gate. A host that serves one connection at a time refuses with <c>revit_busy</c>
+        /// before the request is sent, and the call then waits for the gate like any other.
         /// </summary>
         private JToken CallRevit(JObject arguments, string method, JObject parameters, bool exclusive = true) {
             var requested = arguments["revit"]?.ToString();
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
             var cancellation = callCancellation.Value;
-            if (!exclusive)
-                return PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
+            if (!exclusive) {
+                if (sentRequestId.Value == null)
+                    sentRequestId.Value = requestId;
+                try {
+                    return PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
+                }
+                catch (AgentClientException ex) when (ex.Code == "revit_busy" && !cancellation.IsCancellationRequested) {
+                }
+            }
             var gate = GateFor(instance);
             try {
                 gate.Wait(cancellation);
