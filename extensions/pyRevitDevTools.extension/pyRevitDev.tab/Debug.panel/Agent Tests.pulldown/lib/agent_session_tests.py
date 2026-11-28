@@ -12,18 +12,23 @@ from agent_harness import AgentRequestError, TestCase
 
 SELF_GRANT_SCRIPT = (
     "from System import Array, Object\n"
+    "from System.Reflection import BindingFlags\n"
     "from pyrevit.coreutils import assmutils\n"
     "from pyrevit.runtime import RUNTIME_ASSM\n"
     "sessions = assmutils.find_type_by_name(\n"
     "    RUNTIME_ASSM, 'PyRevitLabs.PyRevit.Runtime.Agent.AgentSessions')\n"
     "sessions.GetMethod('Pause').Invoke(None, None)\n"
-    "result = []\n"
-    "for name, args in (('Resume', None), ('SetSessionStart', Array[Object](['auto']))):\n"
-    "    try:\n"
-    "        sessions.GetMethod(name).Invoke(None, args)\n"
-    "        result.append('allowed')\n"
-    "    except Exception:\n"
-    "        result.append('refused')\n"
+    "names = ('Start', 'Add', 'Resume', 'Configure', 'SetSessionStart')\n"
+    "public = [name for name in names if len(sessions.GetMember(name)) > 0]\n"
+    "hidden = BindingFlags.NonPublic | BindingFlags.Static\n"
+    "try:\n"
+    "    sessions.GetMethod('Resume', hidden).Invoke(None, Array[Object]([None]))\n"
+    "    resumed = 'allowed'\n"
+    "except Exception:\n"
+    "    resumed = 'refused'\n"
+    "sessions.GetMethod('Configure', hidden).Invoke(\n"
+    "    None, Array[Object]([__revit__, 'auto']))\n"
+    "result = [public, resumed]\n"
 )
 
 END_SCRIPT = (
@@ -156,12 +161,41 @@ class SessionTests(TestCase):
     def test_run_code_can_not_resume_its_session_or_make_sessions_start_automatically(
         self,
     ):
-        """A run may pause its own session, but can't resume it or loosen how sessions start."""
+        """A run may pause its own session, but can't resume it or loosen how sessions start.
+
+        No public member gives access, the hidden resume refuses a caller without
+        the panel's grant, and applying ``auto`` from inside a run changes nothing.
+        """
         response = harness.run(SELF_GRANT_SCRIPT)
         status = harness.session_status()
-        self.assertEqual(["refused", "refused"], response["result"])
+        self.assertEqual([[], "refused"], response["result"])
         self.assertEqual("paused", status["state"])
         self.assertEqual("user", status["start"])
+
+    def test_declining_the_prompt_keeps_sessions_starting_in_the_panel(self):
+        """Sessions start automatically only once the user confirms it, and a No isn't asked about twice."""
+        declined = harness.set_session_start("auto", answer=harness.NO)
+        after_declining = harness.session_status()["start"]
+        asked_again = harness.set_session_start("auto", answer=harness.NO)
+        self.assertIn(harness.NO, declined)
+        self.assertEqual("user", after_declining)
+        self.assertEqual([], asked_again)
+        self.assertEqual("user", harness.session_status()["start"])
+
+    def test_going_back_to_the_panel_ends_a_session_that_started_automatically(self):
+        """A session that started automatically doesn't outlive the setting that opened it."""
+        harness.end_session()
+        harness.set_session_start("auto")
+        harness.run("result = 1")
+        automatic = harness.session_status()["automatic"]
+        harness.set_session_start("user")
+        status = harness.session_status()
+        with self.assertRaises(AgentRequestError) as raised:
+            harness.run("result = 1")
+        self.assertTrue(automatic)
+        self.assertEqual("inactive", status["state"])
+        self.assertEqual("session_start_changed", status["last_ended"]["reason"])
+        self.assertEqual("session_inactive", raised.exception.code)
 
     def test_an_added_document_joins_the_session_and_is_reported(self):
         """Adding a document keeps the session and its first document, and the agent hears of it."""

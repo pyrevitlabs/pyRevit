@@ -20,11 +20,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         Auto,
     }
 
+    /// <summary>
+    /// How agent sessions start, in force for the Revit session; <c>user</c> is the stricter
+    /// value, so <c>auto</c> needs the user's confirmation like a looser policy.
+    /// </summary>
+    internal sealed class AgentSessionStartInForce : AgentSettingInForce<AgentSessionStart> {
+        public AgentSessionStartInForce() : base((first, second) => first <= second ? first : second) { }
+    }
+
     internal static class AgentSessionEndReasons {
         public const string EndedInRevit = "ended_in_revit";
         public const string EndedByClient = "ended_by_client";
         public const string DocumentClosed = "document_closed";
         public const string HostStopped = "host_stopped";
+        public const string StartChanged = "session_start_changed";
     }
 
     internal static class AgentSessionPauseCauses {
@@ -87,6 +96,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <item>Nothing that loosens the gate succeeds while an agent run executes, so run code can't
     /// grant itself access: starting or resuming a session, adding a document to it, or making
     /// sessions start automatically. Pausing always succeeds.</item>
+    /// <item>A session that started automatically ends when sessions go back to starting with
+    /// the user, so it never outlives the setting that opened it.</item>
+    /// <item>An agent's reason for a request holds no control or format characters, so it can't
+    /// reorder or hide the text of the consent card that shows it.</item>
     /// </list>
     /// Documents are opaque references; callers decide what counts as the same document.
     /// Every member is safe to call from any thread. <see cref="Changed"/> is raised on the thread
@@ -190,17 +203,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     && (startedAutomatically || documents.Any(entry => isDocument(entry.Document)));
         }
 
+        /// <summary>
+        /// Sets how sessions start. Going back to <see cref="AgentSessionStart.User"/> ends a
+        /// session that started automatically; one the user started carries on.
+        /// </summary>
         /// <exception cref="AgentException">
         /// <c>session_locked</c> when making sessions start automatically while an agent run
         /// executes.
         /// </exception>
-        public void SetStartMode(AgentSessionStart mode) {
+        public void SetStartMode(AgentSessionStart mode, DateTime nowUtc) {
             lock (sync) {
                 if (startMode == mode)
                     return;
                 if (mode == AgentSessionStart.Auto)
                     RefuseWhileRunExecutes("Agent sessions can't be made to start automatically while an agent run executes.");
                 startMode = mode;
+                if (mode == AgentSessionStart.User && startedAutomatically)
+                    EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
             }
             OnChanged();
         }
@@ -498,7 +517,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </returns>
         /// <exception cref="AgentException"><c>invalid_params</c> when the reason is too long.</exception>
         public bool Request(string reason, DateTime nowUtc) {
-            var trimmed = reason?.Trim();
+            var trimmed = AgentRequestText.Clean(reason);
             if (trimmed != null && trimmed.Length > MaxReasonLength)
                 throw new AgentException("invalid_params", $"'reason' must be at most {MaxReasonLength} characters.");
             lock (sync) {
@@ -640,12 +659,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("session_inactive",
                     "The user declined your request for an agent session in Revit. Ask them in the conversation "
                     + "before you call request_session again.");
-            var ended = lastEnded != null && lastEnded.Value<string>("reason") == AgentSessionEndReasons.DocumentClosed
-                ? $"The agent session ended because its last document '{lastEnded.Value<string>("document")}' was closed. "
-                : string.Empty;
             throw new AgentException("session_inactive",
-                ended + "No agent session is active in this Revit. Ask the user to start one in Revit; "
+                WhyEndedLocked() + "No agent session is active in this Revit. Ask the user to start one in Revit; "
                 + "request_session tells them you are asking.");
+        }
+
+        private string WhyEndedLocked() {
+            switch (lastEnded?.Value<string>("reason")) {
+                case AgentSessionEndReasons.DocumentClosed:
+                    return $"The agent session ended because its last document '{lastEnded.Value<string>("document")}' was closed. ";
+                case AgentSessionEndReasons.StartChanged:
+                    return "The agent session ended because sessions no longer start automatically in this Revit. ";
+                default:
+                    return string.Empty;
+            }
         }
 
         private bool PauseLocked(string cause, string reason) {

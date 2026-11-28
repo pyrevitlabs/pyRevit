@@ -406,7 +406,7 @@
     <system:String x:Key="Agent.Privacy">Tudo o que o agente lê (nomes de elementos, valores de parâmetros, resultados) é enviado ao provedor do modelo do agente.</system:String>
     <system:String x:Key="Agent.Check">Host de agentes (beta)</system:String>
     <system:String x:Key="Agent.SessionStart">Sessões de agentes</system:String>
-    <system:String x:Key="Agent.SessionStart.User">Iniciar no painel de agentes: os agentes trabalham apenas nos documentos que você escolher (recomendado)</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Iniciar no painel de agentes: você escolhe os documentos em que os agentes podem trabalhar (recomendado)</system:String>
     <system:String x:Key="Agent.SessionStart.Auto">Iniciar automaticamente: a primeira solicitação de um agente inicia uma sessão em todos os documentos abertos</system:String>
     <system:String x:Key="Agent.RecordingStart">Gravações</system:String>
     <system:String x:Key="Agent.RecordingStart.User">Iniciar no painel de agentes: uma gravação solicitada pela CLI ou por um agente aguarda o seu clique (recomendado)</system:String>

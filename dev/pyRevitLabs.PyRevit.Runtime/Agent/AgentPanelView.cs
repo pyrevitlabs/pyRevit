@@ -37,12 +37,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static readonly TimeSpan WaitingRefreshInterval = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan ConfigCheckInterval = TimeSpan.FromSeconds(3);
 
+        private readonly AgentUserGrant userGrant;
         private AgentPanelViewModel viewModel;
         private DispatcherTimer waitingTimer;
         private int refreshQueued;
         private bool? appliedDark;
 
-        public AgentPanelPage(bool dark) {
+        public AgentPanelPage(bool dark, AgentUserGrant userGrant) {
+            this.userGrant = userGrant;
             ApplyTheme(dark);
             SetResourceReference(BackgroundProperty, "AgentPanel.Background");
             Loaded += OnLoaded;
@@ -66,7 +68,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             try {
                 Resources.MergedDictionaries.Add(AgentPanelResources.LoadStrings());
                 var view = (FrameworkElement)AgentPanelResources.Load("AgentPanel.View.xaml");
-                viewModel = new AgentPanelViewModel(new AgentPanelBackend(Dispatcher), key => TryFindResource(key) as string);
+                viewModel = new AgentPanelViewModel(new AgentPanelBackend(Dispatcher, userGrant), key => TryFindResource(key) as string);
                 view.DataContext = viewModel;
                 Content = view;
 
@@ -114,6 +116,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Connects the panel's view model to the host: sessions, activity, policy and the open
     /// Revit windows.
     /// </summary>
+    /// <remarks>
+    /// Passes the panel's <see cref="AgentUserGrant"/> with every action that gives agents
+    /// access, which is what marks it as the user's click.
+    /// </remarks>
     internal sealed class AgentPanelBackend : IAgentPanelBackend {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -124,9 +130,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private const int ThumbnailPixelWidth = 360;
 
         private readonly Dispatcher uiDispatcher;
+        private readonly AgentUserGrant userGrant;
 
-        public AgentPanelBackend(Dispatcher uiDispatcher) {
+        public AgentPanelBackend(Dispatcher uiDispatcher, AgentUserGrant userGrant) {
             this.uiDispatcher = uiDispatcher;
+            this.userGrant = userGrant;
         }
 
         public bool HostRunning => AgentHost.IsRunning;
@@ -159,14 +167,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public void Start(IList<string> keys, Action<string> onError) {
             var chosen = keys.ToList();
             PostToRevit("start the session", onError, app => {
-                AgentSessions.Start(app, chosen);
+                AgentSessions.Start(userGrant, app, chosen);
                 return null;
             });
         }
 
         public void Add(string key, Action<string> onError) {
             PostToRevit("add the document to the session", onError, app => {
-                AgentSessions.Add(key);
+                AgentSessions.Add(userGrant, key);
                 return null;
             });
         }
@@ -247,7 +255,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         public void Resume() {
-            AgentSessions.Resume();
+            AgentSessions.Resume(userGrant);
         }
 
         /// <remarks>
@@ -269,7 +277,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public void StartRecording(Action<string> onError) {
             PostToRevit("start the recording", onError, app => {
-                AgentRecorder.StartInRevit(app);
+                AgentRecorder.StartInRevit(userGrant, app);
                 return null;
             });
         }

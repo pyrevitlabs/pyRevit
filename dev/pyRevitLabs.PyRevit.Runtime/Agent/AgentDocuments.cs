@@ -55,9 +55,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// The refusal for a request whose document must be the active one: <c>wrong_document</c>,
-        /// saying what needs it and that the user can switch.
+        /// saying what needs it and that the user can switch. A document with no window can't be
+        /// switched to, so its refusal points to a run instead.
         /// </summary>
         public static AgentException NotActive(Document document, string needsIt) {
+            if (IsBackground(document))
+                return new AgentException("wrong_document",
+                    $"'{document.Title}' is open without a window, so it can't become the active document in Revit, and {needsIt}. "
+                    + "Read or change it with a run instead.");
             return new AgentException("wrong_document",
                 $"'{document.Title}' isn't the active document in Revit, and {needsIt}. "
                 + $"Ask the user to switch to '{document.Title}'.");

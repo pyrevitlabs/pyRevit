@@ -25,7 +25,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         private bool StartAutomatically() {
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
             return tracker.StartAutomatically(new[] { Tower, Annex }, Now);
         }
 
@@ -139,7 +139,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             using (tracker.BeginRun()) {
                 Assert.Equal("session_locked", CodeOf(tracker.Resume));
-                Assert.Equal("session_locked", CodeOf(() => tracker.SetStartMode(AgentSessionStart.Auto)));
+                Assert.Equal("session_locked", CodeOf(() => tracker.SetStartMode(AgentSessionStart.Auto, Now)));
                 Assert.Equal("session_locked", CodeOf(() => tracker.AddDocument(Annex, byUser: true)));
                 Assert.True(tracker.EndInRevit(Now));
                 Assert.Equal("session_locked", CodeOf(() => StartOnDocument()));
@@ -151,17 +151,50 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void PausingAndTighteningStillWorkWhileARunExecutes() {
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
             StartOnDocument();
 
             using (tracker.BeginRun()) {
                 Assert.True(tracker.AddDocument(Annex, byUser: false));
                 tracker.Pause();
-                tracker.SetStartMode(AgentSessionStart.User);
+                tracker.SetStartMode(AgentSessionStart.User, Now);
             }
 
             Assert.Equal(AgentSessionState.Paused, tracker.State);
             Assert.Equal(AgentSessionStart.User, tracker.StartMode);
+        }
+
+        [Fact]
+        public void GoingBackToStartingWithTheUserEndsASessionThatStartedAutomatically() {
+            StartAutomatically();
+            tracker.Pause();
+
+            tracker.SetStartMode(AgentSessionStart.User, Now);
+
+            var ended = tracker.Describe()["last_ended"];
+            Assert.Equal(AgentSessionState.Inactive, tracker.State);
+            Assert.False(tracker.StartedAutomatically);
+            Assert.Equal(AgentSessionEndReasons.StartChanged, ended.Value<string>("reason"));
+            Assert.Equal("Tower.rvt, Annex.rvt", ended.Value<string>("document"));
+            Assert.Contains("no longer start automatically", MessageOf(Arrive));
+        }
+
+        [Fact]
+        public void GoingBackToStartingWithTheUserKeepsASessionTheUserStarted() {
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            StartOnDocument();
+
+            tracker.SetStartMode(AgentSessionStart.User, Now);
+
+            Assert.Equal(AgentSessionState.Active, tracker.State);
+            Assert.Equal(new[] { "Tower.rvt" }, Titles(tracker.Describe()));
+        }
+
+        [Fact]
+        public void ARequestsReasonLosesControlAndFormatCharacters() {
+            tracker.Request("  Renumber‮the doors\r\nin⁦Tower⁩  ", Now);
+
+            Assert.Equal("Renumber the doors in Tower", tracker.Describe()["pending_request"].Value<string>("reason"));
         }
 
         [Fact]
@@ -181,7 +214,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal("session_inactive", CodeOf(Arrive));
             Assert.Equal("session_inactive", CodeOf(() => Dequeue(_ => true, "Tower.rvt")));
 
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
 
             Arrive();
             Dequeue(_ => throw new InvalidOperationException("No session, so no document to compare."), "Tower.rvt");
@@ -253,7 +286,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AnAutomaticSessionStartsWithNoDocumentOpenAndEndsWithTheLastOneThatJoined() {
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
             Assert.True(tracker.StartAutomatically(new AgentSessionDocument[0], Now));
             Dequeue(_ => false, null);
 
@@ -501,7 +534,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void NothingIsRequestedWhileTheNextRequestWouldStartASession() {
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
 
             Assert.False(tracker.Request("Renumber the doors", Now));
             Assert.True(IsNull(tracker.Describe()["pending_request"]));
@@ -572,7 +605,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var raised = 0;
             tracker.Changed += () => raised++;
 
-            tracker.SetStartMode(AgentSessionStart.User);
+            tracker.SetStartMode(AgentSessionStart.User, Now);
             tracker.End(AgentSessionEndReasons.EndedInRevit, Now);
             tracker.Decline(Now);
             Assert.Null(tracker.RemoveDocument(_ => true, AgentSessionEndReasons.DocumentClosed, Now));
@@ -588,7 +621,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             tracker.End(AgentSessionEndReasons.HostStopped, Now);
             tracker.Request(null, Now);
             tracker.Decline(Now);
-            tracker.SetStartMode(AgentSessionStart.Auto);
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
             Assert.Equal(10, raised);
         }
 

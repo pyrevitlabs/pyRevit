@@ -406,7 +406,7 @@
     <system:String x:Key="Agent.Privacy">Whatever the agent reads (element names, parameter values, results) is sent to the agent's model provider.</system:String>
     <system:String x:Key="Agent.Check">Agent Host (Beta)</system:String>
     <system:String x:Key="Agent.SessionStart">Agent Sessions</system:String>
-    <system:String x:Key="Agent.SessionStart.User">Start in the Agent panel: agents work only in the documents you choose (recommended)</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Start in the Agent panel: you choose the documents agents may work in (recommended)</system:String>
     <system:String x:Key="Agent.SessionStart.Auto">Start automatically: an agent's first request starts a session on every open document</system:String>
     <system:String x:Key="Agent.RecordingStart">Recordings</system:String>
     <system:String x:Key="Agent.RecordingStart.User">Start in the Agent panel: a recording the CLI or an agent asks for waits for your click (recommended)</system:String>

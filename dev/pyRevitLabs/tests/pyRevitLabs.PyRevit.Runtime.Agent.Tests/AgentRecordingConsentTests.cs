@@ -60,6 +60,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ARequestsReasonLosesControlAndFormatCharacters() {
+            consent.Request(Limits(), "Reproduce‮the crash\nin‏Tower", Asked);
+
+            Assert.Equal("Reproduce the crash in Tower", consent.Describe()["pending_request"].Value<string>("reason"));
+        }
+
+        [Fact]
         public void DecliningKeepsTheRequestAsDeclinedAndForgetsItsLimits() {
             consent.Request(Limits(), "Reproduce the crash", Asked);
 

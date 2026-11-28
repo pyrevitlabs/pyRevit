@@ -169,7 +169,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
     /// <summary>
     /// Reads the agent's own words about a request, its <c>title</c> and <c>reason</c>, for the
-    /// agent log and the run record.
+    /// agent log, the run record and the agent panel's consent cards.
     /// </summary>
     /// <remarks>
     /// The MCP server refuses a missing or overlong title. The host only cleans and cuts,
@@ -193,12 +193,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return Read(parameters, "reason", MaxReasonLength);
         }
 
+        /// <summary>
+        /// <paramref name="raw"/> with each run of line breaks and other control and format
+        /// characters, bidirectional overrides included, turned into one space, then trimmed.
+        /// Null stays null.
+        /// </summary>
+        public static string Clean(string raw) {
+            return raw == null ? null : Breaks.Replace(raw, " ").Trim();
+        }
+
         private static string Read(JObject parameters, string name, int maxLength) {
-            var raw = AgentParams.Get<string>(parameters, name);
-            if (raw == null)
-                return null;
-            var text = Breaks.Replace(raw, " ").Trim();
-            return text.Length == 0 ? null : Cut(text, maxLength);
+            var text = Clean(AgentParams.Get<string>(parameters, name));
+            return string.IsNullOrEmpty(text) ? null : Cut(text, maxLength);
         }
 
         private static string Cut(string text, int maxLength) {

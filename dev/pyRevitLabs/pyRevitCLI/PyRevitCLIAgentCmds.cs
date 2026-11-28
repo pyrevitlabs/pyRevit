@@ -441,8 +441,8 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentSessionStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentSessionStartAuto
-                    ? "Agent sessions start automatically, on every open document. Reload pyRevit or restart Revit to apply."
-                    : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
+                    ? "Agent sessions start automatically, on every open document. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
+                    : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
                 Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart());
@@ -456,7 +456,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentRecordingStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentRecordingStartAuto
-                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Reload pyRevit or restart Revit to apply."
+                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else

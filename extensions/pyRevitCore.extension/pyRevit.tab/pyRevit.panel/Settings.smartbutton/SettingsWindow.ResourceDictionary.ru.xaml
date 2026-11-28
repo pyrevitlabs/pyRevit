@@ -408,7 +408,7 @@
     <system:String x:Key="Agent.Privacy">Всё, что читает агент (имена элементов, значения параметров, результаты), отправляется поставщику модели агента.</system:String>
     <system:String x:Key="Agent.Check">Хост агентов (бета)</system:String>
     <system:String x:Key="Agent.SessionStart">Сеансы агентов</system:String>
-    <system:String x:Key="Agent.SessionStart.User">Запускать на панели агентов: агенты работают только в выбранных вами документах (рекомендуется)</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Запускать на панели агентов: вы выбираете документы, в которых агенты могут работать (рекомендуется)</system:String>
     <system:String x:Key="Agent.SessionStart.Auto">Запускать автоматически: первый запрос агента запускает сеанс во всех открытых документах</system:String>
     <system:String x:Key="Agent.RecordingStart">Записи</system:String>
     <system:String x:Key="Agent.RecordingStart.User">Запускать на панели агентов: запись, запрошенная CLI или агентом, ждёт вашего щелчка (рекомендуется)</system:String>

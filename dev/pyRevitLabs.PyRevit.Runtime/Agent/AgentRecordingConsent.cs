@@ -13,6 +13,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     }
 
     /// <summary>
+    /// How recordings start, in force for the Revit session; <c>user</c> is the stricter value,
+    /// so <c>auto</c> needs the user's confirmation like a looser policy.
+    /// </summary>
+    internal sealed class AgentRecordingStartInForce : AgentSettingInForce<AgentRecordingStart> {
+        public AgentRecordingStartInForce() : base((first, second) => first <= second ? first : second) { }
+    }
+
+    /// <summary>
     /// The user's consent to record what happens in Revit: how recordings start, the start the
     /// CLI or an agent is waiting on, and the last one the user declined. Pure logic with no
     /// Revit dependency; <see cref="AgentRecorder"/> connects it to the recorder.
@@ -28,6 +36,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <item>Nothing that loosens that succeeds while an agent run executes, so run code can't
     /// let itself record: making recordings start automatically, or starting one as the
     /// user.</item>
+    /// <item>A request's reason holds no control or format characters, so it can't reorder or
+    /// hide the text of the consent card that shows it.</item>
     /// </list>
     /// Every member is safe to call from any thread. <see cref="Changed"/> is raised on the
     /// thread that made the change, after the lock is released.
@@ -87,11 +97,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public JObject Request(AgentRecordingOptions options, string reason, DateTime nowUtc) {
             if (options == null)
                 throw new ArgumentNullException(nameof(options));
+            var cleaned = AgentRequestText.Clean(reason);
             JObject requested;
             lock (sync) {
                 pendingOptions = options;
                 pendingRequest = new JObject {
-                    ["reason"] = string.IsNullOrWhiteSpace(reason) ? JValue.CreateNull() : new JValue(reason.Trim()),
+                    ["reason"] = string.IsNullOrEmpty(cleaned) ? JValue.CreateNull() : new JValue(cleaned),
                     ["requested"] = nowUtc.ToString("o"),
                     ["options"] = options.ToJson(),
                 };

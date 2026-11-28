@@ -154,9 +154,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         describe: result => AgentLogDetails.FromCapture(result as JObject ?? new JObject(), AgentPaths.CapturesDir));
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
+                    var recordingReason = AgentRequestText.Reason(parameters);
                     if (!AgentRecorder.StartsAutomatically)
-                        return AgentRecorder.Request(recordingOptions, AgentRequestText.Reason(parameters));
-                    return RunOnMainThread(app => AgentRecorder.Start(app, recordingOptions), StartTimeout(parameters));
+                        return AgentRecorder.Request(recordingOptions, recordingReason);
+                    return RunOnMainThread(
+                        app => AgentRecorder.StartForClient(app, recordingOptions, recordingReason), StartTimeout(parameters));
                 case "recording_stop":
                     return RunOnMainThread(_ => AgentRecorder.Stop("user"), StartTimeout(parameters));
                 case "recording_status":

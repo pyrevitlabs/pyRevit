@@ -625,6 +625,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return MessageBox(owner, text, "pyRevit Agent policy", YesNoQuestionDefaultNo) == Yes;
         }
 
+        public static bool ConfirmAutomaticSessions(IntPtr owner) {
+            var text = "pyRevit agent sessions are set to start automatically." + Environment.NewLine + Environment.NewLine
+                + "An agent's first request then starts a session on every open document, without you starting one in the "
+                + "agent panel. Allow agent sessions to start automatically? No keeps them starting in the agent panel "
+                + "until Revit restarts or the setting changes again.";
+            return MessageBox(owner, text, "pyRevit Agent sessions", YesNoQuestionDefaultNo) == Yes;
+        }
+
+        public static bool ConfirmAutomaticRecordings(IntPtr owner) {
+            var text = "pyRevit agent recordings are set to start automatically." + Environment.NewLine + Environment.NewLine
+                + "An agent or the pyRevit CLI can then start recording what happens in Revit, in every open document, "
+                + "without asking you in the agent panel. Allow recordings to start automatically? No keeps them starting "
+                + "in the agent panel until Revit restarts or the setting changes again.";
+            return MessageBox(owner, text, "pyRevit Agent recordings", YesNoQuestionDefaultNo) == Yes;
+        }
+
         public static bool ConfirmReckless(IntPtr owner) {
             var text = "pyRevit agent reckless mode was turned on." + Environment.NewLine + Environment.NewLine
                 + "Reckless runs have no timeout and no in-script transaction checks. "

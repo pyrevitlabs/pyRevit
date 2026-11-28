@@ -258,7 +258,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// <c>[agent] session_start</c> and <c>[agent] recording_start</c> are applied here only,
         /// so a config edit from outside Revit can't make sessions or recordings start
-        /// automatically while Revit runs.
+        /// automatically while Revit runs. A change to <c>auto</c> after the first load of the
+        /// Revit session takes effect only once the user confirms it in a prompt this call shows.
         /// The agent panel is registered here on the first load, even when the host is disabled:
         /// Revit accepts a dockable pane only during startup and never removes one, so turning
         /// the host on later needs just a reload.
@@ -293,8 +294,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             }
 
-            AgentSessions.Configure(uiApp.Application, ReadSessionStart());
-            AgentRecorder.Configure(ReadRecordingStart());
+            AgentSessions.Configure(uiApp, ReadSessionStart());
+            AgentRecorder.Configure(uiApp, ReadRecordingStart());
             AgentAwarenessWatch.Attach(uiApp);
 
             var started = false;

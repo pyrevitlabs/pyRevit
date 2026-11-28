@@ -15,12 +15,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// recording is active, so the idle cost is one volatile read. Recordings are plaintext and
     /// stay in <c>%APPDATA%\pyRevit\agent\recordings</c>; nothing leaves the machine unless the
     /// user shares the folder, or an agent reads it through <c>get_recording</c>.
-    /// Only code running inside Revit starts a recording, unless <c>[agent] recording_start</c>
-    /// is <c>auto</c>. A start the CLI or an agent asks for over the pipe leaves a request in
-    /// <see cref="Consent"/>, which the user takes or declines in the agent panel. This guards
-    /// against well-behaved agents recording unseen, not against a hostile script: any code
-    /// inside Revit can call <see cref="StartInRevit"/> too, except while an agent run executes.
-    /// Stopping and reading the state stay open to the pipe.
+    /// Only the agent panel starts a recording, with its <see cref="AgentUserGrant"/>, unless
+    /// <c>[agent] recording_start</c> is <c>auto</c>. A start the CLI or an agent asks for over
+    /// the pipe leaves a request in <see cref="Consent"/>, which the user takes or declines in the
+    /// panel. Stopping and reading the state stay open to the pipe.
+    /// Invariant: no public member starts a recording or makes recordings start automatically, so
+    /// a plain call from an agent run, or from code a run left behind to act after it, can't.
+    /// Invariant: recordings start automatically only when the first configuration of the Revit
+    /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Warning: this is a consent step, not a sandbox. Code in Revit's process can reach
+    /// non-public state through reflection.
     /// Invariant: at most one recording is active per Revit process.
     /// Important: <see cref="Start"/> must run in a valid Revit API context because it subscribes
     /// to Revit events. A stop requested off the Revit main thread ends the recording but leaves
@@ -34,6 +38,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         internal static readonly AgentRecordingConsent Consent =
             new AgentRecordingConsent(() => AgentSessions.Tracker.IsRunExecuting);
 
+        private static readonly AgentRecordingStartInForce startInForce = new AgentRecordingStartInForce();
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private static readonly object sync = new object();
         private const int MinimumLoggedLevel = (int)ScriptLogLevel.Info;
@@ -80,29 +85,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static bool StartsAutomatically => Consent.StartMode == AgentRecordingStart.Auto;
 
         /// <summary>
-        /// Sets how recordings start, <see cref="StartUser"/> or <see cref="StartAuto"/>, until
-        /// pyRevit loads again.
-        /// </summary>
-        /// <exception cref="ArgumentException">Any other value.</exception>
-        /// <exception cref="AgentException">
-        /// <c>recording_locked</c> when making recordings start automatically while an agent run
-        /// executes.
-        /// </exception>
-        public static void SetRecordingStart(string mode) {
-            Consent.SetStartMode(ParseStart(mode));
-        }
-
-        /// <summary>
-        /// Starts a recording for the user, from the agent panel or other code in Revit, with the
-        /// limits of the pending request when there is one and the default limits otherwise.
+        /// Starts a recording for the user, from the agent panel, with the limits of the pending
+        /// request when there is one and the default limits otherwise.
         /// </summary>
         /// <returns>The new recording's id.</returns>
         /// <exception cref="InvalidOperationException">Called off the Revit main thread.</exception>
         /// <exception cref="AgentException">
-        /// <c>recording_active</c> when a recording is already active, or <c>recording_locked</c>
-        /// while an agent run executes.
+        /// <c>recording_locked</c> without the panel's grant or while an agent run executes, or
+        /// <c>recording_active</c> when a recording is already active.
         /// </exception>
-        public static string StartInRevit(UIApplication app) {
+        internal static string StartInRevit(AgentUserGrant grant, UIApplication app) {
+            if (!AgentUserGrant.ForPanel.IsIssued(grant))
+                throw new AgentException("recording_locked", "Only the user can start a recording, in the agent panel in Revit.");
             if (app == null)
                 throw new ArgumentNullException(nameof(app));
             if (!ScriptExecutor.IsOnMainThread)
@@ -110,6 +104,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Consent.RefuseWhileRunExecutes("A recording can't be started from inside an agent run.");
             var options = Consent.PendingOptions ?? new AgentRecordingOptions();
             return Start(app, options).Value<string>("id");
+        }
+
+        /// <summary>
+        /// Handles a start the CLI or an agent asked for over the pipe: records at once while
+        /// recordings start automatically, and otherwise leaves a request for the user.
+        /// </summary>
+        /// <returns>The new recording's state, or the recorder's status with <c>requested</c> set.</returns>
+        /// <remarks>
+        /// Must run in a valid Revit API context. The mode is read here, on the main thread, so a
+        /// start queued before recordings went back to starting with the user never records.
+        /// </remarks>
+        /// <exception cref="AgentException"><c>recording_active</c> when a recording is already active.</exception>
+        internal static JObject StartForClient(UIApplication app, AgentRecordingOptions options, string reason) {
+            return StartsAutomatically ? Start(app, options) : Request(options, reason);
         }
 
         /// <summary>
@@ -125,16 +133,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// enabled.
         /// </summary>
         /// <remarks>
-        /// A reload from inside an agent run can't make recordings start automatically. The
-        /// refusal is logged and never thrown, so the rest of the host's configuration still runs.
+        /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
+        /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
+        /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
+        /// agent run neither asks nor loosens.
+        /// Must run on the Revit main thread, because it may show the prompt.
         /// </remarks>
-        internal static void Configure(string start) {
-            try {
-                Consent.SetStartMode(ParseStart(start));
+        internal static void Configure(UIApplication uiApp, string start) {
+            var configured = ParseStart(start);
+            if (configured == AgentRecordingStart.Auto && Consent.StartMode != AgentRecordingStart.Auto
+                && AgentSessions.Tracker.IsRunExecuting) {
+                logger.Warn("Recordings keep starting in the agent panel until pyRevit reloads outside an agent run.");
+                return;
             }
-            catch (AgentException ex) when (ex.Code == "recording_locked") {
-                logger.Warn("Recordings keep starting in the agent panel until pyRevit reloads outside an agent run: {0}", ex.Message);
-            }
+            var inForce = startInForce.Start(configured, (current, wanted) => AgentApproval.ConfirmAutomaticRecordings(uiApp.MainWindowHandle));
+            if (inForce != configured)
+                logger.Warn("Recordings keep starting in the agent panel: starting them automatically was declined in Revit.");
+            Consent.SetStartMode(inForce);
         }
 
         /// <summary>
@@ -191,8 +206,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <remarks>
         /// A recording that starts answers the pending request and clears the last decline.
+        /// Private, so every start goes through <see cref="StartInRevit"/> or
+        /// <see cref="StartForClient"/>, which check the user's consent.
         /// </remarks>
-        internal static JObject Start(UIApplication app, AgentRecordingOptions options) {
+        private static JObject Start(UIApplication app, AgentRecordingOptions options) {
             JObject started;
             lock (sync) {
                 if (store != null)

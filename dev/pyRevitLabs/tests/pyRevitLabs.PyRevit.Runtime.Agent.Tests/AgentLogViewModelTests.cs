@@ -24,6 +24,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Log.Reason"] = "Why: {0}",
             ["AgentPanel.Log.Added"] = "added {0}",
             ["AgentPanel.Log.Removed"] = "removed {0}",
+            ["AgentPanel.Log.LeftOpen"] = "left open {0}",
             ["AgentPanel.Log.Changes"] = "+{0} ~{1} -{2}",
             ["AgentPanel.Log.AlsoChanged"] = "also {0}",
             ["AgentPanel.Log.Flag.OtherDocument"] = "other document",
@@ -136,6 +137,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var marker = Assert.Single(Assert.Single(log.Groups).Entries);
             Assert.Equal("removed Annex.rvt", marker.Title);
             Assert.Equal("removed", marker.StatusKind);
+        }
+
+        [Fact]
+        public void ADocumentLeftOpenShowsAsAnErrorMarker() {
+            activity.RecordLeftOpen("Door.rfa", ("s1", "Tower.rvt, Door.rfa"), Now);
+            log.Update(activity.History);
+
+            var marker = Assert.Single(Assert.Single(log.Groups).Entries);
+            Assert.Equal("left open Door.rfa", marker.Title);
+            Assert.Equal("error", marker.StatusKind);
+            Assert.Equal(Local(Now, "HH:mm:ss"), marker.Summary);
         }
 
         [Fact]

@@ -22,6 +22,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// ending and closing go through the agent dispatcher's ExternalEvent; the open documents and
     /// the active one are read in Revit's events and kept for the panel. Everything else the panel
     /// does only changes host state.
+    /// Invariant: the panel alone holds the <see cref="AgentUserGrant"/>, issued when the pane is
+    /// registered, so only its buttons start or resume a session, add a document or start a
+    /// recording.
     /// Hiding the pane pauses the session, whether the user closed it or Revit hid it, for
     /// example on its Home screen; only the user resumes it.
     /// From Revit 2024 the pane follows Revit's light or dark theme, including a change made
@@ -89,7 +92,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             try {
                 if (DockablePane.PaneIsRegistered(PaneId))
                     return;
-                provider = new AgentPanelProvider();
+                provider = new AgentPanelProvider(AgentUserGrant.ForPanel.IssueOnce());
                 uiApp.RegisterDockablePane(PaneId, Title, provider);
                 uiApplication = uiApp;
                 uiApp.DockableFrameVisibilityChanged += OnVisibilityChanged;
@@ -217,12 +220,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 #endif
     }
 
+    /// <remarks>
+    /// Holds the panel's <see cref="AgentUserGrant"/> and hands it only to the page it builds.
+    /// </remarks>
     internal sealed class AgentPanelProvider : IDockablePaneProvider {
+        private readonly AgentUserGrant userGrant;
+
+        public AgentPanelProvider(AgentUserGrant userGrant) {
+            this.userGrant = userGrant ?? throw new ArgumentNullException(nameof(userGrant));
+        }
+
         /// <summary>The page Revit hosts in the pane, once Revit has asked for it; null before.</summary>
         public AgentPanelPage Page { get; private set; }
 
         public void SetupDockablePane(DockablePaneProviderData data) {
-            Page = new AgentPanelPage(AgentPanelTheme.RevitIsDark());
+            Page = new AgentPanelPage(AgentPanelTheme.RevitIsDark(), userGrant);
             data.FrameworkElement = Page;
             data.VisibleByDefault = false;
             data.InitialState = new DockablePaneState { DockPosition = DockPosition.Right };

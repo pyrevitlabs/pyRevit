@@ -38,6 +38,7 @@ for _assembly in (
 
 import System
 from System.Diagnostics import Process, ProcessStartInfo
+from System.Reflection import BindingFlags
 
 from pyrevit import DB, HOME_DIR, HOST_APP
 from pyrevit.coreutils import assmutils
@@ -67,6 +68,14 @@ _HOST_TYPE = assmutils.find_type_by_name(
 _SESSIONS_TYPE = assmutils.find_type_by_name(
     RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentSessions"
 )
+_PANEL_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentPanel"
+)
+_DOCUMENTS_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentDocuments"
+)
+_HIDDEN_STATIC = BindingFlags.NonPublic | BindingFlags.Static
+_HIDDEN_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance
 _session = None
 
 
@@ -123,10 +132,16 @@ def host_running():
 def _sessions(name, *args):
     """Call a static method of ``AgentSessions``, the in-process session controls.
 
+    Note:
+        The members that give agents access are not public, so they are found
+        among the non-public ones too.
+
     Raises:
         AgentRequestError: when the host refuses with an ``AgentException``.
     """
-    method = _SESSIONS_TYPE.GetMethod(name)
+    method = _SESSIONS_TYPE.GetMethod(name) or _SESSIONS_TYPE.GetMethod(
+        name, _HIDDEN_STATIC
+    )
     try:
         return method.Invoke(None, System.Array[System.Object](list(args)))
     except System.Exception as error:
@@ -137,9 +152,38 @@ def _sessions(name, *args):
         raise AgentRequestError(str(code), str(refusal.Message))
 
 
+def _user_grant():
+    """The agent panel's grant to give agents access, read from its private state.
+
+    Note:
+        Only the panel holds the grant, so only the user's click starts or resumes
+        a session or adds a document to it. The tests take it to stand in for that
+        click.
+
+    Raises:
+        AssertionError: when the agent panel isn't registered in this Revit session.
+    """
+    provider = _PANEL_TYPE.GetField("provider", _HIDDEN_STATIC).GetValue(None)
+    if provider is None:
+        raise AssertionError(
+            "The agent panel isn't registered in this Revit session, so the tests "
+            "can't start a session. Restart Revit and run them again."
+        )
+    return provider.GetType().GetField("userGrant", _HIDDEN_INSTANCE).GetValue(provider)
+
+
+def _active_key():
+    """The key of the active document, which the panel names its documents by."""
+    keys = _DOCUMENTS_TYPE.GetField("Keys").GetValue(None)
+    document = HOST_APP.uiapp.ActiveUIDocument.Document
+    key_of = keys.GetType().GetMethod("KeyOf")
+    return str(key_of.Invoke(keys, System.Array[System.Object]([document])))
+
+
 def start_session():
-    """Start an agent session on the active document, as the user does in Revit."""
-    return str(_sessions("Start", HOST_APP.uiapp))
+    """Start an agent session on the active document, as the user does in the panel."""
+    keys = System.Array[System.String]([_active_key()])
+    return str(_sessions("Start", _user_grant(), HOST_APP.uiapp, keys))
 
 
 def end_session():
@@ -149,7 +193,7 @@ def end_session():
 
 def add_document():
     """Add the active document to the agent session, as the user does in the panel."""
-    _sessions("Add", HOST_APP.uiapp)
+    _sessions("Add", _user_grant(), _active_key())
 
 
 def remove_document(key):
@@ -158,8 +202,8 @@ def remove_document(key):
 
 
 def resume_session():
-    """Resume a paused agent session."""
-    _sessions("Resume")
+    """Resume a paused agent session, as the user does in the panel."""
+    _sessions("Resume", _user_grant())
 
 
 def session_start():
@@ -168,9 +212,27 @@ def session_start():
     return "auto" if automatic else "user"
 
 
-def set_session_start(mode):
-    """Make agent sessions start ``"user"`` (in the panel) or ``"auto"``."""
-    _sessions("SetSessionStart", mode)
+def set_session_start(mode, answer=None):
+    """Apply ``[agent] session_start`` as a pyRevit load does: ``"user"`` or ``"auto"``.
+
+    Args:
+        mode (str): ``"user"`` (sessions start in the panel) or ``"auto"``.
+        answer (int): the button pressed on the prompt that asks the user to
+            confirm ``"auto"``: ``YES`` (the default) or ``NO``.
+
+    Returns:
+        list: the buttons pressed on the prompt; empty when the host didn't ask.
+
+    Note:
+        The host asks only when ``"auto"`` is looser than the mode in force, and
+        asks again about a declined ``"auto"`` only after ``"user"`` was applied.
+    """
+    if mode != "auto":
+        _sessions("Configure", HOST_APP.uiapp, mode)
+        return []
+    with answer_prompts(SESSIONS_PROMPT, YES if answer is None else answer) as pressed:
+        _sessions("Configure", HOST_APP.uiapp, mode)
+    return pressed
 
 
 def session_titles():
@@ -309,14 +371,16 @@ def session():
 YES = 6
 NO = 7
 POLICY_PROMPT = "pyRevit Agent policy"
+SESSIONS_PROMPT = "pyRevit Agent sessions"
 
 
 @contextmanager
 def answer_prompts(title, button):
     """Press ``button`` on every native message box titled ``title`` during the block.
 
-    The host's approval and policy prompts are native Windows message boxes,
-    which Revit's dialog event can't answer, so a helper thread presses them.
+    The host's approval, policy and session-start prompts are native Windows
+    message boxes, which Revit's dialog event can't answer, so a helper thread
+    presses them.
     Only boxes owned by this Revit process are pressed, never another Revit's.
     Yields the list of presses.
     """

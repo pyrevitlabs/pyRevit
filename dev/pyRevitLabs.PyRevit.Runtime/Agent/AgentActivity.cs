@@ -159,11 +159,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Remembers the name an MCP client gave at <c>initialize</c>. Blank names are ignored and
-        /// long ones are cut, because the name comes from the client.
+        /// Remembers the name an MCP client gave at <c>initialize</c>. Blank names are ignored,
+        /// control and format characters are taken out and long names are cut, because the name
+        /// comes from the client and the agent panel shows it.
         /// </summary>
         public void NoteClient(string name) {
-            var trimmed = name?.Trim();
+            var trimmed = AgentRequestText.Clean(name);
             if (string.IsNullOrEmpty(trimmed))
                 return;
             if (trimmed.Length > MaxClientLength)
@@ -242,6 +243,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="session">The session after the document left it.</param>
         public void RecordRemoved(string document, (string Id, string Document) session, DateTime nowUtc) {
             RecordMarker("remove", "removed", document, session, nowUtc);
+        }
+
+        /// <summary>
+        /// Records that a document an agent opened could not be closed when its session ended, as
+        /// an error marker like <see cref="RecordAdded"/>, so the user knows to close it.
+        /// </summary>
+        /// <param name="session">The session that ended.</param>
+        public void RecordLeftOpen(string document, (string Id, string Document) session, DateTime nowUtc) {
+            RecordMarker("left_open", "error", document, session, nowUtc);
         }
 
         private void RecordMarker(string kind, string outcome, string document, (string Id, string Document) session, DateTime nowUtc) {

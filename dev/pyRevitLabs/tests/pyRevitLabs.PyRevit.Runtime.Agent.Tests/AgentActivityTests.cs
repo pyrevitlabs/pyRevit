@@ -178,6 +178,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentLeftOpenGoesIntoTheHistoryAsAnErrorMarker() {
+            activity.RecordLeftOpen("Door.rfa", ("s1", "Tower.rvt, Door.rfa"), Now);
+
+            var leftOpen = activity.History.Last();
+            Assert.Equal("left_open", leftOpen.Kind);
+            Assert.Equal("Door.rfa", leftOpen.Title);
+            Assert.Equal("error", leftOpen.Outcome);
+            Assert.Equal("s1", leftOpen.SessionId);
+            Assert.Null(activity.Last);
+        }
+
+        [Fact]
+        public void AClientNameLosesControlAndFormatCharacters() {
+            activity.NoteClient(" Claude‮Code\r\n ");
+
+            Assert.Equal("Claude Code", activity.Client);
+        }
+
+        [Fact]
         public void ContextAndLookupRequestsAreLookups() {
             Assert.True(Arrive("context").IsLookup);
             Assert.True(Arrive("lookup").IsLookup);

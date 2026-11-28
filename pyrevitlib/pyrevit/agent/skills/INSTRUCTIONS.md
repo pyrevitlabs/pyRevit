@@ -19,7 +19,7 @@ Tools that read or change the model need an agent session. The user starts it in
 
 When a response includes `since_last_call`, the user changed the model, the active view or the selection, or documents joined or left the session, since your previous call; each edit, view and selection names its `document`. Call `get_context` again and re-check any element ids, views or counts you were relying on before you act on them.
 
-On `document_not_in_session`, work in the session's documents, or ask the user to add the one you need to the session in the agent panel. On `unknown_document`, the document was closed: call `get_context` and drop its ids. On `wrong_document`, ask the user to switch to the document.
+On `document_not_in_session`, work in the session's documents, or ask the user to add the one you need to the session in the agent panel. On `unknown_document`, the document was closed: call `get_context` and drop its ids. On `wrong_document`, ask the user to switch to the document; when the message says the document has no window, it can't be shown or captured, so read or change it with a run instead.
 
 Available skills (call `list_skills` for the full list, user skills included):
 {skills}

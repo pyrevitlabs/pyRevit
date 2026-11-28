@@ -89,8 +89,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             Id = record.Id;
             IsLookup = record.IsLookup;
-            if (record.Kind == "add" || record.Kind == "remove") {
-                Title = log.Format(record.Kind == "add" ? "AgentPanel.Log.Added" : "AgentPanel.Log.Removed", record.Title);
+            var marker = MarkerTextOf(record.Kind);
+            if (marker != null) {
+                Title = log.Format(marker, record.Title);
                 StatusKind = record.Outcome;
                 Summary = AgentLogText.LocalTime(record.ArrivedUtc, "HH:mm:ss");
             }
@@ -189,6 +190,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     return outcome;
                 default:
                     return "error";
+            }
+        }
+
+        private static string MarkerTextOf(string kind) {
+            switch (kind) {
+                case "add": return "AgentPanel.Log.Added";
+                case "remove": return "AgentPanel.Log.Removed";
+                case "left_open": return "AgentPanel.Log.LeftOpen";
+                default: return null;
             }
         }
 

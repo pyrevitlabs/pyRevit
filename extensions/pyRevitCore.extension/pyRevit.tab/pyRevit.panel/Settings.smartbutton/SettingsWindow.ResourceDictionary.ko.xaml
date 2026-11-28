@@ -400,7 +400,7 @@
     <system:String x:Key="Agent.Privacy">에이전트가 읽는 모든 내용(요소 이름, 매개변수 값, 결과)은 에이전트의 모델 제공업체로 전송됩니다.</system:String>
     <system:String x:Key="Agent.Check">에이전트 호스트 (베타)</system:String>
     <system:String x:Key="Agent.SessionStart">에이전트 세션</system:String>
-    <system:String x:Key="Agent.SessionStart.User">에이전트 패널에서 시작: 에이전트는 선택한 문서에서만 작업합니다 (권장)</system:String>
+    <system:String x:Key="Agent.SessionStart.User">에이전트 패널에서 시작: 에이전트가 작업할 수 있는 문서를 직접 선택합니다 (권장)</system:String>
     <system:String x:Key="Agent.SessionStart.Auto">자동으로 시작: 에이전트의 첫 요청이 열려 있는 모든 문서에서 세션을 시작합니다</system:String>
     <system:String x:Key="Agent.RecordingStart">기록</system:String>
     <system:String x:Key="Agent.RecordingStart.User">에이전트 패널에서 시작: CLI나 에이전트가 요청한 기록은 사용자의 클릭을 기다립니다 (권장)</system:String>

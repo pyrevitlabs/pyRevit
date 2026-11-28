@@ -9,10 +9,10 @@
 
     <system:String x:Key="AgentPanel.Document.HostOff">The agent host is off. Turn it on in pyRevit Settings, then reload pyRevit.</system:String>
     <system:String x:Key="AgentPanel.Document.NoDocument">Open the document agents should work on, then start a session.</system:String>
-    <system:String x:Key="AgentPanel.Document.Ready">Agents can't read or change the model until you start a session.</system:String>
+    <system:String x:Key="AgentPanel.Document.Ready">pyRevit refuses agents' requests to read or change the model until you start a session.</system:String>
     <system:String x:Key="AgentPanel.Document.Auto">Sessions start automatically: an agent's first request starts one on every open document.</system:String>
     <system:String x:Key="AgentPanel.Document.Since">Since {0}</system:String>
-    <system:String x:Key="AgentPanel.Document.NotInSession">{0} isn't part of the session, so agents can't work in it. Add it below to let them.</system:String>
+    <system:String x:Key="AgentPanel.Document.NotInSession">{0} isn't part of the session, so pyRevit refuses agents' requests for it. Add it below to let them work in it.</system:String>
 
     <system:String x:Key="AgentPanel.Documents.Choose">Documents agents may work in</system:String>
     <system:String x:Key="AgentPanel.Documents.ChooseHint">Tick at least one document to start a session.</system:String>
@@ -87,6 +87,7 @@
     <system:String x:Key="AgentPanel.Log.Reason">Why: {0}</system:String>
     <system:String x:Key="AgentPanel.Log.Added">You added {0} to the session.</system:String>
     <system:String x:Key="AgentPanel.Log.Removed">You took {0} out of the session.</system:String>
+    <system:String x:Key="AgentPanel.Log.LeftOpen">pyRevit couldn't close {0}, which an agent opened, when the session ended. Revit can't close the active document, for example. It is still open and unsaved: close it without saving.</system:String>
     <system:String x:Key="AgentPanel.Log.Changes">{0} added · {1} modified · {2} deleted</system:String>
     <system:String x:Key="AgentPanel.Log.AlsoChanged">also changed {0}</system:String>
     <system:String x:Key="AgentPanel.Log.Flag.OtherDocument">It changed an open document outside the session; pyRevit undid those changes.</system:String>
@@ -104,5 +105,5 @@
     <system:String x:Key="AgentPanel.Log.Engine">Engine: {0}</system:String>
     <system:String x:Key="AgentPanel.Log.RunFolder">Run record: {0}</system:String>
 
-    <system:String x:Key="AgentPanel.Footer">Agents work only in the session's documents, and only while the session is active. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
+    <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
 </ResourceDictionary>
