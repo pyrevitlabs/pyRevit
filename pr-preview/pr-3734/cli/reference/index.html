@@ -87,6 +87,10 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
@@ -822,6 +826,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tools/section-box-navigator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Section Box Navigator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tools/tab-coloring/" class="md-nav__link">
         
   
@@ -886,6 +918,62 @@
     
   
     Packages and Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/selection-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Selection Memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/copy-paste-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy State and Paste State
   
 
     
@@ -6799,6 +6887,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/cards/" class="md-nav__link">
         
   
@@ -7792,6 +7908,34 @@
     
   
     units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/revit/valuecodec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    valuecodec
   
 
     
@@ -11245,7 +11389,7 @@
 </span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>pyrevit agent show &lt;run_id&gt;
 </span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>pyrevit agent session (status | pause | end) [--revit=&lt;revit_year&gt;]
 </span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;revit_year&gt;]
-</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>pyrevit agent record &lt;action&gt; [--no-screenshots] [--screenshot-interval=&lt;seconds&gt;] [--max-screenshots=&lt;count&gt;] [--max-events=&lt;count&gt;] [--max-duration=&lt;seconds&gt;] [--revit=&lt;revit_year&gt;]
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>pyrevit agent record &lt;action&gt; [--no-screenshots] [--screenshot-interval=&lt;seconds&gt;] [--max-screenshots=&lt;count&gt;] [--max-events=&lt;count&gt;] [--max-duration=&lt;seconds&gt;] [--reason=&lt;reason&gt;] [--revit=&lt;revit_year&gt;]
 </span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>pyrevit agent recordings [--limit=&lt;count&gt;]
 </span></code></pre></div>
 <h2 id="mcp"><code>mcp</code></h2>
@@ -11287,21 +11431,22 @@
 </span><span id="__span-19-21"><a id="__codelineno-19-21" name="__codelineno-19-21" href="#__codelineno-19-21"></a>pyrevit configs agent engine [(ironpython | cpython)] [--log=&lt;log_file&gt;]
 </span><span id="__span-19-22"><a id="__codelineno-19-22" name="__codelineno-19-22" href="#__codelineno-19-22"></a>pyrevit configs agent skills [(enable | disable)] [--log=&lt;log_file&gt;]
 </span><span id="__span-19-23"><a id="__codelineno-19-23" name="__codelineno-19-23" href="#__codelineno-19-23"></a>pyrevit configs agent sessionstart [(user | auto)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-24"><a id="__codelineno-19-24" name="__codelineno-19-24" href="#__codelineno-19-24"></a>pyrevit configs agent reckless [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-25"><a id="__codelineno-19-25" name="__codelineno-19-25" href="#__codelineno-19-25"></a>pyrevit configs telemetry [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-26"><a id="__codelineno-19-26" name="__codelineno-19-26" href="#__codelineno-19-26"></a>pyrevit configs telemetry utc [(yes | no)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-27"><a id="__codelineno-19-27" name="__codelineno-19-27" href="#__codelineno-19-27"></a>pyrevit configs telemetry (file | server) [&lt;dest_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-28"><a id="__codelineno-19-28" name="__codelineno-19-28" href="#__codelineno-19-28"></a>pyrevit configs telemetry hooks [(yes | no)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-29"><a id="__codelineno-19-29" name="__codelineno-19-29" href="#__codelineno-19-29"></a>pyrevit configs apptelemetry [(-h | --help)]
-</span><span id="__span-19-30"><a id="__codelineno-19-30" name="__codelineno-19-30" href="#__codelineno-19-30"></a>pyrevit configs apptelemetry [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-31"><a id="__codelineno-19-31" name="__codelineno-19-31" href="#__codelineno-19-31"></a>pyrevit configs apptelemetry flags [&lt;flags&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-32"><a id="__codelineno-19-32" name="__codelineno-19-32" href="#__codelineno-19-32"></a>pyrevit configs apptelemetry server [&lt;server_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-33"><a id="__codelineno-19-33" name="__codelineno-19-33" href="#__codelineno-19-33"></a>pyrevit configs outputcss [&lt;css_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-34"><a id="__codelineno-19-34" name="__codelineno-19-34" href="#__codelineno-19-34"></a>pyrevit configs seed [--lock] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-35"><a id="__codelineno-19-35" name="__codelineno-19-35" href="#__codelineno-19-35"></a>pyrevit configs seedshippeddefaults [--log=&lt;log_file&gt;]
-</span><span id="__span-19-36"><a id="__codelineno-19-36" name="__codelineno-19-36" href="#__codelineno-19-36"></a>pyrevit configs reset [&lt;section&gt;] [--dryrun] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-37"><a id="__codelineno-19-37" name="__codelineno-19-37" href="#__codelineno-19-37"></a>pyrevit configs &lt;option_path&gt; [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-38"><a id="__codelineno-19-38" name="__codelineno-19-38" href="#__codelineno-19-38"></a>pyrevit configs &lt;option_path&gt; [&lt;option_value&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-24"><a id="__codelineno-19-24" name="__codelineno-19-24" href="#__codelineno-19-24"></a>pyrevit configs agent recordingstart [(user | auto)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-25"><a id="__codelineno-19-25" name="__codelineno-19-25" href="#__codelineno-19-25"></a>pyrevit configs agent reckless [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-26"><a id="__codelineno-19-26" name="__codelineno-19-26" href="#__codelineno-19-26"></a>pyrevit configs telemetry [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-27"><a id="__codelineno-19-27" name="__codelineno-19-27" href="#__codelineno-19-27"></a>pyrevit configs telemetry utc [(yes | no)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-28"><a id="__codelineno-19-28" name="__codelineno-19-28" href="#__codelineno-19-28"></a>pyrevit configs telemetry (file | server) [&lt;dest_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-29"><a id="__codelineno-19-29" name="__codelineno-19-29" href="#__codelineno-19-29"></a>pyrevit configs telemetry hooks [(yes | no)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-30"><a id="__codelineno-19-30" name="__codelineno-19-30" href="#__codelineno-19-30"></a>pyrevit configs apptelemetry [(-h | --help)]
+</span><span id="__span-19-31"><a id="__codelineno-19-31" name="__codelineno-19-31" href="#__codelineno-19-31"></a>pyrevit configs apptelemetry [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-32"><a id="__codelineno-19-32" name="__codelineno-19-32" href="#__codelineno-19-32"></a>pyrevit configs apptelemetry flags [&lt;flags&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-33"><a id="__codelineno-19-33" name="__codelineno-19-33" href="#__codelineno-19-33"></a>pyrevit configs apptelemetry server [&lt;server_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-34"><a id="__codelineno-19-34" name="__codelineno-19-34" href="#__codelineno-19-34"></a>pyrevit configs outputcss [&lt;css_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-35"><a id="__codelineno-19-35" name="__codelineno-19-35" href="#__codelineno-19-35"></a>pyrevit configs seed [--lock] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-36"><a id="__codelineno-19-36" name="__codelineno-19-36" href="#__codelineno-19-36"></a>pyrevit configs seedshippeddefaults [--log=&lt;log_file&gt;]
+</span><span id="__span-19-37"><a id="__codelineno-19-37" name="__codelineno-19-37" href="#__codelineno-19-37"></a>pyrevit configs reset [&lt;section&gt;] [--dryrun] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-38"><a id="__codelineno-19-38" name="__codelineno-19-38" href="#__codelineno-19-38"></a>pyrevit configs &lt;option_path&gt; [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-39"><a id="__codelineno-19-39" name="__codelineno-19-39" href="#__codelineno-19-39"></a>pyrevit configs &lt;option_path&gt; [&lt;option_value&gt;] [--log=&lt;log_file&gt;]
 </span></code></pre></div>
 <h2 id="doctor"><code>doctor</code></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>pyrevit doctor (-h | --help)
@@ -11363,7 +11508,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
