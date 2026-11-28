@@ -12,6 +12,9 @@ release:
   resolve.
 - ``404.html``, ``robots.txt`` and ``llms.txt``.
 
+``docs/llms.txt`` is a static file whose links point at the unversioned site,
+so the copy in every version folder is rewritten to link into that folder.
+
 Invariant:
     Root entries other than ``.git``, ``pr-preview/``, ``CNAME``,
     ``versions.json`` and the version folders are regenerated on every run,
@@ -94,6 +97,24 @@ def update_versions(pages_dir, version):
     return latest, versions
 
 
+def point_llms_links_at(llms_file, domain, folder):
+    """Rewrite the docs links of an ``llms.txt`` to ``https://<domain>/<folder>/``.
+
+    Links to the unversioned site and links already in a version folder are
+    both rewritten, so running it again, or on a copy of another version, is
+    safe. Does nothing when the file or the domain is missing.
+    """
+    if not domain or not llms_file.is_file():
+        return
+    text = llms_file.read_text(encoding="utf-8")
+    text = re.sub(
+        rf"https://{re.escape(domain)}/(?:(?:{LATEST}|{DEV}|\d+\.\d+)/)?",
+        f"https://{domain}/{folder}/",
+        text,
+    )
+    llms_file.write_text(text, encoding="utf-8")
+
+
 def remove_derived_root_files(pages_dir, versions):
     """Delete root entries that are not version folders or preserved files."""
     kept = KEPT_ROOT_FILES | versions
@@ -144,14 +165,8 @@ def write_root_files(pages_dir, domain):
     (pages_dir / "robots.txt").write_text("\n".join(robots) + "\n", encoding="utf-8")
     llms = pages_dir / LATEST / "llms.txt"
     if llms.exists():
-        text = llms.read_text(encoding="utf-8")
-        if domain:
-            text = re.sub(
-                rf"https://{re.escape(domain)}/(?!{LATEST}/)",
-                f"https://{domain}/{LATEST}/",
-                text,
-            )
-        (pages_dir / "llms.txt").write_text(text, encoding="utf-8")
+        point_llms_links_at(llms, domain, LATEST)
+        shutil.copyfile(llms, pages_dir / "llms.txt")
     (pages_dir / ".nojekyll").touch()
 
 
@@ -177,12 +192,14 @@ def main(argv):
         print(f"error: {pages_dir / version}/index.html not found", file=sys.stderr)
         return 1
     latest, versions = update_versions(pages_dir, version)
+    domain = read_domain(pages_dir)
+    for published in versions:
+        point_llms_links_at(pages_dir / published / "llms.txt", domain, published)
     if latest is None:
         print("No release version published yet, leaving the root untouched.")
         return 0
     remove_derived_root_files(pages_dir, versions)
     shutil.copytree(pages_dir / latest, pages_dir / LATEST, symlinks=True)
-    domain = read_domain(pages_dir)
     write_redirects(pages_dir, KEPT_ROOT_FILES | versions | {LATEST}, domain)
     write_root_files(pages_dir, domain)
     print(f"Published {version}; {LATEST} is {latest}.")
