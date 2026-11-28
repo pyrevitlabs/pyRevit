@@ -33,11 +33,19 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/agent-runtime/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/architecture/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/ci-cd/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/config-api/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -49,7 +57,19 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/extensions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/python-shell/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/repo-organization/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/theming/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -69,6 +89,10 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/automation/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/compat/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
@@ -85,11 +109,23 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/netrequests/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/script/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/userconfig/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/agent/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/agent/_runner/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -125,7 +161,15 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/coreutils/credentials/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/coreutils/envvars/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/coreutils/extensible_storage/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -369,10 +413,6 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/loader/asmmaker/</loc>
-         <lastmod>2026-11-28</lastmod>
-    </url>
-    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/loader/hooks/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
@@ -386,10 +426,6 @@
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/loader/systemdiag/</loc>
-         <lastmod>2026-11-28</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/loader/uimaker/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -605,7 +641,35 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/junit/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/runner/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_config_api_contract/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_config_roundtrip/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_credentials/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_keynote_locks/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_output_window/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_py3_compat/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -613,7 +677,23 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_revit_handle_contract/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_revit_module/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_routes_server_lifecycle/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_routes_server_response/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_routes_server_threading/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -621,7 +701,15 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_upgrade/</loc>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_script_module/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_sys_path/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_versionmgr/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>

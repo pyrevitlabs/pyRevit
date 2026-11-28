@@ -14,7 +14,7 @@
         <link rel="prev" href="../dev-guide/">
       
       
-        <link rel="next" href="../ci-cd/">
+        <link rel="next" href="../extensions/">
       
       
         
@@ -619,10 +619,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#startup-script-pyrevitloaderpy" class="md-nav__link">
+  <a href="#session-loading" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Startup Script: pyrevitloader.py
+        Session loading
       
     </span>
   </a>
@@ -654,12 +654,169 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How pyRevit Commands run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-cache-and-reload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine cache and Reload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../config-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python config API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theming and dark mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-shell/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Python shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1011,6 +1168,101 @@
   
   
   
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/pyrevit/agent/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_1_2" id="__nav_5_1_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/agent/_runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     <li class="md-nav__item">
       <a href="../reference/pyrevit/api/" class="md-nav__link">
         
@@ -1020,6 +1272,34 @@
     
   
     api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/automation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    automation
   
 
     
@@ -1081,7 +1361,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1103,14 +1383,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_4" id="__nav_5_1_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_6" id="__nav_5_1_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_4">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1323,6 +1603,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/coreutils/credentials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    credentials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/coreutils/envvars/" class="md-nav__link">
         
   
@@ -1331,6 +1639,34 @@
     
   
     envvars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/coreutils/extensible_storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    extensible_storage
   
 
     
@@ -1420,7 +1756,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_4_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_6_13" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1442,14 +1778,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_4_11" id="__nav_5_1_4_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_6_13" id="__nav_5_1_6_13_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_4_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_4_11">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_6_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_6_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1563,7 +1899,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_4_11_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_6_13_4" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1585,14 +1921,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_4_11_4" id="__nav_5_1_4_11_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_6_13_4" id="__nav_5_1_6_13_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_1_4_11_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_4_11_4">
+        <nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_1_6_13_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_6_13_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2486,7 +2822,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2508,14 +2844,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_6" id="__nav_5_1_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_8" id="__nav_5_1_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_6">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2749,7 +3085,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2771,14 +3107,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_7" id="__nav_5_1_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_9" id="__nav_5_1_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_7">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2984,7 +3320,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_11" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3006,14 +3342,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_9" id="__nav_5_1_9_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_11" id="__nav_5_1_11_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_9">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3303,7 +3639,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_13" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3325,14 +3661,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_11" id="__nav_5_1_11_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_13" id="__nav_5_1_13_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_11">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3341,34 +3677,6 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/pyrevit/loader/asmmaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    asmmaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
             
               
                 
@@ -3482,6 +3790,14 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
               
                 
   
@@ -3489,14 +3805,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/pyrevit/loader/uimaker/" class="md-nav__link">
+      <a href="../reference/pyrevit/netrequests/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    uimaker
+    netrequests
   
 
     
@@ -3505,14 +3821,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -3538,7 +3846,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_15" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3560,14 +3868,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_12" id="__nav_5_1_12_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_15" id="__nav_5_1_15_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_15">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3661,7 +3969,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_13" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_16" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3683,14 +3991,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_13" id="__nav_5_1_13_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_16" id="__nav_5_1_16_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_13_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_13">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_16_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_16">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3756,7 +4064,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_17" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3778,14 +4086,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_14" id="__nav_5_1_14_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_17" id="__nav_5_1_17_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_14_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_14">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3871,7 +4179,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_14_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_17_3" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3893,14 +4201,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_14_3" id="__nav_5_1_14_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_17_3" id="__nav_5_1_17_3_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_14_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_14_3">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_17_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_17_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4590,7 +4898,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_15" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_18" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4612,14 +4920,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_15" id="__nav_5_1_15_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_18" id="__nav_5_1_18_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_15_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_15">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_18">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4677,7 +4985,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_15_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_18_2" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4699,14 +5007,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_15_2" id="__nav_5_1_15_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_18_2" id="__nav_5_1_18_2_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_15_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_15_2">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_1_18_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_18_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4920,7 +5228,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_16" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_19" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4942,14 +5250,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_16" id="__nav_5_1_16_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_19" id="__nav_5_1_19_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_16_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_16">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_19">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5211,7 +5519,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_18" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_21" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -5233,14 +5541,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_18" id="__nav_5_1_18_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_21" id="__nav_5_1_21_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_18_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_18">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_21">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5334,7 +5642,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_19" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_22" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -5356,14 +5664,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_19" id="__nav_5_1_19_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_22" id="__nav_5_1_22_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_19_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_19">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_22_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_22">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5380,6 +5688,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/junit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    junit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/runner/" class="md-nav__link">
         
   
@@ -5388,6 +5724,174 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_config_api_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_config_api_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_config_roundtrip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_config_roundtrip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_credentials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_credentials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_keynote_locks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_keynote_locks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_output_window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_output_window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_py3_compat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_py3_compat
   
 
     
@@ -5436,6 +5940,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_revit_handle_contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_revit_handle_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_revit_module/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_revit_module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_routes_server_lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_routes_server_lifecycle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_routes_server_response/" class="md-nav__link">
         
   
@@ -5444,6 +6032,34 @@
     
   
     test_routes_server_response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_routes_server_threading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_routes_server_threading
   
 
     
@@ -5492,14 +6108,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/pyrevit/unittests/test_upgrade/" class="md-nav__link">
+      <a href="../reference/pyrevit/unittests/test_script_module/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    test_upgrade
+    test_script_module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_sys_path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_sys_path
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_versionmgr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_versionmgr
   
 
     
@@ -5569,7 +6241,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_21" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1_24" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -5591,14 +6263,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_1_21" id="__nav_5_1_21_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_1_24" id="__nav_5_1_24_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_21_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_1_21">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_1_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1_24">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5815,10 +6487,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#startup-script-pyrevitloaderpy" class="md-nav__link">
+  <a href="#session-loading" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Startup Script: pyrevitloader.py
+        Session loading
       
     </span>
   </a>
@@ -5849,6 +6521,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="How pyRevit Commands run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-cache-and-reload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine cache and Reload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -5926,34 +6615,34 @@
 <h2 id="components-of-pyrevit">Components of pyRevit</h2>
 <ol>
 <li>
-<p><strong>pyRevit Add-In (pyRevitLoader)</strong></p>
+<p><strong>pyRevit Add-In (pyRevitLoader)</strong> — <code>dev/pyRevitLoader/</code></p>
 <ul>
 <li>A small piece of C# code that starts pyRevit inside Revit.</li>
-<li>It loads a Python script using the IronPython engine, which handles the rest of pyRevit’s functionality.</li>
+<li>Calls the C# session manager directly to build the UI and button commands (no IronPython bootstrap).</li>
 </ul>
 </li>
 <li>
-<p><strong>pyRevit python Libraries (pyrevitlibs)</strong></p>
+<p><strong>pyRevit Python Libraries (pyrevitlib)</strong> — <code>pyrevitlib/pyrevit/</code></p>
 <ul>
 <li>Python packages that simplify working with the .NET Revit API.</li>
 <li>Provide tools to create ribbon buttons, run scripts, and more.</li>
 </ul>
 </li>
 <li>
-<p><strong>Extensions</strong></p>
+<p><strong>Extensions</strong> — see <a href="../extensions/">Extensions</a> for bundle structure, <code>bundle.yaml</code>, script engines, and hooks.</p>
 <ul>
 <li>These are the tools and features users see inside Revit.</li>
 <li>They are mostly written in python, but can also be C#/VB.NET scripts, dynamo projects, and so on</li>
 <li>Bundled extensions appear in the "pyRevit" tab, offering many tools.</li>
 <li>Users can add extensions by:<ul>
-<li>Enabling listed extensions in <code>dev/extensions/extensions.json</code> via the “Extensions” button in pyRevit.</li>
+<li>Enabling listed extensions in <code>extensions/extensions.json</code> via the "Extensions" button in pyRevit.</li>
 <li>Creating custom extensions and adding their paths to the configuration.</li>
 </ul>
 </li>
 </ul>
 </li>
 <li>
-<p><strong>pyRevit Command-Line Interface (CLI)</strong></p>
+<p><strong>pyRevit Command-Line Interface (CLI)</strong> — <code>dev/pyRevitLabs/pyRevitCLI/</code></p>
 <ul>
 <li>A tool for managing configurations, running scripts in bulk, and troubleshooting.</li>
 <li>Useful for corporate setups and advanced users.</li>
@@ -5967,15 +6656,23 @@
 <li>Stores data in MongoDB or PostgreSQL for business intelligence.</li>
 </ul>
 </li>
+<li>
+<p><strong>Agent runtime</strong> (experimental) — <code>dev/pyRevitLabs.PyRevit.Runtime/Agent/</code>, <code>pyrevitlib/pyrevit/agent/</code>, <code>pyrevit mcp</code></p>
+<ul>
+<li>Lets MCP-capable coding agents run Python in a live Revit session through a local named pipe, with every model change approved in Revit.</li>
+<li>See <a href="../agent-runtime/">Agent runtime</a>.</li>
+</ul>
+</li>
 </ol>
+<p>Command execution itself lives in a separate component, <strong>PyRevit.Runtime</strong> (<code>dev/pyRevitLabs.PyRevit.Runtime/</code>) — see <a href="#how-pyrevit-commands-run">How pyRevit Commands run</a>.</p>
 <h2 id="how-pyrevit-loads-in-revit">How pyRevit Loads in Revit</h2>
 <div class="admonition tip">
 <p class="admonition-title">TL;DR:</p>
 <ul>
 <li>Revit reads the <code>.addin</code> manifest in the Addins folders</li>
 <li>The <code>.addin</code> manifest points to <code>pyRevitLoader.dll</code></li>
-<li><code>pyRevitLoader.dll</code> launches <code>pyrevitloader.py</code> inside an IronPython environment</li>
-<li><code>pyrevitloader.py</code> calls functions from the <code>pyrevit</code> python package to build the UI and the buttons commands.</li>
+<li><code>pyRevitLoader.dll</code> calls the C# session manager to build the UI and the button commands</li>
+<li>The C# session manager runs <code>session_preload.py</code> / <code>session_postload.py</code> to drive the Python services that have not yet been ported to C#</li>
 </ul>
 </div>
 <h3 id="addin-manifest">.addin Manifest</h3>
@@ -5992,7 +6689,7 @@
 <p>The <code>pyRevitLoader.dll</code> file is a small C# program that:</p>
 <ul>
 <li>Ensures required .NET assemblies are loaded.</li>
-<li>Loads the IronPython engine and runs pyRevit’s Python startup script (<code>pyrevitloader.py</code>).</li>
+<li>Calls the C# session manager to load the session.</li>
 </ul>
 <details class="info" open="open">
 <summary>Info</summary>
@@ -6002,35 +6699,36 @@
 <ul>
 <li>different Revit versions:<ul>
 <li>One for Revit 2025 and newer, built with .NET 8.</li>
-<li>Another for older Revit versions, built with the .NET Framework.</li>
+<li>Another for Revit 2021-2024, built with the .NET Framework.</li>
 </ul>
 </li>
 <li>different IronPython versions; to this date:<ul>
 <li>version 2.7.12, the default one</li>
-<li>version 3.4.0, more recent but not fully tested.</li>
+<li>version 3.4.2, more recent but not fully tested.</li>
 </ul>
 </li>
 </ul>
 <p>They share the same source code, but are <em>compiled against</em> the different .net runtimes and IronPython versions.</p>
+<p>The legacy pure-Python loader (which supported pre-2021 Revit versions) has been removed; the C# loader requires Revit 2021+. That floor is also why <code>release/pyrevit-hosts.json</code> carries no pre-2021 record — see <a href="../adding-revit-version/#which-revit-versions-are-listed">Which Revit versions are listed</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Since we cannot have multiple IronPython engines running at the same time, if the user switches the engine in the configuration, pyRevit will change the <code>.addin</code> manifest mentioned above to point to the correct dll path.
-It may be that sometimes the addin is not created correctly or points to the wrong path, and this is why most of the times the <code>pyrevit attach</code> command solves the installation issues.</p>
+<p>Only one IronPython runtime engine can be attached at a time; switching it (Settings UI or <code>pyrevit attach</code>) rewrites the <code>.addin</code> manifest to the matching <code>pyRevitLoader.dll</code> build. CPython selection is separate and doesn't touch the manifest. Manifests can also go stale from clone switches or mixed attachments — <code>pyrevit attach</code>/<code>switch</code> fixes them by recreating the manifest.</p>
 </div>
-<h3 id="startup-script-pyrevitloaderpy">Startup Script: <code>pyrevitloader.py</code></h3>
-<p>This Python script is the first code executed by pyRevit inside Revit. It:</p>
+<h3 id="session-loading">Session loading</h3>
+<p><code>PyRevitLoaderApplication.OnStartup</code> calls <code>SessionManagerService.LoadSession</code>, which:</p>
 <ul>
-<li>Sets up environment variables.</li>
-<li>Initializes the logging system and prepares the script console</li>
-<li>Checks for updates if enabled, pulling changes for pyRevit and extensions.</li>
-<li>Loads extensions and creates UI elements like ribbons and buttons (see <a href="#extensions-discovery">below</a>).</li>
-<li>Activates hooks, which enable features like event-driven scripts.</li>
-<li>Initializes API routes and Telemetry, if enabled</li>
+<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, update checks, telemetry, and API routes.</li>
+<li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
+<li>Registers and activates hooks, which enable features like event-driven scripts.</li>
+<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, output teardown).</li>
 </ul>
+<p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">
 <summary>Info</summary>
-<p><code>pyrevitloader.py</code> is a small script that just calls the <a class="autorefs autorefs-internal" title="load_session()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.load_session">pyrevit.loader.sessionmgr.load_session</a> function.
-That function is responsible to do all the things mentioned above.</p>
+<p><code>session_preload.py</code> and <code>session_postload.py</code> are small scripts that call
+<a class="autorefs autorefs-internal" title="perform_preload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_preload">pyrevit.loader.sessionmgr.perform_preload</a> and
+<a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the residual Python
+session services that have not yet been ported to C#.</p>
 </details>
 <h3 id="extensions-discovery">Extensions discovery</h3>
 <ul>
@@ -6041,7 +6739,7 @@ That function is responsible to do all the things mentioned above.</p>
 <summary>Info</summary>
 <p>Extensions directories are detected by <a class="autorefs autorefs-internal" title="get_ext_root_dirs()" href="../reference/pyrevit/userconfig/#pyrevit.userconfig.PyRevitConfig.get_ext_root_dirs">pyrevit.userconfig.PyRevitConfig.get_ext_root_dirs</a>.
 Extension components discovery is performed by <a class="autorefs autorefs-internal" title="get_installed_ui_extensions()" href="../reference/pyrevit/extensions/extensionmgr/#pyrevit.extensions.extensionmgr.get_installed_ui_extensions">pyrevit.extensions.extensionmgr.get_installed_ui_extensions</a>.
-Assemblies are generated by <a class="autorefs autorefs-internal" href="../reference/pyrevit/loader/asmmaker/#pyrevit.loader.asmmaker">pyrevit.loader.asmmaker</a> with types from <a class="autorefs autorefs-internal" title="create_type(modulebuilder, type_class, class_name, custom_attr_list, *args)" href="../reference/pyrevit/runtime/#pyrevit.runtime.create_type">pyrevit.runtime.create_type</a>.</p>
+Assemblies are generated by [pyrevit.loader.asmmaker][] with types from <a class="autorefs autorefs-internal" title="create_type(modulebuilder, type_class, class_name, custom_attr_list, *args)" href="../reference/pyrevit/runtime/#pyrevit.runtime.create_type">pyrevit.runtime.create_type</a>.</p>
 </details>
 <h2 id="how-pyrevit-commands-run">How pyRevit Commands run</h2>
 <div class="admonition tip">
@@ -6062,8 +6760,30 @@ The <code>Execute</code> method is the one called when you click the Ribbon butt
 <p>In turn, the code in <code>ScriptExecutor.cs</code> calls the appropriate script engine based on the type of (IronPython, CPython, .NET, and so on).</p>
 <details class="info" open="open">
 <summary>Info</summary>
-<p>You can find the code of the engines in the files that end <code>Engine.cs</code>.</p>
+<p>You can find the code of the engines in the files that end with <code>Engine.cs</code>, in <code>dev/pyRevitLabs.PyRevit.Runtime/</code>:</p>
+<ul>
+<li><code>IronPythonEngine.cs</code> — default Python engine.</li>
+<li><code>CPythonEngine.cs</code> — modern Python (3.12).</li>
+<li><code>CLREngine.cs</code> — C#/VB.NET execution.</li>
+<li><code>DynamoBIMEngine.cs</code> — Dynamo graphs.</li>
+<li><code>GrasshopperEngine.cs</code> — Grasshopper definitions.</li>
+</ul>
 </details>
+<h3 id="engine-cache-and-reload">Engine cache and Reload</h3>
+<p>Engines are cached per session in AppDomain data, keyed by engine type id, and a Reload clears that
+cache through <code>ScriptEngineManager.ClearEngines</code>. <code>ScriptEngine.Shutdown()</code> is therefore a
+<em>cache eviction</em>, not a process teardown: it runs on Reload and on Refresh Engine, and it must
+leave anything process-wide alone.</p>
+<p><code>CPythonEngine</code> is the one engine whose host is a process-wide singleton. The CPython interpreter
+and its pythonnet metatype are started on the first CPython command of the process and stay up
+until Revit exits, so a Reload just drops the engine object and the next <code>python3</code> command
+re-attaches to the live interpreter. pythonnet's own <code>PythonEngine.Shutdown</code> is deliberately never
+called mid-session: it is a soft shutdown that stashes the CLR metatype state into the still-running
+interpreter as a <code>BinaryFormatter</code> blob, and that blob cannot be read back once Revit's Reload has
+duplicated assemblies into its assembly load context. A side effect is that <code>engine: clean</code> on a
+<code>python3</code> bundle yields a fresh engine object but not a fresh interpreter, so <code>sys.modules</code> entries
+imported before a Reload survive it. The contract is asserted by the tests in
+<code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Runtime.CPython.Tests/</code>.</p>
 
 
 
