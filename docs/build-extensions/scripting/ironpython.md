@@ -60,7 +60,7 @@ tooltip:
 
 The module docstring at the top of the script is a normal python docstring and is not shown in the button tooltip.
 
-Setting `__doc__` in the script is legacy inline metadata. It is read only while **Read script metadata** is turned on in the pyRevit settings, and a `tooltip` in `bundle.yaml` takes precedence.
+Setting `__doc__` in the script is legacy inline metadata. The ribbon tooltip takes it only while **Read script metadata** is turned on in the pyRevit settings, and a `tooltip` in `bundle.yaml` takes precedence.
 
 ```python
 __doc__ = 'This is the text for the button tooltip associated with this script.'
