@@ -18,7 +18,7 @@ import os.path as op
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DB
 from pyrevit import framework
-from pyrevit.compat import IRONPY, PY3, safe_strtype
+from pyrevit.compat import PY3, safe_strtype
 from pyrevit.coreutils import envvars
 from pyrevit.coreutils import charts
 from pyrevit.coreutils.logger import get_logger
@@ -354,6 +354,31 @@ class PyRevitOutputWindow(object):
         """int: Return current window height."""
         return self._runtime_output().get_height()
 
+    def scroll_to_top(self):
+        """Scroll the output window to its first line.
+
+        By default the window follows the end of the output while a script
+        prints. Call this after the last print to show the beginning of long
+        output instead. Everything printed so far is rendered before the scroll
+        happens.
+
+        Note:
+            Output printed after this call keeps the window at the top, unless
+            the page is short enough that the top is within 50 pixels of the
+            bottom, where the window still follows new prints. Output printed
+            while the window is frozen stays hidden until ``unfreeze()``, so
+            unfreeze before scrolling.
+
+        Examples:
+            ```python
+            output = pyrevit.output.get_output()
+            for line in report_lines:
+                output.print_md(line)
+            output.scroll_to_top()
+            ```
+        """
+        return self._runtime_output().scroll_to_top()
+
     def close(self):
         """Close the window."""
         return self._runtime_output().close()
@@ -442,10 +467,11 @@ class PyRevitOutputWindow(object):
         :func:`post_message`. Handlers are released when the window closes.
 
         Warning:
-            ``execute_in_revit_context`` is IronPython-only. Under CPython
-            handlers run directly on the UI thread, outside Revit API
-            context, so they can update the page but cannot read or modify
-            the model.
+            A message is untrusted input to a handler that can modify the
+            model. Any script in the output window's document can post one,
+            including script that got there through unescaped text printed by
+            this or an earlier command. Escape model data before printing it
+            as HTML or Markdown, and validate each message before acting on it.
 
         Args:
             handler (function): ``handler(message)``; a plain function or
@@ -529,13 +555,7 @@ class PyRevitOutputWindow(object):
             mlogger.debug("Ignoring output page message that is not valid JSON")
             return
         for handler in list(self.__dict__.get("_message_handlers", [])):
-            if IRONPY:
-                events.execute_in_revit_context(handler, message)
-                continue
-            try:
-                handler(message)
-            except Exception as ex:
-                mlogger.error("Output message handler failed: {}".format(ex))
+            events.execute_in_revit_context(handler, message)
 
     def update_progress(self, cur_value, max_value):
         """Activate and update the output window progress bar.
@@ -677,7 +697,7 @@ class PyRevitOutputWindow(object):
         title="",
         last_line_style="",
         **kwargs
-    ):
+    ):  # fmt: skip
         """Print provided data in a HTML table in output window.
 
         The same window can output several tables, each with their own

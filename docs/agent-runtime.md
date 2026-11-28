@@ -41,6 +41,15 @@ runtime is independent of the Routes server and doesn't need it enabled.
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
     `opencode.json[c]`). Codex only supports user-level servers. A JSON config file that
     contains comments is never rewritten; the command prints the entry to add by hand.
+    A project install is refused when the current folder or the client's config folder is a
+    link or junction, or the config file itself is a link, so the file isn't written outside the
+    project. The check runs when the command starts and walks every folder above the target, so a
+    only folders that report the reparse-point attribute (junctions, symlinks, mount points) are
+    refused; cloud placeholder folders such as a OneDrive root are not detected. The check doesn't
+    guard against a swap afterwards. The client's own tool
+    (`claude`) is looked up in absolute `PATH` entries and the usual install folders only; relative
+    entries are skipped. The entry pins the absolute path of this `pyrevit.exe`, so review
+    a project file before you commit it.
 
 3. **Start Revit** (or reload pyRevit), and open a model.
 4. **Start an agent session.** Open **pyRevit → Agent Panel** (next to Python Shell) and
@@ -93,8 +102,8 @@ or `codex` command line tools, so those two entries stay; run `pyrevit mcp unins
 | `[agent] enabled` | `pyrevit configs agent (enable \| disable)` | Starts the in-Revit host on the next pyRevit load. Default `false`. Disabling also refuses every later request with `agent_disabled` at once. The host never starts in a Revit running as administrator. |
 | `[agent] policy` | `pyrevit configs agent policy (readonly \| ask \| auto)` | `readonly`: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. `ask` (default): each modify run needs approval in Revit. `auto`: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts. |
 | `[agent] engine` | `pyrevit configs agent engine (ironpython \| cpython)` | Engine for runs that don't name one. Default `ironpython` (the attached IronPython). |
-| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads, and a reload from inside an agent run can't set it to `auto`. Also in pyRevit Settings. |
-| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and a reload from inside an agent run can't set it to `auto`. Also in pyRevit Settings. |
+| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, `auto` applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps `user` until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies `auto`. Going back to `user` ends a session that started automatically. Also in pyRevit Settings. |
+| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as `session_start`. Also in pyRevit Settings. |
 | `[agent] reckless` | `pyrevit configs agent reckless (enable \| disable)` | Default `false`. `true` runs scripts without the runner's in-script checks: no timeout and no transaction tracking. Turning it on needs your confirmation in Revit, like a looser policy. See [Reckless mode](#reckless-mode) for the risks. |
 
 Run any of these commands without a value to print the current setting.
@@ -126,7 +135,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `show_elements` | no | Select, zoom to, or temporarily isolate / hide elements (by id or category) in the active view, or reset the temporary mode. The `document` it names must be the active one. Up to 20000 integer ids and 100 distinct categories (a repeated category counts once), and the categories may match at most 20000 elements (`too_many_elements` otherwise); an id with no element is listed in `missing_ids`. No approval prompt. If Revit can't zoom, the response has `zoomed: false` and a `zoom_failed` error instead of a dialog blocking Revit. `isolate` and `hide` leave out ids the active view doesn't show and list them in `not_in_view_ids`; `select` lists them there too but still selects them, so `zoom` can open a view that shows them; while a temporary isolate is on, the elements it hides count as not shown, so `reset` before isolating others. `view` is the view acted on; when zooming makes Revit open another view, `active_view` names it. |
 | `navigate_revit_link` | no | Select, zoom to, isolate or temporarily hide the elements of a `link` returned by `inspect_elements` (see [Navigation links](#navigation-links)) |
 | `capture_view` | no | PNG of a view of the `document` it names, for visual checks. `export` renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); `viewport` renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; `screen` captures the active view window as the user sees it (selection, temporary isolate) and fails with `view_not_active` for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and `screen` fails with `view_obscured` when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view `3d` renders a temporary 3D view of model categories only, framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`, which is rolled back. `eye` and `target` (feet) switch it to a perspective camera without a section box; `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model; ids in `elements` that don't exist are listed in `missing_ids`, also on an error. `detail_level` (`coarse`, `medium`, `fine`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`) apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; `viewport` refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers (pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; not valid with `active` or `3d`), except in `screen` mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. Saved under `%APPDATA%\pyRevit\agent\captures`. |
-| `run_query` | never | Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. `workspace` puts a folder of the agent's own modules on `sys.path`, re-imported fresh every run. `timeout_s` (default 300) stops a script that runs too long |
+| `run_query` | never | Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on `sys.path` is moved last for the run and put back afterwards); they are re-imported fresh every run. `timeout_s` (default 300) stops a script that runs too long. |
 | `run_modify` | after approval | Run a changing script against the `document` it names. `dry_run=true` previews the change set and rolls back |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [recording](#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
@@ -154,7 +163,13 @@ transaction because the Revit API requires one, and that state isn't saved with 
 model. The agent is told to use it rather than writing `run_modify` scripts to show
 things. Because they change view state or write files, `show_elements`,
 `navigate_revit_link` and `capture_view` are annotated for MCP clients as neither
-read-only nor destructive.
+read-only nor destructive. `run_query` and `run_modify` are annotated open-world and
+destructive, and not read-only, because the script they run can reach the network, the file
+system and other processes. `run_automation` is annotated read-only and closed-world: it only
+invokes shipped operations marked `query` or `pure` that open no transaction, and the run is a
+rolled-back query. That annotation reflects the marker contract, not a sandbox: the marker
+limits an operation's mode and transactions, not what the Python it calls can reach. Clients
+should ask the user to approve each run call.
 
 `run_query` and `run_modify` return a compact result for the agent: `status`, then
 `error` (when present), `decision`, `result` and `output`. The non-empty change set,
@@ -258,7 +273,9 @@ disabled.
   Revit is refused when Revit picks it up.
 - **End** ends the session. Closing the session's last document ends it too; closing one of
   several takes only that one out. Documents an agent's modify run opened, such as a family from
-  `EditFamily`, are part of the session and are closed without saving when it ends.
+  `EditFamily`, are part of the session and are closed without saving when it ends. Revit can't
+  close the active document, so one of them that is active stays open and unsaved: the activity
+  log says so in red, and the user closes it.
 - Closing the panel pauses a session the user started. Reopening the panel shows why, and only
   the user resumes it.
 
@@ -266,7 +283,24 @@ With `[agent] session_start` set to `auto`, the first model request starts a ses
 open document, and each document opened or created after that joins it. The panel shows the
 activity as usual, without **Start**, **Add** or **End**: **Pause** is how to stop agents, and
 closing the panel doesn't pause. Agents and the CLI can't end the session either. It ends when
-its last document closes, and the next request starts another.
+its last document closes, and the next request starts another. Setting `session_start` back
+to `user` and reloading pyRevit ends it too (`session_start_changed`), and the next request
+needs a session started in the panel.
+
+A session is the user's consent, not a sandbox. What pyRevit enforces:
+
+- A request is refused unless the document it names is in an active session.
+- A run that changes an open document outside the session has those changes undone, and the
+  session is paused.
+- No public pyRevit API starts or resumes a session, adds a document to one, or makes
+  sessions start automatically. The agent panel holds the only grant for those actions, and
+  `auto` needs the confirmation above.
+
+What it does not enforce: a script runs inside Revit with the full Revit API, so it can read
+documents outside the session, and it can leave code behind that acts after the run, as the
+limits under [The guarded run](#the-guarded-run) describe. Code that goes out of its way to
+reach pyRevit's non-public state through reflection isn't stopped either. Connect only agents
+you trust.
 
 While a document outside the session, or none, is active, the panel says so, and `get_context`
 names an active document outside the session without its view, selection or levels. Agents still work in the session's
@@ -298,8 +332,8 @@ session requests always pass.
 | `paused_by_agent` | An agent paused it, with `pyrevit agent session pause` or from code in a run | Tell the user; only they can resume it |
 | `document_not_in_session` | The request names a document outside the session, or names none while one outside it is active | Work in the session's documents, or ask the user to add the document in the agent panel |
 | `unknown_document` | No open document has the key: it was closed, or the key is wrong | Call `get_context` for the open documents' keys, and drop ids from a closed document |
-| `wrong_document` | `show_elements` or `capture_view` names a document that isn't active | Ask the user to switch to it |
-| `session_locked` | Code running inside an agent run tried to start, resume or add to the session or make sessions start automatically, or an agent tried to end it while sessions start automatically | Nothing; an agent can't loosen its own session. Pause it to stop |
+| `wrong_document` | `show_elements` or `capture_view` names a document that isn't active | Ask the user to switch to it. A document with no window, such as a family an agent opened, can't be switched to: read or change it with a run instead, as the message says |
+| `session_locked` | Something other than the agent panel tried to start or resume the session or add a document to it, code in an agent run tried to take a document out, or an agent tried to end it while sessions start automatically | Nothing; an agent can't loosen its own session. Pause it to stop |
 
 When the user changed a document in the session, the view or the selection since the agent's
 previous model request, or documents joined or left the session, the next response carries
@@ -445,8 +479,8 @@ Rules the host enforces:
   (`paused_by_host`) until the user resumes it, whatever else failed. `changes.other_documents`
   lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
-  the run, it is rolled back, and it can't be saved or saved as, so the file on disk stays
-  unchanged. A family from `EditFamily` or a new document the script creates has no file yet;
+  the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
+  the file on disk stays unchanged unless the script writes it by other means. A family from `EditFamily` or a new document the script creates has no file yet;
   it is reported there with a `scope` statement and without a `rolled_back` field, doesn't fail
   the run, and isn't rolled back; it is discarded when closed.
 - When `blocked` isn't empty, `warnings` gains an `operation_blocked` entry
@@ -499,8 +533,8 @@ Rules the host enforces:
   time limit. Time spent waiting for approval doesn't count.
 - The runner compiles the script with every bare `except` and `except BaseException`
   (also spelled as an attribute, such as `except builtins.BaseException`) narrowed to
-  `except Exception`, so a script can't swallow its own timeout, and can't catch
-  `KeyboardInterrupt` or `SystemExit` that way. If a handler can't be rewritten in the
+  `except Exception`, so a script that doesn't go out of its way doesn't swallow its own timeout or
+  catch `KeyboardInterrupt` or `SystemExit` that way. If a handler can't be rewritten in the
   source, the run compiles the narrowed syntax tree instead, at the cost of line numbers,
   rather than keep the broad handler. A script that suppresses the timeout some
   other way, such as through an alias, `except tuple(...)`, a library's bare `except`, or
@@ -538,7 +572,8 @@ Rules the host enforces:
   no timeout, outside the guard (see the limits under [The guarded run](#the-guarded-run)).
 - Revit dialogs are closed automatically and reported in `dialogs`. Warnings are removed
   and reported in `failures`, and errors roll back the failing transaction.
-- Documents can't be saved or synchronized during a run.
+- The guard cancels save, save as and synchronize for the run's documents while the run lasts.
+  It is not a sandbox: a script can leave code behind that acts after the run.
   Closing is blocked for documents open when the run started.
   The script may close documents it creates or opens during the run.
 
@@ -568,8 +603,8 @@ pyrevit configs agent reckless          # prints the current setting
 The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
 you confirm it in a Revit prompt before the next run of any mode, so a script that rewrites
-the config can't make later runs reckless; No keeps it off until the setting is turned off
-and on again or Revit restarts. A script can't turn it on for its own run. A reckless run's
+the config doesn't make later runs reckless; No keeps it off until the setting is turned off
+and on again or Revit restarts. A script that rewrites the config doesn't turn it on for its own run. A reckless run's
 response, its `response.json` record and the compact MCP result carry `"reckless": true`,
 and `get_context` reports `agent.reckless: true` while it is in force.
 
@@ -657,7 +692,7 @@ doesn't know them, instead of `Unknown` or `0`.
 
 `pyrevitlib/` loads live from the clone's working tree, but the runtime DLLs only change on a rebuild.
 `get_context.pyrevit.bin_commit` is the commit the binaries were built from. When it differs from
-`commit`, `bin_stale: true` and a `bin_hint` ask for a rebuild (`dotnet run -c Release -- local`), and
+`commit`, `bin_stale: true` and a `bin_hint` ask for a rebuild (`dotnet run -c Release -- ci`), and
 `pyrevit agent status` shows the same fields. Nothing is flagged when the clone's commit is unknown.
 The instance record is written when the session starts, so `pyrevit agent status` asks the live host
 for `commit`, `bin_commit` and `bin_stale` when it pings it, and a checkout with Revit open shows up at
@@ -742,8 +777,8 @@ pyrevit agent run <script_file> [--mode=query|dry_run|modify] [--engine=<e>]
                                            (default: the active document)
 pyrevit agent runs [--limit=<n>]           recent runs
 pyrevit agent show <run_id|req-id>           request, script and response of a run, by run id or request id
-pyrevit agent session (status | pause | end) [--revit=<year>]
-pyrevit agent session request [--reason=<reason>] [--revit=<year>]
+pyrevit agent session (status | pause | end) [--revit=<year|pid|clone>]
+pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
                                            ask the user to start a session; the CLI
                                            can't start or resume one
 pyrevit mcp [--revit=<year|pid|clone>]     the MCP server (stdio); started by MCP clients
@@ -757,7 +792,11 @@ pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --ow
 `run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
 
 `--timeout` defaults to 300 and is capped at 3600; [reckless mode](#reckless-mode) ignores it.
-`--workspace` must be an existing local folder; network (UNC) paths are refused.
+`--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
+check runs when the request is parsed, not at import time. Only folders that report the
+reparse-point attribute (junctions, symlinks, mount points) are refused; cloud placeholder
+folders such as a OneDrive root are not detected. Give workspace modules unique names: the folder is last on
+`sys.path`, so a name a library module has resolves to the library.
 
 When its output is redirected to a pipe or file, the CLI writes UTF-8 without a BOM for every command. Readers must decode it as UTF-8; in PowerShell, set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` first, or a legacy code page shows non-ASCII text as mojibake. In Windows PowerShell 5.1, `>` is equivalent to `Out-File` with no parameters, which writes UTF-16LE, so to keep the CLI's UTF-8 bytes redirect in `cmd` (`cmd /c "pyrevit ... > out.json"`) or pipe to `Out-File -Encoding utf8`. Read a BOM-less UTF-8 file with `Get-Content -Encoding UTF8`, because Windows PowerShell 5.1 otherwise decodes it with the system's active (ANSI) code page, which `[Console]::OutputEncoding` does not change.
 
@@ -767,6 +806,36 @@ the build that provides the agent runtime. If that still happens after an upgrad
 install comes first on `PATH`: `where.exe pyrevit` in a new terminal lists every `pyrevit.exe` in the
 order Windows resolves them (`pyrevit env path which` does the same on a CLI that has it), and
 the first one is the one that runs. Update or uninstall that install.
+
+### MCP server does not connect or tools are missing
+
+Claude Code was observed not to list a server's tools after a `/mcp` reconnect when the server had failed at session start (see [issue 4018](https://github.com/pyrevitlabs/pyRevit/issues/4018)). Restart the client session after a failed connect.
+
+Stale `pyrevit.exe` processes lock `bin\` and can block a rebuild. List them with their command lines:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='pyrevit.exe'" | Select-Object ProcessId,CreationDate,CommandLine
+```
+
+If you have confirmed that no client is using an `mcp` process, stop it by its process ID (`Stop-Process -Id`). Before rebuilding a repository checkout, use `dev/scripts/Stop-McpServers.ps1` only if you want to stop all MCP servers running from that clone's `bin\` folder, including servers still in use (see [Testing agent skills and library changes through MCP](#testing-agent-skills-and-library-changes-through-mcp)); the script lives under `dev/`, so it exists only in a checkout.
+
+Builds before 7.1.0 can leave `mcp` processes running after the client closes stdin. From 7.1.0 an idle server exits as soon as stdin closes; while tool calls are still running it waits for them at most 5 minutes, then cancels them and waits at most 10 more seconds before exiting.
+
+To check the handshake by hand from the repository root (`.\bin\pyrevit.exe` is relative to it), pipe an `initialize` request into the server and read the returned JSON line. A banner or a corrupt first frame shows up here:
+
+```powershell
+'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' | .\bin\pyrevit.exe mcp
+```
+
+To time the exchange, discard the output:
+
+```powershell
+Measure-Command { '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' | .\bin\pyrevit.exe mcp | Out-Null }
+```
+
+`Measure-Command` measures start to exit, not time to the first line. On a healthy install it usually returns well under a second. Revit does not need to be running for the handshake or for local tools such as `list_skills`. Tools that need a live Revit session, such as `get_context`, fail with the error code `no_revit` when no agent host is running, with the message "No running Revit with the pyRevit agent host was found. Start Revit with '[agent] enabled = true' (pyrevit configs agent enable)."
+
+`get_context.pyrevit.bin_stale: true` means the binaries were built from another commit than the clone; it is a rebuild hint, not a connection failure (see above).
 
 ### Run records
 
@@ -825,7 +894,7 @@ explicit user actions, so the agent can read the sequence that led to a bug.
 ```shell
 pyrevit agent record start [--no-screenshots] [--screenshot-interval=5] [--max-screenshots=20]
                            [--max-events=5000] [--max-duration=1800] [--reason=<reason>]
-                           [--revit=<year>]
+                           [--revit=<year|pid|clone>]
 pyrevit agent record stop
 pyrevit agent record status
 pyrevit agent recordings [--limit=<count>]
@@ -844,10 +913,12 @@ act in chosen documents:
   the user answers, the `declined_request` after a decline, and the recording once it runs. A
   new request replaces the pending one.
 - With `[agent] recording_start` set to `auto`, a start from the CLI or an agent begins
-  recording at once.
+  recording at once. A change to `auto` while Revit runs applies only once the user confirms it
+  in a Revit prompt on reload.
 - Stopping a recording, its status and `get_recording` are open to the CLI and agents either way.
-- Code in an agent run can neither start a recording as the user nor make recordings start
-  automatically; both are refused with `recording_locked`.
+- No public pyRevit API starts a recording or makes recordings start automatically. The agent
+  panel holds the only grant to start one, and a caller without it is refused with
+  `recording_locked`. Like a session, this is a consent step, not a sandbox.
 
 A recording made during an agent session carries that session's `session_id`, in its summary
 and its first event. A session can start or end while a recording runs, so each `agent_run`
@@ -1047,7 +1118,7 @@ engine; pick one by clone name, or by process id when one clone runs in several 
  │ pyrevit mcp                  │   MCP protocol, tool schemas, instructions,
  │                              │   instance discovery, run records
  └──────────────┬───────────────┘
-                │  named pipe  \\.\pipe\pyrevit-agent-<pid>  (current user only)
+                │  named pipe  \\.\pipe\pyrevit-agent-<pid>-<nonce>  (current user only)
                 ▼
  ┌──────────────────────────────┐   inside Revit (PyRevit.Runtime, Agent/)
  │ AgentHost                    │
@@ -1075,9 +1146,18 @@ access list allows only the current Windows user and denies network logons, and 
 the authentication. The trust boundary is the Windows account: any process running as that
 user can connect to the host and submit scripts.
 
-The CLI also checks that the process serving the pipe is the Revit recorded in the instance
-file, and refuses to send a request otherwise, so another local process can't take over a
-pipe name while the host is down.
+The pipe name is `pyrevit-agent-<pid>-<nonce>`, where the nonce is 32 random hex characters
+chosen at host start and recorded in the instance file, so another process can't guess the
+name and create the pipe first. The host creates every pipe instance natively with the
+reject-remote-clients flag on every target framework (the managed constructors don't set it). The CLI
+refuses to send a request unless the registered name has that form (the older
+`pyrevit-agent-<pid>` form is still accepted for one release), the process serving the pipe is
+the Revit recorded in the instance file, and that process runs as the current user (compared by
+user SID, so an elevated Revit of the same user matches). A process whose owner can't be read is
+refused with its own message. Whether a non-elevated CLI can read an elevated process's owner is
+unverified; the host never runs elevated. This keeps a request from reaching a pipe
+another local process created while the host was down. It does not stop a process of the same
+user, which is inside the trust boundary above.
 
 Remote use is through Remote Desktop only. An RDP session is an interactive logon, so
 `pyrevit mcp` started inside it reaches Revit. SSH is refused on purpose: an SSH logon
@@ -1117,7 +1197,7 @@ Deliberately **not** reused:
 
 | Area | Contents |
 |---|---|
-| `dev/pyRevitLabs.PyRevit.Runtime/Agent/` | Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup; sessions, change awareness, and the agent panel with its activity log. It lives in the runtime so it can call `ScriptExecutor` directly; every per-year runtime build shares the source. The panel's view is XAML embedded in the runtime and loaded at run time, so the per-year builds need no WPF markup compilation. |
+| `dev/pyRevitLabs.PyRevit.Runtime/Agent/` | Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup; sessions, change awareness, and the agent panel with its activity log and its grant to give agents access (`AgentUserGrant`). It lives in the runtime so it can call `ScriptExecutor` directly; every per-year runtime build shares the source. The panel's view is XAML embedded in the runtime and loaded at run time, so the per-year builds need no WPF markup compilation. |
 | `pyRevitCore` `pyRevit.panel/Agent Panel.smartbutton` | Opens the agent panel; hides itself while the host is disabled. |
 | `pyRevitAssemblyBuilder` `SessionManagerService` | Starts, refreshes or stops the host on every `LoadSession` to match the config. |
 | `pyrevitlib/pyrevit/agent/` | In-engine runner: executes the agent source, captures output, serializes `result`. Must stay parseable by IronPython 2.7, IronPython 3.4 and CPython 3. |
@@ -1201,7 +1281,7 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
 1. **Arm guards** (only while the run is active):
     - `DocumentSynchronizingWithCentral`, `DocumentSaving` and `DocumentSavingAs` are cancelled for documents open when the run started and for documents the script creates or opens during the run, when Revit marks the event cancellable.
       `DocumentClosing` is cancelled only for documents open when the run started.
-      The script may close documents it creates or opens during the run, but cannot save them.
+      The script may close documents it creates or opens during the run; save is cancelled while the run lasts.
       After the guard is disposed, a committed or unchanged modify run's documents join the session; after any other run, the host closes the ones still open in the background without saving, and documents with an open view are left open.
     - `DialogBoxShowing` is captured and dismissed.
     - `FailuresProcessing` warnings are recorded and deleted, and errors roll back the
@@ -1221,7 +1301,7 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
     - **modify** with policy `readonly`: the policy is read before the script and again here,
       and the stricter value (`readonly`, then `ask`, then `auto`) decides. A run queued before
       the switch to `readonly` rolls back with `policy_readonly` instead of committing, and a
-      script that rewrites the policy can't loosen it for its own run, nor, without the user
+      script that rewrites the policy doesn't loosen it for its own run, nor, without the user
       confirming it in Revit, for later runs.
     - **modify** with policy `auto`: `Assimilate()` straight away. The response says
       `approval: auto`.
@@ -1244,6 +1324,12 @@ Honest limits:
   changes the model or answers the approval prompt after the guard has ended. Those changes
   are neither approved nor recorded. Approval and `readonly` stop an agent's mistakes, not a
   hostile script: connect only agents you trust, and don't feed them untrusted content.
+- Sessions and the recorder's consent are consent steps, not isolation. A session limits which
+  documents a request may name and which documents a run may change, not what a script reads:
+  a script can read any open document through the Revit API. Starting or resuming a session,
+  adding a document and starting a recording need the agent panel's grant, and no public API
+  gives that access, so a plain call left behind by a run can't grant it. Code that reads
+  pyRevit's non-public state through reflection still can.
 - Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   `sys.modules`, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.
@@ -1373,6 +1459,10 @@ itself: the pipe executes requests through an ExternalEvent that never fires whi
 
 The tests create two scratch projects in the temp folder, make sessions start in the panel and
 start one on the scratch project, and set the policy to `auto` (or `ask` for the approval tests) while they run.
+Starting, resuming and adding to a session need the agent panel's grant, so the tests read it
+from the panel's private state to stand in for the user's click, and they need the panel
+registered: restart Revit if pyRevit was attached after it started. They also answer the
+prompt that confirms `session_start = auto`.
 Then they end their session, close the projects without saving, reactivate the document that was
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
