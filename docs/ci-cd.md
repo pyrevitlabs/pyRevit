@@ -72,9 +72,9 @@ Changes that only touch `pyrevitlib/` do not trigger a preview, even though the 
 | Release tag `vX.Y.Z…` | `/X.Y/`, built from the tag. Later patches overwrite it. |
 | Push to `docs` | `/X.Y/` of the release in `pyrevitlib/pyrevit/version`, so doc fixes reach the current release without a new tag. |
 | Push to `develop` | `/dev/`. |
+| Manual run | Any `ref`, with an optional `version` override. Use it to backfill older releases, for example `ref: v7.0.1.26312+1155`. Do not go further back than 6.5. |
 
 Branch pushes run only when they change a file matched by the `paths` filter of `docs.yml`: `docs/`, `mkdocs.yml`, `pyrevitlib/`, root `*.md` files, `pyRevitfile`, the CLI and runtime sources some pages are generated from, and the docs workflow and scripts. A push that changes nothing else, such as a `Pipfile.lock` update, publishes nothing; run the workflow manually to publish it. GitHub does not apply path filters to tag pushes, so every release tag publishes.
-| Manual run | Any `ref`, with an optional `version` override. Use it to backfill older releases, for example `ref: v7.0.1.26312+1155`. Do not go further back than 6.5. |
 
 Each `X.Y` folder records the release it was built from in `.release`. A deploy of an older patch than the one already published is skipped, so a slow build of `7.1.0` never replaces `7.1.1`. An equal release does publish, so build the minor that the `docs` branch documents from `ref: docs`, not from its tag, or the tag's older text replaces the doc fixes. A manual run whose `version` override does not match the release of its `ref` always publishes and keeps the recorded release, so later patch builds are still compared against it.
 
