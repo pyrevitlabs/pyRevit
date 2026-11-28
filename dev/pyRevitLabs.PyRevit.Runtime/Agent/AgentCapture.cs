@@ -22,7 +22,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Three modes:
     /// <list type="bullet">
     /// <item><c>export</c> renders a view through <see cref="Document.ExportImage"/>. It works for any
-    /// view, open or not, and doesn't depend on the Revit window.</item>
+    /// view, open or not, and doesn't depend on the Revit window. A view with an active crop but
+    /// <c>Annotation Crop</c> off is exported with it on, inside a rolled-back group, so annotation
+    /// outside the crop doesn't widen the frame.</item>
     /// <item><c>viewport</c> renders an open view through the same export, cropped to the region
     /// its window shows right now, so the image matches the user's zoom and pan without reading
     /// the screen. The crop happens in a transaction group that is always rolled back. It shows
@@ -471,10 +473,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 message => $"Schedule '{schedule.Name}' could not be placed on a temporary sheet: {message}");
         }
 
+        private const double CropTolerance = 1e-3;
+
+        private const double CropOverflowMarginRatio = 0.05;
+
         private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request) {
             if (view is ViewSchedule schedule)
                 return ExportSchedule(doc, schedule, directory, baseName, request);
-            if (!request.OverridesDisplay)
+            var clipAnnotation = ShowsAnnotationOutsideCrop(doc, view);
+            if (!request.OverridesDisplay && !clipAnnotation)
                 return ExportView(doc, view, directory, baseName, request.Width);
             if (doc.IsReadOnly)
                 throw new AgentException("document_read_only", "'detail_level' and 'display_style' change the view temporarily, which a read-only document doesn't allow.");
@@ -482,9 +489,89 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return AgentCaptureGroup.Run(doc, "pyRevit Agent display override", () => {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
+                if (clipAnnotation)
+                    ClipAnnotationToCrop(target);
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
-                message => $"View '{view.Name}' could not be shown with the requested display settings: {message}");
+                message => $"View '{view.Name}' could not be exported with its annotation clipped to the crop region: {message}");
+        }
+
+        /// <summary>
+        /// Whether the view has an active crop, lets annotation outside it stay visible, and has
+        /// such annotation.
+        /// </summary>
+        /// <remarks>
+        /// Revit frames an exported image on everything the view draws, so annotation beyond the
+        /// crop (elevation markers, north arrows, scale bars, tags) leaves a cropped plan small.
+        /// The scan is read-only and stops at the first annotation element outside the crop, so
+        /// the transaction group is opened only when it can change the image.
+        /// </remarks>
+        private static bool ShowsAnnotationOutsideCrop(Document doc, View view) {
+            if (doc.IsReadOnly || view is ViewSheet || view is View3D || !view.CropBoxActive)
+                return false;
+            var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
+            if (annotationCrop == null || annotationCrop.AsInteger() != 0)
+                return false;
+            var crop = view.CropBox;
+            var toCrop = crop.Transform.Inverse;
+            foreach (var element in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType()) {
+                var category = element.Category;
+                if (category == null || category.CategoryType != CategoryType.Annotation)
+                    continue;
+                var categoryId = AgentIds.ToValue(category.Id);
+                if (categoryId == (long)BuiltInCategory.OST_Cameras || categoryId == (long)BuiltInCategory.OST_SectionBox)
+                    continue;
+                var box = element.get_BoundingBox(view);
+                if (box != null && BoxIsOutsideCrop(box, toCrop, crop))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether any corner of the box falls outside the crop region in the crop's own plane.
+        /// </summary>
+        private static bool BoxIsOutsideCrop(BoundingBoxXYZ box, Transform toCrop, BoundingBoxXYZ crop) {
+            var minX = double.MaxValue;
+            var maxX = double.MinValue;
+            var minY = double.MaxValue;
+            var maxY = double.MinValue;
+            foreach (var x in new[] { box.Min.X, box.Max.X })
+                foreach (var y in new[] { box.Min.Y, box.Max.Y })
+                    foreach (var z in new[] { box.Min.Z, box.Max.Z }) {
+                        var point = toCrop.OfPoint(box.Transform.OfPoint(new XYZ(x, y, z)));
+                        minX = Math.Min(minX, point.X);
+                        maxX = Math.Max(maxX, point.X);
+                        minY = Math.Min(minY, point.Y);
+                        maxY = Math.Max(maxY, point.Y);
+                    }
+            return IsOutsideCropXY(minX, maxX, minY, maxY, crop.Min.X, crop.Max.X, crop.Min.Y, crop.Max.Y, CropTolerance);
+        }
+
+        /// <summary>
+        /// Whether a rectangle sticks out of the crop rectangle by more than the tolerance on an
+        /// axis, which is the larger of the absolute tolerance and 5% of the crop size on that axis.
+        /// </summary>
+        internal static bool IsOutsideCropXY(double minX, double maxX, double minY, double maxY,
+            double cropMinX, double cropMaxX, double cropMinY, double cropMaxY, double tolerance) {
+            var tolX = Math.Max(tolerance, (cropMaxX - cropMinX) * CropOverflowMarginRatio);
+            var tolY = Math.Max(tolerance, (cropMaxY - cropMinY) * CropOverflowMarginRatio);
+            return minX < cropMinX - tolX || maxX > cropMaxX + tolX
+                || minY < cropMinY - tolY || maxY > cropMaxY + tolY;
+        }
+
+        /// <remarks>
+        /// A view template that controls the parameter would keep it read-only, so the template
+        /// is detached first. Only valid inside the rolled-back capture group.
+        /// </remarks>
+        private static void ClipAnnotationToCrop(View view) {
+            var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
+            if (annotationCrop == null)
+                return;
+            if (annotationCrop.IsReadOnly && view.ViewTemplateId != ElementId.InvalidElementId)
+                view.ViewTemplateId = ElementId.InvalidElementId;
+            if (!annotationCrop.IsReadOnly)
+                annotationCrop.Set(1);
         }
 
         /// <remarks>
@@ -528,6 +615,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
                 CropToCorners(target, corners[0], corners[1]);
+                ClipAnnotationToCrop(target);
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
                 message => $"View '{view.Name}' could not be cropped to its on-screen region: {message} Use mode 'export' or 'screen'.");
