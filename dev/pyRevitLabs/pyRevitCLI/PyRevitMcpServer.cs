@@ -330,7 +330,7 @@ namespace pyRevitCLI {
                 return run;
 
             try {
-                var lookup = CallRevit(arguments, "lookup_api", new JObject { ["name"] = missing }) as JObject;
+                var lookup = CallRevit(arguments, "lookup_api", new JObject { ["name"] = missing }, exclusive: false) as JObject;
                 var hint = PyRevitMcpRunResults.HintFromLookup(missing, lookup);
                 if (hint != null)
                     error["hint"] = hint;
@@ -378,12 +378,19 @@ namespace pyRevitCLI {
             return entry;
         }
 
-        private JToken CallRevit(JObject arguments, string method, JObject parameters) {
+        /// <summary>
+        /// Sends one request to the resolved Revit. Calls that need Revit's main thread wait for the
+        /// instance gate; <paramref name="exclusive"/> false skips it for requests the agent answers
+        /// on its pipe thread (<c>lookup_api</c>), so they finish while a run holds the gate.
+        /// </summary>
+        private JToken CallRevit(JObject arguments, string method, JObject parameters, bool exclusive = true) {
             var requested = arguments["revit"]?.ToString();
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
-            var gate = GateFor(instance);
             var cancellation = callCancellation.Value;
+            if (!exclusive)
+                return PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
+            var gate = GateFor(instance);
             try {
                 gate.Wait(cancellation);
             }
@@ -416,7 +423,7 @@ namespace pyRevitCLI {
                 name = arguments.Value<string>("query");
             if (string.IsNullOrWhiteSpace(name))
                 throw new AgentClientException("invalid_params", "'name' (or its alias 'query') is required.");
-            return CallRevit(arguments, "lookup_api", new JObject { ["name"] = name });
+            return CallRevit(arguments, "lookup_api", new JObject { ["name"] = name }, exclusive: false);
         }
 
         private JToken NavigateRevitLink(JObject arguments) {

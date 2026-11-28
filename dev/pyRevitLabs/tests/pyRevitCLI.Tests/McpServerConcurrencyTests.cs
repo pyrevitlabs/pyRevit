@@ -137,6 +137,27 @@ public partial class McpServerTests {
         Assert.False(IsError(run));
     }
 
+    /// <summary>A <c>lookup_revit_api</c> call is answered while a run holds the instance gate.</summary>
+    [Fact]
+    public void LookupRevitApiIsAnsweredWhileARunIsInProgress() {
+        host.Concurrent = true;
+        using var release = new ManualResetEventSlim(false);
+        var runStarted = BlockRunsUntil(release);
+        using var session = new LiveSession();
+
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        Assert.True(runStarted.Wait(Patience));
+        session.Send(ToolCall(2, "lookup_revit_api", new JObject { ["name"] = "Wall" }));
+        var lookup = session.Next();
+        release.Set();
+        var run = session.Next();
+
+        Assert.Equal(2, lookup.Value<int>("id"));
+        Assert.False(IsError(lookup));
+        Assert.Single(host.RequestsFor("lookup_api"));
+        Assert.Equal(1, run.Value<int>("id"));
+    }
+
     [Fact]
     public void ACancelledCallIsNotAnswered() {
         using var release = new ManualResetEventSlim(false);
