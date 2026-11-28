@@ -11424,7 +11424,7 @@
 <tr>
 <td><strong><code>pyRevitDocsCI</code></strong></td>
 <td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/docs.yml"><code>docs.yml</code></a></td>
-<td>Builds the mkdocs site and publishes one version of it to <code>gh-pages</code> with <code>.github/scripts/publish-gh-pages.sh</code>. Release tags publish <code>/X.Y/</code>, pushes to the <code>docs</code> branch republish the release it documents, pushes to <code>develop</code> publish <code>/dev/</code>, and a manual run publishes any ref. See <a href="#versioned-docs">Versioned docs</a>. It does not use the ModularPipelines project.</td>
+<td>Builds the mkdocs site and publishes one version of it to <code>gh-pages</code> with <code>.github/scripts/publish-gh-pages.sh</code>. Release tags publish <code>/X.Y/</code>, pushes to the <code>docs</code> branch republish the release it documents, pushes to <code>develop</code> publish <code>/dev/</code>, and a manual run publishes any ref. Branch pushes run only when they change a file in the workflow's <code>paths</code> filter. See <a href="#versioned-docs">Versioned docs</a>. It does not use the ModularPipelines project.</td>
 </tr>
 <tr>
 <td><strong><code>pyRevit Docs Check</code></strong></td>
@@ -11512,6 +11512,7 @@
 </tr>
 </tbody>
 </table>
+<p>Branch pushes run only when they change a file matched by the <code>paths</code> filter of <code>docs.yml</code>: <code>docs/</code>, <code>mkdocs.yml</code>, <code>pyrevitlib/</code>, root <code>*.md</code> files, <code>pyRevitfile</code>, the CLI and runtime sources some pages are generated from, and the docs workflow and scripts. A push that changes nothing else, such as a <code>Pipfile.lock</code> update, publishes nothing; run the workflow manually to publish it. GitHub does not apply path filters to tag pushes, so every release tag publishes.</p>
 <p>Each <code>X.Y</code> folder records the release it was built from in <code>.release</code>. A deploy of an older patch than the one already published is skipped, so a slow build of <code>7.1.0</code> never replaces <code>7.1.1</code>. An equal release does publish, so build the minor that the <code>docs</code> branch documents from <code>ref: docs</code>, not from its tag, or the tag's older text replaces the doc fixes. A manual run whose <code>version</code> override does not match the release of its <code>ref</code> always publishes and keeps the recorded release, so later patch builds are still compared against it.</p>
 <p>The build wraps <code>mkdocs.yml</code> in a generated config that sets <code>site_url</code> to <code>/latest/</code>, so every version's canonical link points at the latest docs, and adds the version selector to older tags whose <code>mkdocs.yml</code> predates it.</p>
 <p>After copying the site, <code>publish-gh-pages.sh</code> runs <code>.github/scripts/docs_versions.py</code>, which keeps <code>versions.json</code> and rebuilds what derives from the highest <code>X.Y</code>:</p>
@@ -11520,6 +11521,7 @@
 <li>A redirect page at the root for every page of <code>latest/</code>, so links to the old unversioned site (<code>/get-started/</code>) and <code>/</code> keep working.</li>
 <li><code>404.html</code>, <code>robots.txt</code> (keeps search engines out of <code>/dev/</code> and <code>/pr-preview/</code>), and <code>llms.txt</code> with its links pointing at <code>/latest/</code>.</li>
 </ul>
+<p><code>docs/llms.txt</code> links to the unversioned site, so on every deploy the script also rewrites the <code>llms.txt</code> of each version folder to link into that folder: <code>/7.0/llms.txt</code> links to <code>/7.0/</code> pages, and the copies in <code>latest/</code> and at the root link to <code>/latest/</code>.</p>
 <p>Anything else at the root of <code>gh-pages</code> is deleted on every deploy; version folders, <code>pr-preview/</code> and <code>CNAME</code> are kept. Do not go back to <code>mkdocs gh-deploy</code>: it rewrites the whole branch and deletes every version and open preview.</p>
 <h2 id="revit-integration-tests">Revit integration tests</h2>
 <p>GitHub-hosted runners cannot run Revit, so <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/revit-integration.yml"><code>revit-integration.yml</code></a> targets a self-hosted runner labelled <code>self-hosted, windows, revit</code>. It answers one question the unit tests cannot: <strong>does Revit load the build without the unsigned add-in dialog?</strong></p>
