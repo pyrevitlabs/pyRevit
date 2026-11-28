@@ -5,14 +5,6 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
-         <loc>https://docs.pyrevitlabs.io/latest/AGENTS/</loc>
-         <lastmod>2026-11-28</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/CLAUDE/</loc>
-         <lastmod>2026-11-28</lastmod>
-    </url>
-    <url>
          <loc>https://docs.pyrevitlabs.io/latest/CODE_OF_CONDUCT/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
@@ -61,7 +53,19 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/installers/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/pyrevit-style/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/python-shell/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/release-qualification/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -69,7 +73,231 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-api-compat/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/testing/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/theming/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/how-pyrevit-works/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/advanced-bundles/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/command-bundles/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/context/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/layout/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/lib-and-bin/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/metadata/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/bundles/ui-bundles/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/checks/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/hooks/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/metadata/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/startup-script/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/structure/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/charts/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/click-modes/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/cpython/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/custom-telemetry/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/dotnet/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/input-and-forms/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/ironpython/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/output/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/runtime-variables/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/scripting/script-facilities/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/tutorials/first-command/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/tutorials/first-cpython-command/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/tutorials/first-dotnet-command/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/tutorials/first-hook/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/tutorials/python-revit-api-course/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/attach/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/caches/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/clones/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/configure/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/doctor-launch-update/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/environment/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/extensions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/reference/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/releases/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/revits/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/cli/run/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/contribute/documentation/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/contribute/translate/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/configure/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/install-extensions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/install/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/update/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/cannot-uninstall/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/community/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/installation-issues/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/linkify-windows-11/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/help/reporting-issues/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -122,6 +350,10 @@
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/agent/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/agent/_operations/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -186,6 +418,10 @@
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/coreutils/moduleutils/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/coreutils/pathtemplate/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -657,7 +893,23 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_context_conditions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_coreutils_escape/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_create_view_helpers/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_credentials/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_dynamo_execution/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -677,11 +929,19 @@
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_revit_api_catalog/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_revit_handle_contract/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_revit_module/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/unittests/test_ribbon_control_ids/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
     <url>
@@ -730,6 +990,110 @@
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/versionmgr/urls/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-files/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-files/basicfileinfo/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-files/partatom/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-files/projectinformation/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/revit-files/structured-storage/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/runtime/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/runtime/engines/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/runtime/executor-result-codes/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/runtime/ironpython-changes/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/configuration-file/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/deployment-guide/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/deployments/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/distribution-model/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/extensions/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/routes/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/telemetry/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/troubleshooting/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/teams/updating/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/get-rvt-info/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/keynotes/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/packages-and-tags/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/patterns/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/print-sheets/</loc>
+         <lastmod>2026-11-28</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/tab-coloring/</loc>
          <lastmod>2026-11-28</lastmod>
     </url>
 </urlset>
