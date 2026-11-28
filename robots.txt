@@ -1,2 +1,4 @@
 User-agent: *
 Disallow: /pr-preview/
+Disallow: /dev/
+Sitemap: https://docs.pyrevitlabs.io/latest/sitemap.xml
