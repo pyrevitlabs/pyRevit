@@ -38,13 +38,15 @@ _RENDER = """
             });
             window.pyrevitEChartsReady.catch(() => { delete window.pyrevitEChartsReady; });
         }
+        let chart;
         window.pyrevitEChartsReady.then(async echarts => {
             await prepare(echarts, option, container);
-            const chart = echarts.init(container);
+            chart = echarts.init(container);
             chart.setOption(option);
             attach(chart, option, container);
             new ResizeObserver(() => chart.resize()).observe(container);
         }).catch(error => {
+            chart?.dispose();
             console.error(error);
             container.textContent = "Could not render ECharts. " +
                 (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
@@ -274,23 +276,25 @@ class EChartsChart(object):
         for dataset in self.data.datasets:
             dataset.set_color(*(random.randint(0, 255) for _ in range(3)))
 
+    def _pie_dataset(self):
+        if len(self.data.datasets) > 1:
+            raise ValueError(
+                "A pie or doughnut chart takes one dataset of slice values."
+            )
+        return next(iter(self.data.datasets), None)
+
+    def _pie_label(self, index):
+        if index < len(self.data.labels):
+            return self.data.labels[index]
+        return "Slice {}".format(index + 1)
+
     def _pie_option(self):
         slices = []
-        dataset_name = ""
-        if self.data.datasets:
-            if len(self.data.datasets) > 1:
-                raise ValueError(
-                    "A pie or doughnut chart takes one dataset of slice values."
-                )
-            dataset = self.data.datasets[0]
-            dataset_name = dataset.label
+        dataset = self._pie_dataset()
+        dataset_name = dataset.label if dataset is not None else ""
+        if dataset is not None:
             for index, value in enumerate(dataset._series_values()):
-                label = (
-                    self.data.labels[index]
-                    if index < len(self.data.labels)
-                    else "Slice {}".format(index + 1)
-                )
-                item = {"name": label}
+                item = {"name": self._pie_label(index)}
                 item.update(value if isinstance(value, dict) else {"value": value})
                 slices.append(item)
         series = {
@@ -327,7 +331,14 @@ class EChartsChart(object):
             "series": [series],
         }
 
+    def _validate_radar_layout(self):
+        if self._radar_layout == "side_by_side" and len(self.data.datasets) > 2:
+            raise ValueError(
+                "Side-by-side radar takes up to two datasets. Use overlay for more."
+            )
+
     def _radar_option(self):
+        self._validate_radar_layout()
         indicators = [
             dict(
                 {"name": label, "min": self._min, "max": self._max},
@@ -378,20 +389,15 @@ class EChartsChart(object):
                 else:
                     profile[key] = value
         series = [{"type": "radar", "data": profiles}]
-        if self._radar_layout == "side_by_side":
-            if len(profiles) > 2:
-                raise ValueError(
-                    "Side-by-side radar takes up to two datasets. Use overlay for more."
-                )
-            if len(profiles) == 2:
-                radar = [
-                    dict(radar, center=[center, "51%"], radius="46%")
-                    for center in ("25%", "75%")
-                ]
-                series = [
-                    {"type": "radar", "radarIndex": index, "data": [profile]}
-                    for index, profile in enumerate(profiles)
-                ]
+        if self._radar_layout == "side_by_side" and len(profiles) == 2:
+            radar = [
+                dict(radar, center=[center, "51%"], radius="46%")
+                for center in ("25%", "75%")
+            ]
+            series = [
+                {"type": "radar", "radarIndex": index, "data": [profile]}
+                for index, profile in enumerate(profiles)
+            ]
         return {
             "tooltip": {"trigger": "item"},
             "legend": {"bottom": 0, "data": [profile["name"] for profile in profiles]},
@@ -484,6 +490,22 @@ class EChartsChart(object):
                 for x, y in dataset.data:
                     rows.append([dataset.label, x, y])
             columns = ["Series"] + list(self._axis_labels)
+        elif self._chart_type in ("radar", "customized_radar"):
+            self._validate_radar_layout()
+            rows = [
+                [dataset.label, label, score]
+                for dataset in self.data.datasets
+                for label, score in zip(self.data.labels, dataset.data)
+            ]
+            columns = ["Profile", "Axis", "Score"]
+        elif self._chart_type in ("rounded_doughnut", "padded_pie"):
+            dataset = self._pie_dataset()
+            if dataset is not None:
+                rows = [
+                    [dataset.label, self._pie_label(index), value]
+                    for index, value in enumerate(dataset.data)
+                ]
+            columns = ["Series", "Category", "Value"]
         else:
             for dataset in self.data.datasets:
                 for index, value in enumerate(dataset.data):
@@ -506,11 +528,11 @@ class EChartsChart(object):
 
     def draw(self):
         """Render the chart or print its data when WebView2 is unavailable."""
-        option = self._option()
         if not self._output.supports_messages:
             self._print_fallback()
             return
 
+        option = self._option()
         chart_id = "echarts-" + uuid.uuid4().hex
         style = self._style
         if style is None:

@@ -147,7 +147,10 @@ class EChartsGaugePreset(EChartsChart):
                     "radius": "73%",
                     "axisLine": {
                         "roundCap": True,
-                        "lineStyle": {"width": 22, "color": [(1, "#e7edf4")]},
+                        "lineStyle": {
+                            "width": 22,
+                            "color": self._bands or [(1, "#e7edf4")],
+                        },
                     },
                     "progress": {
                         "show": True,
@@ -173,10 +176,14 @@ class EChartsGaugePreset(EChartsChart):
             return super(EChartsGaugePreset, self)._runtime_hooks()
         prepare = """
         (echarts, option) => {
-            const gauge = option.series[0];
+            const gauge = Array.isArray(option.series) ? option.series[0] : option.series;
             if (!gauge || gauge.type !== "gauge") return;
-            gauge.axisLabel.formatter = value => {
-                const tick = Math.round(8 * (value - gauge.min) / (gauge.max - gauge.min));
+            const axisLabel = gauge.axisLabel ?? (gauge.axisLabel = {});
+            if ("formatter" in axisLabel) return;
+            const min = gauge.min ?? 0;
+            const max = gauge.max ?? 100;
+            axisLabel.formatter = value => {
+                const tick = Math.round(8 * (value - min) / (max - min));
                 return tick % 2 ? ["D", "C", "B", "A"][(tick - 1) / 2] : "";
             };
         }
@@ -186,9 +193,15 @@ class EChartsGaugePreset(EChartsChart):
 
 _RACE = """
 (chart, option, container) => {
-    const frames = %s;
+    const values = %s;
+    const labels = %s;
     const interval = %s;
-    if (frames.length < 2) return;
+    const isLine = labels === null;
+    const frameCount = isLine ? (values[0]?.length ?? 0) : labels.length;
+    if (frameCount < 2) return;
+    const frameAt = index => isLine
+        ? {series: values.map(series => ({data: series.slice(0, index + 1)}))}
+        : {title: {subtext: labels[index]}, series: [{data: values.map(series => series[index])}]};
     const replay = document.createElement("button");
     replay.textContent = "Replay";
     replay.type = "button";
@@ -201,11 +214,11 @@ _RACE = """
         chart.setOption(option, {notMerge: true});
         let index = 1;
         timer = setInterval(() => {
-            if (!container.isConnected || chart.isDisposed() || index >= frames.length) {
+            if (!container.isConnected || chart.isDisposed() || index >= frameCount) {
                 clearInterval(timer);
                 return;
             }
-            chart.setOption(frames[index++]);
+            chart.setOption(frameAt(index++));
         }, interval);
     };
     replay.addEventListener("click", start);
@@ -216,7 +229,7 @@ _RACE = """
 
 _DRILLDOWN = """
 (chart, option, container) => {
-    const groups = %s;
+    const groups = new Map(%s.map(group => [group.id, group]));
     const back = document.createElement("button");
     back.textContent = "Back";
     back.type = "button";
@@ -226,7 +239,7 @@ _DRILLDOWN = """
     container.appendChild(back);
     chart.on("click", "series.bar", event => {
         if (!back.hidden) return;
-        const group = groups[event.dataIndex];
+        const group = groups.get(event.data?.groupId);
         if (!group || !group.rows.length) return;
         chart.setOption({
             title: { subtext: group.name },
@@ -264,38 +277,34 @@ class EChartsRace(EChartsChart):
             raise ValueError("Race interval must be at least 100 milliseconds.")
         self._interval = interval
 
-    def _frames(self):
+    def _validate_data(self):
         labels = self.data.labels
         if not labels or any(
             len(dataset.data) != len(labels) for dataset in self.data.datasets
         ):
             raise ValueError("Each race dataset needs one value per time label.")
+
+    def _playback_values(self):
         if self._chart_type == "line":
-            values = [dataset._series_values() for dataset in self.data.datasets]
-            return [
-                {"series": [{"data": series[: index + 1]} for series in values]}
-                for index in range(len(labels))
-            ]
-        values = [
+            return [dataset._series_values() for dataset in self.data.datasets]
+        return [
             dataset._series_values(default_color=dataset.backgroundColor)
             for dataset in self.data.datasets
         ]
-        return [
-            {
-                "title": {"subtext": label},
-                "series": [{"data": [series[index] for series in values]}],
-            }
-            for index, label in enumerate(labels)
-        ]
 
     def _option(self):
-        frames = self._frames()
+        self._validate_data()
         if self._chart_type == "line":
             option = super(EChartsRace, self)._option()
-            for index, series in enumerate(option["series"]):
+            for dataset, series in zip(self.data.datasets, option["series"]):
+                values = (
+                    dataset._series_values()
+                    if "series" in self.extra
+                    else series["data"]
+                )
                 series.update(
                     {
-                        "data": frames[0]["series"][index]["data"],
+                        "data": values[:1],
                         "showSymbol": True,
                         "endLabel": {"show": True, "formatter": "{a}: {c}"},
                         "labelLayout": {"moveOverlap": "shiftY"},
@@ -320,7 +329,7 @@ class EChartsRace(EChartsChart):
                     {
                         "type": "bar",
                         "realtimeSort": True,
-                        "data": frames[0]["series"][0]["data"],
+                        "data": [series[0] for series in self._playback_values()],
                         "label": {
                             "show": True,
                             "position": "right",
@@ -340,7 +349,16 @@ class EChartsRace(EChartsChart):
         return option
 
     def _runtime_hooks(self):
-        return "() => {}", _RACE % (_js_data(self._frames()), _js_data(self._interval))
+        labels = None if self._chart_type == "line" else self.data.labels
+        return "() => {}", _RACE % (
+            _js_data(self._playback_values()),
+            _js_data(labels),
+            _js_data(self._interval),
+        )
+
+    def _print_fallback(self):
+        self._validate_data()
+        super(EChartsRace, self)._print_fallback()
 
 
 class EChartsDrilldown(EChartsChart):
@@ -407,7 +425,7 @@ _GL_INTEGRITY = (
 )
 
 _PREPARE_GL = """
-async () => {
+async echarts => {
     if (!window.pyrevitEChartsGLReady) {
         window.pyrevitEChartsGLReady = new Promise((resolve, reject) => {
             const canvas = document.createElement("canvas");
@@ -421,7 +439,18 @@ async () => {
             library.integrity = %s;
             library.crossOrigin = "anonymous";
             library.src = %s;
-            library.onload = resolve;
+            library.onload = () => {
+                const seriesReady = ["bar3D", "scatter3D"].every(type =>
+                    echarts.SeriesModel.getClass("series", type, false) &&
+                    echarts.ChartView.getClass(type)
+                );
+                if (seriesReady && echarts.ComponentModel.getClass("grid3D") &&
+                    echarts.ComponentView.getClass("grid3D")) {
+                    resolve();
+                } else {
+                    reject(new Error("ECharts-GL did not register the required 3D chart types."));
+                }
+            };
             library.onerror = () => reject(new Error("The verified ECharts-GL script could not load."));
             document.head.appendChild(library);
         });

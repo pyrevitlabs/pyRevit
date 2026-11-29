@@ -102,7 +102,12 @@ class EChartsOutputTests(unittest.TestCase):
 
         self.assertEqual(chart._option()["series"][0]["data"], expected[:1])
         self.assertEqual(chart._option()["series"][0]["lineStyle"]["color"], "blue")
-        self.assertEqual(chart._frames()[1]["series"][0]["data"], expected)
+        self.assertEqual(chart._playback_values(), [expected])
+
+        chart.extra["series"] = [{"type": "line", "symbol": "diamond"}]
+        customized = chart._option()["series"][0]
+        self.assertEqual(customized["data"], expected[:1])
+        self.assertEqual(customized["symbol"], "diamond")
 
     def test_bar_race_merges_dataset_color_with_point_overrides(self):
         """Apply the default bar color unless a point overrides it."""
@@ -119,7 +124,87 @@ class EChartsOutputTests(unittest.TestCase):
         initial = [{"value": 3, "itemStyle": {"color": "blue", "borderRadius": 5}}, 8]
         final = [{"value": 4, "itemStyle": {"color": "red"}}, 9]
         self.assertEqual(chart._option()["series"][0]["data"], initial)
-        self.assertEqual(chart._frames()[1]["series"][0]["data"], final)
+        self.assertEqual(chart._playback_values(), list(map(list, zip(initial, final))))
+
+    def test_large_line_race_serializes_each_point_once_for_playback(self):
+        """Keep the generated script linear in the number of points."""
+        chart = self.presets.EChartsRace(self.output, "line", 1000)
+        chart.data.labels = list(range(10000))
+        chart.data.new_dataset("Architecture").data = [1234567] * 10000
+        chart.draw()
+
+        initializer = self.output.inject_script.call_args.args[0]
+        self.assertEqual(initializer.count("1234567"), 10001)
+
+    def test_line_race_fallback_skips_building_options_and_playback(self):
+        """Print data straight to the fallback when WebView2 is unavailable."""
+        self.output.supports_messages = False
+        chart = self.presets.EChartsRace(self.output, "line", 1000)
+        chart.data.labels = ["First", "Second"]
+        chart.data.new_dataset("Architecture").data = [1, 2]
+        with patch.object(chart, "_option") as option:
+            with patch.object(chart, "_playback_values") as playback:
+                chart.draw()
+
+        option.assert_not_called()
+        playback.assert_not_called()
+        self.output.print_table.assert_called_once_with(
+            [["Architecture", "First", "1"], ["Architecture", "Second", "2"]],
+            columns=["Series", "Category", "Value"],
+            title="Chart data",
+        )
+
+    def test_custom_gauge_uses_supplied_track_bands(self):
+        """Keep the gray default and apply explicit bands to the custom track."""
+        chart = self.presets.EChartsGaugePreset(self.output, "custom")
+        self.assertEqual(
+            chart._option()["series"][0]["axisLine"]["lineStyle"]["color"],
+            [(1, "#e7edf4")],
+        )
+        chart.set_bands([(0.5, "red"), (1, "green")])
+        self.assertEqual(
+            chart._option()["series"][0]["axisLine"]["lineStyle"]["color"],
+            [(0.5, "red"), (1, "green")],
+        )
+
+    def test_radar_fallback_prints_each_profile_score_with_its_axis(self):
+        """Keep scores for each radar axis and profile individually labeled."""
+        self.output.supports_messages = False
+        chart = self.chart_module.EChartsChart(self.output, "customized_radar")
+        chart.data.labels = ["Cost", "Quality"]
+        chart.data.new_dataset("Actual").data = [70, 90]
+        chart.data.new_dataset("Target").data = [80, 95]
+        chart.draw()
+
+        self.output.print_table.assert_called_once_with(
+            [
+                ["Actual", "Cost", "70"],
+                ["Actual", "Quality", "90"],
+                ["Target", "Cost", "80"],
+                ["Target", "Quality", "95"],
+            ],
+            columns=["Profile", "Axis", "Score"],
+            title="Chart data",
+        )
+
+    def test_pie_fallback_uses_the_same_explicit_and_generated_slice_names(self):
+        """Keep table labels in sync with the names shown in the pie."""
+        self.output.supports_messages = False
+        for chart_type in ("padded_pie", "rounded_doughnut"):
+            with self.subTest(chart_type=chart_type):
+                chart = self.chart_module.EChartsChart(self.output, chart_type)
+                chart.data.labels = ["Open"]
+                chart.data.new_dataset("Doors").data = [12, 7]
+                chart.draw()
+
+                rows = self.output.print_table.call_args.args[0]
+                slices = chart._option()["series"][0]["data"]
+                self.assertEqual(
+                    rows, [["Doors", "Open", "12"], ["Doors", "Slice 2", "7"]]
+                )
+                self.assertEqual(
+                    [row[1] for row in rows], [item["name"] for item in slices]
+                )
 
     def test_both_script_loaders_set_integrity_and_cors_before_loading(self):
         """Require integrity pins on both dependencies in the renderer."""

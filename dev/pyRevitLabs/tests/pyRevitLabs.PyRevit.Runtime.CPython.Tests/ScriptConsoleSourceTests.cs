@@ -38,17 +38,23 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("ReportOutputLossOnce();", body[(body.IndexOf("_plainTextOutput.ScrollToEnd", StringComparison.Ordinal))..]);
     }
 
-    /// <summary>Freeze buffers new output until Unfreeze appends it to the fallback.</summary>
+    /// <summary>Unfreeze releases buffered entries through the normal append path for either renderer.</summary>
     [Fact]
     public void Freeze_PairsWithUnfreezeWithoutRequiringWebView() {
         var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
         Assert.Contains("_frozen = true;", freeze);
         Assert.DoesNotContain(FallbackGate, freeze);
         var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, FallbackGate, "_pendingHtml.Append(snapshot);"));
-        Assert.Contains("_frozenPendingHtml.Clear();", unfreeze);
-        Assert.Contains("_frozen = false;", unfreeze);
-        Assert.Contains("QueueFlush();", unfreeze);
+        const string append = "_pendingHtml.Append(_frozenPendingHtml);";
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", append));
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozenPendingHtml.Clear();"));
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozen = false;"));
+        Assert.DoesNotContain(FallbackGate, unfreeze);
+        var transfer = unfreeze.IndexOf(append, StringComparison.Ordinal);
+        var flush = unfreeze.IndexOf("SyncFlushBlocking();", StringComparison.Ordinal);
+        Assert.True(transfer >= 0 && flush > transfer);
+        Assert.DoesNotContain("innerHTML", freeze);
+        Assert.DoesNotContain("innerHTML", unfreeze);
     }
 
     /// <summary>Scrolling to the top drains buffered entries without blocking, then posts the scroll to the top.</summary>
