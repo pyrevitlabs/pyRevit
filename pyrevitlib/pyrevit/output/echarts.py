@@ -21,6 +21,33 @@ _RENDER = """
     const option = %s;
     const prepare = %s;
     const attach = %s;
+    const fallback = %s;
+
+    function showFallback(container, error) {
+        const message = document.createElement("p");
+        message.textContent = "Could not render ECharts. " +
+            (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
+        container.replaceChildren(message);
+        container.style.height = "auto";
+        const [rows, columns, title] = fallback;
+        if (!rows.length) return;
+
+        const table = document.createElement("table");
+        table.createCaption().textContent = title;
+        const header = table.createTHead().insertRow();
+        for (const name of columns) {
+            const cell = document.createElement("th");
+            cell.scope = "col";
+            cell.textContent = name;
+            header.appendChild(cell);
+        }
+        const body = table.createTBody();
+        for (const values of rows) {
+            const row = body.insertRow();
+            for (const value of values) row.insertCell().textContent = value;
+        }
+        container.appendChild(table);
+    }
 
     const asList = value => Array.isArray(value) ? value : [value];
 
@@ -33,10 +60,24 @@ _RENDER = """
         const items = asList(params);
         const first = items[0];
         const axis = Array.isArray(params);
-        const header = axis ? first?.axisValueLabel : first?.seriesName;
+        const series = asList(option.series);
+        const header = axis ? first?.axisValueLabel : series[first?.seriesIndex]?.name;
         const rows = items.map(item => {
-            const label = axis ? item.seriesName : item.name;
-            const value = asList(item.value).join(", ");
+            const spec = series[item.seriesIndex];
+            const label = axis ? spec?.name : item.name;
+            const values = asList(item.value);
+            if (spec?.type === "radar") {
+                const radars = asList(option.radar);
+                const radar = spec.radarId == null
+                    ? radars[spec.radarIndex || 0]
+                    : radars.find(radar => radar?.id === spec.radarId);
+                const scores = values.map((value, index) => {
+                    const axisName = radar?.indicator?.[index]?.name;
+                    return literalTooltipText(axisName ? axisName + ": " + value : value);
+                });
+                return [(item.marker || "") + literalTooltipText(label || ""), ...scores].join("\\n");
+            }
+            const value = values.join(", ");
             const row = label && label !== header ? label + ": " + value : value;
             return (item.marker || "") + literalTooltipText(row);
         });
@@ -48,7 +89,7 @@ _RENDER = """
             if (typeof value === "string") return value.includes("}");
             return value && typeof value === "object"
                 && Object.entries(value).some(([key, child]) =>
-                    key !== "tooltip" && containsClosingBrace(child));
+                    !["tooltip", "title", "formatter"].includes(key) && containsClosingBrace(child));
         };
         const needsLiteralDefault = containsClosingBrace(option);
         const normalize = (owner, useDefault) => {
@@ -109,8 +150,7 @@ _RENDER = """
         }).catch(error => {
             chart?.dispose();
             console.error(error);
-            container.textContent = "Could not render ECharts. " +
-                (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
+            showFallback(container, error);
         });
         return true;
     }
@@ -546,7 +586,7 @@ class EChartsChart(object):
         option.update(self.extra)
         return option
 
-    def _print_fallback(self):
+    def _fallback_data(self):
         rows = []
         if self._chart_type == "gauge":
             for dataset in self.data.datasets:
@@ -581,13 +621,14 @@ class EChartsChart(object):
                     )
                     rows.append([dataset.label, label, value])
             columns = ["Series", "Category", "Value"]
-        self._print_literal_table(rows, columns)
+        return rows, columns, self._title or "Chart data"
 
-    def _print_literal_table(self, rows, columns, default_title="Chart data"):
+    def _print_fallback(self):
+        rows, columns, title = self._fallback_data()
         self._output.print_table(
             [[_literal_table_text(value) for value in row] for row in rows],
             columns=[_literal_table_text(column) for column in columns],
-            title=_literal_table_text(self._title or default_title),
+            title=_literal_table_text(title),
         )
 
     def _runtime_hooks(self):
@@ -597,6 +638,7 @@ class EChartsChart(object):
         """Render the chart or print its data when WebView2 is unavailable.
 
         Tooltips use canvas text so chart labels never become HTML elements.
+        If the chart cannot load, its data appears as a table.
         """
         if not self._output.supports_messages:
             self._print_fallback()
@@ -611,6 +653,15 @@ class EChartsChart(object):
             )
         option = _js_data(option)
         prepare, attach = self._runtime_hooks()
+        rows, columns, title = self._fallback_data()
+        fallback = (
+            [
+                ["" if value is None else safe_strtype(value) for value in row]
+                for row in rows
+            ],
+            columns,
+            title,
+        )
         self._output.print_html(
             '<div id="{}" style="{}"></div>'.format(
                 chart_id, escape(style, {'"': "&quot;"})
@@ -623,6 +674,7 @@ class EChartsChart(object):
                 option,
                 prepare,
                 attach,
+                _js_data(fallback),
                 _js_data(_CDN_INTEGRITY),
                 _js_data(_CDN),
             ),

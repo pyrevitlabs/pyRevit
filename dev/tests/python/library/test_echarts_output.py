@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import types
 import unittest
@@ -135,7 +136,10 @@ class EChartsOutputTests(unittest.TestCase):
         chart.draw()
 
         initializer = self.output.inject_script.call_args.args[0]
-        self.assertEqual(initializer.count("1234567"), 10001)
+        self.assertEqual(initializer.count("1234567"), 20001)
+        self.assertEqual(
+            initializer.split("const fallback = ", 1)[0].count("1234567"), 10001
+        )
 
     def test_line_race_fallback_skips_building_options_and_playback(self):
         """Print data straight to the fallback when WebView2 is unavailable."""
@@ -241,6 +245,44 @@ class EChartsOutputTests(unittest.TestCase):
         self.assertIn(label.replace("<", "\\u003c"), groups)
         self.assertEqual(json.loads(groups)[0]["rows"], [[label, 4]])
 
+    def test_line_race_preserves_axis_overrides_and_scales_fractional_data(self):
+        """Keep caller-owned options untouched through repeated draws."""
+        chart = self.presets.EChartsRace(self.output, "line", 1000.0)
+        chart.data.labels = ["First", "Second", "Third"]
+        chart.data.new_dataset("Doors").data = [0.1, None, 0.25]
+        self.assertLess(chart._option()["yAxis"]["max"], 1)
+
+        original = {"min": -1, "max": 100}
+        chart.extra["yAxis"] = original.copy()
+        chart.draw()
+        self.assertEqual(chart._option()["yAxis"]["max"], 100)
+        self.assertEqual(chart.extra["yAxis"], original)
+        self.assertIsNone(chart._playback_values()[0][1])
+
+    def test_calendar_and_drilldown_accept_missing_values(self):
+        """Use nonempty values for bounds and totals while preserving gaps."""
+        calendar = self.presets.EChartsCalendar(self.output, "2026")
+        calendar.data.new_dataset("Doors").data = [("2026-01-01", None)]
+        self.assertEqual(calendar._option()["visualMap"]["max"], 1)
+        drill = self.presets.EChartsDrilldown(self.output)
+        drill.data.new_dataset("Doors").data = [("A", [("Missing", None), ("B", 7)])]
+        self.assertEqual(drill._option()["series"][0]["data"][0]["value"], 7)
+        self.assertEqual(drill._fallback_data()[0][0], ["A", "Missing", None])
+
+    def test_chart_load_failure_embeds_literal_fallback_rows(self):
+        """Provide the underlying data for the browser error path."""
+        chart = self.chart_module.EChartsChart(self.output, "bar")
+        label = "<unassigned> A|B"
+        chart.data.labels = [label]
+        chart.data.new_dataset("Doors").data = [7]
+        chart.draw()
+        initializer = self.output.inject_script.call_args.args[0]
+        fallback = initializer.split("const fallback = ", 1)[1].split(";\n", 1)[0]
+        rows, columns, title = json.loads(fallback)
+        self.assertEqual(rows, [["Doors", label, "7"]])
+        self.assertEqual(columns, ["Series", "Category", "Value"])
+        self.assertEqual(title, "Chart data")
+
     def test_renderer_uses_text_tooltips_with_unmodified_chart_labels(self):
         """Keep model labels literal even when a tooltip requests HTML."""
         chart = self.chart_module.EChartsChart(self.output, "rounded_doughnut")
@@ -267,6 +309,70 @@ class EChartsOutputTests(unittest.TestCase):
         )
         self.assertIn("normalize(series, false);", initializer)
         self.assertIn("normalize(item, false);", initializer)
+
+    def test_render_script_formats_radar_and_draws_safe_fallback(self):
+        """Execute the generated JavaScript for both success and load failure."""
+        chart = self.chart_module.EChartsChart(self.output, "radar")
+        chart.data.labels = ["{3D} Cost", "Quality"]
+        chart.data.new_dataset("<b>Option A</b>").data = [70, 90]
+        chart.draw()
+        initializer = self.output.inject_script.call_args.args[0]
+        script = """
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const source = require("node:fs").readFileSync(0, "utf8");
+function element() {
+    return {
+        children: [], style: {},
+        appendChild(child) {this.children.push(child); return child;},
+        replaceChildren(...children) {this.children = children;},
+        createCaption() {return this.appendChild(element());},
+        createTHead() {return this.appendChild(element());},
+        createTBody() {return this.appendChild(element());},
+        insertRow() {return this.appendChild(element());},
+        insertCell() {return this.appendChild(element());}
+    };
+}
+async function run(blocked) {
+    let option;
+    const root = element();
+    const document = {
+        getElementById: () => root,
+        createElement: element,
+        head: {appendChild: script => blocked ? script.onerror() : script.onload()}
+    };
+    const chart = {setOption: value => {option = value;}};
+    const context = {document, window: {echarts: {init: () => chart}},
+        ResizeObserver: class {observe() {}}, console: {error() {}}};
+    vm.runInNewContext(source, context);
+    await new Promise(resolve => setImmediate(resolve));
+    if (blocked) {
+        assert.match(root.children[0].textContent, /Could not render/);
+        const cells = root.children[1].children[2].children[0].children;
+        assert.deepEqual(cells.map(cell => cell.textContent), ["<b>Option A</b>", "{3D} Cost", "70"]);
+    } else {
+        assert.equal(option.tooltip.renderMode, "richText");
+        const text = option.tooltip.formatter({seriesIndex:0, name:"<b>Option A</b>", value:[70,90]});
+        assert(text.includes("<b>Option A</b>"));
+        assert(text.includes("{3D} Cost: 70"));
+        assert(text.includes("Quality: 90"));
+        assert(!text.includes("series 0"));
+    }
+}
+run(false).then(() => run(true)).catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
+"""
+        result = subprocess.run(
+            ["node", "-e", script],
+            input=initializer,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_both_script_loaders_set_integrity_and_cors_before_loading(self):
         """Require integrity pins on both dependencies in the renderer."""

@@ -1,5 +1,7 @@
 """Build additional ECharts presets using the shared output chart API."""
 
+from numbers import Real
+
 from pyrevit.output.echarts import EChartsChart, _js_data
 
 
@@ -20,7 +22,12 @@ class EChartsCalendar(EChartsChart):
             }
             for dataset in self.data.datasets
         ]
-        values = [value for dataset in self.data.datasets for _, value in dataset.data]
+        values = [
+            value
+            for dataset in self.data.datasets
+            for _, value in dataset.data
+            if value is not None
+        ]
         option = {
             "title": {"text": self._title},
             "tooltip": {"position": "top"},
@@ -48,13 +55,13 @@ class EChartsCalendar(EChartsChart):
         option.update(self.extra)
         return option
 
-    def _print_fallback(self):
+    def _fallback_data(self):
         rows = [
             [dataset.label, date, value]
             for dataset in self.data.datasets
             for date, value in dataset.data
         ]
-        self._print_literal_table(rows, ["Series", "Date", "Value"], "Calendar data")
+        return rows, ["Series", "Date", "Value"], self._title or "Calendar data"
 
 
 class EChartsGaugePreset(EChartsChart):
@@ -232,6 +239,7 @@ _DRILLDOWN = """
     back.textContent = "Back";
     back.type = "button";
     back.hidden = true;
+    const title = asList(option.title)[0];
     back.style.cssText = "position:absolute;right:12px;top:8px;z-index:2";
     container.style.position = "relative";
     container.appendChild(back);
@@ -240,7 +248,7 @@ _DRILLDOWN = """
         const group = groups.get(event.data?.groupId);
         if (!group || !group.rows.length) return;
         chart.setOption({
-            title: { subtext: group.name },
+            ...(title && { title: { subtext: group.name } }),
             xAxis: { data: group.rows.map(row => row[0]) },
             series: [{
                 id: "drilldown",
@@ -252,7 +260,7 @@ _DRILLDOWN = """
     });
     back.addEventListener("click", () => {
         chart.setOption({
-            title: { subtext: option.title.subtext },
+            ...(title && { title: { subtext: title.subtext ?? "" } }),
             xAxis: { data: option.xAxis.data },
             series: [{ id: "drilldown", dataGroupId: "", data: option.series[0].data }]
         });
@@ -267,9 +275,11 @@ class EChartsRace(EChartsChart):
 
     def __init__(self, output, kind, interval):
         super(EChartsRace, self).__init__(output, kind)
-        if not isinstance(interval, int) or interval < 100:
-            raise ValueError("Race interval must be at least 100 milliseconds.")
-        self._interval = interval
+        if not isinstance(interval, Real) or not 100 <= interval < float("inf"):
+            raise ValueError(
+                "Race interval must be a finite number of at least 100 milliseconds."
+            )
+        self._interval = int(interval)
 
     def _validate_data(self):
         labels = self.data.labels
@@ -288,8 +298,11 @@ class EChartsRace(EChartsChart):
 
     def _option(self):
         self._validate_data()
+        overrides = dict(self.extra)
         if self._chart_type == "line":
             option = super(EChartsRace, self)._option()
+            option["series"] = [dict(series) for series in option["series"]]
+            overrides.pop("series", None)
             for dataset, series in zip(self.data.datasets, option["series"]):
                 values = (
                     dataset._series_values()
@@ -305,11 +318,30 @@ class EChartsRace(EChartsChart):
                     }
                 )
             option["grid"] = {"left": 56, "right": 145, "bottom": 62}
-            values = [value for dataset in self.data.datasets for value in dataset.data]
-            if values:
-                option["yAxis"]["max"] = max(5, (int(max(values) // 5) + 1) * 5)
+            values = [0] + [
+                value
+                for dataset in self.data.datasets
+                for value in dataset.data
+                if value is not None
+            ]
+            minimum = min(values)
+            maximum = max(values)
+            axis = {
+                "type": "value",
+                "min": minimum * 1.05,
+                "max": 1 if maximum == minimum else maximum * 1.05,
+            }
+            custom_axis = overrides.get("yAxis", {})
+            if isinstance(custom_axis, dict):
+                axis.update(custom_axis)
+                overrides["yAxis"] = axis
         else:
-            values = [value for dataset in self.data.datasets for value in dataset.data]
+            values = [
+                value
+                for dataset in self.data.datasets
+                for value in dataset.data
+                if value is not None
+            ]
             option = {
                 "title": {"text": self._title, "subtext": self.data.labels[0]},
                 "grid": {"left": 115, "right": 65, "top": 75, "bottom": 48},
@@ -339,7 +371,7 @@ class EChartsRace(EChartsChart):
                 "animationEasingUpdate": "linear",
             }
         )
-        option.update(self.extra)
+        option.update(overrides)
         return option
 
     def _runtime_hooks(self):
@@ -389,7 +421,9 @@ class EChartsDrilldown(EChartsChart):
                     "universalTransition": True,
                     "data": [
                         {
-                            "value": sum(value for _, value in group["rows"]),
+                            "value": sum(
+                                value for _, value in group["rows"] if value is not None
+                            ),
                             "groupId": group["id"],
                         }
                         for group in groups
@@ -404,13 +438,13 @@ class EChartsDrilldown(EChartsChart):
     def _runtime_hooks(self):
         return "() => {}", _DRILLDOWN % _js_data(self._groups())
 
-    def _print_fallback(self):
+    def _fallback_data(self):
         rows = [
             [group["name"], label, value]
             for group in self._groups()
             for label, value in group["rows"]
         ]
-        self._print_literal_table(rows, ["Category", "Detail", "Value"])
+        return rows, ["Category", "Detail", "Value"], self._title or "Chart data"
 
 
 _GL_LIBRARY = "https://cdn.jsdelivr.net/npm/echarts-gl@2.0.8/dist/echarts-gl.min.js"
@@ -452,6 +486,14 @@ async (echarts, option) => {
     }
     await window.pyrevitEChartsGLReady;
     const axes = %s;
+    if (asList(option.series).some(series => series?.type === "bar3D")) {
+        for (const grid of asList(option.grid3D)) {
+            if (!grid) continue;
+            const pointer = grid.axisPointer ?? (grid.axisPointer = {});
+            const label = pointer.label ?? (pointer.label = {});
+            if (label.formatter == null) label.formatter = text => text;
+        }
+    }
     const tooltips = Array.isArray(option.tooltip) ? option.tooltip : [option.tooltip];
     for (const tooltip of tooltips) {
         if (!tooltip || typeof tooltip !== "object" || tooltip.formatter != null) continue;
@@ -531,11 +573,11 @@ class EChartsGLChart(EChartsChart):
             _js_data(self._axes),
         ), "() => {}"
 
-    def _print_fallback(self):
+    def _fallback_data(self):
         rows = [
             [dataset.label, x, y, z]
             for dataset in self.data.datasets
             for x, y, z in dataset.data
         ]
         columns = ["Series"] + list(self._axes)
-        self._print_literal_table(rows, columns, "3D chart data")
+        return rows, columns, self._title or "3D chart data"
