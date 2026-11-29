@@ -63,6 +63,12 @@ _RENDER = """
 """
 
 
+def _js_data(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False).replace(
+        "<", "\\u003c"
+    )
+
+
 def _literal_table_text(value):
     if value is None:
         return ""
@@ -539,7 +545,7 @@ class EChartsChart(object):
             style = "width:{};height:{}".format(
                 _css_size(self._width), _css_size(self._height)
             )
-        option = json.dumps(option, allow_nan=False).replace("<", "\\u003c")
+        option = _js_data(option)
         prepare, attach = self._runtime_hooks()
         self._output.print_html(
             '<div id="{}" style="{}"></div>'.format(
@@ -549,12 +555,12 @@ class EChartsChart(object):
         self._output.inject_script(
             _RENDER
             % (
-                json.dumps(chart_id),
+                _js_data(chart_id),
                 option,
                 prepare,
                 attach,
-                json.dumps(_CDN_INTEGRITY),
-                json.dumps(_CDN),
+                _js_data(_CDN_INTEGRITY),
+                _js_data(_CDN),
             ),
             body=True,
         )

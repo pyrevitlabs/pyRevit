@@ -2,6 +2,7 @@
 
 import html
 import importlib.util
+import json
 from pathlib import Path
 import re
 import sys
@@ -205,6 +206,40 @@ class EChartsOutputTests(unittest.TestCase):
                 self.assertEqual(
                     [row[1] for row in rows], [item["name"] for item in slices]
                 )
+
+    def test_chart_and_preset_options_keep_unicode_and_escape_script_markup(self):
+        """Preserve mixed-script labels in the option and preset hooks."""
+        label = "\u0414\u0432\u0435\u0440\u044c caf\u00e9 </script>"
+        chart = self.chart_module.EChartsChart(self.output, "bar")
+        chart.set_title(label)
+        chart.data.labels = [label]
+        chart.data.new_dataset(label).data = [5]
+        chart.draw()
+        initializer = self.output.inject_script.call_args.args[0]
+        self.assertIn(label.replace("<", "\\u003c"), initializer)
+        option = json.loads(
+            initializer.split("const option = ", 1)[1].split(";\n", 1)[0]
+        )
+        self.assertEqual(option["title"]["text"], label)
+        self.assertEqual(option["xAxis"]["data"], [label])
+        self.assertEqual(option["series"][0]["name"], label)
+
+        race = self.presets.EChartsRace(self.output, "bar", 1000)
+        race.data.labels = ["Start", label]
+        race.data.new_dataset("Doors").data = [1, 4]
+        race.draw()
+        initializer = self.output.inject_script.call_args.args[0]
+        labels = initializer.split("const labels = ", 1)[1].split(";\n", 1)[0]
+        self.assertIn(label.replace("<", "\\u003c"), labels)
+        self.assertEqual(json.loads(labels), ["Start", label])
+
+        drilldown = self.presets.EChartsDrilldown(self.output)
+        drilldown.data.new_dataset("Doors").data = [(label, [(label, 4)])]
+        drilldown.draw()
+        initializer = self.output.inject_script.call_args.args[0]
+        groups = initializer.split("new Map(", 1)[1].split(".map(", 1)[0]
+        self.assertIn(label.replace("<", "\\u003c"), groups)
+        self.assertEqual(json.loads(groups)[0]["rows"], [[label, 4]])
 
     def test_both_script_loaders_set_integrity_and_cors_before_loading(self):
         """Require integrity pins on both dependencies in the renderer."""

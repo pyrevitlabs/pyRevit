@@ -1,8 +1,6 @@
 """Build additional ECharts presets using the shared output chart API."""
 
-import json
-
-from pyrevit.output.echarts import EChartsChart
+from pyrevit.output.echarts import EChartsChart, _js_data
 
 
 class EChartsCalendar(EChartsChart):
@@ -262,10 +260,6 @@ _DRILLDOWN = """
     });
 }
 """
-
-
-def _js_data(value):
-    return json.dumps(value, allow_nan=False).replace("<", "\\u003c")
 
 
 class EChartsRace(EChartsChart):

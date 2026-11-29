@@ -53,8 +53,30 @@ public class ScriptConsoleSourceTests {
         var transfer = unfreeze.IndexOf(append, StringComparison.Ordinal);
         var flush = unfreeze.IndexOf("SyncFlushBlocking();", StringComparison.Ordinal);
         Assert.True(transfer >= 0 && flush > transfer);
-        Assert.DoesNotContain("innerHTML", freeze);
-        Assert.DoesNotContain("innerHTML", unfreeze);
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation(false);"));
+    }
+
+    /// <summary>The wait animation starts once and only for a freeze that survived renderer startup.</summary>
+    [Fact]
+    public void Freeze_StartsWaitAnimationOnlyIfStillFrozen() {
+        var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
+        var frozen = freeze.IndexOf("_frozen = true;", StringComparison.Ordinal);
+        var ready = freeze.IndexOf("EnsureDocumentReadyBlocking();", StringComparison.Ordinal);
+        var animation = freeze.IndexOf("UpdateInlineWaitAnimation();", StringComparison.Ordinal);
+        Assert.True(frozen >= 0 && ready > frozen && animation > ready);
+        Assert.True(CSharpSource.IsInBlockOf(freeze[ready..], "lock (_pendingLock)", "UpdateInlineWaitAnimation();"));
+        Assert.Contains("if (_frozen && _animationTimer == null)", freeze[ready..animation]);
+    }
+
+    /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
+    [Theory]
+    [InlineData("Freeze")]
+    [InlineData("Unfreeze")]
+    public void FreezeLifecycle_DoesNotReplaceDocument(string methodName) {
+        var method = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Single(node => node.Identifier.ValueText == methodName);
+        Assert.DoesNotContain("innerHTML", method.Body!.ToString());
     }
 
     /// <summary>Scrolling to the top drains buffered entries without blocking, then posts the scroll to the top.</summary>

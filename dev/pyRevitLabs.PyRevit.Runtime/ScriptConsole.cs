@@ -712,7 +712,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 _frozen = true;
             }
             EnsureDocumentReadyBlocking();
-            UpdateInlineWaitAnimation();
+            lock (_pendingLock) {
+                if (_frozen && _animationTimer == null)
+                    UpdateInlineWaitAnimation();
+            }
         }
 
         /// <summary>Appends buffered output while preserving the existing document or plain text.</summary>
@@ -723,8 +726,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 _pendingHtml.Append(_frozenPendingHtml);
                 _frozenPendingHtml.Clear();
                 _frozen = false;
+                UpdateInlineWaitAnimation(false);
             }
-            UpdateInlineWaitAnimation(false);
             if (_renderer.Failure == RendererFailure.None)
                 PostScriptWhenReady("document.getElementById('inlnwait')?.remove();");
             SyncFlushBlocking();
