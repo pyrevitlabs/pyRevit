@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -64,7 +66,7 @@ public class ScriptConsoleSourceTests {
         Assert.DoesNotContain("EnsureDocumentReady", freeze);
     }
 
-    /// <summary>Releasing a report disables auto-follow for that append, including deferred renderer startup.</summary>
+    /// <summary>Releasing a report disables auto-follow for both WebView2 and plain-text output.</summary>
     [Fact]
     public void Unfreeze_PreservesScrollWhenOutputIsReleased() {
         var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
@@ -72,6 +74,98 @@ public class ScriptConsoleSourceTests {
         var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
         Assert.Contains("_preserveScrollOnFlush |= preserveScroll;", flush);
         Assert.Contains("BuildInsertEntriesJs(ToJsString(payload), preserveScroll)", flush);
+        var flushSyntax = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Single(node => node.Identifier.ValueText == "FlushPendingEntries");
+        var scrollCall = flushSyntax.DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Single(call => call.Expression.ToString() == "_plainTextOutput.ScrollToEnd");
+        var scrollGuard = Assert.IsType<IfStatementSyntax>(
+            scrollCall.Ancestors().FirstOrDefault(node => node is IfStatementSyntax));
+        Assert.Equal("!preserveScroll", scrollGuard.Condition.ToString());
+        Assert.Contains(scrollCall, scrollGuard.Statement.DescendantNodesAndSelf());
+    }
+
+    /// <summary>Blocking flush runs on the UI dispatcher so worker threads cannot interleave with queued flushes.</summary>
+    [Fact]
+    public void SyncFlushBlocking_MarshalsWorkerThreadCallsToUiDispatcher() {
+        var body = CSharpSource.MemberBody(Source, "internal void SyncFlushBlocking()");
+        var guard = body.IndexOf("!Dispatcher.CheckAccess()", StringComparison.Ordinal);
+        var invoke = body.IndexOf("Dispatcher.Invoke(", StringComparison.Ordinal);
+        var flush = body.IndexOf("FlushPendingEntries();", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && invoke > guard && flush > invoke);
+        Assert.True(CSharpSource.IsInBlockOf(body, "!Dispatcher.CheckAccess()", "return;"));
+    }
+
+    /// <summary>Generated entry insertion JS only auto-scrolls when preserveScroll is false and the viewport is near the bottom.</summary>
+    [Theory]
+    [InlineData(true, 100, 600, 0, false)]
+    [InlineData(true, 1000, 600, 400, false)]
+    [InlineData(false, 100, 600, 0, true)]
+    [InlineData(false, 1000, 600, 0, false)]
+    [InlineData(false, 1000, 600, 360, true)]
+    public void BuildInsertEntriesJs_HonorsPreserveScrollFlagInJavaScript(
+        bool preserveScroll,
+        int scrollHeight,
+        int innerHeight,
+        int scrollY,
+        bool expectedScroll
+    ) {
+        var script = BuildInsertEntriesJs.Value(JsonSerializer.Serialize("<p>report</p>"), preserveScroll);
+        var waitScript = BuildInlineWaitJs.Value(JsonSerializer.Serialize("Working..."));
+        var runner = """
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+const inserted = [];
+const scrolls = [];
+const elements = {};
+const body = {
+    scrollHeight: input.scrollHeight,
+    insertAdjacentHTML(position, html) { inserted.push([position, html]); },
+    appendChild(child) { if (child.id) elements[child.id] = child; return child; }
+};
+const document = {
+    body,
+    getElementById: id => elements[id] || null,
+    createElement: () => ({})
+};
+const window = {
+    innerHeight: input.innerHeight,
+    scrollY: input.scrollY,
+    scrollTo(x, y) { scrolls.push([x, y]); }
+};
+vm.runInNewContext(input.script, { document, window });
+assert.deepEqual(inserted, [["beforeend", "<p>report</p>"]]);
+assert.deepEqual(scrolls, input.expectedScroll ? [[0, input.scrollHeight]] : []);
+scrolls.length = 0;
+vm.runInNewContext(input.waitScript, { document, window });
+assert.equal(elements.inlnwait.textContent, "Working...");
+assert.deepEqual(scrolls, []);
+""";
+        var payload = JsonSerializer.Serialize(new {
+            script,
+            waitScript,
+            scrollHeight,
+            innerHeight,
+            scrollY,
+            expectedScroll,
+        });
+        var startInfo = new ProcessStartInfo("node", ["-e", runner]) {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using var process = Process.Start(startInfo);
+        Assert.NotNull(process);
+        process!.StandardInput.Write(payload);
+        process.StandardInput.Close();
+        var stderr = process.StandardError.ReadToEnd();
+        Assert.True(process.WaitForExit(15000), "node timed out");
+        Assert.Equal(0, process.ExitCode);
+        Assert.Equal(string.Empty, stderr);
     }
 
     /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
@@ -132,19 +226,29 @@ public class ScriptConsoleSourceTests {
         Assert.Equal(expected, ConvertToPlainText.Value(html));
     }
 
-    private static readonly Lazy<Func<string, string>> ConvertToPlainText = new(() => {
+    private static readonly Lazy<Func<string, string>> ConvertToPlainText = new(() =>
+        CompileStaticHelper<Func<string, string>>("using System.Text.RegularExpressions;", "ToPlainText"));
+
+    private static readonly Lazy<Func<string, bool, string>> BuildInsertEntriesJs = new(() =>
+        CompileStaticHelper<Func<string, bool, string>>(string.Empty, "BuildInsertEntriesJs"));
+
+    private static readonly Lazy<Func<string, string>> BuildInlineWaitJs = new(() =>
+        CompileStaticHelper<Func<string, string>>(string.Empty, "BuildInlineWaitJs"));
+
+    private static TDelegate CompileStaticHelper<TDelegate>(string usings, string methodName)
+        where TDelegate : Delegate {
         var method = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
-            .OfType<MethodDeclarationSyntax>().Single(member => member.Identifier.ValueText == "ToPlainText");
-        var source = "using System.Text.RegularExpressions; internal static class PlainTextFixture { " + method + " }";
+            .OfType<MethodDeclarationSyntax>().Single(member => member.Identifier.ValueText == methodName);
+        var source = usings + " internal static class ScriptConsoleFixture { " + method + " }";
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create("PlainTextFixture", [CSharpSyntaxTree.ParseText(source)],
+        var compilation = CSharpCompilation.Create("ScriptConsoleFixture_" + methodName, [CSharpSyntaxTree.ParseText(source)],
             references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var assemblyStream = new MemoryStream();
         var result = compilation.Emit(assemblyStream);
         Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
-        var converter = Assembly.Load(assemblyStream.ToArray()).GetType("PlainTextFixture")!
-            .GetMethod("ToPlainText", BindingFlags.NonPublic | BindingFlags.Static)!;
-        return converter.CreateDelegate<Func<string, string>>();
-    });
+        var compiledMethod = Assembly.Load(assemblyStream.ToArray()).GetType("ScriptConsoleFixture")!
+            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!;
+        return compiledMethod.CreateDelegate<TDelegate>();
+    }
 }

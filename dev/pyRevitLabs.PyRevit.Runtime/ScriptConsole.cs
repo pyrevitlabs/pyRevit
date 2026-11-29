@@ -896,7 +896,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         return;
                     }
                     _plainTextOutput.AppendText(plainText);
-                    _plainTextOutput.ScrollToEnd();
+                    if (!preserveScroll)
+                        _plainTextOutput.ScrollToEnd();
                 }))
                     ReportOutputLossOnce();
                 return;
@@ -961,6 +962,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>Push all buffered entries into the document, in order.</summary>
         internal void SyncFlushBlocking() {
+            if (Dispatcher != null && !Dispatcher.CheckAccess()) {
+                try {
+                    Dispatcher.Invoke(new Action(SyncFlushBlocking));
+                }
+                catch {
+                }
+                return;
+            }
             bool workPending;
             lock (_pendingLock) {
                 workPending = _flushQueued || _pendingHtml.Length > 0;
