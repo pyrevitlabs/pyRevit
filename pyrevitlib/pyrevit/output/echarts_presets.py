@@ -419,7 +419,7 @@ _GL_INTEGRITY = (
 )
 
 _PREPARE_GL = """
-async echarts => {
+async (echarts, option) => {
     if (!window.pyrevitEChartsGLReady) {
         window.pyrevitEChartsGLReady = new Promise((resolve, reject) => {
             const canvas = document.createElement("canvas");
@@ -451,6 +451,15 @@ async echarts => {
         window.pyrevitEChartsGLReady.catch(() => { delete window.pyrevitEChartsGLReady; });
     }
     await window.pyrevitEChartsGLReady;
+    const axes = %s;
+    const tooltips = Array.isArray(option.tooltip) ? option.tooltip : [option.tooltip];
+    for (const tooltip of tooltips) {
+        if (!tooltip || typeof tooltip !== "object" || tooltip.formatter != null) continue;
+        tooltip.formatter = params => [
+            params.seriesName,
+            ...axes.map((axis, index) => axis + ": " + (params.value?.[index] ?? ""))
+        ].filter(Boolean).join("\\n");
+    }
 }
 """
 
@@ -519,6 +528,7 @@ class EChartsGLChart(EChartsChart):
         return _PREPARE_GL % (
             _js_data(_GL_INTEGRITY),
             _js_data(_GL_LIBRARY),
+            _js_data(self._axes),
         ), "() => {}"
 
     def _print_fallback(self):

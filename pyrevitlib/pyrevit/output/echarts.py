@@ -40,6 +40,15 @@ _RENDER = """
         }
         let chart;
         window.pyrevitEChartsReady.then(async echarts => {
+            const tooltips = Array.isArray(option.tooltip) ? option.tooltip : [option.tooltip];
+            for (const tooltip of tooltips) {
+                if (!tooltip || typeof tooltip !== "object") continue;
+                tooltip.renderMode = "richText";
+                if (typeof tooltip.formatter === "string") {
+                    const template = tooltip.formatter;
+                    tooltip.formatter = params => echarts.format.formatTpl(template, params, false);
+                }
+            }
             await prepare(echarts, option, container);
             chart = echarts.init(container);
             chart.setOption(option);
@@ -533,7 +542,10 @@ class EChartsChart(object):
         return "() => {}", "() => {}"
 
     def draw(self):
-        """Render the chart or print its data when WebView2 is unavailable."""
+        """Render the chart or print its data when WebView2 is unavailable.
+
+        Tooltips use canvas text so chart labels never become HTML elements.
+        """
         if not self._output.supports_messages:
             self._print_fallback()
             return

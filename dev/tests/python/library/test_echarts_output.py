@@ -241,6 +241,27 @@ class EChartsOutputTests(unittest.TestCase):
         self.assertIn(label.replace("<", "\\u003c"), groups)
         self.assertEqual(json.loads(groups)[0]["rows"], [[label, 4]])
 
+    def test_renderer_uses_text_tooltips_with_unmodified_chart_labels(self):
+        """Keep model labels literal even when a tooltip requests HTML."""
+        chart = self.chart_module.EChartsChart(self.output, "rounded_doughnut")
+        label = "<b>Model label</b> & text"
+        chart.data.labels = [label]
+        chart.data.new_dataset("Doors").data = [7]
+        chart.extra["tooltip"] = {
+            "trigger": "item",
+            "renderMode": "html",
+            "formatter": "{b}: {c}",
+        }
+        chart.draw()
+
+        initializer = self.output.inject_script.call_args.args[0]
+        option = json.loads(
+            initializer.split("const option = ", 1)[1].split(";\n", 1)[0]
+        )
+        self.assertEqual(option["series"][0]["data"][0]["name"], label)
+        self.assertIn('tooltip.renderMode = "richText";', initializer)
+        self.assertIn("echarts.format.formatTpl(template, params, false)", initializer)
+
     def test_both_script_loaders_set_integrity_and_cors_before_loading(self):
         """Require integrity pins on both dependencies in the renderer."""
         chart = self.presets.EChartsGLChart(self.output, "bar3D")
