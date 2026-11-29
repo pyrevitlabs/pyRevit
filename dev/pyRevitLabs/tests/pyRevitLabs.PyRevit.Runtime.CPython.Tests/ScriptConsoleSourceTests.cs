@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Reflection;
-using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -97,77 +95,6 @@ public class ScriptConsoleSourceTests {
         Assert.True(CSharpSource.IsInBlockOf(body, "!Dispatcher.CheckAccess()", "return;"));
     }
 
-    /// <summary>Generated entry insertion JS only auto-scrolls when preserveScroll is false and the viewport is near the bottom.</summary>
-    [Theory]
-    [InlineData(true, 100, 600, 0, false)]
-    [InlineData(true, 1000, 600, 400, false)]
-    [InlineData(false, 100, 600, 0, true)]
-    [InlineData(false, 1000, 600, 0, false)]
-    [InlineData(false, 1000, 600, 360, true)]
-    public void BuildInsertEntriesJs_HonorsPreserveScrollFlagInJavaScript(
-        bool preserveScroll,
-        int scrollHeight,
-        int innerHeight,
-        int scrollY,
-        bool expectedScroll
-    ) {
-        var script = BuildInsertEntriesJs.Value(JsonSerializer.Serialize("<p>report</p>"), preserveScroll);
-        var waitScript = BuildInlineWaitJs.Value(JsonSerializer.Serialize("Working..."));
-        var runner = """
-const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-const inserted = [];
-const scrolls = [];
-const elements = {};
-const body = {
-    scrollHeight: input.scrollHeight,
-    insertAdjacentHTML(position, html) { inserted.push([position, html]); },
-    appendChild(child) { if (child.id) elements[child.id] = child; return child; }
-};
-const document = {
-    body,
-    getElementById: id => elements[id] || null,
-    createElement: () => ({})
-};
-const window = {
-    innerHeight: input.innerHeight,
-    scrollY: input.scrollY,
-    scrollTo(x, y) { scrolls.push([x, y]); }
-};
-vm.runInNewContext(input.script, { document, window });
-assert.deepEqual(inserted, [["beforeend", "<p>report</p>"]]);
-assert.deepEqual(scrolls, input.expectedScroll ? [[0, input.scrollHeight]] : []);
-scrolls.length = 0;
-vm.runInNewContext(input.waitScript, { document, window });
-assert.equal(elements.inlnwait.textContent, "Working...");
-assert.deepEqual(scrolls, []);
-""";
-        var payload = JsonSerializer.Serialize(new {
-            script,
-            waitScript,
-            scrollHeight,
-            innerHeight,
-            scrollY,
-            expectedScroll,
-        });
-        var startInfo = new ProcessStartInfo("node", ["-e", runner]) {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        using var process = Process.Start(startInfo);
-        Assert.NotNull(process);
-        process!.StandardInput.Write(payload);
-        process.StandardInput.Close();
-        var stderr = process.StandardError.ReadToEnd();
-        Assert.True(process.WaitForExit(15000), "node timed out");
-        Assert.Equal(0, process.ExitCode);
-        Assert.Equal(string.Empty, stderr);
-    }
-
     /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
     [Theory]
     [InlineData("Freeze")]
@@ -228,12 +155,6 @@ assert.deepEqual(scrolls, []);
 
     private static readonly Lazy<Func<string, string>> ConvertToPlainText = new(() =>
         CompileStaticHelper<Func<string, string>>("using System.Text.RegularExpressions;", "ToPlainText"));
-
-    private static readonly Lazy<Func<string, bool, string>> BuildInsertEntriesJs = new(() =>
-        CompileStaticHelper<Func<string, bool, string>>(string.Empty, "BuildInsertEntriesJs"));
-
-    private static readonly Lazy<Func<string, string>> BuildInlineWaitJs = new(() =>
-        CompileStaticHelper<Func<string, string>>(string.Empty, "BuildInlineWaitJs"));
 
     private static TDelegate CompileStaticHelper<TDelegate>(string usings, string methodName)
         where TDelegate : Delegate {

@@ -221,53 +221,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 }
         };
 
-        // JS is assembled by concatenation, never string.Format: the snippets
-        // are full of literal braces that the composite-format parser rejects.
-        private static string BuildInsertEntriesJs(string payloadJson, bool preserveScroll) {
-            return "(function(h){var d=document.body;if(!d)return;"
-                 + (preserveScroll
-                    ? "var nb=false;"
-                    : "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;")
-                 + "d.insertAdjacentHTML('beforeend',h);"
-                 + "if(nb)window.scrollTo(0,d.scrollHeight);})(" + payloadJson + ");";
-        }
-
-        private static string BuildSetElementDisplayJs(string idJson, string displayJsLiteral) {
-            return "(function(id,v){var e=document.getElementById(id);if(e)e.style.display=v;})("
-                 + idJson + "," + displayJsLiteral + ");";
-        }
-
-        private static string BuildUpdateProgressJs(string widthJson) {
-            return "(function(w){"
-                 + "var c=document.getElementById('pbarcontainer');"
-                 + "if(!c){c=document.createElement('div');c.id='pbarcontainer';c.className='progressindicator';"
-                 + "var b=document.createElement('div');b.id='pbar';b.className='progressbar';"
-                 + "c.appendChild(b);document.body.appendChild(c);}"
-                 + "var p=document.getElementById('pbar');"
-                 + "if(p)p.style.width=w;})(" + widthJson + ");";
-        }
-
-        private static string BuildInlineWaitJs(string textJson) {
-            return "(function(t){var w=document.getElementById('inlnwait');"
-                 + "if(!w){w=document.createElement('div');w.id='inlnwait';w.className='inlinewait';"
-                 + "document.body.appendChild(w);}"
-                 + "w.textContent=t;})(" + textJson + ");";
-        }
-
-        private static string BuildInjectHtmlJs(string htmlJson, string targetJson) {
-            return "(function(h,target){(target==='head'?document.head:document.body)"
-                 + ".insertAdjacentHTML('beforeend',h);})(" + htmlJson + "," + targetJson + ");";
-        }
-
-        // Scripts injected through innerHTML never execute in Chromium, so script
-        // tags are built with createElement and appended for real execution.
-        private static string BuildInjectScriptElementJs(string codeJson, string attrsJson, string targetJson) {
-            return "(function(code,attrs,target){var s=document.createElement('script');"
-                 + "for(var k in attrs)s.setAttribute(k,attrs[k]);"
-                 + "s.textContent=code;(target==='head'?document.head:document.body).appendChild(s);})("
-                 + codeJson + "," + attrsJson + "," + targetJson + ");";
-        }
-
         // OutputUniqueId is set in constructor
         // OutputUniqueId is unique for every output window
         public string OutputUniqueId;
@@ -741,7 +694,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Scrolls the document to its first line after the buffered entries, so the scroll
         /// cannot run before the last append and be undone by the auto-follow of
-        /// <see cref="BuildInsertEntriesJs"/>.
+        /// <see cref="ScriptConsoleScripts.BuildInsertEntriesJs"/>.
         /// </summary>
         /// <remarks>
         /// Never blocks: if the document is not ready yet (session load), the entries and the
@@ -916,7 +869,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
             }
 
-            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
+            _renderer.PostScript(ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
         }
 
         internal static string ToPlainText(string html) {
@@ -1175,7 +1128,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         public void SetElementVisibility(bool visibility, string elementId) {
-            PostScriptWhenReady(BuildSetElementDisplayJs(
+            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
                 ToJsString(elementId),
                 visibility ? "''" : "'none'"));
         }
@@ -1185,7 +1138,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // taskbar progress object
                 this.TaskbarItemInfo.ProgressState = visibility ? System.Windows.Shell.TaskbarItemProgressState.Normal : System.Windows.Shell.TaskbarItemProgressState.None;
 
-            PostScriptWhenReady(BuildSetElementDisplayJs(
+            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
                 ToJsString(ScriptConsoleConfigs.ProgressBlockId),
                 visibility ? "''" : "'none'"));
         }
@@ -1254,7 +1207,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             SetProgressBarVisibility(true);
 
             var widthStyleProperty = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}%", Math.Max(0, Math.Min(100, (curValue / maxValue) * 100)));
-            PostScriptWhenReady(BuildUpdateProgressJs(ToJsString(widthStyleProperty)));
+            PostScriptWhenReady(ScriptConsoleScripts.BuildUpdateProgressJs(ToJsString(widthStyleProperty)));
         }
 
         public void UpdateInlineWaitAnimation(bool state = true) {
@@ -1289,7 +1242,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             _inlineWaitIndex = (_inlineWaitIndex + 1) % ScriptConsoleConfigs.InlineWaitSequence.Count;
             var waitText = ScriptConsoleConfigs.InlineWaitSequence[_inlineWaitIndex];
-            PostScriptWhenReady(BuildInlineWaitJs(ToJsString(waitText)));
+            PostScriptWhenReady(ScriptConsoleScripts.BuildInlineWaitJs(ToJsString(waitText)));
         }
 
         /// <summary>Closes this window after <paramref name="seconds"/>, unless the Debug log level is set.</summary>
@@ -1361,7 +1314,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     foreach (var attr in attribs)
                         attrs[attr.Key] = attr.Value ?? string.Empty;
                 }
-                PostScriptWhenReady(BuildInjectScriptElementJs(
+                PostScriptWhenReady(ScriptConsoleScripts.BuildInjectScriptElementJs(
                     ToJsString(contents ?? string.Empty),
                     pyRevitLabs.Json.JsonConvert.SerializeObject(attrs),
                     ToJsString(target)));
@@ -1378,7 +1331,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
 
             var html = string.Format("<{0}{1}>{2}</{0}>", elementTag, attrText, contents ?? string.Empty);
-            PostScriptWhenReady(BuildInjectHtmlJs(ToJsString(html), ToJsString(target)));
+            PostScriptWhenReady(ScriptConsoleScripts.BuildInjectHtmlJs(ToJsString(html), ToJsString(target)));
         }
 
         internal void PostRendererScript(string javaScript) {
