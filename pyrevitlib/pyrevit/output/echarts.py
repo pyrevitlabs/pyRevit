@@ -21,6 +21,66 @@ _RENDER = """
     const option = %s;
     const prepare = %s;
     const attach = %s;
+
+    const asList = value => Array.isArray(value) ? value : [value];
+
+    function literalTooltipText(value) {
+        return String(value).replace(/\\{[a-zA-Z0-9_]+\\|[^}]*\\}/g,
+            token => "{pyrevitLiteral|" + token + "}");
+    }
+
+    function defaultTextTooltip(params) {
+        const items = asList(params);
+        const first = items[0];
+        const axis = Array.isArray(params);
+        const header = axis ? first?.axisValueLabel : first?.seriesName;
+        const rows = items.map(item => {
+            const label = axis ? item.seriesName : item.name;
+            const value = asList(item.value).join(", ");
+            const row = label && label !== header ? label + ": " + value : value;
+            return (item.marker || "") + literalTooltipText(row);
+        });
+        return (header ? literalTooltipText(header) + "\\n" : "") + rows.join("\\n");
+    }
+
+    function configureTextTooltips(echarts, option) {
+        const containsClosingBrace = value => {
+            if (typeof value === "string") return value.includes("}");
+            return value && typeof value === "object"
+                && Object.entries(value).some(([key, child]) =>
+                    key !== "tooltip" && containsClosingBrace(child));
+        };
+        const needsLiteralDefault = containsClosingBrace(option);
+        const normalize = (owner, useDefault) => {
+            for (const tooltip of asList(owner?.tooltip)) {
+                if (!tooltip || typeof tooltip !== "object") continue;
+                tooltip.renderMode = "richText";
+                const formatter = tooltip.formatter;
+                if (typeof formatter === "string") {
+                    tooltip.formatter = params => {
+                        const first = asList(params)[0];
+                        const template = first?.axisType?.includes("time")
+                            ? echarts.time.format(first.axisValue, formatter, option.useUTC)
+                            : formatter;
+                        return literalTooltipText(echarts.format.formatTpl(template, params, false));
+                    };
+                } else if (typeof formatter === "function") {
+                    tooltip.formatter = (...args) => literalTooltipText(formatter(...args));
+                } else if (useDefault && formatter == null) {
+                    tooltip.formatter = defaultTextTooltip;
+                }
+            }
+        };
+
+        normalize(option, needsLiteralDefault);
+        for (const series of asList(option.series)) {
+            normalize(series, false);
+            if (Array.isArray(series?.data)) {
+                for (const item of series.data) normalize(item, false);
+            }
+        }
+    }
+
     function mount() {
         const container = document.getElementById(chartId);
         if (!container) return false;
@@ -40,16 +100,8 @@ _RENDER = """
         }
         let chart;
         window.pyrevitEChartsReady.then(async echarts => {
-            const tooltips = Array.isArray(option.tooltip) ? option.tooltip : [option.tooltip];
-            for (const tooltip of tooltips) {
-                if (!tooltip || typeof tooltip !== "object") continue;
-                tooltip.renderMode = "richText";
-                if (typeof tooltip.formatter === "string") {
-                    const template = tooltip.formatter;
-                    tooltip.formatter = params => echarts.format.formatTpl(template, params, false);
-                }
-            }
             await prepare(echarts, option, container);
+            configureTextTooltips(echarts, option);
             chart = echarts.init(container);
             chart.setOption(option);
             attach(chart, option, container);

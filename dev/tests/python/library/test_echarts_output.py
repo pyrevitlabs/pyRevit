@@ -244,7 +244,7 @@ class EChartsOutputTests(unittest.TestCase):
     def test_renderer_uses_text_tooltips_with_unmodified_chart_labels(self):
         """Keep model labels literal even when a tooltip requests HTML."""
         chart = self.chart_module.EChartsChart(self.output, "rounded_doughnut")
-        label = "<b>Model label</b> & text"
+        label = "{tag|Door} <b>Model label</b> & text"
         chart.data.labels = [label]
         chart.data.new_dataset("Doors").data = [7]
         chart.extra["tooltip"] = {
@@ -261,6 +261,12 @@ class EChartsOutputTests(unittest.TestCase):
         self.assertEqual(option["series"][0]["data"][0]["name"], label)
         self.assertIn('tooltip.renderMode = "richText";', initializer)
         self.assertIn("echarts.format.formatTpl(template, params, false)", initializer)
+        self.assertIn(
+            "echarts.time.format(first.axisValue, formatter, option.useUTC)",
+            initializer,
+        )
+        self.assertIn("normalize(series, false);", initializer)
+        self.assertIn("normalize(item, false);", initializer)
 
     def test_both_script_loaders_set_integrity_and_cors_before_loading(self):
         """Require integrity pins on both dependencies in the renderer."""
