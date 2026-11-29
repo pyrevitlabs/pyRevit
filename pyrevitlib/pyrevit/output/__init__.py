@@ -408,11 +408,11 @@ class PyRevitOutputWindow(object):
         return self._runtime_output().unlock_size()
 
     def freeze(self):
-        """Freeze output content update."""
+        """Buffer new output until unfreeze while leaving visible content live."""
         return self._runtime_output().freeze()
 
     def unfreeze(self):
-        """Unfreeze output content update."""
+        """Append buffered output while preserving visible content and scroll position."""
         return self._runtime_output().unfreeze()
 
     def save_contents(self, dest_file):

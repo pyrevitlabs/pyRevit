@@ -56,16 +56,22 @@ public class ScriptConsoleSourceTests {
         Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation(false);"));
     }
 
-    /// <summary>The wait animation starts once and only for a freeze that survived renderer startup.</summary>
+    /// <summary>Freezing starts the wait animation without starting or waiting for the renderer.</summary>
     [Fact]
-    public void Freeze_StartsWaitAnimationOnlyIfStillFrozen() {
+    public void Freeze_StartsWaitAnimationWithoutWaitingForRenderer() {
         var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
-        var frozen = freeze.IndexOf("_frozen = true;", StringComparison.Ordinal);
-        var ready = freeze.IndexOf("EnsureDocumentReadyBlocking();", StringComparison.Ordinal);
-        var animation = freeze.IndexOf("UpdateInlineWaitAnimation();", StringComparison.Ordinal);
-        Assert.True(frozen >= 0 && ready > frozen && animation > ready);
-        Assert.True(CSharpSource.IsInBlockOf(freeze[ready..], "lock (_pendingLock)", "UpdateInlineWaitAnimation();"));
-        Assert.Contains("if (_frozen && _animationTimer == null)", freeze[ready..animation]);
+        Assert.True(CSharpSource.IsInBlockOf(freeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation();"));
+        Assert.DoesNotContain("EnsureDocumentReady", freeze);
+    }
+
+    /// <summary>Releasing a report disables auto-follow for that append, including deferred renderer startup.</summary>
+    [Fact]
+    public void Unfreeze_PreservesScrollWhenOutputIsReleased() {
+        var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_preserveScrollOnFlush = true;"));
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
+        Assert.Contains("_preserveScrollOnFlush |= preserveScroll;", flush);
+        Assert.Contains("BuildInsertEntriesJs(ToJsString(payload), preserveScroll)", flush);
     }
 
     /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>

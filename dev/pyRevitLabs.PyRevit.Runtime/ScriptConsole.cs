@@ -187,6 +187,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
         private bool _frozen;
+        private bool _preserveScrollOnFlush;
         private readonly Queue<string> _pendingScripts = new Queue<string>();
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
@@ -222,9 +223,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         // JS is assembled by concatenation, never string.Format: the snippets
         // are full of literal braces that the composite-format parser rejects.
-        private static string BuildInsertEntriesJs(string payloadJson) {
+        private static string BuildInsertEntriesJs(string payloadJson, bool preserveScroll) {
             return "(function(h){var d=document.body;if(!d)return;"
-                 + "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;"
+                 + (preserveScroll
+                    ? "var nb=false;"
+                    : "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;")
                  + "d.insertAdjacentHTML('beforeend',h);"
                  + "if(nb)window.scrollTo(0,d.scrollHeight);})(" + payloadJson + ");";
         }
@@ -248,7 +251,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return "(function(t){var w=document.getElementById('inlnwait');"
                  + "if(!w){w=document.createElement('div');w.id='inlnwait';w.className='inlinewait';"
                  + "document.body.appendChild(w);}"
-                 + "w.textContent=t;window.scrollTo(0,document.body.scrollHeight);})(" + textJson + ");";
+                 + "w.textContent=t;})(" + textJson + ");";
         }
 
         private static string BuildInjectHtmlJs(string htmlJson, string targetJson) {
@@ -710,11 +713,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 if (_frozen)
                     return;
                 _frozen = true;
-            }
-            EnsureDocumentReadyBlocking();
-            lock (_pendingLock) {
-                if (_frozen && _animationTimer == null)
-                    UpdateInlineWaitAnimation();
+                UpdateInlineWaitAnimation();
             }
         }
 
@@ -723,6 +722,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             lock (_pendingLock) {
                 if (!_frozen)
                     return;
+                if (_frozenPendingHtml.Length > 0)
+                    _preserveScrollOnFlush = true;
                 _pendingHtml.Append(_frozenPendingHtml);
                 _frozenPendingHtml.Clear();
                 _frozen = false;
@@ -872,9 +873,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _flushQueued = false;
 
             string payload;
+            bool preserveScroll;
             lock (_pendingLock) {
                 payload = _pendingHtml.ToString();
                 _pendingHtml.Clear();
+                preserveScroll = _preserveScrollOnFlush;
+                _preserveScrollOnFlush = false;
             }
 
             if (payload.Length == 0 || ClosedByUser)
@@ -906,11 +910,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (!_renderer.IsDocumentReady) {
                 lock (_pendingLock) {
                     _pendingHtml.Insert(0, payload);
+                    _preserveScrollOnFlush |= preserveScroll;
                 }
                 return;
             }
 
-            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload)));
+            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
         }
 
         internal static string ToPlainText(string html) {
