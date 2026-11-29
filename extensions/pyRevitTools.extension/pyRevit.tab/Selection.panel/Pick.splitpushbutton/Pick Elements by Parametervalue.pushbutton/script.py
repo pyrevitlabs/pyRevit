@@ -21,26 +21,29 @@ def get_source_element():
     return revit.pick_element(message=_t("pick_element_prompt"))
 
 
-def read_parameter_values(element, parameter_names):
-    parameters = {name: element.LookupParameter(name) for name in parameter_names}
+def find_parameter(element, name, is_type):
+    owner = revit.query.get_type(element) if is_type else element
+    return owner.LookupParameter(name) if owner else None
+
+
+def read_parameter_values(element, parameter_keys):
+    parameters = {key: find_parameter(element, *key) for key in parameter_keys}
     return {
-        name: revit.query.get_param_value(parameter)
-        for name, parameter in parameters.items()
+        key: revit.query.get_param_value(parameter)
+        for key, parameter in parameters.items()
         if parameter
     }
 
 
-def has_value(element, name, expected_value):
-    parameter = element.LookupParameter(name)
+def has_value(element, key, expected_value):
+    parameter = find_parameter(element, *key)
     if not parameter:
         return False
     return revit.query.get_param_value(parameter) == expected_value
 
 
 def matches_values(element, expected_values, require_all):
-    results = [
-        has_value(element, name, value) for name, value in expected_values.items()
-    ]
+    results = [has_value(element, key, value) for key, value in expected_values.items()]
     if require_all:
         # ALL match (config mode)
         return all(results)
@@ -60,7 +63,9 @@ def main():
     )
     if not parameter_defs:
         return
-    expected_values = read_parameter_values(source, [x.name for x in parameter_defs])
+    expected_values = read_parameter_values(
+        source, [(x.name, x.istype) for x in parameter_defs]
+    )
     if not expected_values:
         forms.alert(_t("no_readable_parameters"))
         return

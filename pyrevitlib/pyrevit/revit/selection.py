@@ -703,12 +703,19 @@ def pick_rectangle(message="", pick_filter=None):
             when picking elements. Default is None.
 
     Returns:
-        (list[DB.ElementId]): The selected elements.
+        (list[DB.Element] | None): The picked elements, possibly none. None when
+            the user cancelled the pick, so test for it with ``is None`` to tell
+            a cancelled pick from an empty one.
     """
-    if pick_filter:
-        return HOST_APP.uidoc.Selection.PickElementsByRectangle(pick_filter, message)
-    else:
+    try:
+        if pick_filter:
+            return HOST_APP.uidoc.Selection.PickElementsByRectangle(
+                pick_filter, message
+            )
         return HOST_APP.uidoc.Selection.PickElementsByRectangle(message)
+    except RevitExceptions.OperationCanceledException:
+        mlogger.debug("Operation canceled by user")
+        return None
 
 
 def get_selection_category_set():

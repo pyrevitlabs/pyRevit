@@ -24,4 +24,13 @@
     <!-- Tooltips -->
     <system:String x:Key="SelectFromList.RegexToggle.Tooltip">정규식 필터링과 퍼지 필터링 간 전환합니다</system:String>
 
+    <!-- Parameter Pickers -->
+    <system:String x:Key="SelectFromList.Parameters.GroupSelector">매개변수 필터:</system:String>
+    <system:String x:Key="SelectFromList.Parameters.All">모든 매개변수</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Instance">인스턴스 매개변수</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Type">유형 매개변수</system:String>
+    <system:String x:Key="SelectFromList.Parameters.BuiltIn">기본 제공 매개변수</system:String>
+    <system:String x:Key="SelectFromList.Parameters.UsedAsLabel">레이블로 사용됨</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Associated">다른 항목에 연관됨</system:String>
+
 </ResourceDictionary>
