@@ -2,6 +2,10 @@
 
 ## Effective Output
 
+### Buffering a report
+
+Call `output.freeze()` to buffer new output while you build a report. The existing page stays live. Call `output.unfreeze()` to append the buffered output and keep the current scroll position. Use `try` and `finally` to release the report if your script raises.
+
 ### Emojis 🥳
 
 You can easily print emojis to the output window using the `:emoji-shorthand:` convention. To see all the shorthand options, launch the ***Emoji*** tool under pyRevit slideout.
