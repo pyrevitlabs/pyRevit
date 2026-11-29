@@ -2,44 +2,71 @@
 
 import json
 import random
+import re
 import uuid
-
 from numbers import Number
+from xml.sax.saxutils import escape
+
+from pyrevit.compat import safe_strtype
 
 _CDN = "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
+_CDN_INTEGRITY = (
+    "sha384-Mx5lkUEQPM1pOJCwFtUICyX45KNojXbkWdYhkKUKsbv391mavbfoAmONbzkgYPzR"
+)
+_TABLE_MARKUP = re.compile(r"[&<>|\[\]\x60*_\\\r\n\t]")
 
 _RENDER = """
 (function () {
-    const container = document.getElementById(%s);
-    if (!container) return;
-    if (!window.pyrevitEChartsReady) {
-        window.pyrevitEChartsReady = window.echarts
-            ? Promise.resolve(window.echarts)
-            : new Promise((resolve, reject) => {
-                const library = document.createElement("script");
-                library.src = %s;
-                library.onload = () => window.echarts ? resolve(window.echarts) : reject();
-                library.onerror = reject;
-                document.head.appendChild(library);
-            });
-        window.pyrevitEChartsReady.catch(() => { delete window.pyrevitEChartsReady; });
-    }
+    const chartId = %s;
     const option = %s;
     const prepare = %s;
     const attach = %s;
-    window.pyrevitEChartsReady.then(async echarts => {
-        await prepare(echarts, option, container);
-        const chart = echarts.init(container);
-        chart.setOption(option);
-        attach(chart, option, container);
-        new ResizeObserver(() => chart.resize()).observe(container);
-    }).catch(error => {
-        console.error(error);
-        container.textContent = "Could not render ECharts. " +
-            (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
-    });
+    function mount() {
+        const container = document.getElementById(chartId);
+        if (!container) return false;
+        if (!window.pyrevitEChartsReady) {
+            window.pyrevitEChartsReady = new Promise((resolve, reject) => {
+                const library = document.createElement("script");
+                library.integrity = %s;
+                library.crossOrigin = "anonymous";
+                library.src = %s;
+                library.onload = () => window.echarts
+                    ? resolve(window.echarts)
+                    : reject(new Error("ECharts did not initialize."));
+                library.onerror = () => reject(new Error("The verified ECharts script could not load."));
+                document.head.appendChild(library);
+            });
+            window.pyrevitEChartsReady.catch(() => { delete window.pyrevitEChartsReady; });
+        }
+        window.pyrevitEChartsReady.then(async echarts => {
+            await prepare(echarts, option, container);
+            const chart = echarts.init(container);
+            chart.setOption(option);
+            attach(chart, option, container);
+            new ResizeObserver(() => chart.resize()).observe(container);
+        }).catch(error => {
+            console.error(error);
+            container.textContent = "Could not render ECharts. " +
+                (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
+        });
+        return true;
+    }
+    if (!mount()) {
+        const observer = new MutationObserver(() => {
+            if (mount()) observer.disconnect();
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
+    }
 })();
 """
+
+
+def _literal_table_text(value):
+    if value is None:
+        return ""
+    return _TABLE_MARKUP.sub(
+        lambda match: "&#{};".format(ord(match.group())), safe_strtype(value)
+    )
 
 
 class EChartsDataset(object):
@@ -113,13 +140,16 @@ class EChartsDataset(object):
         """Set the gauge reading using the same data list as a bar series."""
         self.data = [value]
 
-    def _series_values(self):
-        return [
-            {"value": value, "itemStyle": self._item_styles[index]}
-            if index in self._item_styles
-            else value
-            for index, value in enumerate(self.data)
-        ]
+    def _series_values(self, default_color=None):
+        values = []
+        for index, value in enumerate(self.data):
+            if default_color is None and index not in self._item_styles:
+                values.append(value)
+                continue
+            style = {} if default_color is None else {"color": default_color}
+            style.update(self._item_styles.get(index, {}))
+            values.append({"value": value, "itemStyle": style})
+        return values
 
     def _gauge_value(self):
         value = {"name": self.label, "value": next(iter(self.data), None)}
@@ -462,8 +492,13 @@ class EChartsChart(object):
                     )
                     rows.append([dataset.label, label, value])
             columns = ["Series", "Category", "Value"]
+        self._print_literal_table(rows, columns)
+
+    def _print_literal_table(self, rows, columns, default_title="Chart data"):
         self._output.print_table(
-            rows, columns=columns, title=self._title or "Chart data"
+            [[_literal_table_text(value) for value in row] for row in rows],
+            columns=[_literal_table_text(column) for column in columns],
+            title=_literal_table_text(self._title or default_title),
         )
 
     def _runtime_hooks(self):
@@ -483,9 +518,21 @@ class EChartsChart(object):
                 _css_size(self._width), _css_size(self._height)
             )
         option = json.dumps(option, allow_nan=False).replace("<", "\\u003c")
-        self._output.inject_to_body("div", "", {"id": chart_id, "style": style})
         prepare, attach = self._runtime_hooks()
+        self._output.print_html(
+            '<div id="{}" style="{}"></div>'.format(
+                chart_id, escape(style, {'"': "&quot;"})
+            )
+        )
         self._output.inject_script(
-            _RENDER % (json.dumps(chart_id), json.dumps(_CDN), option, prepare, attach),
+            _RENDER
+            % (
+                json.dumps(chart_id),
+                option,
+                prepare,
+                attach,
+                json.dumps(_CDN_INTEGRITY),
+                json.dumps(_CDN),
+            ),
             body=True,
         )

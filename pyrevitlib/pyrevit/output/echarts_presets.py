@@ -56,11 +56,7 @@ class EChartsCalendar(EChartsChart):
             for dataset in self.data.datasets
             for date, value in dataset.data
         ]
-        self._output.print_table(
-            rows,
-            columns=["Series", "Date", "Value"],
-            title=self._title or "Calendar data",
-        )
+        self._print_literal_table(rows, ["Series", "Date", "Value"], "Calendar data")
 
 
 class EChartsGaugePreset(EChartsChart):
@@ -275,21 +271,19 @@ class EChartsRace(EChartsChart):
         ):
             raise ValueError("Each race dataset needs one value per time label.")
         if self._chart_type == "line":
+            values = [dataset._series_values() for dataset in self.data.datasets]
             return [
-                {
-                    "series": [
-                        {"data": dataset.data[: index + 1]}
-                        for dataset in self.data.datasets
-                    ]
-                }
+                {"series": [{"data": series[: index + 1]} for series in values]}
                 for index in range(len(labels))
             ]
+        values = [
+            dataset._series_values(default_color=dataset.backgroundColor)
+            for dataset in self.data.datasets
+        ]
         return [
             {
                 "title": {"subtext": label},
-                "series": [
-                    {"data": [dataset.data[index] for dataset in self.data.datasets]}
-                ],
+                "series": [{"data": [series[index] for series in values]}],
             }
             for index, label in enumerate(labels)
         ]
@@ -404,14 +398,13 @@ class EChartsDrilldown(EChartsChart):
             for group in self._groups()
             for label, value in group["rows"]
         ]
-        self._output.print_table(
-            rows,
-            columns=["Category", "Detail", "Value"],
-            title=self._title or "Chart data",
-        )
+        self._print_literal_table(rows, ["Category", "Detail", "Value"])
 
 
 _GL_LIBRARY = "https://cdn.jsdelivr.net/npm/echarts-gl@2.0.8/dist/echarts-gl.min.js"
+_GL_INTEGRITY = (
+    "sha384-+oyoLxIbTXr6D1knGx5nrCVGFD2VcfNwha4XFzapxPPebT7P8lTsR5N+VodN+e5f"
+)
 
 _PREPARE_GL = """
 async () => {
@@ -425,9 +418,11 @@ async () => {
             }
             context.getExtension("WEBGL_lose_context")?.loseContext();
             const library = document.createElement("script");
+            library.integrity = %s;
+            library.crossOrigin = "anonymous";
             library.src = %s;
             library.onload = resolve;
-            library.onerror = () => reject(new Error("ECharts-GL could not load."));
+            library.onerror = () => reject(new Error("The verified ECharts-GL script could not load."));
             document.head.appendChild(library);
         });
         window.pyrevitEChartsGLReady.catch(() => { delete window.pyrevitEChartsGLReady; });
@@ -498,7 +493,10 @@ class EChartsGLChart(EChartsChart):
         return option
 
     def _runtime_hooks(self):
-        return _PREPARE_GL % _js_data(_GL_LIBRARY), "() => {}"
+        return _PREPARE_GL % (
+            _js_data(_GL_INTEGRITY),
+            _js_data(_GL_LIBRARY),
+        ), "() => {}"
 
     def _print_fallback(self):
         rows = [
@@ -507,6 +505,4 @@ class EChartsGLChart(EChartsChart):
             for x, y, z in dataset.data
         ]
         columns = ["Series"] + list(self._axes)
-        self._output.print_table(
-            rows, columns=columns, title=self._title or "3D chart data"
-        )
+        self._print_literal_table(rows, columns, "3D chart data")
