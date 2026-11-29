@@ -38,51 +38,17 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("ReportOutputLossOnce();", body[(body.IndexOf("_plainTextOutput.ScrollToEnd", StringComparison.Ordinal))..]);
     }
 
-    /// <summary>Unfreeze releases buffered entries through the normal append path for either renderer.</summary>
+    /// <summary>Freeze buffers new output until Unfreeze appends it to the fallback.</summary>
     [Fact]
     public void Freeze_PairsWithUnfreezeWithoutRequiringWebView() {
         var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
         Assert.Contains("_frozen = true;", freeze);
         Assert.DoesNotContain(FallbackGate, freeze);
         var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
-        const string append = "_pendingHtml.Append(_frozenPendingHtml);";
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", append));
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozenPendingHtml.Clear();"));
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozen = false;"));
-        Assert.DoesNotContain(FallbackGate, unfreeze);
-        var transfer = unfreeze.IndexOf(append, StringComparison.Ordinal);
-        var flush = unfreeze.IndexOf("SyncFlushBlocking();", StringComparison.Ordinal);
-        Assert.True(transfer >= 0 && flush > transfer);
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation(false);"));
-    }
-
-    /// <summary>Freezing starts the wait animation without starting or waiting for the renderer.</summary>
-    [Fact]
-    public void Freeze_StartsWaitAnimationWithoutWaitingForRenderer() {
-        var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
-        Assert.True(CSharpSource.IsInBlockOf(freeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation();"));
-        Assert.DoesNotContain("EnsureDocumentReady", freeze);
-    }
-
-    /// <summary>Releasing a report disables auto-follow for that append, including deferred renderer startup.</summary>
-    [Fact]
-    public void Unfreeze_PreservesScrollWhenOutputIsReleased() {
-        var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_preserveScrollOnFlush = true;"));
-        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
-        Assert.Contains("_preserveScrollOnFlush |= preserveScroll;", flush);
-        Assert.Contains("BuildInsertEntriesJs(ToJsString(payload), preserveScroll)", flush);
-    }
-
-    /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
-    [Theory]
-    [InlineData("Freeze")]
-    [InlineData("Unfreeze")]
-    public void FreezeLifecycle_DoesNotReplaceDocument(string methodName) {
-        var method = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
-            .OfType<MethodDeclarationSyntax>()
-            .Single(node => node.Identifier.ValueText == methodName);
-        Assert.DoesNotContain("innerHTML", method.Body!.ToString());
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, FallbackGate, "_pendingHtml.Append(snapshot);"));
+        Assert.Contains("_frozenPendingHtml.Clear();", unfreeze);
+        Assert.Contains("_frozen = false;", unfreeze);
+        Assert.Contains("QueueFlush();", unfreeze);
     }
 
     /// <summary>Scrolling to the top drains buffered entries without blocking, then posts the scroll to the top.</summary>

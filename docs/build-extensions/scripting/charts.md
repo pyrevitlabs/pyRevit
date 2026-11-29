@@ -30,7 +30,7 @@ Choose a factory based on the form of the data.
 | Drill-down | One dataset of `(group_name, [(detail_name, value)])` entries. |
 | 3D bar and scatter | `(x, y, z)` triples. The default 3D bar uses categories on X and Y and numbers on Z. |
 
-Open **pyRevitDev → Debug → ECharts Sample** for working examples. Use `output.freeze()` when building a report to buffer new output. Call `output.unfreeze()` to append the buffered output in place, keeping existing charts interactive and preserving the viewport.
+Open **pyRevitDev → Debug → ECharts Sample** for working examples.
 
 ##  **Charts Engine**
 

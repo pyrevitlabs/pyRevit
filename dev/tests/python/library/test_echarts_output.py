@@ -310,20 +310,38 @@ class EChartsOutputTests(unittest.TestCase):
         self.assertIn("normalize(series, false);", initializer)
         self.assertIn("normalize(item, false);", initializer)
 
-    def test_render_script_formats_radar_and_draws_safe_fallback(self):
+    def test_render_script_handles_safe_tooltips_and_fallback(self):
         """Execute the generated JavaScript for both success and load failure."""
         chart = self.chart_module.EChartsChart(self.output, "radar")
         chart.data.labels = ["{3D} Cost", "Quality"]
         chart.data.new_dataset("<b>Option A</b>").data = [70, 90]
         chart.draw()
-        initializer = self.output.inject_script.call_args.args[0]
+        fixtures = {"radar": self.output.inject_script.call_args.args[0]}
+        chart.data.labels = ["Cost", "Quality"]
+        chart.set_title("Radar {3D}")
+        chart.draw()
+        fixtures["titleOnly"] = self.output.inject_script.call_args.args[0]
+
+        drilldown = self.presets.EChartsDrilldown(self.output)
+        drilldown.extra["title"] = None
+        drilldown.data.new_dataset("Doors").data = [
+            ("Lobby", [("{tag|Door}", 4), (7, 2)])
+        ]
+        drilldown.draw()
+        fixtures["drilldown"] = self.output.inject_script.call_args.args[0]
+
+        bars = self.presets.EChartsGLChart(self.output, "bar3D")
+        bars.data.new_dataset("Doors").data = [("A", "B", 7)]
+        bars.draw()
+        fixtures["bar3D"] = self.output.inject_script.call_args.args[0]
         script = """
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const source = require("node:fs").readFileSync(0, "utf8");
+const sources = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
 function element() {
     return {
         children: [], style: {},
+        addEventListener(name, callback) {this[name] = callback;},
         appendChild(child) {this.children.push(child); return child;},
         replaceChildren(...children) {this.children = children;},
         createCaption() {return this.appendChild(element());},
@@ -333,23 +351,48 @@ function element() {
         insertCell() {return this.appendChild(element());}
     };
 }
-async function run(blocked) {
-    let option;
+async function run(kind, blocked = false) {
+    const updates = [];
+    const events = {};
     const root = element();
     const document = {
         getElementById: () => root,
         createElement: element,
         head: {appendChild: script => blocked ? script.onerror() : script.onload()}
     };
-    const chart = {setOption: value => {option = value;}};
-    const context = {document, window: {echarts: {init: () => chart}},
+    const chart = {
+        setOption: value => updates.push(value),
+        on: (name, query, callback) => {events[name] = callback;}
+    };
+    const context = {document, window: {echarts: {init: () => chart},
+        pyrevitEChartsGLReady: Promise.resolve()},
         ResizeObserver: class {observe() {}}, console: {error() {}}};
-    vm.runInNewContext(source, context);
+    vm.runInNewContext(sources[kind], context);
     await new Promise(resolve => setImmediate(resolve));
+    const option = updates[0];
     if (blocked) {
         assert.match(root.children[0].textContent, /Could not render/);
         const cells = root.children[1].children[2].children[0].children;
         assert.deepEqual(cells.map(cell => cell.textContent), ["<b>Option A</b>", "{3D} Cost", "70"]);
+    } else if (kind === "titleOnly") {
+        assert.equal(option.tooltip.renderMode, "richText");
+        assert.equal(option.tooltip.formatter, undefined);
+    } else if (kind === "drilldown") {
+        assert.equal(option.title, null);
+        events.click({data:{groupId:"category-0"}});
+        const detail = updates[1];
+        assert.equal(detail.xAxis.data[0], "{tag|Door}");
+        assert.equal(detail.title, undefined);
+        const text = option.tooltip.formatter({seriesIndex:0, name:detail.xAxis.data[0], value:4});
+        assert.equal(text, "{pyrevitLiteral|{tag|Door}}: 4");
+        const back = root.children[0];
+        assert.equal(back.hidden, false);
+        back.click();
+        assert.equal(back.hidden, true);
+        assert.equal(updates[2].xAxis.data[0], "Lobby");
+        assert.equal(updates[2].title, undefined);
+    } else if (kind === "bar3D") {
+        assert.equal(option.grid3D.axisPointer.label.formatter("7"), "7");
     } else {
         assert.equal(option.tooltip.renderMode, "richText");
         const text = option.tooltip.formatter({seriesIndex:0, name:"<b>Option A</b>", value:[70,90]});
@@ -359,14 +402,16 @@ async function run(blocked) {
         assert(!text.includes("series 0"));
     }
 }
-run(false).then(() => run(true)).catch(error => {
+Promise.all([
+    run("radar"), run("radar", true), run("titleOnly"), run("drilldown"), run("bar3D")
+]).catch(error => {
     console.error(error);
     process.exitCode = 1;
 });
 """
         result = subprocess.run(
             ["node", "-e", script],
-            input=initializer,
+            input=json.dumps(fixtures),
             encoding="utf-8",
             capture_output=True,
             timeout=15,

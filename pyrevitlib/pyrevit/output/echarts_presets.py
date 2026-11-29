@@ -2,6 +2,7 @@
 
 from numbers import Real
 
+from pyrevit.compat import safe_strtype
 from pyrevit.output.echarts import EChartsChart, _js_data
 
 
@@ -436,7 +437,11 @@ class EChartsDrilldown(EChartsChart):
         return option
 
     def _runtime_hooks(self):
-        return "() => {}", _DRILLDOWN % _js_data(self._groups())
+        groups = self._groups()
+        has_deferred_labels = any(
+            "}" in safe_strtype(label) for group in groups for label, _ in group["rows"]
+        )
+        return "() => " + _js_data(has_deferred_labels), _DRILLDOWN % _js_data(groups)
 
     def _fallback_data(self):
         rows = [

@@ -170,6 +170,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
     public partial class ScriptConsole : ScriptConsoleTemplate, IComponentConnector, IDisposable {
         private bool _contentLoaded;
         private bool _debugMode;
+        private volatile bool _frozen = false;
 
         // Guards against re-entrant render pumping. All output windows share the
         // main UI thread dispatcher, so a synchronous render pump triggered by one
@@ -186,12 +187,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly object _pendingLock = new object();
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
-        private bool _frozen;
-        private bool _preserveScrollOnFlush;
         private readonly Queue<string> _pendingScripts = new Queue<string>();
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
+        private string _frozenBodyHtml;
         private System.Windows.Controls.TextBox _plainTextOutput;
         private readonly RowDefinition _rendererRow = new RowDefinition();
         private int _inlineWaitIndex = -1;
@@ -223,11 +223,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         // JS is assembled by concatenation, never string.Format: the snippets
         // are full of literal braces that the composite-format parser rejects.
-        private static string BuildInsertEntriesJs(string payloadJson, bool preserveScroll) {
+        private static string BuildInsertEntriesJs(string payloadJson) {
             return "(function(h){var d=document.body;if(!d)return;"
-                 + (preserveScroll
-                    ? "var nb=false;"
-                    : "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;")
+                 + "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;"
                  + "d.insertAdjacentHTML('beforeend',h);"
                  + "if(nb)window.scrollTo(0,d.scrollHeight);})(" + payloadJson + ");";
         }
@@ -251,7 +249,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return "(function(t){var w=document.getElementById('inlnwait');"
                  + "if(!w){w=document.createElement('div');w.id='inlnwait';w.className='inlinewait';"
                  + "document.body.appendChild(w);}"
-                 + "w.textContent=t;})(" + textJson + ");";
+                 + "w.textContent=t;window.scrollTo(0,document.body.scrollHeight);})(" + textJson + ");";
         }
 
         private static string BuildInjectHtmlJs(string htmlJson, string targetJson) {
@@ -709,29 +707,42 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.</summary>
         public void Freeze() {
-            lock (_pendingLock) {
-                if (_frozen)
-                    return;
-                _frozen = true;
-                UpdateInlineWaitAnimation();
-            }
+            if (_frozen)
+                return;
+            EnsureDocumentReadyBlocking();
+            _frozenBodyHtml = _renderer.Failure != RendererFailure.None
+                ? string.Empty
+                : DecodeJsonString(_renderer.EvalScript("(document.body ? document.body.innerHTML : '')")) ?? string.Empty;
+            _frozen = true;
+            UpdateInlineWaitAnimation();
         }
 
-        /// <summary>Appends buffered output while preserving the existing document or plain text.</summary>
+        /// <summary>Releases buffered output to the browser or the plain-text fallback.</summary>
         public void Unfreeze() {
+            if (!_frozen)
+                return;
+            EnsureDocumentReadyBlocking();
+            string snapshot;
             lock (_pendingLock) {
-                if (!_frozen)
-                    return;
-                if (_frozenPendingHtml.Length > 0)
-                    _preserveScrollOnFlush = true;
-                _pendingHtml.Append(_frozenPendingHtml);
-                _frozenPendingHtml.Clear();
-                _frozen = false;
-                UpdateInlineWaitAnimation(false);
+                if (_frozenPendingHtml.Length > 0) {
+                    _frozenBodyHtml += _frozenPendingHtml.ToString();
+                    _frozenPendingHtml.Clear();
+                }
+                snapshot = _frozenBodyHtml ?? string.Empty;
             }
-            if (_renderer.Failure == RendererFailure.None)
-                PostScriptWhenReady("document.getElementById('inlnwait')?.remove();");
-            SyncFlushBlocking();
+            if (_renderer.Failure != RendererFailure.None) {
+                lock (_pendingLock) {
+                    _pendingHtml.Append(snapshot);
+                }
+            }
+            else {
+                _renderer.EvalScript("document.body.innerHTML = " + ToJsString(snapshot) + ";");
+            }
+            _frozenBodyHtml = null;
+            _frozen = false;
+            UpdateInlineWaitAnimation(false);
+            if (_renderer.Failure != RendererFailure.None)
+                QueueFlush();
         }
 
         public void ScrollToBottom() {
@@ -824,14 +835,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
 
             lock (_pendingLock) {
-                if (_frozen) {
+                if (_frozen)
                     _frozenPendingHtml.Append(entryHtml);
-                    return;
-                }
-                _pendingHtml.Append(entryHtml);
+                else
+                    _pendingHtml.Append(entryHtml);
             }
 
-            QueueFlush();
+            if (!_frozen)
+                QueueFlush();
         }
 
         /// <summary>
@@ -873,12 +884,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _flushQueued = false;
 
             string payload;
-            bool preserveScroll;
             lock (_pendingLock) {
                 payload = _pendingHtml.ToString();
                 _pendingHtml.Clear();
-                preserveScroll = _preserveScrollOnFlush;
-                _preserveScrollOnFlush = false;
             }
 
             if (payload.Length == 0 || ClosedByUser)
@@ -910,12 +918,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (!_renderer.IsDocumentReady) {
                 lock (_pendingLock) {
                     _pendingHtml.Insert(0, payload);
-                    _preserveScrollOnFlush |= preserveScroll;
                 }
                 return;
             }
 
-            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
+            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload)));
         }
 
         internal static string ToPlainText(string html) {

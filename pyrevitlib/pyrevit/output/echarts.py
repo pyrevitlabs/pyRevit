@@ -84,14 +84,14 @@ _RENDER = """
         return (header ? literalTooltipText(header) + "\\n" : "") + rows.join("\\n");
     }
 
-    function configureTextTooltips(echarts, option) {
+    function configureTextTooltips(echarts, option, hasDeferredLabels) {
         const containsClosingBrace = value => {
             if (typeof value === "string") return value.includes("}");
             return value && typeof value === "object"
                 && Object.entries(value).some(([key, child]) =>
                     !["tooltip", "title", "formatter"].includes(key) && containsClosingBrace(child));
         };
-        const needsLiteralDefault = containsClosingBrace(option);
+        const needsLiteralDefault = hasDeferredLabels || containsClosingBrace(option);
         const normalize = (owner, useDefault) => {
             for (const tooltip of asList(owner?.tooltip)) {
                 if (!tooltip || typeof tooltip !== "object") continue;
@@ -141,8 +141,8 @@ _RENDER = """
         }
         let chart;
         window.pyrevitEChartsReady.then(async echarts => {
-            await prepare(echarts, option, container);
-            configureTextTooltips(echarts, option);
+            const hasDeferredLabels = await prepare(echarts, option, container);
+            configureTextTooltips(echarts, option, hasDeferredLabels);
             chart = echarts.init(container);
             chart.setOption(option);
             attach(chart, option, container);
