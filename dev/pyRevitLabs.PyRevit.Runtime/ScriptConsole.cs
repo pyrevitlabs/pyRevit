@@ -170,7 +170,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
     public partial class ScriptConsole : ScriptConsoleTemplate, IComponentConnector, IDisposable {
         private bool _contentLoaded;
         private bool _debugMode;
-        private volatile bool _frozen = false;
 
         // Guards against re-entrant render pumping. All output windows share the
         // main UI thread dispatcher, so a synchronous render pump triggered by one
@@ -187,11 +186,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly object _pendingLock = new object();
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
+        private bool _frozen;
         private readonly Queue<string> _pendingScripts = new Queue<string>();
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
-        private string _frozenBodyHtml;
         private System.Windows.Controls.TextBox _plainTextOutput;
         private readonly RowDefinition _rendererRow = new RowDefinition();
         private int _inlineWaitIndex = -1;
@@ -707,42 +706,28 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.</summary>
         public void Freeze() {
-            if (_frozen)
-                return;
+            lock (_pendingLock) {
+                if (_frozen)
+                    return;
+                _frozen = true;
+            }
             EnsureDocumentReadyBlocking();
-            _frozenBodyHtml = _renderer.Failure != RendererFailure.None
-                ? string.Empty
-                : DecodeJsonString(_renderer.EvalScript("(document.body ? document.body.innerHTML : '')")) ?? string.Empty;
-            _frozen = true;
             UpdateInlineWaitAnimation();
         }
 
-        /// <summary>Releases buffered output to the browser or the plain-text fallback.</summary>
+        /// <summary>Appends buffered output while preserving the existing document or plain text.</summary>
         public void Unfreeze() {
-            if (!_frozen)
-                return;
-            EnsureDocumentReadyBlocking();
-            string snapshot;
             lock (_pendingLock) {
-                if (_frozenPendingHtml.Length > 0) {
-                    _frozenBodyHtml += _frozenPendingHtml.ToString();
-                    _frozenPendingHtml.Clear();
-                }
-                snapshot = _frozenBodyHtml ?? string.Empty;
+                if (!_frozen)
+                    return;
+                _pendingHtml.Append(_frozenPendingHtml);
+                _frozenPendingHtml.Clear();
+                _frozen = false;
             }
-            if (_renderer.Failure != RendererFailure.None) {
-                lock (_pendingLock) {
-                    _pendingHtml.Append(snapshot);
-                }
-            }
-            else {
-                _renderer.EvalScript("document.body.innerHTML = " + ToJsString(snapshot) + ";");
-            }
-            _frozenBodyHtml = null;
-            _frozen = false;
             UpdateInlineWaitAnimation(false);
-            if (_renderer.Failure != RendererFailure.None)
-                QueueFlush();
+            if (_renderer.Failure == RendererFailure.None)
+                PostScriptWhenReady("document.getElementById('inlnwait')?.remove();");
+            SyncFlushBlocking();
         }
 
         public void ScrollToBottom() {
@@ -835,14 +820,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
 
             lock (_pendingLock) {
-                if (_frozen)
+                if (_frozen) {
                     _frozenPendingHtml.Append(entryHtml);
-                else
-                    _pendingHtml.Append(entryHtml);
+                    return;
+                }
+                _pendingHtml.Append(entryHtml);
             }
 
-            if (!_frozen)
-                QueueFlush();
+            QueueFlush();
         }
 
         /// <summary>
