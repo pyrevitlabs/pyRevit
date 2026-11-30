@@ -126,6 +126,8 @@ namespace pyRevitExtensionParser.Tests
         [TestCase("WINDOW.RFA", 2026)]
         [TestCase("Window.rfa", 0)]
         [TestCase("Desk_1800.rfa", 2026)]
+        [TestCase("content_1800.rfa", 2026)]
+        [TestCase("Desk_content_1800.rfa", 2026)]
         [TestCase("Desk_1800.rfa", 0)]
         [TestCase("another.rfa", 2026)]
         public void SelectsSingleLegacyFamily(string family, int revitYear)
@@ -236,6 +238,33 @@ namespace pyRevitExtensionParser.Tests
             AddFamilies(family);
 
             Assert.That(ParseButton(revitYear), Is.Null);
+        }
+
+        /// <summary>A wrong-year unprefixed primary suppresses fallback to a plain family.</summary>
+        [Test]
+        public void WrongYearPrimarySuppressesWindowFallback()
+        {
+            AddFamilies("content_2024.rfa", "Window.rfa");
+
+            Assert.That(ParseButton(2026), Is.Null);
+        }
+
+        /// <summary>A non-year numeric primary name remains eligible in lexical fallback order.</summary>
+        [Test]
+        public void LegacyFallbackSelectsNumericPrimaryBeforeWindow()
+        {
+            AddFamilies("Window.rfa", "Desk_content_1800.rfa");
+
+            Assert.That(ParseButton(2026)?.ScriptPath, Is.EqualTo(BundleFile("Desk_content_1800.rfa")));
+        }
+
+        /// <summary>A prefixed conventional primary is selected for its matching host year.</summary>
+        [Test]
+        public void SelectsSingleMatchingYearPrefixedPrimary()
+        {
+            AddFamilies("FamilyName_content_2024.rfa");
+
+            Assert.That(ParseButton(2024)?.ScriptPath, Is.EqualTo(BundleFile("FamilyName_content_2024.rfa")));
         }
 
         /// <summary>Fallback is ordered by filename and excludes incidental Revit-year suffixes.</summary>

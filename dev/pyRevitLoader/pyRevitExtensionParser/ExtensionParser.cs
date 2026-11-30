@@ -1591,10 +1591,11 @@ namespace pyRevitExtensionParser
                 var stem = Path.GetFileNameWithoutExtension(family);
                 var suffix = NumericFamilySuffix.Match(stem);
                 var roleStem = suffix.Success ? stem.Substring(0, suffix.Index) : stem;
-                if (suffix.Success && MatchesContentStem(roleStem, "content"))
+                var hasRevitYearSuffix = RevitYearFamilySuffix.IsMatch(stem);
+                if (hasRevitYearSuffix && MatchesContentStem(roleStem, "content"))
                     return null;
 
-                if (!MatchesContentStem(roleStem, "other") && !RevitYearFamilySuffix.IsMatch(stem))
+                if (!MatchesContentStem(roleStem, "other") && !hasRevitYearSuffix)
                     candidates.Add(family);
             }
 
