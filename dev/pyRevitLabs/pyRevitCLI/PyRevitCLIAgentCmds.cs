@@ -514,7 +514,7 @@ namespace pyRevitCLI {
         /// An edited copy is kept unless <paramref name="force"/>.
         /// </summary>
         public static void UninstallSkills(string scope, string targets, string path, bool force) {
-            var context = SkillContext.CreateForUninstall(targets, scope, path, Environment.CurrentDirectory, UserProfile());
+            var context = SkillContext.CreateForUninstall(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
             var report = PyRevitAgentSkillInstaller.Uninstall(context, force);
             PrintSkillsReport(report);
             ThrowOnFailures(report);

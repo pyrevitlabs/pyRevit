@@ -67,7 +67,20 @@ public class AgentSkillTargetTests : SkillInstallFixture {
 
         var report = Status();
 
-        Assert.Contains(report.Warnings, warning => warning.Contains("OpenCode") && warning.Contains("alpha"));
+        Assert.Contains(report.Warnings, warning => warning.Contains("OpenCode"));
+    }
+
+    [Fact]
+    public void TheOverlapWarningIsOneLinePerClientNamingTheFolders() {
+        Install("agents,claude");
+
+        var warnings = Status().Warnings.Where(warning => warning.Contains("OpenCode")).ToList();
+
+        var warning = Assert.Single(warnings);
+        Assert.Contains("OpenCode reads 2 skills from 2 folders", warning);
+        Assert.Contains(Path.Combine(".agents", "skills"), warning);
+        Assert.Contains(Path.Combine(".claude", "skills"), warning);
+        Assert.DoesNotContain("'alpha'", warning);
     }
 
     [Fact]
@@ -79,7 +92,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
 
         var report = Status("agents");
 
-        Assert.Contains(report.Warnings, warning => warning.Contains("OpenCode") && warning.Contains("'alpha'") && warning.Contains("pyrevit-alpha"));
+        Assert.Contains(report.Warnings, warning => warning.Contains("OpenCode reads 2 skills from 2 folders"));
     }
 
     [Fact]

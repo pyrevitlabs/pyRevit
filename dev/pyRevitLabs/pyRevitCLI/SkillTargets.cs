@@ -96,10 +96,10 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// Same as <see cref="Create"/> for <c>uninstall</c>, which does not need the shipped skills.
+        /// Same as <see cref="Create"/> for <c>uninstall</c>, which uses the shipped skills only for their names.
         /// </summary>
-        public static SkillContext CreateForUninstall(string targets, string scope, string path, string currentFolder, string home) {
-            return Create(targets, scope, path, currentFolder, home, null);
+        public static SkillContext CreateForUninstall(string targets, string scope, string path, string currentFolder, string home, string shippedDir) {
+            return Create(targets, scope, path, currentFolder, home, shippedDir);
         }
     }
 
@@ -179,7 +179,7 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// Warns when a client that reads several skill folders would see the same pyRevit-owned skill more than once.
+        /// Warns, once per client, when it would read the same pyRevit-owned skills from several folders.
         /// </summary>
         internal static void WarnOverlaps(SkillContext context, List<string> warnings) {
             foreach (var (client, project, user) in ClientReads) {
@@ -191,9 +191,18 @@ namespace pyRevitCLI {
                         folders.Add(directory);
                     }
                 }
-                foreach (var entry in owners.Where(entry => entry.Value.Count > 1).OrderBy(entry => entry.Key, StringComparer.Ordinal))
-                    warnings.Add($"{client} reads '{entry.Key}' from {entry.Value.Count} folders ({string.Join(", ", entry.Value)}); keep one copy.");
+                var repeated = owners.Where(entry => entry.Value.Count > 1).ToList();
+                if (repeated.Count == 0)
+                    continue;
+                var skillsDirs = repeated.SelectMany(entry => entry.Value).Select(Path.GetDirectoryName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(dir => dir, StringComparer.OrdinalIgnoreCase);
+                var shown = skillsDirs.Select(dir => PathRelativeTo(context.BaseRoot, dir));
+                warnings.Add($"{client} reads {repeated.Count} skill{(repeated.Count == 1 ? string.Empty : "s")} from {skillsDirs.Count()} folders ({string.Join(", ", shown)}); keep one copy.");
             }
+        }
+
+        private static string PathRelativeTo(string baseRoot, string path) {
+            var root = baseRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? path.Substring(root.Length) : path;
         }
     }
 }

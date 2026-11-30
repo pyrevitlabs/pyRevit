@@ -298,10 +298,12 @@ recorded digest and it holds nothing else.
 - An owned copy that was edited, or that holds extra files (notes, scripts, images), is reported as `edited`
   and kept. `--force` replaces it on `install` and removes it on `uninstall`, after a warning that names
   the extra files, which are deleted with it.
-- `status` reports `current`, `stale`, `edited`, `missing`, `foreign` or `failed` per skill and target, and warns when
-  one client would read the same pyRevit-owned skill from several folders. It always exits 0, even for a stale
+- `status` reports `current`, `stale`, `edited`, `missing`, `foreign` or `failed` per skill and target, and warns
+  once per client (for example "OpenCode reads 10 skills from 2 folders") when it would read the same
+  pyRevit-owned skills from several folders. It always exits 0, even for a stale
   copy; use `--json` to script against the states.
-- `uninstall` removes only owned folders, and leftover `.pyrevit-tmp-*` folders of an interrupted run.
+- `uninstall` removes only owned folders named like a shipped skill (a marked folder with another name is kept
+  with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run.
 - A skill or skills folder that cannot be handled (a locked file, a link on the way to the folder) is reported as
   `failed` and the run goes on with the other skills and targets; `install` and `uninstall` then exit with an
   error and the old copy stays. Two commands never work in the same skills folder at once, and leftovers of an

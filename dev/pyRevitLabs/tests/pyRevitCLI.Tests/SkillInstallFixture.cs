@@ -63,7 +63,7 @@ public abstract class SkillInstallFixture : IDisposable {
 
     internal SkillsReport Uninstall(string targets = "agents", string scope = "project", bool force = false) =>
         PyRevitAgentSkillInstaller.Uninstall(
-            SkillContext.CreateForUninstall(targets, scope, scope == "project" ? project : null, project, home), force);
+            SkillContext.CreateForUninstall(targets, scope, scope == "project" ? project : null, project, home, shipped), force);
 
     internal static SkillState StateOf(SkillsReport report, string skill) => StateOf(report.Actions, skill);
 

@@ -155,15 +155,19 @@ namespace pyRevitCLI {
         /// <summary>
         /// Removes the pyRevit-owned skill folders from each target's skills folder.
         /// </summary>
-        /// <param name="context">Created with <see cref="SkillContext.CreateForUninstall"/>; the shipped skills are not needed.</param>
+        /// <param name="context">Created with <see cref="SkillContext.CreateForUninstall"/>; the shipped skills supply the names that may be removed.</param>
         /// <param name="force">Also removes an owned folder that was edited or holds extra files, naming them first.</param>
         /// <remarks>
-        /// Removes only folders whose marker names them and matches their content, plus old leftover
-        /// <c>.pyrevit-tmp-*</c> folders. Never removes the skills folder, a folder without a valid marker or
-        /// anything reached through a link.
+        /// Removes only folders named like a shipped skill (plain or <c>pyrevit-</c> prefixed) whose marker
+        /// names them and matches their content, plus old leftover <c>.pyrevit-tmp-*</c> folders. A marked folder
+        /// with any other name is kept with a warning unless <paramref name="force"/>. Never removes the skills
+        /// folder, a folder without a valid marker or anything reached through a link.
         /// </remarks>
+        /// <exception cref="PyRevitException">The shipped skills are missing.</exception>
         public static SkillsReport Uninstall(SkillContext context, bool force) {
             var report = new SkillsReport();
+            var shippedNames = new HashSet<string>(LoadShipped(context.ShippedDir, report).Select(skill => skill.Name), StringComparer.OrdinalIgnoreCase);
+            shippedNames.UnionWith(shippedNames.Select(name => NamePrefix + name).ToList());
             foreach (var destination in context.Destinations) {
                 try {
                     if (!SkillFiles.EnsureSkillsDir(context.BaseRoot, destination.SkillsDir, create: false))
@@ -171,7 +175,7 @@ namespace pyRevitCLI {
                     using (SkillFiles.Lock(destination.SkillsDir)) {
                         report.Warnings.AddRange(SkillFiles.SweepTemp(destination.SkillsDir, restore: false));
                         foreach (var directory in Directory.GetDirectories(destination.SkillsDir).OrderBy(path => path, StringComparer.OrdinalIgnoreCase)) {
-                            var action = RemoveOwned(destination, directory, force, report);
+                            var action = RemoveOwned(destination, directory, force, shippedNames, report);
                             if (action != null)
                                 report.Actions.Add(action);
                         }
@@ -243,7 +247,7 @@ namespace pyRevitCLI {
             return action;
         }
 
-        private static SkillAction RemoveOwned(SkillDestination destination, string directory, bool force, SkillsReport report) {
+        private static SkillAction RemoveOwned(SkillDestination destination, string directory, bool force, HashSet<string> shippedNames, SkillsReport report) {
             var name = Path.GetFileName(directory);
             if (name.StartsWith(SkillFiles.TempPrefix, StringComparison.Ordinal))
                 return null;
@@ -254,7 +258,11 @@ namespace pyRevitCLI {
                 var check = SkillFiles.Verify(directory);
                 if (check.Marker == null)
                     return null;
-                if (!check.Intact && !force) {
+                if (!force && !shippedNames.Contains(name)) {
+                    report.Warnings.Add($"Kept {directory}: '{name}' is not a skill pyRevit ships. Use --force to remove it.");
+                    action.State = SkillState.Foreign;
+                }
+                else if (!check.Intact && !force) {
                     report.Warnings.Add(EditedMessage(directory, check.Extras, check.Note, ", so it was kept. Use --force to remove it."));
                     action.State = SkillState.Edited;
                 }
