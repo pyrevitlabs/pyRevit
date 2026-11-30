@@ -87,6 +87,10 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
@@ -914,6 +918,62 @@
     
   
     Packages and Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/selection-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Selection Memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/copy-paste-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy State and Paste State
   
 
     
@@ -6544,6 +6604,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/cards/" class="md-nav__link">
         
   
@@ -7537,6 +7625,34 @@
     
   
     units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/revit/valuecodec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    valuecodec
   
 
     
@@ -11451,7 +11567,8 @@
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pipenv<span class="w"> </span>run<span class="w"> </span>docs
 </span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>pipenv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>pyrevitlib/pyrevit
 </span></code></pre></div>
-<p><code>pipenv run docs</code> is <code>mkdocs build</code>. Adding <code>--strict</code> makes warnings fail the build, but the build currently reports existing warnings (relative links to files outside <code>docs/</code> and docstring cross-references), so check that your change adds none. <code>pipenv run check-docstrings</code> runs the same <code>ruff check</code> and only reports findings. <code>pipenv run fix-docstrings</code> adds <code>--fix</code> and can rewrite files under <code>pyrevitlib/pyrevit</code>, so run it deliberately and review the diff. The <code>pyRevitDocsCI</code> workflow (<code>docs.yml</code>) publishes the site with <code>mkdocs gh-deploy</code> when the <code>docs</code> branch changes. It also runs on pull requests into <code>master</code> and on manual dispatch. Do not push to the <code>docs</code> branch directly.</p>
+<p><code>pipenv run docs</code> is <code>mkdocs build</code>. Run <code>pipenv run mkdocs build --strict</code> before opening a pull request: the <code>pyRevit Docs Check</code> workflow runs it on pull requests into <code>develop</code> that touch the docs or <code>pyrevitlib/pyrevit/</code> and fails on any warning, such as a broken link or a docstring griffe cannot parse. <code>pipenv run check-docstrings</code> runs the same <code>ruff check</code> and only reports findings. <code>pipenv run fix-docstrings</code> adds <code>--fix</code> and can rewrite files under <code>pyrevitlib/pyrevit</code>, so run it deliberately and review the diff.</p>
+<p>The <code>pyRevitDocsCI</code> workflow (<code>docs.yml</code>) publishes each minor release to its own folder of the site: release tags publish <code>/X.Y/</code>, pushes to the <code>docs</code> branch republish the release it documents, and pushes to <code>develop</code> publish <code>/dev/</code>. Branch pushes publish only when they change a file in the <code>paths</code> filter of <code>docs.yml</code>. Pull requests that change <code>docs/</code> get a preview at <code>/pr-preview/pr-&lt;number&gt;/</code>. See <a href="../ci-cd/#versioned-docs">Versioned docs</a> and <a href="../ci-cd/#docs-previews">Docs previews</a>. Do not push to the <code>docs</code> branch directly, and do not run <code>mkdocs gh-deploy</code>: it replaces the whole <code>gh-pages</code> branch, deleting every version and preview.</p>
 <h2 id="conclusion">Conclusion</h2>
 <p>You're now ready to start contributing to pyRevit! Whether you're fixing bugs, adding new features, or improving documentation, your contributions are valuable. If you have any questions, feel free to reach out to the community through GitHub or other communication channels.</p>
 <p>Happy coding!</p>
@@ -11510,7 +11627,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../assets/javascripts/bundle.c21346df.min.js"></script>
