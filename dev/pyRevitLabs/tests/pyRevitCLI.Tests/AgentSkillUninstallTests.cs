@@ -54,6 +54,28 @@ public class AgentSkillUninstallTests : SkillInstallFixture {
     }
 
     [Fact]
+    public void UninstallKeepsAMarkedFolderThatIsNotAShippedSkillUntilForce() {
+        Install();
+        CopyDirectory(AgentsSkill("alpha"), AgentsSkill("not-shipped"));
+        var marker = Path.Combine(AgentsSkill("not-shipped"), ".pyrevit-skill.json");
+        var forged = JObject.Parse(File.ReadAllText(marker));
+        forged["installedName"] = "not-shipped";
+        forged["installedSha256"] = SkillFiles.Verify(AgentsSkill("not-shipped")).ContentDigest;
+        File.WriteAllText(marker, forged.ToString());
+        Assert.True(SkillFiles.Verify(AgentsSkill("not-shipped")).Intact);
+
+        var kept = Uninstall();
+
+        Assert.True(Directory.Exists(AgentsSkill("not-shipped")));
+        Assert.False(Directory.Exists(AgentsSkill("alpha")));
+        Assert.Contains(kept.Warnings, warning => warning.Contains("not-shipped") && warning.Contains("--force"));
+
+        Uninstall(force: true);
+
+        Assert.False(Directory.Exists(AgentsSkill("not-shipped")));
+    }
+
+    [Fact]
     public void ALeftoverCopyIsPutBackWhenTheDestinationIsMissingAndRemovedWhenItIsNot() {
         Install();
         Directory.Move(AgentsSkill("alpha"), AgentsSkill(".pyrevit-tmp-crash1"));
