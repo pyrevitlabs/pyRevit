@@ -246,6 +246,32 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupReportsWhenAMemberWasRemovedAndItsReplacementWithoutRevit() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId.IntegerValue" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.DB.ElementId", lookup.Value<string>("type"));
+        Assert.Equal("2021-2025", lookup["member"].Value<string>("years"));
+        Assert.Equal(2024, lookup["member"].Value<int>("obsolete_since"));
+        Assert.Contains("Value", lookup["member"].Value<string>("obsolete_message"));
+        Assert.Empty(host.Requests);
+    }
+
+    [Fact]
+    public void TheVersionLookupListsTheMembersOfATypeThatDifferBetweenYears() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId" })));
+
+        Assert.Contains("IntegerValue", lookup["versioned_members"].Select(member => member.Value<string>("name")));
+    }
+
+    [Fact]
+    public void TheVersionLookupReportsAMissToo() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ZzzNotARevitType" })));
+
+        Assert.False(lookup.Value<bool>("found"));
+    }
+
+    [Fact]
     public void AMarkedButUnexposedAutomationIsNotReportedAsUnknown() {
         var listing = Payload(Single(ToolCall(1, "list_automation", new JObject { ["limit"] = 50 })));
         var notInvocable = listing["operations"].Select(operation => operation["automation"]).First(automation => !automation.Value<bool>("invocable"));
