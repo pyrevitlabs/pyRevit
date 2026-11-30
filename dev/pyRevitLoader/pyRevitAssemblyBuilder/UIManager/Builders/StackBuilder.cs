@@ -97,8 +97,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 // This handles the reload case where the stack was already created
                 _logger.Debug($"Stack '{component.DisplayName}' already exists. Updating {existingItems.Count} existing items.");
                 UpdateExistingStackItems(component, existingItems, children, assemblyInfo);
-                if (!component.ShowText)
-                    HideStackItemText(existingItems);
+                ApplyStackItemTextVisibility(existingItems, component.ShowText);
                 return;
             }
 
@@ -161,7 +160,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                     {
                         ProcessStackedItems(component, stackedItems, originalItems, assemblyInfo);
                         if (!component.ShowText)
-                            HideStackItemText(stackedItems);
+                            ApplyStackItemTextVisibility(stackedItems, showText: false);
                     }
                 }
                 catch (Exception ex)
@@ -295,15 +294,18 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         }
 
         /// <summary>
-        /// Hides the text of the stacked items so the stack shows icons only.
+        /// Shows or hides the text of the stacked items; hidden text makes the stack icon-only.
         /// </summary>
         /// <remarks>
-        /// The Revit API always lays a two-item stack out as small icon-and-text rows, so the items are
-        /// also made large through AdWindows, which makes them fill the height of the stack with their
-        /// 32x32 images. A three-item stack keeps its small rows and only loses the text.
+        /// The Revit API always lays a two-item stack out as small icon-and-text rows, so hiding the
+        /// text also makes the two items large through AdWindows, which makes them fill the height of
+        /// the stack with their medium image. A three-item stack keeps its small rows and only loses the
+        /// text. Showing the text restores the standard size, which a reload needs after the key is removed.
         /// Warning: AdWindows is not a supported API; a failure is logged and leaves the stack as built.
+        /// Invariant: the large image is registered with <see cref="RibbonThemeRegistry"/> after the
+        /// icon manager registered the button, so a theme switch does not put the small image back.
         /// </remarks>
-        private void HideStackItemText(IList<RibbonItem> stackedItems)
+        private void ApplyStackItemTextVisibility(IList<RibbonItem> stackedItems, bool showText)
         {
             var fillsStack = stackedItems.Count == 2;
             foreach (var stackedItem in stackedItems)
@@ -311,26 +313,37 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 var adWindowsItem = AdWindowsHelper.GetAdWindowsRibbonItem(stackedItem, _logger);
                 if (adWindowsItem == null)
                 {
-                    _logger.Debug($"Could not hide the text of stack item '{stackedItem.Name}': no AdWindows item.");
+                    _logger.Warning($"Could not set the text of stack item '{stackedItem.Name}': no AdWindows item.");
                     continue;
                 }
 
                 try
                 {
-                    adWindowsItem.ShowText = false;
+                    adWindowsItem.ShowText = showText;
                     adWindowsItem.ShowImage = true;
                     if (!fillsStack)
                         continue;
 
-                    adWindowsItem.Size = Autodesk.Windows.RibbonItemSize.Large;
-                    if (adWindowsItem.LargeImage != null)
-                        adWindowsItem.Image = adWindowsItem.LargeImage;
+                    adWindowsItem.Size = showText
+                        ? Autodesk.Windows.RibbonItemSize.Standard
+                        : Autodesk.Windows.RibbonItemSize.Large;
+                    if (showText)
+                        continue;
+
+                    UseLargeImage(adWindowsItem);
+                    RibbonThemeRegistry.Register(adWindowsItem, _ => UseLargeImage(adWindowsItem));
                 }
                 catch (Exception ex)
                 {
-                    _logger.Debug($"Could not hide the text of stack item '{stackedItem.Name}'. Exception: {ex.Message}");
+                    _logger.Warning($"Could not set the text of stack item '{stackedItem.Name}'. Exception: {ex.Message}");
                 }
             }
+        }
+
+        private static void UseLargeImage(Autodesk.Windows.RibbonItem adWindowsItem)
+        {
+            if (adWindowsItem.LargeImage != null)
+                adWindowsItem.Image = adWindowsItem.LargeImage;
         }
 
         /// <summary>

@@ -614,6 +614,33 @@ is_beta: true
         }
 
         [Test]
+        public void TestStackShowTextDefaultsTrueAndReachesParsedComponent()
+        {
+            var extensionDir = Path.Combine(Path.GetTempPath(), $"StackShowText_{System.Guid.NewGuid():N}.extension");
+            var plainStackDir = Path.Combine(extensionDir, "Test.panel", "Plain.stack");
+            var iconOnlyStackDir = Path.Combine(extensionDir, "Test.panel", "Icons.stack");
+            Directory.CreateDirectory(plainStackDir);
+            Directory.CreateDirectory(iconOnlyStackDir);
+
+            try
+            {
+                File.WriteAllText(Path.Combine(plainStackDir, "bundle.yaml"), "title: Plain\n");
+                File.WriteAllText(Path.Combine(iconOnlyStackDir, "bundle.yaml"), "title: Icons\nshow_text: false\n");
+
+                var parsedExtension = ParseInstalledExtensions(new[] { extensionDir }).First();
+                var components = GetAllComponentsFlat(parsedExtension).ToList();
+
+                Assert.That(components.First(c => c.DisplayName == "Plain").ShowText, Is.True);
+                Assert.That(components.First(c => c.DisplayName == "Icons").ShowText, Is.False);
+            }
+            finally
+            {
+                if (Directory.Exists(extensionDir))
+                    Directory.Delete(extensionDir, true);
+            }
+        }
+
+        [Test]
         public void TestNestedStackPulldownAndSplitInheritIconParsing()
         {
             var extensionDir = Path.Combine(Path.GetTempPath(), $"NestedInheritIcon_{System.Guid.NewGuid():N}.extension");

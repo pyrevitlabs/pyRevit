@@ -112,7 +112,8 @@ Set `show_text: false` in the stack's `bundle.yaml` to show the buttons as icons
 show_text: false
 ```
 
-- A stack of 2 buttons becomes two large icon-only buttons that fill the height of the stack and use each button's 32x32 icon. Give every button a `tooltip`, since the title is no longer shown.
+- A stack of 2 buttons becomes two large icon-only buttons that fill the height of the stack. They use each button's 24x24 icon, or its 32x32 icon when the button's own `bundle.yaml` sets `large_icon: true`. Give every button a `tooltip`, since the title is no longer shown.
+- Removing the key and reloading pyRevit brings the text back.
 - A stack of 3 buttons keeps its small rows and only loses the text.
 - Revit's API has no setting for this; pyRevit applies it through `Autodesk.Windows`, which is not a supported API, so it can behave differently across Revit versions.
 
