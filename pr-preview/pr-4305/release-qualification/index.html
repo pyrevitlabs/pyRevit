@@ -10438,6 +10438,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#docs-branch-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs branch comparisons
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11167,6 +11178,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#docs-branch-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs branch comparisons
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11684,8 +11706,8 @@
 <td>Each one names the page that describes its feature or fix, or says why none is needed, and that page matches what the check showed</td>
 </tr>
 <tr>
-<td>Fixes on the <code>docs</code> branch</td>
-<td>The tag loses none of them. For a patch, <code>git diff origin/docs &lt;candidate&gt; -- docs mkdocs.yml ":(glob)*.md"</code> shows only changes the patch intends. For a major or minor release, each change that <code>git log --no-merges &lt;candidate&gt;..origin/docs -- docs mkdocs.yml ":(glob)*.md"</code> lists is in the candidate or applies only to an earlier release. Run <code>git fetch origin docs</code> first</td>
+<td>Fixes on the <code>docs</code> branch: the <a href="#docs-branch-comparisons">comparisons</a></td>
+<td>The tag loses none of them. For a patch, the diff shows only changes the patch intends. For a major or minor release, each change the log lists is in the candidate or applies only to an earlier release</td>
 </tr>
 </tbody>
 </table>
@@ -11695,6 +11717,12 @@
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-i<span class="w"> </span>-w<span class="w"> </span>-E<span class="w"> </span><span class="s2">"no longer|used to|now|new|currently"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-E<span class="w"> </span>-e<span class="w"> </span><span class="s2">"(^|[^0-9A-Za-z_])20(1[0-9]|20)([^0-9A-Za-z_]|</span>$<span class="s2">)"</span><span class="w"> </span>--and<span class="w"> </span>--not<span class="w"> </span>-e<span class="w"> </span><span class="s2">"20(1[0-9]|20)[-/][0-9]{1,2}[-/]"</span><span class="w"> </span>--and<span class="w"> </span>--not<span class="w"> </span>-e<span class="w"> </span><span class="s2">"[0-9]{1,2}[-/][0-9]{1,2}[-/]20(1[0-9]|20)"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md<span class="w"> </span><span class="s2">":(exclude)docs/revit-files"</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-E<span class="w"> </span><span class="s2">"(IronPython|CPython) ?[0-9]+\.[0-9]+"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md
+</span></code></pre></div>
+<h4 id="docs-branch-comparisons"><code>docs</code> branch comparisons</h4>
+<p>Both cover everything the site is built from, including the sources of the generated reference pages. The diff is for a patch, the log for a major or minor release:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin<span class="w"> </span>docs
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>diff<span class="w"> </span>origin/docs<span class="w"> </span>&lt;candidate&gt;<span class="w"> </span>--<span class="w"> </span>docs<span class="w"> </span>mkdocs.yml<span class="w"> </span><span class="s2">":(glob)*.md"</span><span class="w"> </span>pyrevitlib<span class="w"> </span>pyRevitfile<span class="w"> </span>dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt<span class="w"> </span>dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>log<span class="w"> </span>--no-merges<span class="w"> </span>&lt;candidate&gt;..origin/docs<span class="w"> </span>--<span class="w"> </span>docs<span class="w"> </span>mkdocs.yml<span class="w"> </span><span class="s2">":(glob)*.md"</span><span class="w"> </span>pyrevitlib<span class="w"> </span>pyRevitfile<span class="w"> </span>dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt<span class="w"> </span>dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
 </span></code></pre></div>
 <h3 id="release-content">Release content</h3>
 <table>
