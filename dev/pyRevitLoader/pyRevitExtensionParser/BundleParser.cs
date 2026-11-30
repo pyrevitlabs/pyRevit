@@ -204,6 +204,9 @@ namespace pyRevitExtensionParser
                 case "collapsed":
                     parsed.Collapsed = ParseBool(valueNode);
                     return;
+                case "show_text":
+                    parsed.ShowText = ParseBool(valueNode);
+                    return;
                 case "inherit_icon":
                     parsed.InheritIcon = ParseBool(valueNode);
                     return;

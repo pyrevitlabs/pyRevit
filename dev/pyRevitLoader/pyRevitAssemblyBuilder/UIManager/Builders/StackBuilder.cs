@@ -97,6 +97,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 // This handles the reload case where the stack was already created
                 _logger.Debug($"Stack '{component.DisplayName}' already exists. Updating {existingItems.Count} existing items.");
                 UpdateExistingStackItems(component, existingItems, children, assemblyInfo);
+                if (!component.ShowText)
+                    HideStackItemText(existingItems);
                 return;
             }
 
@@ -158,6 +160,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                     if (stackedItems != null)
                     {
                         ProcessStackedItems(component, stackedItems, originalItems, assemblyInfo);
+                        if (!component.ShowText)
+                            HideStackItemText(stackedItems);
                     }
                 }
                 catch (Exception ex)
@@ -286,6 +290,45 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 catch (Exception ex)
                 {
                     _logger.Error($"Error updating stack item '{childComponent.DisplayName}': {ex.Message}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Hides the text of the stacked items so the stack shows icons only.
+        /// </summary>
+        /// <remarks>
+        /// The Revit API always lays a two-item stack out as small icon-and-text rows, so the items are
+        /// also made large through AdWindows, which makes them fill the height of the stack with their
+        /// 32x32 images. A three-item stack keeps its small rows and only loses the text.
+        /// Warning: AdWindows is not a supported API; a failure is logged and leaves the stack as built.
+        /// </remarks>
+        private void HideStackItemText(IList<RibbonItem> stackedItems)
+        {
+            var fillsStack = stackedItems.Count == 2;
+            foreach (var stackedItem in stackedItems)
+            {
+                var adWindowsItem = AdWindowsHelper.GetAdWindowsRibbonItem(stackedItem, _logger);
+                if (adWindowsItem == null)
+                {
+                    _logger.Debug($"Could not hide the text of stack item '{stackedItem.Name}': no AdWindows item.");
+                    continue;
+                }
+
+                try
+                {
+                    adWindowsItem.ShowText = false;
+                    adWindowsItem.ShowImage = true;
+                    if (!fillsStack)
+                        continue;
+
+                    adWindowsItem.Size = Autodesk.Windows.RibbonItemSize.Large;
+                    if (adWindowsItem.LargeImage != null)
+                        adWindowsItem.Image = adWindowsItem.LargeImage;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug($"Could not hide the text of stack item '{stackedItem.Name}'. Exception: {ex.Message}");
                 }
             }
         }

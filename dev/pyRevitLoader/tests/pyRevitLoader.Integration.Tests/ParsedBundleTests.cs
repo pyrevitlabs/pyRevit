@@ -562,6 +562,29 @@ is_beta: true
         }
 
         [Test]
+        public void TestShowTextKeyDefaultsTrueAndSupportsFalse()
+        {
+            var defaultFile = Path.GetTempFileName();
+            var falseFile = Path.GetTempFileName();
+            File.WriteAllText(defaultFile, "title: Test\n");
+            File.WriteAllText(falseFile, "title: Test\nshow_text: false\n");
+
+            try
+            {
+                var defaultBundle = BundleParser.BundleYamlParser.Parse(defaultFile);
+                var falseBundle = BundleParser.BundleYamlParser.Parse(falseFile);
+
+                Assert.That(defaultBundle.ShowText, Is.True);
+                Assert.That(falseBundle.ShowText, Is.False);
+            }
+            finally
+            {
+                File.Delete(defaultFile);
+                File.Delete(falseFile);
+            }
+        }
+
+        [Test]
         public void TestParsedComponentInheritIconDefaultsAndOverrides()
         {
             var extensionDir = Path.Combine(Path.GetTempPath(), $"InheritIcon_{System.Guid.NewGuid():N}.extension");
