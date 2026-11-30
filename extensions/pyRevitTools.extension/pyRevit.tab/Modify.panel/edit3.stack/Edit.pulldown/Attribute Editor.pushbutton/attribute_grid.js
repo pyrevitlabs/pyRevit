@@ -845,7 +845,7 @@
         for (let ci = base.c1; ci <= base.c2; ci++) {
           const seed = [];
           for (let vi = base.r1; vi <= base.r2; vi++) seed.push(this.rows[this.view[vi]].cur[ci]);
-          const values = core.fillSeries(seed, extent.count, { backward: extent.backward, invert });
+          const values = core.fillSeries(seed, extent.count, { backward: extent.backward, invert, decimal: this.decimal });
           values.forEach((value, k) => {
             const vi = extent.backward ? base.r1 - 1 - k : base.r2 + 1 + k;
             if (vi >= 0 && vi < this.view.length) changes.push({ row: this.rows[this.view[vi]], ci, value });
@@ -856,7 +856,7 @@
           const row = this.rows[this.view[vi]];
           const seed = [];
           for (let ci = base.c1; ci <= base.c2; ci++) seed.push(row.cur[ci]);
-          const values = core.fillSeries(seed, extent.count, { backward: extent.backward, invert });
+          const values = core.fillSeries(seed, extent.count, { backward: extent.backward, invert, decimal: this.decimal });
           values.forEach((value, k) => {
             const ci = extent.backward ? base.c1 - 1 - k : base.c2 + 1 + k;
             if (ci >= 0 && ci < this.columns.length) changes.push({ row, ci, value });

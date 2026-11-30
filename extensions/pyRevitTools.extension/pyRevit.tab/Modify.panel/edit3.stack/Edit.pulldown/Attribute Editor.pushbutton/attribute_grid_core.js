@@ -9,7 +9,11 @@
 (function () {
   "use strict";
 
-  const NUMBER_PATTERN = /^([\s\S]*?)(\d+(?:[.,]\d+)?)(\D*)$/;
+  const SERIES_NUMBER = {
+    ".": /^([\s\S]*?)(\d+(?:\.\d+)?)(\D*)$/,
+    ",": /^([\s\S]*?)(\d+(?:,\d+)?)(\D*)$/,
+  };
+  const ENDS_IN_DIGIT_GROUP = { ".": /\d[,\s]$/, ",": /\d[.\s]$/ };
 
   function quotedFieldEnd(source, start) {
     for (let i = start + 1; i < source.length; i++) {
@@ -62,24 +66,28 @@
       .join("\n");
   }
 
-  function splitNumber(text) {
-    const match = NUMBER_PATTERN.exec(String(text));
-    if (!match) return null;
+  function isCutFromGroupedNumber(prefix, digits, decimal) {
+    return digits.split(decimal)[0].length === 3 && ENDS_IN_DIGIT_GROUP[decimal].test(prefix);
+  }
+
+  function splitNumber(text, decimal) {
+    const mark = decimal === "," ? "," : ".";
+    const match = SERIES_NUMBER[mark].exec(String(text));
+    if (!match || isCutFromGroupedNumber(match[1], match[2], mark)) return null;
     let prefix = match[1];
     let digits = match[2];
     if (prefix === "-") {
       prefix = "";
       digits = "-" + digits;
     }
-    const fraction = digits.split(/[.,]/)[1] || "";
-    const separator = /,/.test(digits) ? "," : ".";
+    const fraction = digits.split(mark)[1] || "";
     const unsigned = digits.replace("-", "");
     return {
       prefix,
       suffix: match[3],
       value: parseFloat(digits.replace(",", ".")),
       decimals: fraction.length,
-      separator,
+      separator: mark,
       padWidth: !fraction && unsigned.length > 1 && unsigned[0] === "0" ? unsigned.length : 0,
     };
   }
@@ -96,12 +104,12 @@
     const settings = options || {};
     const out = [];
     if (!seed.length || count <= 0) return out;
-    const parts = seed.map(splitNumber);
+    const parts = seed.map((text) => splitNumber(text, settings.decimal));
     const first = parts[0];
     const uniform =
       first !== null && parts.every((p) => p && p.prefix === first.prefix && p.suffix === first.suffix);
     let step = 0;
-    if (uniform && seed.length >= 2) {
+    if (uniform && seed.length >= 2 && !settings.invert) {
       step = (parts[parts.length - 1].value - first.value) / (seed.length - 1);
     } else if (uniform && seed.length === 1) {
       const endsWithNumber = first.prefix !== "" && first.suffix === "";
@@ -118,7 +126,7 @@
       prefix: first.prefix,
       suffix: first.suffix,
       decimals: Math.max(...parts.map((p) => p.decimals)),
-      separator: (parts.find((p) => p.decimals) || first).separator,
+      separator: first.separator,
       padWidth: Math.max(...parts.map((p) => p.padWidth)),
     };
     const anchor = settings.backward ? first.value : parts[parts.length - 1].value;

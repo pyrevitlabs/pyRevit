@@ -154,7 +154,7 @@
       R.linear = core.fillSeries(["1", "3"], 3);
       R.linear_units = core.fillSeries(["100 mm", "150 mm"], 2);
       R.decimals = core.fillSeries(["1.5", "2.0"], 2);
-      R.comma_decimals = core.fillSeries(["1,5", "2,0"], 2);
+      R.comma_decimals = core.fillSeries(["1,5", "2,0"], 2, { decimal: "," });
       R.backward = core.fillSeries(["10", "20"], 2, { backward: true });
       R.cycle = core.fillSeries(["a", "b"], 5);
       R.cycle_backward = core.fillSeries(["a", "b"], 3, { backward: true });
@@ -162,6 +162,14 @@
       R.negative = core.fillSeries(["-1", "-3"], 2);
       R.hyphen_id = core.fillSeries(["A-5"], 2);
       R.separator_prefix_stays_positive = core.fillSeries(["A-5", "A-3"], 3);
+      R.grouped_after_plain = core.fillSeries(["999", "1,000"], 2);
+      R.grouped_single = core.fillSeries(["1,999"], 2);
+      R.grouped_with_fraction = core.fillSeries(["1,000.5"], 2);
+      R.grouped_by_space = core.fillSeries(["999", "1 000"], 2);
+      R.grouped_in_a_comma_project = core.fillSeries(["999", "1.000"], 2, { decimal: "," });
+      R.dotted_id_in_a_comma_project = core.fillSeries(["01.02"], 2, { decimal: "," });
+      R.invert_two_numbers_copies = core.fillSeries(["1", "3"], 3, { invert: true });
+      R.invert_two_numbers_copies_backward = core.fillSeries(["1", "3"], 3, { invert: true, backward: true });
       return R;
     },
 

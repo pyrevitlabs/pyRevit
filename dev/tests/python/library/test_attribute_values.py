@@ -12,6 +12,8 @@ import sys
 import types
 import unittest
 
+import pytest
+
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
@@ -29,11 +31,13 @@ BUNDLE = (
 STUBBED_MODULES = (
     "pyrevit",
     "pyrevit.compat",
+    "pyrevit.coreutils",
     "pyrevit.framework",
     "pyrevit.revit",
     "attribute_strings",
     "attribute_columns",
     "attribute_values",
+    "attribute_sources",
 )
 
 UNIT_FACTORS = {"degrees": 57.29577951308232, "square-feet": 1.0, "millimeters": 304.8}
@@ -86,6 +90,9 @@ def load_modules():
     compat = types.ModuleType("pyrevit.compat")
     compat.safe_strtype = str
     compat.get_elementid_value_func = lambda: int
+    compat.get_elementid_from_value_func = lambda: int
+    coreutils = types.ModuleType("pyrevit.coreutils")
+    coreutils.get_enum_none = lambda enum: None
     framework = types.ModuleType("pyrevit.framework")
     framework.System = types.SimpleNamespace(Guid=str)
     revit = types.ModuleType("pyrevit.revit")
@@ -96,6 +103,7 @@ def load_modules():
         {
             "pyrevit": pyrevit,
             "pyrevit.compat": compat,
+            "pyrevit.coreutils": coreutils,
             "pyrevit.framework": framework,
             "pyrevit.revit": revit,
             "attribute_strings": make_strings(),
@@ -103,7 +111,7 @@ def load_modules():
     )
     loaded = {}
     try:
-        for name in ("attribute_columns", "attribute_values"):
+        for name in ("attribute_columns", "attribute_values", "attribute_sources"):
             spec = importlib.util.spec_from_file_location(name, BUNDLE / (name + ".py"))
             module = importlib.util.module_from_spec(spec)
             sys.modules[name] = module
@@ -115,7 +123,11 @@ def load_modules():
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = module_before
-    return loaded["attribute_columns"], loaded["attribute_values"]
+    return (
+        loaded["attribute_columns"],
+        loaded["attribute_values"],
+        loaded["attribute_sources"],
+    )
 
 
 class FakeParameter(object):
@@ -169,7 +181,7 @@ class FakeParameter(object):
 class ValueTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.columns, cls.values = load_modules()
+        cls.columns, cls.values, cls.sources = load_modules()
 
     def codec(self, mode, decimal="."):
         codec = self.values.ValueCodec(None, mode, "Yes", "No")
@@ -426,6 +438,39 @@ class ColumnFitTests(ValueTestCase):
         plain = FakeParameter(self.columns, StorageType.Double, "spec:number")
         other = FakeParameter(self.columns, StorageType.Double, "spec:other")
         self.assertTrue(self.column(plain).accepts(other.traits, "number"))
+
+
+class ParameterDiscoveryTests(ValueTestCase):
+    def source(self, element_count):
+        elements = [types.SimpleNamespace(Parameters=["common"])] * element_count
+        elements.append(types.SimpleNamespace(Parameters=["rare"]))
+        source = self.sources.ScratchSource(None, {"categories": [1]})
+        source.iter_elements = lambda: iter(elements)
+        source._type_collector = lambda: iter(elements)
+        source._describe_parameter = lambda parameter, scope, no_storage: {
+            "key": "name|{}|{}".format(parameter, scope),
+            "heading": parameter,
+            "scope": scope,
+        }
+        return source
+
+    @staticmethod
+    def found(entries):
+        return sorted((entry["heading"], entry["scope"]) for entry in entries)
+
+    def test_the_default_scan_reads_a_sample(self):
+        self.assertEqual(
+            self.found(self.source(100).available()),
+            [("common", "i"), ("common", "t")],
+        )
+
+    @pytest.mark.regression
+    def test_scan_all_reads_every_element_and_type(self):
+        """Regression for review comment r4737013356 on pull request #4242."""
+        self.assertEqual(
+            self.found(self.source(6000).available(scan_all=True)),
+            [("common", "i"), ("common", "t"), ("rare", "i"), ("rare", "t")],
+        )
 
 
 if __name__ == "__main__":

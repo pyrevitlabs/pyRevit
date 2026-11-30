@@ -22,6 +22,8 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
+import pytest
+
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Integration"
 
@@ -233,6 +235,24 @@ class AttributeGridPageTests(unittest.TestCase):
         self.assertEqual(result["mixed"], ["A1", "B2"])
         self.assertEqual(result["negative"], ["-5", "-7"])
         self.assertEqual(result["hyphen_id"], ["A-6", "A-7"])
+
+    @pytest.mark.regression
+    def test_fill_never_counts_on_from_part_of_a_grouped_number(self):
+        """Regression for review comment r4737013335 on pull request #4242."""
+        result = self.scenario("core_fill")
+        self.assertEqual(result["grouped_after_plain"], ["999", "1,000"])
+        self.assertEqual(result["grouped_single"], ["1,999", "1,999"])
+        self.assertEqual(result["grouped_with_fraction"], ["1,000.5", "1,000.5"])
+        self.assertEqual(result["grouped_by_space"], ["999", "1 000"])
+        self.assertEqual(result["grouped_in_a_comma_project"], ["999", "1.000"])
+        self.assertEqual(result["dotted_id_in_a_comma_project"], ["01.03", "01.04"])
+
+    @pytest.mark.regression
+    def test_ctrl_copies_a_series_of_several_cells(self):
+        """Regression for review comment r4737013346 on pull request #4242."""
+        result = self.scenario("core_fill")
+        self.assertEqual(result["invert_two_numbers_copies"], ["1", "3", "1"])
+        self.assertEqual(result["invert_two_numbers_copies_backward"], ["3", "1", "3"])
 
     def test_merge_keeps_unsent_edits_and_flags_conflicts(self):
         result = self.scenario("core_merge")

@@ -31,7 +31,6 @@ get_elementid_from_value = get_elementid_from_value_func()
 SCRATCH_SCOPES = ("model", "view", "selection")
 INSTANCE_SAMPLE = 60
 TYPE_SAMPLE = 40
-SCAN_ALL_SAMPLE = 5000
 
 
 def list_schedules(doc):
@@ -350,8 +349,8 @@ class ScratchSource(object):
         The sample is the first few elements and types, so a parameter that only
         a few families carry can be missed unless ``scan_all`` reads them all.
         """
-        instance_limit = SCAN_ALL_SAMPLE if scan_all else INSTANCE_SAMPLE
-        type_limit = SCAN_ALL_SAMPLE if scan_all else TYPE_SAMPLE
+        instance_limit = None if scan_all else INSTANCE_SAMPLE
+        type_limit = None if scan_all else TYPE_SAMPLE
         sources = [(itertools.islice(self.iter_elements(), instance_limit), "i")]
         if self.category_ids and not self.types:
             type_sample = itertools.islice(self._type_collector(), type_limit)
