@@ -27,6 +27,7 @@ internal sealed class InterpreterLifecycleRecord {
     public required string? DefinitionSites { get; init; }
     public required bool? DecoderLookupLetOtherThreadsConvert { get; init; }
     public required IReadOnlyDictionary<string, string> ScriptOutputConversions { get; init; }
+    public required string? MinusOneHashCodes { get; init; }
 }
 
 /// <summary>Base of <see cref="IDerivedProbe"/>, whose members a Python implementer must also receive.</summary>
@@ -42,6 +43,11 @@ public interface IDerivedProbe : IBaseProbe {
 /// <summary>Calls a Python implementation through both interfaces, as Revit calls a registered server.</summary>
 public static class InheritedInterfaceCaller {
     public static string Call(IDerivedProbe probe) => probe.Base() + "+" + probe.Derived();
+}
+
+/// <summary>A CLR object whose <see cref="object.GetHashCode"/> is -1, the value CPython reserves for hash errors.</summary>
+public sealed class MinusOneHashTarget {
+    public override int GetHashCode() => -1;
 }
 
 /// <summary>CLR members that receive Python values where IronPython converts by truthiness.</summary>
@@ -280,6 +286,16 @@ internal static class InterpreterLifecycleProbe {
         observed.append(str(TruthinessTarget.Ask(Func[bool](lambda: None))))
         sys.pyrevit_truthy = "|".join(observed)
         """;
+    private const string MinusOneHashProbe = """
+        import clr
+        import sys
+        clr.AddReference("pyRevitLabs.PyRevit.Runtime.CPython.Tests")
+        from PyRevitLabs.PyRevit.Runtime.CPython.Tests import MinusOneHashTarget
+
+        target = MinusOneHashTarget()
+        observed = [str(hash(target)), str({target: 1}[target]), str(hash(target) == hash(target))]
+        sys.pyrevit_minus_one_hash = "|".join(observed)
+        """;
     private const string ClassCreationHooksProbe = """
         import functools
         import sys
@@ -384,6 +400,7 @@ internal static class InterpreterLifecycleProbe {
         string? truthyBooleans = Run(TruthyBooleanProbe, "__import__('sys').pyrevit_truthy");
         string? classCreationHooks = Run(ClassCreationHooksProbe, "__import__('sys').pyrevit_hooks");
         string? definitionSites = Run(DefinitionSiteProbe, "__import__('sys').pyrevit_sites");
+        string? minusOneHashes = Run(MinusOneHashProbe, "__import__('sys').pyrevit_minus_one_hash");
         bool? decoderLookup = ObserveDecoderLookup();
         IReadOnlyDictionary<string, string> conversions = ScriptOutputConversionProbe.Observe();
 
@@ -435,6 +452,7 @@ internal static class InterpreterLifecycleProbe {
             DefinitionSites = definitionSites,
             DecoderLookupLetOtherThreadsConvert = decoderLookup,
             ScriptOutputConversions = conversions,
+            MinusOneHashCodes = minusOneHashes,
         };
     }
 
