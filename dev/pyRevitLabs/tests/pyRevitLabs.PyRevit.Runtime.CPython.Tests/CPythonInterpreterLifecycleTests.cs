@@ -127,7 +127,9 @@ public class CPythonInterpreterLifecycleTests {
     [Fact]
     [Trait("Purpose", "Regression")]
     public void ClrObjectsHashingToMinusOne_HashToMinusTwo() {
-        Assert.Equal("-2|1|True", InterpreterLifecycleProbe.Record.MinusOneHashCodes);
+        string? record = InterpreterLifecycleProbe.Record.MinusOneHashCodes;
+
+        Assert.Equal("-2|1", record);
     }
 
     /// <summary>

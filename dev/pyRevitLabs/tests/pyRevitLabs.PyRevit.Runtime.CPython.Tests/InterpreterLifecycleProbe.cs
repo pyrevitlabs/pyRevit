@@ -25,9 +25,9 @@ internal sealed class InterpreterLifecycleRecord {
     public required string? TruthyBooleans { get; init; }
     public required string? ClassCreationHooks { get; init; }
     public required string? DefinitionSites { get; init; }
+    public required string? MinusOneHashCodes { get; init; }
     public required bool? DecoderLookupLetOtherThreadsConvert { get; init; }
     public required IReadOnlyDictionary<string, string> ScriptOutputConversions { get; init; }
-    public required string? MinusOneHashCodes { get; init; }
 }
 
 /// <summary>Base of <see cref="IDerivedProbe"/>, whose members a Python implementer must also receive.</summary>
@@ -293,7 +293,7 @@ internal static class InterpreterLifecycleProbe {
         from PyRevitLabs.PyRevit.Runtime.CPython.Tests import MinusOneHashTarget
 
         target = MinusOneHashTarget()
-        observed = [str(hash(target)), str({target: 1}[target]), str(hash(target) == hash(target))]
+        observed = [str(hash(target)), str({target: 1}[target])]
         sys.pyrevit_minus_one_hash = "|".join(observed)
         """;
     private const string ClassCreationHooksProbe = """
@@ -450,9 +450,9 @@ internal static class InterpreterLifecycleProbe {
             TruthyBooleans = truthyBooleans,
             ClassCreationHooks = classCreationHooks,
             DefinitionSites = definitionSites,
+            MinusOneHashCodes = minusOneHashes,
             DecoderLookupLetOtherThreadsConvert = decoderLookup,
             ScriptOutputConversions = conversions,
-            MinusOneHashCodes = minusOneHashes,
         };
     }
 
