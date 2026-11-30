@@ -67,7 +67,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             var children = new List<ParsedComponent>();
             foreach (var child in component.Children ?? Enumerable.Empty<ParsedComponent>())
             {
-                if (child.Type == CommandComponentType.CheckBox)
+                if (child.Type == CommandComponentType.CheckBox || child.Type == CommandComponentType.Separator)
                     continue;
 
                 if (ComponentSupportUtils.IsStackChildVisible(
@@ -96,6 +96,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 // Stack already exists - update the existing items instead of creating new ones
                 // This handles the reload case where the stack was already created
                 _logger.Debug($"Stack '{component.DisplayName}' already exists. Updating {existingItems.Count} existing items.");
+                ReleaseLargeImages(existingItems);
                 UpdateExistingStackItems(component, existingItems, children, assemblyInfo);
                 ApplyStackItemTextVisibility(existingItems, component.ShowText);
                 return;
@@ -294,6 +295,24 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         }
 
         /// <summary>
+        /// Stops keeping the large image of reused stack items.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: runs before the reload rewrites the icons, otherwise a keeper from the previous
+        /// session forces the large image over the icon being applied and a stack that stopped being
+        /// icon-only keeps it.
+        /// </remarks>
+        private void ReleaseLargeImages(IList<RibbonItem> stackedItems)
+        {
+            foreach (var stackedItem in stackedItems)
+            {
+                var adWindowsItem = AdWindowsHelper.GetAdWindowsRibbonItem(stackedItem, _logger);
+                if (adWindowsItem != null)
+                    LargeImageKeeper.Release(adWindowsItem);
+            }
+        }
+
+        /// <summary>
         /// Shows or hides the text of the stacked items; hidden text makes the stack icon-only.
         /// </summary>
         /// <remarks>
@@ -302,8 +321,9 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// the stack with their medium image. A three-item stack keeps its small rows and only loses the
         /// text. Showing the text restores the standard size, which a reload needs after the key is removed.
         /// Warning: AdWindows is not a supported API; a failure is logged and leaves the stack as built.
-        /// Invariant: the large image is registered with <see cref="RibbonThemeRegistry"/> after the
-        /// icon manager registered the button, so a theme switch does not put the small image back.
+        /// Invariant: an icon-only large item keeps its large image through <see cref="LargeImageKeeper"/>,
+        /// so theme switches and runtime icon changes do not put the small image back. A stack that shows
+        /// its text and was never icon-only is left untouched.
         /// </remarks>
         private void ApplyStackItemTextVisibility(IList<RibbonItem> stackedItems, bool showText)
         {
@@ -313,37 +333,37 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 var adWindowsItem = AdWindowsHelper.GetAdWindowsRibbonItem(stackedItem, _logger);
                 if (adWindowsItem == null)
                 {
-                    _logger.Warning($"Could not set the text of stack item '{stackedItem.Name}': no AdWindows item.");
+                    _logger.Debug($"Could not set the text of stack item '{stackedItem.Name}': no AdWindows item.");
                     continue;
                 }
 
                 try
                 {
+                    var alreadyShowingText = showText
+                        && adWindowsItem.ShowText
+                        && adWindowsItem.Size != Autodesk.Windows.RibbonItemSize.Large;
+                    if (alreadyShowingText)
+                        continue;
+
                     adWindowsItem.ShowText = showText;
                     adWindowsItem.ShowImage = true;
                     if (!fillsStack)
                         continue;
 
-                    adWindowsItem.Size = showText
-                        ? Autodesk.Windows.RibbonItemSize.Standard
-                        : Autodesk.Windows.RibbonItemSize.Large;
                     if (showText)
+                    {
+                        adWindowsItem.Size = Autodesk.Windows.RibbonItemSize.Standard;
                         continue;
+                    }
 
-                    UseLargeImage(adWindowsItem);
-                    RibbonThemeRegistry.Register(adWindowsItem, _ => UseLargeImage(adWindowsItem));
+                    adWindowsItem.Size = Autodesk.Windows.RibbonItemSize.Large;
+                    LargeImageKeeper.Keep(adWindowsItem);
                 }
                 catch (Exception ex)
                 {
                     _logger.Warning($"Could not set the text of stack item '{stackedItem.Name}'. Exception: {ex.Message}");
                 }
             }
-        }
-
-        private static void UseLargeImage(Autodesk.Windows.RibbonItem adWindowsItem)
-        {
-            if (adWindowsItem.LargeImage != null)
-                adWindowsItem.Image = adWindowsItem.LargeImage;
         }
 
         /// <summary>
