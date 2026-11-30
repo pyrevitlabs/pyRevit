@@ -163,28 +163,29 @@ These checks compare the pages with the [documentation rules](contribute/documen
 | Tools of the areas this release changed | The label, tooltip, window and screenshot of each tool match its page and the candidate. List the tools checked; one Revit year is enough |
 | Screenshots | Every screenshot of a window this release changed is retaken, and the notes about older screenshots are still true |
 | Release-specific checks | Each one names the page that describes its feature or fix, or says why none is needed, and that page matches what the check showed |
-| Fixes on the `docs` branch: the [comparisons](#docs-branch-comparisons) | The tag loses none of them. For a patch, the diff shows only changes the patch intends. For a major or minor release, each change the log lists is in the candidate or applies only to an earlier release |
+| Fixes on the `docs` branch: the [comparisons](#docs-branch-comparisons) | The tag loses none of them. For a patch, the diff shows only changes the patch intends. For a major or minor release, each change the two logs list is in the candidate or applies only to an earlier release |
 
 The `docs` branch check matters most for a patch. Its tag publishes `/X.Y/` from the tagged commit and replaces the fixes that were published from `docs`. From then on, a push to `docs` is skipped, without failing the run, until the version on `docs` reaches the patch.
 
 #### Documentation searches
 
-Run the searches in a checkout of the candidate; they work in PowerShell and in a POSIX shell. They list, in this order, the history words, the Revit years before 2021 (lines with a date are left out) and the engine versions. A match is a line to read, not a finding.
+Run the searches in a checkout of the candidate; they work in PowerShell and in a POSIX shell. They list, in this order, the history words, the Revit years before 2021 (a year that is part of a date does not count) and the engine versions. A match is a line to read, not a finding.
 
 ```shell
 git grep -n -I -i -w -E "no longer|used to|now|new|currently" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md
-git grep -n -I -E -e "(^|[^0-9A-Za-z_])20(1[0-9]|20)([^0-9A-Za-z_]|$)" --and --not -e "20(1[0-9]|20)[-/][0-9]{1,2}[-/]" --and --not -e "[0-9]{1,2}[-/][0-9]{1,2}[-/]20(1[0-9]|20)" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md ":(exclude)docs/revit-files"
+git grep -n -I -E "(^|[^0-9A-Za-z_/-]|(^|[^0-9])[-/]|20[0-9]{2}[-/])20(1[0-9]|20)($|[^0-9A-Za-z_/-]|[-/]($|[^0-9])|[-/]20[0-9]{2})" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md ":(exclude)docs/revit-files"
 git grep -n -I -E "(IronPython|CPython) ?[0-9]+\.[0-9]+" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md
 ```
 
 #### `docs` branch comparisons
 
-Both cover everything the site is built from, including the sources of the generated reference pages. The diff is for a patch, the log for a major or minor release:
+They cover everything the site is built from, including the sources of the generated reference pages. The diff is for a patch, the two logs are for a major or minor release. The first log lists the commits. The second shows what a merge commit changed by hand, such as a fix made while resolving a conflict (Git 2.36 or later):
 
 ```shell
 git fetch origin docs
 git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
 git log --no-merges <candidate>..origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+git log --merges --remerge-diff <candidate>..origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
 ```
 
 ### Release content
