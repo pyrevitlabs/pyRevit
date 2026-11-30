@@ -75,7 +75,7 @@ namespace pyRevitCLI {
         internal const int MaxFileBytes = 128 * 1024;
         internal static readonly TimeSpan StaleTempAge = TimeSpan.FromMinutes(10);
         internal static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(30);
-        internal static Action<string> BeforeSwap;
+        internal static Action<string> BeforeSwap = null;
         private const string MarkerFile = ".pyrevit-skill.json";
         private const int MaxFilesPerSkill = 256;
         private const int MaxMarkerBytes = 4 * 1024;
