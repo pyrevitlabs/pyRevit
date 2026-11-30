@@ -7,7 +7,7 @@ from pyrevit.compat import get_elementid_from_value_func, safe_strtype
 from attribute_columns import SCOPE_TYPE, ColumnSpec, id_value
 from attribute_sources import id_value_of_field
 from attribute_strings import t
-from attribute_values import EditError, make_codec
+from attribute_values import CellCodec, EditError
 
 logger = script.get_logger()
 
@@ -276,7 +276,7 @@ def apply_edits(doc, edits, unit_mode, force=False, dry=False, column_formats=No
         open a dialog: they are attributed to the cells that caused them.
         Elements another user owns in a workshared model fail up front.
     """
-    codec = make_codec(doc, unit_mode)
+    codec = CellCodec(doc, unit_mode)
     columns = dict(
         (key, ColumnSpec(key, field_format=field_format))
         for key, field_format in (column_formats or {}).items()

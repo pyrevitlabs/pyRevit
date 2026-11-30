@@ -110,12 +110,16 @@ def keys_used_by_the_code():
     used |= {"ui_theme_" + mode for mode in ("auto", "light", "dark")}
     for path in BUNDLE.glob("*.py"):
         used |= set(
-            re.findall(
-                r'\b(?:t|token_set|translations)\("([a-z_0-9]+)"\)',
-                path.read_text(encoding="utf-8"),
-            )
+            re.findall(r'\bt\("([a-z_0-9]+)"\)', path.read_text(encoding="utf-8"))
         )
-    return used
+    return used | {"err_" + reason for reason in shared_refusal_reasons()}
+
+
+def shared_refusal_reasons():
+    units = (REPO / "pyrevitlib" / "pyrevit" / "revit" / "units.py").read_text(
+        encoding="utf-8"
+    )
+    return re.findall(r'^REFUSED_[A-Z_]+ = "([a-z_]+)"$', units, re.MULTILINE)
 
 
 class LocaleTests(unittest.TestCase):

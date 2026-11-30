@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">无法编辑此类参数。</sys:String>
     <sys:String x:Key="err_workset">没有使用此名称的用户工作集。</sys:String>
     <sys:String x:Key="err_yes_no">请使用“是”或“否”。</sys:String>
+    <sys:String x:Key="err_whole_number">请输入整数。</sys:String>
+    <sys:String x:Key="err_range">该数值超出了此参数的范围。</sys:String>
     <sys:String x:Key="transaction_push">属性编辑器：写入值</sys:String>
     <sys:String x:Key="transaction_layout">属性编辑器：更改明细表的列</sys:String>
     <sys:String x:Key="err_other_document">当前活动的是另一个项目。请激活打开此编辑器时所用的项目。</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">此图元已在中心模型中更改。请先重新载入最新内容。</sys:String>
     <sys:String x:Key="err_empty_selection">Revit 中未选择任何内容。</sys:String>
     <sys:String x:Key="err_schedule_missing">该明细表已不存在。</sys:String>
-    <sys:String x:Key="tokens_yes">是;真;true;1;x</sys:String>
-    <sys:String x:Key="tokens_no">否;假;false;0</sys:String>
 </ResourceDictionary>

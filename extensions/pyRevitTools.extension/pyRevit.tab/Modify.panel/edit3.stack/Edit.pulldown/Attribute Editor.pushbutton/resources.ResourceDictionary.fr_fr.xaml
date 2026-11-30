@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">Ce type de paramètre ne peut pas être modifié.</sys:String>
     <sys:String x:Key="err_workset">Aucun sous-projet utilisateur ne porte ce nom.</sys:String>
     <sys:String x:Key="err_yes_no">Utilisez Oui ou Non.</sys:String>
+    <sys:String x:Key="err_whole_number">Saisissez un nombre entier.</sys:String>
+    <sys:String x:Key="err_range">Le nombre est hors de la plage que ce paramètre peut contenir.</sys:String>
     <sys:String x:Key="transaction_push">Éditeur d’attributs : écrire les valeurs</sys:String>
     <sys:String x:Key="transaction_layout">Éditeur d’attributs : modifier les colonnes de la nomenclature</sys:String>
     <sys:String x:Key="err_other_document">Un autre projet est actif. Activez le projet pour lequel cet éditeur a été ouvert.</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">Cet élément a été modifié dans le modèle central. Rechargez d’abord les dernières modifications.</sys:String>
     <sys:String x:Key="err_empty_selection">Rien n’est sélectionné dans Revit.</sys:String>
     <sys:String x:Key="err_schedule_missing">La nomenclature n’existe plus.</sys:String>
-    <sys:String x:Key="tokens_yes">oui;o;vrai;1;x</sys:String>
-    <sys:String x:Key="tokens_no">non;n;faux;0</sys:String>
 </ResourceDictionary>

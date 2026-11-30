@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">This parameter type cannot be edited.</sys:String>
     <sys:String x:Key="err_workset">No user workset has this name.</sys:String>
     <sys:String x:Key="err_yes_no">Use Yes or No.</sys:String>
+    <sys:String x:Key="err_whole_number">Enter a whole number.</sys:String>
+    <sys:String x:Key="err_range">The number is outside the range this parameter can hold.</sys:String>
     <sys:String x:Key="transaction_push">Attribute Editor: write values</sys:String>
     <sys:String x:Key="transaction_layout">Attribute Editor: change schedule columns</sys:String>
     <sys:String x:Key="err_other_document">Another project is active now. Activate the project this editor was opened for.</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">This element changed in the central model. Reload the latest changes first.</sys:String>
     <sys:String x:Key="err_empty_selection">Nothing is selected in Revit.</sys:String>
     <sys:String x:Key="err_schedule_missing">The schedule no longer exists.</sys:String>
-    <sys:String x:Key="tokens_yes">yes;y;true;1;x</sys:String>
-    <sys:String x:Key="tokens_no">no;n;false;0</sys:String>
 </ResourceDictionary>

@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">Параметр этого типа нельзя редактировать.</sys:String>
     <sys:String x:Key="err_workset">Рабочего набора пользователя с таким именем нет.</sys:String>
     <sys:String x:Key="err_yes_no">Используйте «Да» или «Нет».</sys:String>
+    <sys:String x:Key="err_whole_number">Введите целое число.</sys:String>
+    <sys:String x:Key="err_range">Число выходит за пределы диапазона этого параметра.</sys:String>
     <sys:String x:Key="transaction_push">Редактор атрибутов: запись значений</sys:String>
     <sys:String x:Key="transaction_layout">Редактор атрибутов: изменение столбцов спецификации</sys:String>
     <sys:String x:Key="err_other_document">Сейчас активен другой проект. Активируйте проект, для которого открыт этот редактор.</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">Этот элемент изменён в центральной модели. Сначала загрузите последние изменения.</sys:String>
     <sys:String x:Key="err_empty_selection">В Revit ничего не выбрано.</sys:String>
     <sys:String x:Key="err_schedule_missing">Спецификация больше не существует.</sys:String>
-    <sys:String x:Key="tokens_yes">да;д;истина;1;x</sys:String>
-    <sys:String x:Key="tokens_no">нет;н;ложь;0</sys:String>
 </ResourceDictionary>

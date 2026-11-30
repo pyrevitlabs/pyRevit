@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">Dieser Parametertyp kann nicht bearbeitet werden.</sys:String>
     <sys:String x:Key="err_workset">Kein Benutzerarbeitssatz hat diesen Namen.</sys:String>
     <sys:String x:Key="err_yes_no">Ja oder Nein verwenden.</sys:String>
+    <sys:String x:Key="err_whole_number">Eine ganze Zahl eingeben.</sys:String>
+    <sys:String x:Key="err_range">Die Zahl liegt außerhalb des Bereichs, den dieser Parameter speichern kann.</sys:String>
     <sys:String x:Key="transaction_push">Attribut-Editor: Werte schreiben</sys:String>
     <sys:String x:Key="transaction_layout">Attribut-Editor: Bauteillistenspalten ändern</sys:String>
     <sys:String x:Key="err_other_document">Jetzt ist ein anderes Projekt aktiv. Aktivieren Sie das Projekt, für das dieser Editor geöffnet wurde.</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">Dieses Element wurde im zentralen Modell geändert. Laden Sie zuerst die neuesten Änderungen.</sys:String>
     <sys:String x:Key="err_empty_selection">In Revit ist nichts ausgewählt.</sys:String>
     <sys:String x:Key="err_schedule_missing">Die Bauteilliste existiert nicht mehr.</sys:String>
-    <sys:String x:Key="tokens_yes">ja;j;wahr;1;x</sys:String>
-    <sys:String x:Key="tokens_no">nein;n;falsch;0</sys:String>
 </ResourceDictionary>

@@ -114,6 +114,8 @@
     <sys:String x:Key="err_unsupported">Este tipo de parámetro no se puede editar.</sys:String>
     <sys:String x:Key="err_workset">Ningún conjunto de trabajo de usuario tiene este nombre.</sys:String>
     <sys:String x:Key="err_yes_no">Use Sí o No.</sys:String>
+    <sys:String x:Key="err_whole_number">Escriba un número entero.</sys:String>
+    <sys:String x:Key="err_range">El número está fuera del intervalo que admite este parámetro.</sys:String>
     <sys:String x:Key="transaction_push">Editor de atributos: escribir valores</sys:String>
     <sys:String x:Key="transaction_layout">Editor de atributos: cambiar columnas de la tabla</sys:String>
     <sys:String x:Key="err_other_document">Ahora hay otro proyecto activo. Active el proyecto para el que se abrió este editor.</sys:String>
@@ -127,6 +129,4 @@
     <sys:String x:Key="err_out_of_date">Este elemento cambió en el modelo central. Cargue primero los últimos cambios.</sys:String>
     <sys:String x:Key="err_empty_selection">No hay nada seleccionado en Revit.</sys:String>
     <sys:String x:Key="err_schedule_missing">La tabla ya no existe.</sys:String>
-    <sys:String x:Key="tokens_yes">sí;si;s;verdadero;1;x</sys:String>
-    <sys:String x:Key="tokens_no">no;n;falso;0</sys:String>
 </ResourceDictionary>

@@ -4,7 +4,7 @@
 from pyrevit import DB, script
 
 from attribute_columns import KIND_BOOL, KIND_CHOICE, SCOPE_TYPE, ColumnSpec, id_value
-from attribute_values import make_codec
+from attribute_values import CellCodec
 
 logger = script.get_logger()
 
@@ -32,9 +32,9 @@ def _cell(codec, column, element, type_cache):
 def _choices(codec, column):
     kind = column.cell_kind()
     if kind == KIND_BOOL:
-        return [codec.yes_label, codec.no_label]
+        return [codec.values.yes_label, codec.values.no_label]
     if kind == KIND_CHOICE:
-        return sorted(codec.worksets())
+        return codec.workset_names()
     return None
 
 
@@ -71,7 +71,7 @@ def build_grid(doc, source, column_keys, unit_mode):
             ColumnSpec(key, headings.get(key), formats.get(key)) for key in column_keys
         ]
     elements = source.elements()
-    codec = make_codec(doc, unit_mode)
+    codec = CellCodec(doc, unit_mode)
     for column in columns:
         for element in elements:
             parameter = column.find(element)
@@ -102,7 +102,7 @@ def build_grid(doc, source, column_keys, unit_mode):
         "source": source.to_json(),
         "title": source.title,
         "unitMode": codec.unit_mode,
-        "decimal": codec.decimal,
+        "decimal": codec.values.decimal,
         "columns": [column.to_json(_choices(codec, column)) for column in columns],
         "rows": rows,
         "sort": source.sort_hints([column.key for column in columns]),

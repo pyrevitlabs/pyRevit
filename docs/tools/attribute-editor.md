@@ -36,12 +36,14 @@ The **Units** switch decides how numbers with units are shown and typed:
 | Mode | Shows | Accepts |
 |---|---|---|
 | **With symbol** | Values as Revit shows them, such as `1'-6"` or `450 mm` | The same text Revit's own fields accept, including feet and inches |
-| **Number** | Plain numbers in the project display unit, with the unit in the heading | A number written the way the project writes numbers |
+| **Number** | Plain numbers in the project display unit, with the unit in the heading | A number written the way the project writes numbers, or a value with its own unit, such as `450 mm`, which Revit reads |
 | **Internal** | Revit's raw values, for example feet for lengths, with no unit in the heading | A number written the way the project writes numbers |
 
 Every cell is converted with the unit of its own parameter. A column that is found by parameter name can hold different quantities on different elements (an Area on one, an Angle on another). In **Number** mode the heading names the unit of the column's first cell, so cells with another unit show Revit's own text and are locked. Switch to **With symbol** to edit them.
 
-In **Number** and **Internal** mode the project's decimal symbol (point or comma) is the decimal separator, and the other one is read only as digit grouping in groups of three: `1,250` is 1250 in a project that uses a decimal point and 1.25 in one that uses a decimal comma. Text that could be read either way, such as `1,5` in a decimal-point project, is refused instead of guessed, and so are `nan`, `inf` and numbers too large for Revit.
+A bare number, in every mode, is read with the project's decimal symbol (point or comma). The other symbol is read as digit grouping only where it cannot be a decimal mark: in a project that uses a decimal point, `1,234,567` and `1,234.5` are accepted, while `1,5` and `1,234` are refused instead of guessed. A space may group digits in threes. `nan`, `inf` and numbers too large for Revit are refused as well. XLS Import and the Custom Properties panel read numbers by the same rule.
+
+**With symbol** mode leaves digit grouping out of the values it shows, because Revit does not read its own grouped text back. **Internal** mode shows whole-number parameters as their raw number, also where Revit shows a word for it.
 
 A schedule field that sets its own number format keeps that format in **With symbol** mode, so the grid matches the schedule.
 
@@ -80,7 +82,7 @@ The page uses pyRevit's colors: navy for the toolbar, amber for the main action,
 - Needs Revit 2022 or later, and a project document.
 - Schedule filters, sorting and grouping are not written back to the schedule; only the column set and order are.
 - Elements hidden by the schedule's own filters are not in the grid.
-- Parameters that reference other elements (such as a level or a type) are edited by typing the name the grid shows. Parameters that Revit shows as a word for a whole number (the function of a wall, for example) accept that word when an element in the same category shows it, or the plain number.
+- Parameters that reference other elements (such as a level or a type) are edited by typing the name the grid shows. An element that no row of the category uses yet is found by its name, or by `Family: Type` for a type. Parameters that Revit shows as a word for a whole number (the function of a wall, for example) accept that word when an element in the same category shows it, or the plain number.
 - A parameter without a value shows an empty cell. Number and Yes/No cells cannot be cleared back to empty, because Revit has no way to do that.
 - Opening the Attribute Editor again replaces the open one. If it holds unsent edits, you are asked first.
 - A conflict is detected by comparing the text Revit shows, so a change in Revit smaller than a cell's display accuracy is not flagged.

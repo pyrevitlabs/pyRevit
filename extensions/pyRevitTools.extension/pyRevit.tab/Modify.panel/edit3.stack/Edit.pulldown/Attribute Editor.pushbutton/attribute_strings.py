@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """Localized strings of the Attribute Editor, read from the bundle's XAML resources."""
 
-import glob
 import os
 import xml.etree.ElementTree as ET
 
@@ -53,38 +52,3 @@ def page_strings():
     return dict(
         (key, text) for key, text in _strings().items() if key.startswith("ui_")
     )
-
-
-def _all_locale_texts(key):
-    texts = []
-    for path in glob.glob(_locale_dictionary_path("*")):
-        text = _read_dictionary(path).get(key)
-        if text:
-            texts.append(text)
-    return texts
-
-
-def translations(key):
-    """Return the text of ``key`` in every shipped locale, lower-cased.
-
-    Used to read answers such as Yes and No in the language of whoever copied
-    the table, which can differ from the language pyRevit runs in.
-    """
-    cache_key = ("translations", key)
-    if cache_key not in _cache:
-        _cache[cache_key] = frozenset(
-            text.strip().lower() for text in _all_locale_texts(key)
-        )
-    return _cache[cache_key]
-
-
-def token_set(key):
-    """Return the ``;``-separated words of ``key`` in every shipped locale, lower-cased."""
-    cache_key = ("tokens", key)
-    if cache_key not in _cache:
-        found = set()
-        for text in _all_locale_texts(key):
-            found.update(word.strip().lower() for word in text.split(";"))
-        found.discard("")
-        _cache[cache_key] = frozenset(found)
-    return _cache[cache_key]
