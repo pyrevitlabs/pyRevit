@@ -55,7 +55,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// rejected with <c>invalid_params</c> for <c>active</c> and <c>3d</c>.
     /// Invariant: capturing never leaves a change in the model.
     /// </remarks>
-    internal static class AgentCapture {
+    internal static partial class AgentCapture {
         private const int DefaultWidth = 1280;
         private const int MinWidth = 320;
         private const int MaxWidth = 2400;
@@ -475,12 +475,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private const double CropTolerance = 1e-3;
 
-        private const double CropOverflowMarginRatio = 0.05;
+        // Revit's documented minimum annotation crop offset: 1/8 inch (1/96 ft) in view units (default is 1 inch).
+        private const double MinAnnotationCropOffsetFeet = 1.0 / 96.0;
 
         private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request) {
             if (view is ViewSchedule schedule)
                 return ExportSchedule(doc, schedule, directory, baseName, request);
-            var clipAnnotation = ShowsAnnotationOutsideCrop(doc, view);
+            var clipAnnotation = ShowsAnnotationOutsideCrop(doc, view)
+                && !(!request.OverridesDisplay && view.IsTemporaryHideIsolateActive() && NeedsCopyToEdit(doc, view));
             if (!request.OverridesDisplay && !clipAnnotation)
                 return ExportView(doc, view, directory, baseName, request.Width);
             if (doc.IsReadOnly)
@@ -548,21 +550,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return IsOutsideCropXY(minX, maxX, minY, maxY, crop.Min.X, crop.Max.X, crop.Min.Y, crop.Max.Y, CropTolerance);
         }
 
-        /// <summary>
-        /// Whether a rectangle sticks out of the crop rectangle by more than the tolerance on an
-        /// axis, which is the larger of the absolute tolerance and 5% of the crop size on that axis.
-        /// </summary>
-        internal static bool IsOutsideCropXY(double minX, double maxX, double minY, double maxY,
-            double cropMinX, double cropMaxX, double cropMinY, double cropMaxY, double tolerance) {
-            var tolX = Math.Max(tolerance, (cropMaxX - cropMinX) * CropOverflowMarginRatio);
-            var tolY = Math.Max(tolerance, (cropMaxY - cropMinY) * CropOverflowMarginRatio);
-            return minX < cropMinX - tolX || maxX > cropMaxX + tolX
-                || minY < cropMinY - tolY || maxY > cropMaxY + tolY;
-        }
-
         /// <remarks>
         /// A view template that controls the parameter would keep it read-only, so the template
-        /// is detached first. Only valid inside the rolled-back capture group.
+        /// is detached first. The annotation crop offsets are shrunk to the minimum, because the
+        /// defaults (1 inch on paper) still let nearby outside annotation stretch the image.
+        /// Only valid inside the rolled-back capture group.
         /// </remarks>
         private static void ClipAnnotationToCrop(View view) {
             var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
@@ -570,8 +562,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             if (annotationCrop.IsReadOnly && view.ViewTemplateId != ElementId.InvalidElementId)
                 view.ViewTemplateId = ElementId.InvalidElementId;
-            if (!annotationCrop.IsReadOnly)
-                annotationCrop.Set(1);
+            if (annotationCrop.IsReadOnly)
+                return;
+            annotationCrop.Set(1);
+            ShrinkAnnotationCropOffsets(view);
+        }
+
+        private static void ShrinkAnnotationCropOffsets(View view) {
+            var shapes = view.GetCropRegionShapeManager();
+            if (shapes == null || !shapes.CanHaveAnnotationCrop)
+                return;
+            try {
+                if (shapes.LeftAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.LeftAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.RightAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.RightAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.TopAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.TopAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.BottomAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.BottomAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+            }
+            catch (Autodesk.Revit.Exceptions.ArgumentException) {
+            }
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException) {
+            }
         }
 
         /// <remarks>
