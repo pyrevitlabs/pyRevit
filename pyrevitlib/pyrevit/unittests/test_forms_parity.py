@@ -801,9 +801,9 @@ class BindingParityTests(unittest.TestCase):
             self.assertEqual("recovered", window.name_tb.Text)
 
     def test_two_way_text_to_int_property_matches_plain_attribute(self):
-        """A TwoWay TextBox writes the same type to an int property as to an attribute.
+        """A TwoWay TextBox writes the same type to an int property.
 
-        Guards the type reported for property descriptors during binding.
+        The plain attribute is the comparison. Guards the type reported for property descriptors during binding.
         """
 
         class Source(object):
@@ -837,7 +837,10 @@ class BindingParityTests(unittest.TestCase):
         self.assertIs(type(source.plain), type(source._computed))
 
     def test_two_way_checkbox_to_bool_property_matches_plain_attribute(self):
-        """A TwoWay CheckBox writes the same value and type to a bool property as to an attribute."""
+        """A TwoWay CheckBox writes the same value and type to a bool property.
+
+        The plain attribute is the comparison.
+        """
 
         class Source(object):
             def __init__(self):

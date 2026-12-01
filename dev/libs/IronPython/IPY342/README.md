@@ -39,10 +39,11 @@ repositories ship, so they load wherever the NuGet assemblies do.
 
 Build the DLR at the `v1.3.5-rethrow-fix` tip `52a513e8`; the ironpython3 gitlink for `Src/DLR` points elsewhere.
 
-The same fixes are on `fix/rethrow-stack-depth` in the `dev/modules/pyRevitLabs.dlr` and
-`dev/modules/pyRevitLabs.ironpython2` forks the IronPython 2.7.12 engine is built from. The
-`pyRevitLabs.dlr3` and `pyRevitLabs.ironpython3` submodules are not part of the build and
-stay unpatched.
+The first three fixes are also on `fix/rethrow-stack-depth` in the `dev/modules/pyRevitLabs.dlr` and
+`dev/modules/pyRevitLabs.ironpython2` forks the IronPython 2.7.12 engine is built from; the
+binding-resolution getter guard is IronPython 3-only. The `pyRevitLabs.dlr3` and
+`pyRevitLabs.ironpython3` submodules are not part of the build; `pyRevitLabs.ironpython3` tracks
+the patched commit above and `pyRevitLabs.dlr3` stays unpatched.
 
 ## Rebuild
 
