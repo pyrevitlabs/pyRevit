@@ -313,6 +313,8 @@
     <system:String x:Key="UI-UX.ResetCss">초기화</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">CSS 스타일 시트를 기본값으로 초기화합니다.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Revit이 있는 모니터에서 출력 창 열기</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">출력 창을 항상 위에 유지</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">도구 팁에 도구 디버그 정보 추가 (예: 클래스 및 어셈블리 이름)</system:String>
 
     <system:String x:Key="Extensions.Title">사용자 정의 확장 디렉터리</system:String>

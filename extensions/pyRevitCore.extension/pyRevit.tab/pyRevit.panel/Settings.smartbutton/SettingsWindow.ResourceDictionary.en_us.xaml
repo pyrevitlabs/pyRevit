@@ -317,6 +317,8 @@
     <system:String x:Key="UI-UX.ResetCss">Reset</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">Reset CSS style sheet back to default.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Open output windows on the monitor Revit is on</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Keep output windows on top</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Add Tool Debug Info toTooltips e.g. Class and Assembly Names</system:String>
 
     <system:String x:Key="Extensions.Title">Custom Extension Directories</system:String>

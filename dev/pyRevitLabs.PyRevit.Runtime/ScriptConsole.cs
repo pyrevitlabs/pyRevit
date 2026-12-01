@@ -5,6 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -182,6 +183,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private DispatcherTimer _animationTimer;
         private UIApplication _uiApp;
         private ScriptConsoleLowLevelKeyHook _keyHook;
+        private bool _positionedBeforeFirstShow;
 
         private readonly IScriptRenderer _renderer;
         private readonly object _pendingLock = new object();
@@ -366,7 +368,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             LeftWindowCommands.Items.Insert(0, expandToggleButton);
 
             // TODO: add report button, get email from envvars
-            var pinButton = new Button() { ToolTip = "Keep On Top", Focusable = false };
+            Topmost = PyRevitConfigs.GetOutputKeepOnTop();
+            var pinButton = new Button() {
+                ToolTip = Topmost ? "Activate Auto Collapse" : "Keep On Top",
+                Focusable = false
+            };
             pinButton.Width = 32;
             pinButton.Content = GetPinIcon(Topmost);
             pinButton.Click += PinButton_Click;
@@ -421,6 +427,43 @@ namespace PyRevitLabs.PyRevit.Runtime {
         [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1800:DoNotCastUnnecessarily")]
         void System.Windows.Markup.IComponentConnector.Connect(int connectionId, object target) {
             this._contentLoaded = true;
+        }
+
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
+            base.OnPropertyChanged(e);
+            if ((e.Property == LeftProperty || e.Property == TopProperty) && NativeHandle == IntPtr.Zero)
+                _positionedBeforeFirstShow = true;
+        }
+
+        protected override void OnSourceInitialized(EventArgs e) {
+            base.OnSourceInitialized(e);
+            if (!_positionedBeforeFirstShow && PyRevitConfigs.GetOutputOpenOnRevitMonitor())
+                ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle);
+        }
+
+        private IntPtr NativeHandle => new WindowInteropHelper(this).Handle;
+
+        private IntPtr RevitWindowHandle =>
+            _uiApp?.MainWindowHandle ?? Process.GetCurrentProcess().MainWindowHandle;
+
+        /// <summary>
+        /// Centers the window on Revit's monitor when output windows are set to open there,
+        /// otherwise on the primary monitor. Before the first show there is no window to move,
+        /// so with that setting on, the placement applied on show does the centering.
+        /// </summary>
+        public void CenterOnScreen() {
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor()) {
+                if (NativeHandle == IntPtr.Zero) {
+                    _positionedBeforeFirstShow = false;
+                    return;
+                }
+                if (ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle))
+                    return;
+            }
+
+            var workArea = SystemParameters.WorkArea;
+            Left = workArea.Left + ((workArea.Width - Width) / 2);
+            Top = workArea.Top + ((workArea.Height - Height) / 2);
         }
 
         /// <summary>
