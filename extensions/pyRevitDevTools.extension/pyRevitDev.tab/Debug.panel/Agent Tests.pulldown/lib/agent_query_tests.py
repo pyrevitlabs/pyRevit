@@ -246,6 +246,47 @@ class DialogTests(TestCase):
         )
 
 
+class LibraryGuardTests(TestCase):
+    """Library calls refused or adapted while an agent run is active (issue 4309)."""
+
+    def test_calls_that_outlive_the_run_or_wait_for_a_user_are_refused(self):
+        """post_command, execute_in_revit_context and forms windows fail at once."""
+        for engine in ENGINES:
+            for call in (
+                "from pyrevit import HOST_APP\nHOST_APP.post_command('ID_REVIT_FILE_SAVE')",
+                "from pyrevit.revit import events\nevents.execute_in_revit_context(lambda: None)",
+                "from pyrevit import forms\nforms.pick_file()",
+            ):
+                response = run(call, engine=engine)
+                self.assertEqual("error", response["status"], (engine, call))
+                self.assertIn(
+                    "agent run guard", response["error"]["message"], (engine, call)
+                )
+
+    def test_handlers_added_by_a_run_are_detached_when_it_ends(self):
+        """A handler subscribed through revit.events does not outlive its run."""
+        for engine in ENGINES:
+            response = run(
+                "from pyrevit.revit import events\n"
+                "events.add_handler('view-activated', lambda sender, args: None)\n"
+                "result = 'added'\n",
+                engine=engine,
+            )
+            self.assertEqual("ok", response["status"], engine)
+
+    def test_the_output_window_is_replaced_by_plain_text(self):
+        """get_output prints to the captured output and ignores window controls."""
+        for engine in ENGINES:
+            response = run(
+                "from pyrevit import script\n"
+                "out = script.get_output()\n"
+                "out.set_title('t')\nout.print_md('hello guard')\n",
+                engine=engine,
+            )
+            self.assertEqual("ok", response["status"], engine)
+            self.assertIn("hello guard", response["output"], engine)
+
+
 class WorkspaceTests(TestCase):
     """The workspace folder put on sys.path for a run."""
 

@@ -14,6 +14,14 @@ from pathlib import Path
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 EVENTS_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "revit", "events.py")
+AGENT_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "agent", "__init__.py")
+
+
+def _load_agent():
+    spec = importlib.util.spec_from_file_location("pyrevit.agent", AGENT_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class _ArrayList(list):
@@ -199,6 +207,7 @@ def load_events_module(
     api_context_queue,
     has_selection_changed_args=True,
     external_events=None,
+    agent=None,
 ):
     """Import the production events module with isolated host and CLR doubles."""
     ui_events = types.SimpleNamespace(
@@ -248,12 +257,14 @@ def load_events_module(
     runtime = _module("pyrevit.runtime", types=runtime_types)
     pyrevit.coreutils = coreutils
     pyrevit.runtime = runtime
+    pyrevit.agent = agent or _load_agent()
     coreutils.envvars = envvars
 
     replacements = {
         "System": system,
         "System.Collections": system_collections,
         "pyrevit": pyrevit,
+        "pyrevit.agent": pyrevit.agent,
         "pyrevit.coreutils": coreutils,
         "pyrevit.coreutils.envvars": envvars,
         "pyrevit.coreutils.logger": logger_module,
@@ -603,3 +614,66 @@ class ExecuteInRevitContextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class AgentRunGuardTests(unittest.TestCase):
+    """Handlers and queued callbacks during an agent run (issue #4309)."""
+
+    def setUp(self):
+        """Load the events module against one shared agent state."""
+        self.agent = _load_agent()
+        self.host = _HostApplication()
+        self.logger = _Logger()
+        self.queue = _ApiContextQueue()
+        self.events = load_events_module(
+            _AppDomain(), self.host, "exec", self.logger, self.queue, agent=self.agent
+        )
+
+    def tearDown(self):
+        """Leave no run active for the next test."""
+        self.agent.end_run()
+
+    def test_execute_in_revit_context_is_refused_during_a_run(self):
+        """A callback queued by a run would execute after the run ended."""
+        self.agent.begin_run()
+        with self.assertRaises(self.agent.AgentGuardError) as caught:
+            self.events.execute_in_revit_context(lambda: None)
+        self.assertIn("agent run guard", str(caught.exception))
+        self.assertEqual([], self.queue.pending)
+
+    def test_execute_in_revit_context_works_outside_a_run(self):
+        """Regular scripts keep queueing callbacks."""
+        calls = []
+        self.assertTrue(self.events.execute_in_revit_context(lambda: calls.append(1)))
+        self.queue.execute()
+        self.assertEqual([1], calls)
+
+    def test_every_handler_entry_point_is_detached_when_the_run_ends(self):
+        """add_handler, register_handler, handle and replace_handler are all in the ledger."""
+        hook = self.host._uiapp.ViewActivated
+        self.agent.begin_run()
+        self.events.add_handler("view-activated", lambda *_: None)
+        self.events.register_handler("view-activated", lambda *_: None, "group")
+        self.events.handle("view-activated")(lambda *_: None)
+        self.events.replace_handler(
+            "slot",
+            self.host._uiapp,
+            "ViewActivated",
+            lambda *_: None,
+            object,
+        )
+        self.assertEqual(4, len(hook.handlers))
+        self.assertEqual(0, self.agent.end_run())
+        self.assertEqual([], hook.handlers)
+
+    def test_handlers_added_outside_a_run_are_left_alone(self):
+        """Only handlers added during a run are detached by it."""
+        hook = self.host._uiapp.ViewActivated
+        self.events.add_handler("view-activated", lambda *_: None)
+        self.agent.begin_run()
+        self.agent.end_run()
+        self.assertEqual(1, len(hook.handlers))

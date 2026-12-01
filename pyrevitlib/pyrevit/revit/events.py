@@ -7,6 +7,7 @@ from pyrevit import HOST_APP
 from pyrevit import EXEC_PARAMS, DB, UI
 from pyrevit import framework
 from pyrevit import compat
+from pyrevit import agent
 from pyrevit.coreutils import envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.runtime.types import ApiContextQueue
@@ -99,6 +100,11 @@ def _clr_event(event_name):
     return source, source.GetType().GetEvent(clr_event_name)
 
 
+def _track_for_agent_run(source, clr_event, event_handler):
+    if agent.run_active():
+        agent.track_handler(source, clr_event, event_handler)
+
+
 def add_handler(event_name, handler_func):
     """Subscribe a function to a Revit event.
 
@@ -114,6 +120,12 @@ def add_handler(event_name, handler_func):
         (EventHandler | None): the subscribed delegate to pass to
             ``remove_handler``; None for an unknown event name, or for
             ``selection-changed`` before Revit 2023, which also logs an error.
+
+    Note:
+        During an agent run the handler is recorded and detached when the run
+        ends. ``register_handler``, ``handle`` and ``replace_handler`` are
+        covered the same way; a handler attached straight to a Revit event
+        (``uiapp.Idling += handler``) is not tracked.
     """
     if event_name not in _EVENT_SOURCES:
         return None
@@ -123,6 +135,7 @@ def add_handler(event_name, handler_func):
     event_handler = create_handler(handler_func, _event_args_type(event_name))
     source, clr_event = _clr_event(event_name)
     clr_event.AddEventHandler(source, event_handler)
+    _track_for_agent_run(source, clr_event, event_handler)
     return event_handler
 
 
@@ -165,7 +178,9 @@ def replace_handler(slot, source, event_name, handler_func, handler_args_type):
     """
     release_handler(slot, source, event_name)
     event_handler = create_handler(handler_func, handler_args_type)
-    source.GetType().GetEvent(event_name).AddEventHandler(source, event_handler)
+    clr_event = source.GetType().GetEvent(event_name)
+    clr_event.AddEventHandler(source, event_handler)
+    _track_for_agent_run(source, clr_event, event_handler)
     framework.AppDomain.CurrentDomain.SetData(slot, event_handler)
     return event_handler
 
@@ -405,6 +420,10 @@ def execute_in_revit_context(func, *args, **kwargs):
             ExternalEvent could not be raised, in which case the callback
             never runs.
 
+    Raises:
+        AgentGuardError: during an agent run, because the callback would
+            run after the run ended, outside its rollback and approval.
+
     Example:
         ```python
         # Simple function call
@@ -424,6 +443,10 @@ def execute_in_revit_context(func, *args, **kwargs):
         This function does not return values from the executed function.
         For return values, use callbacks or shared mutable objects.
     """
+    agent.refuse_during_run(
+        "revit.events.execute_in_revit_context",
+        "Its callback would run after the run ended, outside the run's guard.",
+    )
     # Snapshot module-level imports from the function's globals at scheduling
     # time. When the ExternalEvent fires asynchronously, the IronPython engine
     # may have cleared the script scope (non-persistent engines) or module

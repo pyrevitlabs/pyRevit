@@ -662,6 +662,24 @@ class WPFWindow(_WPFMixin, _backend.Window):
         """Hide window."""
         self.Hide()
 
+    def Show(self):
+        """Show the window, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        utils.refuse_in_agent_run("showing a pyrevit.forms window")
+        return _backend.Window.Show(self)
+
+    def ShowDialog(self):
+        """Show the window as a modal dialog, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        utils.refuse_in_agent_run("showing a modal pyrevit.forms window")
+        return _backend.Window.ShowDialog(self)
+
     def show(self, modal=False):
         """Show window."""
         if modal:

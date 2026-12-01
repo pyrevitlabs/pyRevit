@@ -1,0 +1,217 @@
+"""Library guards that apply only while an agent run is active (issue #4309)."""
+
+TEST_ENVIRONMENT = "HostFree"
+TEST_LEVEL = "Unit"
+
+import ast
+import contextlib
+import importlib.util
+import io
+import sys
+import unittest
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest import mock
+
+LIBRARY = Path(__file__).resolve().parents[4] / "pyrevitlib" / "pyrevit"
+
+
+def _load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_members(path, names, scope, class_name=None):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    body = tree.body
+    if class_name:
+        body = next(node for node in body if getattr(node, "name", None) == class_name)
+        body = body.body
+    tree.body = [node for node in body if getattr(node, "name", None) in names]
+    exec(compile(tree, str(path), "exec"), scope)
+    return scope
+
+
+class _AgentState(unittest.TestCase):
+    """Load a private copy of ``pyrevit.agent`` and expose it as ``pyrevit.agent``."""
+
+    def setUp(self):
+        """Start every test with no active run."""
+        self.agent = _load_module("pyrevit.agent", LIBRARY / "agent" / "__init__.py")
+        pyrevit = ModuleType("pyrevit")
+        pyrevit.agent = self.agent
+        patcher = mock.patch.dict(
+            sys.modules, {"pyrevit": pyrevit, "pyrevit.agent": self.agent}
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.agent.end_run)
+
+
+class RefuseDuringRunTests(_AgentState):
+    """The shared refusal helper."""
+
+    def test_it_does_nothing_outside_a_run(self):
+        """Regular scripts are never refused."""
+        self.agent.refuse_during_run("anything", "advice")
+
+    def test_it_names_the_guard_the_action_and_the_advice_during_a_run(self):
+        """The error tells the agent what was refused and what to do instead."""
+        self.agent.begin_run()
+        with self.assertRaises(self.agent.AgentGuardError) as caught:
+            self.agent.refuse_during_run("post_command", "Use another way.")
+        self.assertEqual(
+            "The agent run guard refused post_command. Use another way.",
+            str(caught.exception),
+        )
+
+    def test_the_run_flag_follows_begin_and_end(self):
+        """run_active is true exactly between begin_run and end_run."""
+        self.assertFalse(self.agent.run_active())
+        self.agent.begin_run()
+        self.assertTrue(self.agent.run_active())
+        self.agent.end_run()
+        self.assertFalse(self.agent.run_active())
+
+    def test_a_new_run_starts_with_an_empty_ledger(self):
+        """A handler a previous run failed to record is not carried over."""
+        removed = []
+        event = SimpleNamespace(RemoveEventHandler=lambda s, h: removed.append(h))
+        self.agent.track_handler("source", event, "stale")
+        self.agent.begin_run()
+        self.agent.end_run()
+        self.assertEqual([], removed)
+
+
+class PostCommandTests(_AgentState):
+    """post_command is refused in every agent run, on both wrappers."""
+
+    def setUp(self):
+        """Load both wrappers against a recording Revit application."""
+        super().setUp()
+        self.posted = []
+        lookup = SimpleNamespace(LookupCommandId=lambda command_id: command_id)
+        scope = _load_members(
+            LIBRARY / "__init__.py",
+            {"post_command"},
+            {"UI": SimpleNamespace(RevitCommandId=lookup)},
+            class_name="_HostApplication",
+        )
+
+        class HostApplication(object):
+            uiapp = SimpleNamespace(PostCommand=self.posted.append)
+            post_command = scope["post_command"]
+
+        host = HostApplication()
+        wrapper = _load_members(
+            LIBRARY / "revit" / "__init__.py",
+            {"post_command"},
+            {"HOST_APP": host, "staticmethod": staticmethod},
+            class_name="RevitWrapper",
+        )
+        self.host = host
+        self.revit_post_command = wrapper["post_command"]
+
+    def test_both_wrappers_refuse_during_a_run(self):
+        """No command is posted, whatever the run's mode or policy."""
+        self.agent.begin_run()
+        for post in (self.host.post_command, self.revit_post_command):
+            with self.assertRaises(self.agent.AgentGuardError):
+                post("ID_REVIT_FILE_SAVE")
+        self.assertEqual([], self.posted)
+
+    def test_both_wrappers_post_outside_a_run(self):
+        """Regular scripts keep posting commands."""
+        self.host.post_command("ID_ONE")
+        self.revit_post_command("ID_TWO")
+        self.assertEqual(["ID_ONE", "ID_TWO"], self.posted)
+
+
+class RunOutputTests(_AgentState):
+    """The output adapter returned by get_output during a run."""
+
+    def setUp(self):
+        """Load the adapter and the get_output switch."""
+        super().setUp()
+        self.module = _load_module(
+            "pyrevit.agent._output", LIBRARY / "agent" / "_output.py"
+        )
+        sys.modules["pyrevit.agent._output"] = self.module
+        self.addCleanup(sys.modules.pop, "pyrevit.agent._output", None)
+        self.real = object()
+        self.get_output = _load_members(
+            LIBRARY / "output" / "__init__.py",
+            {"get_output"},
+            {"PyRevitOutputWindow": lambda: self.real},
+        )["get_output"]
+
+    def _capture(self, call):
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            call(self.module.RunOutput())
+        return buffer.getvalue()
+
+    def test_get_output_returns_the_real_window_outside_a_run(self):
+        """Regular scripts keep their output window."""
+        self.assertIs(self.real, self.get_output())
+
+    def test_get_output_returns_the_adapter_during_a_run(self):
+        """An agent run never reaches the real output window."""
+        self.agent.begin_run()
+        self.assertIsInstance(self.get_output(), self.module.RunOutput)
+
+    def test_printing_helpers_write_plain_text_to_stdout(self):
+        """Markdown, html, code and log lines land in the captured output."""
+        self.assertEqual(
+            "# Title\n", self._capture(lambda out: out.print_md("# Title"))
+        )
+        self.assertEqual(
+            "<b>x</b>\n", self._capture(lambda out: out.print_html("<b>x</b>"))
+        )
+        self.assertEqual("a = 1\n", self._capture(lambda out: out.print_code("a = 1")))
+        self.assertEqual(
+            "WARNING: careful\n", self._capture(lambda out: out.log_warning("careful"))
+        )
+        self.assertEqual("ERROR: 3\n", self._capture(lambda out: out.log_error(3)))
+
+    def test_print_table_writes_title_columns_and_formatted_rows(self):
+        """Rows are bar-separated and honour per-column formats."""
+        text = self._capture(
+            lambda out: out.print_table(
+                [["a", 80], ["b", 45]],
+                columns=["Name", "Share"],
+                formats=["", "{}%"],
+                title="Sample",
+            )
+        )
+        self.assertEqual("Sample\nName | Share\na | 80%\nb | 45%\n", text)
+
+    def test_window_controls_do_nothing(self):
+        """show, hide, set_title and progress are accepted and silent."""
+
+        def controls(out):
+            out.show()
+            out.hide()
+            out.set_title("title")
+            out.update_progress(1, 2)
+            out.reset_progress()
+            out.indeterminate_progress(True)
+
+        self.assertEqual("", self._capture(controls))
+
+    def test_unknown_attributes_are_not_forwarded(self):
+        """An unlisted member raises instead of reaching a real window."""
+        output = self.module.RunOutput()
+        for name in ("window", "close", "make_chart", "linkify", "inject_script"):
+            with self.assertRaises(AttributeError, msg=name):
+                getattr(output, name)
+
+    def test_non_ascii_text_is_written(self):
+        """Text outside ASCII is passed through unchanged."""
+        self.assertEqual("层\n", self._capture(lambda out: out.print_md("层")))
+
+
+if __name__ == "__main__":
+    unittest.main()

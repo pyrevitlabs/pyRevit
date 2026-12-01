@@ -573,7 +573,20 @@ class _HostApplication(object):
 
         Args:
             command_id (str): command identifier e.g. ID_REVIT_SAVE_AS_TEMPLATE
+
+        Raises:
+            AgentGuardError: during any agent run. A posted command runs after
+                the run ended, outside its rollback and approval.
+
+        Note:
+            Only this wrapper is guarded. A direct ``uiapp.PostCommand`` call
+            cannot be intercepted from Python.
         """
+        from pyrevit import agent
+
+        agent.refuse_during_run(
+            "post_command", "A posted command would run after the run ended."
+        )
         command_id = UI.RevitCommandId.LookupCommandId(command_id)
         self.uiapp.PostCommand(command_id)
 

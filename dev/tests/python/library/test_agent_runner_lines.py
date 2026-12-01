@@ -66,9 +66,16 @@ def _load_runner():
     compat.get_elementid_value_func = lambda: int
     compat.PY2 = False
     compat.IRONPY = False
+    agent_spec = importlib.util.spec_from_file_location(
+        "pyrevit.agent", os.path.join(os.path.dirname(RUNNER_PATH), "__init__.py")
+    )
+    agent = importlib.util.module_from_spec(agent_spec)
+    agent_spec.loader.exec_module(agent)
+    pyrevit.agent = agent
     modules = {
         "System": system,
         "pyrevit": pyrevit,
+        "pyrevit.agent": agent,
         "pyrevit.api": api,
         "pyrevit.compat": compat,
     }

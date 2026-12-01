@@ -6,8 +6,9 @@ TEST_LEVEL = "Unit"
 import ast
 import datetime
 import importlib.util
+import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -122,6 +123,7 @@ class PickFileTests(unittest.TestCase):
                     DialogResult=SimpleNamespace(OK="ok"),
                 ),
                 "coreutils": SimpleNamespace(dletter_to_unc=lambda path: "unc:" + path),
+                "utils": SimpleNamespace(refuse_in_agent_run=lambda action: None),
             },
         )
         return file_names, scope["pick_file"](multi_file=True, **kwargs)
@@ -373,6 +375,84 @@ class XamlLocaleFallbackTests(unittest.TestCase):
         self._touch("ui.xaml")
         path, _ = self.resolve("ui.xaml")
         self.assertEqual(self.folder / "ui.xaml", Path(path))
+
+
+class AgentRunGuardTests(unittest.TestCase):
+    """A window or dialog that waits for a user is refused during an agent run (issue #4309)."""
+
+    def setUp(self):
+        """Load the guard helper and the shown-window entry points on the real agent state."""
+        agent_spec = importlib.util.spec_from_file_location(
+            "pyrevit.agent", FORMS.parent / "agent" / "__init__.py"
+        )
+        self.agent = importlib.util.module_from_spec(agent_spec)
+        agent_spec.loader.exec_module(self.agent)
+        pyrevit = ModuleType("pyrevit")
+        pyrevit.agent = self.agent
+        patcher = mock.patch.dict(
+            sys.modules, {"pyrevit": pyrevit, "pyrevit.agent": self.agent}
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.agent.end_run)
+        self.shown = []
+        base = _load("utils.py", {"refuse_in_agent_run"}, {})
+        self.utils = SimpleNamespace(refuse_in_agent_run=base["refuse_in_agent_run"])
+        backend_window = SimpleNamespace(
+            Show=lambda window: self.shown.append("show"),
+            ShowDialog=lambda window: self.shown.append("dialog") or True,
+        )
+        self.window = _load(
+            "base.py",
+            {"Show", "ShowDialog"},
+            {"utils": self.utils, "_backend": SimpleNamespace(Window=backend_window)},
+            class_name="WPFWindow",
+        )
+        self.native = _load(
+            "native.py",
+            {"pick_file", "pick_folder", "save_file", "ask_for_color"},
+            {
+                "utils": self.utils,
+                "CPDialogs": None,
+                "Forms": SimpleNamespace(
+                    OpenFileDialog=lambda: self.shown.append("file"),
+                    SaveFileDialog=lambda: self.shown.append("file"),
+                    FolderBrowserDialog=lambda: self.shown.append("file"),
+                    ColorDialog=lambda: self.shown.append("file"),
+                ),
+            },
+        )
+
+    def test_a_window_shown_during_a_run_raises_and_names_the_guard(self):
+        """Show and ShowDialog fail at once instead of hanging until run_hung."""
+        self.agent.begin_run()
+        for show in (self.window["Show"], self.window["ShowDialog"]):
+            with self.assertRaises(self.agent.AgentGuardError) as caught:
+                show(object())
+            self.assertIn("agent run guard", str(caught.exception))
+            self.assertIn("Do not use pyrevit.forms", str(caught.exception))
+        self.assertEqual([], self.shown)
+
+    def test_a_window_shown_outside_a_run_reaches_the_backend(self):
+        """Regular scripts show windows exactly as before."""
+        self.window["Show"](object())
+        self.assertTrue(self.window["ShowDialog"](object()))
+        self.assertEqual(["show", "dialog"], self.shown)
+
+    def test_file_and_color_dialogs_are_refused_during_a_run(self):
+        """The WinForms dialogs are guarded before any dialog is created."""
+        self.agent.begin_run()
+        for name in ("pick_file", "pick_folder", "save_file", "ask_for_color"):
+            with self.assertRaises(self.agent.AgentGuardError, msg=name):
+                self.native[name]()
+        self.assertEqual([], self.shown)
+
+    def test_the_guard_is_off_again_after_the_run_ends(self):
+        """A reused engine does not keep refusing windows."""
+        self.agent.begin_run()
+        self.agent.end_run()
+        self.window["Show"](object())
+        self.assertEqual(["show"], self.shown)
 
 
 if __name__ == "__main__":
