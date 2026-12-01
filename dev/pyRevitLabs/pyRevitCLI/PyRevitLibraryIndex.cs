@@ -332,8 +332,9 @@ namespace pyRevitCLI {
                 return new List<UnsafeSymbol>();
             }
             try {
-                var entries = JObject.Parse(File.ReadAllText(path))["entries"] as JArray;
-                return (entries ?? new JArray())
+                var entries = JObject.Parse(File.ReadAllText(path))["entries"] as JArray
+                    ?? throw new InvalidDataException("'entries' is missing or is not an array.");
+                return entries
                     .Select(entry => new UnsafeSymbol {
                         Name = entry.Value<string>("name"),
                         Tier = entry.Value<string>("tier"),

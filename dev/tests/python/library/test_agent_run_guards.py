@@ -97,6 +97,43 @@ class RefuseDuringRunTests(_AgentState):
         self.agent.begin_run()
         self.assertTrue(self.agent.run_active())
 
+    def test_cleanups_run_after_the_handlers_were_detached(self):
+        """Library state held by a handler is dropped once the handler is gone."""
+        order = []
+        event = SimpleNamespace(RemoveEventHandler=lambda s, h: order.append("detach"))
+        self.agent.begin_run()
+        self.agent.track_handler("source", event, "handler")
+        self.agent.track_cleanup(lambda: order.append("cleanup"))
+        self.agent.end_run()
+        self.assertEqual(["detach", "cleanup"], order)
+
+    def test_cleanups_are_skipped_when_a_handler_could_not_be_detached(self):
+        """A handler that is still subscribed keeps its registry entry for a retry."""
+        order = []
+
+        def refuse(source, handler):
+            raise RuntimeError("refused")
+
+        event = SimpleNamespace(RemoveEventHandler=refuse)
+        self.agent.begin_run()
+        self.agent.track_handler("source", event, "handler")
+        self.agent.track_cleanup(lambda: order.append("cleanup"))
+        self.assertEqual(1, self.agent.end_run())
+        self.assertEqual([], order)
+
+    def test_a_failing_cleanup_does_not_stop_the_others(self):
+        """One broken cleanup leaves the rest to run."""
+        order = []
+
+        def broken():
+            raise RuntimeError("broken")
+
+        self.agent.begin_run()
+        self.agent.track_cleanup(broken)
+        self.agent.track_cleanup(lambda: order.append("second"))
+        self.assertEqual(0, self.agent.end_run())
+        self.assertEqual(["second"], order)
+
     def test_a_new_run_starts_with_an_empty_ledger(self):
         """A handler a previous run failed to record is not carried over."""
         removed = []

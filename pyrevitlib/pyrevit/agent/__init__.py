@@ -19,6 +19,7 @@ class AgentGuardError(Exception):
 _run_active = False
 _run_depth = 0
 _run_handlers = []
+_run_cleanups = []
 
 
 def run_active():
@@ -42,6 +43,7 @@ def begin_run():
     global _run_active, _run_depth
     if _run_depth == 0:
         del _run_handlers[:]
+        del _run_cleanups[:]
     _run_depth += 1
     _run_active = True
 
@@ -57,6 +59,8 @@ def end_run():
             ends while an outer one is active detaches nothing and returns 0.
 
     Note:
+        The registry entries and ``replace_handler`` slots that hold a
+        detached handler are dropped too, unless a newer handler replaced it.
         Only handlers subscribed through ``pyrevit.revit.events`` are tracked,
         whoever subscribes them while the run is active: a handler an
         extension registers during the run, for example after a pyRevit
@@ -72,13 +76,21 @@ def end_run():
         return 0
     _run_active = False
     pending = list(_run_handlers)
+    cleanups = list(_run_cleanups)
     del _run_handlers[:]
+    del _run_cleanups[:]
     failed = 0
     for source, clr_event, handler in pending:
         try:
             clr_event.RemoveEventHandler(source, handler)
         except Exception:
             failed += 1
+    if not failed:
+        for cleanup in cleanups:
+            try:
+                cleanup()
+            except Exception:
+                pass
     return failed
 
 
@@ -91,6 +103,18 @@ def track_handler(source, clr_event, handler):
         handler (object): the subscribed delegate.
     """
     _run_handlers.append((source, clr_event, handler))
+
+
+def track_cleanup(cleanup):
+    """Record a callable that drops library state a tracked handler left behind.
+
+    The callables run when the run ends, after every tracked handler was
+    detached, and only when all of them were. A failing callable is ignored.
+
+    Args:
+        cleanup (Callable): called with no arguments.
+    """
+    _run_cleanups.append(cleanup)
 
 
 def refuse_during_run(action, advice=""):

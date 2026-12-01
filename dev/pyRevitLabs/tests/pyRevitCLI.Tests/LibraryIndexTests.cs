@@ -62,6 +62,9 @@ public class LibraryIndexTests : IDisposable {
     [InlineData("{ not json")]
     [InlineData("{\"entries\": [42]}")]
     [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("{\"entries\": {}}")]
+    [InlineData("{\"entries\": \"none\"}")]
     public void ACorruptUnsafeListGivesNoFlagsAndAProblem(string content) {
         var path = Path.Combine(root, "unsafe.json");
         File.WriteAllText(path, content);

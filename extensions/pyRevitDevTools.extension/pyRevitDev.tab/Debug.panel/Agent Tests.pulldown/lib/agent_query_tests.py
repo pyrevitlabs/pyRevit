@@ -264,15 +264,27 @@ class LibraryGuardTests(TestCase):
                 )
 
     def test_handlers_added_by_a_run_are_detached_when_it_ends(self):
-        """A handler subscribed through revit.events does not outlive its run."""
+        """A handler subscribed through revit.events is tracked, then detached and forgotten."""
         for engine in ENGINES:
-            response = run(
+            added = run(
+                "from pyrevit import agent\n"
                 "from pyrevit.revit import events\n"
-                "events.add_handler('view-activated', lambda sender, args: None)\n"
-                "result = 'added'\n",
+                "events.register_handler('view-activated', lambda s, a: None, 'agent-guard-test')\n"
+                "result = len(agent._run_handlers)\n",
                 engine=engine,
             )
-            self.assertEqual("ok", response["status"], engine)
+            self.assertEqual("ok", added["status"], engine)
+            self.assertEqual(1, added["result"], engine)
+            self.assertNotIn("Could not detach", added["output"], engine)
+            after = run(
+                "from pyrevit import agent\n"
+                "from pyrevit.revit import events\n"
+                "registered = events._get_registered_handlers()\n"
+                "result = [len(agent._run_handlers),"
+                " registered.ContainsKey('agent-guard-test')]\n",
+                engine=engine,
+            )
+            self.assertEqual([0, False], after["result"], engine)
 
     def test_the_output_window_is_replaced_by_plain_text(self):
         """get_output prints to the captured output and ignores window controls."""

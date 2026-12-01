@@ -49,6 +49,9 @@ class _ArrayList(list):
     def Add(self, value):
         self.append(value)
 
+    def Remove(self, value):
+        list.remove(self, value)
+
     @property
     def Count(self):
         return len(self)
@@ -632,14 +635,6 @@ class ExecuteInRevitContextTests(unittest.TestCase):
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AgentRunGuardTests(unittest.TestCase):
     """Handlers and queued callbacks during an agent run (issue #4309)."""
 
@@ -700,6 +695,53 @@ class AgentRunGuardTests(unittest.TestCase):
         self.agent.end_run()
         self.assertEqual([], self.host._uiapp.ViewActivated.handlers)
 
+    def test_registry_entries_of_a_run_are_dropped_when_it_ends(self):
+        """register_handler and handle leave nothing in the process-wide registry."""
+        domain = _AppDomain()
+        events = load_events_module(domain, self.host, "exec", self.logger, self.queue)
+        key = events.envvars.REGISTEREDEVENTHANDLERS_ENVVAR
+        self.agent.begin_run()
+        events.register_handler("view-activated", lambda *_: None, "group")
+        events.handle("view-activated")(lambda *_: None)
+        self.assertIsNotNone(domain.GetData(key))
+        self.assertEqual(0, self.agent.end_run())
+        self.assertIsNone(domain.GetData(key))
+
+    def test_a_group_keeps_the_handlers_of_other_runs(self):
+        """Only the entries the run added are dropped from a shared group."""
+        domain = _AppDomain()
+        events = load_events_module(domain, self.host, "exec", self.logger, self.queue)
+        key = events.envvars.REGISTEREDEVENTHANDLERS_ENVVAR
+        events.register_handler("view-activated", lambda *_: None, "group")
+        self.agent.begin_run()
+        events.register_handler("view-activated", lambda *_: None, "group")
+        self.agent.end_run()
+        self.assertEqual(1, len(domain.GetData(key)["group"]["view-activated"]))
+
+    def test_a_replace_slot_of_a_run_is_cleared_unless_replaced_since(self):
+        """The slot drops the run's handler but keeps a handler set by someone else."""
+        domain = _AppDomain()
+        events = load_events_module(domain, self.host, "exec", self.logger, self.queue)
+        source = self.host._uiapp
+
+        def replace():
+            events.replace_handler(
+                "slot", source, "ViewActivated", lambda *_: None, object
+            )
+
+        self.agent.begin_run()
+        replace()
+        self.assertEqual(0, self.agent.end_run())
+        self.assertIsNone(domain.GetData("slot"))
+        self.assertEqual([], self.host._uiapp.ViewActivated.handlers)
+
+        self.agent.begin_run()
+        replace()
+        other = object()
+        domain.SetData("slot", other)
+        self.agent.end_run()
+        self.assertIs(other, domain.GetData("slot"))
+
     def test_a_host_without_the_agent_package_is_never_refused(self):
         """A test host that stages only revit.events has no run to guard."""
         with mock.patch.dict(sys.modules, {"pyrevit": types.ModuleType("pyrevit")}):
@@ -720,3 +762,7 @@ class AgentRunGuardTests(unittest.TestCase):
         self.agent.begin_run()
         self.agent.end_run()
         self.assertEqual(1, len(hook.handlers))
+
+
+if __name__ == "__main__":
+    unittest.main()

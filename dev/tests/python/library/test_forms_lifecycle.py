@@ -404,10 +404,25 @@ class AgentRunGuardTests(unittest.TestCase):
         )
         self.window = _load(
             "base.py",
-            {"Show", "ShowDialog"},
+            {"Show", "ShowDialog", "_refuse_show"},
             {"utils": self.utils, "_backend": SimpleNamespace(Window=backend_window)},
             class_name="WPFWindow",
         )
+        calls = self.window_calls = []
+        scope = self.window
+
+        class StubWindow(object):
+            Show = scope["Show"]
+            ShowDialog = scope["ShowDialog"]
+            _refuse_show = scope["_refuse_show"]
+
+            def Close(self):
+                calls.append("close")
+
+            def _unsubscribe_theme_changed(self):
+                calls.append("unsubscribe")
+
+        self.make_window = StubWindow
         self.native = _load(
             "native.py",
             {"pick_file", "pick_folder", "save_file", "ask_for_color"},
@@ -426,17 +441,29 @@ class AgentRunGuardTests(unittest.TestCase):
     def test_a_window_shown_during_a_run_raises_and_names_the_guard(self):
         """Show and ShowDialog fail at once instead of hanging until run_hung."""
         self.agent.begin_run()
-        for show in (self.window["Show"], self.window["ShowDialog"]):
+        for name in ("Show", "ShowDialog"):
             with self.assertRaises(self.agent.AgentGuardError) as caught:
-                show(object())
+                getattr(self.make_window(), name)()
             self.assertIn("agent run guard", str(caught.exception))
             self.assertIn("Do not use pyrevit.forms", str(caught.exception))
         self.assertEqual([], self.shown)
 
+    def test_a_refused_window_is_closed_and_unsubscribed(self):
+        """A window built before the refusal does not stay subscribed to theme changes."""
+        self.agent.begin_run()
+        with self.assertRaises(self.agent.AgentGuardError):
+            self.make_window().ShowDialog()
+        self.assertEqual(["close", "unsubscribe"], self.window_calls)
+
+    def test_a_window_shown_outside_a_run_is_left_open(self):
+        """Only a refusal releases the window."""
+        self.make_window().ShowDialog()
+        self.assertEqual([], self.window_calls)
+
     def test_a_window_shown_outside_a_run_reaches_the_backend(self):
         """Regular scripts show windows exactly as before."""
-        self.window["Show"](object())
-        self.assertTrue(self.window["ShowDialog"](object()))
+        self.make_window().Show()
+        self.assertTrue(self.make_window().ShowDialog())
         self.assertEqual(["show", "dialog"], self.shown)
 
     def test_file_and_color_dialogs_are_refused_during_a_run(self):
@@ -452,15 +479,15 @@ class AgentRunGuardTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"pyrevit": ModuleType("pyrevit")}):
             sys.modules.pop("pyrevit.agent", None)
             self.utils.refuse_in_agent_run("anything")
-            self.window["Show"](object())
-            self.assertTrue(self.window["ShowDialog"](object()))
+            self.make_window().Show()
+            self.assertTrue(self.make_window().ShowDialog())
         self.assertEqual(["show", "dialog"], self.shown)
 
     def test_the_guard_is_off_again_after_the_run_ends(self):
         """A reused engine does not keep refusing windows."""
         self.agent.begin_run()
         self.agent.end_run()
-        self.window["Show"](object())
+        self.make_window().Show()
         self.assertEqual(["show"], self.shown)
 
 
