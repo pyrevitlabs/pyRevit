@@ -835,6 +835,75 @@ class BindingParityTests(unittest.TestCase):
         self.assertLessEqual(source.reads, 2)
         self.assertEqual(1, source.item_reads)
 
+    def test_two_way_text_to_int_property_matches_plain_attribute(self):
+        """A TwoWay TextBox writes the same type to an int property as to an attribute.
+
+        Guards the type reported for property descriptors during binding.
+        """
+
+        class Source(object):
+            def __init__(self):
+                self.plain = 1
+                self._computed = 1
+
+            @property
+            def computed(self):
+                return self._computed
+
+            @computed.setter
+            def computed(self, value):
+                self._computed = value
+
+        source = Source()
+        window = _XamlWindow(
+            '<StackPanel><TextBox x:Name="plain_tb" Text="{Binding plain, Mode=TwoWay}"/>'
+            '<TextBox x:Name="computed_tb" Text="{Binding computed, Mode=TwoWay}"/>'
+            "</StackPanel>"
+        )
+        window.DataContext = source
+        with _Shown(window):
+            for box in (window.plain_tb, window.computed_tb):
+                box.Text = "5"
+                box.GetBindingExpression(
+                    framework.Controls.TextBox.TextProperty
+                ).UpdateSource()
+        self.assertEqual(5, int(source.plain))
+        self.assertEqual(5, int(source._computed))
+        self.assertIs(type(source.plain), type(source._computed))
+
+    def test_two_way_checkbox_to_bool_property_matches_plain_attribute(self):
+        """A TwoWay CheckBox writes the same value and type to a bool property as to an attribute."""
+
+        class Source(object):
+            def __init__(self):
+                self.plain = False
+                self._computed = False
+
+            @property
+            def computed(self):
+                return self._computed
+
+            @computed.setter
+            def computed(self, value):
+                self._computed = value
+
+        source = Source()
+        window = _XamlWindow(
+            '<StackPanel><CheckBox x:Name="plain_cb" IsChecked="{Binding plain, Mode=TwoWay}"/>'
+            '<CheckBox x:Name="computed_cb" IsChecked="{Binding computed, Mode=TwoWay}"/>'
+            "</StackPanel>"
+        )
+        window.DataContext = source
+        with _Shown(window):
+            for box in (window.plain_cb, window.computed_cb):
+                box.IsChecked = True
+                box.GetBindingExpression(
+                    framework.Controls.Primitives.ToggleButton.IsCheckedProperty
+                ).UpdateSource()
+        self.assertTrue(source.plain)
+        self.assertTrue(source._computed)
+        self.assertIs(type(source.plain), type(source._computed))
+
     def test_namedtuple_items_in_template(self):
         """Fields of namedtuple items bind inside an item template.
 
