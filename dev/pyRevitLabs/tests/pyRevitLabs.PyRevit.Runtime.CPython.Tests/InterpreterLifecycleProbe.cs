@@ -48,6 +48,11 @@ public static class InheritedInterfaceCaller {
 /// <summary>A CLR object whose <see cref="object.GetHashCode"/> is -1, the value CPython reserves for hash errors.</summary>
 public sealed class MinusOneHashTarget {
     public override int GetHashCode() => -1;
+
+    public event EventHandler? Ping {
+        add { }
+        remove { }
+    }
 }
 
 /// <summary>CLR members that receive Python values where IronPython converts by truthiness.</summary>
@@ -293,7 +298,12 @@ internal static class InterpreterLifecycleProbe {
         from PyRevitLabs.PyRevit.Runtime.CPython.Tests import MinusOneHashTarget
 
         target = MinusOneHashTarget()
-        observed = [str(hash(target)), str({target: 1}[target])]
+        observed = [
+            str(hash(target)),
+            str({target: 1}[target]),
+            str(hash(target.ToString) == hash(target.ToString)),
+            str(hash(target.Ping) == hash(target.Ping)),
+        ]
         sys.pyrevit_minus_one_hash = "|".join(observed)
         """;
     private const string ClassCreationHooksProbe = """

@@ -122,14 +122,16 @@ public class CPythonInterpreterLifecycleTests {
     /// <summary>
     /// CPython reserves -1 as the <c>tp_hash</c> error value, so a CLR object whose
     /// <c>GetHashCode()</c> returns -1 must hash to -2 instead of raising <c>SystemError</c>
-    /// (issue 4178), and stay usable as a dictionary key.
+    /// (issue 4178), and stay usable as a dictionary key. Hashing a bound method or event of such an
+    /// object goes through <c>MethodBinding</c> and <c>EventBinding</c>, which hash their target
+    /// first, and must neither fail nor change between calls.
     /// </summary>
     [Fact]
     [Trait("Purpose", "Regression")]
     public void ClrObjectsHashingToMinusOne_HashToMinusTwo() {
         string? record = InterpreterLifecycleProbe.Record.MinusOneHashCodes;
 
-        Assert.Equal("-2|1", record);
+        Assert.Equal("-2|1|True|True", record);
     }
 
     /// <summary>
