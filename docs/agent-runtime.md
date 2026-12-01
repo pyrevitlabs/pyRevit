@@ -124,7 +124,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `run_modify` | after approval | Run a changing script against the active document; it is refused when no document is active. `dry_run=true` previews the change set and rolls back. `document` (title or path from `get_context`) refuses the run with `document_changed` when another document is active. |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [session recording](#session-recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
-| `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. Works without Revit |
+| `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the [reviewed unsafe list](#library-calls-refused-or-adapted-during-a-run) carries `tier` (`deny` or `warn`) and `warning`; a listed name outside the indexed paths returns `found: false` with `flags` holding the same fields. Works without Revit |
 | `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object. Runs as a query, so changes are rolled back; it accepts no Python source. `document` (title or path from `get_context`) refuses the run with `document_changed` when another document is active. |
 
@@ -447,6 +447,36 @@ Rules the host enforces:
 The timeout, loop rewriting, handler narrowing, start recording and transaction tracing
 above are skipped when [reckless mode](#reckless-mode) is on. Every other rule in this
 section still applies.
+
+#### Library calls refused or adapted during a run
+
+While a run executes its script, `pyrevit.agent.run_active()` is true. The runner sets it when the run
+starts and clears it on every path out of the run, errors included, because engines are reused. Every
+guard below checks it, so regular pyRevit scripts and buttons behave as before.
+
+- `HOST_APP.post_command` and `revit.post_command` raise `AgentGuardError` in every run, whatever its
+  mode or policy. A posted command would run after the run ended, outside rollback and approval.
+- `revit.events.execute_in_revit_context` raises `AgentGuardError` for the same reason.
+- A handler subscribed through `revit.events.add_handler`, `register_handler`, `handle` or
+  `replace_handler` is recorded in a run ledger and detached when the run ends.
+- A `pyrevit.forms` window (`Show` or `ShowDialog` of any `WPFWindow`) and the `pick_file`,
+  `pick_folder`, `save_file` and `ask_for_color` dialogs raise `AgentGuardError` at once, naming the
+  guard and telling the agent not to use `pyrevit.forms`, instead of waiting until `run_hung`.
+- `script.get_output()` and `output.get_output()` return a plain-text adapter. `print_md`,
+  `print_html`, `print_code`, `print_table` and the `log_*` methods write to the captured output;
+  `show`, `hide`, `set_title` and the progress methods do nothing. Any other attribute raises
+  `AttributeError` instead of reaching the real output window.
+
+These guards stop library calls, not .NET calls. A direct `uiapp.PostCommand(...)`, a handler attached
+straight to a Revit event (`uiapp.Idling += handler`) or any other direct .NET call is invisible to them.
+
+The names a run should avoid are listed in `pyrevitlib/pyrevit/agent/unsafe_symbols.json`: a qualified
+name, a `tier` and the `warning` text, which only lives there. `deny` entries are refused or
+tracked by a guard above or are never safe to call; `warn` entries wait for a user or change files,
+network or Revit-wide settings outside the run's rollback. `lookup_pyrevit_api` reads the file from the
+same library root as the index, so it flags a symbol the index does not list, such as `kill_tasks`. The list
+is a hint for the agent, not enforcement. `dev/tests/python/library/test_unsafe_symbols.py` fails when an entry
+no longer resolves to a symbol in the source.
 
 The MCP server's instructions teach agents these conventions, plus units (internal
 feet) and `ElementId.Value` on Revit 2024+.
@@ -1241,6 +1271,9 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
 - **Shared agent storage.** Per-launch sessions keep their instance and run records in the shared
   `%APPDATA%\pyRevit\agent` folder, so clients find every session; see
   [Running several clones side by side](#running-several-clones-side-by-side).
+- **Library guards are not a sandbox.** They refuse specific pyrevitlib calls while a run is active
+  (see [Script contract](#script-contract)); code that reaches the same effect through .NET is not
+  affected.
 - **Uninterruptible calls.** A single blocking call can't be stopped on any engine; `run_hung`
   releases the caller. See the timeout rules in [Script contract](#script-contract).
 - **`null` tool arguments.** A `null` argument is `invalid_params` unless the
