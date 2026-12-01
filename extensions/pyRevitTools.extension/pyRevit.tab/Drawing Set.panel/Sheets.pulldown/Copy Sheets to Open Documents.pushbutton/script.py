@@ -371,9 +371,8 @@ def apply_detail_number(original_vport, nvport):
             except (AttributeError, System.ArgumentException) as e:
                 logger.error("Error setting detail number: {}".format(str(e)))
                 print(
-                    "\t\t\tCould not preserve detail number: parameter issue ({})".format(
-                        get_exception_message(e)
-                    )
+                    "\t\t\tCould not preserve detail number: parameter issue (%s)"
+                    % get_exception_message(e)
                 )
         else:
             print("\t\t\tSkipping detail number preservation (option not checked)")

@@ -245,25 +245,55 @@ class SafeDict(dict):
         return "{" + key + "}"
 
 
+def _is_dotnet_exception(ex):
+    try:
+        return hasattr(ex, "GetType") and hasattr(ex, "Message")
+    except Exception:
+        return True
+
+
+def _dotnet_message(ex):
+    try:
+        message = safe_strtype(ex.Message or "")
+    except Exception:
+        message = ""
+    if message:
+        return message
+    try:
+        return ex.GetType().Name
+    except Exception:
+        return ""
+
+
 def get_exception_message(ex):
     """Return an exception's message without its .NET stack trace.
 
     Under CPython (pythonnet) ``str()`` of a .NET exception is built from
     ``Exception.ToString()`` and includes the stack trace. For .NET exceptions
-    this returns ``Message``, followed by `` | Inner: <message>`` when the
-    first ``InnerException`` carries text not already in ``Message`` (wrappers
-    such as ``TargetInvocationException``). Deeper inner exceptions are not
-    followed. An empty or null ``Message`` gives the exception type name, so
-    the result is never blank. Non-.NET exceptions give ``str(ex)``.
+    this returns ``Message``, followed by `` | Inner: <message>`` for the first
+    ``InnerException`` (wrappers such as ``TargetInvocationException``). Deeper
+    inner exceptions are not followed, and the inner text is skipped when it
+    already appears inside ``Message`` (a substring heuristic, not an exact
+    match).
+
+    An empty or null message, outer or inner, is replaced by the exception
+    type name. Reading the message never raises: it falls back to the type
+    name, then to ``safe_strtype(ex)``. Non-.NET exceptions give ``str(ex)``.
+    On IronPython 2.7 the .NET result is ``unicode``: interpolate it with
+    ``%``, as ``str.format`` raises on non-ASCII text there.
     """
-    if not (hasattr(ex, "Message") and hasattr(ex, "GetType")):
+    if not _is_dotnet_exception(ex):
         return str(ex)
-    message = safe_strtype(ex.Message or "") or ex.GetType().Name
-    inner = getattr(ex, "InnerException", None)
-    inner_message = safe_strtype(inner.Message or "") if inner is not None else ""
-    if inner_message and inner_message not in message:
-        message = "{} | Inner: {}".format(message, inner_message)
-    return message
+    message = _dotnet_message(ex)
+    try:
+        inner = ex.InnerException
+    except Exception:
+        inner = None
+    if inner is not None:
+        inner_message = _dotnet_message(inner)
+        if inner_message and inner_message not in message:
+            message = "%s | Inner: %s" % (message, inner_message)
+    return message or safe_strtype(ex)
 
 
 def get_all_subclasses(parent_classes):

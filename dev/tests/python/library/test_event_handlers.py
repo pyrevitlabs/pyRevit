@@ -16,6 +16,10 @@ REPO_ROOT = str(Path(__file__).resolve().parents[4])
 EVENTS_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "revit", "events.py")
 
 
+def _fake_exception_message(ex):
+    return str(ex)
+
+
 class _ArrayList(list):
     def Add(self, value):
         self.append(value)
@@ -238,7 +242,9 @@ def load_events_module(
         compat=types.SimpleNamespace(IRONPY=False),
         PyRevitCPythonNotSupported=RuntimeError,
     )
-    coreutils = _module("pyrevit.coreutils", get_exception_message=str)
+    coreutils = _module(
+        "pyrevit.coreutils", get_exception_message=_fake_exception_message
+    )
     envvars = _module(
         "pyrevit.coreutils.envvars",
         REGISTEREDEVENTHANDLERS_ENVVAR="PYREVIT_REGISTEREDEVENTHANDLERS",

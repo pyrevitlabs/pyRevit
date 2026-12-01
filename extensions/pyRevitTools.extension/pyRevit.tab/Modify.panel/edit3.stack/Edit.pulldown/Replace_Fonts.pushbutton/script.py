@@ -184,7 +184,8 @@ def process_family_document(family_doc, new_font_name):
                             )
                 except Exception as e:
                     logger.error(
-                        "Error updating type '{}' in family '{}': {}".format(
+                        "Error updating type '%s' in family '%s': %s"
+                        % (
                             revit.query.get_name(element_type),
                             family_doc.Title,
                             get_exception_message(e),
@@ -265,9 +266,8 @@ def update_text_types(doc, element_types, font_name):
                         )
             except Exception as e:
                 logger.error(
-                    "**Error updating {}: {}**".format(
-                        revit.query.get_name(elem_type), get_exception_message(e)
-                    )
+                    "**Error updating %s: %s**"
+                    % (revit.query.get_name(elem_type), get_exception_message(e))
                 )
     return results
 

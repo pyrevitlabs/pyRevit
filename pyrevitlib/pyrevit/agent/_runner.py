@@ -2011,9 +2011,9 @@ def _describe_error(ex):
     chain = []
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
-        chain.append(
-            "%s: %s" % (current.GetType().FullName, _safe_text(current.Message))
-        )
+        text = _safe_text(current.Message)
+        if not text or text not in message:
+            chain.append("%s: %s" % (current.GetType().FullName, text))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:
@@ -2082,9 +2082,20 @@ _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
 
 
 def _exception_text(ex):
-    if hasattr(ex, "GetType") and hasattr(ex, "Message"):
-        return _safe_text(ex.Message or ex.GetType().Name)
-    return _safe_text(ex)
+    """Return the error text of ``ex`` without a .NET stack trace.
+
+    Uses ``pyrevit.coreutils.get_exception_message``, which includes the first
+    inner exception's message. The import is lazy so this module stays loadable
+    without ``pyrevit.coreutils`` (the runner is exercised host-free with only
+    ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
+    ``_safe_text``.
+    """
+    try:
+        from pyrevit.coreutils import get_exception_message
+
+        return get_exception_message(ex)
+    except Exception:
+        return _safe_text(ex)
 
 
 def _safe_text(value):

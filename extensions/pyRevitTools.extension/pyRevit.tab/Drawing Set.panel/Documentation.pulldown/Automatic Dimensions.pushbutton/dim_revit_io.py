@@ -848,9 +848,8 @@ def core_face_reference(face_info, view, doc, cache, notes, frame=None):
         except Exception as ex:
             cache[key] = None
             notes.append(
-                "Wall {0}: core calibration raised {1}".format(
-                    wall.Id, get_exception_message(ex)
-                )
+                "Wall %s: core calibration raised %s"
+                % (wall.Id, get_exception_message(ex))
             )
         if cache[key] is None:
             notes.append(

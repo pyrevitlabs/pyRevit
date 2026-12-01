@@ -42,7 +42,7 @@ from System.Net.Http import (
 
 from System.IO import StreamReader
 
-from pyrevit.coreutils import get_exception_message as _get_exception_message
+from pyrevit.coreutils import get_exception_message
 
 try:
     from System.Text import Encoding
@@ -286,7 +286,7 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating request: {}".format(_get_exception_message(ex))
+            "Failed creating request: %s" % get_exception_message(ex)
         )
 
     if headers:
@@ -319,7 +319,7 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating content: {}".format(_get_exception_message(ex))
+            "Failed creating content: %s" % get_exception_message(ex)
         )
 
     return request
@@ -376,7 +376,7 @@ def request(
 
         except Exception as ex:
             raise RequestException(
-                "HTTP request failed: {}".format(_get_exception_message(ex))
+                "HTTP request failed: %s" % get_exception_message(ex)
             )
 
         finally:
@@ -404,7 +404,7 @@ def request(
         import traceback
 
         raise RequestException(
-            "{}\n\n{}".format(_get_exception_message(ex), traceback.format_exc())
+            "%s\n\n%s" % (get_exception_message(ex), traceback.format_exc())
         )
 
     finally:

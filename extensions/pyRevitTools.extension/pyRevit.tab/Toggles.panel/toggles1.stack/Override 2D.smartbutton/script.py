@@ -49,7 +49,7 @@ def override_projection_lines(elements_set):
                 active_view.SetElementOverrides(element.Id, src_style)
                 count += 1
         except Exception as e:
-            forms.alert("Error: {}".format(get_exception_message(e)), exitscript=True)
+            forms.alert("Error: %s" % get_exception_message(e), exitscript=True)
         return str(count)
     else:
         forms.alert("No 2D elements in view", exitscript=True)

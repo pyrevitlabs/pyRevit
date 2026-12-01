@@ -74,7 +74,7 @@ def reorient(view):
         uidoc.RefreshActiveView()
 
     except Exception as ex:
-        forms.alert("Error: {0}".format(get_exception_message(ex)))
+        forms.alert("Error: %s" % get_exception_message(ex))
 
 
 if isinstance(curview, DB.View3D):

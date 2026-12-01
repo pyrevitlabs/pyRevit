@@ -481,6 +481,6 @@ if __name__ == "__main__":
         logger.error("Script error: {}".format(error))
         logger.error(traceback.format_exc())
         forms.alert(
-            "Script error occurred:\n\n{}".format(get_exception_message(error)),
+            "Script error occurred:\n\n%s" % get_exception_message(error),
             title="Error",
         )

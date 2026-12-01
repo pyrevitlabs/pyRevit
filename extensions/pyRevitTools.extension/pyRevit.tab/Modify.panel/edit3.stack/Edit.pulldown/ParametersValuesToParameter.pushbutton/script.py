@@ -299,7 +299,7 @@ class Params2ParamWindow(forms.WPFWindow):
 
         except Exception as e:
             forms.alert(
-                "Error in window initialization: {}".format(get_exception_message(e)),
+                "Error in window initialization: %s" % get_exception_message(e),
                 exitscript=True,
             )
 
@@ -544,7 +544,7 @@ def main():
         window.show_dialog()
     except Exception as e:
         forms.alert(
-            "Error initializing window: {}".format(get_exception_message(e)),
+            "Error initializing window: %s" % get_exception_message(e),
             exitscript=True,
         )
 

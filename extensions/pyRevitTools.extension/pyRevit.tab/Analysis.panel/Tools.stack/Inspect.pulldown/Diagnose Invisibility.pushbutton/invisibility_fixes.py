@@ -468,7 +468,7 @@ def apply_visibility_change(doc, plan, hide, name):
                 applied.append((view, ids))
             except Exception as ex:
                 sub_transaction.RollBack()
-                errors.append("{}: {}".format(view.Name, get_exception_message(ex)))
+                errors.append("%s: %s" % (view.Name, get_exception_message(ex)))
     except Exception:
         transaction.RollBack()
         raise

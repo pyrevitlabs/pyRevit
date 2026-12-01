@@ -790,10 +790,7 @@ class PyRevitConfig(object):
                 return PyRevit.PyRevitAttachments.GetAttachedCached(host_version)
             return PyRevit.PyRevitAttachments.GetAttached(host_version)
         except PyRevitException as ex:
-            mlogger.error(
-                "Error getting current attachment. | %s",
-                coreutils.get_exception_message(ex),
-            )
+            mlogger.error("Error getting current attachment. | %s", ex)
 
     def get_active_cpython_engine(self):
         """Return the user's configured CPython engine, or the latest available.

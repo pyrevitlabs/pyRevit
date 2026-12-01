@@ -142,7 +142,7 @@ class Context(object):
             view_range = self.source_view.GetViewRange()
         except Exception as e:
             self.view_model.show_error(
-                "Error reading view range: {}".format(get_exception_message(e))
+                "Error reading view range: %s" % get_exception_message(e)
             )
             return False
 
@@ -315,7 +315,7 @@ class Context(object):
 
         except Exception as e:
             self.view_model.show_error(
-                "Error loading levels: {}".format(get_exception_message(e))
+                "Error loading levels: %s" % get_exception_message(e)
             )
 
     def _set_current_level_selections(self, view_range):
@@ -375,7 +375,7 @@ class Context(object):
 
         except Exception as e:
             self.view_model.show_error(
-                "Error setting level selections: {}".format(get_exception_message(e))
+                "Error setting level selections: %s" % get_exception_message(e)
             )
 
     def context_changed(self):
@@ -1033,7 +1033,7 @@ class MainWindow(forms.WPFWindow):
             context.update_view_range(new_values, new_levels)
         except Exception as ex:
             self.DataContext.show_error(
-                "Error applying changes: {}".format(get_exception_message(ex))
+                "Error applying changes: %s" % get_exception_message(ex)
             )
 
     def reset_values_click(self, sender, e):
@@ -1115,7 +1115,7 @@ class MainWindow(forms.WPFWindow):
             self.DataContext.clear_warning()
         except Exception as ex:
             self.DataContext.show_error(
-                "Error resetting values: {}".format(get_exception_message(ex))
+                "Error resetting values: %s" % get_exception_message(ex)
             )
 
 
