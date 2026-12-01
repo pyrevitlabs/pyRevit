@@ -1500,6 +1500,7 @@ namespace pyRevitExtensionParser
                     MaxRevitVersion = finalMaxRevitVersion,
                     IsBeta = finalIsBeta,
                     Collapsed = bundleInComponent?.Collapsed ?? false,
+                    ShowText = bundleInComponent?.ShowText ?? true,
                     InheritIcon = bundleInComponent?.InheritIcon ?? true,
                     LargeIcon = bundleInComponent?.LargeIcon ?? false,
                     PanelBackground = bundleInComponent?.PanelBackground,
