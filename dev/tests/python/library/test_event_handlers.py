@@ -243,7 +243,9 @@ def load_events_module(
         compat=types.SimpleNamespace(IRONPY=False),
         PyRevitCPythonNotSupported=RuntimeError,
     )
-    coreutils = _module("pyrevit.coreutils")
+    coreutils = _module(
+        "pyrevit.coreutils", get_exception_message=_fake_exception_message
+    )
     envvars = _module(
         "pyrevit.coreutils.envvars",
         REGISTEREDEVENTHANDLERS_ENVVAR="PYREVIT_REGISTEREDEVENTHANDLERS",

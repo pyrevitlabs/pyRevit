@@ -182,7 +182,7 @@ internal static class CPythonEventsHost {
                 compat=types.SimpleNamespace(IRONPY=False),
             )
             _envvars = _stub("pyrevit.coreutils.envvars", REGISTEREDEVENTHANDLERS_ENVVAR="PYREVIT_TEST_EVENTHANDLERS")
-            _stub("pyrevit.coreutils", envvars=_envvars)
+            _stub("pyrevit.coreutils", envvars=_envvars, get_exception_message=str)
             _stub("pyrevit.coreutils.logger", get_logger=logging.getLogger)
             _runtime_types = _stub("pyrevit.runtime.types", ApiContextQueue=ApiContextQueueDouble)
             _stub("pyrevit.runtime", types=_runtime_types)
