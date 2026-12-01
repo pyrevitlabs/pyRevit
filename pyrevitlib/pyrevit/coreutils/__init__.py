@@ -162,7 +162,7 @@ class ScriptFileParser(object):
         if self.ast_tree:
             doc_str = ast.get_docstring(self.ast_tree)
             if doc_str:
-                return doc_str.decode("utf-8")
+                return doc_str if PY3 else doc_str.decode("utf-8")
 
     def extract_param(self, param_name, default_value=None):
         """Find variable and extract its value.
@@ -243,6 +243,19 @@ class SafeDict(dict):
 
     def __missing__(self, key):
         return "{" + key + "}"
+
+
+def get_exception_message(ex):
+    """Return an exception's message without its .NET stack trace.
+
+    Under CPython (pythonnet) ``str()`` of a .NET exception is built from
+    ``Exception.ToString()`` and includes the stack trace. This helper does not
+    append inner exceptions, but keeps any inner error text already in
+    ``Message``. Non-.NET exceptions give ``str(ex)``.
+    """
+    if hasattr(ex, "Message") and hasattr(ex, "GetType"):
+        return safe_strtype(ex.Message or "")
+    return str(ex)
 
 
 def get_all_subclasses(parent_classes):

@@ -130,6 +130,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         /// <remarks>
         /// Uses the full extension path without trailing separators or junction resolution.
         /// Generated commands embed paths from the location used to parse the extension.
+        /// The seed includes generation-time settings and library search paths embedded in commands.
         /// </remarks>
         internal string GetAssemblyFileName(ParsedExtension extension, IEnumerable<ParsedExtension> libraryExtensions, bool rocketMode)
         {
@@ -137,6 +138,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 _buildStrategy.ToString(),
                 $"rocket:{rocketMode}",
                 $"rocket_compat:{extension.RocketModeCompatible}",
+                $"python_engine:{extension.DeclaredPythonEngine}",
                 $"builder:{GetAssemblyBuildFingerprint()}",
                 $"runtime:{GetRuntimeBuildFingerprint()}",
                 $"libs:{LibraryExtensionSearchPaths.CacheSeed(libraryExtensions)}");
@@ -418,7 +420,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         // Bump CommandTypeGeneratorSchema when generation logic changes without a
         // pyRevit version bump. Library-extension directories are hashed separately
         // in strategySeed so adding/removing a .lib or nested lib/ also invalidates.
-        private const string CommandTypeGeneratorSchema = "stack-control-id-1";
+        private const string CommandTypeGeneratorSchema = "ancestor-search-paths-1";
 
         private static readonly string _assemblyBuildFingerprint = ComputeAssemblyBuildFingerprint();
 

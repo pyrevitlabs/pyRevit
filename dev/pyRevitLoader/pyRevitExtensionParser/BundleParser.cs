@@ -145,6 +145,9 @@ namespace pyRevitExtensionParser
                 case "highlight":
                     parsed.Highlight = GetScalar(valueNode)?.ToLowerInvariant();
                     return;
+                case "shortcuts":
+                    ParseShortcuts(valueNode, parsed, sourcePath);
+                    return;
                 case "is_beta":
                 case "beta":
                     parsed.IsBeta = ParseBool(valueNode);
@@ -207,6 +210,9 @@ namespace pyRevitExtensionParser
                 case "large_icon":
                     parsed.LargeIcon = ParseBool(valueNode);
                     return;
+                case "checked":
+                    parsed.IsChecked = ParseBool(valueNode);
+                    return;
                 default:
                     // Keep existing behavior where unknown top-level scalar key-value pairs
                     // are treated as template values.
@@ -252,6 +258,34 @@ namespace pyRevitExtensionParser
                 var text = GetScalar(entry.Value);
                 if (text != null)
                     localizedTarget[normalizedLocale] = text;
+            }
+        }
+
+        private static void ParseShortcuts(YamlNode node, ParsedBundle parsed, string sourcePath)
+        {
+            var candidates = new List<string>();
+
+            if (node is YamlScalarNode scalar)
+            {
+                candidates.Add(scalar.Value);
+            }
+            else if (node is YamlSequenceNode seq)
+            {
+                foreach (var child in seq.Children)
+                    candidates.Add(GetScalar(child));
+            }
+            else
+            {
+                var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
+                ExtensionParser.LogWarning($"'shortcuts' in bundle.yaml must be a string or a list of strings{suffix}");
+                return;
+            }
+
+            foreach (var candidate in candidates)
+            {
+                var shortcut = candidate?.Trim();
+                if (!string.IsNullOrEmpty(shortcut))
+                    parsed.Shortcuts.Add(shortcut);
             }
         }
 
@@ -358,7 +392,7 @@ namespace pyRevitExtensionParser
                 switch (key)
                 {
                     case "type":
-                        parsed.Engine.Type = GetScalar(entry.Value);
+                        parsed.Engine.Type = GetScalar(entry.Value)?.Trim();
                         break;
                     case "clean":
                         parsed.Engine.Clean = ParseBool(entry.Value);

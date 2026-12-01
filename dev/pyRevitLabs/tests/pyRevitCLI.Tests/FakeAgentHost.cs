@@ -22,6 +22,7 @@ internal sealed class FakeAgentHost : IDisposable {
     private readonly Func<System.Diagnostics.Process, string> previousProcessNameReader = PyRevitAgentClient.ProcessNameReader;
     private readonly Func<System.Diagnostics.Process, DateTime> previousProcessStartTimeReader = PyRevitAgentClient.ProcessStartTimeReader;
     private readonly Func<string, bool> previousPipeExists = PyRevitAgentClient.PipeExists;
+    private readonly Func<int, System.Security.Principal.SecurityIdentifier> previousProcessOwnerReader = PyRevitAgentClient.ProcessOwnerReader;
     private readonly Action<int> previousDiscoveryDelay = PyRevitAgentClient.DiscoveryDelay;
     private readonly List<Task> serving = new List<Task>();
 
@@ -30,7 +31,7 @@ internal sealed class FakeAgentHost : IDisposable {
         PyRevitAgentClient.AgentDirOverride = AgentDir;
         PyRevitAgentClient.ProcessNameReader = process => process.Id == Environment.ProcessId ? "Revit" : process.ProcessName;
         PyRevitAgentClient.DiscoveryDelay = milliseconds => { };
-        PipeName = "pyrevit-fake-" + Guid.NewGuid().ToString("N");
+        PipeName = "pyrevit-agent-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N");
         if (register)
             Register(revitVersion, Environment.ProcessId, DateTime.UtcNow);
         serving.Add(Task.Run(() => Serve(PipeName)));
@@ -41,7 +42,7 @@ internal sealed class FakeAgentHost : IDisposable {
     /// <see cref="Handler"/>, and returns the pipe name.
     /// </summary>
     public string AddInstance(string revitVersion) {
-        var pipeName = "pyrevit-fake-" + Guid.NewGuid().ToString("N");
+        var pipeName = "pyrevit-agent-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N");
         Register(revitVersion, Environment.ProcessId, DateTime.UtcNow, revitVersion + "-extra.json", pipeName);
         serving.Add(Task.Run(() => Serve(pipeName)));
         return pipeName;
@@ -114,29 +115,64 @@ internal sealed class FakeAgentHost : IDisposable {
         return directory;
     }
 
+    /// <summary>
+    /// Answers each connection on its own task, like the agent's pipe threads. By default a
+    /// connection is served to the end first, which makes a pending request hold the pipe.
+    /// </summary>
+    public bool Concurrent { get; set; }
+
     private async Task Serve(string pipeName) {
-        while (!stop.IsCancellationRequested) {
+        var handlers = new List<Task>();
+        try {
+            while (!stop.IsCancellationRequested) {
+                try {
+                    var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                    try {
+                        await server.WaitForConnectionAsync(stop.Token);
+                    }
+                    catch {
+                        server.Dispose();
+                        throw;
+                    }
+                    if (Concurrent)
+                        handlers.Add(Task.Run(() => Handle(server)));
+                    else
+                        await Handle(server);
+                }
+                catch (OperationCanceledException) {
+                    return;
+                }
+                catch (IOException) {
+                }
+            }
+        }
+        finally {
             try {
-                using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-                await server.WaitForConnectionAsync(stop.Token);
+                Task.WaitAll(handlers.ToArray(), TimeSpan.FromSeconds(5));
+            }
+            catch (AggregateException) {
+            }
+        }
+    }
+
+    private async Task Handle(NamedPipeServerStream server) {
+        using (server) {
+            try {
                 var reader = new StreamReader(server, Utf8);
                 var writer = new StreamWriter(server, Utf8) { AutoFlush = true, NewLine = "\n" };
                 var line = await reader.ReadLineAsync();
                 if (line == null)
-                    continue;
+                    return;
                 var request = JObject.Parse(line);
                 lock (sync)
                     requests.Add(request);
                 if (RawResponse != null) {
                     await writer.WriteLineAsync(RawResponse);
-                    continue;
+                    return;
                 }
                 var response = Handler(request);
                 if (response != null)
                     await writer.WriteLineAsync(response.ToString(pyRevitLabs.Json.Formatting.None));
-            }
-            catch (OperationCanceledException) {
-                return;
             }
             catch (IOException) {
             }
@@ -158,6 +194,7 @@ internal sealed class FakeAgentHost : IDisposable {
         PyRevitAgentClient.ProcessNameReader = previousProcessNameReader;
         PyRevitAgentClient.ProcessStartTimeReader = previousProcessStartTimeReader;
         PyRevitAgentClient.PipeExists = previousPipeExists;
+        PyRevitAgentClient.ProcessOwnerReader = previousProcessOwnerReader;
         PyRevitAgentClient.DiscoveryDelay = previousDiscoveryDelay;
         Directory.Delete(AgentDir, recursive: true);
     }

@@ -17,6 +17,15 @@ namespace pyRevitExtensionParser
         public List<string> LayoutOrder { get; set; }
 
         /// <summary>
+        /// True when the parent bundle has a <c>layout</c> that does not list this component, which keeps it off the ribbon.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: an excluded component stays in its parent's <see cref="Children"/>, behind the listed ones,
+        /// so its commands are still built. Only the ribbon skips it.
+        /// </remarks>
+        public bool IsExcludedByLayout { get; set; }
+
+        /// <summary>
         /// The control ID for this component, used to find the ribbon item.
         /// Format: "CustomCtrl_%CustomCtrl_%{tab}%{panel}%{group}%{button}"
         /// </summary>
@@ -43,6 +52,7 @@ namespace pyRevitExtensionParser
         public string Hyperlink { get; set; }
         public string HelpUrl { get; set; }
         public string Highlight { get; set; }
+        public List<string> Shortcuts { get; set; } = new List<string>();
         public string MinRevitVersion { get; set; }
         public string MaxRevitVersion { get; set; }
         public bool IsBeta { get; set; }
@@ -231,6 +241,11 @@ namespace pyRevitExtensionParser
         /// Each member represents an option in the dropdown.
         /// </remarks>
         public List<ComboBoxMember> Members { get; set; } = new List<ComboBoxMember>();
+
+        /// <summary>
+        /// Whether a CheckBox component starts checked, taken from its bundle's <c>checked</c> key.
+        /// </summary>
+        public bool IsChecked { get; set; }
 
         /// <summary>
         /// Gets the localized title for the specified locale, with fallback logic

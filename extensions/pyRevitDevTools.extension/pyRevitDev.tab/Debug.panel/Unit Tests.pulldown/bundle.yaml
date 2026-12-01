@@ -7,7 +7,6 @@ layout:
   - Appdata Module Tests
   - CoreUtils Module Tests
   - Credentials Module Tests
-  - Forms Module Tests
   - Revit Module Tests
   - Script Module Tests
   - Routes Module Tests
@@ -39,3 +38,5 @@ layout:
   - Query get_name Tests
   - -----
   - Test Project Parameters
+  - Create View Helpers Tests
+  - Ribbon Control Id Tests

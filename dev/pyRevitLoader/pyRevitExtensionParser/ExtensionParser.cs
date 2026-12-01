@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json.Linq;
 using pyRevitLabs.NLog;
@@ -16,6 +18,14 @@ namespace pyRevitExtensionParser
         /// Default locale used for localization fallback
         /// </summary>
         public static string DefaultLocale { get; set; } = "en_us";
+
+        private static readonly Regex NumericFamilySuffix = new Regex(@"_[0-9]+$");
+
+        /// <summary>
+        /// RevitProductData derives product years from the 2000-based major version.
+        /// Reserve 20xx suffixes even for Revit releases outside the loader's supported years.
+        /// </summary>
+        private static readonly Regex RevitYearFamilySuffix = new Regex(@"_20[0-9]{2}$");
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         internal static IParserLogger ParserLogger { get; private set; }
@@ -57,9 +67,12 @@ namespace pyRevitExtensionParser
                 logger.Error(message);
         }
 
-        private static List<string> ReadAuthList(
+        /// <summary>
+        /// Reads an authusers/authgroups value. Sets <paramref name="authDefinitionUnreadable"/>
+        /// for a non-list value or a list with only blank entries; the caller logs it.
+        /// </summary>
+        internal static List<string> ReadAuthList(
             JToken token,
-            string extensionJsonPath,
             ref bool authDefinitionUnreadable)
         {
             if (token == null || token.Type == JTokenType.Null)
@@ -69,7 +82,6 @@ namespace pyRevitExtensionParser
             if (array == null)
             {
                 authDefinitionUnreadable = true;
-                LogAuthDefinitionUnreadable(extensionJsonPath);
                 return null;
             }
 
@@ -87,7 +99,6 @@ namespace pyRevitExtensionParser
             if (values.Count == 0)
             {
                 authDefinitionUnreadable = true;
-                LogAuthDefinitionUnreadable(extensionJsonPath);
                 return null;
             }
 
@@ -101,9 +112,9 @@ namespace pyRevitExtensionParser
                     || jsonContent.IndexOf("authgroups", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
-        private static void LogAuthDefinitionUnreadable(string extensionJsonPath)
+        internal static void LogAuthDefinitionUnreadable(string definitionLocation)
         {
-            LogError("Access list in " + extensionJsonPath +
+            LogError("Access list in " + definitionLocation +
                 " could not be read; the extension will not be loaded until it is fixed.");
         }
 
@@ -573,6 +584,7 @@ namespace pyRevitExtensionParser
             }
             // Read extension.json for additional templates and rocket_mode_compatible
             bool rocketModeCompatible = false;
+            string declaredPythonEngine = null;
             List<string> authUsers = null;
             List<string> authGroups = null;
             string manifestName = null;
@@ -609,6 +621,8 @@ namespace pyRevitExtensionParser
                         }
                     }
 
+                    declaredPythonEngine = ReadDeclaredPythonEngine(json["engine"], extensionJsonPath);
+
                     // Read rocket_mode_compatible setting
                     var rocketModeValue = json["rocket_mode_compatible"]?.ToString();
                     if (!string.IsNullOrEmpty(rocketModeValue))
@@ -616,8 +630,10 @@ namespace pyRevitExtensionParser
                         rocketModeCompatible = rocketModeValue.Equals("true", StringComparison.OrdinalIgnoreCase);
                     }
 
-                    authUsers = ReadAuthList(json["authusers"], extensionJsonPath, ref authDefinitionUnreadable);
-                    authGroups = ReadAuthList(json["authgroups"], extensionJsonPath, ref authDefinitionUnreadable);
+                    authUsers = ReadAuthList(json["authusers"], ref authDefinitionUnreadable);
+                    authGroups = ReadAuthList(json["authgroups"], ref authDefinitionUnreadable);
+                    if (authDefinitionUnreadable)
+                        LogAuthDefinitionUnreadable(extensionJsonPath);
                 }
                 catch (Exception ex)
                 {
@@ -630,7 +646,7 @@ namespace pyRevitExtensionParser
                 }
             }
 
-            ExtensionRegistryAuth.ApplyRegistryAuthorization(
+            authDefinitionUnreadable |= ExtensionRegistryAuth.ApplyRegistryAuthorization(
                 extDir,
                 extName,
                 manifestName,
@@ -663,6 +679,7 @@ namespace pyRevitExtensionParser
                 Engine = parsedBundle?.Engine,
                 Config = extConfig,
                 RocketModeCompatible = rocketModeCompatible,
+                DeclaredPythonEngine = declaredPythonEngine,
                 AuthorizedUsers = authUsers,
                 AuthorizedGroups = authGroups,
                 AuthDefinitionUnreadable = authDefinitionUnreadable
@@ -674,9 +691,35 @@ namespace pyRevitExtensionParser
         }
 
         /// <summary>
+        /// Reads the extension-level Python engine from <c>"engine": "cpython"</c> or the
+        /// bundle-style <c>"engine": {"type": "cpython"}</c>; unsupported values, including
+        /// a non-string <c>type</c>, declare nothing and are logged as a warning, matching the
+        /// Python loader. A mapping without <c>type</c> declares nothing silently.
+        /// </summary>
+        private static string ReadDeclaredPythonEngine(JToken engine, string manifestPath)
+        {
+            var declared = engine is JObject engineObject ? engineObject["type"] : engine;
+            if (declared == null || declared.Type == JTokenType.Null)
+                return null;
+            if (declared.Type != JTokenType.String)
+            {
+                LogWarning($"Ignoring unsupported extension Python engine declaration: {declared} ({manifestPath})");
+                return null;
+            }
+            var normalized = declared.ToString().Trim().ToLowerInvariant();
+            if (normalized == ParsedExtension.CPythonEngineDeclaration
+                || normalized == ParsedExtension.IronPythonEngineDeclaration)
+                return normalized;
+            LogWarning($"Ignoring unsupported extension Python engine declaration: {declared} ({manifestPath})");
+            return null;
+        }
+
+        /// <summary>
         /// Recursively reorders the given component's Children in-place
         /// according to its own LayoutOrder.  If LayoutOrder is null or empty,
         /// we skip sorting here but still recurse into children.
+        /// Children that a LayoutOrder does not list are marked <see cref="ParsedComponent.IsExcludedByLayout"/>
+        /// and kept behind the listed ones. Layout directives only see the listed ones.
         /// </summary>
         /// <param name="component">The component to reorder</param>
         /// <param name="extension">The root extension (to store external layout directives)</param>
@@ -701,8 +744,9 @@ namespace pyRevitExtensionParser
                 for (int idx = 0; idx < component.LayoutOrder.Count; idx++)
                 {
                     var layoutItem = component.LayoutOrder[idx];
+                    var matchingComponent = component.Children.Find(c => c?.DisplayName == layoutItem);
 
-                    if (layoutItem.Contains("---"))
+                    if (matchingComponent == null && layoutItem.Contains("---"))
                     {
                         if (idx < lastLayoutIndex)
                         {
@@ -717,7 +761,7 @@ namespace pyRevitExtensionParser
                         continue;
                     }
 
-                    if (layoutItem.Contains(">>>"))
+                    if (matchingComponent == null && layoutItem.Contains(">>>"))
                     {
                         if (idx < lastLayoutIndex)
                         {
@@ -733,7 +777,6 @@ namespace pyRevitExtensionParser
                         continue;
                     }
 
-                    var matchingComponent = component.Children.Find(c => c?.DisplayName == layoutItem);
                     if (matchingComponent != null && !reorderedChildren.Contains(matchingComponent))
                     {
                         if (component.LayoutItemTitles != null &&
@@ -746,18 +789,18 @@ namespace pyRevitExtensionParser
                     }
                 }
 
-                // Add any components not in layout order at the end
+                // Apply layout directives (before, after, beforeall, afterall)
+                // External directives (where target is not found) are stored for post-UI-build sorting
+                ApplyLayoutDirectives(component, reorderedChildren, extension, tabName);
+
                 foreach (var child in component.Children)
                 {
                     if (child != null && !reorderedChildren.Contains(child))
                     {
+                        child.IsExcludedByLayout = true;
                         reorderedChildren.Add(child);
                     }
                 }
-
-                // Apply layout directives (before, after, beforeall, afterall)
-                // External directives (where target is not found) are stored for post-UI-build sorting
-                ApplyLayoutDirectives(component, reorderedChildren, extension, tabName);
 
                 component.Children = reorderedChildren;
             }
@@ -1182,9 +1225,11 @@ namespace pyRevitExtensionParser
                 // and configScriptPath being the alternative content (CTRL+Click)
                 if (componentType == CommandComponentType.ContentButton)
                 {
+                    var families = bundleDirFiles.Where(file =>
+                        Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
                     scriptPath = ResolveContentPath(dir, bundleInComponent?.Content)
-                        ?? FindContentFile(bundleDirFiles, "content", revitYear)
-                        ?? FindLegacyContentFile(bundleDirFiles);
+                        ?? FindContentFile(families, "content", revitYear)
+                        ?? FindLegacyContentFile(families);
                     if (scriptPath == null)
                     {
                         LogWarning($"'{dir}': no matching or generic content family for Revit year {revitYear}; skipping.");
@@ -1193,7 +1238,7 @@ namespace pyRevitExtensionParser
 
                     configScriptPath = !string.IsNullOrEmpty(bundleInComponent?.ContentAlt)
                         ? ResolveContentPath(dir, bundleInComponent.ContentAlt)
-                        : FindContentFile(bundleDirFiles, "other", revitYear) ?? scriptPath;
+                        : FindContentFile(families, "other", revitYear) ?? scriptPath;
                 }
 
                 // Look for on/off icons for smartbuttons and toggle buttons
@@ -1400,6 +1445,7 @@ namespace pyRevitExtensionParser
                     Hyperlink = finalHyperlink,
                     HelpUrl = finalHelpUrl,
                     Highlight = finalHighlight,
+                    Shortcuts = bundleInComponent?.Shortcuts ?? new List<string>(),
                     MinRevitVersion = finalMinRevitVersion,
                     MaxRevitVersion = finalMaxRevitVersion,
                     IsBeta = finalIsBeta,
@@ -1423,6 +1469,7 @@ namespace pyRevitExtensionParser
                     Directory = dir,
                     Engine = finalEngine,
                     Members = bundleInComponent?.Members ?? new List<ComboBoxMember>(),
+                    IsChecked = bundleInComponent?.IsChecked ?? false,
                     OnIconPath = onIconPath,
                     OnIconDarkPath = onIconDarkPath,
                     OffIconPath = offIconPath,
@@ -1512,41 +1559,48 @@ namespace pyRevitExtensionParser
             return null;
         }
 
-        private static string FindContentFile(string[] files, string role, int revitYear)
+        private static string FindContentFile(string[] families, string role, int revitYear)
         {
-            var families = files.Where(file =>
-                Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
-
             string FindByStem(string stem)
             {
                 return families.FirstOrDefault(file =>
                            Path.GetFileNameWithoutExtension(file).Equals(stem, StringComparison.OrdinalIgnoreCase))
-                    ?? families.FirstOrDefault(file =>
-                           new[] { "_", "-", " ", "." }.Any(separator =>
-                               Path.GetFileNameWithoutExtension(file).EndsWith(separator + stem, StringComparison.OrdinalIgnoreCase)))
-                    ?? families.FirstOrDefault(file =>
-                           Path.GetFileNameWithoutExtension(file).EndsWith(stem, StringComparison.OrdinalIgnoreCase));
+                    ?? families.FirstOrDefault(file => MatchesContentStem(Path.GetFileNameWithoutExtension(file), stem));
             }
 
             var versioned = revitYear > 0
-                ? FindByStem(role + "_" + revitYear.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                ? FindByStem(role + "_" + revitYear.ToString(CultureInfo.InvariantCulture))
                 : null;
             return versioned ?? FindByStem(role);
         }
 
-        private static string FindLegacyContentFile(string[] files)
+        private static bool MatchesContentStem(string name, string stem)
         {
-            var families = files.Where(file =>
-                Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
-            var options = System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
-            if (families.Any(file => System.Text.RegularExpressions.Regex.IsMatch(
-                Path.GetFileNameWithoutExtension(file), @"content_[0-9]+$", options)))
-                return null;
+            if (!name.EndsWith(stem, StringComparison.OrdinalIgnoreCase))
+                return false;
 
-            return families.Where(file => !System.Text.RegularExpressions.Regex.IsMatch(
-                    Path.GetFileNameWithoutExtension(file), @"other(?:_[0-9]+)?$|_[0-9]{4}$", options))
-                .OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+            var prefixLength = name.Length - stem.Length;
+            return prefixLength == 0 || "_- .".IndexOf(name[prefixLength - 1]) >= 0;
+        }
+
+        private static string FindLegacyContentFile(string[] families)
+        {
+            var candidates = new List<string>();
+            foreach (var family in families)
+            {
+                var stem = Path.GetFileNameWithoutExtension(family);
+                var suffix = NumericFamilySuffix.Match(stem);
+                var roleStem = suffix.Success ? stem.Substring(0, suffix.Index) : stem;
+                var hasRevitYearSuffix = RevitYearFamilySuffix.IsMatch(stem);
+                if (hasRevitYearSuffix && MatchesContentStem(roleStem, "content"))
+                    return null;
+
+                if (!MatchesContentStem(roleStem, "other") && !hasRevitYearSuffix)
+                    candidates.Add(family);
+            }
+
+            return candidates.OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(file => file, StringComparer.Ordinal)
                 .FirstOrDefault();
         }
 
@@ -2533,7 +2587,8 @@ namespace pyRevitExtensionParser
             ContentButton,
             NoButton,
             Separator,
-            ComboBox
+            ComboBox,
+            CheckBox
         }
 
         public static class CommandComponentTypeExtensions
@@ -2557,6 +2612,7 @@ namespace pyRevitExtensionParser
                     case ".content": return CommandComponentType.ContentButton;
                     case ".nobutton": return CommandComponentType.NoButton;
                     case ".combobox": return CommandComponentType.ComboBox;
+                    case ".checkbox": return CommandComponentType.CheckBox;
                     default: return CommandComponentType.Unknown;
                 }
             }
@@ -2580,6 +2636,7 @@ namespace pyRevitExtensionParser
                 case CommandComponentType.ContentButton: return ".content";
                 case CommandComponentType.NoButton: return ".nobutton";
                 case CommandComponentType.ComboBox: return ".combobox";
+                case CommandComponentType.CheckBox: return ".checkbox";
                 default: return string.Empty;
             }
         }
