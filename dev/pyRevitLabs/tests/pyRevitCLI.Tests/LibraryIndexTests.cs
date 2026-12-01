@@ -65,6 +65,10 @@ public class LibraryIndexTests : IDisposable {
     [InlineData("{}")]
     [InlineData("{\"entries\": {}}")]
     [InlineData("{\"entries\": \"none\"}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [null]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [\"\"]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [5]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": \"x\"}]}")]
     public void ACorruptUnsafeListGivesNoFlagsAndAProblem(string content) {
         var path = Path.Combine(root, "unsafe.json");
         File.WriteAllText(path, content);

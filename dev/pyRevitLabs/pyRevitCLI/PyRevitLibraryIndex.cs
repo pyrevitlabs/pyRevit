@@ -339,7 +339,7 @@ namespace pyRevitCLI {
                         Name = entry.Value<string>("name"),
                         Tier = entry.Value<string>("tier"),
                         Warning = entry.Value<string>("warning"),
-                        Aliases = (entry["aliases"] as JArray)?.Select(alias => (string)alias).ToList() ?? new List<string>(),
+                        Aliases = ReadAliases(entry["aliases"]),
                     })
                     .Where(entry => !string.IsNullOrEmpty(entry.Name))
                     .ToList();
@@ -348,6 +348,14 @@ namespace pyRevitCLI {
                 problem = "The reviewed unsafe list could not be read (" + ex.GetType().Name + "), so no symbol is flagged.";
                 return new List<UnsafeSymbol>();
             }
+        }
+
+        private static List<string> ReadAliases(JToken aliases) {
+            if (aliases == null || aliases.Type == JTokenType.Null)
+                return new List<string>();
+            if (!(aliases is JArray array) || array.Any(alias => alias.Type != JTokenType.String || string.IsNullOrEmpty((string)alias)))
+                throw new InvalidDataException("'aliases' must be an array of non-empty strings.");
+            return array.Select(alias => (string)alias).ToList();
         }
 
         internal static string SourceFingerprint(IEnumerable<string> files) {

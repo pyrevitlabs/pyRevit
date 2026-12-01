@@ -320,6 +320,16 @@ class RunOutputTests(_AgentState):
 
         self.assertEqual("", self._capture(controls))
 
+    def test_a_chart_survives_attribute_assignment_between_datasets(self):
+        """Assigning to a dataset does not replace the chart's own attributes."""
+        chart = self.module.RunOutput().make_line_chart()
+        first = chart.data.new_dataset("A")
+        first.data = [1]
+        first.name = "A"
+        second = chart.data.new_dataset("B")
+        second.data.append(2)
+        chart.draw()
+
     def test_html_tables_are_written_as_plain_tables(self):
         """print_html_table accepts its extra keywords and prints like print_table."""
         text = self._capture(
