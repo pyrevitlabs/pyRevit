@@ -142,6 +142,27 @@ class GetExceptionMessageTests(unittest.TestCase):
             + chr(8211),
         )
 
+    def test_cls_exception_reaches_wrapped_dotnet_exception(self):
+        class PythonWrapper(Exception):
+            def __init__(self, clr_exception):
+                super().__init__("wrapper text")
+                self.clsException = clr_exception
+
+        inner = _DotNetException()
+        inner.Message = "inn" + chr(233) + "r"
+        clr_exception = _DotNetException()
+        clr_exception.Message = "caf" + chr(233)
+        clr_exception.InnerException = inner
+        self.assertEqual(
+            self.get_exception_message(PythonWrapper(clr_exception)),
+            "caf" + chr(233) + " | Inner: inn" + chr(233) + "r",
+        )
+
+    def test_none_cls_exception_falls_back_to_str(self):
+        ex = ValueError("bad value")
+        ex.clsException = None
+        self.assertEqual(self.get_exception_message(ex), "bad value")
+
     def test_none_inner_exception_is_ignored(self):
         ex = _DotNetException()
         ex.InnerException = None

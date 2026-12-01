@@ -279,9 +279,16 @@ def get_exception_message(ex):
     An empty or null message, outer or inner, is replaced by the exception
     type name. Reading the message never raises: it falls back to the type
     name, then to ``safe_strtype(ex)``. Non-.NET exceptions give ``str(ex)``.
-    On IronPython 2.7 the .NET result is ``unicode``: interpolate it with
-    ``%``, as ``str.format`` raises on non-ASCII text there.
+    On IronPython, ``clsException`` reaches the .NET exception behind the Python
+    wrapper. On IronPython 2.7 the .NET result is ``unicode``: interpolate it
+    with ``%``, as ``str.format`` raises on non-ASCII text there.
     """
+    try:
+        clr_exception = ex.clsException
+    except Exception:
+        clr_exception = None
+    if clr_exception is not None:
+        ex = clr_exception
     if not _is_dotnet_exception(ex):
         return str(ex)
     message = _dotnet_message(ex)
