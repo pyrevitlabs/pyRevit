@@ -8,6 +8,9 @@ one loaded ``pyRevitLabs.Configurations.Ini`` assembly, which is the case in a n
 Revit session. A test that fails on a precondition means the assembly is loaded twice.
 """
 
+TEST_ENVIRONMENT = "Revit"
+TEST_LEVEL = "Integration"
+
 from pyrevit.labs import PyRevit
 
 import agent_harness as harness
