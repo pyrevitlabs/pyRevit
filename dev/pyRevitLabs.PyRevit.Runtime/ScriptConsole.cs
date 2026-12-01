@@ -184,6 +184,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private UIApplication _uiApp;
         private ScriptConsoleLowLevelKeyHook _keyHook;
         private bool _positionedBeforeFirstShow;
+        private bool _centeringRequestedBeforeFirstShow;
 
         private readonly IScriptRenderer _renderer;
         private readonly object _pendingLock = new object();
@@ -437,30 +438,52 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         protected override void OnSourceInitialized(EventArgs e) {
             base.OnSourceInitialized(e);
-            if (!_positionedBeforeFirstShow && PyRevitConfigs.GetOutputOpenOnRevitMonitor())
-                ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle);
+            if (_positionedBeforeFirstShow)
+                return;
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor() && TryCenterOnRevitMonitor())
+                return;
+            if (_centeringRequestedBeforeFirstShow)
+                CenterOnPrimaryMonitor();
         }
 
         private IntPtr NativeHandle => new WindowInteropHelper(this).Handle;
 
-        private IntPtr RevitWindowHandle =>
-            _uiApp?.MainWindowHandle ?? Process.GetCurrentProcess().MainWindowHandle;
+        private IntPtr RevitWindowHandle {
+            get {
+                var handle = _uiApp?.MainWindowHandle ?? IntPtr.Zero;
+                return handle != IntPtr.Zero ? handle : ProcessMainWindowHandle();
+            }
+        }
+
+        private static IntPtr ProcessMainWindowHandle() {
+            using (var process = Process.GetCurrentProcess())
+                return process.MainWindowHandle;
+        }
 
         /// <summary>
         /// Centers the window on Revit's monitor when output windows are set to open there,
-        /// otherwise on the primary monitor. Before the first show there is no window to move,
-        /// so with that setting on, the placement applied on show does the centering.
+        /// otherwise, or when Revit's monitor cannot be used, on the primary monitor. Before
+        /// the first show there is no window to move, so with that setting on the request is
+        /// carried out on show.
         /// </summary>
         public void CenterOnScreen() {
             if (PyRevitConfigs.GetOutputOpenOnRevitMonitor()) {
                 if (NativeHandle == IntPtr.Zero) {
                     _positionedBeforeFirstShow = false;
+                    _centeringRequestedBeforeFirstShow = true;
                     return;
                 }
-                if (ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle))
+                if (TryCenterOnRevitMonitor())
                     return;
             }
 
+            CenterOnPrimaryMonitor();
+        }
+
+        private bool TryCenterOnRevitMonitor() =>
+            ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle);
+
+        private void CenterOnPrimaryMonitor() {
             var workArea = SystemParameters.WorkArea;
             Left = workArea.Left + ((workArea.Width - Width) / 2);
             Top = workArea.Top + ((workArea.Height - Height) / 2);
