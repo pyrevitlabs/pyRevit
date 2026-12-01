@@ -150,13 +150,16 @@ class _Adviser:
         return outcome
 
 
-def _document(elements=None, links=(), title="Host", path=""):
-    return types.SimpleNamespace(
+def _document(elements=None, links=(), title="Host", path="", identity=None):
+    document = types.SimpleNamespace(
         GetElement=(elements or {}).get,
         links=list(links),
         Title=title,
         PathName=path,
     )
+    document_hash = id(document) if identity is None else identity
+    document.GetHashCode = lambda: document_hash
+    return document
 
 
 def _output():
@@ -303,11 +306,24 @@ class PerformanceAdviserScopeTests(unittest.TestCase):
 
     def test_link_placed_twice_is_checked_once(self):
         self.show.return_value = self.strings["PerfAdviserScopeLinks"]
-        second = _document(title="B", path="b.rvt")
-        first = _document(title="A", path="a.rvt")
-        host = _document(links=[second, first, second])
+        second = _document(title="B", identity=2)
+        first = _document(title="A", identity=1)
+        second_instance = _document(title="B", identity=2)
+        host = _document(links=[second, first, second_instance])
 
-        self.assertEqual([first, second], self.check.select_link_documents(host))
+        selected = self.check.select_link_documents(host)
+
+        self.assertEqual(
+            [("A", 1), ("B", 2)], [(d.Title, d.GetHashCode()) for d in selected]
+        )
+
+    def test_different_links_with_the_same_name_are_both_checked(self):
+        self.show.return_value = self.strings["PerfAdviserScopeLinks"]
+        links = [_document(title="A", identity=1), _document(title="A", identity=2)]
+
+        selected = self.check.select_link_documents(_document(links=links))
+
+        self.assertEqual(links, selected)
 
 
 class PerformanceAdviserLocaleTests(unittest.TestCase):
