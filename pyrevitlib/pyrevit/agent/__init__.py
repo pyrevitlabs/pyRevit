@@ -17,6 +17,7 @@ class AgentGuardError(Exception):
 
 
 _run_active = False
+_run_depth = 0
 _run_handlers = []
 
 
@@ -33,9 +34,15 @@ def run_active():
 
 
 def begin_run():
-    """Mark an agent run as active. Called by ``pyrevit.agent._runner.run``."""
-    global _run_active
-    del _run_handlers[:]
+    """Mark an agent run as active. Called by ``pyrevit.agent._runner.run``.
+
+    Runs nest: a call while a run is active only deepens it, so the outer
+    run keeps its flag and its handler ledger.
+    """
+    global _run_active, _run_depth
+    if _run_depth == 0:
+        del _run_handlers[:]
+    _run_depth += 1
     _run_active = True
 
 
@@ -46,15 +53,23 @@ def end_run():
     of a run, exceptions included.
 
     Returns:
-        (int): how many handlers could not be detached.
+        (int): how many handlers could not be detached. An inner run that
+            ends while an outer one is active detaches nothing and returns 0.
 
     Note:
-        Only handlers subscribed through ``pyrevit.revit.events`` are tracked.
-        A handler attached straight to a Revit event, such as
-        ``uiapp.Idling += handler``, is invisible to this ledger and stays
-        subscribed after the run.
+        Only handlers subscribed through ``pyrevit.revit.events`` are tracked,
+        whoever subscribes them while the run is active: a handler an
+        extension registers during the run, for example after a pyRevit
+        reload the script caused, is detached too. A handler attached
+        straight to a Revit event, such as ``uiapp.Idling += handler``, is
+        invisible to this ledger and stays subscribed after the run. The flag
+        is state of this engine's module, so a thread the script leaves
+        running is not guarded once the run has ended.
     """
-    global _run_active
+    global _run_active, _run_depth
+    _run_depth = max(0, _run_depth - 1)
+    if _run_depth > 0:
+        return 0
     _run_active = False
     pending = list(_run_handlers)
     del _run_handlers[:]

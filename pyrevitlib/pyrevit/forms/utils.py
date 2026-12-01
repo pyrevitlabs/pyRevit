@@ -17,7 +17,9 @@ def refuse_in_agent_run(action):
 
     agent.refuse_during_run(
         action,
-        "Do not use pyrevit.forms in an agent run; it waits for a user. Return data through result or print.",
+        "It waits for a user, which an agent run cannot provide. Do not use "
+        "pyrevit.forms in an agent run: take the value from inputs or return "
+        "it in result.",
     )
 
 

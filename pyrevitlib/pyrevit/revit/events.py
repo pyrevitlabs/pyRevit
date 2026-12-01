@@ -7,7 +7,6 @@ from pyrevit import HOST_APP
 from pyrevit import EXEC_PARAMS, DB, UI
 from pyrevit import framework
 from pyrevit import compat
-from pyrevit import agent
 from pyrevit.coreutils import envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.runtime.types import ApiContextQueue
@@ -101,6 +100,8 @@ def _clr_event(event_name):
 
 
 def _track_for_agent_run(source, clr_event, event_handler):
+    from pyrevit import agent
+
     if agent.run_active():
         agent.track_handler(source, clr_event, event_handler)
 
@@ -122,8 +123,9 @@ def add_handler(event_name, handler_func):
             ``selection-changed`` before Revit 2023, which also logs an error.
 
     Note:
-        During an agent run the handler is recorded and detached when the run
-        ends. ``register_handler``, ``handle`` and ``replace_handler`` are
+        While an agent run is active every handler added here is recorded and
+        detached when the run ends, including one an extension adds during
+        the run. ``register_handler``, ``handle`` and ``replace_handler`` are
         covered the same way; a handler attached straight to a Revit event
         (``uiapp.Idling += handler``) is not tracked.
     """
@@ -443,9 +445,13 @@ def execute_in_revit_context(func, *args, **kwargs):
         This function does not return values from the executed function.
         For return values, use callbacks or shared mutable objects.
     """
+    from pyrevit import agent
+
     agent.refuse_during_run(
         "revit.events.execute_in_revit_context",
-        "Its callback would run after the run ended, outside the run's guard.",
+        "Its callback would run after the run ended, outside the run's rollback "
+        "and approval. Do the work directly in the script, which already runs "
+        "in the Revit API context.",
     )
     # Snapshot module-level imports from the function's globals at scheduling
     # time. When the ExternalEvent fires asynchronously, the IronPython engine

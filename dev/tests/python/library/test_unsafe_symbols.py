@@ -39,19 +39,34 @@ def _defined_names(body):
     return names
 
 
-def _resolves(name):
+def _node(name):
     path, rest = _module_file(name.split("."))
     if path is None or not rest:
-        return False
+        return None
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    module_names = _defined_names(tree.body)
-    owner = module_names.get(rest[0])
-    if owner is None:
-        return False
-    if len(rest) == 1:
-        return True
+    owner = _defined_names(tree.body).get(rest[0])
+    if owner is None or len(rest) == 1:
+        return owner
     if len(rest) == 2 and isinstance(owner, ast.ClassDef):
-        return rest[1] in _defined_names(owner.body)
+        return _defined_names(owner.body).get(rest[1])
+    return None
+
+
+def _resolves(name):
+    return _node(name) is not None
+
+
+_REFUSALS = {"refuse_during_run", "refuse_in_agent_run"}
+_TRACKING = {"_track_for_agent_run", "add_handler", "register_handler"}
+
+
+def _calls(node, names):
+    for child in ast.walk(node):
+        if isinstance(child, ast.Call):
+            function = child.func
+            called = getattr(function, "attr", None) or getattr(function, "id", None)
+            if called in names:
+                return True
     return False
 
 
@@ -61,7 +76,7 @@ class UnsafeSymbolListTests(unittest.TestCase):
     def test_every_entry_has_a_name_a_tier_and_a_warning(self):
         """The index serves tier and warning verbatim, so none may be empty."""
         for entry in _entries():
-            self.assertIn(entry["tier"], ("deny", "warn"), entry["name"])
+            self.assertIn(entry["tier"], ("deny", "managed", "warn"), entry["name"])
             self.assertTrue(entry["warning"].strip(), entry["name"])
             self.assertIsInstance(entry.get("aliases", []), list, entry["name"])
 
@@ -77,24 +92,51 @@ class UnsafeSymbolListTests(unittest.TestCase):
         ]
         self.assertEqual([], unresolved)
 
-    def test_the_reviewed_deny_list_is_present(self):
-        """Dropping one of these needs a deliberate edit to this test."""
-        deny = {entry["name"] for entry in _entries() if entry["tier"] == "deny"}
-        for name in (
-            "pyrevit.coreutils.kill_tasks",
-            "pyrevit.coreutils.run_process",
-            "rpw.ui.forms.resources.Exit",
-            "pyrevit._HostApplication.post_command",
-            "pyrevit.revit.RevitWrapper.post_command",
-            "pyrevit.revit.events.execute_in_revit_context",
-            "pyrevit.revit.events.add_handler",
-            "pyrevit.revit.events.register_handler",
-            "pyrevit.revit.events.handle",
-            "pyrevit.revit.events.replace_handler",
-            "pyrevit.routes.server.activate_server",
-            "pyrevit.coreutils.credentials.get_credential",
-        ):
-            self.assertIn(name, deny)
+    def test_the_reviewed_entries_keep_their_tier(self):
+        """Moving one of these between tiers needs a deliberate edit to this test."""
+        tiers = {entry["name"]: entry["tier"] for entry in _entries()}
+        expected = {
+            "deny": (
+                "pyrevit._HostApplication.post_command",
+                "pyrevit.revit.RevitWrapper.post_command",
+                "pyrevit.revit.events.execute_in_revit_context",
+                "pyrevit.forms.base.WPFWindow",
+            ),
+            "managed": (
+                "pyrevit.revit.events.add_handler",
+                "pyrevit.revit.events.register_handler",
+                "pyrevit.revit.events.handle",
+                "pyrevit.revit.events.replace_handler",
+            ),
+            "warn": (
+                "pyrevit.coreutils.kill_tasks",
+                "pyrevit.coreutils.run_process",
+                "rpw.ui.forms.resources.Exit",
+                "pyrevit.routes.server.activate_server",
+                "pyrevit.coreutils.credentials.get_credential",
+            ),
+        }
+        for tier, names in expected.items():
+            for name in names:
+                self.assertEqual(tier, tiers.get(name), name)
+
+    def test_tiers_match_what_the_code_does(self):
+        """Every deny entry is refused in the source, every managed entry is tracked."""
+        entries = {entry["name"]: entry for entry in _entries()}
+        for name, entry in entries.items():
+            node = _node(name)
+            if entry["tier"] == "deny":
+                via = entry.get("refused_via")
+                if via is not None:
+                    self.assertEqual("deny", entries[via]["tier"], name)
+                    self.assertTrue(_calls(_node(via), _REFUSALS), name)
+                else:
+                    self.assertTrue(_calls(node, _REFUSALS), name)
+            elif entry["tier"] == "managed":
+                self.assertTrue(_calls(node, _TRACKING), name)
+            else:
+                self.assertIsNone(entry.get("refused_via"), name)
+                self.assertFalse(_calls(node, _REFUSALS | _TRACKING), name)
 
     def test_the_resolver_rejects_a_missing_name(self):
         """The check above would pass vacuously if the resolver accepted anything."""

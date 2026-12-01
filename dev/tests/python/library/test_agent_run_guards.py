@@ -75,6 +75,28 @@ class RefuseDuringRunTests(_AgentState):
         self.agent.end_run()
         self.assertFalse(self.agent.run_active())
 
+    def test_a_nested_run_keeps_the_outer_run_active_and_its_ledger(self):
+        """An inner run ending must not clear the flag or detach the outer run's handlers."""
+        removed = []
+        event = SimpleNamespace(RemoveEventHandler=lambda s, h: removed.append(h))
+        self.agent.begin_run()
+        self.agent.track_handler("source", event, "outer")
+        self.agent.begin_run()
+        self.assertEqual(0, self.agent.end_run())
+        self.assertTrue(self.agent.run_active())
+        self.assertEqual([], removed)
+        self.assertEqual(0, self.agent.end_run())
+        self.assertFalse(self.agent.run_active())
+        self.assertEqual(["outer"], removed)
+
+    def test_an_unbalanced_end_leaves_no_run_active(self):
+        """Ending a run that never began is harmless."""
+        self.agent.end_run()
+        self.agent.end_run()
+        self.assertFalse(self.agent.run_active())
+        self.agent.begin_run()
+        self.assertTrue(self.agent.run_active())
+
     def test_a_new_run_starts_with_an_empty_ledger(self):
         """A handler a previous run failed to record is not carried over."""
         removed = []
@@ -118,8 +140,9 @@ class PostCommandTests(_AgentState):
         """No command is posted, whatever the run's mode or policy."""
         self.agent.begin_run()
         for post in (self.host.post_command, self.revit_post_command):
-            with self.assertRaises(self.agent.AgentGuardError):
+            with self.assertRaises(self.agent.AgentGuardError) as caught:
                 post("ID_REVIT_FILE_SAVE")
+            self.assertIn("ask the user", str(caught.exception))
         self.assertEqual([], self.posted)
 
     def test_both_wrappers_post_outside_a_run(self):
@@ -204,9 +227,66 @@ class RunOutputTests(_AgentState):
     def test_unknown_attributes_are_not_forwarded(self):
         """An unlisted member raises instead of reaching a real window."""
         output = self.module.RunOutput()
-        for name in ("window", "close", "make_chart", "linkify", "inject_script"):
+        for name in (
+            "window",
+            "inject_script",
+            "add_style",
+            "on_message",
+            "post_message",
+            "save_contents",
+            "print_button",
+            "not_a_member",
+        ):
             with self.assertRaises(AttributeError, msg=name):
                 getattr(output, name)
+
+    def test_methods_of_the_real_window_have_harmless_stand_ins(self):
+        """Helpers that call the output window keep working during a run."""
+        output = self.module.RunOutput()
+        self.assertEqual("1, 2", output.linkify([1, 2]))
+        self.assertEqual("Wall", output.linkify([1], title="Wall"))
+        self.assertEqual("", output.get_title())
+        self.assertEqual(
+            "----\n[image: a.png]\n",
+            self._capture(lambda out: (out.insert_divider(), out.print_image("a.png"))),
+        )
+
+        def controls(out):
+            for name in (
+                "close",
+                "close_others",
+                "set_width",
+                "set_height",
+                "center",
+                "lock_size",
+                "next_page",
+                "make_chart",
+                "make_pie_chart",
+            ):
+                getattr(out, name)()
+            chart = out.make_bar_chart()
+            chart.data.datasets.new_dataset("x").data.append(1)
+            chart.draw()
+
+        self.assertEqual("", self._capture(controls))
+
+    def test_html_tables_are_written_as_plain_tables(self):
+        """print_html_table accepts its extra keywords and prints like print_table."""
+        text = self._capture(
+            lambda out: out.print_html_table([[1, 2]], columns=["a", "b"], repeat=True)
+        )
+        self.assertEqual("a | b\n1 | 2\n", text)
+
+    def test_tables_with_non_ascii_cells_and_formats_are_written(self):
+        """Formatted and unformatted cells outside ASCII do not raise."""
+        text = self._capture(
+            lambda out: out.print_table(
+                [["\u5c42", "\u00e9".encode("utf-8")]],
+                columns=["\u5c42"],
+                formats=["{}!", ""],
+            )
+        )
+        self.assertEqual("\u5c42\n\u5c42! | \u00e9\n", text)
 
     def test_non_ascii_text_is_written(self):
         """Text outside ASCII is passed through unchanged."""

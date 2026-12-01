@@ -352,8 +352,9 @@ public partial class McpServerTests {
 
         var match = Assert.Single(lookup["matches"]);
         var entry = ReviewedEntry("pyrevit.revit.events.add_handler");
-        Assert.Equal("deny", match.Value<string>("tier"));
+        Assert.Equal("managed", match.Value<string>("tier"));
         Assert.Equal(entry.Value<string>("warning"), match.Value<string>("warning"));
+        Assert.Null(lookup["flags_unavailable"]);
         Assert.Empty(host.Requests);
     }
 
@@ -373,8 +374,17 @@ public partial class McpServerTests {
         Assert.False(lookup.Value<bool>("found"));
         var flag = Assert.Single(lookup["flags"]);
         Assert.Equal("pyrevit.coreutils.kill_tasks", flag.Value<string>("name"));
-        Assert.Equal("deny", flag.Value<string>("tier"));
+        Assert.Equal("warn", flag.Value<string>("tier"));
         Assert.Equal(ReviewedEntry("pyrevit.coreutils.kill_tasks").Value<string>("warning"), flag.Value<string>("warning"));
+    }
+
+    [Fact]
+    public void AQueryThatMatchesAnIndexedSymbolDoesNotAddFlagsOfOtherNames() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "post_command" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Null(lookup["flags"]);
+        Assert.All(lookup["matches"], match => Assert.Equal("deny", match.Value<string>("tier")));
     }
 
     [Fact]

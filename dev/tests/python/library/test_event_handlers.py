@@ -10,6 +10,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
@@ -22,6 +23,26 @@ def _load_agent():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+_AGENT = _load_agent()
+_module_patcher = None
+
+
+def setUpModule():
+    """Make ``from pyrevit import agent`` resolve for calls made after a load."""
+    global _module_patcher
+    pyrevit = types.ModuleType("pyrevit")
+    pyrevit.agent = _AGENT
+    _module_patcher = mock.patch.dict(
+        sys.modules, {"pyrevit": pyrevit, "pyrevit.agent": _AGENT}
+    )
+    _module_patcher.start()
+
+
+def tearDownModule():
+    """Restore the modules replaced by :func:`setUpModule`."""
+    _module_patcher.stop()
 
 
 class _ArrayList(list):
@@ -207,7 +228,6 @@ def load_events_module(
     api_context_queue,
     has_selection_changed_args=True,
     external_events=None,
-    agent=None,
 ):
     """Import the production events module with isolated host and CLR doubles."""
     ui_events = types.SimpleNamespace(
@@ -257,7 +277,7 @@ def load_events_module(
     runtime = _module("pyrevit.runtime", types=runtime_types)
     pyrevit.coreutils = coreutils
     pyrevit.runtime = runtime
-    pyrevit.agent = agent or _load_agent()
+    pyrevit.agent = _AGENT
     coreutils.envvars = envvars
 
     replacements = {
@@ -625,12 +645,12 @@ class AgentRunGuardTests(unittest.TestCase):
 
     def setUp(self):
         """Load the events module against one shared agent state."""
-        self.agent = _load_agent()
+        self.agent = _AGENT
         self.host = _HostApplication()
         self.logger = _Logger()
         self.queue = _ApiContextQueue()
         self.events = load_events_module(
-            _AppDomain(), self.host, "exec", self.logger, self.queue, agent=self.agent
+            _AppDomain(), self.host, "exec", self.logger, self.queue
         )
 
     def tearDown(self):
@@ -669,6 +689,16 @@ class AgentRunGuardTests(unittest.TestCase):
         self.assertEqual(4, len(hook.handlers))
         self.assertEqual(0, self.agent.end_run())
         self.assertEqual([], hook.handlers)
+
+    def test_a_handler_added_by_an_extension_during_the_run_is_detached_too(self):
+        """Tracking follows the run, not the caller, so a reload during a run loses its handlers."""
+        extension_events = load_events_module(
+            _AppDomain(), self.host, "extension", self.logger, self.queue
+        )
+        self.agent.begin_run()
+        extension_events.add_handler("view-activated", lambda *_: None)
+        self.agent.end_run()
+        self.assertEqual([], self.host._uiapp.ViewActivated.handlers)
 
     def test_handlers_added_outside_a_run_are_left_alone(self):
         """Only handlers added during a run are detached by it."""

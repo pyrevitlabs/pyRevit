@@ -585,7 +585,10 @@ class _HostApplication(object):
         from pyrevit import agent
 
         agent.refuse_during_run(
-            "post_command", "A posted command would run after the run ended."
+            "post_command",
+            "A posted command would run after the run ended, outside its rollback "
+            "and approval. Do the operation through the Revit API in the script, "
+            "or ask the user to run the command.",
         )
         command_id = UI.RevitCommandId.LookupCommandId(command_id)
         self.uiapp.PostCommand(command_id)

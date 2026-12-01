@@ -49,6 +49,40 @@ public class LibraryIndexTests : IDisposable {
         Assert.Equal("property", Named(symbols, "width").Kind);
     }
 
+    [Fact]
+    public void AMissingUnsafeListGivesNoFlagsAndAProblem() {
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(Path.Combine(root, "missing.json"), out var problem);
+
+        Assert.Empty(entries);
+        Assert.Contains("not found", problem);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"entries\": [42]}")]
+    [InlineData("[]")]
+    public void ACorruptUnsafeListGivesNoFlagsAndAProblem(string content) {
+        var path = Path.Combine(root, "unsafe.json");
+        File.WriteAllText(path, content);
+
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem);
+
+        Assert.Empty(entries);
+        Assert.Contains("could not be read", problem);
+    }
+
+    [Fact]
+    public void AValidUnsafeListIsReadWithoutAProblem() {
+        var path = Path.Combine(root, "unsafe.json");
+        File.WriteAllText(path, "{\"entries\": [{\"name\": \"a.b.c\", \"tier\": \"warn\", \"warning\": \"w\", \"aliases\": [\"x.c\"]}]}");
+
+        var entry = Assert.Single(PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem));
+
+        Assert.Null(problem);
+        Assert.True(entry.IsSymbol("X.C"));
+        Assert.False(entry.IsSymbol("c"));
+    }
+
     [Theory]
     [InlineData("pyrevit.coreutils.kill_tasks")]
     [InlineData("coreutils.kill_tasks")]
