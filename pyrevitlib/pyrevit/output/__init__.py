@@ -921,7 +921,10 @@ def get_output():
     instead: printing writes plain text to ``sys.stdout``, window controls do
     nothing, and no other attribute reaches the real output window.
     """
-    from pyrevit import agent
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return PyRevitOutputWindow()
 
     if agent.run_active():
         from pyrevit.agent._output import RunOutput

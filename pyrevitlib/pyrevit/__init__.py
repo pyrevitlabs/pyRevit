@@ -582,14 +582,17 @@ class _HostApplication(object):
             Only this wrapper is guarded. A direct ``uiapp.PostCommand`` call
             cannot be intercepted from Python.
         """
-        from pyrevit import agent
-
-        agent.refuse_during_run(
-            "post_command",
-            "A posted command would run after the run ended, outside its rollback "
-            "and approval. Do the operation through the Revit API in the script, "
-            "or ask the user to run the command.",
-        )
+        try:
+            from pyrevit import agent
+        except ImportError:
+            agent = None
+        if agent is not None:
+            agent.refuse_during_run(
+                "post_command",
+                "A posted command would run after the run ended, outside its "
+                "rollback and approval. Do the operation through the Revit API "
+                "in the script, or ask the user to run the command.",
+            )
         command_id = UI.RevitCommandId.LookupCommandId(command_id)
         self.uiapp.PostCommand(command_id)
 

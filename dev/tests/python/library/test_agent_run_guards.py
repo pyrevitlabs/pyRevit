@@ -145,6 +145,13 @@ class PostCommandTests(_AgentState):
             self.assertIn("ask the user", str(caught.exception))
         self.assertEqual([], self.posted)
 
+    def test_a_host_without_the_agent_package_still_posts(self):
+        """A test host that stages no pyrevit.agent has no run to guard."""
+        with mock.patch.dict(sys.modules, {"pyrevit": ModuleType("pyrevit")}):
+            sys.modules.pop("pyrevit.agent", None)
+            self.host.post_command("ID_ONE")
+        self.assertEqual(["ID_ONE"], self.posted)
+
     def test_both_wrappers_post_outside_a_run(self):
         """Regular scripts keep posting commands."""
         self.host.post_command("ID_ONE")
@@ -179,6 +186,12 @@ class RunOutputTests(_AgentState):
     def test_get_output_returns_the_real_window_outside_a_run(self):
         """Regular scripts keep their output window."""
         self.assertIs(self.real, self.get_output())
+
+    def test_get_output_returns_the_real_window_without_the_agent_package(self):
+        """A test host that stages no pyrevit.agent keeps the output window."""
+        with mock.patch.dict(sys.modules, {"pyrevit": ModuleType("pyrevit")}):
+            sys.modules.pop("pyrevit.agent", None)
+            self.assertIs(self.real, self.get_output())
 
     def test_get_output_returns_the_adapter_during_a_run(self):
         """An agent run never reaches the real output window."""

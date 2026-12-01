@@ -12,8 +12,15 @@ def refuse_in_agent_run(action):
 
     Raises:
         AgentGuardError: during an agent run.
+
+    Note:
+        Does nothing when ``pyrevit.agent`` is not installed, as in a test
+        host that stages only ``pyrevit.forms``.
     """
-    from pyrevit import agent
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
 
     agent.refuse_during_run(
         action,

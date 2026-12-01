@@ -700,6 +700,19 @@ class AgentRunGuardTests(unittest.TestCase):
         self.agent.end_run()
         self.assertEqual([], self.host._uiapp.ViewActivated.handlers)
 
+    def test_a_host_without_the_agent_package_is_never_refused(self):
+        """A test host that stages only revit.events has no run to guard."""
+        with mock.patch.dict(sys.modules, {"pyrevit": types.ModuleType("pyrevit")}):
+            sys.modules.pop("pyrevit.agent", None)
+            calls = []
+            self.assertTrue(
+                self.events.execute_in_revit_context(lambda: calls.append(1))
+            )
+            self.events.add_handler("view-activated", lambda *_: None)
+        self.queue.execute()
+        self.assertEqual([1], calls)
+        self.assertEqual(1, len(self.host._uiapp.ViewActivated.handlers))
+
     def test_handlers_added_outside_a_run_are_left_alone(self):
         """Only handlers added during a run are detached by it."""
         hook = self.host._uiapp.ViewActivated

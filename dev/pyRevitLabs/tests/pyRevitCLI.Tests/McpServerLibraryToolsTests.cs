@@ -359,6 +359,15 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void AModuleListingCarriesTheTierOfItsMembers() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.revit.events" })));
+
+        var member = Assert.Single(lookup["members"], entry => entry.Value<string>("name") == "pyrevit.revit.events.execute_in_revit_context");
+        Assert.Equal("deny", member.Value<string>("tier"));
+        Assert.Null(lookup["flags_unavailable"]);
+    }
+
+    [Fact]
     public void ASymbolThatIsNotOnTheReviewedListHasNoTier() {
         var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.revit.db.query.find_level" })));
 

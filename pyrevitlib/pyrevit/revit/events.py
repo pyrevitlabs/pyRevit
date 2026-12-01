@@ -100,7 +100,10 @@ def _clr_event(event_name):
 
 
 def _track_for_agent_run(source, clr_event, event_handler):
-    from pyrevit import agent
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
 
     if agent.run_active():
         agent.track_handler(source, clr_event, event_handler)
@@ -445,14 +448,17 @@ def execute_in_revit_context(func, *args, **kwargs):
         This function does not return values from the executed function.
         For return values, use callbacks or shared mutable objects.
     """
-    from pyrevit import agent
-
-    agent.refuse_during_run(
-        "revit.events.execute_in_revit_context",
-        "Its callback would run after the run ended, outside the run's rollback "
-        "and approval. Do the work directly in the script, which already runs "
-        "in the Revit API context.",
-    )
+    try:
+        from pyrevit import agent
+    except ImportError:
+        agent = None
+    if agent is not None:
+        agent.refuse_during_run(
+            "revit.events.execute_in_revit_context",
+            "Its callback would run after the run ended, outside the run's rollback "
+            "and approval. Do the work directly in the script, which already runs "
+            "in the Revit API context.",
+        )
     # Snapshot module-level imports from the function's globals at scheduling
     # time. When the ExternalEvent fires asynchronously, the IronPython engine
     # may have cleared the script scope (non-persistent engines) or module

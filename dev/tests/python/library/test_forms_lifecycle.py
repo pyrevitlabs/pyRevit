@@ -447,6 +447,15 @@ class AgentRunGuardTests(unittest.TestCase):
                 self.native[name]()
         self.assertEqual([], self.shown)
 
+    def test_a_host_without_the_agent_package_is_never_refused(self):
+        """A test host that stages only pyrevit.forms has no run to guard."""
+        with mock.patch.dict(sys.modules, {"pyrevit": ModuleType("pyrevit")}):
+            sys.modules.pop("pyrevit.agent", None)
+            self.utils.refuse_in_agent_run("anything")
+            self.window["Show"](object())
+            self.assertTrue(self.window["ShowDialog"](object()))
+        self.assertEqual(["show", "dialog"], self.shown)
+
     def test_the_guard_is_off_again_after_the_run_ends(self):
         """A reused engine does not keep refusing windows."""
         self.agent.begin_run()

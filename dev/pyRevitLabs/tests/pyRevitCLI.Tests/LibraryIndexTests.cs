@@ -1,4 +1,5 @@
 using pyRevitCLI;
+using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI.Tests;
 
@@ -69,6 +70,14 @@ public class LibraryIndexTests : IDisposable {
 
         Assert.Empty(entries);
         Assert.Contains("could not be read", problem);
+    }
+
+    [Fact]
+    public void AnUnreadableUnsafeListIsReportedOnTheResult() {
+        var data = new LibraryData { UnsafeProblem = "no list" };
+
+        Assert.Equal("no list", PyRevitLibraryIndex.WithFlagsNote(new JObject(), data).Value<string>("flags_unavailable"));
+        Assert.Null(PyRevitLibraryIndex.WithFlagsNote(new JObject(), new LibraryData())["flags_unavailable"]);
     }
 
     [Fact]

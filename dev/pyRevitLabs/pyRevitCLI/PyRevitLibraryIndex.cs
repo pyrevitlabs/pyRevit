@@ -60,14 +60,14 @@ namespace pyRevitCLI {
             var module = modules.FirstOrDefault(candidate => candidate.Module == query);
             if (module != null) {
                 var members = symbols.Where(symbol => symbol.Kind != "module" && symbol.Module == module.Module).ToList();
-                return new JObject {
+                return WithFlagsNote(new JObject {
                     ["found"] = true,
                     ["module"] = module.Module,
                     ["summary"] = module.Summary,
                     ["import"] = ImportLine(module),
                     ["members"] = new JArray(members.Take(MaxModuleMembers).Select(Brief)),
                     ["members_truncated"] = members.Count > MaxModuleMembers,
-                };
+                }, data);
             }
 
             var exact = symbols
@@ -225,7 +225,7 @@ namespace pyRevitCLI {
             };
         }
 
-        private static JObject WithFlagsNote(JObject result, LibraryData data) {
+        internal static JObject WithFlagsNote(JObject result, LibraryData data) {
             if (data.UnsafeProblem != null)
                 result["flags_unavailable"] = data.UnsafeProblem;
             return result;
