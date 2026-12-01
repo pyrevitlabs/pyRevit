@@ -707,7 +707,7 @@ class PreviewSession(object):
                 self.get_string(RANGE_PLANE_STRINGS[plane]) for plane in error.planes
             )
             return self.get_string("PreviewRangeInvalid").format(higher, lower)
-        return str(error)
+        return get_exception_message(error)
 
     def _on_use_scope_box(self, payload, request_id):
         view = self._active_view(payload)

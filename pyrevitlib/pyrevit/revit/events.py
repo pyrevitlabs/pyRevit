@@ -7,12 +7,25 @@ from pyrevit import HOST_APP
 from pyrevit import EXEC_PARAMS, DB, UI
 from pyrevit import framework
 from pyrevit import compat
-from pyrevit.coreutils import envvars, get_exception_message
+from pyrevit.coreutils import envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.runtime.types import ApiContextQueue
 
 
 mlogger = get_logger(__name__)
+
+
+def _exception_message(ex):
+    """Return ``ex`` without a .NET stack trace.
+
+    Note:
+        ``pyrevit.coreutils`` is imported here, not at module level: the C#
+        CPython test host loads this module with only
+        ``pyrevit.coreutils.envvars`` and ``pyrevit.coreutils.logger`` stubbed.
+    """
+    from pyrevit.coreutils import get_exception_message
+
+    return get_exception_message(ex)
 
 
 def _get_registered_handlers():
@@ -350,7 +363,7 @@ def _schedule_in_api_context(callback):
     try:
         response = ApiContextQueue.Schedule(Action(callback))
     except Exception as ex:
-        return get_exception_message(ex)
+        return _exception_message(ex)
     if response in (
         UI.ExternalEventRequest.Denied,
         UI.ExternalEventRequest.TimedOut,
@@ -449,7 +462,7 @@ def execute_in_revit_context(func, *args, **kwargs):
         try:
             func(*args, **kwargs)
         except Exception as ex:
-            mlogger.error("ExternalEvent error: %s" % get_exception_message(ex))
+            mlogger.error("ExternalEvent error: %s" % _exception_message(ex))
         finally:
             for k, old in saved.items():
                 if old is _MISSING:

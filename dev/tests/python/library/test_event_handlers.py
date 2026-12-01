@@ -4,6 +4,7 @@ TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
 
+import ast
 import importlib.util
 import os
 import sys
@@ -242,9 +243,7 @@ def load_events_module(
         compat=types.SimpleNamespace(IRONPY=False),
         PyRevitCPythonNotSupported=RuntimeError,
     )
-    coreutils = _module(
-        "pyrevit.coreutils", get_exception_message=_fake_exception_message
-    )
+    coreutils = _module("pyrevit.coreutils")
     envvars = _module(
         "pyrevit.coreutils.envvars",
         REGISTEREDEVENTHANDLERS_ENVVAR="PYREVIT_REGISTEREDEVENTHANDLERS",
@@ -273,6 +272,7 @@ def load_events_module(
         spec = importlib.util.spec_from_file_location(module_name, EVENTS_PATH)
         events = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(events)
+        events._exception_message = _fake_exception_message
     finally:
         for key, old_module in previous.items():
             if old_module is None:
@@ -605,6 +605,19 @@ class ExecuteInRevitContextTests(unittest.TestCase):
         self.queue.execute()
 
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
+
+
+class EventsImportEnvironmentTests(unittest.TestCase):
+    def test_module_level_coreutils_imports_stay_within_the_csharp_host_stubs(self):
+        with open(EVENTS_PATH, encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        imported = {
+            alias.name
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom) and node.module == "pyrevit.coreutils"
+            for alias in node.names
+        }
+        self.assertLessEqual(imported, {"envvars"})
 
 
 if __name__ == "__main__":

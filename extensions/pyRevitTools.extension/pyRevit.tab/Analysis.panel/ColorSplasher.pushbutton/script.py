@@ -796,7 +796,9 @@ class ColorSplasherWindow(forms.WPFWindow):
             legend = create_legend(legends[0], legend_name, header, values, options)
         except Exception as ex:
             logger.debug("Legend creation failed.", exc_info=True)
-            self.alert("ColorSplasher.Messages.LegendFailed", [ex])
+            self.alert(
+                "ColorSplasher.Messages.LegendFailed", [get_exception_message(ex)]
+            )
             return
         self.alert("ColorSplasher.Messages.LegendCreated", [legend.Name])
 

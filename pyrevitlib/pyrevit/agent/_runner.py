@@ -2012,8 +2012,11 @@ def _describe_error(ex):
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
         text = _safe_text(current.Message)
-        if not text or text not in message:
-            chain.append("%s: %s" % (current.GetType().FullName, text))
+        type_name = current.GetType().FullName
+        if text and text in message:
+            chain.append(type_name)
+        else:
+            chain.append("%s: %s" % (type_name, text or current.GetType().Name))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:

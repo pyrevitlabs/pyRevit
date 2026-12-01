@@ -280,8 +280,7 @@ def get_exception_message(ex):
     type name. Reading the message never raises: it falls back to the type
     name, then to ``safe_strtype(ex)``. Non-.NET exceptions give ``str(ex)``.
     On IronPython, ``clsException`` reaches the .NET exception behind the Python
-    wrapper. On IronPython 2.7 the .NET result is ``unicode``: interpolate it
-    with ``%``, as ``str.format`` raises on non-ASCII text there.
+    wrapper.
     """
     try:
         clr_exception = ex.clsException
