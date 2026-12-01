@@ -773,14 +773,7 @@ class BindingParityTests(unittest.TestCase):
             self.assertEqual("Ada Lovelace", window.name_tb.Text)
 
     def test_reactive_property_recovers_after_initial_getter_error(self):
-        """A Reactive getter that fails during binding can later provide its value.
-
-        IronPython 3.4 does not recover yet; see pyrevitlabs/pyRevit#4161.
-        """
-        if IRONPY and sys.version_info[0] == 3:
-            self.skipTest(
-                "IronPython 3 does not recover from an initial getter error (#4161)"
-            )
+        """A Reactive getter that fails during binding can later provide its value."""
 
         class Model(forms.Reactive):
             def __init__(self):
@@ -806,6 +799,41 @@ class BindingParityTests(unittest.TestCase):
             model.OnPropertyChanged("name")
             expression.UpdateTarget()
             self.assertEqual("recovered", window.name_tb.Text)
+
+    def test_property_getters_read_once_per_binding(self):
+        """Binding resolution must not run getters beyond one read per binding.
+
+        A plain property bound twice is read at most twice; a generator
+        property used as ItemsSource is consumed exactly once.
+        """
+
+        class Source(object):
+            def __init__(self):
+                self.reads = 0
+                self.item_reads = 0
+
+            @property
+            def label(self):
+                self.reads += 1
+                return "x"
+
+            @property
+            def items(self):
+                self.item_reads += 1
+                return (i for i in range(3))
+
+        source = Source()
+        window = _XamlWindow(
+            '<StackPanel><TextBlock x:Name="a_tb" Text="{Binding label}"/>'
+            '<TextBlock x:Name="b_tb" Text="{Binding label}"/>'
+            '<ListBox x:Name="items_lb" ItemsSource="{Binding items}"/></StackPanel>'
+        )
+        window.DataContext = source
+        with _Shown(window):
+            self.assertEqual("x", window.a_tb.Text)
+            self.assertEqual(["0", "1", "2"], _texts(window.items_lb))
+        self.assertLessEqual(source.reads, 2)
+        self.assertEqual(1, source.item_reads)
 
     def test_namedtuple_items_in_template(self):
         """Fields of namedtuple items bind inside an item template.
