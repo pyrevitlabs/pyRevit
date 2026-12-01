@@ -12079,13 +12079,14 @@ guard below checks it, so regular pyRevit scripts and buttons behave as before.<
   mode or policy. A posted command would run after the run ended, outside rollback and approval.</li>
 <li><code>revit.events.execute_in_revit_context</code> raises <code>AgentGuardError</code> for the same reason.</li>
 <li>A handler subscribed through <code>revit.events.add_handler</code>, <code>register_handler</code>, <code>handle</code> or
-  <code>replace_handler</code> is recorded in a run ledger and detached when the run ends. Tracking follows the
+  <code>replace_handler</code> is recorded in a run ledger and detached when the run ends, and the registry
+  entry or slot that held it is dropped too, unless a newer handler replaced it. Tracking follows the
   run, not the caller: a handler an extension registers while the run is active, for example after a
   pyRevit reload the script caused, is detached too.</li>
 <li>A <code>pyrevit.forms</code> window (<code>Show</code> or <code>ShowDialog</code> of any <code>WPFWindow</code>) and the <code>pick_file</code>,
   <code>pick_folder</code>, <code>save_file</code> and <code>ask_for_color</code> dialogs raise <code>AgentGuardError</code> at once, naming the
   guard and telling the agent not to use <code>pyrevit.forms</code>, instead of waiting until <code>run_hung</code>. The
-  file and color dialogs are modal <code>pyrevit.forms</code> dialogs, so they are covered with the windows.
+  file and color dialogs are guarded directly in <code>pyrevit.forms.native</code>, each with its own refusal.
   <code>forms.alert</code> (a task dialog, closed by the dialog capture), <code>revit.selection.pick_*</code> and dockable
   panes are not guarded.</li>
 <li><code>script.get_output()</code> and <code>output.get_output()</code> return a plain-text adapter. The printing helpers
