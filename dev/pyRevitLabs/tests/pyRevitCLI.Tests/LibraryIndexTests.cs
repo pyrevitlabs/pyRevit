@@ -49,6 +49,28 @@ public class LibraryIndexTests : IDisposable {
         Assert.Equal("property", Named(symbols, "width").Kind);
     }
 
+    [Theory]
+    [InlineData("pyrevit.coreutils.kill_tasks")]
+    [InlineData("coreutils.kill_tasks")]
+    [InlineData("kill_tasks")]
+    [InlineData("KILL_TASKS")]
+    [InlineData("pyrevit.kill_tasks_alias")]
+    public void AnUnsafeEntryMatchesItsNameAliasesAndDottedTails(string query) {
+        var entry = new UnsafeSymbol { Name = "pyrevit.coreutils.kill_tasks", Aliases = { "pyrevit.kill_tasks_alias" } };
+
+        Assert.True(entry.Matches(query));
+    }
+
+    [Theory]
+    [InlineData("tasks")]
+    [InlineData("utils.kill_tasks")]
+    [InlineData("pyrevit.coreutils")]
+    public void AnUnsafeEntryDoesNotMatchPartialSegments(string query) {
+        var entry = new UnsafeSymbol { Name = "pyrevit.coreutils.kill_tasks" };
+
+        Assert.False(entry.Matches(query));
+    }
+
     [Fact]
     public void PrivateNamesAreLeftOut() {
         var symbols = Parse(

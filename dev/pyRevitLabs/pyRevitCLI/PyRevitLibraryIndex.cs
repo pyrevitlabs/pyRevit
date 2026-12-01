@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
+using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI {
@@ -31,7 +32,10 @@ namespace pyRevitCLI {
             "rpw/utils/coerce.py",
         };
 
+        private const string UnsafeSymbolsFile = "pyrevit/agent/unsafe_symbols.json";
+
         private static readonly object cacheLock = new object();
+        private static List<UnsafeSymbol> cachedUnsafe = new List<UnsafeSymbol>();
         private static List<LibrarySymbol> cached;
         private static string cachedFingerprint;
         private static string cachedRoot;
@@ -67,6 +71,7 @@ namespace pyRevitCLI {
                 };
             }
 
+            var flags = UnsafeFlagsFor(query);
             var exact = symbols
                 .Where(symbol => symbol.Kind != "module"
                                  && (string.Equals(symbol.FullName, query, StringComparison.OrdinalIgnoreCase)
@@ -80,9 +85,21 @@ namespace pyRevitCLI {
             if (exact.Count == 0 && module != null)
                 return Lookup(module.Module);
             if (exact.Count > 0) {
-                return new JObject {
+                var found = new JObject {
                     ["found"] = true,
                     ["matches"] = new JArray(exact.Take(MaxResults).Select(exact.Count <= 3 ? (Func<LibrarySymbol, JObject>)Full : Brief)),
+                };
+                var unindexed = flags.Where(flag => !exact.Any(symbol => flag.Names().Contains(symbol.FullName, StringComparer.OrdinalIgnoreCase))).ToList();
+                if (unindexed.Count > 0)
+                    found["flags"] = new JArray(unindexed.Select(FlagJson));
+                return found;
+            }
+            if (flags.Count > 0) {
+                return new JObject {
+                    ["found"] = false,
+                    ["query"] = query,
+                    ["flags"] = new JArray(flags.Select(FlagJson)),
+                    ["note"] = "Not in the indexed part of pyrevitlib or rpw, but it is on the reviewed list of functions that are unsafe from an agent run. See flags.",
                 };
             }
 
@@ -184,13 +201,19 @@ namespace pyRevitCLI {
         }
 
         private static JObject Brief(LibrarySymbol symbol) {
-            return new JObject {
+            var brief = new JObject {
                 ["name"] = symbol.FullName,
                 ["kind"] = symbol.Kind,
                 ["signature"] = symbol.Signature,
                 ["summary"] = symbol.Summary,
                 ["automation"] = Automation(symbol),
             };
+            var flag = cachedUnsafe.FirstOrDefault(entry => entry.Names().Contains(symbol.FullName, StringComparer.OrdinalIgnoreCase));
+            if (flag != null) {
+                brief["tier"] = flag.Tier;
+                brief["warning"] = flag.Warning;
+            }
+            return brief;
         }
 
         private static JObject Full(LibrarySymbol symbol) {
@@ -198,6 +221,18 @@ namespace pyRevitCLI {
             entry["doc"] = symbol.Doc;
             entry["import"] = ImportLine(symbol);
             return entry;
+        }
+
+        private static JObject FlagJson(UnsafeSymbol flag) {
+            return new JObject {
+                ["name"] = flag.Name,
+                ["tier"] = flag.Tier,
+                ["warning"] = flag.Warning,
+            };
+        }
+
+        private static List<UnsafeSymbol> UnsafeFlagsFor(string query) {
+            return cachedUnsafe.Where(entry => entry.Matches(query)).ToList();
         }
 
         private static JObject Automation(LibrarySymbol symbol) {
@@ -266,7 +301,8 @@ namespace pyRevitCLI {
                 throw new AgentClientException("library_not_found", "pyrevitlib was not found next to this CLI or in a registered clone.");
 
             var files = SourceFiles(root).ToList();
-            var fingerprint = SourceFingerprint(files);
+            var unsafePath = Path.Combine(root, UnsafeSymbolsFile.Replace('/', Path.DirectorySeparatorChar));
+            var fingerprint = SourceFingerprint(files.Append(unsafePath));
             lock (cacheLock) {
                 if (cached != null && cachedRoot == root && cachedFingerprint == fingerprint)
                     return cached;
@@ -279,10 +315,31 @@ namespace pyRevitCLI {
                     catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException) {
                     }
                 }
+                cachedUnsafe = ReadUnsafeSymbols(unsafePath);
                 cached = symbols;
                 cachedFingerprint = fingerprint;
                 cachedRoot = root;
                 return symbols;
+            }
+        }
+
+        private static List<UnsafeSymbol> ReadUnsafeSymbols(string path) {
+            if (!File.Exists(path))
+                return new List<UnsafeSymbol>();
+            try {
+                var entries = JObject.Parse(File.ReadAllText(path))["entries"] as JArray;
+                return (entries ?? new JArray())
+                    .Select(entry => new UnsafeSymbol {
+                        Name = entry.Value<string>("name"),
+                        Tier = entry.Value<string>("tier"),
+                        Warning = entry.Value<string>("warning"),
+                        Aliases = (entry["aliases"] as JArray)?.Select(alias => (string)alias).ToList() ?? new List<string>(),
+                    })
+                    .Where(entry => !string.IsNullOrEmpty(entry.Name))
+                    .ToList();
+            }
+            catch (Exception ex) when (ex is JsonReaderException || ex is InvalidCastException || ex is IOException) {
+                return new List<UnsafeSymbol>();
             }
         }
 
@@ -304,6 +361,32 @@ namespace pyRevitCLI {
                     foreach (var file in Directory.GetFiles(path, "*.py", SearchOption.AllDirectories))
                         yield return file;
             }
+        }
+    }
+
+    /// <summary>
+    /// One entry of <c>pyrevitlib/pyrevit/agent/unsafe_symbols.json</c>: a function that an agent
+    /// run refuses (<c>deny</c>) or should avoid (<c>warn</c>), with the reviewed warning text.
+    /// </summary>
+    internal sealed class UnsafeSymbol {
+        public string Name { get; set; }
+        public string Tier { get; set; }
+        public string Warning { get; set; }
+        public List<string> Aliases { get; set; } = new List<string>();
+
+        /// <summary>The name followed by its aliases.</summary>
+        public IEnumerable<string> Names() {
+            return new[] { Name }.Concat(Aliases);
+        }
+
+        /// <summary>
+        /// True when <paramref name="query"/> is the name or an alias, case-insensitively, or a
+        /// shorter dotted tail of one (<c>kill_tasks</c>, <c>coreutils.kill_tasks</c>).
+        /// </summary>
+        public bool Matches(string query) {
+            return Names().Any(candidate =>
+                string.Equals(candidate, query, StringComparison.OrdinalIgnoreCase)
+                || candidate.EndsWith("." + query, StringComparison.OrdinalIgnoreCase));
         }
     }
 }
