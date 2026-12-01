@@ -3,6 +3,7 @@
 
 from pyrevit import HOST_APP, DOCS, PyRevitException
 from pyrevit import framework, DB, UI
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 
 from pyrevit.revit import ensure
@@ -672,7 +673,10 @@ def pick_point(message=""):
                     active_view.SketchPlane = sketch_plane
                     t.Commit()
                 except Exception as ex:
-                    mlogger.error("Failed to create temporary sketch plane: %s", ex)
+                    mlogger.error(
+                        "Failed to create temporary sketch plane: %s",
+                        get_exception_message(ex),
+                    )
                     t.RollBack()
                     tg.RollBack()
                     return None
@@ -687,7 +691,9 @@ def pick_point(message=""):
         mlogger.debug("Operation canceled by user")
         return None
     except Exception as ex:
-        mlogger.error("An error occurred during point picking: %s", ex)
+        mlogger.error(
+            "An error occurred during point picking: %s", get_exception_message(ex)
+        )
         return None
 
     return result

@@ -34,7 +34,7 @@ class _DotNetException(Exception):
     Message = "Printer not found"
 
     def GetType(self):
-        return type(self)
+        return type("_Type", (), {"Name": type(self).__name__})
 
     def __str__(self):
         return "System.Exception: {}\n   at Foo.Bar()\n   at Baz.Qux()".format(
@@ -57,15 +57,36 @@ class GetExceptionMessageTests(unittest.TestCase):
             self.get_exception_message(ValueError("bad value")), "bad value"
         )
 
-    def test_dotnet_exception_with_empty_message_returns_empty_string(self):
+    def test_dotnet_exception_with_empty_message_returns_type_name(self):
         ex = _DotNetException()
         ex.Message = ""
-        self.assertEqual(self.get_exception_message(ex), "")
+        self.assertEqual(self.get_exception_message(ex), "_DotNetException")
 
-    def test_dotnet_exception_with_none_message_returns_empty_string(self):
+    def test_dotnet_exception_with_none_message_returns_type_name(self):
         ex = _DotNetException()
         ex.Message = None
-        self.assertEqual(self.get_exception_message(ex), "")
+        self.assertEqual(self.get_exception_message(ex), "_DotNetException")
+
+    def test_inner_exception_message_is_appended(self):
+        ex = _DotNetException()
+        ex.Message = "Exception has been thrown by the target of an invocation."
+        ex.InnerException = _DotNetException()
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Exception has been thrown by the target of an invocation."
+            " | Inner: Printer not found",
+        )
+
+    def test_inner_message_already_in_message_is_not_repeated(self):
+        ex = _DotNetException()
+        ex.Message = "Wrapped: Printer not found"
+        ex.InnerException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), "Wrapped: Printer not found")
+
+    def test_none_inner_exception_is_ignored(self):
+        ex = _DotNetException()
+        ex.InnerException = None
+        self.assertEqual(self.get_exception_message(ex), "Printer not found")
 
     def test_python_exception_does_not_use_safe_strtype(self):
         def failing_safe_strtype(value):

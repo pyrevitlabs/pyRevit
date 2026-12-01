@@ -10,6 +10,7 @@ import threading
 import time
 
 from pyrevit.api import UI
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.compat import PY3
 from pyrevit.compat import PY2
@@ -244,7 +245,7 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
             tb_report = "".join(traceback.format_tb(exc_tb)[1:])
             self._write_response(
                 excp.ServerException(
-                    message=str(ex),
+                    message=get_exception_message(ex),
                     exception_type=exc_type,
                     exception_traceback=tb_report,
                 )

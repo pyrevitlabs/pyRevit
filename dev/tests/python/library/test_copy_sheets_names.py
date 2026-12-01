@@ -156,6 +156,7 @@ def _load_functions(copied, **globals_):
             "pyrevit.framework", to_clr_list=_to_clr_list, List=_PythonnetList
         ),
         "pyrevit.revit": revit,
+        "pyrevit.coreutils": _module("pyrevit.coreutils", get_exception_message=str),
     }
     namespace = {
         "List": _PythonnetList,

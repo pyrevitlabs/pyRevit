@@ -7,7 +7,7 @@ from pyrevit import HOST_APP
 from pyrevit import EXEC_PARAMS, DB, UI
 from pyrevit import framework
 from pyrevit import compat
-from pyrevit.coreutils import envvars
+from pyrevit.coreutils import envvars, get_exception_message
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.runtime.types import ApiContextQueue
 
@@ -350,7 +350,7 @@ def _schedule_in_api_context(callback):
     try:
         response = ApiContextQueue.Schedule(Action(callback))
     except Exception as ex:
-        return str(ex)
+        return get_exception_message(ex)
     if response in (
         UI.ExternalEventRequest.Denied,
         UI.ExternalEventRequest.TimedOut,
@@ -449,7 +449,7 @@ def execute_in_revit_context(func, *args, **kwargs):
         try:
             func(*args, **kwargs)
         except Exception as ex:
-            mlogger.error("ExternalEvent error: {}".format(ex))
+            mlogger.error("ExternalEvent error: {}".format(get_exception_message(ex)))
         finally:
             for k, old in saved.items():
                 if old is _MISSING:

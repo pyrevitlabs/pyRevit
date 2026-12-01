@@ -249,13 +249,21 @@ def get_exception_message(ex):
     """Return an exception's message without its .NET stack trace.
 
     Under CPython (pythonnet) ``str()`` of a .NET exception is built from
-    ``Exception.ToString()`` and includes the stack trace. This helper does not
-    append inner exceptions, but keeps any inner error text already in
-    ``Message``. Non-.NET exceptions give ``str(ex)``.
+    ``Exception.ToString()`` and includes the stack trace. For .NET exceptions
+    this returns ``Message``, followed by `` | Inner: <message>`` when the
+    first ``InnerException`` carries text not already in ``Message`` (wrappers
+    such as ``TargetInvocationException``). Deeper inner exceptions are not
+    followed. An empty or null ``Message`` gives the exception type name, so
+    the result is never blank. Non-.NET exceptions give ``str(ex)``.
     """
-    if hasattr(ex, "Message") and hasattr(ex, "GetType"):
-        return safe_strtype(ex.Message or "")
-    return str(ex)
+    if not (hasattr(ex, "Message") and hasattr(ex, "GetType")):
+        return str(ex)
+    message = safe_strtype(ex.Message or "") or ex.GetType().Name
+    inner = getattr(ex, "InnerException", None)
+    inner_message = safe_strtype(inner.Message or "") if inner is not None else ""
+    if inner_message and inner_message not in message:
+        message = "{} | Inner: {}".format(message, inner_message)
+    return message
 
 
 def get_all_subclasses(parent_classes):

@@ -42,6 +42,8 @@ from System.Net.Http import (
 
 from System.IO import StreamReader
 
+from pyrevit.coreutils import get_exception_message as _get_exception_message
+
 try:
     from System.Text import Encoding
 except Exception:
@@ -107,16 +109,6 @@ def _apply_params(url, params):
         return "{}&{}".format(url, query)
 
     return "{}?{}".format(url, query)
-
-
-def _get_exception_message(ex):
-    try:
-        if ex.InnerException:
-            return "{} | Inner: {}".format(ex, ex.InnerException)
-    except Exception:
-        pass
-
-    return str(ex)
 
 
 class Response(object):

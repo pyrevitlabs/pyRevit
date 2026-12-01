@@ -2,6 +2,7 @@
 """Create a section box or crop box for a view that has none."""
 
 from pyrevit import forms, script
+from pyrevit.coreutils import get_exception_message
 from pyrevit import revit, DB
 from pyrevit.framework import List
 from pyrevit.compat import get_elementid_value_func
@@ -305,5 +306,7 @@ def create_box_from_chosen_source(view, get_string):
         return creators[chosen](view, get_string)
     except Exception as ex:
         logger.exception("Could not create the box: {}".format(ex))
-        forms.alert(get_string("AnErrorOccurredFormat").format(str(ex)))
+        forms.alert(
+            get_string("AnErrorOccurredFormat").format(get_exception_message(ex))
+        )
         return None

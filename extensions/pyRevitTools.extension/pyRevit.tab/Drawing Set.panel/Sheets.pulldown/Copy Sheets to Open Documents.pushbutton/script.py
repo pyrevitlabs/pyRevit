@@ -3,6 +3,7 @@ import sys
 import System
 
 from pyrevit.framework import to_clr_list
+from pyrevit.coreutils import get_exception_message
 from pyrevit import forms
 from pyrevit import revit, DB, UI
 from pyrevit.revit import query
@@ -371,7 +372,7 @@ def apply_detail_number(original_vport, nvport):
                 logger.error("Error setting detail number: {}".format(str(e)))
                 print(
                     "\t\t\tCould not preserve detail number: parameter issue ({})".format(
-                        str(e)
+                        get_exception_message(e)
                     )
                 )
         else:

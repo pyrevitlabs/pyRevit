@@ -1511,7 +1511,7 @@ def _roll_back_open_transactions(namespace, tracked_transactions):
         except Exception as ex:
             unresolved.append(
                 "{} raised {}".format(
-                    _describe_transaction(transaction), _safe_text(ex)
+                    _describe_transaction(transaction), _exception_text(ex)
                 )
             )
             continue
@@ -2003,7 +2003,7 @@ def _describe_error(ex):
     its InnerException chain. The agent can only fix what it can read.
     """
     error_type = type(ex).__name__
-    message = _safe_text(ex)
+    message = _exception_text(ex)
     clr_exception = _clr_exception(ex)
     if clr_exception is None:
         return error_type, message
@@ -2079,6 +2079,12 @@ def _drop_runner_frames(summary, seen):
 
 
 _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
+
+
+def _exception_text(ex):
+    if hasattr(ex, "GetType") and hasattr(ex, "Message"):
+        return _safe_text(ex.Message or ex.GetType().Name)
+    return _safe_text(ex)
 
 
 def _safe_text(value):

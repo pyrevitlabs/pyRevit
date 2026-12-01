@@ -395,7 +395,9 @@ def load_avf(sfm, view):
             List=NetList,
             System=types.SimpleNamespace(String=str, Double=float),
         ),
-        "pyrevit.coreutils": stub_module("pyrevit.coreutils"),
+        "pyrevit.coreutils": stub_module(
+            "pyrevit.coreutils", get_exception_message=str
+        ),
         "pyrevit.coreutils.logger": stub_module(
             "pyrevit.coreutils.logger", get_logger=lambda name: logger
         ),
