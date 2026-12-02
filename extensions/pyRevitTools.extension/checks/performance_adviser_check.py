@@ -105,11 +105,11 @@ def run_rules(document, output):
 
 
 def get_loaded_link_documents(document):
-    link_documents = {
-        link_document.GetHashCode(): link_document
-        for link_document in query.get_all_linkeddocs(document)
-    }
-    return sorted(link_documents.values(), key=lambda linked: linked.Title)
+    link_documents = []
+    for link_document in query.get_all_linkeddocs(document):
+        if not any(link_document.Equals(known) for known in link_documents):
+            link_documents.append(link_document)
+    return sorted(link_documents, key=lambda linked: linked.Title)
 
 
 def select_link_documents(document):

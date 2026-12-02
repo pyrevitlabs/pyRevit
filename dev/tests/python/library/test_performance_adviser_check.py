@@ -150,15 +150,16 @@ class _Adviser:
         return outcome
 
 
-def _document(elements=None, links=(), title="Host", path="", identity=None):
+def _document(elements=None, links=(), title="Host", path="", identity=None, hash=7):
     document = types.SimpleNamespace(
         GetElement=(elements or {}).get,
         links=list(links),
         Title=title,
         PathName=path,
     )
-    document_hash = id(document) if identity is None else identity
-    document.GetHashCode = lambda: document_hash
+    document.identity = object() if identity is None else identity
+    document.GetHashCode = lambda: hash
+    document.Equals = lambda other: other.identity == document.identity
     return document
 
 
@@ -314,10 +315,10 @@ class PerformanceAdviserScopeTests(unittest.TestCase):
         selected = self.check.select_link_documents(host)
 
         self.assertEqual(
-            [("A", 1), ("B", 2)], [(d.Title, d.GetHashCode()) for d in selected]
+            [("A", 1), ("B", 2)], [(d.Title, d.identity) for d in selected]
         )
 
-    def test_different_links_with_the_same_name_are_both_checked(self):
+    def test_different_links_with_the_same_name_and_hash_are_both_checked(self):
         self.show.return_value = self.strings["PerfAdviserScopeLinks"]
         links = [_document(title="A", identity=1), _document(title="A", identity=2)]
 
