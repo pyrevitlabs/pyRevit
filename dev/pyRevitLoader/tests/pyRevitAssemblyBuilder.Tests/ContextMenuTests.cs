@@ -42,6 +42,18 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
+        public void Build_NestsPulldownsInsidePulldowns()
+        {
+            var menu = CreateContextMenu("Nested", out var builder);
+            var outer = TestExtensionBuilder.CreatePulldown(menu, "Outer");
+            TestExtensionBuilder.CreatePushButton(outer, "Middle");
+            var inner = TestExtensionBuilder.CreatePulldown(outer, "Inner");
+            TestExtensionBuilder.CreatePushButton(inner, "Deep");
+
+            Assert.That(Describe(BuildModel(builder)), Is.EqualTo(new[] { "Outer(Inner(Deep),Middle)" }));
+        }
+
+        [Test]
         public void Build_NamesTheClassesTheCommandAssemblyDeclares()
         {
             var menu = CreateContextMenu("Classes", out var builder);

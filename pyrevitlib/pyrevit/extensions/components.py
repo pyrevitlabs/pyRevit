@@ -480,6 +480,21 @@ class Tab(GenericUIContainer):
         return False
 
 
+class ContextSubMenu(GenericUIContainer):
+    """Pulldown inside a context menu, which Revit shows as a submenu.
+
+    Unlike a ribbon pulldown it can hold further pulldowns, as the C# loader
+    nests them.
+    """
+
+    type_id = exts.PULLDOWN_BUTTON_POSTFIX
+    allowed_sub_cmps = []
+
+
+CONTEXT_MENU_ITEM_TYPES = [ContextSubMenu, PushButton, URLButton, InvokeButton]
+ContextSubMenu.allowed_sub_cmps = CONTEXT_MENU_ITEM_TYPES
+
+
 class ContextMenu(GenericUIContainer):
     """Container of commands that Revit 2025 and newer show in its right-click menu.
 
@@ -489,7 +504,7 @@ class ContextMenu(GenericUIContainer):
     """
 
     type_id = exts.CONTEXT_MENU_POSTFIX
-    allowed_sub_cmps = [PullDownButtonGroup, PushButton, URLButton, InvokeButton]
+    allowed_sub_cmps = CONTEXT_MENU_ITEM_TYPES
 
 
 class Extension(GenericUIContainer):
