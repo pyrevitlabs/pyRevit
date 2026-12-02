@@ -284,7 +284,9 @@ namespace pyRevitAssemblyBuilder.Tests
         public void CollectFlaggedButtons_WarnsAboutBundlesThatCannotBeMenuItems()
         {
             var builder = CreateExtension("Unsupported");
-            var panel = builder.AddTab("Tools").AddPanel("Run");
+            var tab = builder.AddTab("Tools");
+            TestExtensionBuilder.WriteBundleYaml(tab.TabPath, "context_menu: true");
+            var panel = tab.AddPanel("Run");
             panel.AddPulldown("Group", bundleYaml: "context_menu: true")
                 .AddPushButton("Inside", bundleYaml: "context_menu: true");
             var smartButton = Path.Combine(panel.PanelPath, "Smart.smartbutton");
@@ -296,6 +298,7 @@ namespace pyRevitAssemblyBuilder.Tests
             var groups = CollectFlagged(builder, logger);
 
             Assert.That(DescribeGroups(groups), Is.EqualTo(new[] { "Tools: Inside" }));
+            Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Tools'"));
             Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Group'"));
             Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Smart'"));
         }

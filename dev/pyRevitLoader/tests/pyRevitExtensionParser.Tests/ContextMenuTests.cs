@@ -81,6 +81,10 @@ namespace pyRevitExtensionParser.Tests
         [TestCase("context_menu: Selection Tools", true, "Selection Tools")]
         [TestCase("context_menu: \"Yes\"", true, "Yes")]
         [TestCase("context_menu:", false, null)]
+        [TestCase("context_menu: ~", false, null)]
+        [TestCase("context_menu: null", false, null)]
+        [TestCase("context_menu: NULL", false, null)]
+        [TestCase("context_menu: \"null\"", true, "null")]
         [TestCase("title: Not In The Menu", false, null)]
         public void ContextMenuKey_IsReadFromARibbonButton(string yaml, bool inMenu, string? expectedTitle)
         {

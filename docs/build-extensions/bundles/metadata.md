@@ -164,7 +164,7 @@ context_menu: true
 context_menu: Selection Tools
 ```
 
-`context_menu` works on push, URL and invoke buttons, including those inside a pulldown, split button or stack. Other bundle types ignore it and log a warning. A value YAML reads as a boolean, such as `yes` or `off`, turns the item on or off; put it in quotes to use it as a flyout name.
+`context_menu` works on push, URL and invoke buttons, including those inside a pulldown, split button or stack. Other bundle types ignore it and log a warning. A value YAML reads as a boolean, such as `yes` or `off`, turns the item on or off, and `null` or `~` leaves it off; put such a value in quotes to use it as a flyout name.
 
 - A button gets a menu item only when the ribbon shows it, so the `layout`, `is_beta` and Revit version rules of its own bundle and of every bundle above it apply.
 - Items appear in the order the ribbon shows them. Flagged buttons inside a pulldown or split button are listed directly in the flyout, not in a submenu.

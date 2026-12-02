@@ -683,8 +683,9 @@ namespace pyRevitExtensionParser
         }
 
         /// <summary>
-        /// Reads <c>context_menu</c>: an unquoted boolean turns the menu item on or off, and any other
-        /// text turns it on and names the flyout. Quoting a value such as <c>"Yes"</c> makes it a title.
+        /// Reads <c>context_menu</c>: an unquoted boolean turns the menu item on or off, an unquoted YAML
+        /// null (<c>~</c>, <c>null</c>) or an empty value leaves it off, and any other text turns it on and
+        /// names the flyout. Quoting a value such as <c>"Yes"</c> makes it a title.
         /// </summary>
         private static void ParseContextMenu(YamlNode node, ParsedBundle parsed, string sourcePath)
         {
@@ -696,7 +697,7 @@ namespace pyRevitExtensionParser
             }
 
             var value = scalar.Value?.Trim();
-            if (string.IsNullOrEmpty(value))
+            if (string.IsNullOrEmpty(value) || (scalar.Style == ScalarStyle.Plain && IsYamlNull(value)))
                 return;
 
             if (scalar.Style == ScalarStyle.Plain && IsYamlBoolean(value, out var enabled))
@@ -708,6 +709,11 @@ namespace pyRevitExtensionParser
 
             parsed.InContextMenu = true;
             parsed.ContextMenuTitle = value;
+        }
+
+        private static bool IsYamlNull(string value)
+        {
+            return value == "~" || value.Equals("null", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsYamlBoolean(string value, out bool result)

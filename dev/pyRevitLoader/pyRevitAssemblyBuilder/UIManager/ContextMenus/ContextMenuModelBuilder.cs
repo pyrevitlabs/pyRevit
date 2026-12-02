@@ -77,6 +77,9 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
                 if (tab?.Type != CommandComponentType.Tab || !IsShown(tab, settings, logger))
                     continue;
 
+                if (tab.InContextMenu)
+                    WarnNotAMenuCommand(tab, logger);
+
                 CollectFlaggedButtons(tab, MenuText(GetComponentTitle(tab)), settings, assemblyPath, logger, groups);
             }
 
@@ -113,13 +116,18 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
                     if (IsMenuCommand(child.Type))
                         AddToGroup(groups, FlyoutTitle(child, tabTitle), CreateCommand(child, assemblyPath));
                     else
-                        logger?.Warning(
-                            $"Ignoring 'context_menu' on '{child.DisplayName}': " +
-                            "only push, URL and invoke buttons can be added to the context menu.");
+                        WarnNotAMenuCommand(child, logger);
                 }
 
                 CollectFlaggedButtons(child, tabTitle, settings, assemblyPath, logger, groups);
             }
+        }
+
+        private static void WarnNotAMenuCommand(ParsedComponent component, ILogger? logger)
+        {
+            logger?.Warning(
+                $"Ignoring 'context_menu' on '{component.DisplayName}': " +
+                "only push, URL and invoke buttons can be added to the context menu.");
         }
 
         private static bool IsShown(ParsedComponent component, BuildSettings settings, ILogger? logger)
