@@ -35,7 +35,7 @@ Translations are not limited to `bundle.yaml`. Each kind of text has its own pla
 
 Resource dictionaries are not tied to a bundle. Shared windows and messages use the same kind of files: the forms in `pyrevitlib/pyrevit/forms`, the panes in `extensions/pyRevitTools.extension/lib`, and the preflight checks, which share `extensions/pyRevitTools.extension/checks/locale/Checks.ResourceDictionary.<code>.xaml`.
 
-All three follow the language chosen in pyRevit **Settings > UI / UX > Region Settings**. Reload pyRevit after changing it to see your translation.
+All three follow the language chosen in pyRevit **Settings > UI / UX > Region Settings**. Reload pyRevit after changing it to see your translation. When no language is set there, pyRevit shows English, except for `applocales.get_locale_string_from_xaml`, which then uses the Revit language.
 
 ## Button names and tooltips
 
@@ -124,7 +124,7 @@ def _ls(key):
 forms.alert(_ls("select_viewport"), exitscript=True)
 ```
 
-`get_locale_string` tries the codes of the current language, then `en_us`. It returns `None` when neither is in the dictionary, so always include `en_us`.
+`get_locale_string` tries the codes of the language chosen in Region Settings, then `en_us`. It does not fall back to the Revit language. It returns `None` when neither is in the dictionary, so always include `en_us`.
 
 ### More strings: a resource dictionary per language
 
@@ -146,7 +146,7 @@ forms.alert(_t("no_sloped_roofs"), exitscript=True)
 
 `resources.xaml` itself does not have to exist: its path only tells pyRevit where to find the `resources.ResourceDictionary.<code>.xaml` files. See the **Find Range Of Roof Slopes** bundle for a complete example.
 
-The lookup is per key. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only `String` entries are read.
+The lookup is per key and uses the language chosen in Region Settings, or the Revit language when none is chosen. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only `String` entries are read.
 
 ## Send your translations
 
