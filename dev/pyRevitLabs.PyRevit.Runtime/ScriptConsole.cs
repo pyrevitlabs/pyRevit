@@ -188,8 +188,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
         private bool _frozen;
         private bool _preserveScrollOnFlush;
-        private readonly Queue<string> _pendingScripts = new Queue<string>();
-        private string _pendingInlineWait;
+        private readonly LinkedList<string> _pendingScripts = new LinkedList<string>();
+        private LinkedListNode<string> _pendingInlineWaitNode;
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
@@ -926,14 +926,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>Push all buffered entries into the document, in order.</summary>
+        /// <remarks>Falls back to <see cref="QueueFlush"/> if the cross-thread invoke fails so released output is not stranded until the next print.</remarks>
         internal void SyncFlushBlocking() {
             if (Dispatcher != null && !Dispatcher.CheckAccess()) {
                 try {
                     Dispatcher.Invoke(new Action(SyncFlushBlocking));
                 }
                 catch (Exception ex) {
-                    // The released output is already in _pendingHtml. A failed invoke
-                    // must not drop it until the next print.
                     ScriptRendererLog.Error("output sync flush failed. {0}", ex);
                     QueueFlush();
                 }
@@ -955,18 +954,20 @@ namespace PyRevitLabs.PyRevit.Runtime {
             EnsureDocumentReady();
             lock (_pendingLock) {
                 if (!_renderer.IsDocumentReady) {
-                    // The wait timer ticks every 100 ms. Only the latest frame matters,
-                    // and it must not pile up beside scripts that have to stay in order.
                     if (replacePending) {
-                        _pendingInlineWait = javaScript;
+                        if (_pendingInlineWaitNode != null)
+                            _pendingScripts.Remove(_pendingInlineWaitNode);
+                        _pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);
                     }
                     else {
-                        _pendingScripts.Enqueue(javaScript);
+                        _pendingScripts.AddLast(javaScript);
                     }
                     return;
                 }
-                if (replacePending)
-                    _pendingInlineWait = null;
+                if (replacePending && _pendingInlineWaitNode != null) {
+                    _pendingScripts.Remove(_pendingInlineWaitNode);
+                    _pendingInlineWaitNode = null;
+                }
             }
 
             _renderer.PostScript(javaScript);
@@ -974,22 +975,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void FlushPendingScripts() {
             string[] pendingScripts;
-            string inlineWait;
             lock (_pendingLock) {
-                if ((_pendingScripts.Count == 0 && _pendingInlineWait == null)
-                        || ClosedByUser
-                        || !_renderer.IsDocumentReady)
+                if (_pendingScripts.Count == 0 || ClosedByUser || !_renderer.IsDocumentReady)
                     return;
                 pendingScripts = _pendingScripts.ToArray();
                 _pendingScripts.Clear();
-                inlineWait = _pendingInlineWait;
-                _pendingInlineWait = null;
+                _pendingInlineWaitNode = null;
             }
 
             foreach (var pendingScript in pendingScripts)
                 _renderer.PostScript(pendingScript);
-            if (inlineWait != null)
-                _renderer.PostScript(inlineWait);
         }
 
         /// <summary>
@@ -1251,9 +1246,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 _animationTimer.Interval = new TimeSpan(0, 0, 0, 0, 100);
                 _animationTimer.Start();
             }
-            else if (_animationTimer != null) {
-                _animationTimer.Stop();
-                _animationTimer = null;
+            else {
+                if (_animationTimer != null) {
+                    _animationTimer.Stop();
+                    _animationTimer = null;
+                }
+                lock (_pendingLock) {
+                    if (_pendingInlineWaitNode != null) {
+                        _pendingScripts.Remove(_pendingInlineWaitNode);
+                        _pendingInlineWaitNode = null;
+                    }
+                }
             }
         }
 

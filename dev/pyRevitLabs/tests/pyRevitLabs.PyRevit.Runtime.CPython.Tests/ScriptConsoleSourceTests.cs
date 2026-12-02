@@ -126,18 +126,22 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\");", Source[declaration..end]);
     }
 
-    /// <summary>Wait frames replace one another until the document is ready, after the ordered scripts.</summary>
+    /// <summary>Wait frames coalesce in chronological order and clear when animation stops before document ready.</summary>
     [Fact]
     public void InlineWait_KeepsOnlyTheLatestFrameUntilDocumentReady() {
         var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(string javaScript, bool replacePending = false)");
-        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWait = javaScript;"));
-        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.Enqueue(javaScript);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(javaScript);"));
         var wait = CSharpSource.MemberBody(Source, "public void UpdateInlineWait()");
         Assert.Contains("replacePending: true", wait);
+        var animation = CSharpSource.MemberBody(Source, "public void UpdateInlineWaitAnimation(bool state = true)");
+        Assert.True(CSharpSource.IsInBlockOf(animation, "lock (_pendingLock)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
+        Assert.True(CSharpSource.IsInBlockOf(animation, "lock (_pendingLock)", "_pendingInlineWaitNode = null;"));
         var flush = CSharpSource.MemberBody(Source, "private void FlushPendingScripts()");
         var clear = flush.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
-        var latest = flush.IndexOf("_renderer.PostScript(inlineWait);", StringComparison.Ordinal);
-        Assert.True(clear >= 0 && latest > clear);
+        var reset = flush.IndexOf("_pendingInlineWaitNode = null;", StringComparison.Ordinal);
+        Assert.True(clear >= 0 && reset > clear);
     }
 
     /// <summary>Queued scripts stay queued until the document is ready, so an early drain cannot drop or reorder them.</summary>
