@@ -90,9 +90,14 @@ namespace pyRevitExtensionParser.Tests
         [Test]
         public void LocalizedTitle_CurrentLocaleMissing_FallsBackToEnglish()
         {
-            ExtensionParser.DefaultLocale = "ru";
+            WriteUserLocale("ru");
+            LoadLocaleFromConfig();
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("ru"));
 
-            Assert.That(ParseButton(GermanTitleScript).GetLocalizedTitle(), Is.EqualTo("Doors"));
+            var button = ParseButton(GermanTitleScript);
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("ru"));
+            Assert.That(button.GetLocalizedTitle(), Is.EqualTo("Doors"));
         }
 
         private void WriteUserLocale(string locale)
