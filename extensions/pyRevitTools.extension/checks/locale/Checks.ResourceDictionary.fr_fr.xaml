@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Audit complet (y compris les liens)</system:String>
     <system:String x:Key="CheckName_CADAudit">Audit CAD</system:String>
     <system:String x:Key="CheckName_NamingConvention">Convention de nommage</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Conseiller de performances</system:String>
 
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">Liste les grilles, si elles sont épinglées, dans une zone de visibilité ou nommées
@@ -140,6 +141,11 @@ Cet outil de contrôle qualité renvoie les données suivantes:
       Fonctionnalité: La sortie permet de naviguer vers les CAD trouvés</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Vérifie si les noms de types de familles sont conformes à une liste spécifiée,
 telle que définie par une liste de types de murs dans Revit.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Exécute les règles de performances de Revit
+Revit fournit ces règles sans bouton dans son ruban. Ce contrôle exécute chacune d'elles sur le modèle actuel et, au choix, sur ses liens chargés :
+    - Liste les résultats des règles sur les familles, les esquisses et le modèle
+    - Compte les résultats des règles sur les vues, des doublons d'avertissements Revit et des familles et types inutilisés
+Les noms des règles et les textes des résultats proviennent de Revit. Le modèle n'est pas modifié.</system:String>
 
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Liste des données de grilles</system:String>
@@ -289,4 +295,27 @@ telle que définie par une liste de types de murs dans Revit.</system:String>
     <system:String x:Key="NamingConventionWrongName">Nom incorrect</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Types de murs nommés incorrectement trouvés:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">Aucun fichier JSON sélectionné.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Conseiller de performances : {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">Quels modèles faut-il contrôler ?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">Ce modèle uniquement</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">Ce modèle et les liens chargés</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Modèle lié : {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Règle</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Résultats</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Éléments</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Secondes</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Remarque</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Résultat</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">ID des éléments</system:String>
+    <system:String x:Key="PerfAdviserSelect">Sélectionner</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Nombre uniquement. Ces réglages de vue sont souvent intentionnels.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Nombre uniquement. Revit les signale aussi comme avertissements (Gérer &gt; Avertissements).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Nombre uniquement. Vérifiez-les avec Purger les éléments inutilisés.</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">Non exécutée : la règle est désactivée.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">La règle a échoué. Consultez le journal.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Règles sans résultat :</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Affichage des {} premiers résultats sur {}.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">+{} autres</system:String>
+    <system:String x:Key="PerfAdviserDuration">Durée du contrôle : {} s</system:String>
 </ResourceDictionary>
