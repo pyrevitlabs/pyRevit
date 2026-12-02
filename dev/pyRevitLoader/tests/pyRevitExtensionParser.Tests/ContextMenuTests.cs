@@ -35,6 +35,23 @@ namespace pyRevitExtensionParser.Tests
         }
 
         [Test]
+        public void MenuAndRibbonCommandsWithTheSameFolderNames_GetDifferentIds()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Clash");
+            builder.Create();
+            builder.AddTab("Tools").AddPanel("Run").AddPushButton("Go");
+            var menu = Path.Combine(builder.ExtensionPath, "Tools.contextmenu");
+            Directory.CreateDirectory(menu);
+            TestExtensionBuilder.CreatePushButton(TestExtensionBuilder.CreatePulldown(menu, "Run"), "Go");
+
+            var extension = ParseInstalledExtensions(new[] { builder.ExtensionPath }).Single();
+
+            Assert.That(
+                extension.CollectCommandComponents().Select(command => command.UniqueId),
+                Is.EquivalentTo(new[] { "clash_tools_run_go", "clash_tools_contextmenu_run_go" }));
+        }
+
+        [Test]
         public void ContextMenuExtensionMapsBothWays()
         {
             Assert.That(

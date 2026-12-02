@@ -62,11 +62,11 @@ namespace pyRevitAssemblyBuilder.Tests
 
             var commands = BuildModel(builder).Cast<ContextMenuCommandNode>().ToDictionary(node => node.Title);
 
-            Assert.That(commands["Plain"].ClassName, Is.EqualTo("classes_menu_plain"));
+            Assert.That(commands["Plain"].ClassName, Is.EqualTo("classes_menu_contextmenu_plain"));
             Assert.That(commands["Plain"].AvailabilityClassName, Is.Null);
             Assert.That(commands["Plain"].AssemblyPath, Is.EqualTo(AssemblyPath));
-            Assert.That(commands["Walls Only"].ClassName, Is.EqualTo("classes_menu_wallsonly"));
-            Assert.That(commands["Walls Only"].AvailabilityClassName, Is.EqualTo("classes_menu_wallsonly_avail"));
+            Assert.That(commands["Walls Only"].ClassName, Is.EqualTo("classes_menu_contextmenu_wallsonly"));
+            Assert.That(commands["Walls Only"].AvailabilityClassName, Is.EqualTo("classes_menu_contextmenu_wallsonly_avail"));
         }
 
         [Test]

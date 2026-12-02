@@ -49,6 +49,7 @@ class ContextMenuParsingTests(unittest.TestCase):
         _make_bundle(menu_dir, "Outer.pulldown", "Middle.pushbutton")
         _make_bundle(menu_dir, "Outer.pulldown", "Inner.pulldown", "Deep.pushbutton")
         _make_bundle(extension_dir, "Tab.tab", "Panel.panel", "Ribbon.pushbutton")
+        _make_bundle(extension_dir, "Tools.tab", "Outer.panel", "Middle.pushbutton")
         self.extension = get_parsed_extension(
             components.Extension(cmp_path=extension_dir)
         )
@@ -60,7 +61,18 @@ class ContextMenuParsingTests(unittest.TestCase):
     def test_all_commands_include_nested_menu_commands(self):
         """Commands at every depth of the menu are listed with the ribbon ones."""
         names = sorted(cmd.name for cmd in self.extension.get_all_commands())
-        self.assertEqual(names, ["Deep", "Middle", "Ribbon", "Top"])
+        self.assertEqual(names, ["Deep", "Middle", "Middle", "Ribbon", "Top"])
+
+    def test_menu_and_ribbon_commands_with_the_same_names_get_different_ids(self):
+        """Ids match the C# loader's, which names the generated classes after them."""
+        ids = sorted(
+            cmd.unique_name
+            for cmd in self.extension.get_all_commands()
+            if cmd.name == "Middle"
+        )
+        self.assertEqual(
+            ids, ["menus_tools_contextmenu_outer_middle", "menus_tools_outer_middle"]
+        )
 
     def test_pulldowns_in_a_menu_are_submenus(self):
         """Pulldowns inside a context menu parse as submenus, at both levels."""

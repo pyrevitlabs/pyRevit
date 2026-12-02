@@ -1073,6 +1073,22 @@ namespace pyRevitExtensionParser
             return result;
         }
 
+        /// <summary>
+        /// The piece a bundle folder adds to the unique ids of the commands inside it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a <c>.contextmenu</c> folder adds its type as well, so its commands never share
+        /// an id, and with it a generated class, with ribbon commands of the same folder names such as
+        /// <c>Tools.tab/Run.panel/Go.pushbutton</c> and <c>Tools.contextmenu/Run.pulldown/Go.pushbutton</c>.
+        /// <c>GenericUIComponent.make_unique_name</c> in pyrevitlib must build the same ids.
+        /// </remarks>
+        internal static string UniqueIdPart(string namePart, CommandComponentType componentType)
+        {
+            return componentType == CommandComponentType.ContextMenu
+                ? $"{namePart}_contextmenu"
+                : namePart;
+        }
+
         private static List<ParsedComponent> ParseComponents(
             string baseDir,
             string extensionName,
@@ -1102,9 +1118,10 @@ namespace pyRevitExtensionParser
 
                 var namePart = Path.GetFileNameWithoutExtension(dir).Replace(" ", "");
                 var displayName = Path.GetFileNameWithoutExtension(dir);
+                var idPart = UniqueIdPart(namePart, componentType);
                 var fullPath = string.IsNullOrEmpty(parentPath)
-                    ? $"{extensionName}_{namePart}"
-                    : $"{parentPath}_{namePart}";
+                    ? $"{extensionName}_{idPart}"
+                    : $"{parentPath}_{idPart}";
 
                 var bundleDirFiles = GetFilesInDirectory(dir, "*", SearchOption.TopDirectoryOnly);
 
