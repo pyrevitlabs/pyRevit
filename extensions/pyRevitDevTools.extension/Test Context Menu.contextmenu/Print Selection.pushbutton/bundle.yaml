@@ -1,0 +1,5 @@
+title: Print Selection & View
+tooltip: >-
+  Test context menu - this item has no context, so it is always in the menu.
+
+  Prints the active view and the selected elements.

@@ -2593,7 +2593,8 @@ namespace pyRevitExtensionParser
             NoButton,
             Separator,
             ComboBox,
-            CheckBox
+            CheckBox,
+            ContextMenu
         }
 
         public static class CommandComponentTypeExtensions
@@ -2618,6 +2619,7 @@ namespace pyRevitExtensionParser
                     case ".nobutton": return CommandComponentType.NoButton;
                     case ".combobox": return CommandComponentType.ComboBox;
                     case ".checkbox": return CommandComponentType.CheckBox;
+                    case ".contextmenu": return CommandComponentType.ContextMenu;
                     default: return CommandComponentType.Unknown;
                 }
             }
@@ -2642,6 +2644,7 @@ namespace pyRevitExtensionParser
                 case CommandComponentType.NoButton: return ".nobutton";
                 case CommandComponentType.ComboBox: return ".combobox";
                 case CommandComponentType.CheckBox: return ".checkbox";
+                case CommandComponentType.ContextMenu: return ".contextmenu";
                 default: return string.Empty;
             }
         }
