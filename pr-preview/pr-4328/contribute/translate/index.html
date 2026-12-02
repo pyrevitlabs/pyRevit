@@ -11070,7 +11070,7 @@
 </tbody>
 </table>
 <p>Resource dictionaries are not tied to a bundle. Shared windows and messages use the same kind of files: the forms in <code>pyrevitlib/pyrevit/forms</code>, the panes in <code>extensions/pyRevitTools.extension/lib</code>, and the preflight checks, which share <code>extensions/pyRevitTools.extension/checks/locale/Checks.ResourceDictionary.&lt;code&gt;.xaml</code>.</p>
-<p>All three follow the language chosen in pyRevit <strong>Settings &gt; UI / UX &gt; Region Settings</strong>. Reload pyRevit after changing it to see your translation.</p>
+<p>All three follow the language chosen in pyRevit <strong>Settings &gt; UI / UX &gt; Region Settings</strong>. Reload pyRevit after changing it to see your translation. When no language is set there, pyRevit shows English, except for <code>applocales.get_locale_string_from_xaml</code>, which then uses the Revit language.</p>
 <h2 id="button-names-and-tooltips">Button names and tooltips</h2>
 <p>Add one entry per locale code under <code>title</code> and <code>tooltip</code> in the bundle's <code>bundle.yaml</code>:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">title</span><span class="p">:</span>
@@ -11138,7 +11138,7 @@
 </span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_ls</span><span class="p">(</span><span class="s2">"select_viewport"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
-<p><code>get_locale_string</code> tries the codes of the current language, then <code>en_us</code>. It returns <code>None</code> when neither is in the dictionary, so always include <code>en_us</code>.</p>
+<p><code>get_locale_string</code> tries the codes of the language chosen in Region Settings, then <code>en_us</code>. It does not fall back to the Revit language. It returns <code>None</code> when neither is in the dictionary, so always include <code>en_us</code>.</p>
 <h3 id="more-strings-a-resource-dictionary-per-language">More strings: a resource dictionary per language</h3>
 <p>Put the strings in <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files in the bundle, in the same format as for WPF windows, and look them up with <code>applocales.get_locale_string_from_xaml</code>. pyRevitTools names this helper <code>_t</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">script</span>
@@ -11154,7 +11154,7 @@
 </span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_t</span><span class="p">(</span><span class="s2">"no_sloped_roofs"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>resources.xaml</code> itself does not have to exist: its path only tells pyRevit where to find the <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files. See the <strong>Find Range Of Roof Slopes</strong> bundle for a complete example.</p>
-<p>The lookup is per key. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only <code>String</code> entries are read.</p>
+<p>The lookup is per key and uses the language chosen in Region Settings, or the Revit language when none is chosen. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only <code>String</code> entries are read.</p>
 <h2 id="send-your-translations">Send your translations</h2>
 <p>Send translations as a pull request. See <a href="../../CONTRIBUTING/">Contributing</a>.</p>
 
