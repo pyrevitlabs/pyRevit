@@ -49,6 +49,9 @@ namespace pyRevitAssemblyBuilder.Tests
             TestExtensionBuilder.CreatePushButton(outer, "Middle");
             var inner = TestExtensionBuilder.CreatePulldown(outer, "Inner");
             TestExtensionBuilder.CreatePushButton(inner, "Deep");
+            TestExtensionBuilder.WriteBundleYaml(outer, @"layout:
+  - Inner
+  - Middle");
 
             Assert.That(Describe(BuildModel(builder)), Is.EqualTo(new[] { "Outer(Inner(Deep),Middle)" }));
         }
