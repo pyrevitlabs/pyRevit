@@ -93,6 +93,12 @@ public class ScriptConsoleSourceTests {
         var flush = body.IndexOf("FlushPendingEntries();", StringComparison.Ordinal);
         Assert.True(guard >= 0 && invoke > guard && flush > invoke);
         Assert.True(CSharpSource.IsInBlockOf(body, "!Dispatcher.CheckAccess()", "return;"));
+        Assert.True(CSharpSource.IsInBlockOf(body, "catch", "ScriptRendererLog.Error"));
+        Assert.True(CSharpSource.IsInBlockOf(body, "catch", "QueueFlush();"));
+        var queue = CSharpSource.MemberBody(Source, "private void QueueFlush()");
+        var beginInvoke = queue.IndexOf("Dispatcher.BeginInvoke(", StringComparison.Ordinal);
+        var reset = queue.IndexOf("_flushQueued = false;", StringComparison.Ordinal);
+        Assert.True(beginInvoke >= 0 && reset > beginInvoke);
     }
 
     /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
@@ -128,6 +134,16 @@ public class ScriptConsoleSourceTests {
         var guard = body.IndexOf("!_renderer.IsDocumentReady", StringComparison.Ordinal);
         var drain = body.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
         Assert.True(guard >= 0 && drain > guard);
+    }
+
+    /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>
+    [Fact]
+    public void ScriptOutput_Unfreeze_FlushesPrintStreamFirst() {
+        var output = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptOutput.cs"));
+        var body = CSharpSource.MemberBody(output, "public void unfreeze()");
+        var flush = body.IndexOf("output_stream.Flush();", StringComparison.Ordinal);
+        var release = body.IndexOf("window.Unfreeze();", StringComparison.Ordinal);
+        Assert.True(flush >= 0 && release > flush);
     }
 
     /// <summary>The scripting entry point flushes the print stream before asking the window to scroll.</summary>

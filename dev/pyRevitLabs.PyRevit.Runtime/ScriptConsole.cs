@@ -660,7 +660,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
             this.ResizeMode = ResizeMode.CanResizeWithGrip;
         }
 
-        /// <summary>Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.</summary>
+        /// <summary>
+        /// Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.
+        /// Content already in the page stays in place.
+        /// </summary>
         public void Freeze() {
             lock (_pendingLock) {
                 if (_frozen)
@@ -670,7 +673,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
-        /// <summary>Appends buffered output while preserving the existing document or plain text.</summary>
+        /// <summary>
+        /// Appends buffered output after the existing document or plain text and keeps the reader's position.
+        /// </summary>
         public void Unfreeze() {
             lock (_pendingLock) {
                 if (!_frozen)
@@ -797,16 +802,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (_flushQueued || ClosedByUser)
                 return;
             _flushQueued = true;
-            Dispatcher.BeginInvoke(
-                new Action(() => {
-                    try {
-                        FlushPendingEntries();
-                    }
-                    catch (Exception ex) {
-                        ScriptRendererLog.Error("output flush failed. {0}", ex);
-                    }
-                }),
-                DispatcherPriority.Normal);
+            try {
+                Dispatcher.BeginInvoke(
+                    new Action(() => {
+                        try {
+                            FlushPendingEntries();
+                        }
+                        catch (Exception ex) {
+                            ScriptRendererLog.Error("output flush failed. {0}", ex);
+                        }
+                    }),
+                    DispatcherPriority.Normal);
+            }
+            catch (Exception ex) {
+                _flushQueued = false;
+                ScriptRendererLog.Error("output flush failed. {0}", ex);
+            }
         }
 
         /// <summary>
@@ -919,7 +930,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 try {
                     Dispatcher.Invoke(new Action(SyncFlushBlocking));
                 }
-                catch {
+                catch (Exception ex) {
+                    // The released output is already in _pendingHtml. A failed invoke
+                    // must not drop it until the next print.
+                    ScriptRendererLog.Error("output sync flush failed. {0}", ex);
+                    QueueFlush();
                 }
                 return;
             }
