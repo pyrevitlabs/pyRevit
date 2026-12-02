@@ -203,29 +203,84 @@ def get_applocale_by_lang_name(lang_name):
 
 
 def get_current_applocale():
-    """Return the current locale.
+    """Return the locale pyRevit shows its interface in.
 
-    This is the user locale, if set, or the host application locale otherwise.
+    Resolution order: the Region Settings choice (``user_config.user_locale``)
+    when it names a known locale, then the language of the running Revit,
+    then English.
+
+    Invariant:
+        Every localized lookup (``get_locale_string``,
+        ``get_locale_string_from_xaml``, ``find_locale_file``, the WPF
+        resource dictionaries of ``pyrevit.forms`` and the ribbon titles of
+        the C# extension parser) follows this order, so one script never
+        mixes languages.
 
     Returns:
-        (AppLocale): current locale
+        (AppLocale): current locale, never None
     """
+    applocale = None
     if user_config.user_locale:
-        return get_applocale_by_local_code(user_config.user_locale)
-    return get_applocale_by_lang_type(HOST_APP.language)
+        applocale = get_applocale_by_local_code(user_config.user_locale)
+    return applocale or get_host_applocale() or DEFAULT_LOCALE
 
 
 def get_host_applocale():
     """Return host application locale.
 
     Returns:
-        (AppLocale): host application locale
+        (AppLocale): host application locale, or None outside Revit or for a
+            Revit language pyRevit does not know
     """
     return get_applocale_by_lang_type(HOST_APP.language)
 
 
+def get_locale_codes():
+    """Return the locale codes a localized lookup tries, in order.
+
+    These are all codes of ``get_current_applocale()`` (e.g. ``pt_br``,
+    ``portuguese_brazil``, ...) followed by the English codes, without
+    duplicates.
+
+    Returns:
+        (list[str]): locale codes, most preferred first
+    """
+    codes = []
+    for code in get_current_applocale().locale_codes + DEFAULT_LOCALE.locale_codes:
+        if code not in codes:
+            codes.append(code)
+    return codes
+
+
+def find_locale_file(xaml_path, infix="ResourceDictionary"):
+    """Return the localized companion file of a XAML file.
+
+    Looks for ``<name>.<infix>.<code>.xaml`` next to ``xaml_path`` for each
+    code of ``get_locale_codes()`` and returns the first that exists. With
+    an empty ``infix`` it looks for full replacements, ``<name>.<code>.xaml``.
+
+    Args:
+        xaml_path (str): path to the base XAML file, e.g. ``.../ui.xaml``.
+        infix (str): part between the name and the locale code.
+
+    Returns:
+        (str | None): path of the localized file, or None if there is none
+    """
+    base = os.path.splitext(xaml_path)[0]
+    if infix:
+        base = "{}.{}".format(base, infix)
+    for code in get_locale_codes():
+        path = "{}.{}.xaml".format(base, code)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
 def get_locale_string(string_dict):
-    """Returns the correct string from given dict based on host language.
+    """Returns the string for the current locale from a dict of translations.
+
+    Tries the codes of ``get_locale_codes()`` in order, so the Region
+    Settings choice wins, then the Revit language, then English.
 
     Args:
         string_dict (dict[str, str]): dict of strings in various locales
@@ -237,17 +292,12 @@ def get_locale_string(string_dict):
         ```python
         data = {"en_us":"Hello", "chinese_s":"你好"}
         from pyrevit.coreutils import applocales
-        # assuming running Revit is Chinese
+        # assuming running Revit is Chinese and no Region Settings choice
         applocales.get_locale_string(data)
         ```
         "你好"
     """
-    applocale = get_applocale_by_local_code(user_config.user_locale)
-    if applocale:
-        local_codes = applocale.locale_codes + DEFAULT_LOCALE.locale_codes
-    else:
-        local_codes = DEFAULT_LOCALE.locale_codes
-    for locale_code in local_codes:
+    for locale_code in get_locale_codes():
         if locale_code in string_dict:
             return string_dict[locale_code]
 
@@ -290,7 +340,7 @@ def get_locale_string_from_xaml(xaml_base_path, key):
         return None
 
     base = os.path.splitext(xaml_base_path)[0]
-    locale = get_current_applocale() or DEFAULT_LOCALE
+    locale = get_current_applocale()
 
     for code in locale.locale_codes:
         path = "{}.ResourceDictionary.{}.xaml".format(base, code)

@@ -6,6 +6,29 @@ namespace pyRevitExtensionParser
 {
     internal static class LocaleSupport
     {
+        internal const string EnglishLocale = "en_us";
+
+        private static readonly Dictionary<string, string> RevitLanguageLocales =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["English_USA"] = "en_us",
+                ["English_GB"] = "en_gb",
+                ["German"] = "de_de",
+                ["Spanish"] = "es_es",
+                ["French"] = "fr_fr",
+                ["Italian"] = "it_it",
+                ["Dutch"] = "nl_nl",
+                ["Chinese_Simplified"] = "chinese_s",
+                ["Chinese_Traditional"] = "chinese_t",
+                ["Japanese"] = "ja",
+                ["Korean"] = "ko",
+                ["Russian"] = "ru",
+                ["Czech"] = "cs",
+                ["Polish"] = "pl",
+                ["Hungarian"] = "hu",
+                ["Brazilian_Portuguese"] = "pt_br",
+            };
+
         private static readonly Dictionary<string, string> LocaleAliases =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -125,7 +148,27 @@ namespace pyRevitExtensionParser
             if (!string.Equals(preferredLocale, defaultLocale, StringComparison.OrdinalIgnoreCase))
                 AddLocaleCandidates(order, defaultLocale);
 
+            AddLocaleCandidates(order, EnglishLocale);
             return order;
+        }
+
+        internal static string FromRevitLanguage(string revitLanguageName)
+        {
+            if (string.IsNullOrEmpty(revitLanguageName))
+                return null;
+
+            return RevitLanguageLocales.TryGetValue(revitLanguageName, out var locale)
+                ? locale
+                : null;
+        }
+
+        internal static string ResolveLocale(string userLocale, string hostLocale)
+        {
+            if (!string.IsNullOrEmpty(userLocale))
+                return userLocale;
+            if (!string.IsNullOrEmpty(hostLocale))
+                return hostLocale;
+            return EnglishLocale;
         }
 
         private static void AddLocaleCandidates(List<string> output, string localeOrAlias)

@@ -1,0 +1,123 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using pyRevitLoader.Tests.TestSupport;
+
+namespace pyRevitExtensionParser.Tests
+{
+    /// <summary>
+    /// Regression coverage for backlog PB-172: with no user_locale the ribbon used English while
+    /// pyRevit's Python lookups used the Revit language. Both now resolve user_locale, then the
+    /// Revit language, then en_us.
+    /// </summary>
+    [TestFixture]
+    [Category("HostFree")]
+    [Category("Integration")]
+    [Category("Regression")]
+    public class HostLocaleFallbackTests : TempFileTestBase
+    {
+        private const string ButtonName = "Probe";
+        private const string GermanTitleScript = "__title__ = {\"en_us\": \"Doors\", \"de_de\": \"Tueren\"}\n";
+
+        private string? _previousLocale;
+
+        /// <summary>Remembers the static locale so other fixtures are not affected.</summary>
+        [SetUp]
+        public void RememberLocale()
+        {
+            _previousLocale = ExtensionParser.DefaultLocale;
+        }
+
+        /// <summary>Restores the static locale and clears the host language.</summary>
+        [TearDown]
+        public void RestoreLocale()
+        {
+            ExtensionParser.SetHostLanguage(null);
+            ExtensionParser.DefaultLocale = _previousLocale;
+        }
+
+        /// <summary>German Revit with no user_locale shows German ribbon titles.</summary>
+        [Test]
+        public void DefaultLocale_NoUserLocale_UsesRevitLanguage()
+        {
+            ExtensionParser.SetHostLanguage("German");
+            WriteUserLocale("");
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("de_de"));
+            Assert.That(ParseButton(GermanTitleScript).Title, Is.EqualTo("Tueren"));
+        }
+
+        /// <summary>A Region Settings choice still wins over the Revit language.</summary>
+        [Test]
+        public void DefaultLocale_UserLocaleSet_WinsOverRevitLanguage()
+        {
+            ExtensionParser.SetHostLanguage("German");
+            WriteUserLocale("fr_fr");
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("fr_fr"));
+        }
+
+        /// <summary>A Revit language pyRevit does not know falls back to en_us.</summary>
+        [TestCase("Unknown")]
+        [TestCase(null)]
+        public void DefaultLocale_UnknownRevitLanguage_UsesEnglish(string? revitLanguage)
+        {
+            ExtensionParser.SetHostLanguage(revitLanguage);
+            WriteUserLocale("");
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.HostLocale, Is.Null);
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("en_us"));
+        }
+
+        /// <summary>Every Revit language maps to a locale code the parser knows.</summary>
+        [TestCase("English_USA", "en_us")]
+        [TestCase("English_GB", "en_gb")]
+        [TestCase("Chinese_Simplified", "chinese_s")]
+        [TestCase("Brazilian_Portuguese", "pt_br")]
+        [TestCase("Korean", "ko")]
+        public void SetHostLanguage_KnownRevitLanguage_MapsToLocale(string revitLanguage, string locale)
+        {
+            ExtensionParser.SetHostLanguage(revitLanguage);
+
+            Assert.That(ExtensionParser.HostLocale, Is.EqualTo(locale));
+            Assert.That(LocaleSupport.IsSupportedLocale(locale), Is.True);
+        }
+
+        /// <summary>A title without the current locale falls back to en_us, as the Python lookups do.</summary>
+        [Test]
+        public void LocalizedTitle_CurrentLocaleMissing_FallsBackToEnglish()
+        {
+            ExtensionParser.DefaultLocale = "ru";
+
+            Assert.That(ParseButton(GermanTitleScript).GetLocalizedTitle(), Is.EqualTo("Doors"));
+        }
+
+        private void WriteUserLocale(string locale)
+        {
+            var configPath = Path.Combine(TestTempDir, "pyRevit_config.ini");
+            File.WriteAllText(configPath, "[core]\nread_script_metadata = true\nuser_locale = " + locale + "\n");
+        }
+
+        private static void LoadLocaleFromConfig()
+        {
+            ExtensionParser.ClearAllCaches();
+            using var enumerator = ExtensionParser.ParseInstalledExtensions().GetEnumerator();
+            enumerator.MoveNext();
+        }
+
+        private ParsedComponent ParseButton(string script)
+        {
+            var buttonDirectory = Path.Combine(
+                TestTempDir, "Probe.extension", "Tab.tab", "Panel.panel", ButtonName + ".pushbutton");
+            Directory.CreateDirectory(buttonDirectory);
+            File.WriteAllText(Path.Combine(buttonDirectory, "script.py"), script);
+            var extension = ExtensionParser
+                .ParseInstalledExtensions(new[] { Path.Combine(TestTempDir, "Probe.extension") })
+                .Single();
+            return extension.CollectCommandComponents().Single(c => c.Name == ButtonName);
+        }
+    }
+}

@@ -2,12 +2,10 @@
 """Run preflight checks on current model"""
 
 # pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
-import os
 from pyrevit import preflight
 from pyrevit import forms
 from pyrevit import script
 from pyrevit import revit
-from pyrevit.userconfig import user_config
 from pyrevit.coreutils import applocales
 
 logger = script.get_logger()
@@ -19,17 +17,9 @@ class PreflightSelectFromList(forms.SelectFromList):
 
     def _setup(self, **kwargs):
         template_xaml = script.get_bundle_file("PreflightCheckTemplate.xaml")
-        template_resfile = template_xaml.replace(
-            ".xaml", ".ResourceDictionary.{}.xaml".format(user_config.user_locale)
-        )
-        template_resfile_en = template_xaml.replace(
-            ".xaml", ".ResourceDictionary.en_us.xaml"
-        )
-
-        if os.path.isfile(template_resfile):
+        template_resfile = applocales.find_locale_file(template_xaml)
+        if template_resfile:
             self.merge_resource_dict(template_resfile)
-        elif os.path.isfile(template_resfile_en):
-            self.merge_resource_dict(template_resfile_en)
 
         super(PreflightSelectFromList, self)._setup(**kwargs)
 

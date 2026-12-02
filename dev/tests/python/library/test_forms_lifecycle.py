@@ -313,11 +313,21 @@ class XamlLocaleFallbackTests(unittest.TestCase):
             {
                 "os": os,
                 "op": os.path,
-                "user_config": SimpleNamespace(user_locale="de_de"),
+                "applocales": SimpleNamespace(find_locale_file=self._find_locale_file),
                 "EXEC_PARAMS": SimpleNamespace(command_path=str(self.folder)),
             },
         )
         self.resolve = self.scope["_resolve_xaml_source"]
+
+    @staticmethod
+    def _find_locale_file(xaml_path, infix="ResourceDictionary"):
+        base = Path(xaml_path).with_suffix("")
+        middle = ".{}".format(infix) if infix else ""
+        for code in ("de_de", "en_us"):
+            path = base.with_name("{}{}.{}.xaml".format(base.name, middle, code))
+            if path.is_file():
+                return str(path)
+        return None
 
     def _touch(self, *names):
         for name in names:

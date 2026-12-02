@@ -21,7 +21,7 @@ The pyRevit and pyRevitTools buttons, windows and messages are translated into t
 | Russian | `ru` |
 | Brazilian Portuguese | `pt_br` |
 
-Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, but WPF windows only find files named with the code from Region Settings.
+Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, which work too, but stick to the Region Settings code so the files are easy to find.
 
 ## Where translations are stored
 
@@ -35,7 +35,7 @@ Translations are not limited to `bundle.yaml`. Each kind of text has its own pla
 
 Resource dictionaries are not tied to a bundle. Shared windows and messages use the same kind of files: the forms in `pyrevitlib/pyrevit/forms`, the panes in `extensions/pyRevitTools.extension/lib`, and the preflight checks, which share `extensions/pyRevitTools.extension/checks/locale/Checks.ResourceDictionary.<code>.xaml`.
 
-All three follow the language chosen in pyRevit **Settings > UI / UX > Region Settings**. Reload pyRevit after changing it to see your translation. When no language is set there, pyRevit shows English, except for `applocales.get_locale_string_from_xaml`, which then uses the Revit language.
+All three follow the language chosen in pyRevit **Settings > UI / UX > Region Settings**. When no language is set there, they follow the Revit language, and English when pyRevit has no translation for that language. Reload pyRevit after changing it to see your translation.
 
 ## Button names and tooltips
 
@@ -62,7 +62,7 @@ A window loaded with `forms.WPFWindow` merges a resource dictionary automaticall
 4. `ui.xaml` with `ui.ResourceDictionary.en_us.xaml` merged.
 5. `ui.xaml` alone.
 
-Option 3 is the usual one. The dictionary holds one `String` per key:
+`<code>` is any code of the current language, so `ui.ResourceDictionary.pt_br.xaml` and `ui.ResourceDictionary.portuguese.xaml` both match Brazilian Portuguese. Option 3 is the usual one. The dictionary holds one `String` per key:
 
 ```xml
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -97,6 +97,8 @@ class MainWindow(forms.WPFWindow):
 
     Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and `self.get_locale_string` returns the key itself unless you pass a `default`. Keep the same keys in every language file.
 
+To merge a dictionary into something other than the window, such as an item template, get its path with `applocales.find_locale_file(script.get_bundle_file("template.xaml"))`. It follows the same language order and returns `None` when no file exists.
+
 ## Messages in scripts
 
 Text that a script shows outside a WPF window, such as `forms.alert` messages, `output` tables and prompts, is translated with `pyrevit.coreutils.applocales`. pyRevitTools scripts usually wrap the lookup in a small helper at the top of the script.
@@ -125,7 +127,7 @@ def _ls(key):
 forms.alert(_ls("select_viewport"), exitscript=True)
 ```
 
-`get_locale_string` tries the codes of the language chosen in Region Settings, then `en_us`. It does not fall back to the Revit language. It returns `None` when neither is in the dictionary, so always include `en_us`.
+`get_locale_string` tries the codes of the current language (the one chosen in Region Settings, or the Revit language when none is chosen), then `en_us`. It returns `None` when neither is in the dictionary, so always include `en_us`.
 
 ### More strings: a resource dictionary per language
 
