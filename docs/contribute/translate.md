@@ -8,7 +8,7 @@ pyRevit is being translated into multiple languages. We started first with the l
 
 ## Languages with translations
 
-The pyRevit and pyRevitTools buttons, windows and messages are available in these languages:
+The pyRevit and pyRevitTools buttons, windows and messages are translated into these languages. Coverage varies by tool: some windows and messages are still missing in some languages and show in English.
 
 | Language | Locale code |
 | --- | --- |
@@ -21,7 +21,7 @@ The pyRevit and pyRevitTools buttons, windows and messages are available in thes
 | Russian | `ru` |
 | Brazilian Portuguese | `pt_br` |
 
-Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. See [Bundle metadata](../build-extensions/bundles/metadata.md) for all locale codes.
+Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, but WPF windows only find files named with the code from Region Settings.
 
 ## Where translations are stored
 
@@ -95,7 +95,7 @@ class MainWindow(forms.WPFWindow):
 
 !!! warning
 
-    Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window. Keep the same keys in every language file.
+    Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and `self.get_locale_string` returns the key itself unless you pass a `default`. Keep the same keys in every language file.
 
 ## Messages in scripts
 
@@ -103,9 +103,10 @@ Text that a script shows outside a WPF window, such as `forms.alert` messages, `
 
 ### A few strings: a dictionary in the script
 
-Keep the translations next to the code and look them up with `applocales.get_locale_string`. pyRevitTools names this helper `_ls`:
+Keep the translations next to the code and look them up with `applocales.get_locale_string`. pyRevitTools names this helper `_ls`. Save the script as UTF-8 and keep the `coding` line at the top, which IronPython 2.7 needs for non-English text:
 
 ```python
+# -*- coding: utf-8 -*-
 from pyrevit import forms
 from pyrevit.coreutils import applocales
 
