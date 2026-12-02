@@ -152,15 +152,23 @@ def fit_crop_to_footprint(view, section_box):
     view.CropBox = crop
 
 
+def align_plain_crop(doc, view, section_box):
+    """Fit a plain rectangular crop to the section box and set the view range.
+
+    Invariant:
+        The crop ends without a custom crop shape, so the navigator's buttons
+        and 3D preview can still resize it.
+    """
+    remove_crop_shape(view)
+    fit_crop_to_footprint(view, section_box)
+    apply_plan_viewrange_from_sectionbox(doc, view, section_box)
+
+
 def align_crop_by_transform(doc, view, section_box):
     """Align a plan view to a 3D section box by rotating its crop element.
 
     The view is rotated so it no longer faces Project North, then its crop box
-    is fitted to the section box footprint.
-
-    Invariant:
-        The crop stays a plain rectangle without a custom crop shape, so the
-        navigator's buttons and 3D preview can still resize it.
+    is fitted to the section box footprint as a plain rectangle.
 
     Returns:
         bool: True if the crop element was found and aligned.
@@ -189,8 +197,7 @@ def align_crop_by_transform(doc, view, section_box):
             compute_rotation_angle(section_box, view),
         )
 
-        fit_crop_to_footprint(view, section_box)
-        apply_plan_viewrange_from_sectionbox(doc, view, section_box)
+        align_plain_crop(doc, view, section_box)
 
     return True
 
@@ -207,15 +214,13 @@ def align_crop_by_shape(doc, view, section_box):
         bool: True if the crop was aligned.
     """
     with revit.Transaction("Align 2D View to 3D Section Box - Shape"):
+        if is_quarter_turn(compute_rotation_angle(section_box, view)):
+            align_plain_crop(doc, view, section_box)
+            return True
+
         world_corners = get_section_box_footprint(section_box)
 
         crsm = view.GetCropRegionShapeManager()
-
-        if is_quarter_turn(compute_rotation_angle(section_box, view)):
-            remove_crop_shape(view)
-            fit_crop_to_footprint(view, section_box)
-            apply_plan_viewrange_from_sectionbox(doc, view, section_box)
-            return True
 
         if not crsm or not crsm.CanHaveShape:
             # This view does not support custom crop shapes.
