@@ -133,7 +133,7 @@ can_contain: Other Command bundles
 
 ## Context-Menu UI Bundle
 
-!!! note "pyRevit 7.2.0 or later, Revit 2025 or newer"
+!!! note "pyRevit 7.3.0 or later, Revit 2025 or newer"
 
     Older Revit versions do not let add-ins extend the right-click menu. pyRevit skips the bundle there.
 

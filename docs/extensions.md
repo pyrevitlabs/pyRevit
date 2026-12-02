@@ -36,9 +36,9 @@ Supported bundle types (folder postfix): `pushbutton`, `smartbutton`, `pulldown`
 
     `checkbox` bundles are not part of pyRevit 7.1.0.
 
-!!! note "pyRevit 7.2.0 or later"
+!!! note "pyRevit 7.3.0 or later"
 
-    `contextmenu` bundles are not part of pyRevit 7.1.0.
+    `contextmenu` bundles are not part of pyRevit 7.2.0.
 
 A `contextmenu` bundle sits directly in the extension folder, next to the tabs, and adds its commands to Revit's right-click menu on Revit 2025 and newer. See [Context-Menu UI Bundle](build-extensions/bundles/ui-bundles.md#context-menu-ui-bundle).
 
