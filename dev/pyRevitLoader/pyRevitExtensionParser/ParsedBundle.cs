@@ -458,6 +458,11 @@ namespace pyRevitExtensionParser
         public bool Collapsed { get; set; }
 
         /// <summary>
+        /// Gets or sets whether the buttons of a stack show their text. Defaults to true.
+        /// </summary>
+        public bool ShowText { get; set; } = true;
+
+        /// <summary>
         /// Gets or sets whether child components without icons should inherit this bundle's icon.
         /// </summary>
         public bool InheritIcon { get; set; } = true;
