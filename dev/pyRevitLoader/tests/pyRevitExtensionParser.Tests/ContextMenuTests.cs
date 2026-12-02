@@ -110,11 +110,22 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(warnings.Warnings, Has.Exactly(1).Contains("context_menu"));
         }
 
-        private ParsedComponent ParseSingleRibbonButton(string bundleYaml)
+        [Test]
+        public void ContextMenuKey_TitleUsesTheParentTemplates()
+        {
+            var button = ParseSingleRibbonButton("context_menu: \"{{suite}} Tools\"", panelYaml: "suite: Selection");
+
+            Assert.That(button.ContextMenuTitle, Is.EqualTo("Selection Tools"));
+        }
+
+        private ParsedComponent ParseSingleRibbonButton(string bundleYaml, string? panelYaml = null)
         {
             var builder = new TestExtensionBuilder(TestTempDir, "Keyed");
             builder.Create();
-            builder.AddTab("Tools").AddPanel("Run").AddPushButton("Go", bundleYaml: bundleYaml);
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            if (panelYaml != null)
+                panel.WithBundleYaml(panelYaml);
+            panel.AddPushButton("Go", bundleYaml: bundleYaml);
 
             return ParseInstalledExtensions(new[] { builder.ExtensionPath }).Single().CollectCommandComponents().Single();
         }

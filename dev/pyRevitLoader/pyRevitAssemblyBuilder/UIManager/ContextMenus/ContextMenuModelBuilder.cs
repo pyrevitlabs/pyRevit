@@ -61,7 +61,8 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
         /// <remarks>
         /// Invariant: a button gets a menu item only when the ribbon shows it, so the layout, beta and
         /// Revit version rules of every bundle above it apply. Bundles inside a <c>.contextmenu</c> bundle
-        /// are not visited; they are in the menu already.
+        /// are not visited: at the extension root they are in the menu already, and inside a tab the
+        /// ribbon skips the whole bundle.
         /// </remarks>
         public static List<(string Title, List<ContextMenuNode> Nodes)> CollectFlaggedButtons(
             IEnumerable<ParsedComponent>? extensionChildren,
@@ -101,7 +102,10 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
         {
             foreach (var child in parent.Children ?? Enumerable.Empty<ParsedComponent>())
             {
-                if (child == null || child.Type == CommandComponentType.Separator || !IsShown(child, settings, logger))
+                if (child == null
+                    || child.Type == CommandComponentType.Separator
+                    || child.Type == CommandComponentType.ContextMenu
+                    || !IsShown(child, settings, logger))
                     continue;
 
                 if (child.InContextMenu)

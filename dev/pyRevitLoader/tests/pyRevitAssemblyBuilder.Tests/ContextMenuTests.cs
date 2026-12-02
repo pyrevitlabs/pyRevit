@@ -309,6 +309,19 @@ namespace pyRevitAssemblyBuilder.Tests
             Assert.That(CollectFlagged(builder), Is.Empty);
         }
 
+        [Test]
+        public void CollectFlaggedButtons_SkipsAContextMenuBundleTheRibbonRejects()
+        {
+            var builder = CreateExtension("Misplaced");
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            panel.AddPushButton("Kept", bundleYaml: "context_menu: true");
+            var misplacedMenu = Path.Combine(panel.PanelPath, "Nested.contextmenu");
+            Directory.CreateDirectory(misplacedMenu);
+            TestExtensionBuilder.CreatePushButton(misplacedMenu, "Inside", bundleYaml: "context_menu: true");
+
+            Assert.That(DescribeGroups(CollectFlagged(builder)), Is.EqualTo(new[] { "Tools: Kept" }));
+        }
+
         private TestExtensionBuilder CreateExtension(string extensionName)
         {
             return new TestExtensionBuilder(TestTempDir, extensionName).Create();
