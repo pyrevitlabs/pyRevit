@@ -126,6 +126,20 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\");", Source[declaration..end]);
     }
 
+    /// <summary>Wait frames replace one another until the document is ready, after the ordered scripts.</summary>
+    [Fact]
+    public void InlineWait_KeepsOnlyTheLatestFrameUntilDocumentReady() {
+        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(string javaScript, bool replacePending = false)");
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWait = javaScript;"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.Enqueue(javaScript);"));
+        var wait = CSharpSource.MemberBody(Source, "public void UpdateInlineWait()");
+        Assert.Contains("replacePending: true", wait);
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingScripts()");
+        var clear = flush.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
+        var latest = flush.IndexOf("_renderer.PostScript(inlineWait);", StringComparison.Ordinal);
+        Assert.True(clear >= 0 && latest > clear);
+    }
+
     /// <summary>Queued scripts stay queued until the document is ready, so an early drain cannot drop or reorder them.</summary>
     [Fact]
     public void FlushPendingScripts_KeepsQueueUntilDocumentReady() {

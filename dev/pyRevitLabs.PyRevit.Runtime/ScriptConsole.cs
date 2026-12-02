@@ -189,6 +189,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private bool _frozen;
         private bool _preserveScrollOnFlush;
         private readonly Queue<string> _pendingScripts = new Queue<string>();
+        private string _pendingInlineWait;
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
@@ -947,16 +948,25 @@ namespace PyRevitLabs.PyRevit.Runtime {
             FlushPendingScripts();
         }
 
-        private void PostScriptWhenReady(string javaScript) {
+        private void PostScriptWhenReady(string javaScript, bool replacePending = false) {
             if (string.IsNullOrEmpty(javaScript) || ClosedByUser)
                 return;
 
             EnsureDocumentReady();
             lock (_pendingLock) {
                 if (!_renderer.IsDocumentReady) {
-                    _pendingScripts.Enqueue(javaScript);
+                    // The wait timer ticks every 100 ms. Only the latest frame matters,
+                    // and it must not pile up beside scripts that have to stay in order.
+                    if (replacePending) {
+                        _pendingInlineWait = javaScript;
+                    }
+                    else {
+                        _pendingScripts.Enqueue(javaScript);
+                    }
                     return;
                 }
+                if (replacePending)
+                    _pendingInlineWait = null;
             }
 
             _renderer.PostScript(javaScript);
@@ -964,15 +974,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void FlushPendingScripts() {
             string[] pendingScripts;
+            string inlineWait;
             lock (_pendingLock) {
-                if (_pendingScripts.Count == 0 || ClosedByUser || !_renderer.IsDocumentReady)
+                if ((_pendingScripts.Count == 0 && _pendingInlineWait == null)
+                        || ClosedByUser
+                        || !_renderer.IsDocumentReady)
                     return;
                 pendingScripts = _pendingScripts.ToArray();
                 _pendingScripts.Clear();
+                inlineWait = _pendingInlineWait;
+                _pendingInlineWait = null;
             }
 
             foreach (var pendingScript in pendingScripts)
                 _renderer.PostScript(pendingScript);
+            if (inlineWait != null)
+                _renderer.PostScript(inlineWait);
         }
 
         /// <summary>
@@ -1257,7 +1274,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             _inlineWaitIndex = (_inlineWaitIndex + 1) % ScriptConsoleConfigs.InlineWaitSequence.Count;
             var waitText = ScriptConsoleConfigs.InlineWaitSequence[_inlineWaitIndex];
-            PostScriptWhenReady(ScriptConsoleScripts.BuildInlineWaitJs(ToJsString(waitText)));
+            PostScriptWhenReady(
+                ScriptConsoleScripts.BuildInlineWaitJs(ToJsString(waitText)),
+                replacePending: true);
         }
 
         /// <summary>Closes this window after <paramref name="seconds"/>, unless the Debug log level is set.</summary>
