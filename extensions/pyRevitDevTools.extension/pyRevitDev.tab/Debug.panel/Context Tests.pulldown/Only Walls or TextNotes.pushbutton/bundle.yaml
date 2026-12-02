@@ -2,3 +2,4 @@ context:
   any:
     - OST_Walls
     - OST_TextNotes
+context_menu: Test Context Menu

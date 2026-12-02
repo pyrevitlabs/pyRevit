@@ -37,9 +37,9 @@ namespace pyRevitAssemblyBuilder.UIManager
         void EmitBuildUIPerfLines(string extensionName);
 
         /// <summary>
-        /// Shows the <c>.contextmenu</c> bundles collected by <see cref="BuildUI"/> in Revit's right-click
-        /// menu, replacing what an earlier load showed. Call once, after every extension is built, in Revit
-        /// API context. Does nothing before Revit 2025.
+        /// Shows the <c>.contextmenu</c> bundles and <c>context_menu</c> buttons collected by
+        /// <see cref="BuildUI"/> in Revit's right-click menu, replacing what an earlier load showed. Call
+        /// once, after every extension is built, in Revit API context. Does nothing before Revit 2025.
         /// </summary>
         void PublishContextMenus();
     }
