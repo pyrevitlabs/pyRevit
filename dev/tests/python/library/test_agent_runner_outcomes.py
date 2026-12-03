@@ -1,6 +1,8 @@
 """Host-free tests of the outcomes the agent runner reports (issue #3921)."""
 
 import builtins
+import collections
+import json
 import sys
 import time
 import types
@@ -11,6 +13,17 @@ from test_agent_runner_lines import _load_runner
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
+
+
+class _IronPython2Str(str):
+    """IronPython 2 ``str``: text that also has the byte-string ``decode``."""
+
+    def decode(self, encoding):
+        return self.encode("latin-1").decode(encoding)
+
+
+def _ipy2_utf8_bytes(text):
+    return _IronPython2Str(text.encode("utf-8").decode("latin-1"))
 
 
 class AgentRunnerOutcomeTests(unittest.TestCase):
@@ -130,6 +143,129 @@ class AgentRunnerOutcomeTests(unittest.TestCase):
         errors, results = self._run("result = [b'abc', bytearray(b'de')]\n")
         self.assertEqual([], errors)
         self.assertEqual(['["abc", "de"]'], results)
+
+    def test_utf8_byte_strings_are_text_on_ironpython_2(self):
+        """UTF-8 bytes in an IronPython 2 ``str`` come back decoded (issue #4279).
+
+        Text that is not valid UTF-8, the issue #3812 case, is kept as is.
+        """
+        utf8_bytes = "Caf\u00e9 Kitchen".encode("utf-8").decode("latin-1")
+        doubles = types.ModuleType("ironpython2_strings")
+        doubles.result = {
+            _IronPython2Str("name"): _IronPython2Str(utf8_bytes),
+            _IronPython2Str("text"): _IronPython2Str("Caf\u00e9"),
+            _IronPython2Str("tags"): [_IronPython2Str(utf8_bytes), 1],
+        }
+        with (
+            mock.patch.object(self.runner, "PY2", True),
+            mock.patch.dict(sys.modules, {"ironpython2_strings": doubles}),
+        ):
+            errors, results = self._run("from ironpython2_strings import result\n")
+        self.assertEqual([], errors)
+        self.assertEqual(
+            {
+                "name": "Caf\u00e9 Kitchen",
+                "text": "Caf\u00e9",
+                "tags": ["Caf\u00e9 Kitchen", 1],
+            },
+            json.loads(results[0]),
+        )
+
+    def _run_on_ironpython_2(self, result):
+        doubles = types.ModuleType("ironpython2_strings")
+        doubles.result = result
+        with (
+            mock.patch.object(self.runner, "PY2", True),
+            mock.patch.dict(sys.modules, {"ironpython2_strings": doubles}),
+        ):
+            return self._run("from ironpython2_strings import result\n")
+
+    def test_ironpython_2_text_beyond_latin_1_is_kept(self):
+        """Cyrillic, CJK and emoji text is not UTF-8 bytes and stays as it is."""
+        texts = ["\u0421\u0442\u0435\u043d\u0430", "\u5899", "\U0001f9f1"]
+        errors, results = self._run_on_ironpython_2([_IronPython2Str(t) for t in texts])
+        self.assertEqual([], errors)
+        self.assertEqual(texts, json.loads(results[0]))
+
+    def test_ironpython_2_three_and_four_byte_utf8_is_decoded(self):
+        """Multibyte UTF-8 sequences decode, CJK (3 bytes) and emoji (4 bytes)."""
+        texts = ["\u5899 \u5c42", "\U0001f9f1 wall"]
+        errors, results = self._run_on_ironpython_2(
+            [_ipy2_utf8_bytes(t) for t in texts]
+        )
+        self.assertEqual([], errors)
+        self.assertEqual(texts, json.loads(results[0]))
+
+    def test_ironpython_2_non_ascii_keys_are_decoded(self):
+        """A UTF-8 byte key is decoded and a text key is kept."""
+        errors, results = self._run_on_ironpython_2(
+            {
+                _ipy2_utf8_bytes("Caf\u00e9"): 1,
+                _IronPython2Str("\u5c42"): 2,
+            }
+        )
+        self.assertEqual([], errors)
+        self.assertEqual({"Caf\u00e9": 1, "\u5c42": 2}, json.loads(results[0]))
+
+    def test_ironpython_2_keys_that_decode_to_the_same_text_fail_the_run(self):
+        """Two keys that become one after decoding are reported, not merged."""
+        errors, results = self._run_on_ironpython_2(
+            {
+                _IronPython2Str("Caf\u00e9"): 1,
+                _ipy2_utf8_bytes("Caf\u00e9"): 2,
+            }
+        )
+        self.assertEqual(["ResultSerializationError"], [e[0] for e in errors])
+        self.assertIn("Caf\u00e9", errors[0][1])
+        self.assertEqual([], results)
+
+    def test_ironpython_2_tuple_keys_keep_the_json_key_error(self):
+        """A tuple key is not turned into an unhashable list."""
+        errors, _ = self._run_on_ironpython_2({(1, 2): _IronPython2Str("x")})
+        self.assertEqual(["ResultSerializationError"], [e[0] for e in errors])
+        self.assertIn("tuple", errors[0][1])
+        self.assertNotIn("unhashable", errors[0][1])
+
+    def test_ironpython_2_ordered_dict_keeps_its_type(self):
+        """An OrderedDict result stays an OrderedDict so its order holds."""
+        keys = [_IronPython2Str(k) for k in ("b", "a", "c")]
+        value = self.runner._utf8_bytes_as_text(
+            collections.OrderedDict((k, 1) for k in keys)
+        )
+        self.assertIsInstance(value, collections.OrderedDict)
+        self.assertEqual(["b", "a", "c"], list(value))
+
+    def test_ironpython_2_generator_items_are_decoded(self):
+        """UTF-8 bytes yielded by a generator result are decoded too."""
+        errors, results = self._run_on_ironpython_2(
+            _ipy2_utf8_bytes(t) for t in ["Caf\u00e9"]
+        )
+        self.assertEqual([], errors)
+        self.assertEqual(["Caf\u00e9"], json.loads(results[0]))
+
+    def test_ironpython_2_list_that_holds_itself_reports_the_cycle(self):
+        """A circular result still fails with json's circular reference error."""
+        cyclic = [_IronPython2Str("x")]
+        cyclic.append(cyclic)
+        errors, results = self._run_on_ironpython_2(cyclic)
+        self.assertEqual(["ResultSerializationError"], [e[0] for e in errors])
+        self.assertIn("ircular", errors[0][1])
+        self.assertEqual([], results)
+
+    def test_ironpython_2_latin_1_text_that_is_valid_utf8_is_decoded(self):
+        """Known limit: Latin-1 text that is also valid UTF-8 gets decoded.
+
+        IronPython 2 has one string type, so an uppercase Latin-1 letter
+        followed by a non-breaking space reads the same as UTF-8 bytes.
+        """
+        errors, results = self._run_on_ironpython_2(
+            [
+                _IronPython2Str("\u00d8\u00a0100"),
+                _IronPython2Str("QUALIT\u00c9\u00a0: A"),
+            ]
+        )
+        self.assertEqual([], errors)
+        self.assertEqual(["\u0620100", "QUALIT\u0260: A"], json.loads(results[0]))
 
 
 class AgentRunActiveTests(unittest.TestCase):

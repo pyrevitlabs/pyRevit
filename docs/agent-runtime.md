@@ -278,8 +278,13 @@ folder Revit exports from the run may write into, ending with a path separator s
 - `XYZ` becomes `[x, y, z]`.
 - .NET numbers become numbers, and collections become lists.
 - `bytearray` values, and `bytes` on CPython and IronPython 3, become text, decoded as UTF-8. On
-  IronPython 2.7 `bytes` is `str` and stays as it is. Dictionary keys must already be text or
-  numbers.
+  IronPython 2.7 `bytes` is `str`, so a string result, or a string inside a dict, list, tuple,
+  set or generator result, is decoded as UTF-8 when it is valid UTF-8 (`text.encode("utf-8")`
+  and `open(path).read()` come back as text). IronPython 2.7 can't tell those bytes from text, so
+  text that only uses characters below U+0100 and also happens to be valid UTF-8 is decoded
+  too: `u"\u00d8\u00a0100"` (`Ø` and a non-breaking space) comes back as `u"\u0620100"`. Run
+  scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
+  text or numbers, and two keys that decode to the same text fail the run.
 
 Printed output is captured and returned too, up to its first 64 KB (`output_truncated: true`
 when there was more; the rest is dropped while the script prints). The cap counts every
