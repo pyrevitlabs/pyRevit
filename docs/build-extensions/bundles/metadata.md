@@ -106,7 +106,7 @@ The bundle file can also set the order of all the childern bundles in the UI:
 
 !!! tip ""
 
-    See [Bundle Layout](layout.md)  for more information on available context directives:Ï
+    See [Bundle Layout](layout.md) for more information on the layout directives.
 
 **Example**
 
@@ -158,7 +158,7 @@ help_url: "{{youtube}}H7b8hjHbauE"
 
 ```yaml
 help_url: "{{youtube}}po0lCldSGmk"
-# final help url: https://www.youtube.com/watch?v=po0lCldSGmk proat
+# final help url: https://www.youtube.com/watch?v=po0lCldSGmk
 ```
 
 You can also group all your template values under the `templates` key. This cleans up the metadata files.
