@@ -285,7 +285,7 @@ These variables do not cover places the OS decides: the Revit add-in manifests t
 
 ## Debugging Code
 
-Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:
+Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:
 
 1. **Build the Project**: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:
 

@@ -239,7 +239,7 @@ The `Test ComboBox.combobox` bundle in the pyRevitDevTools extension uses all th
 extension: .checkbox
 ```
 
-CheckBox bundles add a checkbox to the ribbon. Their `script.py` can define `__chk_init__(ctx)` and `__chk_on_change__(sender, args, ctx)`. See [Extensions](../../extensions.md) for the handlers and the context object. They require pyRevit 7.2.0 or later.
+CheckBox bundles add a checkbox to the ribbon. Their `script.py` can define `__chk_init__(ctx)` and `__chk_on_change__(sender, args, ctx)`. See [Extensions](../../extensions.md) for the handlers and the context object.
 
 ## Smart-Button Command Bundle
 
