@@ -88,10 +88,10 @@ The C# loader requires Revit 2021 or newer, so `release/pyrevit-hosts.json` carr
 
 `PyRevitLoaderApplication.OnStartup` calls `SessionManagerService.LoadSession`, which:
 
-- Runs `session_preload.py` to set up environment variables, the logging/script console, update checks, telemetry, and API routes.
+- Runs `session_preload.py` to set up environment variables, the logging/script console, telemetry, and API routes.
 - Loads extensions and creates UI elements like ribbons and buttons in C# (see [below](#extensions-discovery)).
 - Registers and activates hooks, which enable features like event-driven scripts.
-- Runs `session_postload.py` to finalize the session (cleanup, doc colorizer, routes server, output teardown).
+- Runs `session_postload.py` to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).
 
 A reload re-enters the same `LoadSession` entry, so initial startup and reload share one code path.
 
@@ -100,8 +100,8 @@ A reload re-enters the same `LoadSession` entry, so initial startup and reload s
     `session_preload.py` and `session_postload.py` are small scripts that call
     [pyrevit.loader.sessionmgr.perform_preload][] and
     [pyrevit.loader.sessionmgr.perform_postload][]. They drive the session services
-    written in Python: the runtime variables and the startup output window before
-    the UI is built, and assembly registration and auto-update after it.
+    written in Python, such as the runtime variables and the startup output window
+    before the UI is built, and assembly registration and auto-update after it.
 
 ### Extensions discovery
 
@@ -349,9 +349,10 @@ opens the forms by hand (**Test IronPython Forms Manual**, **Test CPython Forms
 Manual**) for picker, ownership and theme inspection.
 
 Run `python dev/scripts/forms_usage.py` to inventory bundled-tool references,
-excluding DevTools. It lists the files that reference each forms API, the files
-it could not parse, and the references that CPython does not support, supports
-only modally, or supports only with a Revit host. It also audits every bundled
+excluding DevTools. It prints a JSON report with the number of references to
+each forms API, the files it could not parse, and, for the APIs that CPython
+does not support, supports only modally, or supports only with a Revit host, the
+files that reference them. It also audits every bundled
 custom XAML handler declaration against the CPython deferred-event registry. It
 counts API references and does not run any tool workflow, so it is an
 API-coverage guardrail, not evidence that all tool workflows are compatible: native CLR
