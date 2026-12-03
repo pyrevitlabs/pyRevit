@@ -9,7 +9,9 @@ namespace pyRevitExtensionParser.Tests
     /// Regression coverage for backlog PB-172: with no user_locale the ribbon used English while
     /// pyRevit's Python lookups used the Revit language. Both now resolve user_locale, then the
     /// Revit language, then en_us. Also PB-173: the parser filed <c>portuguese</c> and <c>pt_pt</c>
-    /// under a separate pt_pt locale, while Python and the docs treat them as pt_br codes.
+    /// under a separate pt_pt locale, while Python and the docs treat them as pt_br codes. And
+    /// PB-174: the shared <c>chinese</c> code reached only chinese_s, and <c>nl_be</c> was not a
+    /// Dutch code.
     /// </summary>
     [TestFixture]
     [Category("HostFree")]
@@ -128,33 +130,76 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ParseButton("", bundleYaml).Title, Is.EqualTo("Portas"));
         }
 
-        /// <summary>With both pt_br and an alias of it, the pt_br title wins whatever the key order.</summary>
-        [TestCase("pt_br", "pt_pt")]
-        [TestCase("pt_pt", "pt_br")]
-        [TestCase("portuguese", "pt_br")]
-        public void LocalizedTitle_CanonicalAndAliasKeys_CanonicalWins(string firstKey, string secondKey)
+        /// <summary>
+        /// With two codes of one locale, the code Python tries first wins whatever the key order:
+        /// pt_br over any alias, and brazilian over pt_pt.
+        /// </summary>
+        [TestCase("pt_br", "pt_pt", "pt_br")]
+        [TestCase("pt_pt", "pt_br", "pt_br")]
+        [TestCase("portuguese", "pt_br", "pt_br")]
+        [TestCase("brazilian", "pt_pt", "brazilian")]
+        [TestCase("pt_pt", "brazilian", "brazilian")]
+        public void LocalizedTitle_TwoCodesOfOneLocale_PreferredCodeWins(string firstKey, string secondKey, string preferredKey)
         {
             WriteUserLocale("pt_br");
             LoadLocaleFromConfig();
 
-            var script = "__title__ = {\"" + firstKey + "\": \"" + TitleFor(firstKey) + "\", \""
-                + secondKey + "\": \"" + TitleFor(secondKey) + "\"}\n";
+            var script = "__title__ = {\"" + firstKey + "\": \"" + TitleFor(firstKey, preferredKey) + "\", \""
+                + secondKey + "\": \"" + TitleFor(secondKey, preferredKey) + "\"}\n";
 
             Assert.That(ParseButton(script).Title, Is.EqualTo("Brasil"));
         }
 
-        /// <summary>The same collision rule holds for bundle.yaml titles.</summary>
-        [TestCase("pt_br", "pt_pt")]
-        [TestCase("pt_pt", "pt_br")]
-        public void BundleTitle_CanonicalAndAliasKeys_CanonicalWins(string firstKey, string secondKey)
+        /// <summary>The same rule holds for bundle.yaml titles.</summary>
+        [TestCase("pt_br", "pt_pt", "pt_br")]
+        [TestCase("pt_pt", "pt_br", "pt_br")]
+        [TestCase("brazilian", "pt_pt", "brazilian")]
+        [TestCase("pt_pt", "brazilian", "brazilian")]
+        public void BundleTitle_TwoCodesOfOneLocale_PreferredCodeWins(string firstKey, string secondKey, string preferredKey)
         {
             WriteUserLocale("pt_br");
             LoadLocaleFromConfig();
 
-            var bundleYaml = "title:\n  " + firstKey + ": " + TitleFor(firstKey) + "\n  "
-                + secondKey + ": " + TitleFor(secondKey) + "\n";
+            var bundleYaml = "title:\n  " + firstKey + ": " + TitleFor(firstKey, preferredKey) + "\n  "
+                + secondKey + ": " + TitleFor(secondKey, preferredKey) + "\n";
 
             Assert.That(ParseButton("", bundleYaml).Title, Is.EqualTo("Brasil"));
+        }
+
+        /// <summary>A code two locales share reaches both, and a locale's own code still wins over it.</summary>
+        [TestCase("chinese_t", "{\"en_us\": \"Doors\", \"chinese\": \"Men\"}", "Men")]
+        [TestCase("chinese_s", "{\"en_us\": \"Doors\", \"chinese\": \"Men\"}", "Men")]
+        [TestCase("chinese_t", "{\"chinese_t\": \"Trad\", \"chinese\": \"Men\"}", "Trad")]
+        [TestCase("chinese_s", "{\"chinese_t\": \"Trad\", \"chinese\": \"Men\"}", "Men")]
+        public void LocalizedTitle_SharedChineseCode_ReachesBothChineseLocales(
+            string userLocale, string titleDict, string expectedTitle)
+        {
+            WriteUserLocale(userLocale);
+            LoadLocaleFromConfig();
+
+            Assert.That(ParseButton("__title__ = " + titleDict + "\n").Title, Is.EqualTo(expectedTitle));
+        }
+
+        /// <summary>nl_be is a Dutch code, as in Python: it reaches a Dutch Revit user's ribbon.</summary>
+        [Test]
+        public void BundleTitle_BelgianDutchKey_ShownToDutchUser()
+        {
+            ExtensionParser.SetHostLanguage("Dutch");
+            WriteUserLocale("");
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("nl_nl"));
+            Assert.That(ParseButton("", "title:\n  en_us: Doors\n  nl_be: Deuren\n").Title, Is.EqualTo("Deuren"));
+        }
+
+        /// <summary>user_locale nl_be selects Dutch, the locale Python resolves it to.</summary>
+        [Test]
+        public void DefaultLocale_BelgianDutch_ResolvesToDutch()
+        {
+            WriteUserLocale("nl_be");
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("nl_nl"));
         }
 
         /// <summary>user_locale pt_pt selects Brazilian Portuguese, the locale Python resolves it to.</summary>
@@ -168,7 +213,8 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("pt_br"));
         }
 
-        private static string TitleFor(string localeKey) => localeKey == "pt_br" ? "Brasil" : "Portugal";
+        private static string TitleFor(string localeKey, string preferredKey) =>
+            localeKey == preferredKey ? "Brasil" : "Portugal";
 
         private void WriteUserLocale(string locale)
         {
