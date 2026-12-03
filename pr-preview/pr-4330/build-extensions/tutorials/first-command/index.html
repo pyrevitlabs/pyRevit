@@ -3294,6 +3294,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11093,34 +11121,42 @@ Why can’t I just add my scripts to the current pyRevit tools?
 </span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="c1"># now that results are collected, print the total</span>
 </span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Total Volume is: </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">total_volume</span><span class="p">))</span>
 </span></code></pre></div>
-<p>The first line of the file is called the <strong>docstring</strong>. It's a python string that is used to explain what the script does. pyRevit places this string inside the button tooltip.</p>
+<p>The first line of the file is called the <strong>docstring</strong>. It's a python string that is used to explain what the script does.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="sd">"""Calculates total volume of all walls in the model."""</span>
 </span></code></pre></div>
+<p>The docstring is not shown on the button. To give the button a tooltip, create a <code>bundle.yaml</code> file next to <code>script.py</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">tooltip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Calculates total volume of all walls in the model.</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>MyFirstCommand.pushbutton/
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>├── bundle.yaml
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>├── icon.png
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>└── script.py
+</span></code></pre></div>
 <p>On the next line we are importing the DB namespace from Revit API assemblies</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">Autodesk.Revit</span><span class="w"> </span><span class="kn">import</span> <span class="n">DB</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">Autodesk.Revit</span><span class="w"> </span><span class="kn">import</span> <span class="n">DB</span>
 </span></code></pre></div>
 <p>We will need to access the active document. The UIApplication instance is referenced by the <code>__revit__</code> builtin variable, provided by pyRevit execution engine</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">__revit__</span><span class="o">.</span><span class="n">ActiveUIDocument</span><span class="o">.</span><span class="n">Document</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">__revit__</span><span class="o">.</span><span class="n">ActiveUIDocument</span><span class="o">.</span><span class="n">Document</span>
 </span></code></pre></div>
 <p>Now we will use Revit API to collect all the walls in the active document (<code>doc</code>). Revit walls are builtin elements and we use the <code>DB.BuiltInCategory.OST_Walls</code> category to request collection of these elements to the <code>FilteredElementCollector</code>. We also want to make sure to collect all the wall instances and not the wall Type elements, so we are filtering the results using <code>.WhereElementIsNotElementType</code> method.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Creating collector instance and collecting all the walls from the model</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">wall_collector</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">FilteredElementCollector</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>\
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>                   <span class="o">.</span><span class="n">OfCategory</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">BuiltInCategory</span><span class="o">.</span><span class="n">OST_Walls</span><span class="p">)</span>\
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>                   <span class="o">.</span><span class="n">WhereElementIsNotElementType</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Creating collector instance and collecting all the walls from the model</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">wall_collector</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">FilteredElementCollector</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>\
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>                   <span class="o">.</span><span class="n">OfCategory</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">BuiltInCategory</span><span class="o">.</span><span class="n">OST_Walls</span><span class="p">)</span>\
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>                   <span class="o">.</span><span class="n">WhereElementIsNotElementType</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Now that we have all the walls collected (assume that the collected list might be empty if there are no walls in the model), we will iterate over the walls, grab the value for the builtin <strong>Volume</strong> property, and add that to the <code>total_volume</code></p>
 <p>Note that Revit uses a different name for the element properties depending on the locale (language) of the installed Revit. So we need to use the built-in identifiers for these parameters to ensure we are collecting the same parameter, independent of the locale. For the <strong>Volume</strong> property, this builtin value is <code>DB.BuiltInParameter.HOST_VOLUME_COMPUTED</code></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Iterate over wall and collect Volume data</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">total_volume</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">for</span> <span class="n">wall</span> <span class="ow">in</span> <span class="n">wall_collector</span><span class="p">:</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">vol_param</span> <span class="o">=</span> <span class="n">wall</span><span class="o">.</span><span class="n">Parameter</span><span class="p">[</span><span class="n">DB</span><span class="o">.</span><span class="n">BuiltInParameter</span><span class="o">.</span><span class="n">HOST_VOLUME_COMPUTED</span><span class="p">]</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="k">if</span> <span class="n">vol_param</span><span class="p">:</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">total_volume</span> <span class="o">=</span> <span class="n">total_volume</span> <span class="o">+</span> <span class="n">vol_param</span><span class="o">.</span><span class="n">AsDouble</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Iterate over wall and collect Volume data</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">total_volume</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">for</span> <span class="n">wall</span> <span class="ow">in</span> <span class="n">wall_collector</span><span class="p">:</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">vol_param</span> <span class="o">=</span> <span class="n">wall</span><span class="o">.</span><span class="n">Parameter</span><span class="p">[</span><span class="n">DB</span><span class="o">.</span><span class="n">BuiltInParameter</span><span class="o">.</span><span class="n">HOST_VOLUME_COMPUTED</span><span class="p">]</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="k">if</span> <span class="n">vol_param</span><span class="p">:</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>        <span class="n">total_volume</span> <span class="o">=</span> <span class="n">total_volume</span> <span class="o">+</span> <span class="n">vol_param</span><span class="o">.</span><span class="n">AsDouble</span><span class="p">()</span>
 </span></code></pre></div>
 <p>And finally let's print the results</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># now that results are collected, print the total</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Total Volume is: </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">total_volume</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># now that results are collected, print the total</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"Total Volume is: </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">total_volume</span><span class="p">))</span>
 </span></code></pre></div>
 <h4 id="reloading-pyrevit-and-testing-the-command">Reloading pyRevit, and Testing the Command</h4>
 <p>Now that we have successfully created the command bundle, let's reload pyRevit, and test the command. Launch Revit and create a model with a couple of walls inside it as our test data. You can calculate the volume of these walls manually to test the output of the command.</p>

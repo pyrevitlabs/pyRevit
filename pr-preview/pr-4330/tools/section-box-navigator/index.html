@@ -3346,6 +3346,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11135,7 +11163,11 @@
 <h2 id="view-alignment">View alignment</h2>
 <ul>
 <li>In a 3D view, <strong>Align with 2D View</strong> gives the section box the extent of a plan, section or elevation view you pick, after you confirm.</li>
-<li>In a plan view, <strong>Align with 3D View</strong> takes the section box of a 3D view you pick. It either rotates the crop element or sets the crop shape, and sets the view range to the height of the box. A plan view with a scope box cannot be aligned.</li>
+<li>In a plan view, <strong>Align with 3D View</strong> takes the section box of a 3D view you pick and sets the view range to the height of the box. A plan view with a scope box cannot be aligned. You choose how the crop follows the box:<ul>
+<li><strong>Rotate Crop Element</strong> turns the view to the box and fits its crop to it.</li>
+<li><strong>Set Crop Shape</strong> keeps the view facing the way it does. If the box is turned against the view by other than a multiple of 90°, the crop gets a custom shape, which the navigator cannot resize until <strong>Reset Crop</strong> in Revit removes it.</li>
+</ul>
+</li>
 </ul>
 <h2 id="actions">Actions</h2>
 <table>
@@ -11208,7 +11240,7 @@
 <li>Planes set to <strong>Level Above</strong> or <strong>Level Below</strong> are not shown, and the status line names them. The Revit API does not report which level they use.</li>
 <li>Planes set to <strong>Unlimited</strong> have no height and are not shown.</li>
 </ul>
-<p>A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range.</p>
+<p>A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range. <strong>Reset Crop</strong> in Revit removes a custom crop shape.</p>
 <h2 id="settings">Settings</h2>
 <table>
 <thead>

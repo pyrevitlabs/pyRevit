@@ -3360,6 +3360,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11166,85 +11194,79 @@
 </span></code></pre></div>
 <h4 id="docstring-tooltip">DocString (Tooltip)</h4>
 <p>Similar to <a href="../../bundles/metadata/">Bundle Metadata</a>  </p>
-<p><strong>Button Tooltip</strong>: Tooltips are displayed similar to the other buttons in Revit interface. You can define the tooltip for a script using the doscstring at the top of the script or by explicitly defining <code>__doc__</code> metadata variable.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># defining tooltip as the script docstring</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="sd">"""You can place the docstring (tooltip) at the top of the script file.</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="sd">This serves both as python docstring and also button tooltip in pyRevit.</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="sd">You should use triple quotes for standard python docstrings."""</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># defining tooltip by setting metadata variable</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="vm">__doc__</span> <span class="o">=</span> <span class="s1">'This is the text for the button tooltip associated with this script.'</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># docstrings can also be in various locales</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># pyRevit pulls the correct docstring based on Revit langauge</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="vm">__doc__</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  <span class="s2">"en_us"</span><span class="p">:</span> <span class="s2">"Create new patterns in Revit"</span><span class="p">,</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>  <span class="s2">"chinese_s"</span><span class="p">:</span> <span class="s2">"创建新模式"</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
+<p><strong>Button Tooltip</strong>: Tooltips are displayed similar to the other buttons in Revit interface. Set the tooltip with <code>tooltip</code> in the <code>bundle.yaml</code> file of the bundle. It can be a single text, or one text per locale:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">tooltip</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">en_us</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Create new patterns in Revit</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">chinese_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">创建新模式</span>
+</span></code></pre></div>
+<p>The module docstring at the top of the script is a normal python docstring and is not shown in the button tooltip.</p>
+<p>Setting <code>__doc__</code> in the script is legacy inline metadata. The ribbon tooltip takes it only while <strong>Read script metadata</strong> is turned on in the pyRevit settings, and a <code>tooltip</code> in <code>bundle.yaml</code> takes precedence.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="vm">__doc__</span> <span class="o">=</span> <span class="s1">'This is the text for the button tooltip associated with this script.'</span>
 </span></code></pre></div>
 <h4 id="author">Author</h4>
 <p>Similar to <a href="../../bundles/metadata/">Bundle Metadata</a>  </p>
 <p><strong>Button Author/Creator:</strong> You can define the script author as shown below. This will show up on the button tooltip.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">__author__</span> <span class="o">=</span> <span class="s1">'Ehsan Iran-Nejad'</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># or</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">__authors__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Ehsan Iran-Nejad"</span><span class="p">,</span> <span class="s2">"Gui Talarico"</span><span class="p">]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">__author__</span> <span class="o">=</span> <span class="s1">'Ehsan Iran-Nejad'</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># or</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">__authors__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Ehsan Iran-Nejad"</span><span class="p">,</span> <span class="s2">"Gui Talarico"</span><span class="p">]</span>
 </span></code></pre></div>
 <h4 id="help-url">Help URL</h4>
 <p>Similar to <a href="../../bundles/metadata/">Bundle Metadata</a>  </p>
 <p><strong>Button F1 Help URL:</strong> You can define the help URL of the script. When this is provided, hitting F1 button when hovering over the button will open this URL in the default browser.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># bundle help url</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">__helpurl__</span> <span class="o">=</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># help url can also be in various locales</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># pyRevit pulls the correct help url based on Revit langauge</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">__helpurl__</span>  <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  <span class="s2">"en_us"</span><span class="p">:</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span><span class="p">,</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  <span class="s2">"chinese_s"</span><span class="p">:</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># bundle help url</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">__helpurl__</span> <span class="o">=</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># help url can also be in various locales</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># pyRevit pulls the correct help url based on Revit langauge</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">__helpurl__</span>  <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  <span class="s2">"en_us"</span><span class="p">:</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>  <span class="s2">"chinese_s"</span><span class="p">:</span> <span class="s2">"https://www.youtube.com/watch?v=H7b8hjHbauE&amp;t=8s&amp;list=PLc_1PNcpnV57FWI6G8Cd09umHpSOzvamf"</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Revit will also show a tip for this F1 action, at the bottom of the tooltip.</p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/ironpython/2019-08-28-10-57-49.png" /></p>
 <h4 id="supported-revit-versions">Supported Revit Versions</h4>
 <p>Similar to <a href="../../bundles/metadata/">Bundle Metadata</a>  </p>
 <p>You can specify the min and max Revit versions that support your script.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">__min_revit_ver__</span> <span class="o">=</span> <span class="mi">2022</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">__max_revit_ver__</span> <span class="o">=</span> <span class="mi">2025</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">__min_revit_ver__</span> <span class="o">=</span> <span class="mi">2022</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">__max_revit_ver__</span> <span class="o">=</span> <span class="mi">2025</span>
 </span></code></pre></div>
 <h4 id="beta-tools">Beta Tools</h4>
 <p>Similar to <a href="../../bundles/metadata/">Bundle Metadata</a>  </p>
 <p>You can mark your script as beta. By default beta tools will not be loaded in the interface. This option helps you work on your tool in private and turn off beta only when it is tested and ready.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">__beta__</span> <span class="o">=</span> <span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">__beta__</span> <span class="o">=</span> <span class="kc">True</span>
 </span></code></pre></div>
 <h4 id="button-highlighters">Button Highlighters</h4>
 <p>Similar to <a href="../../bundles/command-bundles/">pyRevit Bundles</a>  </p>
 <p>You can use provide highlighting directives inside the bundle metadata as well. Revit will highlight the button the tooltip in the interface.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># highlight as new</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">__highlight__</span> <span class="o">=</span> <span class="s1">'new'</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># highlight as updated</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">__highlight__</span> <span class="o">=</span> <span class="s1">'updated'</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># highlight as new</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">__highlight__</span> <span class="o">=</span> <span class="s1">'new'</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># highlight as updated</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">__highlight__</span> <span class="o">=</span> <span class="s1">'updated'</span>
 </span></code></pre></div>
 <h4 id="context-directives">Context Directives</h4>
 <p>You can define the required context for your script. See <a href="../../bundles/context/">Bundle Context</a>  </p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">__context__</span> <span class="o">=</span> <span class="p">[</span> <span class="s2">"selection"</span><span class="p">,</span> <span class="s2">"active-section-view"</span><span class="p">]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">__context__</span> <span class="o">=</span> <span class="p">[</span> <span class="s2">"selection"</span><span class="p">,</span> <span class="s2">"active-section-view"</span><span class="p">]</span>
 </span></code></pre></div>
 <h4 id="ironpython-engine-configurations">IronPython Engine Configurations</h4>
 <p><strong>Clean Engine:</strong> When pyRevit is in Rocket Mode (default), it caches the engines used to execute commands. This means that a module that is imported into your script (e.g. <code>import os</code>) will remain imported on the next executions and thus speeds up the tool execution. Set the engine to clean if this is causing issues for your tool. See <a href="../click-modes/">Button Click Modes</a> for manually requesting a new clean engine.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">__cleanengine__</span> <span class="o">=</span> <span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">__cleanengine__</span> <span class="o">=</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p><strong>Full-Frame Engine:</strong> Full-Frame engines, contain all the frame stack information that is required for code inspection but they have a much higher memory footprint. pyRevit disables the full-frame by default. This setting might break some module (e.g. <code>import requests</code>). If that's the case, activate the full-frame in your code</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">__fullframeengine__</span> <span class="o">=</span> <span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">__fullframeengine__</span> <span class="o">=</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p><strong>Persistent Engine:</strong> To reduce the memory footprint, pyRevit clears the global scope of each script after execution. If you are leaving global objects in memory that are going to be used later (e.g. event handler functions, and non-modal windows), you need to activate the persistent engine flag. pyRevit will not clear the scope for the tools that need a persistent engine.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">__persistentengine__</span> <span class="o">=</span> <span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">__persistentengine__</span> <span class="o">=</span> <span class="kc">True</span>
 </span></code></pre></div>
 <h4 id="engine-configurations-in-bundle-file">Engine Configurations in Bundle File</h4>
 <p>IronPython bundles can define the engine configurations inside the bundle metadata file as well.</p>
 <p>See <a href="../../bundles/metadata/">Bundle Metadata</a>  for more information on these files.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">engine</span><span class="p">:</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">clean</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">full_frame</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">persistent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">engine</span><span class="p">:</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">clean</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">full_frame</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">persistent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 <h2 id="shipped-packages">Shipped Packages</h2>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/tree/develop/site-packages">Packages listed here</a> are shipped with pyRevit by default for convenience</p>
