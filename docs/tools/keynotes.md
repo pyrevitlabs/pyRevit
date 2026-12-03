@@ -171,7 +171,7 @@ You can also create child keynotes for the selected keynote. Follow the same wor
 1. Under **Place**, at the top right of the window, choose **User**, **Element** or **Material**. This sets the kind of keynote tag. It does not place anything.
 2. Click a keynote in the tree.
 3. Click the place button, the pin at the right end of the tree toolbar, just left of **Place**. Revit starts its keynote tool with that key.
-4. Click in the view. For a **User** keynote, click the element first, then the leader point, then the tag position.
+4. Click in the view. For a **User** keynote with a leader, click the element first, then the leader point, then the tag position. With **Leader** cleared in Revit's keynote tool, there is no leader point to click.
 5. Revit's keynote tool stays active, so keep clicking to place more tags with the same keynote. The new tags show **?** while you place them.
 6. Press **Esc** twice to finish. Every new tag then gets the key and its text.
 
@@ -181,6 +181,10 @@ You can also create child keynotes for the selected keynote. Follow the same wor
 </video>
 
 Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window stays open while you place, so Alt+click the next keynote to place it. Double-clicking a keynote edits it and does not place it.
+
+!!! note ""
+
+    The screenshot is from a later build. In 7.1.0 the tooltip of the place button says *Shift+Click a keynote*, but Shift+click selects a range of rows. Alt+click is the gesture that places.
 
 The right-click menu of a keynote also has **Place User Keynote**, **Place Element Keynote** and **Place Material Keynote**. They place the keynote as that kind and leave the choice under **Place** as it is.
 
