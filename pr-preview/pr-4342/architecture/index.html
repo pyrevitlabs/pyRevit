@@ -11162,10 +11162,10 @@
 <h3 id="session-loading">Session loading</h3>
 <p><code>PyRevitLoaderApplication.OnStartup</code> calls <code>SessionManagerService.LoadSession</code>, which:</p>
 <ul>
-<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, update checks, telemetry, and API routes.</li>
+<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, telemetry, and API routes.</li>
 <li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
 <li>Registers and activates hooks, which enable features like event-driven scripts.</li>
-<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, output teardown).</li>
+<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).</li>
 </ul>
 <p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">
@@ -11173,8 +11173,8 @@
 <p><code>session_preload.py</code> and <code>session_postload.py</code> are small scripts that call
 <a class="autorefs autorefs-internal" title="perform_preload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_preload">pyrevit.loader.sessionmgr.perform_preload</a> and
 <a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the session services
-written in Python: the runtime variables and the startup output window before
-the UI is built, and assembly registration and auto-update after it.</p>
+written in Python, such as the runtime variables and the startup output window
+before the UI is built, and assembly registration and auto-update after it.</p>
 </details>
 <h3 id="extensions-discovery">Extensions discovery</h3>
 <ul>
@@ -11465,9 +11465,10 @@ suite under each engine (<strong>Test IronPython Forms</strong>, <strong>Test CP
 opens the forms by hand (<strong>Test IronPython Forms Manual</strong>, <strong>Test CPython Forms
 Manual</strong>) for picker, ownership and theme inspection.</p>
 <p>Run <code>python dev/scripts/forms_usage.py</code> to inventory bundled-tool references,
-excluding DevTools. It lists the files that reference each forms API, the files
-it could not parse, and the references that CPython does not support, supports
-only modally, or supports only with a Revit host. It also audits every bundled
+excluding DevTools. It prints a JSON report with the number of references to
+each forms API, the files it could not parse, and, for the APIs that CPython
+does not support, supports only modally, or supports only with a Revit host, the
+files that reference them. It also audits every bundled
 custom XAML handler declaration against the CPython deferred-event registry. It
 counts API references and does not run any tool workflow, so it is an
 API-coverage guardrail, not evidence that all tool workflows are compatible: native CLR
