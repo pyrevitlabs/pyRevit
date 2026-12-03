@@ -709,7 +709,7 @@ Creates a new application events telemetry record on the records database.
     "type" : String,               // "view-activated"
     "args" : Object,               // { "document": "path\\" }
     "status" : String,             // null; "Succeeded" on events that set it, such as "doc-saved"
-    "handler_id" : String,         // "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2"
+    "handler_id" : String,         // "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2", the session id, as "sessionid" in script records
     "username" : String,           // "jdoe"
     "host_user" : String,          // "WORKSTATION-01\\jdoe"
     "revit" : String,              // "2026"
