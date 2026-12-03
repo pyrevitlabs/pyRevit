@@ -671,7 +671,7 @@ Creates a new script telemetry record on the records database.
     "resultcode": Integer, // 0
     "commandresults": Object, // string values: { "time_saved": "30" }
     "scriptpath": String, // "C:\\path\\to\\Bundle.bundle\\script.py"
-    "arguments": String, // null
+    "arguments": String, // always null: pyRevit does not fill it
     "trace": {
         "engine": {
             "type": String, // "ironpython"
@@ -708,7 +708,7 @@ Creates a new application events telemetry record on the records database.
     "timestamp" : String,          // "2026-12-03T18:26:47.1210Z"
     "type" : String,               // "view-activated"
     "args" : Object,               // { "document": "path\\" }
-    "status" : String,             // "Succeeded" on the events that report a status, otherwise null
+    "status" : String,             // null; "Succeeded" on events that set it, such as "doc-saved"
     "handler_id" : String,         // "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2"
     "username" : String,           // "jdoe"
     "host_user" : String,          // "WORKSTATION-01\\jdoe"
@@ -721,7 +721,7 @@ Creates a new application events telemetry record on the records database.
     "doctemplate" : String,        // "",
     "docname" : String,            // "Project1"
     "docpath" : String,            // "C:\\path\\to\\Project1.rvt"
-    "projectnum" : String,         // "0001"
-    "projectname" : String,        // "Project Name"
+    "projectnum" : String,         // "0001", null on events without a document
+    "projectname" : String,        // "Project Name", null on events without a document
 }
 ```
