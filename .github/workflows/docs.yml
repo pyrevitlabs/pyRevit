@@ -118,8 +118,25 @@ jobs:
           fetch-depth: 1
 
       - name: Deploy docs
+        id: deploy
         env:
           VERSION: ${{ steps.version.outputs.version }}
           RELEASE: ${{ steps.version.outputs.release }}
           COMMIT_MESSAGE: "docs: deploy ${{ steps.version.outputs.version }} from ${{ inputs.ref || github.ref_name }}"
         run: bash tools/.github/scripts/publish-gh-pages.sh version "$RUNNER_TEMP/site" "$VERSION"
+
+      - name: Report skipped deploy
+        if: steps.deploy.outputs.skipped == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          RELEASE: ${{ steps.version.outputs.release }}
+          PUBLISHED: ${{ steps.deploy.outputs.published }}
+          TAG_PUSH: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+        run: |
+          message="Nothing was published: /$VERSION/ already holds $PUBLISHED, newer than $RELEASE."
+          if [[ "$TAG_PUSH" == "true" ]]; then
+            echo "::warning title=Docs deploy skipped::$message"
+            exit 0
+          fi
+          echo "::error title=Docs deploy skipped::$message Bring the branch up to $PUBLISHED, or run the workflow on a ref that has it."
+          exit 1
