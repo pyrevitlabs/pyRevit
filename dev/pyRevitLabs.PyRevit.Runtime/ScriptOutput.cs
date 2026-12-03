@@ -515,11 +515,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public void set_height(double height) { window.Height = height; }
         public double get_height() { return window.Height; }
         public void resize(double width, double height) { set_width(width); set_height(height); }
-        public void center() {
-            var workArea = System.Windows.SystemParameters.WorkArea;
-            window.Left = workArea.Left + ((workArea.Width - window.Width) / 2);
-            window.Top = workArea.Top + ((workArea.Height - window.Height) / 2);
-        }
+        public void center() { window.CenterOnScreen(); }
 
         public void set_font(string font_family, float font_size) {
             window.SetFont(font_family, font_size);

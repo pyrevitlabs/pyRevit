@@ -5,6 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -182,6 +183,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private DispatcherTimer _animationTimer;
         private UIApplication _uiApp;
         private ScriptConsoleLowLevelKeyHook _keyHook;
+        private bool _positionedBeforeFirstShow;
+        private bool _centeringRequestedBeforeFirstShow;
 
         private readonly IScriptRenderer _renderer;
         private readonly object _pendingLock = new object();
@@ -366,7 +369,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             LeftWindowCommands.Items.Insert(0, expandToggleButton);
 
             // TODO: add report button, get email from envvars
-            var pinButton = new Button() { ToolTip = "Keep On Top", Focusable = false };
+            Topmost = PyRevitConfigs.GetOutputKeepOnTop();
+            var pinButton = new Button() {
+                ToolTip = Topmost ? "Activate Auto Collapse" : "Keep On Top",
+                Focusable = false
+            };
             pinButton.Width = 32;
             pinButton.Content = GetPinIcon(Topmost);
             pinButton.Click += PinButton_Click;
@@ -421,6 +428,65 @@ namespace PyRevitLabs.PyRevit.Runtime {
         [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1800:DoNotCastUnnecessarily")]
         void System.Windows.Markup.IComponentConnector.Connect(int connectionId, object target) {
             this._contentLoaded = true;
+        }
+
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
+            base.OnPropertyChanged(e);
+            if ((e.Property == LeftProperty || e.Property == TopProperty) && NativeHandle == IntPtr.Zero)
+                _positionedBeforeFirstShow = true;
+        }
+
+        protected override void OnSourceInitialized(EventArgs e) {
+            base.OnSourceInitialized(e);
+            if (_positionedBeforeFirstShow)
+                return;
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor() && TryCenterOnRevitMonitor())
+                return;
+            if (_centeringRequestedBeforeFirstShow)
+                CenterOnPrimaryMonitor();
+        }
+
+        private IntPtr NativeHandle => new WindowInteropHelper(this).Handle;
+
+        private IntPtr RevitWindowHandle {
+            get {
+                var handle = _uiApp?.MainWindowHandle ?? IntPtr.Zero;
+                return handle != IntPtr.Zero ? handle : ProcessMainWindowHandle();
+            }
+        }
+
+        private static IntPtr ProcessMainWindowHandle() {
+            using (var process = Process.GetCurrentProcess())
+                return process.MainWindowHandle;
+        }
+
+        /// <summary>
+        /// Centers the window on Revit's monitor when output windows are set to open there,
+        /// otherwise, or when Revit's monitor cannot be used, on the primary monitor. Before
+        /// the first show there is no window to move, so with that setting on the request is
+        /// carried out on show.
+        /// </summary>
+        public void CenterOnScreen() {
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor()) {
+                if (NativeHandle == IntPtr.Zero) {
+                    _positionedBeforeFirstShow = false;
+                    _centeringRequestedBeforeFirstShow = true;
+                    return;
+                }
+                if (TryCenterOnRevitMonitor())
+                    return;
+            }
+
+            CenterOnPrimaryMonitor();
+        }
+
+        private bool TryCenterOnRevitMonitor() =>
+            ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle);
+
+        private void CenterOnPrimaryMonitor() {
+            var workArea = SystemParameters.WorkArea;
+            Left = workArea.Left + ((workArea.Width - Width) / 2);
+            Top = workArea.Top + ((workArea.Height - Height) / 2);
         }
 
         /// <summary>

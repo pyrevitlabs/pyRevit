@@ -315,6 +315,8 @@
     <system:String x:Key="UI-UX.ResetCss">重置</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">将 CSS 样式表重置为默认值。</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">在 Revit 所在的显示器上打开输出窗口</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">使输出窗口保持置顶</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">向工具提示添加工具调试信息，例如类和程序集名称</system:String>
 
     <system:String x:Key="Extensions.Title">自定义扩展目录</system:String>
