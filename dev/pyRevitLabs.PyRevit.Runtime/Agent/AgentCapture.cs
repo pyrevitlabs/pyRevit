@@ -475,7 +475,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private const double CropTolerance = 1e-3;
 
-        // Revit's documented minimum annotation crop offset: 1/8 inch (1/96 ft) in view units (default is 1 inch).
+        /// <summary>
+        /// Revit's documented minimum annotation crop offset: 1/8 inch (1/96 ft) in view units (default is 1 inch).
+        /// </summary>
         private const double MinAnnotationCropOffsetFeet = 1.0 / 96.0;
 
         private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request) {
@@ -495,7 +497,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ClipAnnotationToCrop(target);
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
-                message => $"View '{view.Name}' could not be exported with its annotation clipped to the crop region: {message}");
+                message => clipAnnotation
+                    ? $"View '{view.Name}' could not be exported with its annotation clipped to the crop region: {message}"
+                    : $"View '{view.Name}' could not be shown with the requested display settings: {message}");
         }
 
         /// <summary>
