@@ -1,6 +1,6 @@
 # Script facilities
 
-All pyRevit python scripts should use the [`pyrevit.script`](https://docs.pyrevitlabs.io/reference/pyrevit/script/) module to access pyRevit functionality. pyRevit internals are subject to change and accessing them directly is not suggested. Here is a list of supported modules for pyRevit scripts. This module provides access to **output window** (`pyrevit.output`), **logging** (`pyrevit.coreutils.logger`), **temporary files** (`pyrevit.coreutils.appdata`), and other misc features.
+All pyRevit python scripts should use the [`pyrevit.script`](../../reference/pyrevit/script.md) module to access pyRevit functionality. pyRevit internals are subject to change and accessing them directly is not suggested. Here is a list of supported modules for pyRevit scripts. This module provides access to **output window** (`pyrevit.output`), **logging** (`pyrevit.coreutils.logger`), **temporary files** (`pyrevit.coreutils.appdata`), and other misc features.
 
 ## Logging
 

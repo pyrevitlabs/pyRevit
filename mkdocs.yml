@@ -55,6 +55,10 @@ watch:
   - dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt
   - dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
 
+validation:
+  links:
+    anchors: warn
+
 plugins:
   - search
   - gen-files:
