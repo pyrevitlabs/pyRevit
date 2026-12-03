@@ -61,6 +61,3 @@ $ pyrevit clones update --all --log="C:\logfile.txt"
 - [Releases](releases.md)
 - [Doctor, launch and update](doctor-launch-update.md)
 - [Command reference](reference.md)
-- [Releases](releases.md)
-- [Doctor, launch and update](doctor-launch-update.md)
-- [Command reference](reference.md)
