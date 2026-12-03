@@ -38,6 +38,7 @@ except ImportError:
 
 import System
 
+from pyrevit import agent as run_guard
 from pyrevit.api import DB, UI
 from pyrevit.compat import IRONPY, PY2, get_elementid_value_func
 
@@ -1261,6 +1262,7 @@ def run(context):
     saved_stderr = sys.stderr
     sys.stdout = captured
     sys.stderr = captured
+    run_guard.begin_run()
     failed = False
     workspace = None
     workspace_guard = None
@@ -1401,6 +1403,12 @@ def run(context):
             error_type, message = _describe_error(ex)
             context.SetError(error_type, message, _format_script_traceback())
     finally:
+        undetached = run_guard.end_run()
+        if undetached:
+            print(
+                "[pyRevit agent] Could not detach {} event handler(s) the script "
+                "subscribed.".format(undetached)
+            )
         if workspace_guard is not None:
             sys.meta_path[:] = [
                 finder for finder in sys.meta_path if finder is not workspace_guard

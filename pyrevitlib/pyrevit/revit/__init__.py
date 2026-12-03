@@ -178,6 +178,10 @@ class RevitWrapper(types.ModuleType):
 
         Args:
             command_id (str): command identifier e.g. ID_REVIT_SAVE_AS_TEMPLATE
+
+        Raises:
+            AgentGuardError: during any agent run, through
+                ``HOST_APP.post_command``.
         """
         HOST_APP.post_command(command_id)
 

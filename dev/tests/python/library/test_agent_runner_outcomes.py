@@ -132,6 +132,111 @@ class AgentRunnerOutcomeTests(unittest.TestCase):
         self.assertEqual(['["abc", "de"]'], results)
 
 
+class AgentRunActiveTests(unittest.TestCase):
+    """The run flag and the handler ledger never outlive a run (issue #4309)."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the shared runner against isolated host doubles."""
+        cls.runner = _load_runner()
+
+    def _run(self, source, inputs=None):
+        errors = []
+        outputs = []
+        context = types.SimpleNamespace(
+            Source=source,
+            Workspace=None,
+            TimeoutSeconds=5,
+            InputsJson="{}",
+            UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
+            SetEngine=lambda *args: None,
+            SetResult=lambda *args: None,
+            SetOutput=outputs.append,
+            SetError=lambda *args: errors.append(args[:2]),
+        )
+        pyrevit = types.ModuleType("pyrevit")
+        pyrevit.agent = self.runner.run_guard
+        with mock.patch.dict(
+            sys.modules, {"pyrevit": pyrevit, "pyrevit.agent": pyrevit.agent}
+        ):
+            with mock.patch.object(
+                self.runner, "_build_namespace", self._namespace_with(inputs)
+            ):
+                self.runner.run(context)
+        return errors, outputs
+
+    def _namespace_with(self, inputs):
+        build = self.runner._build_namespace
+
+        def build_with_inputs(context):
+            namespace = build(context)
+            if inputs is not None:
+                namespace["inputs"] = inputs
+            return namespace
+
+        return build_with_inputs
+
+    def test_the_flag_is_set_while_the_script_runs_and_cleared_after(self):
+        """Library guards see an active run only inside the script."""
+        guard = self.runner.run_guard
+        self.assertFalse(guard.run_active())
+        _, outputs = self._run("from pyrevit import agent\nprint(agent.run_active())\n")
+        self.assertEqual("True\n", outputs[0])
+        self.assertFalse(guard.run_active())
+
+    def test_the_flag_is_cleared_after_a_script_error(self):
+        """A reused engine never starts the next script with a stale flag."""
+        errors, _ = self._run("raise ValueError('boom')\n")
+        self.assertEqual(["ValueError"], [error[0] for error in errors])
+        self.assertFalse(self.runner.run_guard.run_active())
+
+    def test_the_flag_is_cleared_after_a_keyboard_interrupt(self):
+        """A BaseException the script raises still ends the run."""
+        self._run("raise KeyboardInterrupt()\n")
+        self.assertFalse(self.runner.run_guard.run_active())
+
+    def test_the_flag_is_cleared_when_setup_fails(self):
+        """A failure before the script starts still ends the run."""
+        with mock.patch.object(
+            self.runner, "_build_namespace", side_effect=RuntimeError("setup")
+        ):
+            errors, _ = self._run("pass\n")
+        self.assertEqual(["RuntimeError"], [error[0] for error in errors])
+        self.assertFalse(self.runner.run_guard.run_active())
+
+    def test_handlers_the_script_subscribed_are_detached_when_it_ends(self):
+        """A script that leaves a handler subscribed does not keep it after the run."""
+        removed = []
+        event = types.SimpleNamespace(
+            RemoveEventHandler=lambda source, handler: removed.append(handler)
+        )
+        self._run(
+            "from pyrevit import agent\n"
+            "agent.track_handler('source', inputs['event'], 'handler')\n",
+            inputs={"event": event},
+        )
+        self.assertEqual(["handler"], removed)
+        self.assertEqual(0, self.runner.run_guard.end_run())
+        self.assertEqual(["handler"], removed)
+
+    def test_a_failed_detach_is_counted_and_does_not_stop_the_others(self):
+        """One handler that cannot be removed leaves the rest detached."""
+        removed = []
+
+        def remove(source, handler):
+            if handler == "bad":
+                raise RuntimeError("refused")
+            removed.append(handler)
+
+        event = types.SimpleNamespace(RemoveEventHandler=remove)
+        guard = self.runner.run_guard
+        guard.begin_run()
+        guard.track_handler("source", event, "bad")
+        guard.track_handler("source", event, "good")
+        self.assertEqual(1, guard.end_run())
+        self.assertEqual(["good"], removed)
+
+
 class AgentRunnerUnresolvedRollbackTests(unittest.TestCase):
     """A rollback Revit doesn't finish is reported, never counted as done (issue #4088)."""
 

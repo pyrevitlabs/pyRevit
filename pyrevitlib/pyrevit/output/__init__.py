@@ -916,5 +916,18 @@ def get_output():
 
     Retain the returned wrapper when it will be used by a deferred or modeless
     callback after the current command returns.
+
+    During an agent run it returns ``pyrevit.agent._output.RunOutput``
+    instead: printing writes plain text to ``sys.stdout``, window controls do
+    nothing, and no other attribute reaches the real output window.
     """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return PyRevitOutputWindow()
+
+    if agent.run_active():
+        from pyrevit.agent._output import RunOutput
+
+        return RunOutput()
     return PyRevitOutputWindow()

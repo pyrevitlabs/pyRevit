@@ -662,6 +662,40 @@ class WPFWindow(_WPFMixin, _backend.Window):
         """Hide window."""
         self.Hide()
 
+    def _refuse_show(self, action):
+        """Refuse an agent run's window, releasing it first.
+
+        The window was built before it is shown, so a refusal closes it and
+        ends its ThemeChanged subscription instead of leaving both alive.
+        """
+        try:
+            utils.refuse_in_agent_run(action)
+        except Exception:
+            try:
+                self.Close()
+            except Exception:
+                pass
+            self._unsubscribe_theme_changed()
+            raise
+
+    def Show(self):
+        """Show the window, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        self._refuse_show("showing a pyrevit.forms window")
+        return _backend.Window.Show(self)
+
+    def ShowDialog(self):
+        """Show the window as a modal dialog, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        self._refuse_show("showing a modal pyrevit.forms window")
+        return _backend.Window.ShowDialog(self)
+
     def show(self, modal=False):
         """Show window."""
         if modal:
