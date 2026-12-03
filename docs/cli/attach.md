@@ -1,6 +1,6 @@
 # Attach to Revit
 
-`pyrevit` can detect the exact installed Revit versions on your machine. You can use the commands below to attach any pyRevit clone to any or all installed Revits. Specify the clone to attach and the engine. The syntax is in the [command reference](reference.md#attach).
+`pyrevit` can detect the exact installed Revit versions on your machine. You can use the commands below to attach any pyRevit clone to any or all installed Revits. Specify the clone to attach and the engine. The syntax of the commands on this page is in the command reference, under [`attach`](reference.md#attach), [`attached`](reference.md#attached), [`switch`](reference.md#switch) and [`detach`](reference.md#detach).
 
 ```powershell
 $ pyrevit attach dev default --installed    # attach `dev` clone to all installed Revits using the default engine
