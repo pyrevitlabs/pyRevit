@@ -132,7 +132,7 @@ A group that still has keynotes, and a keynote that has child keynotes or is use
 1. Under **Place**, at the top right of the window, choose **User**, **Element** or **Material**. This sets the kind of keynote tag. It does not place anything.
 2. Click a keynote in the tree.
 3. Click the place button, the pin at the right end of the tree toolbar, just left of **Place**. Revit starts its keynote tool with that key.
-4. Click in the view. For a **User** keynote, click the element first, then the leader point, then the tag position.
+4. Click in the view. For a **User** keynote with a leader, click the element first, then the leader point, then the tag position. With **Leader** cleared in Revit's keynote tool, there is no leader point to click.
 5. Revit's keynote tool stays active, so keep clicking to place more tags with the same keynote. The new tags show **?** while you place them.
 6. Press **Esc** twice to finish. Every new tag then gets the key and its text.
 
