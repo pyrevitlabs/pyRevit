@@ -165,7 +165,7 @@ These checks compare the pages with the [documentation rules](contribute/documen
 | Release-specific checks | Each one names the page that describes its feature or fix, or says why none is needed, and that page matches what the check showed |
 | Fixes on the `docs` branch: the [comparisons](#docs-branch-comparisons) | The tag loses none of them: each change the first diff shows is in the candidate or applies only to an earlier release. For a patch, the second diff also shows only changes the patch intends |
 
-The `docs` branch check matters most for a patch. Its tag publishes `/X.Y/` from the tagged commit and replaces the fixes that were published from `docs`. From then on, a push to `docs` is skipped, without failing the run, until the version on `docs` reaches the patch.
+The `docs` branch check matters most for a patch. Its tag publishes `/X.Y/` from the tagged commit and replaces the fixes that were published from `docs`. From then on, a push to `docs` publishes nothing and fails its run, until the version on `docs` reaches the patch.
 
 #### Documentation searches
 
