@@ -182,21 +182,33 @@ namespace pyRevitLabs.Common {
             }
         }
 
-        // rebase current branch to a specific commit by commit hash
-        // @handled @logs
+        /// <summary>
+        /// Moves the checked-out branch of a clone to a commit, found by its full or abbreviated hash.
+        /// </summary>
+        /// <remarks>
+        /// The commit can be anywhere in the clone's object database, such as on another branch, on a
+        /// remote-tracking branch or ahead of the checked-out head, not only in the history of HEAD.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// The commit is not in the clone, the abbreviated hash matches more than one object, or the
+        /// rebase failed.
+        /// </exception>
         public static void RebaseToCommit(string repoPath, string commitHash) {
             try {
                 var repo = new Repository(repoPath);
 
-                // trying to find commit in current branch
                 logger.Debug("Searching for commit \"{0}\"...", commitHash);
-                foreach (Commit cmt in repo.Commits) {
-                    if (cmt.Id.ToString().StartsWith(commitHash)) {
-                        logger.Debug("Commit found.");
-                        RebaseToCommit(repo, cmt);
-                        return;
-                    }
+                var commit = repo.Lookup<Commit>(commitHash);
+                if (commit != null) {
+                    logger.Debug("Commit found.");
+                    RebaseToCommit(repo, commit);
+                    return;
                 }
+            }
+            catch (AmbiguousSpecificationException ex) {
+                throw new PyRevitException(
+                    String.Format("Commit hash \"{0}\" matches more than one object. Use more characters of the hash.", commitHash),
+                    ex);
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -207,20 +219,29 @@ namespace pyRevitLabs.Common {
             throw new PyRevitException(String.Format("Can not find commit with hash \"{0}\"", commitHash));
         }
 
-        // rebase current branch to a specific tag
-        // @handled @logs
+        /// <summary>
+        /// Moves the checked-out branch of a clone to the commit a tag points to.
+        /// </summary>
+        /// <remarks>
+        /// Tag names match ignoring case. Annotated and lightweight tags both work, and the tagged
+        /// commit does not need to be in the history of HEAD.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// No tag has that name, the tag does not point to a commit, or the rebase failed.
+        /// </exception>
         public static void RebaseToTag(string repoPath, string tagName) {
             try {
                 var repo = new Repository(repoPath);
 
-                // try to find the tag commit hash and rebase to that commit
                 logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
                 foreach (Tag tag in repo.Tags) {
                     if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
-                        // rebase using commit hash
-                        logger.Debug("Tag target commit found.");
-                        RebaseToCommit(repoPath, tag.Target.Id.ToString());
-                        return;
+                        if (tag.PeeledTarget is Commit taggedCommit) {
+                            logger.Debug("Tag target commit found.");
+                            RebaseToCommit(repo, taggedCommit);
+                            return;
+                        }
+                        break;
                     }
                 }
             }

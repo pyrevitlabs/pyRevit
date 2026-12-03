@@ -143,7 +143,7 @@ namespace pyRevitCLI {
                         clone.SetTag(tagName);
                     }
                     else {
-                        throw new PyRevitException("Version finder not yet implemented for git clones.");
+                        Console.WriteLine(clone.ModuleVersion);
                     }
                 }
                 // get version for other clones
