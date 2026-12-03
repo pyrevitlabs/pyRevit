@@ -111,6 +111,7 @@ The toolbar above the tree works on the selected rows. Most of them are also in 
 | Change text capitalization | |
 | Delete | Del |
 | Find in model | |
+| Place in model, see [Placing Keynotes](#placing-keynotes) | Alt+click the keynote |
 
 Drag a row onto another one to move it under a new parent. Ctrl+click and Shift+click select several rows.
 
@@ -137,6 +138,7 @@ A group that still has keynotes, and a keynote that has child keynotes or is use
 
 <video controls muted playsinline preload="metadata" width="100%">
   <source src="../../assets/tools/keynotes/keynote-place-button.mp4" type="video/mp4">
+  <a href="../../assets/tools/keynotes/keynote-place-button.mp4">Recording of the steps above</a>
 </video>
 
 Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window stays open while you place, so Alt+click the next keynote to place it. Double-clicking a keynote edits it and does not place it.
@@ -144,6 +146,8 @@ Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window s
 The right-click menu of a keynote also has **Place User Keynote**, **Place Element Keynote** and **Place Material Keynote**. They place the keynote as that kind and leave the choice under **Place** as it is.
 
 Groups cannot be placed, so the place button stays grey while a group is selected. A keynote that another user has locked cannot be placed either.
+
+When the window title and the status bar show **Safe Mode**, pyRevit could not give the tool a persistent engine, and the place button stays grey for every keynote. Close Keynote Manager, reload pyRevit and open it again.
 
 When no tag seems to appear:
 
