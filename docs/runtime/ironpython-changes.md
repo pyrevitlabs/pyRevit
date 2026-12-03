@@ -2,7 +2,7 @@
 
 !!! note ""
 
-    This page lists how the third-party Python modules and .NET libraries that pyRevit ships differ from their upstream versions. The Python modules are in `site-packages/`. The .NET libraries are built from the forks under `dev/modules/` and kept as DLLs in `dev/libs/`, which the build copies into `bin/`.
+    This page lists how the third-party Python modules and .NET libraries that pyRevit ships differ from their upstream versions. The Python modules are in `site-packages/`. The .NET libraries are built from the forks under `dev/modules/` and kept as DLLs in `dev/libs/`, which the build copies into `bin/`. [Refreshing vendored dependencies](../ci-cd.md#refreshing-vendored-dependencies-maintainer-only) describes how they are rebuilt.
 
 ## Python Modules
 
