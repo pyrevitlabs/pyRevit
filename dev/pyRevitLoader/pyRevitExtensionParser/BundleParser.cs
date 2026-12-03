@@ -244,7 +244,7 @@ namespace pyRevitExtensionParser
             if (!(valueNode is YamlMappingNode mapping))
                 return;
 
-            foreach (var entry in mapping.Children)
+            foreach (var entry in LocaleSupport.WithCanonicalKeysLast(mapping.Children, e => GetScalar(e.Key)?.Trim()))
             {
                 var rawLocale = GetScalar(entry.Key)?.Trim();
                 if (string.IsNullOrEmpty(rawLocale))

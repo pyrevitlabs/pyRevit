@@ -128,6 +128,35 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ParseButton("", bundleYaml).Title, Is.EqualTo("Portas"));
         }
 
+        /// <summary>With both pt_br and an alias of it, the pt_br title wins whatever the key order.</summary>
+        [TestCase("pt_br", "pt_pt")]
+        [TestCase("pt_pt", "pt_br")]
+        [TestCase("portuguese", "pt_br")]
+        public void LocalizedTitle_CanonicalAndAliasKeys_CanonicalWins(string firstKey, string secondKey)
+        {
+            WriteUserLocale("pt_br");
+            LoadLocaleFromConfig();
+
+            var script = "__title__ = {\"" + firstKey + "\": \"" + TitleFor(firstKey) + "\", \""
+                + secondKey + "\": \"" + TitleFor(secondKey) + "\"}\n";
+
+            Assert.That(ParseButton(script).Title, Is.EqualTo("Brasil"));
+        }
+
+        /// <summary>The same collision rule holds for bundle.yaml titles.</summary>
+        [TestCase("pt_br", "pt_pt")]
+        [TestCase("pt_pt", "pt_br")]
+        public void BundleTitle_CanonicalAndAliasKeys_CanonicalWins(string firstKey, string secondKey)
+        {
+            WriteUserLocale("pt_br");
+            LoadLocaleFromConfig();
+
+            var bundleYaml = "title:\n  " + firstKey + ": " + TitleFor(firstKey) + "\n  "
+                + secondKey + ": " + TitleFor(secondKey) + "\n";
+
+            Assert.That(ParseButton("", bundleYaml).Title, Is.EqualTo("Brasil"));
+        }
+
         /// <summary>user_locale pt_pt selects Brazilian Portuguese, the locale Python resolves it to.</summary>
         [TestCase("pt_pt")]
         [TestCase("portuguese")]
@@ -138,6 +167,8 @@ namespace pyRevitExtensionParser.Tests
 
             Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("pt_br"));
         }
+
+        private static string TitleFor(string localeKey) => localeKey == "pt_br" ? "Brasil" : "Portugal";
 
         private void WriteUserLocale(string locale)
         {

@@ -121,13 +121,29 @@ namespace pyRevitExtensionParser
                 : null;
         }
 
+        /// <summary>
+        /// Orders localized entries so those keyed by a canonical code (<c>pt_br</c>) come after
+        /// those keyed by an alias (<c>pt_pt</c>, <c>portuguese</c>). Writing them in this order
+        /// under their canonical code lets the canonical entry win a collision, as the Python
+        /// lookups, which try the canonical code first, do.
+        /// </summary>
+        internal static IEnumerable<T> WithCanonicalKeysLast<T>(IEnumerable<T> entries, Func<T, string> localeKeyOf)
+        {
+            return entries.OrderBy(entry => IsCanonicalLocaleKey(localeKeyOf(entry)));
+        }
+
+        private static bool IsCanonicalLocaleKey(string localeKey)
+        {
+            return !string.IsNullOrEmpty(localeKey) && LocaleGroups.ContainsKey(localeKey);
+        }
+
         internal static Dictionary<string, string> NormalizeLocaleDict(Dictionary<string, string> localizedValues)
         {
             if (localizedValues == null || localizedValues.Count == 0)
                 return localizedValues;
 
             var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var kvp in localizedValues)
+            foreach (var kvp in WithCanonicalKeysLast(localizedValues, entry => entry.Key))
             {
                 var key = NormalizeLocaleKey(kvp.Key);
                 if (key == null)
