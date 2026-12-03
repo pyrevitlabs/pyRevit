@@ -40,8 +40,6 @@ public sealed class CloneVersionCliTests : IDisposable {
 
     /// <inheritdoc />
     public void Dispose() {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
         foreach (var file in Directory.EnumerateFiles(temporary, "*", SearchOption.AllDirectories))
             File.SetAttributes(file, FileAttributes.Normal);
         Directory.Delete(temporary, recursive: true);

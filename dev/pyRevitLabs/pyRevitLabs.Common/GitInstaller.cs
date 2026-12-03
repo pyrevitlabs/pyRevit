@@ -188,6 +188,8 @@ namespace pyRevitLabs.Common {
         /// <remarks>
         /// The commit can be anywhere in the clone's object database, such as on another branch, on a
         /// remote-tracking branch or ahead of the checked-out head, not only in the history of HEAD.
+        /// The value is resolved as a git revision, so a branch or tag name that names a commit, such as
+        /// <c>origin/master</c>, works too.
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// The commit is not in the clone, the abbreviated hash matches more than one object, or the
@@ -195,14 +197,14 @@ namespace pyRevitLabs.Common {
         /// </exception>
         public static void RebaseToCommit(string repoPath, string commitHash) {
             try {
-                var repo = new Repository(repoPath);
-
-                logger.Debug("Searching for commit \"{0}\"...", commitHash);
-                var commit = repo.Lookup<Commit>(commitHash);
-                if (commit != null) {
-                    logger.Debug("Commit found.");
-                    RebaseToCommit(repo, commit);
-                    return;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for commit \"{0}\"...", commitHash);
+                    var commit = repo.Lookup<Commit>(commitHash);
+                    if (commit != null) {
+                        logger.Debug("Commit found.");
+                        RebaseToCommit(repo, commit);
+                        return;
+                    }
                 }
             }
             catch (AmbiguousSpecificationException ex) {
@@ -230,18 +232,20 @@ namespace pyRevitLabs.Common {
         /// No tag has that name, the tag does not point to a commit, or the rebase failed.
         /// </exception>
         public static void RebaseToTag(string repoPath, string tagName) {
+            var tagFound = false;
             try {
-                var repo = new Repository(repoPath);
-
-                logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
-                foreach (Tag tag in repo.Tags) {
-                    if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
-                        if (tag.PeeledTarget is Commit taggedCommit) {
-                            logger.Debug("Tag target commit found.");
-                            RebaseToCommit(repo, taggedCommit);
-                            return;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
+                    foreach (Tag tag in repo.Tags) {
+                        if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
+                            tagFound = true;
+                            if (tag.PeeledTarget is Commit taggedCommit) {
+                                logger.Debug("Tag target commit found.");
+                                RebaseToCommit(repo, taggedCommit);
+                                return;
+                            }
+                            break;
                         }
-                        break;
                     }
                 }
             }
@@ -251,7 +255,9 @@ namespace pyRevitLabs.Common {
 
             // if it gets here with no errors, it means commit could not be found
             // I'm avoiding throwing an exception inside my own try:catch
-            throw new PyRevitException(String.Format("Can not find commit targetted by tag \"{0}\"", tagName));
+            if (tagFound)
+                throw new PyRevitException(String.Format("Tag \"{0}\" does not point to a commit.", tagName));
+            throw new PyRevitException(String.Format("Can not find tag \"{0}\"", tagName));
         }
 
         // change origin url to the provided url

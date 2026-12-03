@@ -44,8 +44,6 @@ namespace pyRevitLabs.Common.Tests {
 
         [TearDown]
         public void DeleteRepository() {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
             foreach (var file in Directory.EnumerateFiles(repoPath, "*", SearchOption.AllDirectories))
                 File.SetAttributes(file, FileAttributes.Normal);
             Directory.Delete(repoPath, true);
@@ -94,6 +92,19 @@ namespace pyRevitLabs.Common.Tests {
             var ex = Assert.Throws<PyRevitException>(() => GitInstaller.RebaseToTag(repoPath, "v9.9.9"));
 
             Assert.That(ex!.Message, Does.Contain("v9.9.9"));
+            AssertBranchIsAt(headCommit);
+        }
+
+        [Test]
+        public void RebaseToTag_WithATagOnABlob_SaysTheTagDoesNotPointToACommit() {
+            using (var repo = new Repository(repoPath)) {
+                using var content = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("not a commit"));
+                repo.Tags.Add("blob-tag", repo.ObjectDatabase.CreateBlob(content));
+            }
+
+            var ex = Assert.Throws<PyRevitException>(() => GitInstaller.RebaseToTag(repoPath, "blob-tag"));
+
+            Assert.That(ex!.Message, Does.Contain("does not point to a commit"));
             AssertBranchIsAt(headCommit);
         }
 

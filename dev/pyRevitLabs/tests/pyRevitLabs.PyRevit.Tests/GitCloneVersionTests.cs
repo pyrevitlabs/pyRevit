@@ -40,8 +40,6 @@ namespace pyRevitLabs.PyRevit.Tests {
 
         [TearDown]
         public void RemoveGitClone() {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
             foreach (var file in Directory.EnumerateFiles(_clonePath, "*", SearchOption.AllDirectories))
                 File.SetAttributes(file, FileAttributes.Normal);
             Directory.Delete(_clonePath, recursive: true);
