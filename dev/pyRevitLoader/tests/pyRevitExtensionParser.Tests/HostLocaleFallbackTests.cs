@@ -8,7 +8,8 @@ namespace pyRevitExtensionParser.Tests
     /// <summary>
     /// Regression coverage for backlog PB-172: with no user_locale the ribbon used English while
     /// pyRevit's Python lookups used the Revit language. Both now resolve user_locale, then the
-    /// Revit language, then en_us.
+    /// Revit language, then en_us. Also PB-173: the parser filed <c>portuguese</c> and <c>pt_pt</c>
+    /// under a separate pt_pt locale, while Python and the docs treat them as pt_br codes.
     /// </summary>
     [TestFixture]
     [Category("HostFree")]
@@ -100,6 +101,44 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(button.GetLocalizedTitle(), Is.EqualTo("Doors"));
         }
 
+        /// <summary>A pt_br user sees a title keyed by any Brazilian Portuguese code, as in Python.</summary>
+        [TestCase("portuguese")]
+        [TestCase("pt_pt")]
+        [TestCase("brazilian")]
+        public void LocalizedTitle_PortugueseAlias_ShownToBrazilianPortugueseUser(string localeKey)
+        {
+            WriteUserLocale("pt_br");
+            LoadLocaleFromConfig();
+
+            var script = "__title__ = {\"en_us\": \"Doors\", \"" + localeKey + "\": \"Portas\"}\n";
+
+            Assert.That(ParseButton(script).Title, Is.EqualTo("Portas"));
+        }
+
+        /// <summary>A bundle.yaml title keyed by a Brazilian Portuguese alias reaches the ribbon.</summary>
+        [TestCase("portuguese")]
+        [TestCase("pt_pt")]
+        public void BundleTitle_PortugueseAlias_ShownToBrazilianPortugueseUser(string localeKey)
+        {
+            WriteUserLocale("pt_br");
+            LoadLocaleFromConfig();
+
+            var bundleYaml = "title:\n  en_us: Doors\n  " + localeKey + ": Portas\n";
+
+            Assert.That(ParseButton("", bundleYaml).Title, Is.EqualTo("Portas"));
+        }
+
+        /// <summary>user_locale pt_pt selects Brazilian Portuguese, the locale Python resolves it to.</summary>
+        [TestCase("pt_pt")]
+        [TestCase("portuguese")]
+        public void DefaultLocale_PortugueseAlias_ResolvesToBrazilianPortuguese(string userLocale)
+        {
+            WriteUserLocale(userLocale);
+            LoadLocaleFromConfig();
+
+            Assert.That(ExtensionParser.DefaultLocale, Is.EqualTo("pt_br"));
+        }
+
         private void WriteUserLocale(string locale)
         {
             var configPath = Path.Combine(TestTempDir, "pyRevit_config.ini");
@@ -113,12 +152,14 @@ namespace pyRevitExtensionParser.Tests
             enumerator.MoveNext();
         }
 
-        private ParsedComponent ParseButton(string script)
+        private ParsedComponent ParseButton(string script, string? bundleYaml = null)
         {
             var buttonDirectory = Path.Combine(
                 TestTempDir, "Probe.extension", "Tab.tab", "Panel.panel", ButtonName + ".pushbutton");
             Directory.CreateDirectory(buttonDirectory);
             File.WriteAllText(Path.Combine(buttonDirectory, "script.py"), script);
+            if (bundleYaml != null)
+                File.WriteAllText(Path.Combine(buttonDirectory, "bundle.yaml"), bundleYaml);
             var extension = ExtensionParser
                 .ParseInstalledExtensions(new[] { Path.Combine(TestTempDir, "Probe.extension") })
                 .Single();
