@@ -103,7 +103,7 @@ SHIFT-Click on a button that contains DynamoBIM, or Grasshopper scripts, will ru
 
 !!! warning ""
 
-    Currently there is no mechanism for checking the value of Config Mode in DynamoBIM or Grasshopper scripts.
+    A DynamoBIM or Grasshopper script cannot read the value of Config Mode.
 
 ## CTRL-Click: Debug Mode
 
@@ -191,7 +191,7 @@ End Class
 
 !!! warning ""
 
-    Currently there is no mechanism for checking the value of Debug Mode in DynamoBIM or Grasshopper scripts.
+    A DynamoBIM or Grasshopper script cannot read the value of Debug Mode.
 
 ## ALT-Click: Show Script file in Explorer
 
