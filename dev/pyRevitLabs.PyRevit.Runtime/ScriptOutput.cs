@@ -506,8 +506,18 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public void show() { window.Show(); }
         public void lock_size() { window.LockSize(); }
         public void unlock_size() { window.UnlockSize(); }
+        /// <summary>
+        /// Buffers new output. Content already in the page stays visible, including
+        /// the progress bar, injected elements, and their listeners.
+        /// </summary>
         public void freeze() { output_stream.Flush(); window.Freeze(); }
-        public void unfreeze() { window.Unfreeze(); }
+
+        /// <summary>
+        /// Releases buffered output after flushing the print stream, so a fast report
+        /// is part of the release and the window keeps its scroll position. Content
+        /// injected during the freeze stays and appears before the released output.
+        /// </summary>
+        public void unfreeze() { output_stream.Flush(); window.Unfreeze(); }
         public void set_title(string title) { window.OutputTitle = title; }
         public string get_title() { return window.OutputTitle; }
         public void set_width(double width) { window.Width = width; }

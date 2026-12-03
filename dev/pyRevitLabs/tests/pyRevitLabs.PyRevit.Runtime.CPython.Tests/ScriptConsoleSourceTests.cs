@@ -38,17 +38,78 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("ReportOutputLossOnce();", body[(body.IndexOf("_plainTextOutput.ScrollToEnd", StringComparison.Ordinal))..]);
     }
 
-    /// <summary>Freeze buffers new output until Unfreeze appends it to the fallback.</summary>
+    /// <summary>Unfreeze releases buffered entries through the normal append path for either renderer.</summary>
     [Fact]
     public void Freeze_PairsWithUnfreezeWithoutRequiringWebView() {
         var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
         Assert.Contains("_frozen = true;", freeze);
         Assert.DoesNotContain(FallbackGate, freeze);
         var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
-        Assert.True(CSharpSource.IsInBlockOf(unfreeze, FallbackGate, "_pendingHtml.Append(snapshot);"));
-        Assert.Contains("_frozenPendingHtml.Clear();", unfreeze);
-        Assert.Contains("_frozen = false;", unfreeze);
-        Assert.Contains("QueueFlush();", unfreeze);
+        const string append = "_pendingHtml.Append(_frozenPendingHtml);";
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", append));
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozenPendingHtml.Clear();"));
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_frozen = false;"));
+        Assert.DoesNotContain(FallbackGate, unfreeze);
+        var transfer = unfreeze.IndexOf(append, StringComparison.Ordinal);
+        var flush = unfreeze.IndexOf("SyncFlushBlocking();", StringComparison.Ordinal);
+        Assert.True(transfer >= 0 && flush > transfer);
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation(false);"));
+    }
+
+    /// <summary>Freezing starts the wait animation without starting or waiting for the renderer.</summary>
+    [Fact]
+    public void Freeze_StartsWaitAnimationWithoutWaitingForRenderer() {
+        var freeze = CSharpSource.MemberBody(Source, "public void Freeze()");
+        Assert.True(CSharpSource.IsInBlockOf(freeze, "lock (_pendingLock)", "UpdateInlineWaitAnimation();"));
+        Assert.DoesNotContain("EnsureDocumentReady", freeze);
+    }
+
+    /// <summary>Releasing a report disables auto-follow for both WebView2 and plain-text output.</summary>
+    [Fact]
+    public void Unfreeze_PreservesScrollWhenOutputIsReleased() {
+        var unfreeze = CSharpSource.MemberBody(Source, "public void Unfreeze()");
+        Assert.True(CSharpSource.IsInBlockOf(unfreeze, "lock (_pendingLock)", "_preserveScrollOnFlush = true;"));
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
+        Assert.Contains("_preserveScrollOnFlush |= preserveScroll;", flush);
+        Assert.Contains("BuildInsertEntriesJs(ToJsString(payload), preserveScroll)", flush);
+        var flushSyntax = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Single(node => node.Identifier.ValueText == "FlushPendingEntries");
+        var scrollCall = flushSyntax.DescendantNodes()
+            .OfType<InvocationExpressionSyntax>()
+            .Single(call => call.Expression.ToString() == "_plainTextOutput.ScrollToEnd");
+        var scrollGuard = Assert.IsType<IfStatementSyntax>(
+            scrollCall.Ancestors().FirstOrDefault(node => node is IfStatementSyntax));
+        Assert.Equal("!preserveScroll", scrollGuard.Condition.ToString());
+        Assert.Contains(scrollCall, scrollGuard.Statement.DescendantNodesAndSelf());
+    }
+
+    /// <summary>Blocking flush runs on the UI dispatcher so worker threads cannot interleave with queued flushes.</summary>
+    [Fact]
+    public void SyncFlushBlocking_MarshalsWorkerThreadCallsToUiDispatcher() {
+        var body = CSharpSource.MemberBody(Source, "internal void SyncFlushBlocking()");
+        var guard = body.IndexOf("!Dispatcher.CheckAccess()", StringComparison.Ordinal);
+        var invoke = body.IndexOf("Dispatcher.Invoke(", StringComparison.Ordinal);
+        var flush = body.IndexOf("FlushPendingEntries();", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && invoke > guard && flush > invoke);
+        Assert.True(CSharpSource.IsInBlockOf(body, "!Dispatcher.CheckAccess()", "return;"));
+        Assert.True(CSharpSource.IsInBlockOf(body, "catch", "ScriptRendererLog.Error"));
+        Assert.True(CSharpSource.IsInBlockOf(body, "catch", "QueueFlush();"));
+        var queue = CSharpSource.MemberBody(Source, "private void QueueFlush()");
+        var beginInvoke = queue.IndexOf("Dispatcher.BeginInvoke(", StringComparison.Ordinal);
+        var reset = queue.IndexOf("_flushQueued = false;", StringComparison.Ordinal);
+        Assert.True(beginInvoke >= 0 && reset > beginInvoke);
+    }
+
+    /// <summary>Inspect the actual JavaScript literals before asserting that the page is preserved.</summary>
+    [Theory]
+    [InlineData("Freeze")]
+    [InlineData("Unfreeze")]
+    public void FreezeLifecycle_DoesNotReplaceDocument(string methodName) {
+        var method = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
+            .OfType<MethodDeclarationSyntax>()
+            .Single(node => node.Identifier.ValueText == methodName);
+        Assert.DoesNotContain("innerHTML", method.Body!.ToString());
     }
 
     /// <summary>Scrolling to the top drains buffered entries without blocking, then posts the scroll to the top.</summary>
@@ -65,6 +126,24 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\");", Source[declaration..end]);
     }
 
+    /// <summary>Wait frames coalesce in chronological order and clear when animation stops before document ready.</summary>
+    [Fact]
+    public void InlineWait_KeepsOnlyTheLatestFrameUntilDocumentReady() {
+        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(string javaScript, bool replacePending = false)");
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(javaScript);"));
+        var wait = CSharpSource.MemberBody(Source, "public void UpdateInlineWait()");
+        Assert.Contains("replacePending: true", wait);
+        var animation = CSharpSource.MemberBody(Source, "public void UpdateInlineWaitAnimation(bool state = true)");
+        Assert.True(CSharpSource.IsInBlockOf(animation, "lock (_pendingLock)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
+        Assert.True(CSharpSource.IsInBlockOf(animation, "lock (_pendingLock)", "_pendingInlineWaitNode = null;"));
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingScripts()");
+        var clear = flush.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
+        var reset = flush.IndexOf("_pendingInlineWaitNode = null;", StringComparison.Ordinal);
+        Assert.True(clear >= 0 && reset > clear);
+    }
+
     /// <summary>Queued scripts stay queued until the document is ready, so an early drain cannot drop or reorder them.</summary>
     [Fact]
     public void FlushPendingScripts_KeepsQueueUntilDocumentReady() {
@@ -73,6 +152,16 @@ public class ScriptConsoleSourceTests {
         var guard = body.IndexOf("!_renderer.IsDocumentReady", StringComparison.Ordinal);
         var drain = body.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
         Assert.True(guard >= 0 && drain > guard);
+    }
+
+    /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>
+    [Fact]
+    public void ScriptOutput_Unfreeze_FlushesPrintStreamFirst() {
+        var output = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptOutput.cs"));
+        var body = CSharpSource.MemberBody(output, "public void unfreeze()");
+        var flush = body.IndexOf("output_stream.Flush();", StringComparison.Ordinal);
+        var release = body.IndexOf("window.Unfreeze();", StringComparison.Ordinal);
+        Assert.True(flush >= 0 && release > flush);
     }
 
     /// <summary>The scripting entry point flushes the print stream before asking the window to scroll.</summary>
@@ -98,19 +187,23 @@ public class ScriptConsoleSourceTests {
         Assert.Equal(expected, ConvertToPlainText.Value(html));
     }
 
-    private static readonly Lazy<Func<string, string>> ConvertToPlainText = new(() => {
+    private static readonly Lazy<Func<string, string>> ConvertToPlainText = new(() =>
+        CompileStaticHelper<Func<string, string>>("using System.Text.RegularExpressions;", "ToPlainText"));
+
+    private static TDelegate CompileStaticHelper<TDelegate>(string usings, string methodName)
+        where TDelegate : Delegate {
         var method = CSharpSyntaxTree.ParseText(Source).GetRoot().DescendantNodes()
-            .OfType<MethodDeclarationSyntax>().Single(member => member.Identifier.ValueText == "ToPlainText");
-        var source = "using System.Text.RegularExpressions; internal static class PlainTextFixture { " + method + " }";
+            .OfType<MethodDeclarationSyntax>().Single(member => member.Identifier.ValueText == methodName);
+        var source = usings + " internal static class ScriptConsoleFixture { " + method + " }";
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(path => MetadataReference.CreateFromFile(path));
-        var compilation = CSharpCompilation.Create("PlainTextFixture", [CSharpSyntaxTree.ParseText(source)],
+        var compilation = CSharpCompilation.Create("ScriptConsoleFixture_" + methodName, [CSharpSyntaxTree.ParseText(source)],
             references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var assemblyStream = new MemoryStream();
         var result = compilation.Emit(assemblyStream);
         Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
-        var converter = Assembly.Load(assemblyStream.ToArray()).GetType("PlainTextFixture")!
-            .GetMethod("ToPlainText", BindingFlags.NonPublic | BindingFlags.Static)!;
-        return converter.CreateDelegate<Func<string, string>>();
-    });
+        var compiledMethod = Assembly.Load(assemblyStream.ToArray()).GetType("ScriptConsoleFixture")!
+            .GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)!;
+        return compiledMethod.CreateDelegate<TDelegate>();
+    }
 }
