@@ -88,6 +88,27 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         [Test]
+        public void RebaseToCommit_WithAnAnnotatedTagName_MovesTheBranchToTheTaggedCommit() {
+            GitInstaller.RebaseToCommit(repoPath, AnnotatedTag);
+
+            AssertBranchIsAt(releaseCommit);
+        }
+
+        [Test]
+        public void RebaseToCommit_WithABlobHash_Throws() {
+            string blobSha;
+            using (var repo = new Repository(repoPath)) {
+                using var content = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("not a commit"));
+                blobSha = repo.ObjectDatabase.CreateBlob(content).Sha;
+            }
+
+            var ex = Assert.Throws<PyRevitException>(() => GitInstaller.RebaseToCommit(repoPath, blobSha));
+
+            Assert.That(ex!.Message, Does.Contain("Can not find commit"));
+            AssertBranchIsAt(headCommit);
+        }
+
+        [Test]
         public void RebaseToTag_WithAnUnknownTag_Throws() {
             var ex = Assert.Throws<PyRevitException>(() => GitInstaller.RebaseToTag(repoPath, "v9.9.9"));
 

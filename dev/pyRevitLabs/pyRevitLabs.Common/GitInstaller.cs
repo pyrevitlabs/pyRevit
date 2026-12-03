@@ -188,8 +188,8 @@ namespace pyRevitLabs.Common {
         /// <remarks>
         /// The commit can be anywhere in the clone's object database, such as on another branch, on a
         /// remote-tracking branch or ahead of the checked-out head, not only in the history of HEAD.
-        /// The value is resolved as a git revision, so a branch or tag name that names a commit, such as
-        /// <c>origin/master</c>, works too.
+        /// The value is resolved as a git revision, so a branch name such as <c>origin/master</c> or an
+        /// annotated or lightweight tag name works too.
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// The commit is not in the clone, the abbreviated hash matches more than one object, or the
@@ -199,7 +199,7 @@ namespace pyRevitLabs.Common {
             try {
                 using (var repo = new Repository(repoPath)) {
                     logger.Debug("Searching for commit \"{0}\"...", commitHash);
-                    var commit = repo.Lookup<Commit>(commitHash);
+                    var commit = PeelToCommit(repo.Lookup(commitHash));
                     if (commit != null) {
                         logger.Debug("Commit found.");
                         RebaseToCommit(repo, commit);
@@ -436,6 +436,12 @@ namespace pyRevitLabs.Common {
         }
 
         // private methods
+        private static Commit PeelToCommit(GitObject gitObject) {
+            while (gitObject is TagAnnotation annotation)
+                gitObject = annotation.Target;
+            return gitObject as Commit;
+        }
+
         // rebase current branch to a specific commit
         // @handled @logs
         private static void RebaseToCommit(Repository repo, Commit commit) {
