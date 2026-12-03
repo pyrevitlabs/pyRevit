@@ -152,6 +152,7 @@ When the window title and the status bar show **Safe Mode**, pyRevit could not g
 When no tag seems to appear:
 
 - The tags show **?** until you press **Esc** twice.
+- When Revit's Keynoting Settings number keynotes **By Sheet**, a tag that shows the keynote number keeps showing **?** until its view is placed on a sheet.
 - When keynote tags are hidden in the view, by Visibility/Graphics or a view template, Revit places them anyway and warns that none of the created elements are visible.
 - When no Keynote Tag family is loaded in the project, Keynote Manager says so and places nothing. Load a Keynote Tag family first.
 
