@@ -1,26 +1,29 @@
 # Run scripts on models
 
-You can run a python script in any of the installed Revit versions from the command prompt.
+You can run a python script in any of the installed Revit versions from the command prompt. The syntax is in the command reference, under [`run`](reference.md#run).
 
 ```powershell
-pyrevit run <script_file> [--revit=<revit_year>]
+$ pyrevit run "C:\myscript.py" --inputs='{"level": "Level 1"}'
 
-$ pyrevit run "C:\myscript.py"
-
-# the execution environment information will be printed after completion
+# the execution environment and the output of the script are printed after completion
 ==> Execution Environment
-Execution Id: "51066afe-022c-4dba-bdc5-d35d451b998f"
-Product: <Revit product name> | Version: <version> | Build: <build>(<target>) | Language: <language code> | Path: "C:\Program Files\Autodesk\Revit <year>"
-Clone: dev | Branch: "develop" | Version: "<version>" | Path: "...\pyRevit"
-Engine: IPY2712PR (<folder>) | Kernel: IronPython | Version: 2712 | Runtime: True | Path: "<path of pyRevitLoader.dll>" | Desc: "<description>"
+Execution Id: "75a32a23-54b6-450f-a265-12d611970eda"
+Product: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026\"
+Clone: dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+Engine: DEFAULT (netcore) | Kernel: IronPython 2 | Version: 2712 | Runtime: True | Path: "C:\pyRevit\dev\bin\netcore\engines\IPY2712PR\pyRevitLoader.dll" | Desc: "Custom pyRevit IronPython 2 Engine"
 Script: "C:\myscript.py"
-Working Directory: "...\Temp\51066afe-022c-4dba-bdc5-d35d451b998f"
-Journal File: "...\Temp\51066afe-022c-4dba-bdc5-d35d451b998f\PyRevitRunner_51066afe-022c-4dba-bdc5-d35d451b998f.txt"
-Manifest File: "...\Temp\51066afe-022c-4dba-bdc5-d35d451b998f\PyRevitRunner.addin"
-Log File: "...\Temp\51066afe-022c-4dba-bdc5-d35d451b998f\PyRevitRunner_51066afe-022c-4dba-bdc5-d35d451b998f.log"
+Working Directory: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970eda"
+Journal File: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970eda\PyRevitRunner_75a32a23-54b6-450f-a265-12d611970eda.txt"
+Manifest File: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970eda\PyRevitRunner.addin"
+Log File: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970eda\PyRevitRunner_75a32a23-54b6-450f-a265-12d611970eda.log"
+==> Execution Log
+2026
+{"level":"Level 1"}
 ```
 
-- `--purge`: Runner creates a temporary directory under `%TEMP%` for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files.
+The script above prints `HOST_APP.version` and `__inputs__`. `--inputs` passes a JSON object to the script, which reads it as JSON text from `__inputs__`; `--inputs-file` reads the object from a file instead.
+
+- `--purge`: Runner creates a temporary directory under `%TEMP%` for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The log goes with them, so the output of the script is not printed: the command ends with `Execution env is successfully purged.` instead.
 
 If `--revit` option is not specified, the run command will use the newest installed version of Revit to run the command. You can however specify the version of Revit e.g. `--revit=2026`
 
@@ -31,14 +34,20 @@ If it is not attached to that Revit version, the command prints an error and exi
 
 All the pyrevit modules are accessible inside the script.
 
-#### Running a Script on Revit Models
-
-You can also specify a single or multiple models to `pyrevit run` command. If a model is specified, the run command selects a version of Revit that is used to create that model by default. As the previous example, you can still manually specify which version of Revit to use. be aware that Revit will fail if the model version is newer, or needs to upgrade the model if it is an older version.
+Instead of a script path, you can give the name of a run command, a `<name>_command.py` script that an extension provides in its `commands` folder. `pyrevit run commands` lists them per clone:
 
 ```powershell
-pyrevit run <script_file> <model_file> [--revit=<revit_year>] [--purge]
-pyrevit run <script_file> --models=<model_list_file> --revit=<revit_year> [--purge]
+$ pyrevit run commands
+==> Commands in Clone "dev"
+list_views | "C:\pyRevit\dev\extensions\pyRevitDevTools.extension\commands\list_views_command.py"
+$ pyrevit run list_views --revit=2026
+```
 
+#### Running a Script on Revit Models
+
+You can also specify a single or multiple models to `pyrevit run` command. If a model is specified, the run command selects a version of Revit that is used to create that model by default. As the previous example, you can still manually specify which version of Revit to use. Be aware that Revit will fail if the model version is newer, or needs to upgrade the model if it is an older version.
+
+```powershell
 $ pyrevit run "C:\myscript.py" "C:\Model1.rvt"
 $ pyrevit run "C:\myscript.py" --models="C:\All-My-Models.txt" --revit=2026
 
@@ -68,6 +77,6 @@ for model in __models__:
     # do something here with the document
 ```
 
-The developer is assumed to undestand the complexity and memory needs of the target models. Hence the run command does not provide any functionality to run multiple Revit instances on a single machine since it has very limited information about the resource needs of the target models.
+The developer is assumed to understand the complexity and memory needs of the target models. Hence the run command does not provide any functionality to run multiple Revit instances on a single machine since it has very limited information about the resource needs of the target models.
 
 The pyrevit run is intended to provide a simple interface for execution of python scripts on Revit model(s) from command line. You can write your own python or PowerShell scripts that processes the list of your models, understands their resource needs and the available resources of the host machine, and starts one or many `pyrevit run` instances to execute the scripts on the models.
