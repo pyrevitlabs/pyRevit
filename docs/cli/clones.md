@@ -100,7 +100,7 @@ Add existing clones (created without using `pyrevit`), remove, rename, and delet
 $ pyrevit clones add newclone "C:\Some\Path"     # register existing clone
 
 $ pyrevit clones forget newclone     # forget a clone (does not delete)
-$ pyrevit clones forget --all        # for get all clones
+$ pyrevit clones forget --all        # forget all clones
 
 $ pyrevit clones rename main base   # rename clone `main` to `base`
 
