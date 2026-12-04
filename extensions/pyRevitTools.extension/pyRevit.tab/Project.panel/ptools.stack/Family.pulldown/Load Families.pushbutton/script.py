@@ -1,36 +1,36 @@
+# -*- coding: utf-8 -*-
 """Load multiple Families from a folder and its subfolders.
 
-This tool gives you the option to load multiple Families from a folder and its subfolders.
-You can choose to load the Family with all its Types, or select Types for each Family.
-If some of the selected Families are already in the project, you are asked whether to
-skip them or to overwrite them.
+Each Family is loaded with all its Types, or with the Types picked for it.
+Families that are already in the document are skipped or overwritten, as
+the user chooses.
 """
 
-# pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
 import os
 from collections import namedtuple
 
-from pyrevit import forms
-from pyrevit import script
+from pyrevit import forms, script
+from pyrevit.coreutils import applocales, escape_for_output
 
-# Custom modules in lib/
 from file_utils import FileFinder
 from family_utils import FamilyLoader, get_family_name, get_loaded_family_names
 
 logger = script.get_logger()
 output = script.get_output()
 
+RESOURCES = script.get_bundle_file("resources.xaml")
 BACKUP_PATTERN = r"^.*\.\d{4}\.rfa$"
-
-LOADING_OPTIONS = {
-    "Load All Types Per Family": "load_all",
-    "Ask Which Types To Load Per Family": "load_selective",
+LOADING_OPTION_KEYS = ["option_load_all", "option_load_selective"]
+LOADING_METHODS = {
+    "option_load_all": "load_all",
+    "option_load_selective": "load_selective",
 }
 
-SKIP_EXISTING = "Skip Them"
-OVERWRITE_EXISTING = "Overwrite Them"
-
 LoadOutcome = namedtuple("LoadOutcome", ["overwritten", "skipped", "failed"])
+
+
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
 def collect_family_paths(directory):
@@ -62,9 +62,9 @@ def ask_families(path_dict):
     )
     selection = forms.SelectFromList.show(
         sorted_by_nesting_level,
-        title="Select Families",
+        title=_t("select_families_title"),
         width=500,
-        button_name="Load Families",
+        button_name=_t("select_families_button"),
         multiselect=True,
     )
     if not selection:
@@ -74,10 +74,10 @@ def ask_families(path_dict):
 
 
 def ask_overwrite(paths):
-    """Asks what to do with the selected families that are already in the project.
+    """Asks what to do with the selected families that are already in the document.
 
     The question is skipped when the selection does not collide with the
-    project, so a clean load stays a single prompt.
+    document, so a clean load stays a single prompt.
 
     Args:
         paths (list[str]): absolute paths of the family files to load
@@ -92,16 +92,15 @@ def ask_overwrite(paths):
         logger.debug("No selected family is already in the project.")
         return False
 
+    overwrite_label = _t("option_overwrite_existing")
     selection = forms.CommandSwitchWindow.show(
-        [SKIP_EXISTING, OVERWRITE_EXISTING],
-        message="{} of {} selected Families are already in the project:".format(
-            len(existing), len(paths)
-        ),
+        [_t("option_skip_existing"), overwrite_label],
+        message=_t("existing_message").format(len(existing), len(paths)),
     )
     logger.debug("Selected option for existing families: {}".format(selection))
     if selection is None:
         return None
-    return selection == OVERWRITE_EXISTING
+    return selection == overwrite_label
 
 
 def ask_loading_option():
@@ -111,12 +110,15 @@ def ask_loading_option():
         str | None: name of the FamilyLoader method to call,
             None if the user cancelled
     """
+    keys_by_label = {_t(key): key for key in LOADING_OPTION_KEYS}
     selection = forms.CommandSwitchWindow.show(
-        LOADING_OPTIONS.keys(),
-        message="Select loading option:",
+        [_t(key) for key in LOADING_OPTION_KEYS],
+        message=_t("loading_option_message"),
     )
     logger.debug("Selected loading option: {}".format(selection))
-    return LOADING_OPTIONS.get(selection)
+    if selection is None:
+        return None
+    return LOADING_METHODS[keys_by_label[selection]]
 
 
 def load_families(paths, loading_option, overwrite):
@@ -125,7 +127,7 @@ def load_families(paths, loading_option, overwrite):
     A family only counts as overwritten once the loader confirms it was
     loaded, so a refused or cancelled reload is never reported as one.
 
-    The project is scanned for loaded families once up front and again
+    The document is scanned for loaded families once up front and again
     after each load attempt. Families that are skipped without loading cost
     no scan, and a family that arrives as a nested side effect of an earlier
     load is still recognised when its own turn comes.
@@ -133,7 +135,7 @@ def load_families(paths, loading_option, overwrite):
     Args:
         paths (list[str]): absolute paths of the family files to load
         loading_option (str): name of the FamilyLoader method to call
-        overwrite (bool): reload families that are already in the project
+        overwrite (bool): reload families that are already in the document
             instead of skipping them
 
     Returns:
@@ -145,9 +147,7 @@ def load_families(paths, loading_option, overwrite):
     failed = set()
     loaded_names = get_loaded_family_names()
     max_value = len(paths)
-    with forms.ProgressBar(
-        title="Loading Family {value} of {max_value}", cancellable=True
-    ) as pb:
+    with forms.ProgressBar(title=_t("progress_title"), cancellable=True) as pb:
         for count, path in enumerate(paths, 1):
             if pb.cancelled:
                 break
@@ -176,36 +176,43 @@ def report_outcome(outcome):
     Args:
         outcome (LoadOutcome): result of load_families
     """
-    print_family_paths("Families that were overwritten:", outcome.overwritten)
-    print_family_paths(
-        "Families that were already loaded and skipped:", outcome.skipped
-    )
-    print_family_paths("Families that were not loaded:", outcome.failed)
+    print_families(_t("heading_overwritten"), outcome.overwritten)
+    print_families(_t("heading_skipped"), outcome.skipped)
+    print_families(_t("heading_failed"), outcome.failed)
 
 
-def print_family_paths(title, families):
-    """Prints a titled list of family paths, or nothing when the set is empty.
+def print_families(title, families):
+    """Prints a titled table of families and their files, or nothing when the set is empty.
 
     Args:
-        title (str): heading printed above the paths
+        title (str): table title
         families (set[FamilyLoader]): families to list
     """
     if not families:
         return
-    output.print_md("### {}".format(title))
-    for family in sorted(families):
-        print(family.path)
+    output.print_table(
+        [
+            [escape_for_output(family.name), escape_for_output(family.path)]
+            for family in sorted(families, key=lambda family: family.path)
+        ],
+        title=title,
+        columns=[_t("column_family"), _t("column_file")],
+    )
 
 
 def main():
     """Collects the user input and loads the selected families."""
-    directory = forms.pick_folder("Select parent folder of families")
+    directory = forms.pick_folder(_t("pick_folder_title"))
     logger.debug("Selected parent folder: {}".format(directory))
     if directory is None:
         logger.debug("No directory selected.")
         return
 
-    paths = ask_families(collect_family_paths(directory))
+    path_dict = collect_family_paths(directory)
+    if not path_dict:
+        forms.alert(_t("no_family_files").format(directory), exitscript=True)
+
+    paths = ask_families(path_dict)
     if paths is None:
         logger.debug("No families selected.")
         return

@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">Übergeordneten Ordner der Familien auswählen</sys:String>
+    <sys:String x:Key="no_family_files">Keine Familiendateien (.rfa) in "{}" gefunden.</sys:String>
+    <sys:String x:Key="select_families_title">Familien auswählen</sys:String>
+    <sys:String x:Key="select_families_button">Familien laden</sys:String>
+    <sys:String x:Key="existing_message">{} von {} ausgewählten Familien sind bereits geladen:</sys:String>
+    <sys:String x:Key="option_skip_existing">Überspringen</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Überschreiben</sys:String>
+    <sys:String x:Key="loading_option_message">Ladeoption auswählen:</sys:String>
+    <sys:String x:Key="option_load_all">Alle Typen je Familie laden</sys:String>
+    <sys:String x:Key="option_load_selective">Je Familie fragen, welche Typen geladen werden</sys:String>
+    <sys:String x:Key="progress_title">Familie {value} von {max_value} wird geladen</sys:String>
+    <sys:String x:Key="load_types_button">Typ(en) laden</sys:String>
+    <sys:String x:Key="transaction">Familie {} laden</sys:String>
+    <sys:String x:Key="heading_overwritten">Überschriebene Familien</sys:String>
+    <sys:String x:Key="heading_skipped">Bereits geladene und übersprungene Familien</sys:String>
+    <sys:String x:Key="heading_failed">Nicht geladene Familien</sys:String>
+    <sys:String x:Key="column_family">Familie</sys:String>
+    <sys:String x:Key="column_file">Datei</sys:String>
+</ResourceDictionary>

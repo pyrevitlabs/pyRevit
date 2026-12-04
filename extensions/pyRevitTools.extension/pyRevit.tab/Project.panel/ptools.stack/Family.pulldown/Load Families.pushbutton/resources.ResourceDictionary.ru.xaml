@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">Выберите родительскую папку семейств</sys:String>
+    <sys:String x:Key="no_family_files">В «{}» не найдено файлов семейств (.rfa).</sys:String>
+    <sys:String x:Key="select_families_title">Выберите семейства</sys:String>
+    <sys:String x:Key="select_families_button">Загрузить семейства</sys:String>
+    <sys:String x:Key="existing_message">{} из {} выбранных семейств уже загружены:</sys:String>
+    <sys:String x:Key="option_skip_existing">Пропустить</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Перезаписать</sys:String>
+    <sys:String x:Key="loading_option_message">Выберите вариант загрузки:</sys:String>
+    <sys:String x:Key="option_load_all">Загрузить все типы каждого семейства</sys:String>
+    <sys:String x:Key="option_load_selective">Спрашивать, какие типы загрузить для каждого семейства</sys:String>
+    <sys:String x:Key="progress_title">Загрузка семейства {value} из {max_value}</sys:String>
+    <sys:String x:Key="load_types_button">Загрузить типы</sys:String>
+    <sys:String x:Key="transaction">Загрузить семейство {}</sys:String>
+    <sys:String x:Key="heading_overwritten">Перезаписанные семейства</sys:String>
+    <sys:String x:Key="heading_skipped">Уже загруженные и пропущенные семейства</sys:String>
+    <sys:String x:Key="heading_failed">Незагруженные семейства</sys:String>
+    <sys:String x:Key="column_family">Семейство</sys:String>
+    <sys:String x:Key="column_file">Файл</sys:String>
+</ResourceDictionary>
