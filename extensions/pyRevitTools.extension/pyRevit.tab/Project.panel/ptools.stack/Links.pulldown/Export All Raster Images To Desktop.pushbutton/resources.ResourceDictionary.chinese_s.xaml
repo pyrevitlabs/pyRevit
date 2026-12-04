@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_images">模型中没有光栅图像。</sys:String>
+    <sys:String x:Key="pick_folder_title">选择导出图像的文件夹</sys:String>
+    <sys:String x:Key="transaction_rename">将文件大小添加到图像类型名称</sys:String>
+    <sys:String x:Key="table_title">已导出的图像</sys:String>
+    <sys:String x:Key="column_file">文件</sys:String>
+    <sys:String x:Key="column_size">大小</sys:String>
+    <sys:String x:Key="column_type_name">新图像类型名称</sys:String>
+    <sys:String x:Key="summary">已将 {} 个图像导出到 {}，用时 {} 秒。</sys:String>
+</ResourceDictionary>
