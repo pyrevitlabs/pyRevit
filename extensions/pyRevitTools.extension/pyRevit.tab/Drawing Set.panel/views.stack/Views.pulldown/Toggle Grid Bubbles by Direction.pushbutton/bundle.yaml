@@ -56,8 +56,6 @@ context:
   all:
     - doc-project
   any:
-    - active-floor-plan
-    - active-rcp-plan
-    - active-structural-plan
+    - active-plan-view
     - active-elevation-view
     - active-section-view
