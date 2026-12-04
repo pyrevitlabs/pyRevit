@@ -8,38 +8,12 @@ title:
   de_de: Familien Parameter löschen
   pt_br: Remover Parâmetros de Família
 tooltip:
-  en_us: >-
-    This script removes all custom parameters that has not been used
-
-    in dimensions as labels and also resets the value for the other
-
-    parameters to zero or null
-  ko: 사용되지 않은 모든 사용자 정의 매개변수를 제거합니다.
-  fr_fr: >-
-    Ce script supprime tous les paramètres personnalisés qui n'ont pas été utilisés
-
-    dans les dimensions sous forme d'étiquettes et réinitialise également la valeur 
-
-    pour les autres paramètres à zéro ou null
-  ru: >-
-    Данный скрипт удаляет все пользовательские параметры, которые не были использованы.
-
-    в размерах как метки и так же сбрасывает значение для других
-
-    параметров в ноль или null (none).
-  chinese_s: "此脚本将移除所有未在
-
-    标注中用作标签的自定义参数，同时将其他参数的值
-
-    重置为零或空值"
-  es_es: >-
-    Este script elimina todos los parámetros personalizados que no se han utilizado en dimensiones como etiquetas y también restablece el valor de los otros parámetros a cero o nulo
-  de_de: >-
-    Dieses Skript entfernt alle benutzerdefinierten Parameter,  die nicht in Bemaßungen als Beschriftungen verwendet wurden und setzt auch den Wert für die anderen Parameter auf 0 oder Null. Dieses Skript wird im Familieneditor ausgeführt!
-  pt_br: >-
-    Este script remove todos os parâmetros personalizados que não foram usados
-    
-    em cotas como rótulos e também redefine o valor para os outros
-    
-    parâmetros para zero ou nulo
+  en_us: Delete the parameters you pick from a list in the open family. Parameters Revit cannot delete, the built-in ones included, get their formula cleared and their value set to 0 or empty in the current type instead. A table lists the result per parameter.
+  ko: 열린 패밀리에서 목록으로 고른 매개변수를 삭제합니다. 기본 제공 매개변수를 포함해 Revit에서 삭제할 수 없는 매개변수는 대신 현재 유형에서 수식이 지워지고 값이 0 또는 빈 값으로 설정됩니다. 매개변수별 결과가 표로 표시됩니다.
+  fr_fr: Supprimer les paramètres choisis dans une liste dans la famille ouverte. Les paramètres que Revit ne peut pas supprimer, y compris les paramètres intégrés, voient leur formule effacée et leur valeur mise à 0 ou vide dans le type actuel. Un tableau donne le résultat par paramètre.
+  ru: Удалить параметры открытого семейства, выбранные в списке. У параметров, которые Revit удалить не может, включая встроенные, в текущем типе удаляется формула, а значение становится 0 или пустым. Таблица показывает результат по каждому параметру.
+  chinese_s: 删除在打开的族中从列表选取的参数。Revit 无法删除的参数（包括内置参数）改为在当前类型中清除公式，并将值设为 0 或空。表格列出每个参数的结果。
+  es_es: Eliminar los parámetros elegidos en una lista en la familia abierta. Los parámetros que Revit no puede eliminar, incluidos los integrados, pierden su fórmula y su valor pasa a 0 o vacío en el tipo actual. Una tabla muestra el resultado por parámetro.
+  de_de: Die aus einer Liste gewählten Parameter der geöffneten Familie löschen. Parameter, die Revit nicht löschen kann, auch die integrierten, verlieren stattdessen im aktuellen Typ ihre Formel und erhalten den Wert 0 oder einen leeren Wert. Eine Tabelle zeigt das Ergebnis je Parameter.
+  pt_br: Remover os parâmetros escolhidos em uma lista na família aberta. Parâmetros que o Revit não pode remover, incluindo os internos, têm a fórmula apagada e o valor definido como 0 ou vazio no tipo atual. Uma tabela mostra o resultado por parâmetro.
 context: doc-family
