@@ -244,14 +244,14 @@ namespace pyRevitExtensionParser
             if (!(valueNode is YamlMappingNode mapping))
                 return;
 
+            var positions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in mapping.Children)
             {
                 var rawLocale = GetScalar(entry.Key)?.Trim();
                 if (string.IsNullOrEmpty(rawLocale))
                     continue;
 
-                var normalizedLocale = LocaleSupport.NormalizeLocaleKey(rawLocale);
-                if (normalizedLocale == null)
+                if (!LocaleSupport.IsSupportedLocale(rawLocale))
                 {
                     var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
                     ExtensionParser.LogWarning($"Unsupported locale key '{rawLocale}' in bundle.yaml{suffix}");
@@ -260,7 +260,7 @@ namespace pyRevitExtensionParser
 
                 var text = GetScalar(entry.Value);
                 if (text != null)
-                    localizedTarget[normalizedLocale] = text;
+                    LocaleSupport.AddLocalizedValue(localizedTarget, positions, rawLocale, text);
             }
         }
 
