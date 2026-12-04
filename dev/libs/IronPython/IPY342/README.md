@@ -34,7 +34,7 @@ repositories ship, so they load wherever the NuGet assemblies do.
 
 | Assembly | Repository | Branch | Commit |
 |---|---|---|---|
-| `IronPython.dll` | `pyrevitlabs/ironpython3`, from upstream tag `v3.4.2` (`f5bb69b2`) | `fix/customtypedesc-getproperties-v342`, on top of `v3.4.2-rethrow-fix` (`f88f7bf9b3a0bbc462ed97f2da2b096873570c9a`) | `af7003a52315e49eb82f27b754d35665f2436dd3` |
+| `IronPython.dll` | `pyrevitlabs/ironpython3`, from upstream tag `v3.4.2` (`f5bb69b2`) | `v3.4.2-rethrow-fix` | `af7003a52315e49eb82f27b754d35665f2436dd3` |
 | `Microsoft.Dynamic.dll` | `pyrevitlabs/dlr`, from upstream tag `v1.3.5` (`7e887d98`) | `v1.3.5-rethrow-fix` | `52a513e84329ae764ae25e676e9e1185c344e5f2` |
 
 Build the DLR at the `v1.3.5-rethrow-fix` tip `52a513e8`; the ironpython3 gitlink for `Src/DLR` points elsewhere.
@@ -48,7 +48,7 @@ the patched commit above and `pyRevitLabs.dlr3` stays unpatched.
 ## Rebuild
 
 ```powershell
-git clone -b fix/customtypedesc-getproperties-v342 https://github.com/pyrevitlabs/ironpython3 ipy342
+git clone -b v3.4.2-rethrow-fix https://github.com/pyrevitlabs/ironpython3 ipy342
 git clone -b v1.3.5-rethrow-fix https://github.com/pyrevitlabs/dlr ipy342/Src/DLR
 cd ipy342/Src/IronPython
 dotnet build IronPython.csproj -c Release -f net462
