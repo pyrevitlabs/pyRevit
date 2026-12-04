@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="enable_worksharing_message">The document doesn't have worksharing enabled.&#10;Enable it?</sys:String>
+    <sys:String x:Key="enable_worksharing_error">The script cannot run in a document without worksharing.</sys:String>
+    <sys:String x:Key="enable_worksharing_error_title">The script has stopped</sys:String>
+    <sys:String x:Key="transaction_name">Create Workset(s) for linked model(s)</sys:String>
+    <sys:String x:Key="no_links_found">No links found in the document.</sys:String>
+    <sys:String x:Key="select_link">At least one linked element must be selected.</sys:String>
+    <sys:String x:Key="config_title">Select Options</sys:String>
+    <sys:String x:Key="config_button">Save Selection</sys:String>
+    <sys:String x:Key="option_set_type_ws">Set Workset for Type</sys:String>
+    <sys:String x:Key="option_set_all">Collect all Links</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_rvt">Custom Prefix for RVT</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_dwg">Custom Prefix for DWG</sys:String>
+    <sys:String x:Key="prompt_prefix_rvt">Pick a Prefix for RVTs</sys:String>
+    <sys:String x:Key="prompt_prefix_dwg">Pick a Prefix for DWGs</sys:String>
+</ResourceDictionary>

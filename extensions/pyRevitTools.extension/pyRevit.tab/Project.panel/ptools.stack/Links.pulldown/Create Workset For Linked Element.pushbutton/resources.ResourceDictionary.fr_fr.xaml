@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="enable_worksharing_message">Le partage de projet n'est pas activé pour ce document.&#10;L'activer ?</sys:String>
+    <sys:String x:Key="enable_worksharing_error">Le script ne peut pas s'exécuter dans un document sans partage de projet.</sys:String>
+    <sys:String x:Key="enable_worksharing_error_title">Le script s'est arrêté</sys:String>
+    <sys:String x:Key="transaction_name">Créer des sous-projets pour les modèles liés</sys:String>
+    <sys:String x:Key="no_links_found">Aucun lien trouvé dans le document.</sys:String>
+    <sys:String x:Key="select_link">Au moins un élément lié doit être sélectionné.</sys:String>
+    <sys:String x:Key="config_title">Sélectionner les options</sys:String>
+    <sys:String x:Key="config_button">Enregistrer la sélection</sys:String>
+    <sys:String x:Key="option_set_type_ws">Définir le sous-projet pour le type</sys:String>
+    <sys:String x:Key="option_set_all">Collecter tous les liens</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_rvt">Préfixe personnalisé pour RVT</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_dwg">Préfixe personnalisé pour DWG</sys:String>
+    <sys:String x:Key="prompt_prefix_rvt">Choisissez un préfixe pour les RVT</sys:String>
+    <sys:String x:Key="prompt_prefix_dwg">Choisissez un préfixe pour les DWG</sys:String>
+</ResourceDictionary>

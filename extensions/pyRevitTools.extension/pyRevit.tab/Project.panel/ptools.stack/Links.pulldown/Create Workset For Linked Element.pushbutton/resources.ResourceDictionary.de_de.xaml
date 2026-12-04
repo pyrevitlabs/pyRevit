@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="enable_worksharing_message">Die Bearbeitungsbereiche sind für das Dokument nicht aktiviert.&#10;Aktivieren?</sys:String>
+    <sys:String x:Key="enable_worksharing_error">Das Skript kann nicht in einem Dokument ohne Bearbeitungsbereiche ausgeführt werden.</sys:String>
+    <sys:String x:Key="enable_worksharing_error_title">Das Skript wurde angehalten</sys:String>
+    <sys:String x:Key="transaction_name">Bearbeitungsbereiche für verknüpfte Modelle erstellen</sys:String>
+    <sys:String x:Key="no_links_found">Keine Verknüpfungen im Dokument gefunden.</sys:String>
+    <sys:String x:Key="select_link">Es muss mindestens ein verknüpftes Element ausgewählt werden.</sys:String>
+    <sys:String x:Key="config_title">Optionen auswählen</sys:String>
+    <sys:String x:Key="config_button">Auswahl speichern</sys:String>
+    <sys:String x:Key="option_set_type_ws">Bearbeitungsbereich für Typ festlegen</sys:String>
+    <sys:String x:Key="option_set_all">Alle Verknüpfungen sammeln</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_rvt">Benutzerdefiniertes Präfix für RVT</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_dwg">Benutzerdefiniertes Präfix für DWG</sys:String>
+    <sys:String x:Key="prompt_prefix_rvt">Wählen Sie ein Präfix für RVTs</sys:String>
+    <sys:String x:Key="prompt_prefix_dwg">Wählen Sie ein Präfix für DWGs</sys:String>
+</ResourceDictionary>
