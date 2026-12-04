@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">Selecionar a pasta principal das famílias</sys:String>
+    <sys:String x:Key="no_family_files">Nenhum arquivo de família (.rfa) encontrado em "{}".</sys:String>
+    <sys:String x:Key="select_families_title">Selecionar famílias</sys:String>
+    <sys:String x:Key="select_families_button">Carregar famílias</sys:String>
+    <sys:String x:Key="existing_message">{} de {} famílias selecionadas já estão carregadas:</sys:String>
+    <sys:String x:Key="option_skip_existing">Ignorá-las</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Substituí-las</sys:String>
+    <sys:String x:Key="loading_option_message">Selecione a opção de carregamento:</sys:String>
+    <sys:String x:Key="option_load_all">Carregar todos os tipos de cada família</sys:String>
+    <sys:String x:Key="option_load_selective">Perguntar quais tipos carregar de cada família</sys:String>
+    <sys:String x:Key="progress_title">Carregando família {value} de {max_value}</sys:String>
+    <sys:String x:Key="load_types_button">Carregar tipo(s)</sys:String>
+    <sys:String x:Key="transaction">Carregar família {}</sys:String>
+    <sys:String x:Key="heading_overwritten">Famílias substituídas</sys:String>
+    <sys:String x:Key="heading_skipped">Famílias já carregadas e ignoradas</sys:String>
+    <sys:String x:Key="heading_failed">Famílias não carregadas</sys:String>
+    <sys:String x:Key="column_family">Família</sys:String>
+    <sys:String x:Key="column_file">Arquivo</sys:String>
+</ResourceDictionary>
