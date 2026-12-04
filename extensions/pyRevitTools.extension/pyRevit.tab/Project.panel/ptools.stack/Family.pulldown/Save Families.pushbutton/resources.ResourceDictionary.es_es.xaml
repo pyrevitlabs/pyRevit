@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_families">Este modelo no tiene familias que se puedan guardar.</sys:String>
+    <sys:String x:Key="select_title">Seleccionar familias para guardar</sys:String>
+    <sys:String x:Key="select_button">Guardar</sys:String>
+    <sys:String x:Key="pick_folder_title">Seleccionar la carpeta donde guardar las familias</sys:String>
+    <sys:String x:Key="overwrite_message">Elija qué hacer con las familias existentes:</sys:String>
+    <sys:String x:Key="option_skip_existing">Omitir familias existentes</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Sobrescribir familias existentes</sys:String>
+    <sys:String x:Key="subfolder_message">Elija cómo organizar las familias guardadas:</sys:String>
+    <sys:String x:Key="option_single_folder">Guardar en una sola carpeta</sys:String>
+    <sys:String x:Key="option_category_subfolders">Crear subcarpetas por categoría</sys:String>
+    <sys:String x:Key="progress_title">Guardando familia {value} de {max_value}</sys:String>
+    <sys:String x:Key="destination">Carpeta:</sys:String>
+    <sys:String x:Key="report_title">Familias guardadas</sys:String>
+    <sys:String x:Key="column_family">Familia</sys:String>
+    <sys:String x:Key="column_category">Categoría</sys:String>
+    <sys:String x:Key="column_file">Archivo</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_saved">Guardada</sys:String>
+    <sys:String x:Key="result_updated">Sobrescrita</sys:String>
+    <sys:String x:Key="result_skipped">Omitida, el archivo existe</sys:String>
+    <sys:String x:Key="result_failed">Error: {}</sys:String>
+    <sys:String x:Key="result_folder_failed">No se pudo crear la carpeta: {}</sys:String>
+</ResourceDictionary>

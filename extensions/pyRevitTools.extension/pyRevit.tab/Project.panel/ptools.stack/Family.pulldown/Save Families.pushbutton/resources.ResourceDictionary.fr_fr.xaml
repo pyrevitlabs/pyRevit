@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_families">Ce modèle ne contient aucune famille pouvant être enregistrée.</sys:String>
+    <sys:String x:Key="select_title">Sélectionner les familles à enregistrer</sys:String>
+    <sys:String x:Key="select_button">Enregistrer</sys:String>
+    <sys:String x:Key="pick_folder_title">Sélectionner le dossier où enregistrer les familles</sys:String>
+    <sys:String x:Key="overwrite_message">Choisissez quoi faire des familles existantes :</sys:String>
+    <sys:String x:Key="option_skip_existing">Ignorer les familles existantes</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Écraser les familles existantes</sys:String>
+    <sys:String x:Key="subfolder_message">Choisissez comment organiser les familles enregistrées :</sys:String>
+    <sys:String x:Key="option_single_folder">Enregistrer dans un seul dossier</sys:String>
+    <sys:String x:Key="option_category_subfolders">Créer des sous-dossiers par catégorie</sys:String>
+    <sys:String x:Key="progress_title">Enregistrement de la famille {value} sur {max_value}</sys:String>
+    <sys:String x:Key="destination">Dossier :</sys:String>
+    <sys:String x:Key="report_title">Familles enregistrées</sys:String>
+    <sys:String x:Key="column_family">Famille</sys:String>
+    <sys:String x:Key="column_category">Catégorie</sys:String>
+    <sys:String x:Key="column_file">Fichier</sys:String>
+    <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="result_saved">Enregistrée</sys:String>
+    <sys:String x:Key="result_updated">Écrasée</sys:String>
+    <sys:String x:Key="result_skipped">Ignorée, le fichier existe</sys:String>
+    <sys:String x:Key="result_failed">Échec : {}</sys:String>
+    <sys:String x:Key="result_folder_failed">Impossible de créer le dossier : {}</sys:String>
+</ResourceDictionary>
