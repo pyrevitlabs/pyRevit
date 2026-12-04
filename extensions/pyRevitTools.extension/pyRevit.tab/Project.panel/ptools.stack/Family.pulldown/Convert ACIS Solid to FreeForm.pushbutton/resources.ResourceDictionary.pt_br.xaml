@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_acis">Selecione apenas sólidos ACIS (SAT) importados ou DirectShapes.</sys:String>
+    <sys:String x:Key="no_solids">Os elementos selecionados não contêm nenhum sólido com volume. Nada foi convertido.</sys:String>
+    <sys:String x:Key="transaction">Converter sólidos ACIS para FreeForm</sys:String>
+</ResourceDictionary>
