@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_prompt">Выберите импортированный экземпляр САПР</sys:String>
+    <sys:String x:Key="not_cad_import">Выбранный элемент не является импортированным экземпляром САПР.</sys:String>
+    <sys:String x:Key="no_cad_import_selected">Выбор не содержит импортированных экземпляров САПР.</sys:String>
+    <sys:String x:Key="multiple_cad_imports">Выбрано несколько импортов САПР. Преобразуется только первый.</sys:String>
+    <sys:String x:Key="nothing_converted">Импорт САПР не содержит тел или сетей. Ничего не преобразовано.</sys:String>
+    <sys:String x:Key="transaction">Преобразовать импорт САПР в формообразующие элементы и DirectShape</sys:String>
+</ResourceDictionary>
