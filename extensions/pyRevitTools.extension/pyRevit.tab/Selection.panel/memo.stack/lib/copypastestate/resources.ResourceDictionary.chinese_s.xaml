@@ -16,6 +16,7 @@
     <sys:String x:Key="nothing_to_paste">此视图没有可用的操作，或未找到已保存的数据。请先使用 "复制状态"</sys:String>
     <sys:String x:Key="view_type_mismatch">已保存的视图类型（{0}）与活动视图（{1}）不同。</sys:String>
     <sys:String x:Key="view_orientation_locked">活动视图的方向已锁定。</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">已粘贴剖面框。视图方向已锁定，因此未更改。</sys:String>
     <sys:String x:Key="views_not_parallel">这两个视图不平行。</sys:String>
     <sys:String x:Key="crop_region_unreadable">无法读取所选视图的裁剪区域。</sys:String>
     <sys:String x:Key="crop_views_skipped">复制的裁剪不适用于以下视图，因此未对它们进行更改：</sys:String>

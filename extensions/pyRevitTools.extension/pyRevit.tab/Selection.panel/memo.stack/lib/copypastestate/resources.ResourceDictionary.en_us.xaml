@@ -16,6 +16,7 @@
     <sys:String x:Key="nothing_to_paste">No available actions for this view or no saved data found. Use "Copy State" first.</sys:String>
     <sys:String x:Key="view_type_mismatch">Saved view type ({0}) is different from active view ({1}).</sys:String>
     <sys:String x:Key="view_orientation_locked">The orientation of the active view is locked.</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">The section box was pasted. The view orientation is locked, so it was not changed.</sys:String>
     <sys:String x:Key="views_not_parallel">The views are not parallel.</sys:String>
     <sys:String x:Key="crop_region_unreadable">The crop region of the selected view cannot be read.</sys:String>
     <sys:String x:Key="crop_views_skipped">The copied crop does not fit these views, so they were not changed:</sys:String>

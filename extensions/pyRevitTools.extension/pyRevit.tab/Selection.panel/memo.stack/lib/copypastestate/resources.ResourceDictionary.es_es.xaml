@@ -16,6 +16,7 @@
     <sys:String x:Key="nothing_to_paste">No hay acciones disponibles para esta vista o no se encontraron datos guardados. Utilice primero "Copiar estado".</sys:String>
     <sys:String x:Key="view_type_mismatch">El tipo de vista guardado ({0}) es distinto de la vista activa ({1}).</sys:String>
     <sys:String x:Key="view_orientation_locked">La orientación de la vista activa está bloqueada.</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">Se pegó la caja de sección. La orientación de la vista está bloqueada y no se modificó.</sys:String>
     <sys:String x:Key="views_not_parallel">Las vistas no son paralelas.</sys:String>
     <sys:String x:Key="crop_region_unreadable">No se puede leer la región de recorte de la vista seleccionada.</sys:String>
     <sys:String x:Key="crop_views_skipped">El recorte copiado no es compatible con estas vistas, por lo que no se han modificado:</sys:String>
