@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_first">Asegúrese de que sus modelos estén guardados y sincronizados. Haga clic en Aceptar para continuar.</sys:String>
+    <sys:String x:Key="select_title">Seleccionar parámetros para eliminar</sys:String>
+    <sys:String x:Key="select_button">Eliminar</sys:String>
+    <sys:String x:Key="transaction">Eliminar parámetros de familia</sys:String>
+    <sys:String x:Key="rolled_back">Revit revirtió los cambios. No se modificó ningún parámetro.</sys:String>
+    <sys:String x:Key="report_title">Parámetros de familia eliminados</sys:String>
+    <sys:String x:Key="column_parameter">Parámetro</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="column_details">Restablecido en el tipo actual</sys:String>
+    <sys:String x:Key="result_deleted">Eliminado</sys:String>
+    <sys:String x:Key="result_builtin">Integrado, no se puede eliminar</sys:String>
+    <sys:String x:Key="result_not_deleted">Revit no permitió eliminarlo</sys:String>
+    <sys:String x:Key="step_formula_cleared">fórmula borrada</sys:String>
+    <sys:String x:Key="step_value_zero">valor puesto a 0</sys:String>
+    <sys:String x:Key="step_value_empty">valor vaciado</sys:String>
+    <sys:String x:Key="step_reset_failed">error al restablecer: {}</sys:String>
+</ResourceDictionary>

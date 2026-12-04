@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_first">모델이 저장되고 동기화되었는지 확인하십시오. 계속하려면 확인을 클릭하십시오.</sys:String>
+    <sys:String x:Key="select_title">삭제할 매개변수 선택</sys:String>
+    <sys:String x:Key="select_button">삭제</sys:String>
+    <sys:String x:Key="transaction">패밀리 매개변수 삭제</sys:String>
+    <sys:String x:Key="rolled_back">Revit에서 변경 사항을 롤백했습니다. 변경된 매개변수가 없습니다.</sys:String>
+    <sys:String x:Key="report_title">삭제된 패밀리 매개변수</sys:String>
+    <sys:String x:Key="column_parameter">매개변수</sys:String>
+    <sys:String x:Key="column_result">결과</sys:String>
+    <sys:String x:Key="column_details">현재 유형에서 재설정</sys:String>
+    <sys:String x:Key="result_deleted">삭제됨</sys:String>
+    <sys:String x:Key="result_builtin">기본 제공, 삭제할 수 없음</sys:String>
+    <sys:String x:Key="result_not_deleted">Revit에서 삭제를 거부함</sys:String>
+    <sys:String x:Key="step_formula_cleared">수식 지움</sys:String>
+    <sys:String x:Key="step_value_zero">값을 0으로 설정</sys:String>
+    <sys:String x:Key="step_value_empty">값을 비움</sys:String>
+    <sys:String x:Key="step_reset_failed">재설정 실패: {}</sys:String>
+</ResourceDictionary>
