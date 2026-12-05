@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">Selecione o tipo de vínculo:</sys:String>
+    <sys:String x:Key="option_revit_links">Vínculos do Revit</sys:String>
+    <sys:String x:Key="option_cad_links">Vínculos CAD</sys:String>
+    <sys:String x:Key="select_links_title">Selecione os vínculos a recarregar</sys:String>
+    <sys:String x:Key="select_links_button">Recarregar</sys:String>
+    <sys:String x:Key="no_revit_links">O modelo não tem vínculos do Revit.</sys:String>
+    <sys:String x:Key="no_cad_links">O modelo não tem vínculos CAD.</sys:String>
+    <sys:String x:Key="reload_locally_title">Recarregar localmente?</sys:String>
+    <sys:String x:Key="reload_locally_message">Deseja recarregar os vínculos localmente, sem assumir a propriedade e sem afetar outros usuários?&#10;Clicar em "Não" recarrega para todos os usuários.</sys:String>
+    <sys:String x:Key="reloading">Recarregando "{}"</sys:String>
+    <sys:String x:Key="reload_completed">Recarregamento concluído.</sys:String>
+    <sys:String x:Key="reload_failed">{} de {} vínculos não puderam ser recarregados. Veja os erros acima.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">Recarregar vínculos CAD</sys:String>
+</ResourceDictionary>

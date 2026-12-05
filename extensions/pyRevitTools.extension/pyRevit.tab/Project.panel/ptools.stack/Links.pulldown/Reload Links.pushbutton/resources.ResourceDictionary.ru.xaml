@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">Выберите тип связи:</sys:String>
+    <sys:String x:Key="option_revit_links">Связи Revit</sys:String>
+    <sys:String x:Key="option_cad_links">Связи САПР</sys:String>
+    <sys:String x:Key="select_links_title">Выберите связи для перезагрузки</sys:String>
+    <sys:String x:Key="select_links_button">Перезагрузить</sys:String>
+    <sys:String x:Key="no_revit_links">В модели нет связей Revit.</sys:String>
+    <sys:String x:Key="no_cad_links">В модели нет связей САПР.</sys:String>
+    <sys:String x:Key="reload_locally_title">Перезагрузить локально?</sys:String>
+    <sys:String x:Key="reload_locally_message">Перезагрузить связи локально, не занимая элементы и не затрагивая других пользователей?&#10;При нажатии "Нет" связи будут перезагружены для всех пользователей.</sys:String>
+    <sys:String x:Key="reloading">Перезагрузка "{}"</sys:String>
+    <sys:String x:Key="reload_completed">Перезагрузка завершена.</sys:String>
+    <sys:String x:Key="reload_failed">Не удалось перезагрузить связей: {} из {}. Подробности в ошибках выше.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">Перезагрузка связей САПР</sys:String>
+</ResourceDictionary>
