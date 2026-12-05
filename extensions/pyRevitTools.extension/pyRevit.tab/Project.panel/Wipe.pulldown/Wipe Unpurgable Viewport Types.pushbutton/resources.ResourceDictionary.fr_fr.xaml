@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">Le modèle doit contenir au moins deux types de fenêtre : un à convertir et un de remplacement.</sys:String>
+    <sys:String x:Key="select_purge_title">Sélectionner les types de fenêtre à convertir</sys:String>
+    <sys:String x:Key="no_replacement_left">Tous les types de fenêtre ont été choisis. Laissez au moins un type de remplacement.</sys:String>
+    <sys:String x:Key="select_replacement_title">Sélectionner le type de fenêtre de remplacement</sys:String>
+    <sys:String x:Key="transaction_group">Convertir les types de fenêtre</sys:String>
+    <sys:String x:Key="transaction_visible">Modifier les types de fenêtre</sys:String>
+    <sys:String x:Key="transaction_hidden">Modifier les types des fenêtres masquées</sys:String>
+    <sys:String x:Key="conversion_done">Conversion terminée. Fenêtres qui utilisent maintenant le type de remplacement : {}.</sys:String>
+    <sys:String x:Key="purge_hint">Vous pouvez maintenant supprimer les types de fenêtre inutilisés avec Purger les éléments inutilisés.</sys:String>
+    <sys:String x:Key="types_with_errors">Certaines fenêtres masquées de ces types n'ont pas pu être modifiées. C'est mineur, les types peuvent quand même être purgeables : {}</sys:String>
+</ResourceDictionary>

@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="warning">Esta herramienta es muy destructiva. Elimina las subcategorías que elija a continuación, tal como aparecen en Estilos de objeto, incluidos los estilos de línea y las subcategorías de las familias cargadas. Continúe solo si sabe lo que hace. ¿Continuar?</sys:String>
+    <sys:String x:Key="none_found">El documento no tiene subcategorías que se puedan eliminar.</sys:String>
+    <sys:String x:Key="select_title">Seleccionar las subcategorías que eliminar</sys:String>
+    <sys:String x:Key="select_button">Eliminar</sys:String>
+    <sys:String x:Key="confirm">Subcategorías que eliminar: {}. ¿Continuar?</sys:String>
+    <sys:String x:Key="transaction">Eliminar subcategorías</sys:String>
+    <sys:String x:Key="rolled_back">Revit revirtió los cambios. No se eliminó ninguna subcategoría.</sys:String>
+    <sys:String x:Key="report_title">Subcategorías eliminadas</sys:String>
+    <sys:String x:Key="column_subcategory">Categoría --&gt; Subcategoría</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_deleted">Eliminado</sys:String>
+    <sys:String x:Key="result_failed">No eliminado: {}</sys:String>
+</ResourceDictionary>

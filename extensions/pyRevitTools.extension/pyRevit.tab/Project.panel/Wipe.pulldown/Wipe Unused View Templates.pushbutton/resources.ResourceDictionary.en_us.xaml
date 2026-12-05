@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="all_in_use">All view templates are in use. There is nothing to delete.</sys:String>
+    <sys:String x:Key="select_title">Select View Templates to Purge</sys:String>
+    <sys:String x:Key="select_button">Purge View Templates</sys:String>
+    <sys:String x:Key="transaction">Purge unused view templates</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. No view template was deleted.</sys:String>
+    <sys:String x:Key="report_title">Deleted view templates</sys:String>
+    <sys:String x:Key="column_template">View template</sys:String>
+    <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="result_deleted">Deleted</sys:String>
+    <sys:String x:Key="result_failed">Not deleted: {}</sys:String>
+</ResourceDictionary>

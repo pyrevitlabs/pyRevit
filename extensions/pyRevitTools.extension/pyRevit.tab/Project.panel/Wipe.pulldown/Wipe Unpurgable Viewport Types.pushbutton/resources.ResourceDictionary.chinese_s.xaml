@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">模型中至少需要两种视口类型：一种要转换，一种用作替换。</sys:String>
+    <sys:String x:Key="select_purge_title">选择要转换的视口类型</sys:String>
+    <sys:String x:Key="no_replacement_left">已选择所有视口类型。请至少保留一种类型用于替换。</sys:String>
+    <sys:String x:Key="select_replacement_title">选择替换视口类型</sys:String>
+    <sys:String x:Key="transaction_group">转换视口类型</sys:String>
+    <sys:String x:Key="transaction_visible">更改视口类型</sys:String>
+    <sys:String x:Key="transaction_hidden">更改隐藏视口的类型</sys:String>
+    <sys:String x:Key="conversion_done">转换完成。现在有 {} 个视口使用替换类型。</sys:String>
+    <sys:String x:Key="purge_hint">现在可以用“清除未使用项”删除未使用的视口类型。</sys:String>
+    <sys:String x:Key="types_with_errors">这些类型的部分隐藏视口无法更改。这影响不大，这些类型可能仍可清除：{}</sys:String>
+</ResourceDictionary>
