@@ -1,0 +1,81 @@
+"""Host-free contract for what the pyRevit installers delete before an upgrade.
+
+Since 6.0 the pyRevit installers keep one AppId, so a new release installs over
+the previous one in place. Inno Setup only overwrites files, so a bundle that
+the new release removed or renamed stayed in the install folder and kept
+loading. Each folder the installer copies recursively must therefore be listed
+in ``[InstallDelete]``, and nothing else may be: the clone root and its
+``extensions`` folder can hold the user's own files.
+"""
+
+import os
+import re
+import unittest
+from pathlib import Path
+
+import pytest
+
+
+TEST_ENVIRONMENT = "HostFree"
+TEST_LEVEL = "Integration"
+REPO_ROOT = str(Path(__file__).resolve().parents[4])
+RELEASE_DIR = os.path.join(REPO_ROOT, "release")
+PYREVIT_INSTALLERS = ("pyrevit.iss", "pyrevit-admin.iss")
+SECTION = re.compile(r"^\[(?P<name>[^\]]+)\]\s*$", re.MULTILINE)
+DEST_DIR = re.compile(r'DestDir:\s*"(?P<dir>[^"]+)"', re.IGNORECASE)
+DELETE_NAME = re.compile(
+    r'^Type:\s*filesandordirs;\s*Name:\s*"(?P<dir>[^"]+)"', re.IGNORECASE
+)
+
+
+def _sections(script):
+    with open(os.path.join(RELEASE_DIR, script), encoding="utf-8-sig") as handle:
+        text = handle.read()
+    matches = list(SECTION.finditer(text))
+    sections = {}
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        sections[match.group("name")] = text[match.end() : end].splitlines()
+    return sections
+
+
+def _recursive_dest_dirs(sections):
+    dest_dirs = set()
+    for line in sections.get("Files", []):
+        match = DEST_DIR.search(line)
+        if match and "recursesubdirs" in line.lower():
+            dest_dirs.add(match.group("dir").lower())
+    return dest_dirs
+
+
+def _deleted_dirs(sections):
+    deleted = set()
+    for line in sections.get("InstallDelete", []):
+        match = DELETE_NAME.match(line.strip())
+        if match:
+            deleted.add(match.group("dir").lower())
+    return deleted
+
+
+@pytest.mark.regression
+class InstallDeleteTests(unittest.TestCase):
+    """Installing over an older release leaves no removed or renamed bundle behind."""
+
+    def test_every_recursive_destination_is_cleaned(self):
+        for script in PYREVIT_INSTALLERS:
+            with self.subTest(script=script):
+                sections = _sections(script)
+                missing = _recursive_dest_dirs(sections) - _deleted_dirs(sections)
+                self.assertFalse(
+                    missing, "add these folders to [InstallDelete]: %s" % missing
+                )
+
+    def test_only_shipped_folders_are_deleted(self):
+        for script in PYREVIT_INSTALLERS:
+            with self.subTest(script=script):
+                sections = _sections(script)
+                extra = _deleted_dirs(sections) - _recursive_dest_dirs(sections)
+                self.assertFalse(
+                    extra,
+                    "[InstallDelete] removes folders it does not ship: %s" % extra,
+                )
