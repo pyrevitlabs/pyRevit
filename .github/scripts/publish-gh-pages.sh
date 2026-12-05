@@ -13,7 +13,9 @@
 # With RELEASE=X.Y.Z, "version" records the release in <version>/.release and
 # skips the deploy when that folder already holds a newer release, so a slow
 # build of an older patch never replaces newer docs. Without RELEASE, the
-# deploy replaces the docs and keeps the release already recorded.
+# deploy replaces the docs and keeps the release already recorded. A skipped
+# deploy still exits 0 and reports skipped=true and the published release in
+# GITHUB_OUTPUT, for the workflow to decide whether the run fails.
 #
 # Environment:
 #   PAGES_DIR       checkout of the gh-pages branch with push access (default: gh-pages)
@@ -86,6 +88,8 @@ apply() {
 }
 
 changed="false"
+skipped="false"
+published=""
 cd "$PAGES_DIR"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -95,7 +99,9 @@ for attempt in 1 2 3 4 5; do
   git reset --quiet --hard FETCH_HEAD
   git clean --quiet -fdx
   if [[ "$mode" == "version" ]] && newer_release_published; then
-    echo "/$target/ already holds $(< "./$target/.release"), newer than $RELEASE. Skipping."
+    published="$(< "./$target/.release")"
+    skipped="true"
+    echo "/$target/ already holds $published, newer than $RELEASE. Skipping."
     break
   fi
   apply
@@ -119,5 +125,9 @@ for attempt in 1 2 3 4 5; do
 done
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-  echo "changed=$changed" >> "$GITHUB_OUTPUT"
+  {
+    echo "changed=$changed"
+    echo "skipped=$skipped"
+    echo "published=$published"
+  } >> "$GITHUB_OUTPUT"
 fi
