@@ -43,7 +43,7 @@ Document Increment: 2
 pyrevit revits fileinfo "C:\Models\Test BasicFileInfo.rvt"
 ```
 
-The output is identical to the pyRevit gui tool:
+It reads the same information as the [Get RVT Info](../tools/get-rvt-info.md) button:
 
 ```text
 Created in: Autodesk Revit 2019.2 (Update) (20181217_1515(x64))
