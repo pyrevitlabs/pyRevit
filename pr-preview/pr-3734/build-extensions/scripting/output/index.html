@@ -2083,6 +2083,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3363,6 +3374,34 @@
     
   
     _operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
   
 
     
@@ -10934,6 +10973,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11181,6 +11231,8 @@
 
 <h1 id="output">Output</h1>
 <h2 id="effective-output">Effective Output</h2>
+<h3 id="buffering-a-report">Buffering a report</h3>
+<p>Call <code>output.freeze()</code> to buffer new output while you build a report. The existing page stays live: the progress bar, elements injected into the page, and their listeners remain, and they stay ahead of the report. Call <code>output.unfreeze()</code> to append the buffered output and keep the current scroll position. Both calls flush the print stream first, so a fast report is part of the release instead of arriving afterwards and following the window to the bottom. Use <code>try</code> and <code>finally</code> to release the report if your script raises.</p>
 <h3 id="emojis">Emojis 🥳</h3>
 <p>You can easily print emojis to the output window using the <code>:emoji-shorthand:</code> convention. To see all the shorthand options, launch the <strong><em>Emoji</em></strong> tool under pyRevit slideout.</p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-29-23-29-49.png" /></p>
@@ -11193,7 +11245,7 @@
 <div class="language-csharp highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">":OK_hand:"</span><span class="p">);</span>
 </span></code></pre></div>
 <h3 id="creating-clickable-element-links">Creating Clickable Element Links</h3>
-<p>The link maker from the output object, can be used to create clickable links on the output window. <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.linkify">See documentation here.</a></p>
+<p>The link maker from the output object, can be used to create clickable links on the output window. <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.linkify">See documentation here.</a></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11205,7 +11257,7 @@
 <h3 id="printing-tables">Printing <strong>Tables</strong></h3>
 <p>The table maker from the output object, can be used to create tables on the output window.</p>
 <p>It has two methods:</p>
-<p><code>print_table()</code> which is based on markdown and supports markdown in the cell’s data strings.  <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_table">See documentation here.</a></p>
+<p><code>print_table()</code> which is based on markdown and supports markdown in the cell’s data strings.  <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_table">See documentation here.</a></p>
 <p><code>print_html_table()</code> which outputs HTML directly and allows more control over table formatting through CSS.</p>
 <h4 id="print_table">print_table()</h4>
 <div class="language-javascript highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kr">from</span><span class="w"> </span><span class="nx">pyrevit</span><span class="w"> </span><span class="k">import</span><span class="w"> </span><span class="nx">script</span>
@@ -11283,7 +11335,7 @@
 <p><code>&lt;span style="font-style: italic;"&gt;General plan&lt;/span&gt;</code></p>
 </div>
 <h3 id="printing-markdown">Printing Markdown</h3>
-<p>You can use the <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_md"><code>output.print_md()</code></a>to print markdown to the output window:</p>
+<p>You can use the <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_md"><code>output.print_md()</code></a>to print markdown to the output window:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11292,7 +11344,7 @@
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">output</span><span class="o">.</span><span class="n">print_md</span><span class="p">(</span><span class="s1">'**Bold message**'</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="styling-output-printing-html">Styling Output (Printing HTML)</h3>
-<p>You can use the <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_html"><code>output.print_html()</code></a> method to print html directly to the output window. This allows custom styling of the output elements:</p>
+<p>You can use the <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_html"><code>output.print_html()</code></a> method to print html directly to the output window. This allows custom styling of the output elements:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11303,7 +11355,7 @@
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">output</span><span class="o">.</span><span class="n">add_style</span><span class="p">(</span><span class="s1">'body { color: blue; }'</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="printing-code-blocks">Printing Code Blocks</h3>
-<p>The code maker from the output object, can be used to create code sections on the output window. <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_code">See documentation here.</a></p>
+<p>The code maker from the output object, can be used to create code sections on the output window. <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_code">See documentation here.</a></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11321,7 +11373,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-28-11-29-07-output-tests.png" /></p>
 <h3 id="scrolling-to-the-top">Scrolling to the Top</h3>
-<p>The output window follows the end of the output while a script prints. For long reports, call <code>scroll_to_top()</code> after the last print to show the beginning instead. <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.scroll_to_top">See documentation here</a>.</p>
+<p>The output window follows the end of the output while a script prints. For long reports, call <code>scroll_to_top()</code> after the last print to show the beginning instead. <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.scroll_to_top">See documentation here</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11333,7 +11385,7 @@
 </span></code></pre></div>
 <h3 id="showing-progress">Showing Progress</h3>
 <h4 id="output-progress-bar">Output Progress Bar</h4>
-<p>The progress bar from the output object, can be used to report progress on the output window.  <a href="https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.update_progress">See documentation here</a>.</p>
+<p>The progress bar from the output object, can be used to report progress on the output window.  <a href="../../../reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.update_progress">See documentation here</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
@@ -11407,8 +11459,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-28-11-46-13-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png" /></p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-28-14-53-10.png" /></p>
 <p>During progress updates (Output or Application), the application icon on the taskbar shows the progress.<br />
-When completed, the colored progress bar will go away.<br />
-Except when using <strong>Application Progress Bar</strong> with <strong>Revit ≤ 2018</strong></p>
+When completed, the colored progress bar will go away.</p>
 <h3 id="showing-operation-results">Showing Operation Results</h3>
 <p>The output window has a colored bar (where the progress bar is usually shown) that could be used to visualize the results of a progress or report errors without adding the error reports in the main output contents. When shown, it also shows a small <code>CLEAR</code> button to the user to clear the message.</p>
 <p><strong>Reporting Errors</strong></p>

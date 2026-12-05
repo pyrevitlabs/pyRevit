@@ -3145,6 +3145,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10424,6 +10452,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Documentation and links">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation searches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docs-branch-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs branch comparisons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -11136,6 +11192,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Documentation and links">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation-searches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation searches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docs-branch-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        docs branch comparisons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -11333,7 +11417,7 @@
 </tr>
 <tr>
 <td>Patch</td>
-<td>Automated gates, install and upgrade, load and <strong>Run All Tests</strong> on one Revit year per runtime group, and a release-specific check for every fix it contains</td>
+<td>Automated gates, install and upgrade, load and <strong>Run All Tests</strong> on one Revit year per runtime group, a release-specific check for every fix it contains, and <a href="#documentation-and-links">Documentation and links</a>: the <code>docs</code> branch check in full, the other checks for the areas its fixes change</td>
 </tr>
 </tbody>
 </table>
@@ -11406,7 +11490,7 @@
 </tr>
 <tr>
 <td><code>mkdocs build --strict</code></td>
-<td>No warning that the previous release did not have. The build reports existing warnings, so compare instead of expecting a clean run</td>
+<td>No warning. A hotfix of a release that already built with warnings adds none. No workflow runs it on the candidate commit (<code>pyRevit Docs Check</code> runs on pull requests, and <code>pyRevitDocsCI</code> builds without <code>--strict</code>), so run it by hand</td>
 </tr>
 <tr>
 <td>Published vulnerabilities in shipped dependencies (Dependabot alerts, advisories of the vendored and native libraries)</td>
@@ -11612,6 +11696,7 @@
 <h3 id="core-tools">Core tools</h3>
 <p>In the installed session from <a href="#install-and-upgrade">Install and upgrade</a>: <strong>Settings</strong> opens and saves, <strong>Extensions</strong> lists the available extensions and installs and removes one, <strong>Update</strong> reports the state, <strong>About</strong> shows the version, one tool with an output window shows working element links, and both the light and the dark theme render. One public third-party extension loads without errors, as a check of the API that extension authors rely on.</p>
 <h3 id="documentation-and-links">Documentation and links</h3>
+<p>These checks compare the pages with the <a href="../contribute/documentation/#documentation-rules">documentation rules</a>. Run them once per release, on the final candidate after the blocker fixes, so that they see the final behaviour. A later commit re-runs them only for the pages whose area it touches (see <a href="#candidate-commit">Candidate commit</a>). They have to pass before the tag is pushed: the tag publishes the docs of the release at once, also as <code>/latest/</code> for the highest release, while the GitHub release is still a draft (see <a href="../ci-cd/#versioned-docs">Versioned docs</a>). A documentation pull request between releases needs only the rules and the strict build.</p>
 <table>
 <thead>
 <tr>
@@ -11622,18 +11707,52 @@
 <tbody>
 <tr>
 <td>Link check over the tracked text files: internal links with anchors, and external URLs</td>
-<td>No dead first-party link. List URLs that block automated requests as unverified. The repository has no link checker of its own; any one will do</td>
+<td>No dead first-party link, and no page links another page of the site by its <code>docs.pyrevitlabs.io</code> URL (<code>README.md</code> excepted). List URLs that block automated requests as unverified. The repository has no link checker of its own; any one will do</td>
 </tr>
 <tr>
-<td>Documentation of the areas this release changed</td>
-<td>It describes what the candidate does</td>
+<td>Rules scan: the history word <a href="#documentation-searches">search</a></td>
+<td>Every match is read, and none states history, a plan or a proposal outside the admonition of a removed feature</td>
 </tr>
 <tr>
-<td>Supported Revit years and engine versions in <code>README.md</code>, <code>AGENTS.md</code> and <code>docs/</code></td>
-<td>They match the build</td>
+<td>Version scan: the Revit year and engine <a href="#documentation-searches">searches</a>, and the supported versions stated in <code>README.md</code>, <code>AGENTS.md</code> and <code>docs/</code></td>
+<td>The stated versions match the build, and unsupported Revit years and engines appear only where the documented <a href="../contribute/documentation/#documentation-rules">file format exception</a> allows them</td>
+</tr>
+<tr>
+<td>CLI</td>
+<td>The pages under <code>docs/cli/</code> and the <code>pyrevit --help</code> pages agree with <code>UsagePatterns.txt</code>, and every sample command in <code>docs/cli/</code> runs on the candidate. Run them against <a href="../dev-guide/#trying-cli-commands-without-touching-your-own-setup">scratch folders</a>, and run what those do not cover on the <a href="#install-and-upgrade">install</a> test machine. The autocomplete source needs no check here: <code>pyRevit CI</code> fails when it differs from what is generated from <code>UsagePatterns.txt</code></td>
+</tr>
+<tr>
+<td>Tools of the areas this release changed</td>
+<td>The label, tooltip, window and screenshot of each tool match its page and the candidate. List the tools checked; one Revit year is enough</td>
+</tr>
+<tr>
+<td>Screenshots</td>
+<td>Every screenshot of a window this release changed is retaken, and the notes about older screenshots are still true</td>
+</tr>
+<tr>
+<td>Release-specific checks</td>
+<td>Each one names the page that describes its feature or fix, or says why none is needed, and that page matches what the check showed</td>
+</tr>
+<tr>
+<td>Fixes on the <code>docs</code> branch: the <a href="#docs-branch-comparisons">comparisons</a></td>
+<td>The tag loses none of them: each change the first diff shows is in the candidate or applies only to an earlier release. For a patch, the second diff also shows only changes the patch intends</td>
 </tr>
 </tbody>
 </table>
+<p>The <code>docs</code> branch check matters most for a patch. Its tag publishes <code>/X.Y/</code> from the tagged commit and replaces the fixes that were published from <code>docs</code>. From then on, a push to <code>docs</code> publishes nothing and fails its run, until the version on <code>docs</code> reaches the patch.</p>
+<h4 id="documentation-searches">Documentation searches</h4>
+<p>Run the searches in a checkout of the candidate; they work in PowerShell and in a POSIX shell. They list, in this order, the history words, unsupported Revit years, also within a name (a year that is part of a date does not count), and the engine versions. A match is a line to read, not a finding.</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-i<span class="w"> </span>-w<span class="w"> </span>-E<span class="w"> </span><span class="s2">"no longer|used to|now|new|currently"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-E<span class="w"> </span><span class="s2">"(^|[^0-9/-]|(^|[^0-9])[-/]|20[0-9]{2}[-/])20(1[0-9]|20)(</span>$<span class="s2">|[^0-9/-]|[-/](</span>$<span class="s2">|[^0-9])|[-/]20[0-9]{2})"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md<span class="w"> </span><span class="s2">":(exclude)docs/revit-files"</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-E<span class="w"> </span><span class="s2">"(IronPython|CPython) ?[0-9]+\.[0-9]+"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md
+</span></code></pre></div>
+<h4 id="docs-branch-comparisons"><code>docs</code> branch comparisons</h4>
+<p>They compare content, and cover everything the site is built from, including the sources of the generated reference pages. The first diff shows what <code>docs</code> changed since the previous release. The second, which a patch also needs, shows what the tag changes against <code>docs</code>:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin<span class="w"> </span>docs
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>diff<span class="w"> </span>v&lt;previous&gt;<span class="w"> </span>origin/docs<span class="w"> </span>--<span class="w"> </span>docs<span class="w"> </span>mkdocs.yml<span class="w"> </span><span class="s2">":(glob)*.md"</span><span class="w"> </span>pyrevitlib<span class="w"> </span>pyRevitfile<span class="w"> </span>dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt<span class="w"> </span>dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>diff<span class="w"> </span>origin/docs<span class="w"> </span>&lt;candidate&gt;<span class="w"> </span>--<span class="w"> </span>docs<span class="w"> </span>mkdocs.yml<span class="w"> </span><span class="s2">":(glob)*.md"</span><span class="w"> </span>pyrevitlib<span class="w"> </span>pyRevitfile<span class="w"> </span>dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt<span class="w"> </span>dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+</span></code></pre></div>
+<p><code>git log v&lt;previous&gt;..origin/docs</code>, with the same paths, lists the commits behind the first diff.</p>
 <h3 id="release-content">Release content</h3>
 <table>
 <thead>
@@ -11724,8 +11843,12 @@
 <td>Both ran, and the <code>pyrevit</code> and <code>pyrevit-cli</code> versions are listed on Chocolatey (pending moderation counts)</td>
 </tr>
 <tr>
-<td>Documentation site</td>
-<td>Shows the released state</td>
+<td>Documentation site, published by the tag push</td>
+<td>The version selector lists the <code>X.Y</code> of the release, and its pages, and <code>/latest/</code> for the highest release, show the released state. A green <code>pyRevitDocsCI</code> run does not prove it: the run also ends green when it skips the deploy</td>
+</tr>
+<tr>
+<td><code>docs</code> branch, for the highest release</td>
+<td>Brought up to the tag through a pull request into <code>docs</code>, so that later documentation fixes are published for this release. <code>docs</code> builds from its own sources into the folder its <code>pyrevitlib/pyrevit/version</code> names. Apart from documentation changes made after the tag, <code>git diff v&lt;version&gt; origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs</code> is empty</td>
 </tr>
 <tr>
 <td><code>develop</code></td>

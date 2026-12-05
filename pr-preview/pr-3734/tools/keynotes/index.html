@@ -3302,6 +3302,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11176,6 +11204,10 @@
 <td>Find in model</td>
 <td></td>
 </tr>
+<tr>
+<td>Place in model, see <a href="#placing-keynotes">Placing Keynotes</a></td>
+<td>Alt+click the keynote</td>
+</tr>
 </tbody>
 </table>
 <p>Drag a row onto another one to move it under a new parent. Ctrl+click and Shift+click select several rows.</p>
@@ -11185,8 +11217,31 @@
 <p><strong>Copy</strong> and <strong>Paste here</strong> also work between two projects that use different keynote files. Before anything is written, the <strong>Paste Keynotes</strong> window lists every copied row with what is currently in the target file and the result: added, text replaced, already there, or locked by another user. Only the ticked rows are written. Taking a row that conflicts replaces the text of the target keynote and keeps its place in the tree.</p>
 <p><img alt="Paste Keynotes window" src="../../assets/tools/keynotes/paste-keynotes.png" /></p>
 <h3 id="placing-keynotes">Placing Keynotes</h3>
-<p>Select the kind of keynote to place under <strong>Place</strong>: <strong>User</strong>, <strong>Element</strong> or <strong>Material</strong>. Then select a keynote and click the place button, or Alt+click the keynote in the tree. Revit starts its keynote tool with that key.</p>
-<p>Groups cannot be placed, and neither can a keynote that another user has locked.</p>
+<p><img alt="Keynote Manager with the Place options, a keynote and the place button marked" src="../../assets/tools/keynotes/keynote-place-button.png" /></p>
+<ol>
+<li>Under <strong>Place</strong>, at the top right of the window, choose <strong>User</strong>, <strong>Element</strong> or <strong>Material</strong>. This sets the kind of keynote tag. It does not place anything.</li>
+<li>Click a keynote in the tree.</li>
+<li>Click the place button, the pin at the right end of the tree toolbar, just left of <strong>Place</strong>. Revit starts its keynote tool with that key.</li>
+<li>Click in the view. For a <strong>User</strong> keynote with a leader, click the element first, then the leader point, then the tag position. With <strong>Leader</strong> cleared in Revit's keynote tool, there is no leader point to click.</li>
+<li>Revit's keynote tool stays active, so keep clicking to place more tags with the same keynote. The new tags show <strong>?</strong> while you place them.</li>
+<li>Press <strong>Esc</strong> twice to finish. Every new tag then gets the key and its text.</li>
+</ol>
+<video controls muted playsinline preload="metadata" width="100%">
+  <source src="../../assets/tools/keynotes/keynote-place-button.mp4" type="video/mp4">
+  <a href="../../assets/tools/keynotes/keynote-place-button.mp4">Recording of the steps above</a>
+</video>
+
+<p>Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window stays open while you place, so Alt+click the next keynote to place it. Double-clicking a keynote edits it and does not place it.</p>
+<p>The right-click menu of a keynote also has <strong>Place User Keynote</strong>, <strong>Place Element Keynote</strong> and <strong>Place Material Keynote</strong>. They place the keynote as that kind and leave the choice under <strong>Place</strong> as it is.</p>
+<p>Groups cannot be placed, so the place button stays grey while a group is selected. A keynote that another user has locked cannot be placed either.</p>
+<p>When the window title and the status bar show <strong>Safe Mode</strong>, pyRevit could not give the tool a persistent engine, and the place button stays grey for every keynote. Close Keynote Manager, reload pyRevit and open it again.</p>
+<p>When no tag seems to appear:</p>
+<ul>
+<li>The tags show <strong>?</strong> until you press <strong>Esc</strong> twice.</li>
+<li>When Revit's Keynoting Settings number keynotes <strong>By Sheet</strong>, a tag that shows the keynote number keeps showing <strong>?</strong> until its view is placed on a sheet.</li>
+<li>When keynote tags are hidden in the view, by Visibility/Graphics or a view template, Revit places them anyway and warns that none of the created elements are visible.</li>
+<li>When no Keynote Tag family is loaded in the project, Keynote Manager says so and places nothing. Load a Keynote Tag family first.</li>
+</ul>
 <p><strong>Find in model</strong> lists the places where the selected keynote is used in the pyRevit output window, one line per keynote tag. Click an element id in the list to go to that keynote. In a workshared model, the line also names the last user who edited the tag.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Keynote: 2157876 | Source: User | View: Level 1
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Keynote: 2157877 | Source: User | View: Level 1

@@ -3145,6 +3145,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10285,6 +10313,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Script contract">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#library-calls-refused-or-adapted-during-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library calls refused or adapted during a run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -11203,6 +11248,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Script contract">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#library-calls-refused-or-adapted-during-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library calls refused or adapted during a run
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -11724,7 +11786,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>capture_view</code></td>
 <td>no</td>
-<td>PNG of a view of the <code>document</code> it names, for visual checks. <code>export</code> renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); <code>viewport</code> renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; <code>screen</code> captures the active view window as the user sees it (selection, temporary isolate) and fails with <code>view_not_active</code> for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and <code>screen</code> fails with <code>view_obscured</code> when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view <code>3d</code> renders a temporary 3D view of model categories only, framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>, which is rolled back. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box; <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model; ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error. <code>detail_level</code> (<code>coarse</code>, <code>medium</code>, <code>fine</code>) and <code>display_style</code> (<code>wireframe</code>, <code>hidden_line</code>, <code>shaded</code>, <code>shaded_edges</code>) apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; <code>viewport</code> refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers (pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; not valid with <code>active</code> or <code>3d</code>), except in <code>screen</code> mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. Saved under <code>%APPDATA%\pyRevit\agent\captures</code>.</td>
+<td>PNG of a view of the <code>document</code> it names, for visual checks. <code>export</code> renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); <code>viewport</code> renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; <code>screen</code> captures the active view window as the user sees it (selection, temporary isolate) and fails with <code>view_not_active</code> for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and <code>screen</code> fails with <code>view_obscured</code> when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view <code>3d</code> renders a temporary 3D view of model categories only, framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>, which is rolled back. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box; <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model; ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error. <code>detail_level</code> (<code>coarse</code>, <code>medium</code>, <code>fine</code>) and <code>display_style</code> (<code>wireframe</code>, <code>hidden_line</code>, <code>shaded</code>, <code>shaded_edges</code>) apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; <code>viewport</code> refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers (pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; not valid with <code>active</code> or <code>3d</code>), except in <code>screen</code> mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>; the field is absent otherwise. Saved under <code>%APPDATA%\pyRevit\agent\captures</code>.</td>
 </tr>
 <tr>
 <td><code>run_query</code></td>
@@ -11749,7 +11811,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>lookup_pyrevit_api</code></td>
 <td>no</td>
-<td>Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. Works without Revit</td>
+<td>Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the <a href="#library-calls-refused-or-adapted-during-a-run">reviewed unsafe list</a> carries <code>tier</code> (<code>deny</code>, <code>managed</code> or <code>warn</code>) and <code>warning</code>; a listed name outside the indexed paths returns <code>found: false</code> with <code>flags</code> holding the same fields. When the list cannot be read, the result carries <code>flags_unavailable</code> with the reason. Works without Revit</td>
 </tr>
 <tr>
 <td><code>list_automation</code></td>
@@ -11896,14 +11958,20 @@ needs a session started in the panel.</p>
 <li>A run that changes an open document outside the session has those changes undone, and the
   session is paused.</li>
 <li>No public pyRevit API starts or resumes a session, adds a document to one, or makes
-  sessions start automatically. The agent panel holds the only grant for those actions, and
-  <code>auto</code> needs the confirmation above.</li>
+  sessions start automatically. The agent panel holds the only grant for those actions, the
+  session's own state machine refuses a caller without it, and <code>auto</code> needs the confirmation
+  above.</li>
+<li>The activity log shows every resume, and a red entry when something other than the panel
+  tried to start or resume a session, add a document or start a recording and was refused
+  (at most one entry a minute for each of the four). A resume you didn't click is a sign that
+  code in Revit acted for you.</li>
 </ul>
 <p>What it does not enforce: a script runs inside Revit with the full Revit API, so it can read
 documents outside the session, and it can leave code behind that acts after the run, as the
 limits under <a href="#the-guarded-run">The guarded run</a> describe. Code that goes out of its way to
-reach pyRevit's non-public state through reflection isn't stopped either. Connect only agents
-you trust.</p>
+reach pyRevit's non-public state through reflection isn't stopped either: with the panel's
+grant it resumes a session as the panel would, which the log shows as a resume, and by
+writing the session's state directly it leaves no entry at all. Connect only agents you trust.</p>
 <p>While a document outside the session, or none, is active, the panel says so, and <code>get_context</code>
 names an active document outside the session without its view, selection or levels. Agents still work in the session's
 documents by their keys; only <code>show_elements</code> and <code>capture_view</code> need the
@@ -11918,7 +11986,7 @@ the latest 200 requests of this Revit session, grouped by session: title and rea
 changes by category, elements to click and select, for runs the script, output, exported
 files, errors and engine, and for captures a thumbnail of the image, which opens in the
 default image viewer when clicked. A run whose changes pyRevit couldn't undo, and one it
-discarded because the agent that sent it had disconnected, say so in the row. Lookups (<code>get_context</code>, <code>lookup_revit_api</code>) are hidden unless <strong>Show lookups</strong> is
+discarded because the agent that sent it had disconnected, say so in the row. Between requests the log marks a document added to the session, taken out or left open, each resume of the session, and each refused attempt to give agents access from outside the panel. Lookups (<code>get_context</code>, <code>lookup_revit_api</code>) are hidden unless <strong>Show lookups</strong> is
 on. The log lives in memory; run records stay on disk.</p>
 <p>Model requests are refused with these error types. <code>ping</code>, <code>lookup_revit_api</code> and the
 session requests always pass.</p>
@@ -12035,8 +12103,13 @@ active one, and is <code>None</code> otherwise. Assign <code>result</code> to re
 <li><code>XYZ</code> becomes <code>[x, y, z]</code>.</li>
 <li>.NET numbers become numbers, and collections become lists.</li>
 <li><code>bytearray</code> values, and <code>bytes</code> on CPython and IronPython 3, become text, decoded as UTF-8. On
-  IronPython 2.7 <code>bytes</code> is <code>str</code> and stays as it is. Dictionary keys must already be text or
-  numbers.</li>
+  IronPython 2.7 <code>bytes</code> is <code>str</code>, so a string result, or a string inside a dict, list, tuple,
+  set or generator result, is decoded as UTF-8 when it is valid UTF-8 (<code>text.encode("utf-8")</code>
+  and <code>open(path).read()</code> come back as text). IronPython 2.7 can't tell those bytes from text, so
+  text that only uses characters below U+0100 and also happens to be valid UTF-8 is decoded
+  too: <code>u"\u00d8\u00a0100"</code> (<code>Ø</code> and a non-breaking space) comes back as <code>u"\u0620100"</code>. Run
+  scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
+  text or numbers, and two keys that decode to the same text fail the run.</li>
 </ul>
 <p>Printed output is captured and returned too, up to its first 64 KB (<code>output_truncated: true</code>
 when there was more; the rest is dropped while the script prints). The cap counts every
@@ -12206,6 +12279,68 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
 <p>The timeout, loop rewriting, handler narrowing, start recording and transaction tracing
 above are skipped when <a href="#reckless-mode">reckless mode</a> is on. Every other rule in this
 section still applies.</p>
+<h4 id="library-calls-refused-or-adapted-during-a-run">Library calls refused or adapted during a run</h4>
+<p>While a run executes its script, <code>pyrevit.agent.run_active()</code> is true. The runner sets it when the run
+starts and clears it on every path out of the run, errors included, because engines are reused. Every
+guard below checks it, so regular pyRevit scripts and buttons behave as before.</p>
+<ul>
+<li><code>HOST_APP.post_command</code> and <code>revit.post_command</code> raise <code>AgentGuardError</code> in every run, whatever its
+  mode or policy. A posted command would run after the run ended, outside rollback and approval.</li>
+<li><code>revit.events.execute_in_revit_context</code> raises <code>AgentGuardError</code> for the same reason.</li>
+<li>A handler subscribed through <code>revit.events.add_handler</code>, <code>register_handler</code>, <code>handle</code> or
+  <code>replace_handler</code> is recorded in a run ledger and detached when the run ends, and the registry
+  entry or slot that held it is dropped too, unless a newer handler replaced it. Tracking follows the
+  run, not the caller: a handler an extension registers while the run is active, for example after a
+  pyRevit reload the script caused, is detached too.</li>
+<li>A <code>pyrevit.forms</code> window (<code>Show</code> or <code>ShowDialog</code> of any <code>WPFWindow</code>) and the <code>pick_file</code>,
+  <code>pick_folder</code>, <code>save_file</code> and <code>ask_for_color</code> dialogs raise <code>AgentGuardError</code> at once, naming the
+  guard and telling the agent not to use <code>pyrevit.forms</code>, instead of waiting until <code>run_hung</code>. The
+  file and color dialogs are guarded directly in <code>pyrevit.forms.native</code>, each with its own refusal.
+  <code>forms.alert</code> (a task dialog, closed by the dialog capture), <code>revit.selection.pick_*</code> and dockable
+  panes are not guarded.</li>
+<li><code>script.get_output()</code> and <code>output.get_output()</code> return a plain-text adapter. The printing helpers
+  (<code>print_md</code>, <code>print_html</code>, <code>print_code</code>, <code>print_table</code>, <code>print_html_table</code>, <code>print_image</code>,
+  <code>insert_divider</code>, <code>linkify</code>, <code>log_*</code>) write to the captured output or return text; window controls,
+  progress and <code>make_*chart</code> do nothing. Members that need a real window (<code>inject_*</code>, <code>add_style</code>,
+  <code>on_message</code>, <code>post_message</code>, <code>save_contents</code>, <code>print_button</code>) and any other attribute raise
+  <code>AttributeError</code> instead of reaching the real output window.</li>
+</ul>
+<p>Every refusal is an <code>AgentGuardError</code> whose message says what was refused, why, and what to do instead.
+Runs nest only as a depth count: an inner run that ends leaves the outer run's flag and handler ledger
+in place.</p>
+<p>These guards stop library calls, not .NET calls. A direct <code>uiapp.PostCommand(...)</code>, a handler attached
+straight to a Revit event (<code>uiapp.Idling += handler</code>) or any other direct .NET call is invisible to them.
+<code>run_active()</code> is state of the engine's module, so a thread the script leaves running is not guarded once
+the run has ended.</p>
+<p>The names a run should avoid are listed in <code>pyrevitlib/pyrevit/agent/unsafe_symbols.json</code>: a qualified
+name, a <code>tier</code> and the <code>warning</code> text, which only lives there. The tier says what the code does:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Behavior in an agent run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deny</code></td>
+<td>Refused with <code>AgentGuardError</code>: <code>post_command</code>, <code>execute_in_revit_context</code>, the <code>pyrevit.forms</code> windows and dialogs.</td>
+</tr>
+<tr>
+<td><code>managed</code></td>
+<td>Allowed, but recorded and detached when the run ends: the <code>revit.events</code> handler registration functions.</td>
+</tr>
+<tr>
+<td><code>warn</code></td>
+<td>Lookup flag only, no runtime guard: process, network, file and credential helpers, <code>forms.alert</code> and <code>selection.pick_element</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>lookup_pyrevit_api</code> reads the file from the same library root as the index, so it flags a symbol the
+index does not list, such as <code>kill_tasks</code>. A query that matches indexed symbols reports only their own
+tier. The list is a hint for the agent, not enforcement. <code>dev/tests/python/library/test_unsafe_symbols.py</code>
+fails when an entry no longer resolves to a symbol in the source, or when its tier does not match the
+guard calls in that code.</p>
 <p>The MCP server's instructions teach agents these conventions, plus units (internal
 feet) and <code>ElementId.Value</code> on Revit 2024+.</p>
 <h3 id="reckless-mode">Reckless mode</h3>
@@ -13003,8 +13138,10 @@ approves inside Revit, and no agent tool can approve a run.</p>
   documents a request may name and which documents a run may change, not what a script reads:
   a script can read any open document through the Revit API. Starting or resuming a session,
   adding a document and starting a recording need the agent panel's grant, and no public API
-  gives that access, so a plain call left behind by a run can't grant it. Code that reads
-  pyRevit's non-public state through reflection still can.</li>
+  gives that access, so a plain call left behind by a run can't grant it, and the attempt
+  shows in the panel's activity log. Code that reads pyRevit's non-public state through
+  reflection still can: a resume made with the panel's grant is logged like any other, and
+  one made by writing the session's state directly is not logged.</li>
 <li>Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   <code>sys.modules</code>, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.
@@ -13099,6 +13236,9 @@ approves inside Revit, and no agent tool can approve a run.</p>
 <li><strong>Shared agent storage.</strong> Per-launch sessions keep their instance and run records in the shared
   <code>%APPDATA%\pyRevit\agent</code> folder, so clients find every session; see
   <a href="#running-several-clones-side-by-side">Running several clones side by side</a>.</li>
+<li><strong>Library guards are not a sandbox.</strong> They refuse specific pyrevitlib calls while a run is active
+  (see <a href="#script-contract">Script contract</a>); code that reaches the same effect through .NET is not
+  affected.</li>
 <li><strong>Uninterruptible calls.</strong> A single blocking call can't be stopped on any engine; <code>run_hung</code>
   releases the caller. See the timeout rules in <a href="#script-contract">Script contract</a>.</li>
 <li><strong><code>null</code> tool arguments.</strong> A <code>null</code> argument is <code>invalid_params</code> unless the

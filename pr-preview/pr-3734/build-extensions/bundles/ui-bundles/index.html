@@ -1527,6 +1527,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Stack UI Bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#icon-only-stacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icon-Only Stacks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3313,6 +3330,34 @@
     
   
     _operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
   
 
     
@@ -10958,6 +11003,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Stack UI Bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#icon-only-stacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icon-Only Stacks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -11149,20 +11211,30 @@ The other bundle types are on <a href="../command-bundles/">Command bundles</a> 
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>max_children: 3 bundles total (of any kind)
 </span></code></pre></div>
+<h3 id="icon-only-stacks">Icon-Only Stacks</h3>
+<p>Set <code>show_text: false</code> in the stack's <code>bundle.yaml</code> to show the buttons as icons only, like the stacks of the native Revit ribbon. Without it, a stack shows each button's icon and title.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">show_text</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span></code></pre></div>
+<ul>
+<li>A stack of 2 buttons becomes two large icon-only buttons that fill the height of the stack. They use each button's 24x24 icon, or its 32x32 icon when the button's own <code>bundle.yaml</code> sets <code>large_icon: true</code>. Give every button a <code>tooltip</code>, since the title is no longer shown.</li>
+<li>Removing the key and reloading pyRevit brings the text back.</li>
+<li>A stack of 3 buttons keeps its small rows and only loses the text.</li>
+<li>Revit's API has no setting for this; pyRevit applies it through <code>Autodesk.Windows</code>, which is not a supported API, so it can behave differently across Revit versions.</li>
+</ul>
 <h2 id="pull-down-ui-bundle">Pull-Down UI Bundle</h2>
 <p>This bundle creates a Pulldown Button in a Ribbon Panel or a Stack, with the bundle name and icon.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>extension: .pulldown
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>can_contain: Other Command bundles
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>extension: .pulldown
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>can_contain: Other Command bundles
 </span></code></pre></div>
 <h2 id="split-button-ui-bundle">Split-Button UI Bundle</h2>
 <p>This bundle creates a Split Button button in a Ribbon Panel or a Stack, with the bundle name and icon.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>extension: .splitbutton
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>can_contain: Other Command bundles
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>extension: .splitbutton
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>can_contain: Other Command bundles
 </span></code></pre></div>
 <h2 id="split-push-button-ui-bundle">Split-Push-Button UI Bundle</h2>
 <p>This bundle creates a Split Push Button button (The sticky split button) in a panel or a stack, with the bundle name and icon.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>extension: .splitpushbutton
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>can_contain: Other Command bundles
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>extension: .splitpushbutton
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>can_contain: Other Command bundles
 </span></code></pre></div>
 
 

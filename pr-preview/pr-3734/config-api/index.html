@@ -3145,6 +3145,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11302,8 +11330,10 @@ survive whatever happens to the naming:</p>
 former removes the key when cleared, the latter coerces to <code>int</code> — but they
 remain 1:1 delegations on read, so they are counted above.</p>
 <h3 id="coverage">Coverage</h3>
-<p>The three typed sections declare 35 properties. 34 of them have a flat alias,
-counting <code>Debug</code> and <code>Verbose</code> under <code>log_level</code>. The one without is
+<p>The three typed sections declare 38 properties. 34 of them have a flat alias,
+counting <code>Debug</code> and <code>Verbose</code> under <code>log_level</code>. The four without are
+<code>core.ShowTabIcons</code>, <code>core.OutputOpenOnRevitMonitor</code> and
+<code>core.OutputKeepOnTop</code>, which are read and written as typed properties, and
 <code>core.UserExtensions</code>, which is read and written through
 <code>get_option</code>/<code>set_option</code> — see <a href="#raw-escape-hatches">Raw escape hatches</a>.</p>
 <h3 id="call-sites">Call sites</h3>

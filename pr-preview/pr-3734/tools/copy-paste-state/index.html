@@ -3258,6 +3258,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10938,7 +10966,7 @@
 <p><img alt="Copy State dialog in a 3D view" src="../../assets/tools/copy-paste-state/copy-state-dialog.png" /></p>
 <p>The list changes with the active view and the selection: the same dialog in a floor plan with nothing selected offers fewer entries than in a 3D view. <strong>Paste State ●</strong> lists only the properties you copied before and that fit the current view.</p>
 <p><img alt="Paste State dialog" src="../../assets/tools/copy-paste-state/paste-state-dialog.png" /></p>
-<p>A copied property stays in memory until you copy it again, or until <a href="../selection-memory/#purging-all-memory-files">Purge Memory Files</a> removes it. Some properties can be pasted into any project, others only into the project they were copied in.</p>
+<p>A copied property stays in memory until you copy it again. Some properties can be pasted into any project, others only into the project they were copied in.</p>
 <h2 id="what-can-be-copied">What can be copied</h2>
 <table>
 <thead>
@@ -10990,11 +11018,11 @@
 </table>
 <div class="admonition note">
 <p class="admonition-title">Pasting crops between 2D and 3D views</p>
-<p>Copy a crop from a 3D view to 3D views, and from any other view to other views. A crop shape copied from a 2D view does not replace the crop box of a 3D view, it only switches that crop box on or off, and a 3D crop box cannot be pasted into a 2D view. Revit also requires the copied crop shape to be parallel to the plane of the target view, so a plan crop cannot be pasted into a section.</p>
+<p>Copy a crop from a 3D view to 3D views, and from any other view to other views. A crop shape copied from a 2D view must also be parallel to the plane of the target view, so a plan crop cannot be pasted into a section. A split crop also needs a target whose crop is not rotated against the copied one. Target views that do not fit are left unchanged, and a message lists them. The other target views still get the crop.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Split crop regions</p>
-<p>A split crop region has more than one boundary. Only the first boundary is copied, so the pasted crop can be smaller than the original. If the target view's crop region is already split, Revit keeps its split, and the result is not necessarily a single region.</p>
+<p>A split crop region is copied with all its regions, and pasting splits the target the same way. Regions that you moved apart in the source view are pasted at their unmoved positions. A split that the target view already has is replaced by the copied crop.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Visibility Graphics and Filter Overrides follow the source view</p>
@@ -11014,12 +11042,12 @@
 <p>The position is measured from the title block, so the viewport lands in the same place on sheets whose title block sits somewhere else.</p>
 <div class="admonition tip">
 <p class="admonition-title">Shift-click</p>
-<p>Hold <span class="keys"><kbd class="key-shift">Shift</kbd></span> while clicking <strong>Paste State ●</strong> to choose the axis when you paste a viewport placement: <strong>X</strong>, <strong>Y</strong> or <strong>XY</strong>. With <strong>X</strong> or <strong>Y</strong> only that coordinate of the viewport is taken from the copied placement. The other coordinate stays where it is, except that the title block offset is added to it again: on a sheet whose title block sits at a nonzero position along the other axis, the viewport moves along that axis too. The other properties ignore <span class="keys"><kbd class="key-shift">Shift</kbd></span>.</p>
+<p>Hold <span class="keys"><kbd class="key-shift">Shift</kbd></span> while clicking <strong>Paste State ●</strong> to choose the axis when you paste a viewport placement: <strong>X</strong>, <strong>Y</strong> or <strong>XY</strong>. With <strong>X</strong> or <strong>Y</strong> only that coordinate of the viewport is taken from the copied placement, and the other coordinate stays where it is. The other properties ignore <span class="keys"><kbd class="key-shift">Shift</kbd></span>.</p>
 </div>
 <h3 id="filter-overrides">Filter overrides</h3>
 <p><strong>Copy State</strong> opens a list of the filters applied to the view. Tick the filters whose overrides you want to copy, then click <strong>Select filters</strong>.</p>
 <p><img alt="Filter picker" src="../../assets/tools/copy-paste-state/filter-picker.png" /></p>
-<p>When you paste, you decide where the overrides go:</p>
+<p>When you paste, you decide where the overrides go. Closing this dialog pastes nothing.</p>
 <p><img alt="Where to paste the filters" src="../../assets/tools/copy-paste-state/paste-filters-target.png" /></p>
 <ul>
 <li><strong>Active/Selected View</strong> pastes into the selected views, or the active view if none is selected. The view you copied from is left out. Views whose view template controls the filter settings are skipped, and you are told so.</li>
