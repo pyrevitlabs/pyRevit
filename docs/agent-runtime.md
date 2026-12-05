@@ -254,7 +254,7 @@ contract for raw Revit API scripts, applies to every role.
 | Content creator (family author) | Builds and edits the families project users place | `family-editing`, `family-geometry` |
 | Extension developer | Writes pyRevit buttons and extensions and tests them | `extension-authoring`, `pyrevit-library` |
 | BIM manager or coordinator | Checks models against office standards and reports across models; the [configuration](#configuration) is theirs to set | `scheduling`, `revit-files`, `pyrevit-library` |
-| pyRevit contributor | Changes pyRevit itself | None; see [Testing agent skills and library changes through MCP](#testing-agent-skills-and-library-changes-through-mcp) |
+| pyRevit contributor | Changes pyRevit itself | No role-specific skill; see [Testing agent skills and library changes through MCP](#testing-agent-skills-and-library-changes-through-mcp) |
 
 Agents read a skill with `get_skill(name)`, and other markdown files in its folder with
 `get_skill(name, file)`. `list_skills` reports each skill's source and SHA-256 digest before

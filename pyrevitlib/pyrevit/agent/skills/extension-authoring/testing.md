@@ -41,7 +41,7 @@ script = os.path.normcase(os.path.normpath(inputs["script"]))
 command = [
     c for c in sessionmgr.find_all_commands(cache=False)
     if os.path.normcase(os.path.normpath(c.script or "")) == script
-][0]
+][-1]
 categories = DB.CategorySet()
 for value in inputs["ids"]:
     category = doc.GetElement(element_id(value)).Category
@@ -50,8 +50,12 @@ for value in inputs["ids"]:
 result = {"available": command.is_available(categories)}
 ```
 
+- The example takes the last match on purpose. A reload can't unload the commands of the previous load,
+  so after a change to `bundle.yaml` the same script appears once per load, oldest first; the first match
+  would answer for the old `context`.
 - Test one state that should allow the button and one that should block it. A button without `context`
-  is always available.
+  is available whenever a document is open. With no document open, only buttons whose `context` allows
+  it, such as `zero-doc`, are available.
 - A category context such as `context: OST_Walls` allows the button when any of the selected elements has
   that category, not only when all of them do.
 - View and document conditions (`active-3d-view`, `doc-family`, ...) are read from the active view and
