@@ -18,17 +18,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// </summary>
     /// <remarks>
     /// Only the agent panel starts or resumes a session, or adds a document to it: those members
-    /// take the panel's <see cref="AgentUserGrant"/>. The pipe can only request and pause a
-    /// session, and end one the user started, so an agent can't grant itself access by running
-    /// the CLI.
+    /// take the panel's <see cref="AgentUserGrant"/>, and <see cref="Tracker"/> itself refuses
+    /// a caller without it. The pipe can only request and pause a session, and end one the user
+    /// started, so an agent can't grant itself access by running the CLI.
     /// Invariant: no public member loosens the gate. Public members only report, pause, end,
     /// decline, or take a document out, so a plain call from an agent run, or from code a run
     /// left behind to act after it, can't give agents access.
     /// Invariant: sessions start automatically only when the first configuration of the Revit
     /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Invariant: every resume, and every attempt the tracker refuses for lack of the grant, is
+    /// written to the agent panel's activity log, so neither goes unseen.
     /// Warning: a session is a consent step, not a sandbox. Code in Revit's process can reach
-    /// non-public state through reflection, and a script has the Revit API itself, so it can read
-    /// documents outside the session.
+    /// non-public state through reflection: it can take the panel's grant, which then looks
+    /// like the user's click, or write the tracker's fields, which logs nothing. A script also
+    /// has the Revit API itself, so it can read documents outside the session.
     /// Session documents are held by reference and compared with <see cref="AgentDocuments.IsSame"/>,
     /// never by title or path. Closing one removes it, and closing the last ends the session.
     /// Saving one under another name changes its title. A session that started automatically
@@ -38,9 +41,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public const string StartUser = "user";
         public const string StartAuto = "auto";
 
-        internal static readonly AgentSessionTracker Tracker = new AgentSessionTracker();
+        internal static readonly AgentSessionTracker Tracker = new AgentSessionTracker(
+            AgentUserGrant.ForPanel, () => AgentApproval.ConfirmAutomaticSessions(AgentWindows.MainWindowHandle));
 
-        private static readonly AgentSessionStartInForce startInForce = new AgentSessionStartInForce();
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private static readonly object sync = new object();
         private static bool eventsAttached;
@@ -49,6 +52,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         static AgentSessions() {
             Tracker.EndedWithOpenedDocuments += CloseOpenedDocuments;
+            Tracker.Resumed += () => AgentHost.Activity.RecordResumed(Tracker.CurrentSession, DateTime.UtcNow);
+            Tracker.GrantRefused += action => AgentHost.Activity.RecordRefused(action, Tracker.CurrentSession, DateTime.UtcNow);
         }
 
         /// <summary>
@@ -69,7 +74,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// no open document; <c>session_active</c> when a session is already active or paused.
         /// </exception>
         internal static string Start(AgentUserGrant grant, UIApplication app, IEnumerable<string> keys) {
-            RequireUser(grant, "start an agent session");
+            Tracker.RequireGrant(grant, AgentGrantActions.Start);
             if (app == null)
                 throw new ArgumentNullException(nameof(app));
             if (!ScriptExecutor.IsOnMainThread)
@@ -79,7 +84,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("no_active_document", "Choose at least one document for the session.");
             WatchDocuments(app.Application);
             AgentAwarenessWatch.Attach(app);
-            var id = Tracker.Start(chosen.Select(SessionDocument), DateTime.UtcNow);
+            var id = Tracker.Start(chosen.Select(SessionDocument), DateTime.UtcNow, grant);
             AgentAwarenessWatch.Restart(app);
             return id;
         }
@@ -95,12 +100,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// when the session has the document; <c>session_inactive</c> when there is no session.
         /// </exception>
         internal static void Add(AgentUserGrant grant, string key) {
-            RequireUser(grant, "add a document to the agent session");
+            Tracker.RequireGrant(grant, AgentGrantActions.Add);
             if (!ScriptExecutor.IsOnMainThread)
                 throw new InvalidOperationException("Documents must be added to agent sessions on the Revit main thread.");
             var doc = FindOpen(key);
             var added = SessionDocument(doc);
-            if (Tracker.StartedAutomatically || !Tracker.AddDocument(added, byUser: true))
+            if (Tracker.StartedAutomatically || !Tracker.AddDocument(added, byUser: true, grant))
                 throw new AgentException("already_in_session", $"'{doc.Title}' is already part of the agent session.");
             AgentAwarenessWatch.Awareness.RecordJoined(added.Key, added.Title);
             AgentHost.Activity.RecordAdded(added.Title, Tracker.CurrentSession, DateTime.UtcNow);
@@ -153,8 +158,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>session_inactive</c> when there is no session.
         /// </exception>
         internal static void Resume(AgentUserGrant grant) {
-            RequireUser(grant, "resume the agent session");
-            Tracker.Resume();
+            Tracker.Resume(grant);
         }
 
         /// <exception cref="AgentException">
@@ -251,21 +255,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
         /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
         /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
-        /// agent run neither asks nor loosens. Going back to <c>user</c> ends a session that
-        /// started automatically.
-        /// Must run on the Revit main thread, because it may show the prompt.
+        /// agent run neither asks nor loosens; that refusal is logged and never thrown, so the
+        /// rest of the host's configuration still runs. Going back to <c>user</c> ends a session
+        /// that started automatically.
+        /// Must run on the Revit main thread, because the tracker may show the prompt.
         /// </remarks>
         internal static void Configure(UIApplication uiApp, string start) {
             WatchDocuments(uiApp.Application);
             var configured = ParseStart(start);
-            if (configured == AgentSessionStart.Auto && Tracker.StartMode != AgentSessionStart.Auto && Tracker.IsRunExecuting) {
-                logger.Warn("Agent sessions keep starting in the agent panel until pyRevit reloads outside an agent run.");
+            try {
+                Tracker.SetStartMode(configured, DateTime.UtcNow);
+            }
+            catch (AgentException ex) when (ex.Code == "session_locked") {
+                logger.Warn("Agent sessions keep starting in the agent panel until pyRevit reloads outside an agent run: {0}", ex.Message);
                 return;
             }
-            var inForce = startInForce.Start(configured, (current, wanted) => AgentApproval.ConfirmAutomaticSessions(uiApp.MainWindowHandle));
-            if (inForce != configured)
+            if (Tracker.StartMode != configured)
                 logger.Warn("Agent sessions keep starting in the agent panel: starting them automatically was declined in Revit.");
-            Tracker.SetStartMode(inForce, DateTime.UtcNow);
         }
 
         /// <exception cref="AgentException">
@@ -296,11 +302,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             foreach (var closed in Tracker.Documents.Where(entry => !IsOpen(entry.Document as Document)))
                 Leave(closed.Document as Document, closed);
             Tracker.CheckOnDequeue(candidate => AgentDocuments.IsSame(candidate as Document, target), target?.Title);
-        }
-
-        private static void RequireUser(AgentUserGrant grant, string action) {
-            if (!AgentUserGrant.ForPanel.IsIssued(grant))
-                throw new AgentException("session_locked", $"Only the user can {action}, in the agent panel in Revit.");
         }
 
         private static AgentSessionStart ParseStart(string mode) {

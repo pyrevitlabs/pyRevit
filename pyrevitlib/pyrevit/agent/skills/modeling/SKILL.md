@@ -52,15 +52,17 @@ Make each stage re-runnable: tag what it makes in Comments, and delete last run'
 from pyrevit.revit.db import delete
 
 STAGE = "agent:walls"
-with revit.Transaction("Stage 2 - walls"):
-    stale = query.get_elements_by_parameter("Comments", STAGE)
+with revit.Transaction("Stage 2 - walls", doc=doc):
+    stale = query.get_elements_by_parameter("Comments", STAGE, doc=doc)
     if stale:
-        delete.delete_elements(stale)
-    walls = create.create_walls(create.rectangle_points(0, 0, 65, 32), "Generic - 8\"", level="Level 1", height=9)
+        delete.delete_elements(stale, doc=doc)
+    walls = create.create_walls(create.rectangle_points(0, 0, 65, 32), "Generic - 8\"", level="Level 1", height=9, doc=doc)
     for wall in walls:
         wall.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS).Set(STAGE)
 result = {"walls": len(walls)}
 ```
+
+Every library call names `doc=doc`. Without it the library works in Revit's active document, which is not always the document the run names; the same goes for the calls in the sections below, such as `query.find_level("Level 1", doc=doc)`.
 
 A failed or rejected stage leaves the earlier ones intact, and each committed stage is one undo entry.
 

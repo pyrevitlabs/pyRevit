@@ -58,6 +58,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Revit's main window, to own a prompt: the one recorded by
+        /// <see cref="RememberMainWindow"/>, or the process's main window before that.
+        /// </summary>
+        public static IntPtr MainWindowHandle => MainWindow();
+
+        /// <summary>
         /// Whether a modal dialog is open: Revit's main window is disabled and another visible
         /// window of the process is showing.
         /// </summary>

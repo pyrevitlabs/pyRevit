@@ -295,7 +295,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
 
             AgentSessions.Configure(uiApp, ReadSessionStart());
-            AgentRecorder.Configure(uiApp, ReadRecordingStart());
+            AgentRecorder.Configure(ReadRecordingStart());
             AgentAwarenessWatch.Attach(uiApp);
 
             var started = false;

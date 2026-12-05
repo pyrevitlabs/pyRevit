@@ -38,24 +38,48 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// user.</item>
     /// <item>A request's reason holds no control or format characters, so it can't reorder or
     /// hide the text of the consent card that shows it.</item>
+    /// <item>A consent given a grant issuer allows a start only while recordings start
+    /// automatically or for a caller that presents the user's grant, and raises
+    /// <see cref="StartRefused"/> for any other caller.</item>
+    /// <item>A consent given a confirmation makes recordings start automatically only when its
+    /// first start mode says so, or the confirmation says yes.</item>
     /// </list>
-    /// Every member is safe to call from any thread. <see cref="Changed"/> is raised on the
-    /// thread that made the change, after the lock is released.
+    /// Every member but <see cref="SetStartMode"/> is safe to call from any thread. Events are
+    /// raised on the thread that made the change, after the lock is released.
     /// </remarks>
     internal sealed class AgentRecordingConsent {
         private readonly object sync = new object();
         private readonly Func<bool> runExecuting;
+        private readonly AgentUserGrant.Issuer grants;
+        private readonly Func<bool> confirmAutomaticStart;
+        private readonly AgentRecordingStartInForce startInForce = new AgentRecordingStartInForce();
         private AgentRecordingStart startMode = AgentRecordingStart.User;
         private AgentRecordingOptions pendingOptions;
         private JObject pendingRequest;
         private JObject lastDeclined;
 
         /// <param name="runExecuting">Whether an agent run executes now.</param>
-        public AgentRecordingConsent(Func<bool> runExecuting) {
+        /// <param name="grants">
+        /// Issuer of the user's grant, which a start then needs unless recordings start
+        /// automatically; null when the consent isn't connected to the agent panel and needs none.
+        /// </param>
+        /// <param name="confirmAutomaticStart">
+        /// Asks the user whether recordings may start automatically, when the start mode loosens
+        /// after the first one; null when no confirmation is needed.
+        /// </param>
+        public AgentRecordingConsent(
+            Func<bool> runExecuting, AgentUserGrant.Issuer grants = null, Func<bool> confirmAutomaticStart = null) {
             this.runExecuting = runExecuting ?? throw new ArgumentNullException(nameof(runExecuting));
+            this.grants = grants;
+            this.confirmAutomaticStart = confirmAutomaticStart;
         }
 
         public event Action Changed;
+
+        /// <summary>
+        /// Raised when a start was refused for a caller without the user's grant.
+        /// </summary>
+        public event Action StartRefused;
 
         public AgentRecordingStart StartMode {
             get {
@@ -74,19 +98,45 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
+        /// <summary>
+        /// Applies how recordings start. The first mode a consent is given is taken as it is.
+        /// After that <see cref="AgentRecordingStart.Auto"/> takes effect only once the consent's
+        /// confirmation says yes; a no is kept until the mode asked for changes.
+        /// </summary>
+        /// <remarks>
+        /// Important: call it from one thread only, Revit's main thread in the host. The
+        /// confirmation may show a prompt, so it runs outside the lock.
+        /// </remarks>
         /// <exception cref="AgentException">
         /// <c>recording_locked</c> when making recordings start automatically while an agent run
         /// executes.
         /// </exception>
-        public void SetStartMode(AgentRecordingStart mode) {
+        public void SetStartMode(AgentRecordingStart configured) {
+            lock (sync) {
+                if (configured == AgentRecordingStart.Auto && startMode != AgentRecordingStart.Auto)
+                    RefuseWhileRunExecutes("Recordings can't be made to start automatically while an agent run executes.");
+            }
+            var mode = startInForce.Start(configured, (inForce, wanted) => confirmAutomaticStart == null || confirmAutomaticStart());
             lock (sync) {
                 if (startMode == mode)
                     return;
-                if (mode == AgentRecordingStart.Auto)
-                    RefuseWhileRunExecutes("Recordings can't be made to start automatically while an agent run executes.");
                 startMode = mode;
             }
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Refuses a start unless recordings start automatically or the caller presents the
+        /// user's grant, and raises <see cref="StartRefused"/> for it. A consent without a grant
+        /// issuer refuses no one.
+        /// </summary>
+        /// <exception cref="AgentException"><c>recording_locked</c> for any other caller.</exception>
+        public void RequireStartAllowed(AgentUserGrant grant) {
+            if (grants == null || grants.IsIssued(grant) || StartMode == AgentRecordingStart.Auto)
+                return;
+            StartRefused?.Invoke();
+            throw new AgentException("recording_locked",
+                $"Only the user can {AgentGrantActions.Describe(AgentGrantActions.Record)}, in the agent panel in Revit.");
         }
 
         /// <summary>

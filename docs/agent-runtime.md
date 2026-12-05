@@ -293,14 +293,20 @@ A session is the user's consent, not a sandbox. What pyRevit enforces:
 - A run that changes an open document outside the session has those changes undone, and the
   session is paused.
 - No public pyRevit API starts or resumes a session, adds a document to one, or makes
-  sessions start automatically. The agent panel holds the only grant for those actions, and
-  `auto` needs the confirmation above.
+  sessions start automatically. The agent panel holds the only grant for those actions, the
+  session's own state machine refuses a caller without it, and `auto` needs the confirmation
+  above.
+- The activity log shows every resume, and a red entry when something other than the panel
+  tried to start or resume a session, add a document or start a recording and was refused
+  (at most one entry a minute for each of the four). A resume you didn't click is a sign that
+  code in Revit acted for you.
 
 What it does not enforce: a script runs inside Revit with the full Revit API, so it can read
 documents outside the session, and it can leave code behind that acts after the run, as the
 limits under [The guarded run](#the-guarded-run) describe. Code that goes out of its way to
-reach pyRevit's non-public state through reflection isn't stopped either. Connect only agents
-you trust.
+reach pyRevit's non-public state through reflection isn't stopped either: with the panel's
+grant it resumes a session as the panel would, which the log shows as a resume, and by
+writing the session's state directly it leaves no entry at all. Connect only agents you trust.
 
 While a document outside the session, or none, is active, the panel says so, and `get_context`
 names an active document outside the session without its view, selection or levels. Agents still work in the session's
@@ -318,7 +324,7 @@ the latest 200 requests of this Revit session, grouped by session: title and rea
 changes by category, elements to click and select, for runs the script, output, exported
 files, errors and engine, and for captures a thumbnail of the image, which opens in the
 default image viewer when clicked. A run whose changes pyRevit couldn't undo, and one it
-discarded because the agent that sent it had disconnected, say so in the row. Lookups (`get_context`, `lookup_revit_api`) are hidden unless **Show lookups** is
+discarded because the agent that sent it had disconnected, say so in the row. Between requests the log marks a document added to the session, taken out or left open, each resume of the session, and each refused attempt to give agents access from outside the panel. Lookups (`get_context`, `lookup_revit_api`) are hidden unless **Show lookups** is
 on. The log lives in memory; run records stay on disk.
 
 Model requests are refused with these error types. `ping`, `lookup_revit_api` and the
@@ -1384,8 +1390,10 @@ Honest limits:
   documents a request may name and which documents a run may change, not what a script reads:
   a script can read any open document through the Revit API. Starting or resuming a session,
   adding a document and starting a recording need the agent panel's grant, and no public API
-  gives that access, so a plain call left behind by a run can't grant it. Code that reads
-  pyRevit's non-public state through reflection still can.
+  gives that access, so a plain call left behind by a run can't grant it, and the attempt
+  shows in the panel's activity log. Code that reads pyRevit's non-public state through
+  reflection still can: a resume made with the panel's grant is logged like any other, and
+  one made by writing the session's state directly is not logged.
 - Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   `sys.modules`, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.

@@ -35,10 +35,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public const string StartUser = "user";
         public const string StartAuto = "auto";
 
-        internal static readonly AgentRecordingConsent Consent =
-            new AgentRecordingConsent(() => AgentSessions.Tracker.IsRunExecuting);
+        internal static readonly AgentRecordingConsent Consent = new AgentRecordingConsent(
+            () => AgentSessions.Tracker.IsRunExecuting,
+            AgentUserGrant.ForPanel,
+            () => AgentApproval.ConfirmAutomaticRecordings(AgentWindows.MainWindowHandle));
 
-        private static readonly AgentRecordingStartInForce startInForce = new AgentRecordingStartInForce();
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private static readonly object sync = new object();
         private const int MinimumLoggedLevel = (int)ScriptLogLevel.Info;
@@ -52,6 +53,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static bool outputSuppressed;
 
         private static readonly AgentOutputBuffer pendingOutput = new AgentOutputBuffer();
+
+        static AgentRecorder() {
+            Consent.StartRefused += () => AgentHost.Activity.RecordRefused(
+                AgentGrantActions.Record, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
+        }
 
         private sealed class OutputSuppression : IDisposable {
             private readonly bool previous = outputSuppressed;
@@ -95,15 +101,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>recording_active</c> when a recording is already active.
         /// </exception>
         internal static string StartInRevit(AgentUserGrant grant, UIApplication app) {
-            if (!AgentUserGrant.ForPanel.IsIssued(grant))
-                throw new AgentException("recording_locked", "Only the user can start a recording, in the agent panel in Revit.");
+            Consent.RequireStartAllowed(grant);
             if (app == null)
                 throw new ArgumentNullException(nameof(app));
             if (!ScriptExecutor.IsOnMainThread)
                 throw new InvalidOperationException("Recordings must be started on the Revit main thread.");
             Consent.RefuseWhileRunExecutes("A recording can't be started from inside an agent run.");
             var options = Consent.PendingOptions ?? new AgentRecordingOptions();
-            return Start(app, options).Value<string>("id");
+            return Start(app, options, grant).Value<string>("id");
         }
 
         /// <summary>
@@ -117,7 +122,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </remarks>
         /// <exception cref="AgentException"><c>recording_active</c> when a recording is already active.</exception>
         internal static JObject StartForClient(UIApplication app, AgentRecordingOptions options, string reason) {
-            return StartsAutomatically ? Start(app, options) : Request(options, reason);
+            return StartsAutomatically ? Start(app, options, null) : Request(options, reason);
         }
 
         /// <summary>
@@ -136,20 +141,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
         /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
         /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
-        /// agent run neither asks nor loosens.
-        /// Must run on the Revit main thread, because it may show the prompt.
+        /// agent run neither asks nor loosens; that refusal is logged and never thrown, so the
+        /// rest of the host's configuration still runs.
+        /// Must run on the Revit main thread, because the consent may show the prompt.
         /// </remarks>
-        internal static void Configure(UIApplication uiApp, string start) {
+        internal static void Configure(string start) {
             var configured = ParseStart(start);
-            if (configured == AgentRecordingStart.Auto && Consent.StartMode != AgentRecordingStart.Auto
-                && AgentSessions.Tracker.IsRunExecuting) {
-                logger.Warn("Recordings keep starting in the agent panel until pyRevit reloads outside an agent run.");
+            try {
+                Consent.SetStartMode(configured);
+            }
+            catch (AgentException ex) when (ex.Code == "recording_locked") {
+                logger.Warn("Recordings keep starting in the agent panel until pyRevit reloads outside an agent run: {0}", ex.Message);
                 return;
             }
-            var inForce = startInForce.Start(configured, (current, wanted) => AgentApproval.ConfirmAutomaticRecordings(uiApp.MainWindowHandle));
-            if (inForce != configured)
+            if (Consent.StartMode != configured)
                 logger.Warn("Recordings keep starting in the agent panel: starting them automatically was declined in Revit.");
-            Consent.SetStartMode(inForce);
         }
 
         /// <summary>
@@ -206,10 +212,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <remarks>
         /// A recording that starts answers the pending request and clears the last decline.
-        /// Private, so every start goes through <see cref="StartInRevit"/> or
-        /// <see cref="StartForClient"/>, which check the user's consent.
+        /// Invariant: nothing records unless <see cref="Consent"/> allows the start, for the
+        /// panel's grant or because recordings start automatically; a refused caller shows in
+        /// the agent panel's activity log.
         /// </remarks>
-        private static JObject Start(UIApplication app, AgentRecordingOptions options) {
+        /// <param name="grant">The panel's grant, or null for a start a client asked for.</param>
+        private static JObject Start(UIApplication app, AgentRecordingOptions options, AgentUserGrant grant) {
+            Consent.RequireStartAllowed(grant);
             JObject started;
             lock (sync) {
                 if (store != null)

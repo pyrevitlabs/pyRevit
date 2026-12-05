@@ -29,8 +29,9 @@ from pyrevit.revit import units, ui
 
 | Need | Use |
 |---|---|
-| Transaction | `with revit.Transaction("name"):` rolls back and re-raises on an exception |
-| Current document, view, selection | `revit.doc`, `revit.uidoc`, `revit.active_view`, `revit.get_selection()` |
+| Transaction | `with revit.Transaction("name", doc=doc):` rolls back and re-raises on an exception |
+| The run's document | `doc`, which the run injects: the document the call names with `document`. `uidoc` is set only when that document is the active one |
+| Active document, view, selection | `revit.doc`, `revit.uidoc`, `revit.active_view`, `revit.get_selection()`. These are always Revit's active document, which is the run's `doc` only when `uidoc` is set |
 | Levels, types, family types, views by name; raises with the valid names | `query.find_level`, `query.find_type(DB.WallType, "name")`, `query.find_family_symbol("36\" x 84\"", family_name=..., category="OST_Doors")` or `query.find_family_symbol("Family : 36\" x 84\"")`, `query.find_view`, `query.find_plan_view(level)` |
 | Other lookups (return None or a list when nothing matches) | `query.get_types_by_class`, `query.get_family_symbol`, `query.get_all_views`, `query.get_view_by_name`, `query.get_category("OST_Walls")`, `query.get_elements_by_categories`, `query.get_param`, `query.get_sheets`, `query.get_elements_by_parameter`… |
 | Extents | `query.get_elements_bounding_box(elements)`, `query.get_model_elements()` |
@@ -59,6 +60,7 @@ When the libraries don't cover a step, Revit may still have it in a static `...U
 ## Rules
 
 - **Libraries first, raw API second.** Look the task up with `lookup_pyrevit_api` before writing `DB.` code for it.
+- **Pass `doc=doc`.** Library functions work in Revit's active document unless told otherwise, and the run's `doc` can be another document in the session. Pass `doc=doc` to every function that takes it: `revit.Transaction("name", doc=doc)`, `query.find_level("Level 1", doc=doc)`, `create.create_walls(..., doc=doc)`. Use `doc`, never `revit.doc`. A call without it reads or changes the active document: a change there is reported under `changes.other_documents`, and when that document is outside the session the run is rolled back and the session paused.
 - **Prefer `find_*` to `get_*` in agent scripts.** `get_*` returns None and the script carries on; `find_*` stops with the names that exist.
 - **Don't use `pyrevit.forms` or `rpw.ui.forms`.** Agent runs have no user to answer a dialog.
 - **Report library gaps.** If a common step has no function, say so in your answer; the maintainers add missing functions to the libraries.

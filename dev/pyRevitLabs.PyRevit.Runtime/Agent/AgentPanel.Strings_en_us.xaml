@@ -87,6 +87,11 @@
     <system:String x:Key="AgentPanel.Log.Reason">Why: {0}</system:String>
     <system:String x:Key="AgentPanel.Log.Added">You added {0} to the session.</system:String>
     <system:String x:Key="AgentPanel.Log.Removed">You took {0} out of the session.</system:String>
+    <system:String x:Key="AgentPanel.Log.Resumed">The session was resumed.</system:String>
+    <system:String x:Key="AgentPanel.Log.Refused.start">pyRevit refused an attempt to start a session that didn't come from this panel.</system:String>
+    <system:String x:Key="AgentPanel.Log.Refused.resume">pyRevit refused an attempt to resume the session that didn't come from this panel.</system:String>
+    <system:String x:Key="AgentPanel.Log.Refused.add">pyRevit refused an attempt to add a document to the session that didn't come from this panel.</system:String>
+    <system:String x:Key="AgentPanel.Log.Refused.record">pyRevit refused an attempt to start a recording that didn't come from this panel.</system:String>
     <system:String x:Key="AgentPanel.Log.LeftOpen">pyRevit couldn't close {0}, which an agent opened, when the session ended. Revit can't close the active document, for example. It is still open and unsaved: close it without saving.</system:String>
     <system:String x:Key="AgentPanel.Log.Changes">{0} added · {1} modified · {2} deleted</system:String>
     <system:String x:Key="AgentPanel.Log.AlsoChanged">also changed {0}</system:String>

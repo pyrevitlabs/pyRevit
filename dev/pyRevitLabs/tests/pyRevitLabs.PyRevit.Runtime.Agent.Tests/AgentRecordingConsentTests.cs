@@ -155,5 +155,58 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal("recording_locked", refused.Code);
             Assert.Equal("not while a run executes", refused.Message);
         }
+
+        [Fact]
+        public void AConsentWithAGrantIssuerAllowsAStartOnlyForTheGrantOrWhileRecordingsStartAutomatically() {
+            var issuer = new AgentUserGrant.Issuer();
+            var grant = issuer.IssueOnce();
+            var guarded = new AgentRecordingConsent(() => false, issuer);
+            var refusals = 0;
+            guarded.StartRefused += () => refusals++;
+
+            var refused = Assert.Throws<AgentException>(() => guarded.RequireStartAllowed(null));
+            guarded.RequireStartAllowed(grant);
+            guarded.SetStartMode(AgentRecordingStart.Auto);
+            guarded.RequireStartAllowed(null);
+
+            Assert.Equal("recording_locked", refused.Code);
+            Assert.Contains("Only the user can start a recording", refused.Message);
+            Assert.Equal(1, refusals);
+        }
+
+        [Fact]
+        public void AConsentWithoutAGrantIssuerAllowsEveryStart() {
+            consent.RequireStartAllowed(null);
+        }
+
+        [Fact]
+        public void RecordingAutomaticallyLaterNeedsTheConfirmationAndANoIsAskedOnce() {
+            var answers = new System.Collections.Generic.Queue<bool>(new[] { false, true });
+            var asked = 0;
+            var confirmed = new AgentRecordingConsent(() => false, null, () => {
+                asked++;
+                return answers.Dequeue();
+            });
+            confirmed.SetStartMode(AgentRecordingStart.User);
+
+            confirmed.SetStartMode(AgentRecordingStart.Auto);
+            Assert.Equal(AgentRecordingStart.User, confirmed.StartMode);
+            confirmed.SetStartMode(AgentRecordingStart.Auto);
+            Assert.Equal(1, asked);
+
+            confirmed.SetStartMode(AgentRecordingStart.User);
+            confirmed.SetStartMode(AgentRecordingStart.Auto);
+            Assert.Equal(AgentRecordingStart.Auto, confirmed.StartMode);
+            Assert.Equal(2, asked);
+        }
+
+        [Fact]
+        public void TheFirstRecordingStartModeIsTakenWithoutAsking() {
+            var first = new AgentRecordingConsent(() => false, null, () => throw new Xunit.Sdk.XunitException("asked"));
+
+            first.SetStartMode(AgentRecordingStart.Auto);
+
+            Assert.Equal(AgentRecordingStart.Auto, first.StartMode);
+        }
     }
 }

@@ -25,6 +25,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Log.Added"] = "added {0}",
             ["AgentPanel.Log.Removed"] = "removed {0}",
             ["AgentPanel.Log.LeftOpen"] = "left open {0}",
+            ["AgentPanel.Log.Resumed"] = "resumed",
+            ["AgentPanel.Log.Refused.resume"] = "refused a resume",
             ["AgentPanel.Log.Changes"] = "+{0} ~{1} -{2}",
             ["AgentPanel.Log.AlsoChanged"] = "also {0}",
             ["AgentPanel.Log.Flag.OtherDocument"] = "other document",
@@ -137,6 +139,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var marker = Assert.Single(Assert.Single(log.Groups).Entries);
             Assert.Equal("removed Annex.rvt", marker.Title);
             Assert.Equal("removed", marker.StatusKind);
+        }
+
+        [Fact]
+        public void AResumeAndARefusedAttemptShowAsMarkers() {
+            activity.RecordResumed(("s1", "Tower.rvt"), Now);
+            activity.RecordRefused(AgentGrantActions.Resume, ("s1", "Tower.rvt"), Now.AddSeconds(1));
+            log.Update(activity.History);
+
+            var entries = Assert.Single(log.Groups).Entries;
+            Assert.Equal(new[] { "refused a resume", "resumed" }, entries.Select(entry => entry.Title));
+            Assert.Equal(new[] { "error", "resumed" }, entries.Select(entry => entry.StatusKind));
         }
 
         [Fact]

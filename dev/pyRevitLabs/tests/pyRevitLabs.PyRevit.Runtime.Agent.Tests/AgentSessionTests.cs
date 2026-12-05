@@ -114,7 +114,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void PausingOrResumingWithoutASessionIsRefused() {
             Assert.Equal("session_inactive", CodeOf(tracker.Pause));
-            Assert.Equal("session_inactive", CodeOf(tracker.Resume));
+            Assert.Equal("session_inactive", CodeOf(() => tracker.Resume()));
         }
 
         [Fact]
@@ -138,7 +138,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             tracker.Pause();
 
             using (tracker.BeginRun()) {
-                Assert.Equal("session_locked", CodeOf(tracker.Resume));
+                Assert.Equal("session_locked", CodeOf(() => tracker.Resume()));
                 Assert.Equal("session_locked", CodeOf(() => tracker.SetStartMode(AgentSessionStart.Auto, Now)));
                 Assert.Equal("session_locked", CodeOf(() => tracker.AddDocument(Annex, byUser: true)));
                 Assert.True(tracker.EndInRevit(Now));
@@ -188,6 +188,110 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             Assert.Equal(AgentSessionState.Active, tracker.State);
             Assert.Equal(new[] { "Tower.rvt" }, Titles(tracker.Describe()));
+        }
+
+        [Fact]
+        public void ATrackerWithAGrantIssuerRefusesCallersWithoutTheUsersGrant() {
+            var issuer = new AgentUserGrant.Issuer();
+            var grant = issuer.IssueOnce();
+            var stolenElsewhere = new AgentUserGrant.Issuer().IssueOnce();
+            var guarded = new AgentSessionTracker(issuer);
+            var refused = new List<string>();
+            guarded.GrantRefused += refused.Add;
+
+            Assert.Equal("session_locked", CodeOf(() => guarded.Start(new[] { Tower }, Now)));
+            Assert.Equal(AgentSessionState.Inactive, guarded.State);
+            guarded.Start(new[] { Tower }, Now, grant);
+            Assert.Equal("session_locked", CodeOf(() => guarded.AddDocument(Annex, byUser: true, stolenElsewhere)));
+            Assert.True(guarded.AddDocument(Annex, byUser: true, grant));
+            guarded.Pause();
+            Assert.Equal("session_locked", CodeOf(() => guarded.Resume()));
+            Assert.Equal(AgentSessionState.Paused, guarded.State);
+            guarded.Resume(grant);
+
+            Assert.Equal(AgentSessionState.Active, guarded.State);
+            Assert.Equal(
+                new[] { AgentGrantActions.Start, AgentGrantActions.Add, AgentGrantActions.Resume }, refused);
+        }
+
+        [Fact]
+        public void TheRefusalWithoutAGrantNamesWhatOnlyTheUserCanDo() {
+            var guarded = new AgentSessionTracker(new AgentUserGrant.Issuer());
+
+            Assert.Contains("Only the user can resume the agent session", MessageOf(() => guarded.Resume()));
+        }
+
+        [Fact]
+        public void TheHostsOwnAddAndAnAutomaticStartNeedNoGrant() {
+            var issuer = new AgentUserGrant.Issuer();
+            var guarded = new AgentSessionTracker(issuer);
+            var refused = new List<string>();
+            guarded.GrantRefused += refused.Add;
+            guarded.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.True(guarded.StartAutomatically(new[] { Tower }, Now));
+            Assert.True(guarded.AddDocument(Annex, byUser: false));
+            Assert.Empty(refused);
+        }
+
+        [Fact]
+        public void ResumedIsRaisedOnlyWhenAPausedSessionGoesBackToActive() {
+            var resumed = 0;
+            tracker.Resumed += () => resumed++;
+            StartOnDocument();
+
+            tracker.Resume();
+            Assert.Equal(0, resumed);
+            tracker.Pause();
+            tracker.Resume();
+
+            Assert.Equal(1, resumed);
+        }
+
+        [Fact]
+        public void TheFirstStartModeIsTakenWithoutAsking() {
+            var first = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+
+            first.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Equal(AgentSessionStart.Auto, first.StartMode);
+        }
+
+        [Fact]
+        public void StartingAutomaticallyLaterNeedsTheConfirmationAndANoIsAskedOnce() {
+            var answers = new Queue<bool>(new[] { false, true });
+            var asked = 0;
+            var confirmed = new AgentSessionTracker(null, () => {
+                asked++;
+                return answers.Dequeue();
+            });
+            confirmed.SetStartMode(AgentSessionStart.User, Now);
+
+            confirmed.SetStartMode(AgentSessionStart.Auto, Now);
+            Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
+            confirmed.SetStartMode(AgentSessionStart.Auto, Now);
+            Assert.Equal(1, asked);
+
+            confirmed.SetStartMode(AgentSessionStart.User, Now);
+            confirmed.SetStartMode(AgentSessionStart.Auto, Now);
+            Assert.Equal(AgentSessionStart.Auto, confirmed.StartMode);
+            Assert.Equal(2, asked);
+        }
+
+        [Fact]
+        public void ARunIsRefusedBeforeTheUserIsAskedToLetSessionsStartAutomatically() {
+            var asked = 0;
+            var confirmed = new AgentSessionTracker(null, () => {
+                asked++;
+                return true;
+            });
+            confirmed.SetStartMode(AgentSessionStart.User, Now);
+
+            using (confirmed.BeginRun())
+                Assert.Equal("session_locked", CodeOf(() => confirmed.SetStartMode(AgentSessionStart.Auto, Now)));
+
+            Assert.Equal(0, asked);
+            Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
         }
 
         [Fact]

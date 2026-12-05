@@ -43,6 +43,28 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     }
 
     /// <summary>
+    /// The actions that give agents access and so need the user's grant, as the activity log names
+    /// a refused attempt at one.
+    /// </summary>
+    internal static class AgentGrantActions {
+        public const string Start = "start";
+        public const string Resume = "resume";
+        public const string Add = "add";
+        public const string Record = "record";
+
+        /// <summary>The action as it reads after "Only the user can".</summary>
+        public static string Describe(string action) {
+            switch (action) {
+                case Start: return "start an agent session";
+                case Resume: return "resume the agent session";
+                case Add: return "add a document to the agent session";
+                case Record: return "start a recording";
+                default: return "do that";
+            }
+        }
+    }
+
+    /// <summary>
     /// A document in an agent session: an opaque reference, the key agents name it by, and its
     /// title. Immutable.
     /// </summary>
@@ -100,15 +122,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// the user, so it never outlives the setting that opened it.</item>
     /// <item>An agent's reason for a request holds no control or format characters, so it can't
     /// reorder or hide the text of the consent card that shows it.</item>
+    /// <item>A tracker given a grant issuer starts or resumes a session, and takes a document the
+    /// user adds, only for a caller that presents the user's grant. It raises
+    /// <see cref="GrantRefused"/> for any other caller and <see cref="Resumed"/> for every
+    /// resume, so neither happens unseen.</item>
+    /// <item>A tracker given a confirmation makes sessions start automatically only when its
+    /// first start mode says so, or the confirmation says yes.</item>
     /// </list>
     /// Documents are opaque references; callers decide what counts as the same document.
-    /// Every member is safe to call from any thread. <see cref="Changed"/> is raised on the thread
-    /// that made the change, after the tracker's lock is released.
+    /// Every member but <see cref="SetStartMode"/> is safe to call from any thread. Events are
+    /// raised on the thread that made the change, after the tracker's lock is released.
     /// </remarks>
     internal sealed class AgentSessionTracker {
         public const int MaxReasonLength = 300;
 
         private readonly object sync = new object();
+        private readonly AgentUserGrant.Issuer grants;
+        private readonly Func<bool> confirmAutomaticStart;
+        private readonly AgentSessionStartInForce startInForce = new AgentSessionStartInForce();
         private readonly List<AgentSessionDocument> documents = new List<AgentSessionDocument>();
         private List<AgentSessionDocument> releasedByEnd;
         private AgentSessionState state = AgentSessionState.Inactive;
@@ -123,7 +154,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private string pausedReason;
         private JObject lastEnded;
 
+        /// <param name="grants">
+        /// Issuer of the user's grant, which starting, resuming and the user's add then need; null
+        /// when the tracker isn't connected to the agent panel and needs none.
+        /// </param>
+        /// <param name="confirmAutomaticStart">
+        /// Asks the user whether sessions may start automatically, when the start mode loosens
+        /// after the first one; null when no confirmation is needed.
+        /// </param>
+        public AgentSessionTracker(AgentUserGrant.Issuer grants = null, Func<bool> confirmAutomaticStart = null) {
+            this.grants = grants;
+            this.confirmAutomaticStart = confirmAutomaticStart;
+        }
+
         public event Action Changed;
+
+        /// <summary>
+        /// Raised after a paused session went back to active.
+        /// </summary>
+        public event Action Resumed;
+
+        /// <summary>
+        /// Raised when a caller without the user's grant was refused, with what it tried: one of
+        /// <see cref="AgentGrantActions"/>.
+        /// </summary>
+        public event Action<string> GrantRefused;
 
         /// <summary>
         /// Raised after a session ends, outside the lock, with the documents agents opened that were
@@ -204,24 +259,48 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Sets how sessions start. Going back to <see cref="AgentSessionStart.User"/> ends a
-        /// session that started automatically; one the user started carries on.
+        /// Applies how sessions start. The first mode a tracker is given is taken as it is. After
+        /// that <see cref="AgentSessionStart.Auto"/> takes effect only once the tracker's
+        /// confirmation says yes; a no is kept until the mode asked for changes. Going back to
+        /// <see cref="AgentSessionStart.User"/> ends a session that started automatically; one
+        /// the user started carries on.
         /// </summary>
+        /// <remarks>
+        /// Important: call it from one thread only, Revit's main thread in the host. The
+        /// confirmation may show a prompt, so it runs outside the tracker's lock.
+        /// </remarks>
         /// <exception cref="AgentException">
         /// <c>session_locked</c> when making sessions start automatically while an agent run
         /// executes.
         /// </exception>
-        public void SetStartMode(AgentSessionStart mode, DateTime nowUtc) {
+        public void SetStartMode(AgentSessionStart configured, DateTime nowUtc) {
+            lock (sync) {
+                if (configured == AgentSessionStart.Auto && startMode != AgentSessionStart.Auto)
+                    RefuseWhileRunExecutes("Agent sessions can't be made to start automatically while an agent run executes.");
+            }
+            var mode = startInForce.Start(configured, (inForce, wanted) => confirmAutomaticStart == null || confirmAutomaticStart());
             lock (sync) {
                 if (startMode == mode)
                     return;
-                if (mode == AgentSessionStart.Auto)
-                    RefuseWhileRunExecutes("Agent sessions can't be made to start automatically while an agent run executes.");
                 startMode = mode;
                 if (mode == AgentSessionStart.User && startedAutomatically)
                     EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
             }
             OnChanged();
+        }
+
+        /// <summary>
+        /// Refuses a caller that doesn't present the user's grant, and raises
+        /// <see cref="GrantRefused"/> for it. A tracker without a grant issuer refuses no one.
+        /// </summary>
+        /// <param name="action">What the caller tried: one of <see cref="AgentGrantActions"/>.</param>
+        /// <exception cref="AgentException"><c>session_locked</c> without the grant.</exception>
+        public void RequireGrant(AgentUserGrant grant, string action) {
+            if (grants == null || grants.IsIssued(grant))
+                return;
+            GrantRefused?.Invoke(action);
+            throw new AgentException("session_locked",
+                $"Only the user can {AgentGrantActions.Describe(action)}, in the agent panel in Revit.");
         }
 
         /// <summary>
@@ -231,12 +310,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <exception cref="ArgumentException">No document is chosen.</exception>
         /// <exception cref="AgentException">
         /// <c>session_active</c> when a session is already active or paused, or
-        /// <c>session_locked</c> while an agent run executes.
+        /// <c>session_locked</c> without the user's grant or while an agent run executes.
         /// </exception>
-        public string Start(IEnumerable<AgentSessionDocument> chosen, DateTime nowUtc) {
+        public string Start(IEnumerable<AgentSessionDocument> chosen, DateTime nowUtc, AgentUserGrant grant = null) {
             var list = chosen?.ToList() ?? throw new ArgumentNullException(nameof(chosen));
             if (list.Count == 0)
                 throw new ArgumentException("A session needs at least one document.", nameof(chosen));
+            RequireGrant(grant, AgentGrantActions.Start);
             string id;
             lock (sync) {
                 RefuseWhileRunExecutes("An agent session can't be started while an agent run executes.");
@@ -274,11 +354,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <returns>False when a document with the same key is already in the session.</returns>
         /// <exception cref="AgentException">
         /// <c>session_inactive</c> when there is no session, or <c>session_locked</c> when the user's
-        /// add happens while an agent run executes.
+        /// add comes without the user's grant or while an agent run executes.
         /// </exception>
-        public bool AddDocument(AgentSessionDocument document, bool byUser) {
+        public bool AddDocument(AgentSessionDocument document, bool byUser, AgentUserGrant grant = null) {
             if (document == null)
                 throw new ArgumentNullException(nameof(document));
+            if (byUser)
+                RequireGrant(grant, AgentGrantActions.Add);
             lock (sync) {
                 if (byUser)
                     RefuseWhileRunExecutes("A document can't be added to the agent session while an agent run executes.");
@@ -444,14 +526,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// made while it was paused no longer applies.
         /// </summary>
         /// <exception cref="AgentException">
-        /// <c>session_inactive</c> when there is no session, or <c>session_locked</c> while an
-        /// agent run executes.
+        /// <c>session_inactive</c> when there is no session, or <c>session_locked</c> without the
+        /// user's grant or while an agent run executes.
         /// </exception>
-        public void Resume() {
+        public void Resume(AgentUserGrant grant = null) {
+            RequireGrant(grant, AgentGrantActions.Resume);
+            bool wasPaused;
             lock (sync) {
                 RefuseWhileRunExecutes("An agent session can't be resumed while an agent run executes.");
                 if (state == AgentSessionState.Inactive)
                     throw new AgentException("session_inactive", "There is no agent session to resume.");
+                wasPaused = state == AgentSessionState.Paused;
                 state = AgentSessionState.Active;
                 pendingRequest = null;
                 lastDeclined = null;
@@ -459,6 +544,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 pausedReason = null;
             }
             OnChanged();
+            if (wasPaused)
+                Resumed?.Invoke();
         }
 
         /// <summary>

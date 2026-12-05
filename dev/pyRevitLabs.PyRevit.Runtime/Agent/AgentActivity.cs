@@ -98,7 +98,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public const int MaxClientLength = 80;
         public const int MaxHistory = 200;
 
+        /// <summary>How long a refused attempt at the same action isn't recorded again.</summary>
+        public static readonly TimeSpan RefusedInterval = TimeSpan.FromMinutes(1);
+
         private readonly object sync = new object();
+        private readonly Dictionary<string, DateTime> lastRefused = new Dictionary<string, DateTime>();
         private readonly List<AgentRequestRecord> history = new List<AgentRequestRecord>();
         private readonly List<AgentRequestRecord> inFlight = new List<AgentRequestRecord>();
         private long nextId;
@@ -252,6 +256,35 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="session">The session that ended.</param>
         public void RecordLeftOpen(string document, (string Id, string Document) session, DateTime nowUtc) {
             RecordMarker("left_open", "error", document, session, nowUtc);
+        }
+
+        /// <summary>
+        /// Records that a paused session was resumed, as a marker like <see cref="RecordAdded"/>,
+        /// so a resume the user didn't make shows in the log.
+        /// </summary>
+        public void RecordResumed((string Id, string Document) session, DateTime nowUtc) {
+            RecordMarker("resume", "resumed", null, session, nowUtc);
+        }
+
+        /// <summary>
+        /// Records that a caller without the user's grant was refused, as an error marker.
+        /// </summary>
+        /// <param name="action">What it tried: one of <see cref="AgentGrantActions"/>.</param>
+        /// <returns>
+        /// False when the same action was recorded as refused less than
+        /// <see cref="RefusedInterval"/> before, so code that keeps trying can't push every other
+        /// entry out of the log.
+        /// </returns>
+        public bool RecordRefused(string action, (string Id, string Document) session, DateTime nowUtc) {
+            lock (sync) {
+                if (lastRefused.TryGetValue(action, out var last) && nowUtc - last < RefusedInterval)
+                    return false;
+                lastRefused[action] = nowUtc;
+                var record = new AgentRequestRecord(++nextId, "refused", action, null, session.Id, session.Document, nowUtc);
+                AddToHistory(record.AsFinished("error", nowUtc, null));
+            }
+            OnChanged();
+            return true;
         }
 
         private void RecordMarker(string kind, string outcome, string document, (string Id, string Document) session, DateTime nowUtc) {

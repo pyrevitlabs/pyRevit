@@ -75,8 +75,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     }
 
     /// <summary>
-    /// One request in the agent log: a one-line summary, and details shown when expanded. A
-    /// document the user added to the session shows as a one-line marker.
+    /// One request in the agent log: a one-line summary, and details shown when expanded. What
+    /// happened to the session outside a request shows as a one-line marker: a document added,
+    /// taken out or left open, a resume, and an attempt to give agents access that was refused.
     /// </summary>
     internal sealed class AgentLogEntryViewModel : INotifyPropertyChanged {
         private bool isExpanded;
@@ -89,7 +90,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             Id = record.Id;
             IsLookup = record.IsLookup;
-            var marker = MarkerTextOf(record.Kind);
+            var marker = MarkerTextOf(record);
             if (marker != null) {
                 Title = log.Format(marker, record.Title);
                 StatusKind = record.Outcome;
@@ -193,11 +194,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
-        private static string MarkerTextOf(string kind) {
-            switch (kind) {
+        /// <summary>
+        /// The text key of a marker row, or null for a request. A refused attempt has one key per
+        /// action, named by the record's title.
+        /// </summary>
+        private static string MarkerTextOf(AgentRequestRecord record) {
+            switch (record.Kind) {
                 case "add": return "AgentPanel.Log.Added";
                 case "remove": return "AgentPanel.Log.Removed";
                 case "left_open": return "AgentPanel.Log.LeftOpen";
+                case "resume": return "AgentPanel.Log.Resumed";
+                case "refused": return "AgentPanel.Log.Refused." + record.Title;
                 default: return null;
             }
         }

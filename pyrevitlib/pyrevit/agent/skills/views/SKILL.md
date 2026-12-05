@@ -37,7 +37,7 @@ To see what you just showed the user, call `show_elements` and then `capture_vie
 
 ## Creating views
 
-Run these in `run_modify`, inside `with revit.Transaction("..."):`. Names are made unique automatically (`"Name (2)"`).
+Run these in `run_modify`, inside `with revit.Transaction("...", doc=doc):`, and pass `doc=doc` to each: without it they work in Revit's active document, which is not always the document the run names. Names are made unique automatically (`"Name (2)"`).
 
 - **Plan:** `create.create_plan_view(level="Level 1", view_name="L1 - Furniture", plan_type="floor")`. Plan types: floor, ceiling, structural.
 - **3D:** `create.create_model_3d_view(view_name="House 3D", direction="southeast", elements=None, model_only=True)`.

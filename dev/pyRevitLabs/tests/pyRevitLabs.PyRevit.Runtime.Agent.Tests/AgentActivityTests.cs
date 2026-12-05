@@ -190,6 +190,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void AResumeGoesIntoTheHistoryAsAMarker() {
+            activity.RecordResumed(("s1", "Tower.rvt"), Now);
+
+            var resumed = activity.History.Last();
+            Assert.Equal("resume", resumed.Kind);
+            Assert.Equal("resumed", resumed.Outcome);
+            Assert.Equal("s1", resumed.SessionId);
+            Assert.Null(activity.Last);
+        }
+
+        [Fact]
+        public void ARefusedAttemptGoesIntoTheHistoryAsAnErrorMarkerOncePerInterval() {
+            Assert.True(activity.RecordRefused(AgentGrantActions.Resume, ("s1", "Tower.rvt"), Now));
+            Assert.False(activity.RecordRefused(AgentGrantActions.Resume, ("s1", "Tower.rvt"), Now.AddSeconds(59)));
+            Assert.True(activity.RecordRefused(AgentGrantActions.Start, (null, null), Now.AddSeconds(59)));
+            Assert.True(activity.RecordRefused(AgentGrantActions.Resume, ("s1", "Tower.rvt"), Now + AgentActivity.RefusedInterval));
+
+            var refused = activity.History.Where(record => record.Kind == "refused").ToList();
+            Assert.Equal(new[] { "resume", "start", "resume" }, refused.Select(record => record.Title));
+            Assert.All(refused, record => Assert.Equal("error", record.Outcome));
+            Assert.Null(activity.Last);
+        }
+
+        [Fact]
         public void AClientNameLosesControlAndFormatCharacters() {
             activity.NoteClient(" Claude‮Code\r\n ");
 
