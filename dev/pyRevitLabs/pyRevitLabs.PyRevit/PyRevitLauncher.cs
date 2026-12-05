@@ -240,7 +240,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
             environment[PyRevitConsts.LaunchRevitYearEnvVar] = revitYear.ToString();
             if (configRoot != null) {
                 environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar] = PyRevitLabsConsts.AgentPath;
-                environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = PyRevitLabsConsts.PyRevitProgramDataPath;
+                environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath);
                 environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = configRoot;
                 environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] = "1";
             }

@@ -191,16 +191,24 @@ namespace pyRevitLabs.TargetApps.Revit {
         }
 
         /// <summary>
-        ///     Deletes the add-in folder of a Revit year when it holds no files or folders.
+        ///     Deletes the add-in folders of a Revit year in one scope when they hold no files or folders.
         /// </summary>
         /// <remarks>
-        ///     Only the folder itself is deleted, never its contents, so a folder that gains an
-        ///     entry in the meantime is kept. Failures are logged and not raised. Whether the
-        ///     folder belongs to an installed Revit is the caller's decision.
+        ///     Covers every folder <see cref="GetManifest"/> reads a manifest from, including the
+        ///     older all-users folder of Revit 2027 and later. Only a folder itself is deleted, never
+        ///     its contents, so a folder that gains an entry in the meantime is kept. Failures are
+        ///     logged and not raised. Whether the folders belong to an installed Revit is the
+        ///     caller's decision.
         /// </remarks>
-        /// <returns><see langword="true"/> when the folder was deleted.</returns>
+        /// <returns><see langword="true"/> when a folder was deleted.</returns>
         public static bool RemoveEmptyAddonsFolder(int revitYear, bool allUsers) {
-            var addonsFolder = GetRevitAddonsFolder(revitYear, allUsers: allUsers);
+            var removed = RemoveFolderIfEmpty(GetRevitAddonsFolder(revitYear, allUsers: allUsers));
+            if (allUsers && revitYear >= 2027)
+                removed |= RemoveFolderIfEmpty(GetLegacyAllUsersAddonsFolder(revitYear));
+            return removed;
+        }
+
+        private static bool RemoveFolderIfEmpty(string addonsFolder) {
             try {
                 if (!Directory.Exists(addonsFolder) || Directory.EnumerateFileSystemEntries(addonsFolder).Any())
                     return false;
@@ -212,6 +220,12 @@ namespace pyRevitLabs.TargetApps.Revit {
                 logger.Debug("Can not remove add-ins folder \"{0}\" | {1}", addonsFolder, exception.Message);
                 return false;
             }
+        }
+
+        private static string GetLegacyAllUsersAddonsFolder(int revitYear) {
+            return Path.Combine(
+                SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
+                "Autodesk", "Revit", "Addins", revitYear.ToString());
         }
 
         public static RevitAddonManifest GetManifest(int revitYear, string addinName, bool allUsers) {
@@ -250,9 +264,7 @@ namespace pyRevitLabs.TargetApps.Revit {
 
             // For Revit 2027+ all-users installations, also check the old location for migration scenarios
             if (allUsers && revitYear >= 2027) {
-                var oldPath = Path.Combine(
-                    SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
-                    "Autodesk", "Revit", "Addins", revitYear.ToString());
+                var oldPath = GetLegacyAllUsersAddonsFolder(revitYear);
                 logger.Debug("Also checking old all-users location for Revit {0}: {1}", revitYear, oldPath);
                 manifest = SearchManifestInPath(oldPath);
                 if (manifest != null)

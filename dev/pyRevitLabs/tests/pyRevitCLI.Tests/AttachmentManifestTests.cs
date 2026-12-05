@@ -246,7 +246,7 @@ public class AttachmentManifestTests : IDisposable {
         Assert.True(File.Exists(RevitAddons.GetRevitAddonsFilePath(revitYear, PyRevitConsts.AddinFileName)));
         Assert.Contains("Revit 2099 is not installed. The attachment takes effect once it is.", warnings);
         Assert.Contains(clone.GetEngine(revitYear, PyRevitEngineVersion.Default).AssemblyPath, warnings);
-        Assert.Contains("pyrevit clones update attach-test", warnings);
+        Assert.Contains("pyrevit clones update \"attach-test\"", warnings);
     }
 
     /// <summary>
@@ -280,23 +280,29 @@ public class AttachmentManifestTests : IDisposable {
     }
 
     /// <summary>
-    ///     Verifies that the empty add-ins folders of an installed year are never removed, in either scope.
+    ///     Verifies that the empty add-ins folders of an installed year are never removed, in either scope, and that
+    ///     those of a year that is not installed are, including the older all-users folder of Revit 2027 and later.
     /// </summary>
     [Fact]
     public void AnInstalledYearKeepsItsEmptyAddinsFolders() {
         const int revitYear = 2099;
         var currentUser = Directory.CreateDirectory(RevitAddons.GetRevitAddonsFolder(revitYear)).FullName;
         var allUsers = Directory.CreateDirectory(RevitAddons.GetRevitAddonsFolder(revitYear, allUsers: true)).FullName;
+        var legacyAllUsers = Directory.CreateDirectory(Path.Combine(
+            RevitAddons.SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
+            "Autodesk", "Revit", "Addins", revitYear.ToString())).FullName;
 
         PyRevitAttachments.RemoveUnusedAddonsFolders(revitYear, currentAndAllUsers: true, installedYears: new[] { revitYear });
 
         Assert.True(Directory.Exists(currentUser));
         Assert.True(Directory.Exists(allUsers));
+        Assert.True(Directory.Exists(legacyAllUsers));
 
         PyRevitAttachments.RemoveUnusedAddonsFolders(revitYear, currentAndAllUsers: true, installedYears: new[] { 2026 });
 
         Assert.False(Directory.Exists(currentUser));
         Assert.False(Directory.Exists(allUsers));
+        Assert.False(Directory.Exists(legacyAllUsers));
     }
 
     /// <summary>

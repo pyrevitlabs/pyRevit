@@ -244,7 +244,7 @@ namespace pyRevitCLI {
 
                     var searchedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (PyRevitExtension ext in targetExtensions) {
-                        if (!searchedPaths.Add(ext.InstallPath.NormalizeAsPath())) {
+                        if (!searchedPaths.Add(ext.InstallPath.ToComparablePath() ?? ext.InstallPath)) {
                             logger.Debug("Already searched for run command in: \"{0}\"", ext.InstallPath);
                             continue;
                         }

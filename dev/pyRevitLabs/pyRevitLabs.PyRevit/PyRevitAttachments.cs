@@ -99,7 +99,7 @@ namespace pyRevitLabs.PyRevit {
                     logger.Warn("Revit {0} is not installed. The attachment takes effect once it is.", revitYear);
                 if (!CommonUtils.VerifyFile(engine.AssemblyPath))
                     logger.Warn("Revit {0} can not load pyRevit until \"{1}\" exists. A clone made with --skip-bin " +
-                                "has no binaries: run \"pyrevit clones update {2}\" to get them.",
+                                "has no binaries: run 'pyrevit clones update \"{2}\"' to get them.",
                                 revitYear, engine.AssemblyPath, clone.Name);
             }
             else
