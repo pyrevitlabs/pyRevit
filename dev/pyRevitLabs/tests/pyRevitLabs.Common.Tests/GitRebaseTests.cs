@@ -149,6 +149,34 @@ namespace pyRevitLabs.Common.Tests {
             AssertBranchIsAt(headCommit);
         }
 
+        /// <summary>A rebase that fails leaves no temporary branch, so the next move still works.</summary>
+        [Test]
+        [Category("Regression")]
+        public void RebaseToTag_WhenTheRebaseFails_RemovesTheTemporaryBranch() {
+            var trackedFile = Path.Combine(repoPath, "file.txt");
+            File.WriteAllText(trackedFile, "uncommitted change");
+
+            Assert.Throws<PyRevitException>(() => GitInstaller.RebaseToTag(repoPath, LightweightTag));
+            AssertBranchIsAt(headCommit);
+
+            File.WriteAllText(trackedFile, "second");
+            GitInstaller.RebaseToTag(repoPath, LightweightTag);
+
+            AssertBranchIsAt(releaseCommit);
+        }
+
+        /// <summary>A temporary branch left by an older pyRevit does not block the move.</summary>
+        [Test]
+        [Category("Regression")]
+        public void RebaseToCommit_WithAStaleTemporaryBranch_MovesTheBranch() {
+            using (var repo = new Repository(repoPath))
+                repo.CreateBranch("rebasetemp", repo.Lookup<Commit>(firstCommit));
+
+            GitInstaller.RebaseToCommit(repoPath, releaseCommit.Sha);
+
+            AssertBranchIsAt(releaseCommit);
+        }
+
         private static Commit CommitFile(Repository repo, string content) {
             File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, "file.txt"), content);
             Commands.Stage(repo, "file.txt");
