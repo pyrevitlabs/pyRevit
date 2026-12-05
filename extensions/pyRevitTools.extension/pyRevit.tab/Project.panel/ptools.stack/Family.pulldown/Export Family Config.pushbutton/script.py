@@ -173,7 +173,7 @@ def add_default_values(cfgs_dict, sparams):
     current_type = revit.doc.FamilyManager.CurrentType
     for sparam in sparams:
         fparam_value = get_param_typevalue(current_type, sparam.fparam)
-        if fparam_value:
+        if fparam_value not in (None, ""):
             param_config = cfgs_dict[PARAM_SECTION_NAME][sparam.fparam.Definition.Name]
             param_config[PARAM_SECTION_DEFAULT] = fparam_value
 
