@@ -441,4 +441,89 @@ public class LibraryIndexTests : IDisposable {
 
         Assert.Equal("class", Named(symbols, "After").Kind);
     }
+
+    private static readonly string[] RealIndexedPaths = {
+        "pyrevit/__init__.py",
+        "pyrevit/script.py",
+        "pyrevit/interop",
+        "pyrevit/coreutils",
+        "pyrevit/revit",
+        "pyrevit/compat.py",
+        "rpw/db",
+        "rpw/ui/selection.py",
+        "rpw/utils/coerce.py",
+    };
+
+    private static readonly Lazy<(List<LibrarySymbol> Symbols, long ParseMilliseconds, int Modules)> RealLibrary = new(ParseRealLibrary);
+
+    private static (List<LibrarySymbol>, long, int) ParseRealLibrary() {
+        var repository = new DirectoryInfo(AppContext.BaseDirectory);
+        while (repository != null && !File.Exists(Path.Combine(repository.FullName, "pyRevitfile")))
+            repository = repository.Parent;
+        Assert.NotNull(repository);
+        var library = Path.Combine(repository.FullName, "pyrevitlib");
+        Assert.True(Directory.Exists(library), $"pyrevitlib is missing: {library}");
+
+        var files = new List<string>();
+        foreach (var relative in RealIndexedPaths) {
+            var path = Path.Combine(library, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(path))
+                files.Add(path);
+            else if (Directory.Exists(path))
+                files.AddRange(Directory.GetFiles(path, "*.py", SearchOption.AllDirectories));
+        }
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var symbols = files.SelectMany(file => PyRevitLibraryParser.ParseFile(library, file)).ToList();
+        stopwatch.Stop();
+        var modules = symbols.Count(symbol => symbol.Kind == "module");
+        Console.Error.WriteLine($"real pyrevitlib: {files.Count} files, {modules} modules, {symbols.Count} symbols, parsed in {stopwatch.ElapsedMilliseconds} ms");
+        return (symbols, stopwatch.ElapsedMilliseconds, modules);
+    }
+
+    private static LibrarySymbol RealSymbol(string fullName) =>
+        Assert.Single(RealLibrary.Value.Symbols, symbol => symbol.FullName == fullName);
+
+    [Fact]
+    public void TheRealLibraryIndexesHostAppAndItsPublicMembersButNotThePrivateHostClass() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        Assert.Equal("attribute", RealSymbol("pyrevit.HOST_APP").Kind);
+        RealSymbol("pyrevit.HOST_APP.version");
+        RealSymbol("pyrevit.HOST_APP.post_command");
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "_HostApplication" || symbol.Owner == "_HostApplication");
+    }
+
+    [Fact]
+    public void TheRealCollectorIndexesItsNestedFilterClasses() {
+        var nested = RealLibrary.Value.Symbols
+            .Where(symbol => symbol.Module == "rpw.db.collector" && symbol.Kind == "class" && symbol.Owner == "FilterClasses")
+            .ToList();
+
+        Assert.True(nested.Count >= 16, $"found {nested.Count} FilterClasses.* classes");
+        Assert.Contains(nested, symbol => symbol.Name == "WhereFilter");
+    }
+
+    [Fact]
+    public void TheRealTransactionModuleIndexesDynamoTransaction() {
+        Assert.Equal("class", RealSymbol("rpw.db.transaction.DynamoTransaction").Kind);
+    }
+
+    [Fact]
+    public void TheRealLibraryIndexesScriptInteropAndCoreutils() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        RealSymbol("pyrevit.script.get_output");
+        RealSymbol("pyrevit.script.get_logger");
+        RealSymbol("pyrevit.coreutils.kill_tasks");
+        Assert.Contains(symbols, symbol => symbol.Kind == "module" && symbol.Module.StartsWith("pyrevit.interop.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheRealLibraryIsFarLargerThanTheOriginalIndex() {
+        var (symbols, _, modules) = RealLibrary.Value;
+
+        Assert.True(modules >= 100, $"found {modules} modules");
+        Assert.True(symbols.Count >= 2000, $"found {symbols.Count} symbols");
+    }
 }
