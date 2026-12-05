@@ -51,6 +51,15 @@ public class LibraryIndexTests : IDisposable {
     }
 
     [Fact]
+    public void BlankLinesAndCommentsBetweenDecoratorAndDefKeepTheDecorator() {
+        var symbols = Parse(
+            "class Box(object):\n"
+            + "    @property\n\n    # note\n    def width(self):\n        \"\"\"The width.\"\"\"\n");
+
+        Assert.Equal("property", Named(symbols, "width").Kind);
+    }
+
+    [Fact]
     public void AMissingUnsafeListGivesNoFlagsAndAProblem() {
         var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(Path.Combine(root, "missing.json"), out var problem);
 

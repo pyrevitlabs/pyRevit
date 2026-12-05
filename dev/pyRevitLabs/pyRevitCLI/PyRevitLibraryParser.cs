@@ -107,11 +107,8 @@ namespace pyRevitCLI {
                     continue;
                 var line = lines[index];
                 var text = line.TrimStart();
-                if (text.Length == 0 || text[0] == '#') {
-                    decorators.Clear();
-                    automation = null;
+                if (text.Length == 0 || text[0] == '#')
                     continue;
-                }
                 var indent = line.Length - text.Length;
                 while (defs.Count > 0 && defs.Peek() >= indent)
                     defs.Pop();
