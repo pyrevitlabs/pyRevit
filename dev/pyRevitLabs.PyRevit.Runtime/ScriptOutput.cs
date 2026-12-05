@@ -933,7 +933,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var links = new List<string>();
             // links are converted first so emphasis patterns never touch urls
             var encoded = Regex.Replace(
-                text ?? string.Empty,
+                (text ?? string.Empty).Replace(LinkPlaceholderMark, string.Empty),
                 @"\[([^\]]+)\]\(([^)\s""']+)(?:\s+""[^""]*"")?\)",
                 match => {
                     links.Add(string.Format(

@@ -109,6 +109,14 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void TextLikeALinkPlaceholder_RendersAsText() {
+            Assert.That(ScriptOutput.MarkdownToHtml("a\u00000\u0000b"), Is.EqualTo("<p>a0b</p>"));
+            Assert.That(
+                ScriptOutput.MarkdownToHtml("[x](u) \u00000\u0000"),
+                Is.EqualTo("<p><a href=\"u\" style=\"color:#f39c12;\">x</a> 0</p>"));
+        }
+
+        [Test]
         public void HandWrittenMarkdownTables_RenderAsBefore() {
             var html = ScriptOutput.MarkdownToHtml("| A | B |\n| :---: | ---: |\n| 1 | 2 |\n| 3 |");
 
