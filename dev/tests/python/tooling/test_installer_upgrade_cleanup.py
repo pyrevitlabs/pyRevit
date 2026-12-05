@@ -6,6 +6,10 @@ the new release removed or renamed stayed in the install folder and kept
 loading. Each folder the installer copies recursively must therefore be listed
 in ``[InstallDelete]``, and nothing else may be: the clone root and its
 ``extensions`` folder can hold the user's own files.
+
+A folder that a release stops shipping, such as a bundled extension that is
+dropped, keeps its ``[InstallDelete]`` entry so that upgrades from older
+releases still remove it, and goes into ``RETIRED_SHIPPED_DIRS``.
 """
 
 import os
@@ -21,6 +25,7 @@ TEST_LEVEL = "Integration"
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 RELEASE_DIR = os.path.join(REPO_ROOT, "release")
 PYREVIT_INSTALLERS = ("pyrevit.iss", "pyrevit-admin.iss")
+RETIRED_SHIPPED_DIRS = frozenset()
 SECTION = re.compile(r"^\[(?P<name>[^\]]+)\]\s*$", re.MULTILINE)
 DEST_DIR = re.compile(r'DestDir:\s*"(?P<dir>[^"]+)"', re.IGNORECASE)
 DELETE_NAME = re.compile(
@@ -95,8 +100,13 @@ class InstallDeleteTests(unittest.TestCase):
         for script in PYREVIT_INSTALLERS:
             with self.subTest(script=script):
                 sections = _sections(script)
-                extra = _deleted_dirs(sections) - _recursive_dest_dirs(sections)
+                extra = (
+                    _deleted_dirs(sections)
+                    - _recursive_dest_dirs(sections)
+                    - {retired.lower() for retired in RETIRED_SHIPPED_DIRS}
+                )
                 self.assertFalse(
                     extra,
-                    "[InstallDelete] removes folders it does not ship: %s" % extra,
+                    "[InstallDelete] removes folders it does not ship; add a folder "
+                    "a release stopped shipping to RETIRED_SHIPPED_DIRS: %s" % extra,
                 )
