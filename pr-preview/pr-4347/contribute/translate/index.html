@@ -11068,7 +11068,7 @@
 </tr>
 </tbody>
 </table>
-<p>Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in <strong>Region Settings</strong>, add a file or entry for its locale code wherever there is an <code>en_us</code> one. Use the code that Region Settings shows in parentheses next to the language, such as <code>it_it</code>. <a href="../../build-extensions/bundles/metadata/">Bundle metadata</a> also lists aliases such as <code>italian</code>, but WPF windows only find files named with the code from Region Settings.</p>
+<p>Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in <strong>Region Settings</strong>, add a file or entry for its locale code wherever there is an <code>en_us</code> one. Use the code that Region Settings shows in parentheses next to the language, such as <code>it_it</code>. <a href="../../build-extensions/bundles/metadata/">Bundle metadata</a> also lists aliases such as <code>italian</code>, which work too, but stick to the Region Settings code so the files are easy to find.</p>
 <h2 id="where-translations-are-stored">Where translations are stored</h2>
 <p>Translations are not limited to <code>bundle.yaml</code>. Each kind of text has its own place:</p>
 <table>
@@ -11098,7 +11098,7 @@
 </tbody>
 </table>
 <p>Resource dictionaries are not tied to a bundle. Shared windows and messages use the same kind of files: the forms in <code>pyrevitlib/pyrevit/forms</code>, the panes in <code>extensions/pyRevitTools.extension/lib</code>, and the preflight checks, which share <code>extensions/pyRevitTools.extension/checks/locale/Checks.ResourceDictionary.&lt;code&gt;.xaml</code>.</p>
-<p>All three follow the language chosen in pyRevit <strong>Settings &gt; UI / UX &gt; Region Settings</strong>. Reload pyRevit after changing it to see your translation. When no language is set there, pyRevit shows English, except for <code>applocales.get_locale_string_from_xaml</code>, which then uses the Revit language.</p>
+<p>All three follow the language chosen in pyRevit <strong>Settings &gt; UI / UX &gt; Region Settings</strong>. When no language is set there, they follow the Revit language, and English when pyRevit has no translation for that language. Reload pyRevit after changing it to see your translation.</p>
 <h2 id="button-names-and-tooltips">Button names and tooltips</h2>
 <p>Add one entry per locale code under <code>title</code> and <code>tooltip</code> in the bundle's <code>bundle.yaml</code>:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">title</span><span class="p">:</span>
@@ -11118,7 +11118,7 @@
 <li><code>ui.xaml</code> with <code>ui.ResourceDictionary.en_us.xaml</code> merged.</li>
 <li><code>ui.xaml</code> alone.</li>
 </ol>
-<p>Option 3 is the usual one. The dictionary holds one <code>String</code> per key:</p>
+<p><code>&lt;code&gt;</code> is any code of the current language, so <code>ui.ResourceDictionary.pt_br.xaml</code> and <code>ui.ResourceDictionary.portuguese.xaml</code> both match Brazilian Portuguese. Option 3 is the usual one. The dictionary holds one <code>String</code> per key:</p>
 <div class="language-xml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">&lt;ResourceDictionary</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://schemas.microsoft.com/winfx/2006/xaml/presentation"</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">                    </span><span class="na">xmlns:x=</span><span class="s">"http://schemas.microsoft.com/winfx/2006/xaml"</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">                    </span><span class="na">xmlns:system=</span><span class="s">"clr-namespace:System;assembly=mscorlib"</span><span class="nt">&gt;</span>
@@ -11145,6 +11145,7 @@
 <p class="admonition-title">Warning</p>
 <p>Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and <code>self.get_locale_string</code> returns the key itself unless you pass a <code>default</code>. Keep the same keys in every language file.</p>
 </div>
+<p>To merge a dictionary into something other than the window, such as an item template, get its path with <code>applocales.find_locale_file(script.get_bundle_file("template.xaml"))</code>. It follows the same language order and returns <code>None</code> when no file exists.</p>
 <h2 id="messages-in-scripts">Messages in scripts</h2>
 <p>Text that a script shows outside a WPF window, such as <code>forms.alert</code> messages, <code>output</code> tables and prompts, is translated with <code>pyrevit.coreutils.applocales</code>. pyRevitTools scripts usually wrap the lookup in a small helper at the top of the script.</p>
 <h3 id="a-few-strings-a-dictionary-in-the-script">A few strings: a dictionary in the script</h3>
@@ -11167,7 +11168,7 @@
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
 </span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_ls</span><span class="p">(</span><span class="s2">"select_viewport"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
-<p><code>get_locale_string</code> tries the codes of the language chosen in Region Settings, then <code>en_us</code>. It does not fall back to the Revit language. It returns <code>None</code> when neither is in the dictionary, so always include <code>en_us</code>.</p>
+<p><code>get_locale_string</code> tries the codes of the current language (the one chosen in Region Settings, or the Revit language when none is chosen), then <code>en_us</code>. It returns <code>None</code> when neither is in the dictionary, so always include <code>en_us</code>.</p>
 <h3 id="more-strings-a-resource-dictionary-per-language">More strings: a resource dictionary per language</h3>
 <p>Put the strings in <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files in the bundle, in the same format as for WPF windows, and look them up with <code>applocales.get_locale_string_from_xaml</code>. pyRevitTools names this helper <code>_t</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">script</span>
