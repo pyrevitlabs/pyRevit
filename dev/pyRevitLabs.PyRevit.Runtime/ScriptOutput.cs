@@ -930,21 +930,33 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static string InlineMarkdown(string text) {
-            var encoded = text ?? string.Empty;
+            var links = new List<string>();
             // links are converted first so emphasis patterns never touch urls
-            encoded = Regex.Replace(
-                encoded,
+            var encoded = Regex.Replace(
+                text ?? string.Empty,
                 @"\[([^\]]+)\]\(([^)\s""']+)(?:\s+""[^""]*"")?\)",
-                match => string.Format(
-                    "<a href=\"{0}\" style=\"color:#f39c12;\">{1}</a>",
-                    WebUtility.HtmlEncode(WebUtility.HtmlDecode(match.Groups[2].Value)),
-                    match.Groups[1].Value));
-            encoded = Regex.Replace(encoded, @"\*\*(.+?)\*\*", "<strong>$1</strong>");
+                match => {
+                    links.Add(string.Format(
+                        "<a href=\"{0}\" style=\"color:#f39c12;\">{1}</a>",
+                        WebUtility.HtmlEncode(WebUtility.HtmlDecode(match.Groups[2].Value)),
+                        EmphasisAndCode(match.Groups[1].Value)));
+                    return LinkPlaceholderMark + (links.Count - 1).ToString(CultureInfo.InvariantCulture) + LinkPlaceholderMark;
+                });
+            encoded = EmphasisAndCode(encoded);
+            return Regex.Replace(
+                encoded,
+                LinkPlaceholderMark + @"(\d+)" + LinkPlaceholderMark,
+                match => links[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)]);
+        }
+
+        private const string LinkPlaceholderMark = "\u0000";
+
+        private static string EmphasisAndCode(string text) {
+            var encoded = Regex.Replace(text, @"\*\*(.+?)\*\*", "<strong>$1</strong>");
             encoded = Regex.Replace(encoded, @"__(.+?)__", "<strong>$1</strong>");
             encoded = Regex.Replace(encoded, @"\*(.+?)\*", "<em>$1</em>");
             encoded = Regex.Replace(encoded, @"(?<!\w)_(.+?)_(?!\w)", "<em>$1</em>");
-            encoded = Regex.Replace(encoded, @"`(.+?)`", "<code>$1</code>");
-            return encoded;
+            return Regex.Replace(encoded, @"`(.+?)`", "<code>$1</code>");
         }
 
         private static string BuildHtmlTableHeader(List<string> columns, int tableUid, string borderStyle) {

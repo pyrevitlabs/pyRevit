@@ -98,6 +98,17 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void MarkdownLinkTargets_StayOutOfEmphasis() {
+            var html = RenderTable(
+                Rows(Row("[**open**](https://example.com/&#42;) *tail*")),
+                new List<string> { "Link" });
+
+            Assert.That(BodyRows(html), Is.EqualTo(new[] {
+                new[] { "<a href=\"https://example.com/*\" style=\"color:#f39c12;\"><strong>open</strong></a> <em>tail</em>" },
+            }));
+        }
+
+        [Test]
         public void HandWrittenMarkdownTables_RenderAsBefore() {
             var html = ScriptOutput.MarkdownToHtml("| A | B |\n| :---: | ---: |\n| 1 | 2 |\n| 3 |");
 
