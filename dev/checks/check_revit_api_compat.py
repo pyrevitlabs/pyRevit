@@ -14,7 +14,7 @@ With no paths it lints the CI targets: ``extensions/pyRevitTools.extension``
 and ``pyrevitlib``. Exit code is 1 when errors exist (warnings too with
 ``--strict``), 2 on usage or I/O problems, including any failed clone.
 
-API facts come from ``revit_api_catalog/catalog.json``, generated from the
+API facts come from ``pyrevitlib/pyrevit/agent/revit_api_catalog.json``, generated from the
 real RevitAPI/RevitAPIUI assemblies by ``build_revit_api_catalog.py`` (an
 on-demand step - see that script). Curated knowledge (pyRevit helpers, fix
 wording, tiers, .NET runtime entries) comes from
@@ -91,7 +91,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]
 MIN_PYTHON = (3, 10)
-CATALOG_PATH = SCRIPT_DIR / "revit_api_catalog" / "catalog.json"
+CATALOG_PATH = REPO_ROOT / "pyrevitlib" / "pyrevit" / "agent" / "revit_api_catalog.json"
 OVERRIDES_PATH = SCRIPT_DIR / "revit_api_catalog" / "overrides.json"
 BASELINE_PATH = SCRIPT_DIR / "revit_api_catalog" / "baseline.json"
 EXTENSIONS_CATALOG_PATH = REPO_ROOT / "extensions" / "extensions.json"

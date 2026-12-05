@@ -16,7 +16,7 @@ from 3.10.
 
 The build runs it as part of `dotnet run -- ci` (`CheckRevitApiCompatModule`),
 after version stamping, so a local build gates on it too and CI needs no extra
-step. The module also fails when `catalog.json` does not cover exactly the
+step. The module also fails when `revit_api_catalog.json` does not cover exactly the
 Revit years `dev/Directory.Build.targets` builds for. Its tests live in
 `dev/tests/python/tooling/test_check_revit_api_compat.py`, which CI runs with the
 other standalone suites.
@@ -163,9 +163,10 @@ suppression.
 
 ## The API catalog
 
-The checker reads two files in `dev/checks/revit_api_catalog/`:
+The checker reads two files: `pyrevitlib/pyrevit/agent/revit_api_catalog.json` (which ships with
+pyrevitlib) and `dev/checks/revit_api_catalog/overrides.json`:
 
-- `catalog.json` is **generated**. It holds facts read from Autodesk's own
+- `revit_api_catalog.json` is **generated**. It holds facts read from Autodesk's own
   assemblies. For every Revit year from 2021, the earliest and the newest
   `Nice3point.Revit.Api.RevitAPI`/`RevitAPIUI` NuGet packages are diffed:
   - the years each public type and member exists, inherited members included
@@ -208,7 +209,7 @@ python dev/checks/check_revit_api_compat.py --baseline
 It downloads about 100 MB of packages (cached under the system temp dir,
 `--cache-dir` to change) and takes a few minutes. `dnfile` is deliberately
 not in the Pipfile because only this step needs it. Review the
-`catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
+`revit_api_catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
 a surprising change there fails loudly.
 
 ### Verifying in Revit

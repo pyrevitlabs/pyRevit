@@ -9,7 +9,7 @@ namespace pyRevitCLI {
     /// <summary>
     /// Serves <c>lookup_revit_api_versions</c>: in which Revit years a type or member exists, when it
     /// became obsolete, and what Autodesk says to use instead, read from the version catalog of the
-    /// Revit API compatibility lint (<c>dev/checks/revit_api_catalog/catalog.json</c>).
+    /// Revit API compatibility lint (<c>pyrevitlib/pyrevit/agent/revit_api_catalog.json</c>).
     /// </summary>
     /// <remarks>
     /// Needs neither Revit nor a Python install. The catalog is read from the clone beside
@@ -31,7 +31,7 @@ namespace pyRevitCLI {
         public static string CatalogPath {
             get {
                 var root = PyRevitLibraryIndex.LibraryRoot;
-                return root == null ? null : Path.GetFullPath(Path.Combine(root, "..", "dev", "checks", "revit_api_catalog", "catalog.json"));
+                return root == null ? null : Path.GetFullPath(Path.Combine(root, "pyrevit", "agent", "revit_api_catalog.json"));
             }
         }
 
@@ -173,7 +173,7 @@ namespace pyRevitCLI {
             var path = CatalogPath;
             if (path == null || !File.Exists(path))
                 throw new AgentClientException("catalog_unavailable",
-                    "The Revit API version catalog (dev/checks/revit_api_catalog/catalog.json) is not available in this pyRevit install. Use lookup_revit_api in a running Revit instead.");
+                    "The Revit API version catalog (pyrevit/agent/revit_api_catalog.json) is missing from this pyRevit install. Use lookup_revit_api in a running Revit instead.");
             lock (cacheLock) {
                 var writeTime = File.GetLastWriteTimeUtc(path);
                 if (cached == null || cachedPath != path || cachedWriteTime != writeTime) {
