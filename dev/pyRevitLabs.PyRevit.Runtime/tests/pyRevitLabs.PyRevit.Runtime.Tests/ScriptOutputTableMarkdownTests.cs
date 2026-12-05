@@ -79,6 +79,15 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void MarkdownLinkTargetsWithPipes_KeepThePipe() {
+            var html = RenderTable(
+                Rows(Row("[open](https://example.com/?q=a|b&c=1)")),
+                new List<string> { "Link" });
+
+            Assert.That(html, Does.Contain("href=\"https://example.com/?q=a|b&amp;c=1\""));
+        }
+
+        [Test]
         public void HandWrittenMarkdownTables_RenderAsBefore() {
             var html = ScriptOutput.MarkdownToHtml("| A | B |\n| :---: | ---: |\n| 1 | 2 |\n| 3 |");
 

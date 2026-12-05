@@ -937,7 +937,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 @"\[([^\]]+)\]\(([^)\s""']+)(?:\s+""[^""]*"")?\)",
                 match => string.Format(
                     "<a href=\"{0}\" style=\"color:#f39c12;\">{1}</a>",
-                    WebUtility.HtmlEncode(match.Groups[2].Value),
+                    WebUtility.HtmlEncode(WebUtility.HtmlDecode(match.Groups[2].Value)),
                     match.Groups[1].Value));
             encoded = Regex.Replace(encoded, @"\*\*(.+?)\*\*", "<strong>$1</strong>");
             encoded = Regex.Replace(encoded, @"__(.+?)__", "<strong>$1</strong>");
