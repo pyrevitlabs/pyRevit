@@ -24,7 +24,7 @@ PYREVIT_INSTALLERS = ("pyrevit.iss", "pyrevit-admin.iss")
 SECTION = re.compile(r"^\[(?P<name>[^\]]+)\]\s*$", re.MULTILINE)
 DEST_DIR = re.compile(r'DestDir:\s*"(?P<dir>[^"]+)"', re.IGNORECASE)
 DELETE_NAME = re.compile(
-    r'^Type:\s*filesandordirs;\s*Name:\s*"(?P<dir>[^"]+)"', re.IGNORECASE
+    r'^Type:\s*filesandordirs;\s*Name:\s*"(?P<dir>[^"]+)"\s*$', re.IGNORECASE
 )
 
 
@@ -48,10 +48,18 @@ def _recursive_dest_dirs(sections):
     return dest_dirs
 
 
+def _install_delete_entries(sections):
+    return [
+        line.strip()
+        for line in sections.get("InstallDelete", [])
+        if line.strip() and not line.strip().startswith(";")
+    ]
+
+
 def _deleted_dirs(sections):
     deleted = set()
-    for line in sections.get("InstallDelete", []):
-        match = DELETE_NAME.match(line.strip())
+    for entry in _install_delete_entries(sections):
+        match = DELETE_NAME.match(entry)
         if match:
             deleted.add(match.group("dir").lower())
     return deleted
@@ -68,6 +76,19 @@ class InstallDeleteTests(unittest.TestCase):
                 missing = _recursive_dest_dirs(sections) - _deleted_dirs(sections)
                 self.assertFalse(
                     missing, "add these folders to [InstallDelete]: %s" % missing
+                )
+
+    def test_every_entry_deletes_one_whole_folder(self):
+        for script in PYREVIT_INSTALLERS:
+            with self.subTest(script=script):
+                unchecked = [
+                    entry
+                    for entry in _install_delete_entries(_sections(script))
+                    if not DELETE_NAME.match(entry)
+                ]
+                self.assertFalse(
+                    unchecked,
+                    "[InstallDelete] entries this test cannot check: %s" % unchecked,
                 )
 
     def test_only_shipped_folders_are_deleted(self):
