@@ -14,13 +14,13 @@ namespace pyRevitCLI {
     /// <remarks>
     /// Needs neither Revit nor a Python install. The catalog is read from the clone beside
     /// <c>pyrevitlib</c>; without it the lookup fails with <c>catalog_unavailable</c>. The catalog
-    /// is generated from Autodesk's assemblies, so a member absent from it does not exist in any
-    /// cataloged year.
+    /// records only the types and members whose availability or obsolescence differs between years, so
+    /// an entry absent from it is unchanged or unknown, never proof that the API does not exist.
     /// </remarks>
     internal static class PyRevitApiCatalog {
         private const int MaxMatches = 10;
         private const int MaxVersionedMembers = 100;
-        private const string DbNamespace = "Autodesk.Revit.DB.";
+        private const string MissNote = "The catalog lists only types and members that differ between Revit years; a miss means unchanged or unknown, not nonexistent.";
 
         private static readonly object cacheLock = new object();
         private static JObject cached;
@@ -34,6 +34,10 @@ namespace pyRevitCLI {
             }
         }
 
+        /// <summary>
+        /// Describes the year availability of a type or member. A miss means the catalog has no entry,
+        /// not that the API does not exist.
+        /// </summary>
         /// <param name="name">
         /// A type (<c>Wall</c>, <c>Autodesk.Revit.DB.Wall</c>) or a member (<c>ElementId.IntegerValue</c>).
         /// </param>
@@ -53,12 +57,16 @@ namespace pyRevitCLI {
             if (split > 0) {
                 var memberName = name.Substring(split + 1);
                 typeKeys = ResolveTypes(types, name.Substring(0, split));
+                var declaring = typeKeys.Where(key => types[key]["members"] is JObject members && members.ContainsKey(memberName)).ToList();
+                if (declaring.Count > 0)
+                    typeKeys = declaring;
                 if (typeKeys.Count > 0)
                     return DescribeTypes(types, typeKeys, years, memberName);
             }
             return new JObject {
                 ["found"] = false,
                 ["name"] = name,
+                ["note"] = MissNote,
                 ["similar"] = new JArray(types.Properties().Select(property => property.Name)
                     .Where(key => key.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0).Take(MaxMatches)),
             };
@@ -67,8 +75,6 @@ namespace pyRevitCLI {
         private static List<string> ResolveTypes(JObject types, string name) {
             if (types.ContainsKey(name))
                 return new List<string> { name };
-            if (types.ContainsKey(DbNamespace + name))
-                return new List<string> { DbNamespace + name };
             return types.Properties().Select(property => property.Name)
                 .Where(key => key.EndsWith("." + name, StringComparison.Ordinal)).Take(MaxMatches + 1).ToList();
         }
@@ -95,7 +101,7 @@ namespace pyRevitCLI {
             var members = type["members"] as JObject ?? new JObject();
             if (memberName == null) {
                 var versioned = members.Properties()
-                    .Where(property => property.Value["avail"] != null || property.Value["obsolete"] != null)
+                    .Where(property => property.Value["avail"] != null || property.Value["obsolete"] != null || property.Value["overload_params"] != null)
                     .ToList();
                 result["members_total"] = members.Count;
                 result["versioned_members"] = new JArray(versioned.Take(MaxVersionedMembers).Select(property => DescribeMember(property, years)));
@@ -107,6 +113,7 @@ namespace pyRevitCLI {
             if (matches.Count == 0) {
                 result["found"] = false;
                 result["member"] = memberName;
+                result["note"] = MissNote;
                 result["similar"] = new JArray(members.Properties().Select(property => property.Name)
                     .Where(candidate => candidate.IndexOf(memberName, StringComparison.OrdinalIgnoreCase) >= 0).Take(MaxMatches));
                 return result;
@@ -125,7 +132,7 @@ namespace pyRevitCLI {
             if (entry.Value<bool?>("static") == true)
                 described["static"] = true;
             if (entry["partial"] != null)
-                described["overload_dependent_years"] = FormatYears(entry["partial"], years);
+                described["update_dependent_years"] = FormatYears(entry["partial"], years);
             if (entry["overload_params"] is JObject overloads)
                 described["overloads_by_parameter_type"] = new JObject(overloads.Properties()
                     .Select(property => new JProperty(property.Name, FormatYears(property.Value, years))));

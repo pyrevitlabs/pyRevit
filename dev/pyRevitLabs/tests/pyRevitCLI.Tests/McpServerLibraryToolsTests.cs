@@ -265,6 +265,29 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupResolvesAMemberOfATypeWhoseShortNameIsShared() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Document.NewFloor" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.Creation.Document", lookup.Value<string>("type"));
+    }
+
+    [Fact]
+    public void TheVersionLookupListsMembersThatOnlyDifferInOverloads() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "BindingMap" })));
+
+        Assert.Contains("Insert", lookup["versioned_members"].Select(member => member.Value<string>("name")));
+    }
+
+    [Fact]
+    public void TheVersionLookupSaysAMissIsNotProofOfAbsence() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId.ToString" })));
+
+        Assert.False(lookup.Value<bool>("found"));
+        Assert.Contains("unchanged or unknown", lookup.Value<string>("note"));
+    }
+
+    [Fact]
     public void TheVersionLookupReportsAMissToo() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ZzzNotARevitType" })));
 
