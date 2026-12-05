@@ -11648,7 +11648,7 @@
 <p>You should be able to see a list of door Ids returned as a JSON list object</p>
 <p><img alt="" src="../../assets/teams/routes/screen-shot-2020-04-18-at-10-26-51.png" /></p>
 <h3 id="serving-other-machines">Serving Other Machines</h3>
-<p>The Routes server listens on <code>127.0.0.1</code> by default, so only programs on the machine running Revit can reach it. To serve other machines, set <code>host</code> in the <code>[routes]</code> section of the <a href="../configuration-file/#routes-configs">configuration file</a> to the IP address of that machine, or to an empty value to listen on every network interface, and restart Revit. Other machines can then call <code>http://&lt;machine-ip&gt;:48884/my-api/doors/</code>.</p>
+<p>The Routes server listens on <code>127.0.0.1</code> by default, so only programs on the machine running Revit can reach it. To serve other machines, set <code>host</code> in the <code>[routes]</code> section of the <a href="../configuration-file/#routes-configs">configuration file</a> to the IP address of that machine, or to an empty value to listen on every network interface, and restart Revit. Other machines can then call <code>http://&lt;machine-ip&gt;:48884/my-api/doors/</code>. With <code>host</code> set to an IP address, the server listens on that address only, so use it on the machine running Revit as well; <code>127.0.0.1</code> keeps working only with an empty <code>host</code>.</p>
 <div class="admonition warning">
 <p>The Routes server does not authenticate callers. Anyone who can reach its port can call every endpoint it serves, and endpoints that take <code>uiapp</code>, <code>uidoc</code> or <code>doc</code> run in Revit's API context.</p>
 </div>
