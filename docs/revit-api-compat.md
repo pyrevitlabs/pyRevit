@@ -220,11 +220,14 @@ leaves it out because it resolves hundreds of types) checks, inside the running 
 type and member exists exactly when the catalog says it does. `partial`
 years are not checked, because the answer depends on the installed update.
 Failures name the running update (e.g. `Revit 2024.2`). Run it in each Revit
-version you have after regenerating. It needs a clone, because installers
-don't ship `dev/`.
+version you have after regenerating. It reads the catalog from pyrevitlib, so an
+install with the DevTools component can run it.
 
 ## Limits
 
+- The catalog lists only types and members whose availability or obsolescence differs
+  between years (2021 onward). A name absent from it is unchanged or unknown, not proof
+  that it exists.
 - There is no type inference. An ambiguous bare attribute is skipped rather
   than guessed, so some real breaks on shared names go unreported (e.g.
   `rev.NumberType` is only a warning).
