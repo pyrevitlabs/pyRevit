@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_caches">Для этой версии Revit не найден кэш облачных моделей.</sys:String>
+    <sys:String x:Key="item_label">{} [ Revit: {} ]</sys:String>
+    <sys:String x:Key="linked_suffix">[ Связь ]</sys:String>
+    <sys:String x:Key="picker_title">Выберите кэшированные облачные модели для удаления</sys:String>
+    <sys:String x:Key="picker_button">Удалить выбранный кэш</sys:String>
+    <sys:String x:Key="yes">Да</sys:String>
+    <sys:String x:Key="result_deleted">Удалён</sys:String>
+    <sys:String x:Key="result_not_deleted">Не удалён, возможно, файлы используются</sys:String>
+    <sys:String x:Key="table_title">Кэш совместной работы</sys:String>
+    <sys:String x:Key="column_model">Модель</sys:String>
+    <sys:String x:Key="column_revit">Revit</sys:String>
+    <sys:String x:Key="column_linked">Связь</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+</ResourceDictionary>
