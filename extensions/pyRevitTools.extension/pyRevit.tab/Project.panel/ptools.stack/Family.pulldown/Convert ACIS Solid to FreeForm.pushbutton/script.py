@@ -28,14 +28,20 @@ def get_solids(element):
     ]
 
 
-selection = revit.get_selection()
-if not all(isinstance(element, ACIS_CLASSES) for element in selection):
-    forms.alert(_t("not_acis"), exitscript=True)
+def main():
+    forms.check_familydoc(exitscript=True)
+    selection = revit.get_selection()
+    if not all(isinstance(element, ACIS_CLASSES) for element in selection):
+        forms.alert(_t("not_acis"), exitscript=True)
 
-solids = [solid for element in selection for solid in get_solids(element)]
-if not solids:
-    forms.alert(_t("no_solids"), exitscript=True)
+    solids = [solid for element in selection for solid in get_solids(element)]
+    if not solids:
+        forms.alert(_t("no_solids"), exitscript=True)
 
-with revit.Transaction(_t("transaction")):
-    for solid in solids:
-        DB.FreeFormElement.Create(revit.doc, solid)
+    with revit.Transaction(_t("transaction")):
+        for solid in solids:
+            DB.FreeFormElement.Create(revit.doc, solid)
+
+
+if __name__ == "__main__":
+    main()
