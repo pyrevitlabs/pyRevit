@@ -91,7 +91,7 @@ context: doc-project
 ```
 
 - `title` and `tooltip` are what the user sees. Say what the button does and to what.
-- `context` greys the button out when it can't work: `selection` (something is selected), `doc-project`, `doc-family`, `zero-doc`, `active-3d-view`, or a category such as `OST_Rooms`. Leave it out when the button works anywhere.
+- `context` greys the button out when it can't work: `selection` (something is selected), `doc-project`, `doc-family`, `active-3d-view`, or a category such as `OST_Rooms`. `zero-doc` greys nothing out; it keeps the button available when no document is open. Leave `context` out when the button works anywhere.
 
 ## From agent script to button script
 
@@ -163,6 +163,7 @@ result = {
 - **New button:** `tab_visible` is true and its command is listed. Nothing listed means pyRevit didn't load the bundle: check the folder suffixes and that its parent folder is a search path, then ask the user whether the pyRevit output window showed a load error.
 - **Removed tab:** `tab_visible` is false. Its commands can stay listed until Revit restarts, because Revit can't unload the assembly pyRevit built for them; that's expected.
 - Then ask the user to click the button and tell you what happened. Don't click it for them with a script: the button has no run guard.
+- To test the button's logic and its `context` from runs before the user clicks, read `testing.md` in this skill (`get_skill("extension-authoring", "testing.md")`).
 
 ## Changing or removing a button
 
