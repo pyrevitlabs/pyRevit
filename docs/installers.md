@@ -27,7 +27,7 @@ The all-users CLI `.exe` and the `.msi` both install to `Program Files\pyRevit C
 
 ### Switch between per user and all users
 
-The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops without a message: with exit code 1, or with exit code 3 when the other install was registered after the installer started but before it began copying files. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. The pyRevit CLI `.exe` installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`, and the `.msi` does not check for a per-user CLI.
+The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops without a message: with exit code 1, or with exit code 3 when a last check, just before it copies files, finds the other install. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. The pyRevit CLI `.exe` installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`, and the `.msi` does not check for a per-user CLI.
 
 The all-users installer only sees the per-user install of the account that approves its elevation prompt. A deployment tool that runs it under another account does not stop at a user's per-user install.
 
