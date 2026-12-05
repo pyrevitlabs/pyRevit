@@ -74,20 +74,25 @@ def who_created_activeview():
     )
 
 
-if not revit.doc.IsWorkshared:
-    forms.alert(get_text("not_workshared"), exitscript=True)
+def main():
+    if not revit.doc.IsWorkshared:
+        forms.alert(get_text("not_workshared"), exitscript=True)
 
-options = OrderedDict(
-    [
-        (get_text("option_view_creator"), who_created_activeview),
-        (get_text("option_element_creator"), who_created_selection),
-        (get_text("option_keynotes"), who_reloaded_keynotes),
-    ]
-)
+    options = OrderedDict(
+        [
+            (get_text("option_view_creator"), who_created_activeview),
+            (get_text("option_element_creator"), who_created_selection),
+            (get_text("option_keynotes"), who_reloaded_keynotes),
+        ]
+    )
 
-selected_option = forms.CommandSwitchWindow.show(
-    list(options.keys()), message=get_text("options_message")
-)
+    selected_option = forms.CommandSwitchWindow.show(
+        list(options.keys()), message=get_text("options_message")
+    )
 
-if selected_option:
-    options[selected_option]()
+    if selected_option:
+        options[selected_option]()
+
+
+if __name__ == "__main__":
+    main()
