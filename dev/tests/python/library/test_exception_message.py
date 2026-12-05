@@ -272,6 +272,37 @@ class GetExceptionMessageTests(unittest.TestCase):
         ex = _chain("Wrapper", "Same", "Same")
         self.assertEqual(self.get_exception_message(ex), "Wrapper | Inner: Same")
 
+    def test_duplicates_do_not_consume_the_display_limit(self):
+        ex = _chain("Outer", "Access denied", "Repeated", "Repeated", "Repeated")
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Outer | Inner: Access denied | Inner: Repeated",
+        )
+
+    def test_inner_chain_survives_reused_wrapper_identity(self):
+        class Fresh:
+            def __init__(self, node):
+                self.node = node
+
+            @property
+            def InnerException(self):
+                inner = self.node.InnerException
+                return None if inner is None else Fresh(inner)
+
+            Message = property(lambda self: self.node.Message)
+
+            def GetType(self):
+                return _DotNetType("Fresh")
+
+        head = Fresh(_chain("m0", "m1", "m2", "m3"))
+        self.assertEqual(
+            self.get_exception_message(head), "m0 | Inner: m1 | Inner: m2 | Inner: m3"
+        )
+
+    def test_python_message_lines_starting_with_at_are_kept(self):
+        message = "Invalid coordinate\nat row 3 (col 2)\nExpected a positive value"
+        self.assertEqual(self.get_exception_message(ValueError(message)), message)
+
     def test_inner_chain_cycle_terminates(self):
         ex = _DotNetException()
         ex.Message = "loop"

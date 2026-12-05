@@ -245,7 +245,7 @@ class SafeDict(dict):
         return "{" + key + "}"
 
 
-_STACK_TRACE_LINE = re.compile(r"^\s*at\s+\S.*\(.*\)", re.MULTILINE)
+_STACK_TRACE_LINE = re.compile(r"^\s*at\s+[^\s(]+\.[^\s(]+\(.*\)", re.MULTILINE)
 _STACK_TRACE_END = "--- End of"
 _INNER_DEPTH_LIMIT = 8
 _INNER_MESSAGES_SHOWN = 3
@@ -283,6 +283,7 @@ def _strip_stack_trace(text):
 def _inner_messages(ex):
     messages = []
     seen = set([id(ex)])
+    visited = [ex]
     current = ex
     for _ in range(_INNER_DEPTH_LIMIT):
         try:
@@ -292,15 +293,20 @@ def _inner_messages(ex):
         if current is None or id(current) in seen:
             break
         seen.add(id(current))
+        visited.append(current)
         messages.append(_dotnet_message(current))
     return messages
 
 
 def _with_inner_messages(message, dotnet_exception):
-    inner_messages = _inner_messages(dotnet_exception)[-_INNER_MESSAGES_SHOWN:]
-    for inner_message in inner_messages:
-        if inner_message and inner_message not in message:
-            message = "%s | Inner: %s" % (message, inner_message)
+    shown = []
+    text = message
+    for inner_message in _inner_messages(dotnet_exception):
+        if inner_message and inner_message not in text:
+            shown.append(inner_message)
+            text = "%s | Inner: %s" % (text, inner_message)
+    for inner_message in shown[-_INNER_MESSAGES_SHOWN:]:
+        message = "%s | Inner: %s" % (message, inner_message)
     return message
 
 
