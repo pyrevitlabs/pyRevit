@@ -16,6 +16,7 @@
     <sys:String x:Key="nothing_to_paste">Для этого вида нет доступных действий или не найдены сохранённые данные. Сначала используйте "Копировать".</sys:String>
     <sys:String x:Key="view_type_mismatch">Сохранённый тип вида ({0}) отличается от активного вида ({1}).</sys:String>
     <sys:String x:Key="view_orientation_locked">Ориентация активного вида заблокирована.</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">Граница 3D вида вставлена. Ориентация вида заблокирована и не была изменена.</sys:String>
     <sys:String x:Key="views_not_parallel">Виды не параллельны.</sys:String>
     <sys:String x:Key="crop_region_unreadable">Не удаётся прочитать границу подрезки выбранного вида.</sys:String>
     <sys:String x:Key="crop_views_skipped">Скопированная подрезка не подходит для этих видов, поэтому они не изменены:</sys:String>
