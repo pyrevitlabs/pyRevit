@@ -245,7 +245,9 @@ class SafeDict(dict):
         return "{" + key + "}"
 
 
-_STACK_TRACE_LINE = re.compile(r"^\s*at\s+[^\s(]+\.[^\s(]+\(.*\)", re.MULTILINE)
+_STACK_TRACE_LINE = re.compile(
+    r"^\s*at\s+(?:[^\s(]+\.[^\s(]+\(.*\)|[^\s(]+\(Closure[,)].*\))", re.MULTILINE
+)
 _STACK_TRACE_END = "--- End of"
 _INNER_DEPTH_LIMIT = 8
 _INNER_MESSAGES_SHOWN = 3
@@ -301,11 +303,13 @@ def _inner_messages(ex):
 def _with_inner_messages(message, dotnet_exception):
     shown = []
     text = message
-    for inner_message in _inner_messages(dotnet_exception):
+    for inner_message in reversed(_inner_messages(dotnet_exception)):
+        if len(shown) == _INNER_MESSAGES_SHOWN:
+            break
         if inner_message and inner_message not in text:
             shown.append(inner_message)
             text = "%s | Inner: %s" % (text, inner_message)
-    for inner_message in shown[-_INNER_MESSAGES_SHOWN:]:
+    for inner_message in reversed(shown):
         message = "%s | Inner: %s" % (message, inner_message)
     return message
 

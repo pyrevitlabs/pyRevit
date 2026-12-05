@@ -303,6 +303,24 @@ class GetExceptionMessageTests(unittest.TestCase):
         message = "Invalid coordinate\nat row 3 (col 2)\nExpected a positive value"
         self.assertEqual(self.get_exception_message(ValueError(message)), message)
 
+    def test_dynamic_method_frame_is_stripped(self):
+        text = "failed\n   at lambda_method1(Closure, Object)\n   at Example.Run()"
+        self.assertEqual(self.get_exception_message(ValueError(text)), "failed")
+
+    def test_root_message_survives_display_limit(self):
+        ex = _chain(
+            "Outer",
+            "Disk quota exceeded",
+            "Context A",
+            "Context B",
+            "Context C",
+            "quota exceeded",
+        )
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Outer | Inner: Context B | Inner: Context C | Inner: quota exceeded",
+        )
+
     def test_inner_chain_cycle_terminates(self):
         ex = _DotNetException()
         ex.Message = "loop"
