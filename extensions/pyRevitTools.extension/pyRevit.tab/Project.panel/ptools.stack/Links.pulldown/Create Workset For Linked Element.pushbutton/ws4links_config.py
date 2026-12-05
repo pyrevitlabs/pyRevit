@@ -4,6 +4,7 @@
 from pyrevit import forms, script
 from pyrevit.coreutils import applocales
 
+from ws4links_script import DEFAULT_DWG_PREFIX, DEFAULT_RVT_PREFIX
 from ws4links_script import main as create_worksets
 
 my_config = script.get_config()
@@ -19,13 +20,13 @@ PREFIX_OPTIONS = [
     (
         "custom_prefix_for_rvt",
         "custom_prefix_rvt_value",
-        "ZL_RVT_",
+        DEFAULT_RVT_PREFIX,
         "prompt_prefix_rvt",
     ),
     (
         "custom_prefix_for_dwg",
         "custom_prefix_dwg_value",
-        "ZL_DWG_",
+        DEFAULT_DWG_PREFIX,
         "prompt_prefix_dwg",
     ),
 ]

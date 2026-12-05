@@ -43,17 +43,30 @@ def choose_links(links):
 def reload_revit_link_locally(link_type):
     if not link_type.LocallyUnloaded:
         link_type.UnloadLocally(None)
-    link_type.RevertLocalUnloadStatus()
+    status = link_type.RevertLocalUnloadStatus()
+    return None if status == DB.LinkedFileStatus.Loaded else status
+
+
+def load_failure(load_result):
+    if DB.LinkLoadResult.IsCodeSuccess(load_result.LoadResult):
+        return None
+    return load_result.LoadResult
 
 
 def reload_link(xref, reload_locally):
+    """Reload one link.
+
+    Returns:
+        The Revit load result or file status when the link did not load,
+        ``None`` when it did. Revit reports most load failures this way
+        instead of raising.
+    """
     if isinstance(xref.link, DB.CADLinkType):
         with revit.Transaction(_t("transaction_reload_cad")):
-            xref.reload()
-    elif reload_locally:
-        reload_revit_link_locally(xref.link)
-    else:
-        xref.reload()
+            return load_failure(xref.reload())
+    if reload_locally:
+        return reload_revit_link_locally(xref.link)
+    return load_failure(xref.reload())
 
 
 def main():
@@ -86,10 +99,14 @@ def main():
     for xref in selected_links:
         output.print_md(_t("reloading").format(escape_for_output(xref.name)))
         try:
-            reload_link(xref, reload_locally)
+            failure = reload_link(xref, reload_locally)
         except Exception:
             failed_count += 1
             logger.exception("Reloading link {} failed.".format(xref.name))
+            continue
+        if failure is not None:
+            failed_count += 1
+            logger.error("Reloading link {} failed: {}.".format(xref.name, failure))
     if failed_count:
         output.print_md(_t("reload_failed").format(failed_count, len(selected_links)))
     else:
