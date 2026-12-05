@@ -258,6 +258,16 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupResolvesConstructorOverloads() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "EdgeEndPoint..ctor" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.DB.EdgeEndPoint", lookup.Value<string>("type"));
+        Assert.Equal(".ctor", lookup["member"].Value<string>("name"));
+        Assert.Equal("2021-2023", lookup["member"]["overloads_by_parameter_type"].Value<string>("Autodesk.Revit.DB.EdgeEndPoint"));
+    }
+
+    [Fact]
     public void TheVersionLookupListsTheMembersOfATypeThatDifferBetweenYears() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId" })));
 

@@ -18,6 +18,7 @@ namespace pyRevitCLI {
     /// an entry absent from it is unchanged or unknown, never proof that the API does not exist.
     /// </remarks>
     internal static class PyRevitApiCatalog {
+        private const string ConstructorName = "ctor";
         private const int MaxMatches = 10;
         private const int MaxVersionedMembers = 100;
         private const string MissNote = "The catalog lists only types and members that differ between Revit years; a miss means unchanged or unknown, not nonexistent.";
@@ -53,7 +54,7 @@ namespace pyRevitCLI {
             if (typeKeys.Count > 0)
                 return DescribeTypes(types, typeKeys, years, null);
 
-            var split = name.LastIndexOf('.');
+            var split = name.EndsWith(".." + ConstructorName, StringComparison.Ordinal) ? name.Length - ConstructorName.Length - 2 : name.LastIndexOf('.');
             if (split > 0) {
                 var memberName = name.Substring(split + 1);
                 typeKeys = ResolveTypes(types, name.Substring(0, split));
