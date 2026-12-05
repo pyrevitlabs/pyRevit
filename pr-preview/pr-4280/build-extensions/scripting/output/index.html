@@ -2083,6 +2083,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3363,6 +3374,34 @@
     
   
     _operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
   
 
     
@@ -10934,6 +10973,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11181,6 +11231,8 @@
 
 <h1 id="output">Output</h1>
 <h2 id="effective-output">Effective Output</h2>
+<h3 id="buffering-a-report">Buffering a report</h3>
+<p>Call <code>output.freeze()</code> to buffer new output while you build a report. The existing page stays live: the progress bar, elements injected into the page, and their listeners remain, and they stay ahead of the report. Call <code>output.unfreeze()</code> to append the buffered output and keep the current scroll position. Both calls flush the print stream first, so a fast report is part of the release instead of arriving afterwards and following the window to the bottom. Use <code>try</code> and <code>finally</code> to release the report if your script raises.</p>
 <h3 id="emojis">Emojis 🥳</h3>
 <p>You can easily print emojis to the output window using the <code>:emoji-shorthand:</code> convention. To see all the shorthand options, launch the <strong><em>Emoji</em></strong> tool under pyRevit slideout.</p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-29-23-29-49.png" /></p>
