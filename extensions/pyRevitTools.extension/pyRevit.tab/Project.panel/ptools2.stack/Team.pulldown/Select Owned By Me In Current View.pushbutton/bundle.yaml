@@ -15,7 +15,7 @@ tooltip:
   chinese_s: 选择当前视图中您拥有的图元，即您已借用且尚未释放的图元。在图纸上时，也会搜索放置在图纸上的视图。
   es_es: Seleccionar los elementos de la vista activa que son de su propiedad, es decir, los que ha tomado prestados y aún no ha liberado. En una hoja, también se buscan las vistas colocadas en ella.
   de_de: Die Elemente der aktiven Ansicht auswählen, die Ihnen gehören, also die Sie ausgeliehen und noch nicht freigegeben haben. Auf einem Plan werden auch die darauf platzierten Ansichten durchsucht.
-  pt_br: Seleciona os elementos da vista ativa que estão sob sua posse, ou seja, os que você emprestou e ainda não liberou. Em uma folha, as vistas colocadas nela também são pesquisadas.
+  pt_br: Seleciona os elementos da vista ativa que estão sob sua posse, ou seja, os que você pegou emprestado e ainda não liberou. Em uma folha, as vistas colocadas nela também são pesquisadas.
 context:
   all:
     - doc-workshared
