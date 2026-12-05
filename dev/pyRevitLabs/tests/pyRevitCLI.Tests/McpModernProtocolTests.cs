@@ -156,6 +156,13 @@ public class McpModernProtocolTests : IDisposable {
     }
 
     [Fact]
+    public void AModernRequestCannotInitialize() {
+        var response = Serve(Modern(1, "initialize", new JObject { ["protocolVersion"] = "2025-06-18" }))[0];
+
+        Assert.Equal(-32601, response["error"].Value<int>("code"));
+    }
+
+    [Fact]
     public void LegacyClientsDoNotSeeTheSkillsMethods() {
         var responses = Serve(Legacy(1, "skills/list"), Legacy(2, "resources/list"), Legacy(3, "server/discover"));
 

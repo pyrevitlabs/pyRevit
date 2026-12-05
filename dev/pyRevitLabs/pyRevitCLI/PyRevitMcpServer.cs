@@ -154,7 +154,7 @@ namespace pyRevitCLI {
                     if (modern)
                         McpProtocol.Validate(parameters);
                     switch (method) {
-                        case "initialize":
+                        case "initialize" when !modern:
                             if ((parameters["protocolVersion"] as JValue)?.Value is not string) {
                                 Write(Error(id, -32602, "Invalid params: missing or invalid 'protocolVersion'; expected a string."));
                                 break;
