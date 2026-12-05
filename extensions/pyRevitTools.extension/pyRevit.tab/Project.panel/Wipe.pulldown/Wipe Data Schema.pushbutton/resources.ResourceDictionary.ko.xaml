@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_schemas">로드된 데이터 스키마가 없습니다.</sys:String>
+    <sys:String x:Key="picker_title">지울 데이터 스키마 선택</sys:String>
+    <sys:String x:Key="picker_button">선택한 스키마 지우기</sys:String>
+    <sys:String x:Key="transaction">데이터 스키마 지우기</sys:String>
+    <sys:String x:Key="result_erased">지워짐</sys:String>
+    <sys:String x:Key="result_failed">실패: {}</sys:String>
+    <sys:String x:Key="table_title">데이터 스키마</sys:String>
+    <sys:String x:Key="column_schema">스키마</sys:String>
+    <sys:String x:Key="column_guid">GUID</sys:String>
+    <sys:String x:Key="column_vendor">공급업체</sys:String>
+    <sys:String x:Key="column_result">결과</sys:String>
+</ResourceDictionary>

@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_parameters">Este modelo não tem parâmetros de projeto.</sys:String>
+    <sys:String x:Key="confirm">Excluir todos os {} parâmetros de projeto?</sys:String>
+    <sys:String x:Key="confirm_details">Seus valores são excluídos com eles, e as tabelas perdem os campos que os usam. Um Desfazer os restaura.</sys:String>
+    <sys:String x:Key="transaction">Excluir todos os parâmetros de projeto</sys:String>
+    <sys:String x:Key="binding_instance">Instância</sys:String>
+    <sys:String x:Key="binding_type">Tipo</sys:String>
+    <sys:String x:Key="result_deleted">Excluído</sys:String>
+    <sys:String x:Key="result_failed">Falhou, veja o erro acima</sys:String>
+    <sys:String x:Key="table_title">Parâmetros de projeto</sys:String>
+    <sys:String x:Key="column_parameter">Parâmetro</sys:String>
+    <sys:String x:Key="column_binding">Vínculo</sys:String>
+    <sys:String x:Key="column_type">Tipo de parâmetro</sys:String>
+    <sys:String x:Key="column_group">Grupo</sys:String>
+    <sys:String x:Key="column_categories">Categorias</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+</ResourceDictionary>
