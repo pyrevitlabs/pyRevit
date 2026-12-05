@@ -50,15 +50,16 @@ def open_and_close(family, swallower):
     Raises:
         Exception: Revit could not open or close the family.
     """
+    family_doc = None
     try:
         family_doc = revit.doc.EditFamily(family)
-        warnings = [
+        return [
             failure.GetDescriptionText() for failure in swallower.get_swallowed_errors()
         ]
-        family_doc.Close(False)
-        return warnings
     finally:
         swallower.reset()
+        if family_doc is not None:
+            family_doc.Close(False)
 
 
 def print_family_result(name, warnings):
