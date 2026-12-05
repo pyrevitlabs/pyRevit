@@ -146,7 +146,7 @@ namespace pyRevitCLI {
         private static string Digest(List<(string Relative, string Path)> files, string renameTo = null) {
             using (var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)) {
                 foreach (var file in files) {
-                    var bytes = ReadFile(file, renameTo);
+                    var bytes = NormalizeLineEndings(ReadFile(file, renameTo));
                     sha256.AppendData(Encoding.UTF8.GetBytes(file.Relative));
                     sha256.AppendData(new byte[] { 0 });
                     sha256.AppendData(BitConverter.GetBytes((long)bytes.Length));
@@ -154,6 +154,23 @@ namespace pyRevitCLI {
                 }
                 return Hex(sha256.GetHashAndReset());
             }
+        }
+
+        /// <summary>
+        /// Converts CRLF and lone CR to LF so a checkout with other line endings has the same digest.
+        /// </summary>
+        private static byte[] NormalizeLineEndings(byte[] bytes) {
+            var result = new List<byte>(bytes.Length);
+            for (var index = 0; index < bytes.Length; index++) {
+                if (bytes[index] != (byte)'\r') {
+                    result.Add(bytes[index]);
+                    continue;
+                }
+                result.Add((byte)'\n');
+                if (index + 1 < bytes.Length && bytes[index + 1] == (byte)'\n')
+                    index++;
+            }
+            return result.ToArray();
         }
 
         private static string Hex(byte[] bytes) {
