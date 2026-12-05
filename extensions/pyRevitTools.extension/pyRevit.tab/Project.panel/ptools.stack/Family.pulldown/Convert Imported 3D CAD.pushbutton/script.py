@@ -72,6 +72,7 @@ def create_direct_shape(shape, category_id, name):
 
 
 def main():
+    forms.check_familydoc(exitscript=True)
     cad_import = get_cad_import()
     cad_transform = cad_import.GetTransform()
     cad_name = revit.query.get_name(revit.doc.GetElement(cad_import.GetTypeId()))

@@ -64,6 +64,7 @@ def wipe(family_param):
 
 
 def main():
+    forms.check_familydoc(exitscript=True)
     if not forms.alert(_t("save_first"), cancel=True):
         script.exit()
     family_params = forms.select_family_parameters(
