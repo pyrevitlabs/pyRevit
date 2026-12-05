@@ -191,6 +191,7 @@ public class SkillsExtensionTests : IDisposable {
     [InlineData("explicit key indicator", "---\nname: bad\ndescription: ? x\n---\n")]
     [InlineData("nested mapping", "---\nname: bad\ndescription: a: b\n---\n")]
     [InlineData("colon then tab", "---\nname: bad\ndescription: a:\tb\n---\n")]
+    [InlineData("no space after the key colon", "---\nname: bad\ndescription: x\nlicense:MIT\n---\n")]
     [InlineData("trailing colon", "---\nname: bad\ndescription: a:\n---\n")]
     [InlineData("indented", "---\nname: bad\ndescription: x\nmetadata:\n  author: y\n---\n")]
     [InlineData("list item", "---\nname: bad\ndescription: x\ntags:\n- a\n---\n")]

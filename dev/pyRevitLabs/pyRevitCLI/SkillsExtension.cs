@@ -179,6 +179,8 @@ namespace pyRevitCLI {
                 return "is a list item or a comment";
             if (separator <= 0)
                 return "is not 'key: value'";
+            if (separator + 1 < line.Length && line[separator + 1] != ' ' && line[separator + 1] != '	')
+                return "is not 'key: value'";
             if (value.Length == 0)
                 return "has an empty value";
             var valueProblem = ValueProblem(value);
