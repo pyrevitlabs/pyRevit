@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_title">확인할 패밀리 선택</sys:String>
+    <sys:String x:Key="select_button">확인</sys:String>
+    <sys:String x:Key="no_families">이 모델에는 확인할 편집 가능한 패밀리가 없습니다.</sys:String>
+    <sys:String x:Key="window_title">패밀리 빠른 검사 (오류 {}개, 경고 {}개)</sys:String>
+    <sys:String x:Key="summary_checked">패밀리 {}개를 확인했습니다.</sys:String>
+    <sys:String x:Key="summary_errors">패밀리 {}개를 열 수 없으며 손상되었을 수 있습니다.</sys:String>
+    <sys:String x:Key="summary_warnings">패밀리 {}개에서 총 {}개의 경고가 발생했습니다.</sys:String>
+    <sys:String x:Key="summary_ok">완료되었습니다. 오류가 없습니다.</sys:String>
+</ResourceDictionary>

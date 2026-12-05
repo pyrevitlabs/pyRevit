@@ -8,14 +8,15 @@ title:
   de_de: Weitere Typen Laden
   pt_br: Carregar Mais Tipos
 tooltip:
-  en_us: Loads other types from selected family instance
-  ko: 선택한 패밀리 인스턴스에서 다른 유형을 로드합니다
-  fr_fr: Charge d'autres types à partir de l'instance de famille sélectionnée
-  ru: Загружает другие типы из выделенных экземпляров семейств.
-  chinese_s: 从选定的族实例加载其他类型
-  es_es: Carga otros tipos desde la instancia de familia seleccionada
-  de_de: Es werden weitere Typen des ausgewählten Familienexemplars geladen
-  pt_br: Carrega outros tipos da instância de família selecionada
+  en_us: Load more types of the selected family from the file it was originally loaded from. Select a family instance, or a family type in the Project Browser, then pick the missing types from a list; types already in the model are not offered.
+  ko: 선택한 패밀리를 원래 로드했던 파일에서 추가 유형을 로드합니다. 패밀리 인스턴스나 프로젝트 탐색기의 패밀리 유형을 선택한 다음 목록에서 누락된 유형을 고르십시오. 모델에 이미 있는 유형은 표시되지 않습니다.
+  fr_fr: Charger d'autres types de la famille sélectionnée à partir du fichier d'où elle a été chargée. Sélectionner une instance de famille, ou un type de famille dans l'arborescence du projet, puis choisir les types manquants dans une liste ; les types déjà présents dans le modèle ne sont pas proposés.
+  ru: Загрузить дополнительные типы выбранного семейства из файла, из которого оно было загружено. Выберите экземпляр семейства или тип семейства в диспетчере проекта, затем отметьте недостающие типы в списке; типы, уже имеющиеся в модели, не предлагаются.
+  chinese_s: 从所选族最初加载时使用的文件中加载更多类型。选择一个族实例或项目浏览器中的族类型，然后从列表中选取缺少的类型；模型中已有的类型不会列出。
+  es_es: Cargar más tipos de la familia seleccionada desde el archivo del que se cargó originalmente. Seleccione un ejemplar de familia, o un tipo de familia en el navegador de proyectos, y elija los tipos que faltan en una lista; los tipos que ya están en el modelo no se ofrecen.
+  de_de: Weitere Typen der ausgewählten Familie aus der Datei laden, aus der sie ursprünglich geladen wurde. Ein Familienexemplar oder einen Familientyp im Projektbrowser auswählen und die fehlenden Typen aus einer Liste wählen; bereits im Modell vorhandene Typen werden nicht angeboten.
+  pt_br: Carregar mais tipos da família selecionada a partir do arquivo de onde ela foi carregada originalmente. Selecione uma instância de família, ou um tipo de família no Navegador de Projeto, e escolha os tipos que faltam em uma lista; tipos que já estão no modelo não são oferecidos.
+help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-more-types
 context:
   - doc-project
   - selection
