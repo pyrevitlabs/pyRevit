@@ -75,7 +75,7 @@ Run these on a machine or virtual machine that has no development clone attached
 |---|---|
 | Fresh install with the pyRevit installer, per user and for all users | Revit starts without the Unsigned Add-In dialog, the pyRevit tab loads, and **About** and `pyrevit env` show the candidate version |
 | Upgrade over the previous release, with a changed config and one third-party extension installed | The config values and the extension are kept and load, and a bundle that the candidate removed or renamed is gone from the install folder |
-| Per-user installer over an all-users install, and the reverse | The installer stops with a message that names the existing install folder |
+| Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI | The installer stops with a message that names the existing install folder |
 | CLI installer, alone and next to a full install | `where pyrevit` lists the new CLI first and `pyrevit --version` shows the candidate version |
 | Uninstall | The `pyRevit.addin` manifests are gone and Revit starts without pyRevit |
 

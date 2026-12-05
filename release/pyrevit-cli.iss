@@ -44,6 +44,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\bin"
+
 [Files]
 ; bin\
 Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
@@ -59,6 +62,48 @@ Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "m
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=user"; Flags: runhidden
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
+
+function FindAllUsersInstall(var Location: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKLM32, UninstallKey, 'InstallLocation', Location);
+  if not Result and IsWin64 then
+    Result := RegQueryStringValue(HKLM64, UninstallKey, 'InstallLocation', Location);
+end;
+
+function OtherInstallModeMessage: String;
+var
+  Location: String;
+begin
+  Result := '';
+  if FindAllUsersInstall(Location) then
+    Result := 'pyRevit CLI is already installed for all users of this computer:' + #13#10 +
+      '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
+      'Update it with the all-users installer (pyRevit_CLI_<version>_admin_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit CLI for your user account only.';
+end;
+
+function RefuseOtherInstallMode: Boolean;
+var
+  Message: String;
+begin
+  Message := OtherInstallModeMessage;
+  Result := Message <> '';
+  if not Result then
+    Exit;
+  Log(Message);
+  if not WizardSilent then
+    SuppressibleMsgBox(Message, mbError, MB_OK, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
+begin
+  Result := OtherInstallModeMessage;
+  if Result <> '' then
+    Log(Result);
+end;
+
 function RunPyRevitCommand(const Params: String): Boolean;
 var
   ResultCode: Integer;
@@ -141,6 +186,11 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  if RefuseOtherInstallMode then
+  begin
+    Result := False;
+    Exit;
+  end;
   // WebView2 Runtime for the output window renderer
   Dependency_AddWebView2;
   Dependency_AddDotNet80;

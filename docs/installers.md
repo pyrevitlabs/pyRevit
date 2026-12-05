@@ -21,9 +21,11 @@ Close Revit and run the installer of the new release over the existing install. 
 
 Before it copies the new release, the installer deletes the folders it ships: `bin`, `pyrevitlib`, `site-packages` and the bundled `pyRevit*.extension` folders under `extensions`. A tool that the new release removed or renamed is gone after the update. Everything else in the install folder stays, such as your own extensions next to the bundled ones in `extensions`. Changes you made inside the folders the installer ships are lost. The [configuration file](teams/configuration-file.md) and the extensions installed with the **Extensions** tool or `pyrevit extend` are outside the install folder by default and stay too.
 
+The pyRevit CLI installers update their own install folder the same way: they delete its `bin` folder before they copy the new release.
+
 ### Switch between per user and all users
 
-The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops with exit code 1 instead. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer.
+The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops with exit code 1 instead. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. The pyRevit CLI installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`.
 
 The all-users installer only sees the per-user install of the account that approves its elevation prompt. A deployment tool that runs it under another account does not stop at a user's per-user install.
 
