@@ -54,8 +54,9 @@ result = {"available": command.is_available(categories)}
   so after a change to `bundle.yaml` the same script appears once per load, oldest first; the first match
   would answer for the old `context`.
 - Test one state that should allow the button and one that should block it. A button without `context`
-  is available whenever a document is open. With no document open, only buttons whose `context` allows
-  it, such as `zero-doc`, are available.
+  has no availability class, and the check reports it available.
+- The check needs an open document to look up the elements, so it doesn't show whether a button runs with
+  no document open. Ask the user to try that case.
 - A category context such as `context: OST_Walls` allows the button when any of the selected elements has
   that category, not only when all of them do.
 - View and document conditions (`active-3d-view`, `doc-family`, ...) are read from the active view and
