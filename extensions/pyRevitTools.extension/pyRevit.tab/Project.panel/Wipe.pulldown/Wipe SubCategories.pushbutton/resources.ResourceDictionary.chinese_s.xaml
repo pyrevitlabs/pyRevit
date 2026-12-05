@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="warning">此工具破坏性很强。它会删除接下来选取的子类别（即对象样式中列出的子类别），包括线样式和已载入族的子类别。请仅在清楚后果时继续。是否继续？</sys:String>
+    <sys:String x:Key="none_found">该文档中没有可以删除的子类别。</sys:String>
+    <sys:String x:Key="select_title">选择要删除的子类别</sys:String>
+    <sys:String x:Key="select_button">删除</sys:String>
+    <sys:String x:Key="confirm">要删除 {} 个子类别吗？</sys:String>
+    <sys:String x:Key="transaction">删除子类别</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。未删除任何子类别。</sys:String>
+    <sys:String x:Key="report_title">已删除的子类别</sys:String>
+    <sys:String x:Key="column_subcategory">类别 --&gt; 子类别</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="result_deleted">已删除</sys:String>
+    <sys:String x:Key="result_failed">未删除：{}</sys:String>
+</ResourceDictionary>
