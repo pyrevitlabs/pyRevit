@@ -860,6 +860,146 @@ class PyRevitOutputWindow(object):
             linkmaker.make_link(element_ids, contents=title, register_ids=register_ids)
         )
 
+    def make_echarts_line(self):
+        """Create an Apache ECharts line chart for this output window."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "line")
+
+    def make_echarts_smoothed_line(self):
+        """Create an Apache ECharts line chart with smoothing enabled."""
+        chart = self.make_echarts_line()
+        chart.set_smooth()
+        return chart
+
+    def make_echarts_area(self):
+        """Create an Apache ECharts area chart with fill enabled."""
+        chart = self.make_echarts_line()
+        chart.set_area()
+        return chart
+
+    def make_echarts_stacked_line(self):
+        """Create an Apache ECharts line chart with stacked series."""
+        chart = self.make_echarts_line()
+        chart.set_stack()
+        return chart
+
+    def make_echarts_stacked_area(self):
+        """Create an Apache ECharts area chart with stacked series."""
+        chart = self.make_echarts_stacked_line()
+        chart.set_area()
+        return chart
+
+    def make_echarts_bar(self):
+        """Create an Apache ECharts bar chart for this output window."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "bar")
+
+    def make_echarts_styled_bar(self):
+        """Create an Apache ECharts bar chart for individual data-point styling."""
+        return self.make_echarts_bar()
+
+    def make_echarts_rounded_doughnut(self):
+        """Create an Apache ECharts doughnut with rounded slice corners."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "rounded_doughnut")
+
+    def make_echarts_padded_pie(self, pad_angle=5):
+        """Create a rounded ECharts pie ring with the given gap in degrees."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "padded_pie", pad_angle=pad_angle)
+
+    def make_echarts_scatter(self, x_label="X", y_label="Y"):
+        """Create an Apache ECharts scatter chart for pairs of numeric values."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "scatter", axis_labels=(x_label, y_label))
+
+    def make_echarts_radar(self):
+        """Create an Apache ECharts radar chart with a shared scale for its axes."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "radar")
+
+    def make_echarts_customized_radar(self, layout="overlay"):
+        """Create a styled radar chart with an overlay or side-by-side layout.
+
+        Args:
+            layout (str): Use "overlay" for one shared grid or "side_by_side"
+                to plot up to two datasets on individual grids.
+
+        Raises:
+            ValueError: The layout is not supported.
+        """
+        from pyrevit.output.echarts import EChartsChart
+
+        if layout not in ("overlay", "side_by_side"):
+            raise ValueError("Radar layout must be 'overlay' or 'side_by_side'.")
+        return EChartsChart(self, "customized_radar", radar_layout=layout)
+
+    def make_echarts_calendar_heatmap(self, start, end=None):
+        """Create a heatmap for a calendar year or an inclusive date range."""
+        from pyrevit.output.echarts_presets import EChartsCalendar
+
+        return EChartsCalendar(self, start, end)
+
+    def make_echarts_stage_gauge(self):
+        """Create a gauge with colored threshold bands."""
+        from pyrevit.output.echarts_presets import EChartsGaugePreset
+
+        return EChartsGaugePreset(self, "stage")
+
+    def make_echarts_grade_gauge(self):
+        """Create a semicircular gauge for a graded measurement."""
+        from pyrevit.output.echarts_presets import EChartsGaugePreset
+
+        return EChartsGaugePreset(self, "grade")
+
+    def make_echarts_custom_gauge(self, color="#3569b8"):
+        """Create a pointer-free circular gauge with a custom progress color."""
+        from pyrevit.output.echarts_presets import EChartsGaugePreset
+
+        return EChartsGaugePreset(self, "custom", color)
+
+    def make_echarts_line_race(self, interval=1000):
+        """Create a line chart that reveals one time step at a time."""
+        from pyrevit.output.echarts_presets import EChartsRace
+
+        return EChartsRace(self, "line", interval)
+
+    def make_echarts_bar_drilldown(self):
+        """Create an animated bar chart with click-to-expand categories."""
+        from pyrevit.output.echarts_presets import EChartsDrilldown
+
+        return EChartsDrilldown(self)
+
+    def make_echarts_bar_race(self, interval=1000):
+        """Create a horizontal bar chart that reranks categories each step."""
+        from pyrevit.output.echarts_presets import EChartsRace
+
+        return EChartsRace(self, "bar", interval)
+
+    def make_echarts_bar3d(self, x_label="X", y_label="Y", z_label="Value"):
+        """Plot dataset rows as 3D bars on two category axes and one value axis."""
+        from pyrevit.output.echarts_presets import EChartsGLChart
+
+        return EChartsGLChart(self, "bar3D", (x_label, y_label, z_label))
+
+    def make_echarts_scatter3d(self, x_label="X", y_label="Y", z_label="Z"):
+        """Plot numeric x, y, z positions as points in a 3D chart."""
+        from pyrevit.output.echarts_presets import EChartsGLChart
+
+        return EChartsGLChart(self, "scatter3D", (x_label, y_label, z_label))
+
+    def make_echarts_gauge(self):
+        """Create an Apache ECharts gauge for this output window."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "gauge")
+
     def make_chart(self, version=None):
         """:obj:`PyRevitOutputChart`: Return chart object."""
         return charts.PyRevitOutputChart(self, version=version)
