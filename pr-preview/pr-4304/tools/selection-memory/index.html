@@ -3252,6 +3252,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10974,12 +11002,9 @@
 <p><strong>Save Memory as Selection</strong> turns the memory into a Revit selection filter named <code>SavedSelection_&lt;project name&gt;_&lt;time stamp&gt;</code> and tells you its name. The filter is created in one step, so a single undo removes it. Elements that no longer exist are left out. If Revit rejects the change when it commits, you are told that no filter was saved. If Revit raises an error while it creates the filter or sets its elements, for example because the name already exists, the command stops with that error and does not show this message.</p>
 <p><img alt="Selection filter saved" src="../../assets/tools/selection-memory/save-as-selection-filter.png" /></p>
 <h2 id="purging-all-memory-files">Purging all memory files</h2>
-<p><strong>Purge Memory Files</strong> deletes every <code>.pym</code> file of the running Revit version, for all documents, and lists what it removed. It works without an open document.</p>
+<p><strong>Purge Memory Files</strong> deletes the selection memory files of the running Revit version, for all documents, and lists what it removed. It also forgets where <strong>Next</strong> and <strong>Prev</strong> stopped. It works without an open document, and it cannot be undone.</p>
 <p><img alt="Purge Memory Files" src="../../assets/tools/selection-memory/purge-memory-files.png" /></p>
-<div class="admonition warning">
-<p class="admonition-title">More than selection memories</p>
-<p>pyRevit tools other than the selection memory also keep their data in <code>.pym</code> files. The purge removes the states saved by <a href="../copy-paste-state/">Copy State</a> as well, and it cannot be undone.</p>
-</div>
+<p>Other pyRevit tools also keep their data in <code>.pym</code> files, such as the states saved by <a href="../copy-paste-state/">Copy State</a>. The purge leaves those alone.</p>
 
 
 
