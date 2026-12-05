@@ -42,10 +42,7 @@ def ask_for_export_file_path():
 
 
 def main():
-    config = script.get_config()
     current_folder = dirname(abspath(__file__))
-    config.set_option(op_name="current_folder", value=current_folder)
-
     critical_warnings_path = forms.pick_file(
         init_dir=current_folder,
         file_ext="csv",
@@ -54,11 +51,13 @@ def main():
     )
     if not critical_warnings_path:
         script.exit()
-    config.set_option(
-        op_name="critical_warnings",
-        value=read_critical_warnings(critical_warnings_path),
-    )
-    config.set_option(op_name="export_file_path", value=ask_for_export_file_path())
+    critical_warnings = read_critical_warnings(critical_warnings_path)
+    export_file_path = ask_for_export_file_path()
+
+    config = script.get_config()
+    config.set_option(op_name="current_folder", value=current_folder)
+    config.set_option(op_name="critical_warnings", value=critical_warnings)
+    config.set_option(op_name="export_file_path", value=export_file_path)
     script.save_config()
 
 
