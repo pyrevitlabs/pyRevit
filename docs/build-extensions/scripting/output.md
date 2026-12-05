@@ -26,7 +26,7 @@ Console.WriteLine(":OK_hand:");
 
 ### Creating Clickable Element Links
 
-The link maker from the output object, can be used to create clickable links on the output window. [See documentation here.](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.linkify)
+The link maker from the output object, can be used to create clickable links on the output window. [See documentation here.](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.linkify)
 
 ```python
 from pyrevit import script
@@ -45,7 +45,7 @@ The table maker from the output object, can be used to create tables on the outp
 
 It has two methods:
 
-`print_table()` which is based on markdown and supports markdown in the cell’s data strings.  [See documentation here.](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_table)
+`print_table()` which is based on markdown and supports markdown in the cell’s data strings.  [See documentation here.](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.print_table)
 
 `print_html_table()` which outputs HTML directly and allows more control over table formatting through CSS.
 
@@ -138,7 +138,7 @@ The row\_striping parameter is True by default, giving white-grey row stripes. F
 
 ### Printing Markdown
 
-You can use the [`output.print_md() `](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_md)to print markdown to the output window:
+You can use the [`output.print_md() `](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.print_md)to print markdown to the output window:
 
 ```python
 from pyrevit import script
@@ -151,7 +151,7 @@ output.print_md('**Bold message**')
 
 ### Styling Output (Printing HTML)
 
-You can use the [`output.print_html()`](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_html) method to print html directly to the output window. This allows custom styling of the output elements:
+You can use the [`output.print_html()`](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.print_html) method to print html directly to the output window. This allows custom styling of the output elements:
 
 ```python
 from pyrevit import script
@@ -169,7 +169,7 @@ output.add_style('body { color: blue; }')
 
 ### Printing Code Blocks
 
-The code maker from the output object, can be used to create code sections on the output window. [See documentation here.](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.print_code)
+The code maker from the output object, can be used to create code sections on the output window. [See documentation here.](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.print_code)
 
 ```python
 from pyrevit import script
@@ -194,7 +194,7 @@ int main()
 
 #### Output Progress Bar
 
-The progress bar from the output object, can be used to report progress on the output window.  [See documentation here](https://docs.pyrevitlabs.io/reference/pyrevit/output/#pyrevit.output.PyRevitOutputWindow.update_progress).
+The progress bar from the output object, can be used to report progress on the output window.  [See documentation here](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.update_progress).
 
 ```python
 from pyrevit import script
@@ -306,8 +306,7 @@ with ProgressBar(indeterminate=True, cancellable=True) as pb:
 ![](../../assets/build-extensions/scripting/output/2019-08-28-14-53-10.png)
 
 During progress updates (Output or Application), the application icon on the taskbar shows the progress.  
-When completed, the colored progress bar will go away.  
-Except when using **Application Progress Bar** with **Revit ≤ 2018**
+When completed, the colored progress bar will go away.
 
 ### Showing Operation Results
 
