@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 using pyRevitLabs.Json.Linq;
 
@@ -183,7 +184,10 @@ namespace pyRevitCLI {
             var valueProblem = ValueProblem(value);
             if (valueProblem != null)
                 return valueProblem;
-            return keys.Add(line.Substring(0, separator).Trim()) ? null : "repeats a key";
+            var key = line.Substring(0, separator).Trim();
+            if (!PlainKey.IsMatch(key))
+                return "has a key that is not plain unquoted text";
+            return keys.Add(key) ? null : "repeats a key";
         }
 
         /// <summary>
@@ -204,8 +208,10 @@ namespace pyRevitCLI {
             }
             if (indicators.IndexOf(value[0]) >= 0)
                 return "starts with a YAML indicator";
-            if (value.Contains(" #"))
+            if (value.Contains(" #") || value.Contains("	#"))
                 return "has a trailing comment";
+            if (NonStringScalar.IsMatch(value))
+                return "is a plain null, boolean or number, not a string";
             if (value.Contains(": ") || value.EndsWith(":"))
                 return "has a nested mapping";
             return null;
@@ -220,8 +226,16 @@ namespace pyRevitCLI {
             throw new McpRequestException(McpProtocol.InvalidParams, "Invalid params: 'cursor' is not a cursor this server issued.");
         }
 
+        private const int MaxEchoedUriLength = 256;
+
+        private static readonly Regex PlainKey = new Regex(@"^[A-Za-z0-9_][A-Za-z0-9_.-]*$");
+
+        private static readonly Regex NonStringScalar = new Regex(
+            @"^(~|null|Null|NULL|true|True|TRUE|false|False|FALSE|[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?|0x[0-9a-fA-F]+|0o[0-7]+|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN))$");
+
         private static McpRequestException Unknown(string uri) {
-            return new McpRequestException(McpProtocol.InvalidParams, "Unknown skill or resource", new JObject { ["uri"] = uri });
+            var echoed = uri != null && uri.Length > MaxEchoedUriLength ? uri.Substring(0, MaxEchoedUriLength) : uri;
+            return new McpRequestException(McpProtocol.InvalidParams, "Unknown skill or resource", new JObject { ["uri"] = echoed });
         }
 
         /// <summary>

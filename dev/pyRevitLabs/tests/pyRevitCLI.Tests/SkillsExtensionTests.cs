@@ -76,6 +76,14 @@ public class SkillsExtensionTests : IDisposable {
     }
 
     [Fact]
+    public void AnUnknownUriIsEchoedOnlyUpToABound() {
+        var response = Single(Modern(1, "skills/get", Uri("skill://" + new string('a', 100000))));
+
+        AssertInvalidParams(response);
+        Assert.True(response["error"]["data"].Value<string>("uri").Length <= 256);
+    }
+
+    [Fact]
     public void AMissingOrNonStringUriIsAnInvalidParameter() {
         var responses = Serve(
             Modern(1, "skills/get"),
@@ -192,6 +200,12 @@ public class SkillsExtensionTests : IDisposable {
     [InlineData("flow sequence", "---\nname: bad\ndescription: x\ntags: [a, b]\n---\n")]
     [InlineData("flow mapping", "---\nname: bad\ndescription: x\nmeta: {a: b}\n---\n")]
     [InlineData("trailing comment", "---\nname: bad\ndescription: x # note\n---\n")]
+    [InlineData("tab-separated comment", "---\nname: bad\ndescription: x\t# note\n---\n")]
+    [InlineData("quoted key", "---\nname: bad\ndescription: x\n\"license\": MIT\n---\n")]
+    [InlineData("null description", "---\nname: bad\ndescription: null\n---\n")]
+    [InlineData("tilde description", "---\nname: bad\ndescription: ~\n---\n")]
+    [InlineData("boolean value", "---\nname: bad\ndescription: x\nflag: true\n---\n")]
+    [InlineData("numeric value", "---\nname: bad\ndescription: 12\n---\n")]
     [InlineData("duplicate key", "---\nname: bad\ndescription: x\ndescription: y\n---\n")]
     [InlineData("duplicate key in another case", "---\nname: bad\ndescription: x\nDescription: y\n---\n")]
     [InlineData("upper case name key", "---\nNAME: bad\ndescription: x\n---\n")]
