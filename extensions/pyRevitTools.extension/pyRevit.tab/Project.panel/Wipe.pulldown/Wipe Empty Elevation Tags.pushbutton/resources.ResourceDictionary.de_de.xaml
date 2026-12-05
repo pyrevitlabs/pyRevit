@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_markers">Es wurden keine leeren Ansichtsbeschriftungen gefunden.</sys:String>
+    <sys:String x:Key="transaction">Leere Ansichtsbeschriftungen löschen</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_failed">Fehlgeschlagen, siehe Fehler oben</sys:String>
+    <sys:String x:Key="table_title">Leere Ansichtsbeschriftungen</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_type">Typ der Ansichtsbeschriftung</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+</ResourceDictionary>
