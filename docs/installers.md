@@ -23,9 +23,11 @@ Before it copies the new release, the installer deletes the folders it ships: `b
 
 The pyRevit CLI `.exe` installers update their own install folder the same way: they delete its `bin` folder before they copy the new release. The `.msi` replaces only the files it installed; other files in its `bin` folder stay.
 
+The all-users CLI `.exe` and the `.msi` both install to `Program Files\pyRevit CLI`. Keep using the package type you installed: uninstalling one of them removes files the other still needs. To switch between the `.exe` and the `.msi`, uninstall the existing pyRevit CLI first.
+
 ### Switch between per user and all users
 
-The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops without a message: with exit code 1, or with exit code 3 when the other install appeared after the installer started. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. The pyRevit CLI `.exe` installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`, and the `.msi` does not check for a per-user CLI.
+The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops without a message: with exit code 1, or with exit code 3 when the other install was registered after the installer started but before it began copying files. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. The pyRevit CLI `.exe` installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`, and the `.msi` does not check for a per-user CLI.
 
 The all-users installer only sees the per-user install of the account that approves its elevation prompt. A deployment tool that runs it under another account does not stop at a user's per-user install.
 
