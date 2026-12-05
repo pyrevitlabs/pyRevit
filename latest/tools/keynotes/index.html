@@ -10128,11 +10128,34 @@
 <p><img alt="" src="../../assets/tools/keynotes/2019-08-28-09-31-13-autodesk-revit-2019-2-project1-floor-plan-wip-level-01.png" /></p>
 <p><img alt="" src="../../assets/tools/keynotes/2019-08-28-09-37-50-manage-keynotes-beta-use-for-testing-only.png" /></p>
 <h3 id="placing-keynotes">Placing Keynotes</h3>
-<p>Double-Click on any of the keynotes shown in the main window, to place in your model. You can place multiple keynotes in the model. Hit <strong>Escape</strong> when done and the tool will apply the correct keynote number to the keynotes.</p>
-<p>The type selector on the side, determines which type of keynote is placed by the tool</p>
-<p><img alt="" src="../../assets/tools/keynotes/2019-08-28-09-09-51-2019-08-28-09-02-40-manage-keynotes-beta-use-for-testing-o.png" /></p>
-<p><img alt="↑ Example of placing multiple keynotes at the same time" src="../../assets/tools/keynotes/2019-08-28-09-18-06.gif" /></p>
-<p><em>Example of placing multiple keynotes at the same time</em></p>
+<p><img alt="Keynote Manager with the Place options, a keynote and the place button marked" src="../../assets/tools/keynotes/keynote-place-button.png" /></p>
+<ol>
+<li>Under <strong>Place</strong>, at the top right of the window, choose <strong>User</strong>, <strong>Element</strong> or <strong>Material</strong>. This sets the kind of keynote tag. It does not place anything.</li>
+<li>Click a keynote in the tree.</li>
+<li>Click the place button, the pin at the right end of the tree toolbar, just left of <strong>Place</strong>. Revit starts its keynote tool with that key.</li>
+<li>Click in the view. For a <strong>User</strong> keynote with a leader, click the element first, then the leader point, then the tag position. With <strong>Leader</strong> cleared in Revit's keynote tool, there is no leader point to click.</li>
+<li>Revit's keynote tool stays active, so keep clicking to place more tags with the same keynote. The new tags show <strong>?</strong> while you place them.</li>
+<li>Press <strong>Esc</strong> twice to finish. Every new tag then gets the key and its text.</li>
+</ol>
+<video controls muted playsinline preload="metadata" width="100%">
+  <source src="../../assets/tools/keynotes/keynote-place-button.mp4" type="video/mp4">
+  <a href="../../assets/tools/keynotes/keynote-place-button.mp4">Recording of the steps above</a>
+</video>
+
+<p>Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window stays open while you place, so Alt+click the next keynote to place it. Double-clicking a keynote edits it and does not place it.</p>
+<div class="admonition note">
+<p>The screenshot is from a later build. In 7.1.0 the tooltip of the place button says <em>Shift+Click a keynote</em>, but Shift+click selects a range of rows. Alt+click is the gesture that places.</p>
+</div>
+<p>The right-click menu of a keynote also has <strong>Place User Keynote</strong>, <strong>Place Element Keynote</strong> and <strong>Place Material Keynote</strong>. They place the keynote as that kind and leave the choice under <strong>Place</strong> as it is.</p>
+<p>Groups cannot be placed, so the place button stays grey while a group is selected. A keynote that another user has locked cannot be placed either.</p>
+<p>When the window title and the status bar show <strong>Safe Mode</strong>, pyRevit could not give the tool a persistent engine, and the place button stays grey for every keynote. Close Keynote Manager, reload pyRevit and open it again.</p>
+<p>When no tag seems to appear:</p>
+<ul>
+<li>The tags show <strong>?</strong> until you press <strong>Esc</strong> twice.</li>
+<li>When Revit's Keynoting Settings number keynotes <strong>By Sheet</strong>, a tag that shows the keynote number keeps showing <strong>?</strong> until its view is placed on a sheet.</li>
+<li>When keynote tags are hidden in the view, by Visibility/Graphics or a view template, Revit places them anyway and warns that none of the created elements are visible.</li>
+<li>When no Keynote Tag family is loaded in the project, Keynote Manager says so and places nothing. Load a Keynote Tag family first.</li>
+</ul>
 <p>From now on, the tool will show the number of times a keynote is used in a model</p>
 <p><img alt="" src="../../assets/tools/keynotes/2019-08-28-09-18-11-manage-keynotes-beta-use-for-testing-only.png" /></p>
 <p>You can click on the Find Keynote Instances to get a list of these keynotes</p>
