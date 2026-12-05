@@ -16,4 +16,5 @@ tooltip:
   es_es: Elegir un archivo de modelo, plantilla o familia de Revit y listar lo que guarda sin abrirlo en Revit, como la versión de Revit que lo guardó, el trabajo compartido, las rutas y la información del proyecto. El resultado es una tabla en la ventana de salida. No hace falta tener ningún modelo abierto.
   de_de: Eine Revit-Modell-, Vorlagen- oder Familiendatei auswählen und auflisten, was darin gespeichert ist, ohne sie in Revit zu öffnen, zum Beispiel die Revit-Version, mit der sie gespeichert wurde, Arbeitsteilung, Pfade und Projektinformationen. Das Ergebnis ist eine Tabelle im Ausgabefenster. Es muss kein Modell geöffnet sein.
   pt_br: Escolha um arquivo de modelo, modelo de projeto ou família do Revit e liste o que ele guarda sem abri-lo no Revit, como a versão do Revit que o salvou, o compartilhamento de trabalho, os caminhos e as informações do projeto. O resultado é uma tabela na janela de saída. Nenhum modelo precisa estar aberto.
+help_url: https://docs.pyrevitlabs.io/tools/get-rvt-info/
 context: zero-doc

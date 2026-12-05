@@ -62,6 +62,6 @@ tooltip:
     Escolha o arquivo CSV com os avisos críticos que a verificação Audit All conta e defina se e para onde ela exporta os dados coletados.
 authors:
   - '{{author}}'
-help_url: https://docs.pyrevitlabs.io/build-extensions/extensions/checks/
+help_url: https://docs.pyrevitlabs.io/tools/preflight-checks/
 context:
   - doc-project
