@@ -40,5 +40,6 @@ tooltip:
     Remover tipos inteiros de elementos do modelo, por exemplo antes de entregá-lo a um consultor: vistas por tipo, folhas, tabelas, grupos, vínculos, ambientes, materiais, padrões, filtros, os elementos de um subprojeto e mais.
     Marque as opções na lista e clique em "Limpar modelo"; as vistas abertas são sempre mantidas.
     A janela de saída mostra o que cada opção removeu e o que o Revit recusou, e um único Desfazer restaura o modelo, exceto os vínculos externos removidos.
+help_url: https://docs.pyrevitlabs.io/tools/wipe-model-components/
 context:
   - doc-project
