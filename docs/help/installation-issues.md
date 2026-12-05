@@ -128,7 +128,7 @@ See [Reporting pyRevit Issues](reporting-issues.md) if the issue persists.
 
 Revit reads add-in manifests from several folders. When pyRevit does not load, or loads twice, check each of them for a `pyRevit.addin` file. Replace `[Year]` with the Revit version.
 
-**Revit 2017 to 2026**
+**Revit 2026 and earlier**
 
 | Scope | Folder |
 |---|---|

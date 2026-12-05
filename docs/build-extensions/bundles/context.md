@@ -25,7 +25,7 @@ The `selection` and `zero-doc` contexts are pretty easy to follow
 
 ### Select Element Category Context
 
-If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made using [BuiltInCategory](https://apidocs.co/apps/revit/2020/ba1c5b30-242f-5fdc-8ea9-ec3b61e6e722.htm). The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. `<category>` can also be any of the standard Revit element categories. You can use the **pyRevit → Spy → List Elements**, to list the standard category names.
+If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made using [BuiltInCategory](https://api.apidocs.co/resolve/revit/2025/?asset_id=T:Autodesk.Revit.DB.BuiltInCategory). The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. `<category>` can also be any of the standard Revit element categories. You can use the **pyRevit → Spy → List Elements**, to list the standard category names.
 
 Here are a few examples:
 
