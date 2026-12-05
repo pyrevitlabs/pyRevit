@@ -95,7 +95,7 @@ When you write a file by hand, a parameter without `type` becomes a text paramet
 
 ## Limits
 
-- Files are tied to the Revit years that write them. Revit 2021 and 2022 write `type` and `group` as names such as `Length` and `PG_GEOMETRY`, Revit 2023 and later as identifiers such as `autodesk.spec.aec:length-2.0.1`. A file from one group of years cannot be imported into the other.
+- This page describes files written by Revit 2023 and later, which store `type` and `group` as identifiers such as `autodesk.spec.aec:length-2.0.1`. Files written by Revit 2021 or 2022, and imports into those versions, were not checked.
 - The `category` of a family type parameter is the category name in the Revit language that wrote the file, so a file written in an English Revit fails for that parameter in a Revit in another language.
 - Measured values, such as lengths, are written as Revit shows them in the family's units, without the unit. Import them into a family that uses the same units and the same decimal separator.
 - A family type parameter can only be added when the family already has a nested family of that category loaded. Otherwise the report says which category to load.
