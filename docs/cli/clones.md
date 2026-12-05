@@ -2,11 +2,7 @@
 
 #### Installing pyRevit
 
-```powershell
-pyrevit clone <clone_name> <deployment_name> [--dest=<dest_path>] [--branch=<branch_name>] [--log=<log_file>]
-pyrevit clone <clone_name> --image=<image_url> [--dest=<dest_path>] [--log=<log_file>]
-pyrevit clone <clone_name> [--dest=<dest_path>] [--source=<repo_url>] [--branch=<branch_name>] [--log=<log_file>] [--username=<username>] [--password=<password>]
-```
+The syntax of the commands on this page is in the command reference, under [`clone`](reference.md#clone) and [`clones`](reference.md#clones).
 
 `pyrevit` can maintain multiple clones of pyRevit on your system. In order to do so, it needs to assign a name to each clone (`<clone_name>`). You’ll set this name when cloning pyRevit or when adding an existing clone to `pyrevit` registry. From then on you can always refer to that clone by its name.
 
@@ -79,18 +75,14 @@ You can see a list of registered clones using. Notice the full clones and the no
 $ pyrevit clones
 
 ==> Registered Clones (full git repos)
-master | Branch: "master" | Version: "<version>" | Path: "<path>"
-dev | Branch: "develop" | Version: "<version>" | Path: "C:\pyRevit\dev"
-
+dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
-main | Deploy: "base" | Branch: "master" | Version: "<version>" | Path: "C:\pyRevit\main"
+main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 Get info on a clone or open the path in file explorer:
 
 ```powershell
-pyrevit clones (info | open) <clone_name>
-
 $ pyrevit clones info master        # get info on master clone
 $ pyrevit clones open dev           # open dev in file explorer
 ```
@@ -98,9 +90,6 @@ $ pyrevit clones open dev           # open dev in file explorer
 Get info on available engines and deployments in a clone:
 
 ```powershell
-pyrevit clones deployments <clone_name>
-pyrevit clones engines <clone_name>
-
 $ pyrevit clones deployments dev    # print a list of deployments
 $ pyrevit clones engines dev        # print a list of engines
 ```
@@ -108,23 +97,19 @@ $ pyrevit clones engines dev        # print a list of engines
 Add existing clones (created without using `pyrevit`), remove, rename, and delete clones:
 
 ```powershell
-pyrevit clones add <clone_name> <clone_path> [--log=<log_file>]
 $ pyrevit clones add newclone "C:\Some\Path"     # register existing clone
 
-pyrevit clones forget (--all | <clone_name>) [--log=<log_file>]
 $ pyrevit clones forget newclone     # forget a clone (does not delete)
-$ pyrevit clones forget --all        # for get all clones
+$ pyrevit clones forget --all        # forget all clones
 
-pyrevit clones rename <clone_name> <clone_new_name> [--log=<log_file>]
 $ pyrevit clones rename main base   # rename clone `main` to `base`
 
-pyrevit clones delete [(--all | <clone_name>)] [--clearconfigs] [--log=<log_file>]
 $ pyrevit clones delete base        # delete clone `base`
 $ pyrevit clones delete --all       # delete all clones
 $ pyrevit clones delete --all --clearconfigs    # delete all clones and the whole user configuration file
 ```
 
-`--clearconfigs` deletes the entire user `pyRevit_config.ini`, including settings unrelated to the clones, so it only applies together with `--all`. Deleting a single clone always keeps the configuration and only removes that clone's registration; `--clearconfigs` is ignored there with a warning on stderr.
+`--clearconfigs` deletes the active `pyRevit_config.ini`, including settings unrelated to the clones, so it only applies together with `--all`. With an all-users install, that is the machine-wide file. Deleting a single clone always keeps the configuration and only removes that clone's registration; `--clearconfigs` is ignored there with a warning on stderr.
 
 #### Managing Git Clones
 
@@ -140,33 +125,24 @@ $ pyrevit clones origin dev     # get origin url for `dev` clone
 Setting current branch:
 
 ```powershell
-pyrevit clones branch <clone_name> [<branch_name>] [--log=<log_file>]
-
 $ pyrevit clones branch dev master  # changing current branch to master for `dev` clone
 ```
 
-Setting current version:
+Setting current version. This moves the checked-out branch to the commit of a release tag, even one that is only on another branch, such as a `master` release tag in a `develop` clone:
 
 ```powershell
-pyrevit clones version <clone_name> [<tag_name>] [--log=<log_file>]
-
-$ pyrevit clones version dev <tag_name>  # changing current version of the `dev` clone to a release tag
+$ pyrevit clones version dev v7.1.0.26319+1907  # changing current version of the `dev` clone to a release tag
 ```
 
-Setting current head commit:
+Setting current head commit. The commit can be anywhere in the clone, also on another branch; a branch or tag name works too:
 
 ```powershell
-pyrevit clones commit <clone_name> [<commit_hash>] [--log=<log_file>]
-
-$ pyrevit clones commit dev b06ec244ce81f521115926924e7322b22b161b54  # changing current commit for `dev` clone
+$ pyrevit clones commit dev 9f189e297  # changing current commit for `dev` clone
 ```
 
 Setting origin remote url:
 
 ```powershell
-pyrevit clones origin <clone_name> --reset [--log=<log_file>]
-pyrevit clones origin <clone_name> [<origin_url>] [--log=<log_file>]
-
 $ # changing origin remote url for `dev` clone
 $ pyrevit clones origin dev https://www.git.com/repo.git  
 
@@ -179,8 +155,6 @@ $ pyrevit clones origin dev --reset
 The update command automatically updates full git clones using git pull and no-git clones by downloading and replacing all contents:
 
 ```powershell
-pyrevit clones update (--all | <clone_name>) [--log=<log_file>]
-
 $ pyrevit clones update --all       # update all clones
 $ pyrevit clones update dev         # update `dev` clone only
 ```

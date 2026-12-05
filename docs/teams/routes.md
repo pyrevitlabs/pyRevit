@@ -282,7 +282,7 @@ The Routes server will provide information about any exceptions that occur when 
 ```json
 {
     "exception": {
-        "source": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
+        "source": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
         "message": "ZeroDivisionError: Attempted to divide by zero.\n  File \"...\""
     }
 }
@@ -351,9 +351,9 @@ Get the status of Routes Server
 
 ```json
 {
-    "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
+    "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
     "username": "jdoe",
-    "session_id": "07ba444f-0494-4c63-ba25-512b099c756e"
+    "session_id": "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2"
 }
 ```
 
@@ -364,18 +364,18 @@ Get all the other running instances of Routes server
 ```json
 [
     {
-        "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
-        "process_id": 8964,
-        "server_host": "",
+        "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
+        "process_id": 17692,
+        "server_host": "127.0.0.1",
         "server_port": 48884,
-        "version": "2019"
+        "version": "2026"
     },
     {
-        "host": "Autodesk Revit 2021.0 build: 21.0.0.383",
-        "process_id": 612,
-        "server_host": "",
+        "host": "Autodesk Revit 2024.1.10 build: 20230830_0315(x64)",
+        "process_id": 17332,
+        "server_host": "127.0.0.1",
         "server_port": 48885,
-        "version": "2021"
+        "version": "2024"
     }
 ]
 ```
@@ -387,11 +387,11 @@ Get all the running instances of Routes server on a specific Revit year
 ```json
 [
     {
-        "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
-        "process_id": 8964,
-        "server_host": "",
+        "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
+        "process_id": 17692,
+        "server_host": "127.0.0.1",
         "server_port": 48884,
-        "version": "2019"
+        "version": "2026"
     }
 ]
 ```
