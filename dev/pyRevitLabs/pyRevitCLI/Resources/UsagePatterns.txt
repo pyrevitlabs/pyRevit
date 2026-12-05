@@ -92,8 +92,8 @@ Usage:
 	pyrevit agent recordings [--limit=<count>]
 	pyrevit mcp (-h | --help)
 	pyrevit mcp [--revit=<revit_year>]
-	pyrevit mcp install (claude | codex | cursor | vscode | opencode) [--project] [--log=<log_file>]
-	pyrevit mcp uninstall (claude | codex | cursor | vscode | opencode) [--project] [--log=<log_file>]
+	pyrevit mcp install (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]
+	pyrevit mcp uninstall (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]
 	pyrevit mcp uninstall --all [--owned] [--log=<log_file>]
 	pyrevit caches (-h | --help)
 	pyrevit caches [bim360] clear (--all | <revit_year>) [--log=<log_file>]

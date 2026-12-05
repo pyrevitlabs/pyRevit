@@ -13,8 +13,10 @@ public sealed class CliGlobalState {
 
 internal sealed class ClientCliRecorder : IDisposable {
     private readonly Action<string, string, bool> previous = PyRevitCLIAgentCmds.ClientCli;
+    private readonly Func<string, bool> previousFound = PyRevitCLIAgentCmds.ClientToolFound;
 
     public ClientCliRecorder() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => true;
         PyRevitCLIAgentCmds.ClientCli = (tool, arguments, ignoreFailure) => Calls.Add(tool + " " + arguments + (ignoreFailure ? " [ignore failure]" : string.Empty));
     }
 
@@ -22,6 +24,7 @@ internal sealed class ClientCliRecorder : IDisposable {
 
     public void Dispose() {
         PyRevitCLIAgentCmds.ClientCli = previous;
+        PyRevitCLIAgentCmds.ClientToolFound = previousFound;
     }
 }
 
@@ -572,5 +575,166 @@ public class McpOwnedUninstallTests : IDisposable {
         Uninstall();
 
         Assert.Empty(cli.Calls);
+    }
+}
+
+[Collection(CliGlobalState.Name)]
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Integration")]
+public class CodexTomlFallbackTests : IDisposable {
+    private readonly string home = Directory.CreateTempSubdirectory("pyrevit-codex-home-").FullName;
+    private readonly ClientCliRecorder cli = new ClientCliRecorder();
+    private readonly Func<string> previousHome = CodexMcpClient.HomeFolder;
+
+    public CodexTomlFallbackTests() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => false;
+        CodexMcpClient.HomeFolder = () => home;
+    }
+
+    public void Dispose() {
+        CodexMcpClient.HomeFolder = previousHome;
+        cli.Dispose();
+        Directory.Delete(home, recursive: true);
+    }
+
+    private string ConfigPath => Path.Combine(home, ".codex", "config.toml");
+
+    private string ReadConfig() => File.ReadAllText(ConfigPath);
+
+    private void WriteConfig(string text) {
+        Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+        File.WriteAllText(ConfigPath, text);
+    }
+
+    private static string Lf(string text) => text.Replace("\r\n", "\n");
+
+    private const string Existing =
+        "# my settings\n"
+        + "model = \"gpt-5\"\n"
+        + "\n"
+        + "[mcp_servers.other]\n"
+        + "command = \"x\"\n"
+        + "\n"
+        + "[mcp_servers.pyrevit]\n"
+        + "command = 'C:\\Old\\pyrevit.exe'\n"
+        + "args = [\"mcp\"]\n"
+        + "default_tools_approval_mode = \"approve\"\n"
+        + "\n"
+        + "[mcp_servers.pyrevit.tools.run_query]\n"
+        + "approval_mode = \"approve\"\n"
+        + "\n"
+        + "# the last server\n"
+        + "[mcp_servers.last]\n"
+        + "command = \"y\"\n";
+
+    [Fact]
+    public void ConfigIsCreatedWhenCodexIsNotInstalled() {
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        var text = Lf(ReadConfig());
+        Assert.Contains("[mcp_servers.pyrevit]\ncommand = '" + Environment.ProcessPath + "'\nargs = [\"mcp\"]\ntool_timeout_sec = 3600\n", text);
+        Assert.DoesNotContain("default_tools_approval_mode", text);
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void InstallReplacesOnlyItsOwnTable() {
+        WriteConfig(Existing);
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        var text = Lf(ReadConfig());
+        Assert.StartsWith("# my settings\nmodel = \"gpt-5\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.pyrevit]\ncommand = '" + Environment.ProcessPath + "'\n", text);
+        Assert.Contains("tool_timeout_sec = 3600\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n\n# the last server\n[mcp_servers.last]\ncommand = \"y\"\n", text);
+        Assert.DoesNotContain("default_tools_approval_mode", text);
+        Assert.DoesNotContain("C:\\Old", text);
+        Assert.Equal(1, text.Split("[mcp_servers.pyrevit]").Length - 1);
+    }
+
+    [Fact]
+    public void InstallingTwiceChangesNothingTheSecondTime() {
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+        var first = ReadConfig();
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        Assert.Equal(first, ReadConfig());
+    }
+
+    [Fact]
+    public void UninstallRemovesOnlyItsOwnTable() {
+        WriteConfig(Existing);
+
+        PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Codex, project: false);
+
+        Assert.Equal(
+            "# my settings\nmodel = \"gpt-5\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n"
+            + "# the last server\n[mcp_servers.last]\ncommand = \"y\"\n",
+            Lf(ReadConfig()));
+    }
+
+    [Fact]
+    public void TablesWithPathAndAtSignKeysSurviveInstallAndUninstall() {
+        const string neighbours =
+            "[projects.'C:\\Users\\me\\repo']\ntrust_level = \"trusted\"\n\n"
+            + "[plugins.\"github@openai-curated\"]\nenabled = true\n";
+        WriteConfig("[mcp_servers.pyrevit]\ncommand = 'old'\nargs = [\"mcp\"]\n\n" + neighbours);
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+        Assert.EndsWith("\n\n" + neighbours, Lf(ReadConfig()));
+
+        PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Codex, project: false);
+        Assert.Equal(neighbours, Lf(ReadConfig()));
+    }
+
+    [Fact]
+    public void OwnedUninstallKeepsAnEntryOfAnotherInstall() {
+        WriteConfig(Existing);
+
+        PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, Path.Combine(home, "AppData"));
+
+        Assert.Equal(Existing, Lf(ReadConfig()));
+    }
+
+    [Fact]
+    public void OwnedUninstallRemovesAnEntryOfThisInstall() {
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, Path.Combine(home, "AppData"));
+
+        Assert.DoesNotContain("pyrevit", ReadConfig());
+    }
+
+    [Fact]
+    public void CodexFallbackRejectsProjectScope() {
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: true));
+
+        Assert.Contains("--project", error.Message);
+        Assert.False(File.Exists(ConfigPath));
+    }
+
+    [Fact]
+    public void CodexToolIsPreferredWhenItIsFound() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => true;
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        Assert.False(File.Exists(ConfigPath));
+        Assert.Equal(2, cli.Calls.Count);
+    }
+
+    [Fact]
+    public void CommandWithAQuoteIsWrittenAsABasicString() {
+        var text = CodexToml.Upsert(string.Empty, "C:\\it's\\pyrevit.exe", 3600);
+
+        Assert.Contains("command = \"C:\\\\it's\\\\pyrevit.exe\"", text);
+        Assert.Equal("C:\\it's\\pyrevit.exe", CodexToml.ReadCommand(text));
+    }
+
+    [Fact]
+    public void WindowsLineEndingsAreKept() {
+        var text = CodexToml.Upsert("model = \"x\"\r\n\r\n[mcp_servers.pyrevit]\r\ncommand = 'a'\r\n", "b", 3600);
+
+        Assert.Equal("model = \"x\"\r\n\r\n[mcp_servers.pyrevit]\r\ncommand = 'b'\r\nargs = [\"mcp\"]\r\ntool_timeout_sec = 3600\r\n", text);
     }
 }
