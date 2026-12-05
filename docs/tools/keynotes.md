@@ -166,15 +166,38 @@ You can also create child keynotes for the selected keynote. Follow the same wor
 
 ### Placing Keynotes
 
-Double-Click on any of the keynotes shown in the main window, to place in your model. You can place multiple keynotes in the model. Hit **Escape** when done and the tool will apply the correct keynote number to the keynotes.
+![Keynote Manager with the Place options, a keynote and the place button marked](../assets/tools/keynotes/keynote-place-button.png)
 
-The type selector on the side, determines which type of keynote is placed by the tool
+1. Under **Place**, at the top right of the window, choose **User**, **Element** or **Material**. This sets the kind of keynote tag. It does not place anything.
+2. Click a keynote in the tree.
+3. Click the place button, the pin at the right end of the tree toolbar, just left of **Place**. Revit starts its keynote tool with that key.
+4. Click in the view. For a **User** keynote with a leader, click the element first, then the leader point, then the tag position. With **Leader** cleared in Revit's keynote tool, there is no leader point to click.
+5. Revit's keynote tool stays active, so keep clicking to place more tags with the same keynote. The new tags show **?** while you place them.
+6. Press **Esc** twice to finish. Every new tag then gets the key and its text.
 
-![](../assets/tools/keynotes/2019-08-28-09-09-51-2019-08-28-09-02-40-manage-keynotes-beta-use-for-testing-o.png)
+<video controls muted playsinline preload="metadata" width="100%">
+  <source src="../../assets/tools/keynotes/keynote-place-button.mp4" type="video/mp4">
+  <a href="../../assets/tools/keynotes/keynote-place-button.mp4">Recording of the steps above</a>
+</video>
 
-![↑ Example of placing multiple keynotes at the same time](../assets/tools/keynotes/2019-08-28-09-18-06.gif)
+Alt+click on a keynote in the tree does steps 2 and 3 in one click. The window stays open while you place, so Alt+click the next keynote to place it. Double-clicking a keynote edits it and does not place it.
 
-*Example of placing multiple keynotes at the same time*
+!!! note ""
+
+    The screenshot is from a later build. In 7.1.0 the tooltip of the place button says *Shift+Click a keynote*, but Shift+click selects a range of rows. Alt+click is the gesture that places.
+
+The right-click menu of a keynote also has **Place User Keynote**, **Place Element Keynote** and **Place Material Keynote**. They place the keynote as that kind and leave the choice under **Place** as it is.
+
+Groups cannot be placed, so the place button stays grey while a group is selected. A keynote that another user has locked cannot be placed either.
+
+When the window title and the status bar show **Safe Mode**, pyRevit could not give the tool a persistent engine, and the place button stays grey for every keynote. Close Keynote Manager, reload pyRevit and open it again.
+
+When no tag seems to appear:
+
+- The tags show **?** until you press **Esc** twice.
+- When Revit's Keynoting Settings number keynotes **By Sheet**, a tag that shows the keynote number keeps showing **?** until its view is placed on a sheet.
+- When keynote tags are hidden in the view, by Visibility/Graphics or a view template, Revit places them anyway and warns that none of the created elements are visible.
+- When no Keynote Tag family is loaded in the project, Keynote Manager says so and places nothing. Load a Keynote Tag family first.
 
 From now on, the tool will show the number of times a keynote is used in a model
 
