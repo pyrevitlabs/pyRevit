@@ -212,7 +212,7 @@ namespace pyRevitCLI {
                 return "has a trailing comment";
             if (NonStringScalar.IsMatch(value))
                 return "is a plain null, boolean or number, not a string";
-            if (value.Contains(": ") || value.EndsWith(":"))
+            if (value.Contains(": ") || value.Contains(":\t") || value.EndsWith(":"))
                 return "has a nested mapping";
             return null;
         }
