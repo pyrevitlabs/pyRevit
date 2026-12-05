@@ -110,8 +110,13 @@ def _load_pane(test_class):
     compat_mod = ModuleType("pyrevit.compat")
     compat_mod.IRONPY = False
     compat_mod.get_elementid_value_func = lambda: lambda value: value
-    userconfig_mod = ModuleType("pyrevit.userconfig")
-    userconfig_mod.user_config = SimpleNamespace(user_locale="en_us")
+    coreutils_mod = ModuleType("pyrevit.coreutils")
+    coreutils_mod.__path__ = []
+    applocales_mod = ModuleType("pyrevit.coreutils.applocales")
+    applocales_mod.find_locale_file = lambda xaml_path, infix="ResourceDictionary": (
+        os.path.splitext(xaml_path)[0] + ".{}.en_us.xaml".format(infix)
+    )
+    coreutils_mod.applocales = applocales_mod
     match_pkg = ModuleType("match")
     match_pkg.__path__ = []
     match_utils = ModuleType("match.match_utils")
@@ -133,13 +138,14 @@ def _load_pane(test_class):
         "pyrevit.revit": pyrevit.revit,
         "pyrevit.revit.events": events_mod,
         "pyrevit.compat": compat_mod,
-        "pyrevit.userconfig": userconfig_mod,
+        "pyrevit.coreutils": coreutils_mod,
+        "pyrevit.coreutils.applocales": applocales_mod,
         "match": match_pkg,
         "match.match_utils": match_utils,
         "match.filter_utils": filter_utils,
     }
     pyrevit.revit.events = events_mod
-    pyrevit.userconfig = userconfig_mod
+    pyrevit.coreutils = coreutils_mod
     namespace = {"__name__": "clipboard_pane_under_test", "__file__": str(PANE)}
     patcher = mock.patch.dict(sys.modules, modules)
     patcher.start()

@@ -124,7 +124,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `run_modify` | after approval | Run a changing script against the active document; it is refused when no document is active. `dry_run=true` previews the change set and rolls back. `document` (title or path from `get_context`) refuses the run with `document_changed` when another document is active. |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [session recording](#session-recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
-| `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. Works without Revit |
+| `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the [reviewed unsafe list](#library-calls-refused-or-adapted-during-a-run) carries `tier` (`deny`, `managed` or `warn`) and `warning`; a listed name outside the indexed paths returns `found: false` with `flags` holding the same fields. When the list cannot be read, the result carries `flags_unavailable` with the reason. Works without Revit |
 | `lookup_revit_api_versions` | no | The Revit years (2021 onward) a Revit API type or member exists in, its obsolete-since year and Autodesk's replacement hint, read from `dev/checks/revit_api_catalog/catalog.json` of the clone. A type lists its members that differ between years. Takes `name`. Works without Revit; fails with `catalog_unavailable` when the clone has no `dev/` folder |
 | `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object. Runs as a query, so changes are rolled back; it accepts no Python source. `document` (title or path from `get_context`) refuses the run with `document_changed` when another document is active. |
@@ -279,8 +279,13 @@ folder Revit exports from the run may write into, ending with a path separator s
 - `XYZ` becomes `[x, y, z]`.
 - .NET numbers become numbers, and collections become lists.
 - `bytearray` values, and `bytes` on CPython and IronPython 3, become text, decoded as UTF-8. On
-  IronPython 2.7 `bytes` is `str` and stays as it is. Dictionary keys must already be text or
-  numbers.
+  IronPython 2.7 `bytes` is `str`, so a string result, or a string inside a dict, list, tuple,
+  set or generator result, is decoded as UTF-8 when it is valid UTF-8 (`text.encode("utf-8")`
+  and `open(path).read()` come back as text). IronPython 2.7 can't tell those bytes from text, so
+  text that only uses characters below U+0100 and also happens to be valid UTF-8 is decoded
+  too: `u"\u00d8\u00a0100"` (`Ø` and a non-breaking space) comes back as `u"\u0620100"`. Run
+  scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
+  text or numbers, and two keys that decode to the same text fail the run.
 
 Printed output is captured and returned too, up to its first 64 KB (`output_truncated: true`
 when there was more; the rest is dropped while the script prints). The cap counts every
@@ -448,6 +453,57 @@ Rules the host enforces:
 The timeout, loop rewriting, handler narrowing, start recording and transaction tracing
 above are skipped when [reckless mode](#reckless-mode) is on. Every other rule in this
 section still applies.
+
+#### Library calls refused or adapted during a run
+
+While a run executes its script, `pyrevit.agent.run_active()` is true. The runner sets it when the run
+starts and clears it on every path out of the run, errors included, because engines are reused. Every
+guard below checks it, so regular pyRevit scripts and buttons behave as before.
+
+- `HOST_APP.post_command` and `revit.post_command` raise `AgentGuardError` in every run, whatever its
+  mode or policy. A posted command would run after the run ended, outside rollback and approval.
+- `revit.events.execute_in_revit_context` raises `AgentGuardError` for the same reason.
+- A handler subscribed through `revit.events.add_handler`, `register_handler`, `handle` or
+  `replace_handler` is recorded in a run ledger and detached when the run ends, and the registry
+  entry or slot that held it is dropped too, unless a newer handler replaced it. Tracking follows the
+  run, not the caller: a handler an extension registers while the run is active, for example after a
+  pyRevit reload the script caused, is detached too.
+- A `pyrevit.forms` window (`Show` or `ShowDialog` of any `WPFWindow`) and the `pick_file`,
+  `pick_folder`, `save_file` and `ask_for_color` dialogs raise `AgentGuardError` at once, naming the
+  guard and telling the agent not to use `pyrevit.forms`, instead of waiting until `run_hung`. The
+  file and color dialogs are guarded directly in `pyrevit.forms.native`, each with its own refusal.
+  `forms.alert` (a task dialog, closed by the dialog capture), `revit.selection.pick_*` and dockable
+  panes are not guarded.
+- `script.get_output()` and `output.get_output()` return a plain-text adapter. The printing helpers
+  (`print_md`, `print_html`, `print_code`, `print_table`, `print_html_table`, `print_image`,
+  `insert_divider`, `linkify`, `log_*`) write to the captured output or return text; window controls,
+  progress and `make_*chart` do nothing. Members that need a real window (`inject_*`, `add_style`,
+  `on_message`, `post_message`, `save_contents`, `print_button`) and any other attribute raise
+  `AttributeError` instead of reaching the real output window.
+
+Every refusal is an `AgentGuardError` whose message says what was refused, why, and what to do instead.
+Runs nest only as a depth count: an inner run that ends leaves the outer run's flag and handler ledger
+in place.
+
+These guards stop library calls, not .NET calls. A direct `uiapp.PostCommand(...)`, a handler attached
+straight to a Revit event (`uiapp.Idling += handler`) or any other direct .NET call is invisible to them.
+`run_active()` is state of the engine's module, so a thread the script leaves running is not guarded once
+the run has ended.
+
+The names a run should avoid are listed in `pyrevitlib/pyrevit/agent/unsafe_symbols.json`: a qualified
+name, a `tier` and the `warning` text, which only lives there. The tier says what the code does:
+
+| Tier | Behavior in an agent run |
+|---|---|
+| `deny` | Refused with `AgentGuardError`: `post_command`, `execute_in_revit_context`, the `pyrevit.forms` windows and dialogs. |
+| `managed` | Allowed, but recorded and detached when the run ends: the `revit.events` handler registration functions. |
+| `warn` | Lookup flag only, no runtime guard: process, network, file and credential helpers, `forms.alert` and `selection.pick_element`. |
+
+`lookup_pyrevit_api` reads the file from the same library root as the index, so it flags a symbol the
+index does not list, such as `kill_tasks`. A query that matches indexed symbols reports only their own
+tier. The list is a hint for the agent, not enforcement. `dev/tests/python/library/test_unsafe_symbols.py`
+fails when an entry no longer resolves to a symbol in the source, or when its tier does not match the
+guard calls in that code.
 
 The MCP server's instructions teach agents these conventions, plus units (internal
 feet) and `ElementId.Value` on Revit 2024+.
@@ -1242,6 +1298,9 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
 - **Shared agent storage.** Per-launch sessions keep their instance and run records in the shared
   `%APPDATA%\pyRevit\agent` folder, so clients find every session; see
   [Running several clones side by side](#running-several-clones-side-by-side).
+- **Library guards are not a sandbox.** They refuse specific pyrevitlib calls while a run is active
+  (see [Script contract](#script-contract)); code that reaches the same effect through .NET is not
+  affected.
 - **Uninterruptible calls.** A single blocking call can't be stopped on any engine; `run_hung`
   releases the caller. See the timeout rules in [Script contract](#script-contract).
 - **`null` tool arguments.** A `null` argument is `invalid_params` unless the

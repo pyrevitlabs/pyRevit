@@ -14,9 +14,9 @@ import os.path as op
 import pickle
 
 from pyrevit import forms, script
-from pyrevit import revit
+from pyrevit import revit, PYREVIT_FILE_PREFIX
 from pyrevit.compat import get_elementid_from_value_func, get_elementid_value_func
-from pyrevit.coreutils import applocales
+from pyrevit.coreutils import appdata, applocales
 
 logger = script.get_logger()
 
@@ -42,6 +42,23 @@ def _index_file():
 
 def _last_visited_file():
     return script.get_document_data_file(LAST_VISITED_ID, DATA_FILE_EXTENSION)
+
+
+def all_memory_files():
+    """Return the selection memory files of every document of this Revit version.
+
+    Other tools keep ``.pym`` files in the same folder, so the files are matched by
+    the file ids of the selection memory, not by their extension alone.
+    """
+    prefixes = tuple(
+        "{}{}_".format(PYREVIT_FILE_PREFIX, file_id)
+        for file_id in (MEMORY_ID, INDEX_ID, LAST_VISITED_ID)
+    )
+    return [
+        path
+        for path in appdata.list_data_files(".{}".format(DATA_FILE_EXTENSION))
+        if op.basename(path).startswith(prefixes)
+    ]
 
 
 def _load(path, report_failure):

@@ -47,10 +47,8 @@ If the memory is empty, or none of its elements exist any more, **MRead** says s
 
 ## Purging all memory files
 
-**Purge Memory Files** deletes every `.pym` file of the running Revit version, for all documents, and lists what it removed. It works without an open document.
+**Purge Memory Files** deletes the selection memory files of the running Revit version, for all documents, and lists what it removed. It also forgets where **Next** and **Prev** stopped. It works without an open document, and it cannot be undone.
 
 ![Purge Memory Files](../assets/tools/selection-memory/purge-memory-files.png)
 
-!!! warning "More than selection memories"
-
-    pyRevit tools other than the selection memory also keep their data in `.pym` files. The purge removes the states saved by [Copy State](copy-paste-state.md) as well, and it cannot be undone.
+Other pyRevit tools also keep their data in `.pym` files, such as the states saved by [Copy State](copy-paste-state.md). The purge leaves those alone.

@@ -264,6 +264,7 @@ sys.modules["pyrevit.coreutils"].configparser = module(
 sys.modules["pyrevit.coreutils"].applocales = module(
     "pyrevit.coreutils.applocales",
     get_locale_string=lambda values: values.get("en_us"),
+    find_locale_file=lambda xaml_path, infix="ResourceDictionary": None,
 )
 sys.modules["pyrevit.coreutils"].appdata = module(
     "pyrevit.coreutils.appdata", get_universal_data_file=lambda **kwargs: None

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -170,7 +171,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
     public partial class ScriptConsole : ScriptConsoleTemplate, IComponentConnector, IDisposable {
         private bool _contentLoaded;
         private bool _debugMode;
-        private volatile bool _frozen = false;
 
         // Guards against re-entrant render pumping. All output windows share the
         // main UI thread dispatcher, so a synchronous render pump triggered by one
@@ -182,16 +182,20 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private DispatcherTimer _animationTimer;
         private UIApplication _uiApp;
         private ScriptConsoleLowLevelKeyHook _keyHook;
+        private bool _positionedBeforeFirstShow;
+        private bool _centeringRequestedBeforeFirstShow;
 
         private readonly IScriptRenderer _renderer;
         private readonly object _pendingLock = new object();
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
-        private readonly Queue<string> _pendingScripts = new Queue<string>();
+        private bool _frozen;
+        private bool _preserveScrollOnFlush;
+        private readonly LinkedList<string> _pendingScripts = new LinkedList<string>();
+        private LinkedListNode<string> _pendingInlineWaitNode;
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
-        private string _frozenBodyHtml;
         private System.Windows.Controls.TextBox _plainTextOutput;
         private readonly RowDefinition _rendererRow = new RowDefinition();
         private int _inlineWaitIndex = -1;
@@ -220,51 +224,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     }
                 }
         };
-
-        // JS is assembled by concatenation, never string.Format: the snippets
-        // are full of literal braces that the composite-format parser rejects.
-        private static string BuildInsertEntriesJs(string payloadJson) {
-            return "(function(h){var d=document.body;if(!d)return;"
-                 + "var nb=d.scrollHeight<=window.innerHeight||window.innerHeight+window.scrollY>=d.scrollHeight-50;"
-                 + "d.insertAdjacentHTML('beforeend',h);"
-                 + "if(nb)window.scrollTo(0,d.scrollHeight);})(" + payloadJson + ");";
-        }
-
-        private static string BuildSetElementDisplayJs(string idJson, string displayJsLiteral) {
-            return "(function(id,v){var e=document.getElementById(id);if(e)e.style.display=v;})("
-                 + idJson + "," + displayJsLiteral + ");";
-        }
-
-        private static string BuildUpdateProgressJs(string widthJson) {
-            return "(function(w){"
-                 + "var c=document.getElementById('pbarcontainer');"
-                 + "if(!c){c=document.createElement('div');c.id='pbarcontainer';c.className='progressindicator';"
-                 + "var b=document.createElement('div');b.id='pbar';b.className='progressbar';"
-                 + "c.appendChild(b);document.body.appendChild(c);}"
-                 + "var p=document.getElementById('pbar');"
-                 + "if(p)p.style.width=w;})(" + widthJson + ");";
-        }
-
-        private static string BuildInlineWaitJs(string textJson) {
-            return "(function(t){var w=document.getElementById('inlnwait');"
-                 + "if(!w){w=document.createElement('div');w.id='inlnwait';w.className='inlinewait';"
-                 + "document.body.appendChild(w);}"
-                 + "w.textContent=t;window.scrollTo(0,document.body.scrollHeight);})(" + textJson + ");";
-        }
-
-        private static string BuildInjectHtmlJs(string htmlJson, string targetJson) {
-            return "(function(h,target){(target==='head'?document.head:document.body)"
-                 + ".insertAdjacentHTML('beforeend',h);})(" + htmlJson + "," + targetJson + ");";
-        }
-
-        // Scripts injected through innerHTML never execute in Chromium, so script
-        // tags are built with createElement and appended for real execution.
-        private static string BuildInjectScriptElementJs(string codeJson, string attrsJson, string targetJson) {
-            return "(function(code,attrs,target){var s=document.createElement('script');"
-                 + "for(var k in attrs)s.setAttribute(k,attrs[k]);"
-                 + "s.textContent=code;(target==='head'?document.head:document.body).appendChild(s);})("
-                 + codeJson + "," + attrsJson + "," + targetJson + ");";
-        }
 
         // OutputUniqueId is set in constructor
         // OutputUniqueId is unique for every output window
@@ -366,7 +325,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             LeftWindowCommands.Items.Insert(0, expandToggleButton);
 
             // TODO: add report button, get email from envvars
-            var pinButton = new Button() { ToolTip = "Keep On Top", Focusable = false };
+            Topmost = PyRevitConfigs.GetOutputKeepOnTop();
+            var pinButton = new Button() {
+                ToolTip = Topmost ? "Activate Auto Collapse" : "Keep On Top",
+                Focusable = false
+            };
             pinButton.Width = 32;
             pinButton.Content = GetPinIcon(Topmost);
             pinButton.Click += PinButton_Click;
@@ -421,6 +384,65 @@ namespace PyRevitLabs.PyRevit.Runtime {
         [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1800:DoNotCastUnnecessarily")]
         void System.Windows.Markup.IComponentConnector.Connect(int connectionId, object target) {
             this._contentLoaded = true;
+        }
+
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
+            base.OnPropertyChanged(e);
+            if ((e.Property == LeftProperty || e.Property == TopProperty) && NativeHandle == IntPtr.Zero)
+                _positionedBeforeFirstShow = true;
+        }
+
+        protected override void OnSourceInitialized(EventArgs e) {
+            base.OnSourceInitialized(e);
+            if (_positionedBeforeFirstShow)
+                return;
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor() && TryCenterOnRevitMonitor())
+                return;
+            if (_centeringRequestedBeforeFirstShow)
+                CenterOnPrimaryMonitor();
+        }
+
+        private IntPtr NativeHandle => new WindowInteropHelper(this).Handle;
+
+        private IntPtr RevitWindowHandle {
+            get {
+                var handle = _uiApp?.MainWindowHandle ?? IntPtr.Zero;
+                return handle != IntPtr.Zero ? handle : ProcessMainWindowHandle();
+            }
+        }
+
+        private static IntPtr ProcessMainWindowHandle() {
+            using (var process = Process.GetCurrentProcess())
+                return process.MainWindowHandle;
+        }
+
+        /// <summary>
+        /// Centers the window on Revit's monitor when output windows are set to open there,
+        /// otherwise, or when Revit's monitor cannot be used, on the primary monitor. Before
+        /// the first show there is no window to move, so with that setting on the request is
+        /// carried out on show.
+        /// </summary>
+        public void CenterOnScreen() {
+            if (PyRevitConfigs.GetOutputOpenOnRevitMonitor()) {
+                if (NativeHandle == IntPtr.Zero) {
+                    _positionedBeforeFirstShow = false;
+                    _centeringRequestedBeforeFirstShow = true;
+                    return;
+                }
+                if (TryCenterOnRevitMonitor())
+                    return;
+            }
+
+            CenterOnPrimaryMonitor();
+        }
+
+        private bool TryCenterOnRevitMonitor() =>
+            ScriptConsolePlacement.CenterOnMonitorOf(NativeHandle, RevitWindowHandle);
+
+        private void CenterOnPrimaryMonitor() {
+            var workArea = SystemParameters.WorkArea;
+            Left = workArea.Left + ((workArea.Width - Width) / 2);
+            Top = workArea.Top + ((workArea.Height - Height) / 2);
         }
 
         /// <summary>
@@ -705,44 +727,36 @@ namespace PyRevitLabs.PyRevit.Runtime {
             this.ResizeMode = ResizeMode.CanResizeWithGrip;
         }
 
-        /// <summary>Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.</summary>
+        /// <summary>
+        /// Buffers subsequent output until <see cref="Unfreeze"/> in either renderer.
+        /// Content already in the page stays in place.
+        /// </summary>
         public void Freeze() {
-            if (_frozen)
-                return;
-            EnsureDocumentReadyBlocking();
-            _frozenBodyHtml = _renderer.Failure != RendererFailure.None
-                ? string.Empty
-                : DecodeJsonString(_renderer.EvalScript("(document.body ? document.body.innerHTML : '')")) ?? string.Empty;
-            _frozen = true;
-            UpdateInlineWaitAnimation();
+            lock (_pendingLock) {
+                if (_frozen)
+                    return;
+                _frozen = true;
+                UpdateInlineWaitAnimation();
+            }
         }
 
-        /// <summary>Releases buffered output to the browser or the plain-text fallback.</summary>
+        /// <summary>
+        /// Appends buffered output after the existing document or plain text and keeps the reader's position.
+        /// </summary>
         public void Unfreeze() {
-            if (!_frozen)
-                return;
-            EnsureDocumentReadyBlocking();
-            string snapshot;
             lock (_pendingLock) {
-                if (_frozenPendingHtml.Length > 0) {
-                    _frozenBodyHtml += _frozenPendingHtml.ToString();
-                    _frozenPendingHtml.Clear();
-                }
-                snapshot = _frozenBodyHtml ?? string.Empty;
+                if (!_frozen)
+                    return;
+                if (_frozenPendingHtml.Length > 0)
+                    _preserveScrollOnFlush = true;
+                _pendingHtml.Append(_frozenPendingHtml);
+                _frozenPendingHtml.Clear();
+                _frozen = false;
+                UpdateInlineWaitAnimation(false);
             }
-            if (_renderer.Failure != RendererFailure.None) {
-                lock (_pendingLock) {
-                    _pendingHtml.Append(snapshot);
-                }
-            }
-            else {
-                _renderer.EvalScript("document.body.innerHTML = " + ToJsString(snapshot) + ";");
-            }
-            _frozenBodyHtml = null;
-            _frozen = false;
-            UpdateInlineWaitAnimation(false);
-            if (_renderer.Failure != RendererFailure.None)
-                QueueFlush();
+            if (_renderer.Failure == RendererFailure.None)
+                PostScriptWhenReady("document.getElementById('inlnwait')?.remove();");
+            SyncFlushBlocking();
         }
 
         public void ScrollToBottom() {
@@ -752,7 +766,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Scrolls the document to its first line after the buffered entries, so the scroll
         /// cannot run before the last append and be undone by the auto-follow of
-        /// <see cref="BuildInsertEntriesJs"/>.
+        /// <see cref="ScriptConsoleScripts.BuildInsertEntriesJs"/>.
         /// </summary>
         /// <remarks>
         /// Never blocks: if the document is not ready yet (session load), the entries and the
@@ -835,14 +849,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
 
             lock (_pendingLock) {
-                if (_frozen)
+                if (_frozen) {
                     _frozenPendingHtml.Append(entryHtml);
-                else
-                    _pendingHtml.Append(entryHtml);
+                    return;
+                }
+                _pendingHtml.Append(entryHtml);
             }
 
-            if (!_frozen)
-                QueueFlush();
+            QueueFlush();
         }
 
         /// <summary>
@@ -855,16 +869,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (_flushQueued || ClosedByUser)
                 return;
             _flushQueued = true;
-            Dispatcher.BeginInvoke(
-                new Action(() => {
-                    try {
-                        FlushPendingEntries();
-                    }
-                    catch (Exception ex) {
-                        ScriptRendererLog.Error("output flush failed. {0}", ex);
-                    }
-                }),
-                DispatcherPriority.Normal);
+            try {
+                Dispatcher.BeginInvoke(
+                    new Action(() => {
+                        try {
+                            FlushPendingEntries();
+                        }
+                        catch (Exception ex) {
+                            ScriptRendererLog.Error("output flush failed. {0}", ex);
+                        }
+                    }),
+                    DispatcherPriority.Normal);
+            }
+            catch (Exception ex) {
+                _flushQueued = false;
+                ScriptRendererLog.Error("output flush failed. {0}", ex);
+            }
         }
 
         /// <summary>
@@ -884,9 +904,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _flushQueued = false;
 
             string payload;
+            bool preserveScroll;
             lock (_pendingLock) {
                 payload = _pendingHtml.ToString();
                 _pendingHtml.Clear();
+                preserveScroll = _preserveScrollOnFlush;
+                _preserveScrollOnFlush = false;
             }
 
             if (payload.Length == 0 || ClosedByUser)
@@ -904,7 +927,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         return;
                     }
                     _plainTextOutput.AppendText(plainText);
-                    _plainTextOutput.ScrollToEnd();
+                    if (!preserveScroll)
+                        _plainTextOutput.ScrollToEnd();
                 }))
                     ReportOutputLossOnce();
                 return;
@@ -918,11 +942,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (!_renderer.IsDocumentReady) {
                 lock (_pendingLock) {
                     _pendingHtml.Insert(0, payload);
+                    _preserveScrollOnFlush |= preserveScroll;
                 }
                 return;
             }
 
-            _renderer.PostScript(BuildInsertEntriesJs(ToJsString(payload)));
+            _renderer.PostScript(ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
         }
 
         internal static string ToPlainText(string html) {
@@ -967,7 +992,18 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>Push all buffered entries into the document, in order.</summary>
+        /// <remarks>Falls back to <see cref="QueueFlush"/> if the cross-thread invoke fails so released output is not stranded until the next print.</remarks>
         internal void SyncFlushBlocking() {
+            if (Dispatcher != null && !Dispatcher.CheckAccess()) {
+                try {
+                    Dispatcher.Invoke(new Action(SyncFlushBlocking));
+                }
+                catch (Exception ex) {
+                    ScriptRendererLog.Error("output sync flush failed. {0}", ex);
+                    QueueFlush();
+                }
+                return;
+            }
             bool workPending;
             lock (_pendingLock) {
                 workPending = _flushQueued || _pendingHtml.Length > 0;
@@ -977,15 +1013,26 @@ namespace PyRevitLabs.PyRevit.Runtime {
             FlushPendingScripts();
         }
 
-        private void PostScriptWhenReady(string javaScript) {
+        private void PostScriptWhenReady(string javaScript, bool replacePending = false) {
             if (string.IsNullOrEmpty(javaScript) || ClosedByUser)
                 return;
 
             EnsureDocumentReady();
             lock (_pendingLock) {
                 if (!_renderer.IsDocumentReady) {
-                    _pendingScripts.Enqueue(javaScript);
+                    if (replacePending) {
+                        if (_pendingInlineWaitNode != null)
+                            _pendingScripts.Remove(_pendingInlineWaitNode);
+                        _pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);
+                    }
+                    else {
+                        _pendingScripts.AddLast(javaScript);
+                    }
                     return;
+                }
+                if (replacePending && _pendingInlineWaitNode != null) {
+                    _pendingScripts.Remove(_pendingInlineWaitNode);
+                    _pendingInlineWaitNode = null;
                 }
             }
 
@@ -999,6 +1046,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     return;
                 pendingScripts = _pendingScripts.ToArray();
                 _pendingScripts.Clear();
+                _pendingInlineWaitNode = null;
             }
 
             foreach (var pendingScript in pendingScripts)
@@ -1173,7 +1221,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         public void SetElementVisibility(bool visibility, string elementId) {
-            PostScriptWhenReady(BuildSetElementDisplayJs(
+            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
                 ToJsString(elementId),
                 visibility ? "''" : "'none'"));
         }
@@ -1183,7 +1231,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // taskbar progress object
                 this.TaskbarItemInfo.ProgressState = visibility ? System.Windows.Shell.TaskbarItemProgressState.Normal : System.Windows.Shell.TaskbarItemProgressState.None;
 
-            PostScriptWhenReady(BuildSetElementDisplayJs(
+            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
                 ToJsString(ScriptConsoleConfigs.ProgressBlockId),
                 visibility ? "''" : "'none'"));
         }
@@ -1252,7 +1300,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             SetProgressBarVisibility(true);
 
             var widthStyleProperty = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}%", Math.Max(0, Math.Min(100, (curValue / maxValue) * 100)));
-            PostScriptWhenReady(BuildUpdateProgressJs(ToJsString(widthStyleProperty)));
+            PostScriptWhenReady(ScriptConsoleScripts.BuildUpdateProgressJs(ToJsString(widthStyleProperty)));
         }
 
         public void UpdateInlineWaitAnimation(bool state = true) {
@@ -1264,9 +1312,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 _animationTimer.Interval = new TimeSpan(0, 0, 0, 0, 100);
                 _animationTimer.Start();
             }
-            else if (_animationTimer != null) {
-                _animationTimer.Stop();
-                _animationTimer = null;
+            else {
+                if (_animationTimer != null) {
+                    _animationTimer.Stop();
+                    _animationTimer = null;
+                }
+                lock (_pendingLock) {
+                    if (_pendingInlineWaitNode != null) {
+                        _pendingScripts.Remove(_pendingInlineWaitNode);
+                        _pendingInlineWaitNode = null;
+                    }
+                }
             }
         }
 
@@ -1287,7 +1343,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             _inlineWaitIndex = (_inlineWaitIndex + 1) % ScriptConsoleConfigs.InlineWaitSequence.Count;
             var waitText = ScriptConsoleConfigs.InlineWaitSequence[_inlineWaitIndex];
-            PostScriptWhenReady(BuildInlineWaitJs(ToJsString(waitText)));
+            PostScriptWhenReady(
+                ScriptConsoleScripts.BuildInlineWaitJs(ToJsString(waitText)),
+                replacePending: true);
         }
 
         /// <summary>Closes this window after <paramref name="seconds"/>, unless the Debug log level is set.</summary>
@@ -1359,7 +1417,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     foreach (var attr in attribs)
                         attrs[attr.Key] = attr.Value ?? string.Empty;
                 }
-                PostScriptWhenReady(BuildInjectScriptElementJs(
+                PostScriptWhenReady(ScriptConsoleScripts.BuildInjectScriptElementJs(
                     ToJsString(contents ?? string.Empty),
                     pyRevitLabs.Json.JsonConvert.SerializeObject(attrs),
                     ToJsString(target)));
@@ -1376,7 +1434,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
 
             var html = string.Format("<{0}{1}>{2}</{0}>", elementTag, attrText, contents ?? string.Empty);
-            PostScriptWhenReady(BuildInjectHtmlJs(ToJsString(html), ToJsString(target)));
+            PostScriptWhenReady(ScriptConsoleScripts.BuildInjectHtmlJs(ToJsString(html), ToJsString(target)));
         }
 
         internal void PostRendererScript(string javaScript) {

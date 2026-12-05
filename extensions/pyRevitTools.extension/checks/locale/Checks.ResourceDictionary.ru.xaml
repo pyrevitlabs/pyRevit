@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Полная проверка (включая связи)</system:String>
     <system:String x:Key="CheckName_CADAudit">Проверка CAD</system:String>
     <system:String x:Key="CheckName_NamingConvention">Соглашение об именовании</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Советник по производительности</system:String>
     
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">Список осей, если они закреплены, в области видимости или названы
@@ -140,6 +141,11 @@
       Функция: Вывод позволяет переходить к найденным CAD</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Проверяет, соответствуют ли имена типов семейств указанному списку,
 как определено списком типов стен в Revit.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Правила производительности Revit
+Эти правила входят в Revit, но кнопки для них на ленте нет. Проверка выполняет каждое правило для текущей модели и, по желанию, для загруженных связей:
+    - Выводит список результатов по правилам для семейств, эскизов и модели
+    - Подсчитывает результаты по правилам для видов, повторы предупреждений Revit и неиспользуемые семейства и типоразмеры
+Названия правил и тексты результатов предоставляет Revit. Модель не изменяется.</system:String>
     
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Список данных осей</system:String>
@@ -289,4 +295,27 @@
     <system:String x:Key="NamingConventionWrongName">Неправильное имя</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Найдены неправильно названные типы стен:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">JSON файл не выбран.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Советник по производительности: {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">Какие модели проверить?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">Только эту модель</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">Эту модель и загруженные связи</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Связанная модель: {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Правило</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Результаты</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Элементы</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Секунды</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Примечание</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Результат</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">ID элементов</system:String>
+    <system:String x:Key="PerfAdviserSelect">Выбрать</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Только количество. Такие настройки видов часто заданы намеренно.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Только количество. Revit также сообщает о них в предупреждениях (Управление &gt; Предупреждения).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Только количество. Проверьте их командой «Удалить неиспользуемые».</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">Не выполнено: правило отключено.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">Сбой правила. Подробности в журнале.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Правила без результатов:</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Показаны первые {} из {} результатов.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">ещё {}</system:String>
+    <system:String x:Key="PerfAdviserDuration">Длительность проверки: {} с</system:String>
 </ResourceDictionary>
