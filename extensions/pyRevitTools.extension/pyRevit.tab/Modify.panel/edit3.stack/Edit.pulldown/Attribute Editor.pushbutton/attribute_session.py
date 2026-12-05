@@ -13,8 +13,12 @@ Important:
 
 Warning:
     ``push`` and ``layout`` change the model on a channel that is not
-    authenticated. They must only touch what a ``load`` of the same session
-    served (see ``attribute_writer.ServedCells``).
+    authenticated, so every script in the page is trusted with the model.
+    That holds only while the output window belongs to this command alone and
+    the page never renders model text as markup. ``push`` and ``layout`` also
+    refuse what no ``load`` of the session served (see
+    ``attribute_writer.ServedCells``), which stops forged messages but not a
+    script in the page.
 """
 
 import io

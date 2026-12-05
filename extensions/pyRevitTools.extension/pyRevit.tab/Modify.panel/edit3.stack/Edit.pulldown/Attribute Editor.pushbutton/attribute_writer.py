@@ -19,10 +19,16 @@ MAX_COMMIT_ATTEMPTS = 4
 class ServedCells(object):
     """The cells and schedules one page session showed the user.
 
-    The page channel is not authentication (see ``PageBridge``): any script in
-    the output window's document can post ``push`` or ``layout``. Refusing
-    everything a ``load`` did not serve keeps such a script to the cells and
-    schedules the user has in front of them.
+    A ``push`` or ``layout`` message on its own can only reach what a ``load``
+    of the same session served, so a stray or forged message cannot name
+    arbitrary elements, parameters or schedules.
+
+    Warning:
+        This is not a boundary against script running in the page. The
+        channel is not authentication (see ``PageBridge``), and such a script
+        can post ``load`` itself before it pushes. The page is trusted because
+        the window belongs to this command alone and the page shows model text
+        only as text; keep both true.
 
     Invariant:
         Entries are only added, for the life of the session, so a push that
