@@ -16,5 +16,6 @@ tooltip:
   es_es: Guardar familias del modelo como archivos .rfa. Elija las familias de una lista y una carpeta de destino; después indique si se omiten o sobrescriben los archivos existentes y si se ordenan en una subcarpeta por categoría. Una tabla muestra el resultado por familia.
   de_de: Familien des Modells als .rfa-Dateien speichern. Die Familien aus einer Liste und einen Zielordner auswählen, dann festlegen, ob vorhandene Dateien übersprungen oder überschrieben werden und ob je Kategorie ein Unterordner angelegt wird. Eine Tabelle zeigt das Ergebnis je Familie.
   pt_br: Salvar famílias do modelo como arquivos .rfa. Escolha as famílias em uma lista e uma pasta de destino; depois defina se arquivos existentes são ignorados ou substituídos e se ficam em uma subpasta por categoria. Uma tabela mostra o resultado por família.
+help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#save-families
 context:
   - doc-project
