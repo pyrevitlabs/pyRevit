@@ -110,6 +110,43 @@ public class AgentSkillEditedTests : SkillInstallFixture {
         Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
     }
 
+    [Fact]
+    public void LineEndingsOfTheInstalledFilesDoNotMakeACopyEdited() {
+        Install();
+
+        RewriteLineEndings(AgentsSkill("alpha"), "\r\n");
+
+        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+        Assert.Equal(SkillState.Current, StateOf(Install(), "alpha"));
+
+        RewriteLineEndings(AgentsSkill("alpha"), "\n");
+
+        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+    }
+
+    [Fact]
+    public void ACopyInstalledFromLfFilesIsCurrentWhenTheShippedFilesAreCrlf() {
+        Install();
+
+        RewriteLineEndings(Path.Combine(shipped, "alpha"), "\r\n");
+
+        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+    }
+
+    [Fact]
+    public void AContentEditIsStillEditedWhateverTheLineEndings() {
+        Install();
+        RewriteLineEndings(AgentsSkill("alpha"), "\r\n");
+        File.AppendAllText(AgentsSkill("alpha", "extra.md"), "my edit\r\n");
+
+        Assert.Equal(SkillState.Edited, StateOf(Status(), "alpha"));
+    }
+
+    private static void RewriteLineEndings(string folder, string lineEnding) {
+        foreach (var file in Directory.GetFiles(folder, "*.md"))
+            File.WriteAllText(file, File.ReadAllText(file).Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", lineEnding));
+    }
+
     private static string DigestOf(string folder) {
         using var sha256 = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
         foreach (var file in Directory.GetFiles(folder, "*.md", SearchOption.AllDirectories).OrderBy(path => Path.GetRelativePath(folder, path).Replace('\\', '/'), StringComparer.Ordinal)) {
