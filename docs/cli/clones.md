@@ -113,10 +113,11 @@ $ pyrevit clones delete --all --clearconfigs    # delete all clones and the whol
 
 #### Managing Git Clones
 
-Get info about branch and current head commit:
+Get info about branch, version and current head commit:
 
 ```powershell
 $ pyrevit clones branch dev     # get current branch of `dev` clone
+$ pyrevit clones version dev    # get current version of `dev` clone
 $ pyrevit clones commit dev     # get current head commit of `dev` clone
 $ pyrevit clones origin dev     # get origin url for `dev` clone
 ```
@@ -127,7 +128,13 @@ Setting current branch:
 $ pyrevit clones branch dev master  # changing current branch to master for `dev` clone
 ```
 
-Setting current head commit. The commit must be in the history of the checked-out branch:
+Setting current version. This moves the checked-out branch to the commit of a release tag, even one that is only on another branch, such as a `master` release tag in a `develop` clone:
+
+```powershell
+$ pyrevit clones version dev v7.1.0.26319+1907  # changing current version of the `dev` clone to a release tag
+```
+
+Setting current head commit. The commit can be anywhere in the clone, also on another branch; a branch or tag name works too:
 
 ```powershell
 $ pyrevit clones commit dev 9f189e297  # changing current commit for `dev` clone
