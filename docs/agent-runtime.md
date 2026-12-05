@@ -387,7 +387,7 @@ Names, descriptions, files and paths are bounded and validated; reparse-point pa
 
 #### Installing the skills as files
 
-Coding agents that read skill folders (opencode, Codex, Antigravity, Cursor, VS Code, Claude Code)
+Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills))
 can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
 
 ```
@@ -404,18 +404,19 @@ combined with `--path`, which may not be a skills folder itself. The user folder
 
 | Target | Project folder | User folder | Read by |
 |---|---|---|---|
-| `agents` | `.agents/skills` | `~/.agents/skills` | opencode, Codex, Antigravity (project), Cursor, VS Code (local sessions) |
-| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | Antigravity |
-| `claude` | `.claude/skills` | `~/.claude/skills` | Claude Code, opencode, Cursor, VS Code |
-| `copilot` | `.github/skills` | `~/.copilot/skills` | VS Code |
-| `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | opencode |
+| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions) |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | [Antigravity](https://antigravity.google/docs/skills) |
+| `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
 
 Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
 `INSTRUCTIONS.md` are never copied. Each copy gets a `.pyrevit-skill.json` file that records
 that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
 against the folder content, not proof of origin: a folder counts as pyRevit-owned only while the record names
 that very folder (a copied folder with a copied record is treated as your own), its markdown files match the
-recorded digest and it holds nothing else.
+recorded digest and it holds nothing else. Digests ignore line endings (CRLF and CR count as LF), so a copy
+committed to git and checked out with other line endings is not reported as `edited`.
 
 - `install` is idempotent: a current copy is left alone and a stale pyRevit-owned copy is refreshed.
   `current` means the folder content equals what the installer would write for the shipped skill, whatever the
@@ -433,7 +434,9 @@ recorded digest and it holds nothing else.
   pyRevit-owned skills from several folders. It always exits 0, even for a stale
   copy; use `--json` to script against the states.
 - `uninstall` removes only owned folders named like a shipped skill (a marked folder with another name is kept
-  with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run.
+  with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run. A folder is first
+  renamed to a `.pyrevit-tmp-*` name and then deleted, so a locked file never leaves a half-removed skill that
+  reads `foreign`: the name is free, the warning names the leftover, and a later `install` or `uninstall` removes it.
 - A skill or skills folder that cannot be handled (a locked file, a link on the way to the folder) is reported as
   `failed` and the run goes on with the other skills and targets; `install` and `uninstall` then exit with an
   error and the old copy stays. Two commands never work in the same skills folder at once, and leftovers of an
