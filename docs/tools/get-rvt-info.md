@@ -1,31 +1,31 @@
 # Get RVT Info
 
-You can use this tool in pyRevit’s Project panel to read information about any Revit file (`rvt`, `rte`, `rfa`, `rft`). One important step is that pyRevit will lookup the build number stored in this file info against its database and provides the exact version of Revit used to write the file:
+Get RVT Info reads what a Revit file stores about itself without opening it in Revit: the Revit release that saved it, worksharing, paths and the project information. Use it to find out which Revit version a file needs before you open or upgrade it.
 
-![](../assets/tools/get-rvt-info/revit-9flloi4t6r.png)
+The button is on the **pyRevit** tab, in the **Project** panel. It works with no model open.
 
-Here are the results for the example file:
+## Read a file
 
-```text
-Created in: 2019.2.2 Hotfix (20190808_0900(x64))
-Workshared: No
-Last Saved Path: C:\Test Model.rte
-Document Id: 82c0623f-b95a-4ac7-b711-7eac7961a1cd
-Open Workset Settings: LastViewed
-Document Increment: 582
+1. Click **Get RVT Info**.
+2. Pick a Revit model (`.rvt`), template (`.rte`) or family (`.rfa`) file.
 
-Project Information (Properties):
-  Building Name = <building name>
-  Client Name = <client name>
-  Organization Description = <org description>
-  Organization Name = <org name>
-  Project Address = <address>
-  Project Issue Date = <issue date>
-  Project Name = <project name>
-  Project Number = <project number>
-  Project Status = <status>
-```
+The output window shows the file name and a **File information** table:
 
-!!! tip ""
+| Property | Content |
+|---|---|
+| Created in | Revit release and build that saved the file. pyRevit looks the build up in its list of Revit builds (`pyrevit-hosts.json`); a build missing from that list is shown with the release year and the build text recorded in the file. |
+| Workshared | Whether the file uses worksharing. |
+| Central model path | Path of the central model. Only for workshared files. |
+| Last saved path | Where the file was last saved. |
+| Document ID | Unique ID of the document. |
+| Open workset settings | Which worksets Revit opens by default. |
+| Document increment | Save counter of the document. |
+| Family category, Host category | Category of the family and of its host. Only for families. |
 
-    You can also hold CTRL while clicking on the tool to see all the DEBUG results which includes full extracted stream and binary data
+A **Project information** table follows with the project information parameters stored in the file, such as project name, number and client. Families have none.
+
+![Get RVT Info output for a project file](../assets/tools/get-rvt-info/get-rvt-info-output.png)
+
+A file that is not a Revit file, or that cannot be read, gives a message instead of a report.
+
+The [`pyrevit revits fileinfo`](../cli/revits.md) command reads the same information from the command line, also for whole folders.

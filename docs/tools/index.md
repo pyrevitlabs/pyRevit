@@ -8,6 +8,7 @@ Guides for the tools that ship with pyRevit.
 - [Section Box Navigator](section-box-navigator.md)
 - [Tab Coloring](tab-coloring.md)
 - [Get RVT Info](get-rvt-info.md)
+- [Preflight Checks](preflight-checks.md)
 - [Packages and Tags](packages-and-tags.md)
 - [Selection Memory](selection-memory.md)
 - [Copy State and Paste State](copy-paste-state.md)

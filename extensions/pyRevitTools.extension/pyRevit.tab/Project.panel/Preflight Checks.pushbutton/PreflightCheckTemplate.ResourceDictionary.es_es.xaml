@@ -5,4 +5,8 @@
     <system:String x:Key="ExtensionLabel">Extensión</system:String>
     <system:String x:Key="SelectPreflightCheckTitle">Seleccionar verificación previa</system:String>
     <system:String x:Key="RunCheckButton">Ejecutar verificación</system:String>
+    <system:String x:Key="ConfigCsvPickerTitle">Seleccionar el archivo CSV con los GUID de las advertencias críticas</system:String>
+    <system:String x:Key="ConfigExportQuestion">¿Exportar los datos recopilados a un archivo CSV?</system:String>
+    <system:String x:Key="ConfigExportTitle">Exportar datos</system:String>
+    <system:String x:Key="ConfigExportFolderTitle">Elegir la carpeta para los datos recopilados</system:String>
 </ResourceDictionary>

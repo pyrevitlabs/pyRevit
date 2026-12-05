@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_workshared">Модель не использует совместную работу.</sys:String>
+    <sys:String x:Key="none_owned_in_view">В активном виде нет элементов, принадлежащих вам.</sys:String>
+    <sys:String x:Key="none_last_edited_in_view">В активном виде нет элементов, которые вы редактировали последним.</sys:String>
+    <sys:String x:Key="sheets_progress">Поиск по листам</sys:String>
+    <sys:String x:Key="sheets_title">Листы с элементами, принадлежащими вам</sys:String>
+    <sys:String x:Key="no_sheets_owned">Ни на одном листе нет принадлежащих вам элементов, зависящих от вида.</sys:String>
+    <sys:String x:Key="column_sheet_number">Номер листа</sys:String>
+    <sys:String x:Key="column_sheet_name">Имя листа</sys:String>
+    <sys:String x:Key="column_sheet">Лист</sys:String>
+    <sys:String x:Key="options_message">Что вы хотите узнать?</sys:String>
+    <sys:String x:Key="option_view_creator">Кто создал активный вид?</sys:String>
+    <sys:String x:Key="option_element_creator">Кто создал выбранный элемент?</sys:String>
+    <sys:String x:Key="option_keynotes">Кто последним перезагрузил ключевые пометки?</sys:String>
+    <sys:String x:Key="view_name">Вид: {}</sys:String>
+    <sys:String x:Key="view_id">ID: {}</sys:String>
+    <sys:String x:Key="history_creator">Создатель: {}</sys:String>
+    <sys:String x:Key="history_owner">Текущий владелец: {}</sys:String>
+    <sys:String x:Key="history_last_changed_by">Последнее изменение: {}</sys:String>
+    <sys:String x:Key="select_one_element">Выберите ровно один элемент.</sys:String>
+    <sys:String x:Key="no_keynote_file">В модели не загружен файл ключевых пометок.</sys:String>
+    <sys:String x:Key="keynotes_reloaded_by">Таблицу ключевых пометок перезагрузил: {}</sys:String>
+    <sys:String x:Key="keynotes_not_owned">Таблица ключевых пометок никому не принадлежит. Вы можете изменить и перезагрузить её.</sys:String>
+    <sys:String x:Key="keynote_table_id">ID таблицы ключевых пометок: {}</sys:String>
+</ResourceDictionary>
