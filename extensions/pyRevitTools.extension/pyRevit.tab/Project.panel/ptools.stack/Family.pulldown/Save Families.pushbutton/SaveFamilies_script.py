@@ -106,9 +106,9 @@ def main():
     rows = []
     with forms.ProgressBar(title=_t("progress_title"), cancellable=True) as progress:
         for index, family in enumerate(families, 1):
+            progress.update_progress(index, len(families))
             if progress.cancelled:
                 break
-            progress.update_progress(index, len(families))
             family_path, result = save(
                 family, dest_folder, create_subfolders, save_options
             )
