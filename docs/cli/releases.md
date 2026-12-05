@@ -1,26 +1,25 @@
 # Releases
 
-You can get information, and download the archive or installer for pyRevit releases using the cli tool. Releases are listed newest version first, and `<search_pattern>` commands use the first (newest) match.
+The syntax of the commands on this page is in the command reference, under [`releases`](reference.md#releases).
 
-```powershell
-pyrevit releases [--notes]
-pyrevit releases <search_pattern> [--notes]
-pyrevit releases open latest
-pyrevit releases open <search_pattern>
-pyrevit releases download (installer | archive) latest --dest=<dest_path>
-pyrevit releases download (installer | archive) <search_pattern> --dest=<dest_path>
-```
+You can get information, and download the archive or installer for pyRevit releases using the cli tool. Releases are listed newest version first:
 
 ```powershell
 $ pyrevit releases
 ==> Releases
-pyRevit v<version> | Tag: v<version> | Version: <version> | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v<version>"
+pyRevit v7.1.0 | Tag: v7.1.0.26319+1907 | Version: 7.1.0.26319 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.1.0.26319%2B1907"
+pyRevit v7.0.1 | Tag: v7.0.1.26312+1155 | Version: 7.0.1.26312 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.0.1.26312%2B1155"
+pyRevit v7.0.0 | Tag: v7.0.0.26278+2233 | Version: 7.0.0.26278 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.0.0.26278%2B2233"
+...
 ```
 
-Add `--notes` to print the release notes under each release, and a search pattern to filter by version:
+`latest` or a search pattern, such as a version, picks one release. A search pattern uses the first (newest) match. Add `--notes` to print the release notes under the release, and `--pre` to include pre-releases:
 
 ```powershell
-$ pyrevit releases <search_pattern> --notes
+$ pyrevit releases 7.1 --notes
+==> Releases
+pyRevit v7.1.0 | Tag: v7.1.0.26319+1907 | Version: 7.1.0.26319 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.1.0.26319%2B1907"
+	**pyRevit 7.1 is a hardening release.** ...
 ```
 
 ```powershell
@@ -29,9 +28,13 @@ $ pyrevit releases open latest
 ```
 
 ```powershell
-# download the archive
-$ pyrevit releases download archive <search_pattern> --dest="%USERPROFILE%\Downloads"
+# download the installer
+$ pyrevit releases download installer 7.1.0 --dest="%USERPROFILE%\Downloads"
+Downloaded package to "C:\Users\<user>\Downloads\pyRevit_7.1.0.26319_signed.exe"
 
-# or the installer
-$ pyrevit releases download installer <search_pattern> --dest="%USERPROFILE%\Downloads"
+# or the archive
+$ pyrevit releases download archive 7.1.0 --dest="%USERPROFILE%\Downloads"
+Downloaded package to "C:\Users\<user>\Downloads\v7.1.0.26319+1907.zip"
 ```
+
+Add `--admin` to download the installer that installs pyRevit for all users.
