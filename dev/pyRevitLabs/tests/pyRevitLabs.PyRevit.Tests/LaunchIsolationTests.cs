@@ -53,9 +53,11 @@ public class LaunchIsolationTests {
     }
 
     /// <summary>
-    ///     Verifies that an isolated launch sets its own config folder and ignores the clone's config.
+    ///     Verifies that an isolated launch sets its own config folder, ignores the clone's config and keeps the
+    ///     launcher's machine config folder, which its config folder override alone would move (#4355).
     /// </summary>
     [Test]
+    [Category("Regression")]
     public void AnIsolatedLaunchSetsTheSessionOverrides() {
         var startInfo = ChildOf();
 
@@ -67,6 +69,8 @@ public class LaunchIsolationTests {
         Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\launch\pyRevit"));
         Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
         Assert.That(environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.AgentPath));
+        Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.PyRevitProgramDataPath));
+        Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Does.Not.StartWith(@"C:\launch\pyRevit"));
     }
 
     /// <summary>

@@ -242,7 +242,12 @@ namespace pyRevitCLI {
                     }
                     targetExtensions.AddRange(PyRevitExtensions.GetInstalledExtensions());
 
+                    var searchedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (PyRevitExtension ext in targetExtensions) {
+                        if (!searchedPaths.Add(ext.InstallPath.NormalizeAsPath())) {
+                            logger.Debug("Already searched for run command in: \"{0}\"", ext.InstallPath);
+                            continue;
+                        }
                         logger.Debug("Searching for run command in: \"{0}\"", ext.ToString());
                         if (ext.Type == PyRevitExtensionTypes.UIExtension) {
                             try {

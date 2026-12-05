@@ -402,7 +402,7 @@ namespace pyRevitCLI {
                             { "--engine=<engine_name>", "ironpython or cpython (default: configured agent engine)" },
                             { "--title=<run_title>",    "Run title; used as the undo name for modify runs" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as `inputs`" },
-                            { "--revit=<revit_year>",   "Target Revit year, process id or clone name when several are running" },
+                            { "--revit=<year|pid|clone>", "Target Revit year, process id or clone name when several are running" },
                             { "--timeout=<seconds>",    "Stop the script after this many seconds (default 300, max 3600)" },
                             { "--workspace=<folder>",   "Folder of your own modules to put on sys.path for the run" },
                             { "--limit=<count>",        "Number of runs to list (default 20)" },
@@ -425,7 +425,7 @@ namespace pyRevitCLI {
                             { "uninstall",              "Remove 'pyrevit mcp' from an MCP client" },
                         },
                         options: new Dictionary<string, string>() {
-                            { "--revit=<revit_year>",   "Default target Revit year, process id or clone name for the server" },
+                            { "--revit=<year|pid|clone>", "Default target Revit year, process id or clone name for the server" },
                             { "claude | codex",         "Claude Code, OpenAI Codex (configured through their CLIs)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },

@@ -274,12 +274,11 @@ The variables stay set in the shell until removed, as in the last line, so use a
 | Variable | Replaces |
 |---|---|
 | `PYREVIT_PATH_OVERRIDE` | `%APPDATA%\pyRevit`: user config, caches and logs. |
-| `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` | `%PROGRAMDATA%\pyRevit`: the all-users config. |
+| `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` | `%PROGRAMDATA%\pyRevit`: the all-users config and the all-users install marker. It follows `PYREVIT_PATH_OVERRIDE` unless set, as its `ProgramData` subfolder. |
 | `PYREVIT_AGENT_DIR` | The folder for agent instance records, run records and captures. It follows `PYREVIT_PATH_OVERRIDE` unless set. |
 | `PYREVIT_IGNORE_LOCAL_CONFIG` | Set to `1` to ignore a config stored inside the clone. |
 
-!!! warning "`PYREVIT_PATH_OVERRIDE` alone does not isolate the clone registry"
-    The first non-elevated CLI call fills a fresh user folder from the all-users config, so `pyrevit clones` lists the clones registered there, and non-elevated commands edit only the copy. On an all-users install, an elevated command edits the all-users config directly. Set `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` as well, especially before running elevated clone commands. `pyrevit launch --isolated` deliberately leaves it alone, because the launched Revit still loads the all-users config.
+`PYREVIT_PATH_OVERRIDE` alone is therefore enough to keep a command away from your user and all-users configs: a fresh user folder starts empty instead of as a copy of your all-users config and the clones registered there. Set `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` to test against a prepared all-users config. `pyrevit launch --isolated` sets it to the launcher's all-users folder, because the launched Revit still loads the all-users config.
 
 These variables do not cover places the OS decides: the Revit add-in manifests that `attach` and `detach` write under `%APPDATA%\Autodesk\Revit\Addins` (and, with `--allusers`, under `%PROGRAMDATA%\Autodesk\Revit\Addins` through Revit 2026 or `%PROGRAMFILES%\Autodesk\Revit\Addins` from Revit 2027), and the `PATH` entries of `pyrevit env path`. Run those only against a Revit year you have no real attachment for, or not at all.
 
