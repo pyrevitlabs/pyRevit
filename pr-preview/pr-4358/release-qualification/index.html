@@ -11767,7 +11767,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <code>docs</code> branch check matters most for a patch. Its tag publishes <code>/X.Y/</code> from the tagged commit and replaces the fixes that were published from <code>docs</code>. From then on, a push to <code>docs</code> is skipped, without failing the run, until the version on <code>docs</code> reaches the patch.</p>
+<p>The <code>docs</code> branch check matters most for a patch. Its tag publishes <code>/X.Y/</code> from the tagged commit and replaces the fixes that were published from <code>docs</code>. From then on, a push to <code>docs</code> publishes nothing and fails its run, until the version on <code>docs</code> reaches the patch.</p>
 <h4 id="documentation-searches">Documentation searches</h4>
 <p>Run the searches in a checkout of the candidate; they work in PowerShell and in a POSIX shell. They list, in this order, the history words, unsupported Revit years, also within a name (a year that is part of a date does not count), and the engine versions. A match is a line to read, not a finding.</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-I<span class="w"> </span>-i<span class="w"> </span>-w<span class="w"> </span>-E<span class="w"> </span><span class="s2">"no longer|used to|now|new|currently"</span><span class="w"> </span>--<span class="w"> </span><span class="s2">"docs/*.md"</span><span class="w"> </span>README.md<span class="w"> </span>CONTRIBUTING.md<span class="w"> </span>CREDITS.md<span class="w"> </span>SECURITY.md<span class="w"> </span>CODE_OF_CONDUCT.md
