@@ -11325,7 +11325,6 @@
 <li>under <strong>Individual components</strong> make sure the following are selected:<ul>
 <li>.NET 8.0 Runtime (Long Term Support)</li>
 <li>.NET 10.0 Runtime</li>
-<li>.NET Framework 4.7.2 Targeting Pack</li>
 <li>.NET Framework 4.8 SDK</li>
 <li>.NET Framework 4.8 Targeting Pack</li>
 <li>.NET 3.1 Runtime (MahApps.Metro)</li>
@@ -11575,7 +11574,7 @@
 </div>
 <p>These variables do not cover places the OS decides: the Revit add-in manifests that <code>attach</code> and <code>detach</code> write under <code>%APPDATA%\Autodesk\Revit\Addins</code> (and, with <code>--allusers</code>, under <code>%PROGRAMDATA%\Autodesk\Revit\Addins</code> through Revit 2026 or <code>%PROGRAMFILES%\Autodesk\Revit\Addins</code> from Revit 2027), and the <code>PATH</code> entries of <code>pyrevit env path</code>. Run those only against a Revit year you have no real attachment for, or not at all.</p>
 <h2 id="debugging-code">Debugging Code</h2>
-<p>Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:</p>
+<p>Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:</p>
 <ol>
 <li><strong>Build the Project</strong>: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:</li>
 </ol>
