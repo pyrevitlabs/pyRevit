@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="all_in_use">Todas las plantillas de vista están en uso. No hay nada que eliminar.</sys:String>
+    <sys:String x:Key="select_title">Seleccionar las plantillas de vista que limpiar</sys:String>
+    <sys:String x:Key="select_button">Limpiar plantillas de vista</sys:String>
+    <sys:String x:Key="transaction">Limpiar plantillas de vista no utilizadas</sys:String>
+    <sys:String x:Key="rolled_back">Revit revirtió los cambios. No se eliminó ninguna plantilla de vista.</sys:String>
+    <sys:String x:Key="report_title">Plantillas de vista eliminadas</sys:String>
+    <sys:String x:Key="column_template">Plantilla de vista</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_deleted">Eliminado</sys:String>
+    <sys:String x:Key="result_failed">No eliminado: {}</sys:String>
+</ResourceDictionary>
