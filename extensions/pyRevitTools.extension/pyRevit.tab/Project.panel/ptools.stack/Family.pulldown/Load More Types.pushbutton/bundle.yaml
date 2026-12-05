@@ -16,6 +16,7 @@ tooltip:
   es_es: Cargar más tipos de la familia seleccionada desde el archivo del que se cargó originalmente. Seleccione un ejemplar de familia, o un tipo de familia en el navegador de proyectos, y elija los tipos que faltan en una lista; los tipos que ya están en el modelo no se ofrecen.
   de_de: Weitere Typen der ausgewählten Familie aus der Datei laden, aus der sie ursprünglich geladen wurde. Ein Familienexemplar oder einen Familientyp im Projektbrowser auswählen und die fehlenden Typen aus einer Liste wählen; bereits im Modell vorhandene Typen werden nicht angeboten.
   pt_br: Carregar mais tipos da família selecionada a partir do arquivo de onde ela foi carregada originalmente. Selecione uma instância de família, ou um tipo de família no Navegador de Projeto, e escolha os tipos que faltam em uma lista; tipos que já estão no modelo não são oferecidos.
+help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-more-types
 context:
   - doc-project
   - selection

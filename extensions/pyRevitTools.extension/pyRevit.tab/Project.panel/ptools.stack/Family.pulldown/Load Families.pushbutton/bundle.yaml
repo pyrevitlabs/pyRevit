@@ -17,6 +17,7 @@ tooltip:
   de_de: Mehrere Familien aus einem Ordner und seinen Unterordnern in das aktive Dokument laden. Die Familien aus einer Liste auswählen und jede mit allen Typen laden oder ihre Typen auswählen. Bereits geladene Familien werden nach Wahl übersprungen oder überschrieben; Tabellen listen die überschriebenen, übersprungenen und fehlgeschlagenen Familien.
   pt_br: Carregar várias famílias de uma pasta e suas subpastas no documento ativo. Escolha as famílias em uma lista e carregue cada uma com todos os seus tipos ou escolha seus tipos. Famílias já carregadas são ignoradas ou substituídas, conforme sua escolha; tabelas listam as substituídas, ignoradas e com falha.
 author: Hikmet Deniz Kibar
+help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-families
 context:
   any:
     - doc-project
