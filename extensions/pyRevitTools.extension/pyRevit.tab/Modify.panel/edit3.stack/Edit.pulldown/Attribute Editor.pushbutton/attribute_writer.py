@@ -16,6 +16,62 @@ get_elementid_from_value = get_elementid_from_value_func()
 MAX_COMMIT_ATTEMPTS = 4
 
 
+class ServedCells(object):
+    """The cells and schedules one page session showed the user.
+
+    The page channel is not authentication (see ``PageBridge``): any script in
+    the output window's document can post ``push`` or ``layout``. Refusing
+    everything a ``load`` did not serve keeps such a script to the cells and
+    schedules the user has in front of them.
+
+    Invariant:
+        Entries are only added, for the life of the session, so a push that
+        races a newer load of another source is still accepted.
+    """
+
+    def __init__(self):
+        self._keys_by_row = {}
+        self._schedules = set()
+
+    def remember(self, grid):
+        """Record the rows, columns and schedule of a grid ``build_grid`` returned."""
+        keys = frozenset(column["key"] for column in grid["columns"])
+        for row in grid["rows"]:
+            known = self._keys_by_row.get(row["id"])
+            self._keys_by_row[row["id"]] = keys if known is None else known | keys
+        source = grid["source"]
+        if source.get("kind") == "schedule":
+            self._schedules.add(int(source["id"]))
+
+    def check_edits(self, edits):
+        """Refuse the whole request unless every edit names a served cell.
+
+        Raises:
+            EditError: when an edit names a row and column that no load of
+                this session showed together.
+        """
+        for edit in edits:
+            if not self._is_served(edit):
+                raise EditError(t("err_not_served"))
+
+    def check_schedule(self, schedule_id):
+        """Refuse a schedule that no load of this session showed.
+
+        Raises:
+            EditError: when ``schedule_id`` was never loaded.
+        """
+        if int(schedule_id) not in self._schedules:
+            raise EditError(t("err_not_served"))
+
+    def _is_served(self, edit):
+        try:
+            row = int(edit["row"])
+            key = edit["key"]
+        except (KeyError, TypeError, ValueError):
+            return False
+        return key in self._keys_by_row.get(row, ())
+
+
 class FailureCollector(DB.IFailuresPreprocessor):
     """Collects the errors Revit raises at commit and rolls the transaction back.
 

@@ -10,6 +10,11 @@ the schedule), ``select`` (select or zoom to elements), ``theme`` and
 Important:
     Handlers outlive the command, so the bundle must run on a persistent
     engine, and they run in Revit API context under IronPython only.
+
+Warning:
+    ``push`` and ``layout`` change the model on a channel that is not
+    authenticated. They must only touch what a ``load`` of the same session
+    served (see ``attribute_writer.ServedCells``).
 """
 
 import io
@@ -30,7 +35,7 @@ from attribute_sources import (
 )
 from attribute_strings import page_strings, t
 from attribute_values import EditError
-from attribute_writer import apply_edits, apply_layout
+from attribute_writer import ServedCells, apply_edits, apply_layout
 
 logger = script.get_logger()
 
@@ -68,6 +73,7 @@ class AttributeSession(object):
         self.config = script.get_config()
         self.bridge = PageBridge(output, "attribute-editor")
         self.pending_edits = 0
+        self.served = ServedCells()
         self.root_id = "attribute-editor-{}".format(uuid.uuid4().hex[:8])
 
     def show(self):
@@ -146,9 +152,11 @@ class AttributeSession(object):
 
     def _load(self, payload):
         source = source_from_payload(self.doc, payload)
-        return build_grid(
+        grid = build_grid(
             self.doc, source, payload.get("columns"), payload.get("unitMode")
         )
+        self.served.remember(grid)
+        return grid
 
     def _schedules(self, payload):
         return list_schedules(self.doc)
@@ -161,9 +169,11 @@ class AttributeSession(object):
         return source.available(bool(payload.get("scanAll")))
 
     def _push(self, payload):
+        edits = payload.get("edits") or []
+        self.served.check_edits(edits)
         results = apply_edits(
             self.doc,
-            payload.get("edits") or [],
+            edits,
             payload.get("unitMode"),
             force=bool(payload.get("force")),
             dry=bool(payload.get("dry")),
@@ -175,6 +185,7 @@ class AttributeSession(object):
         source = source_from_payload(self.doc, payload)
         if not isinstance(source, ScheduleSource):
             raise ValueError(t("err_not_schedulable"))
+        self.served.check_schedule(source.to_json()["id"])
         return apply_layout(self.doc, source, payload.get("columns") or [])
 
     def _select(self, payload):

@@ -76,6 +76,10 @@
     if (!match || isCutFromGroupedNumber(match[1], match[2], mark)) return null;
     let prefix = match[1];
     let digits = match[2];
+    if ((prefix === mark || prefix === "-" + mark) && digits.indexOf(mark) < 0) {
+      prefix = prefix.slice(0, -1);
+      digits = "0" + mark + digits;
+    }
     if (prefix === "-") {
       prefix = "";
       digits = "-" + digits;

@@ -122,6 +122,7 @@
     <sys:String x:Key="err_not_committed">Revit не сохранил это изменение.</sys:String>
     <sys:String x:Key="ui_replace_session">В открытом редакторе атрибутов есть неотправленные правки ({0}). Открыть новый и отменить их?</sys:String>
     <sys:String x:Key="ui_request_timeout">Revit не ответил вовремя. Нажмите «Обновить», чтобы увидеть текущее состояние модели.</sys:String>
+    <sys:String x:Key="ui_reloading">Revit заново читает таблицу. Редактируйте её, когда чтение завершится.</sys:String>
     <sys:String x:Key="err_kind_differs">В этой ячейке значение другого типа, чем в остальной части столбца, поэтому её нельзя изменить здесь.</sys:String>
     <sys:String x:Key="err_spec_differs">У этой ячейки другая единица, чем у столбца. Чтобы изменить её, выберите единицы «С символом».</sys:String>
     <sys:String x:Key="err_refused">Revit отклонил изменение: {0}</sys:String>
@@ -129,4 +130,5 @@
     <sys:String x:Key="err_out_of_date">Этот элемент изменён в центральной модели. Сначала загрузите последние изменения.</sys:String>
     <sys:String x:Key="err_empty_selection">В Revit ничего не выбрано.</sys:String>
     <sys:String x:Key="err_schedule_missing">Спецификация больше не существует.</sys:String>
+    <sys:String x:Key="err_not_served">Изменение относится к ячейке или спецификации, которую этот редактор не загружал, поэтому ничего не записано.</sys:String>
 </ResourceDictionary>

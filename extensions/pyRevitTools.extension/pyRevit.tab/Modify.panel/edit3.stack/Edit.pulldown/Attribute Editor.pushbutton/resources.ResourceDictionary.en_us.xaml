@@ -122,6 +122,7 @@
     <sys:String x:Key="err_not_committed">Revit did not keep this change.</sys:String>
     <sys:String x:Key="ui_replace_session">The open Attribute Editor has {0} unsent edits. Open a new one and discard them?</sys:String>
     <sys:String x:Key="ui_request_timeout">Revit did not answer in time. Use Pull to see what the model holds now.</sys:String>
+    <sys:String x:Key="ui_reloading">Revit is reading the grid again. Edit it once that is done.</sys:String>
     <sys:String x:Key="err_kind_differs">This cell holds another kind of value than the rest of the column, so it cannot be edited here.</sys:String>
     <sys:String x:Key="err_spec_differs">This cell has a different unit than the column. Switch the units to “With symbol” to edit it.</sys:String>
     <sys:String x:Key="err_refused">Revit refused the change: {0}</sys:String>
@@ -129,4 +130,5 @@
     <sys:String x:Key="err_out_of_date">This element changed in the central model. Reload the latest changes first.</sys:String>
     <sys:String x:Key="err_empty_selection">Nothing is selected in Revit.</sys:String>
     <sys:String x:Key="err_schedule_missing">The schedule no longer exists.</sys:String>
+    <sys:String x:Key="err_not_served">This change names a cell or schedule this editor did not load, so nothing was written.</sys:String>
 </ResourceDictionary>

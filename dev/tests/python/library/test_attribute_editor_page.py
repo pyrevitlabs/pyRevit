@@ -402,6 +402,40 @@ class AttributeGridPageTests(unittest.TestCase):
         self.assertEqual(result["load_columns"], ["bip|-9|i"])
         self.assertEqual(result["rows_loaded"], 1)
 
+    @pytest.mark.regression
+    def test_fill_counts_on_from_numbers_written_without_a_leading_zero(self):
+        """Regression for review comment r4738353605 on pull request #4242."""
+        result = self.scenario("core_fill")
+        self.assertEqual(result["leading_decimals"], ["0.9", "1.1"])
+        self.assertEqual(result["leading_comma_decimals"], ["0,9", "1,1"])
+        self.assertEqual(result["negative_leading_decimals"], ["-0.1", "0.1"])
+        self.assertEqual(result["leading_decimal_with_unit"], ["0.9 m"])
+        self.assertEqual(result["dotted_text_counts_its_number"], ["Rev.9", "Rev.11"])
+
+    @pytest.mark.regression
+    def test_editing_is_refused_while_a_fresh_reload_replaces_the_rows(self):
+        """Regression for review comment r4739917508 on pull request #4242."""
+        result = self.scenario("grid_edit_during_a_fresh_reload_is_refused")
+        self.assertEqual(result["editor_opened"], 0)
+        self.assertEqual(result["pending_during"], 0)
+        self.assertTrue(result["told"])
+        self.assertEqual(result["unit_mode"], "number")
+        self.assertEqual(result["cell_after"], "D1")
+        self.assertEqual(result["dirty_after"], 0)
+        self.assertEqual(result["cell_editable_again"], "N3")
+
+    def test_markup_in_model_text_is_shown_as_text_and_never_runs(self):
+        result = self.scenario("grid_markup_in_model_text_stays_text")
+        markup = '<img src="x" onerror="window.__injected = true">'
+        self.assertEqual(result["images"], 0)
+        self.assertFalse(result["injected"])
+        self.assertEqual(result["cell"], markup)
+        self.assertEqual(result["edited_cell"], markup)
+        self.assertEqual(result["heading"], markup)
+        self.assertEqual(result["schedule_option"], markup)
+        self.assertIn(markup, result["conflict_tip"])
+        self.assertEqual(result["toasts_with_markup"], 1)
+
     def test_a_conflicted_cell_is_not_pushed_until_the_user_decides(self):
         result = self.scenario("grid_conflict_not_pushed")
         self.assertEqual(result["conflict_cells"], 1)

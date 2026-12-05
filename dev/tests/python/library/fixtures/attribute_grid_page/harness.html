@@ -89,7 +89,7 @@
 
   function mount(options) {
     const settings = Object.assign({ grid: fixtureGrid(), dark: false, preference: "auto" }, options || {});
-    window.__backend.schedules = () => [{ id: 1, name: "Doors" }, { id: 2, name: "Walls" }];
+    window.__backend.schedules = () => settings.schedules || [{ id: 1, name: "Doors" }, { id: 2, name: "Walls" }];
     window.__backend.load = () => settings.grid;
     window.__backend.available = () => [
       { key: "bip|-9|i", heading: "Comments", scope: "i" },
@@ -170,6 +170,11 @@
       R.dotted_id_in_a_comma_project = core.fillSeries(["01.02"], 2, { decimal: "," });
       R.invert_two_numbers_copies = core.fillSeries(["1", "3"], 3, { invert: true });
       R.invert_two_numbers_copies_backward = core.fillSeries(["1", "3"], 3, { invert: true, backward: true });
+      R.leading_decimals = core.fillSeries([".5", ".7"], 2);
+      R.leading_comma_decimals = core.fillSeries([",5", ",7"], 2, { decimal: "," });
+      R.negative_leading_decimals = core.fillSeries(["-.5", "-.3"], 2);
+      R.leading_decimal_with_unit = core.fillSeries([".5 m", ".7 m"], 1);
+      R.dotted_text_counts_its_number = core.fillSeries(["Rev.5", "Rev.7"], 2);
       return R;
     },
 
@@ -527,6 +532,65 @@
       R.cell_after = cellText(0, 0);
       R.dirty = cellAt(0, 0).classList.contains("dirty");
       R.base = window.__app.rows[0].base[0];
+      return R;
+    },
+
+    async grid_edit_during_a_fresh_reload_is_refused() {
+      const R = {};
+      mount();
+      await idle();
+      window.__backend.load = async (payload) => {
+        await wait(250);
+        return Object.assign(fixtureGrid(), { unitMode: payload.unitMode });
+      };
+      [...document.querySelectorAll(".ae-toolbar .ae-seg")].find((b) => b.textContent === "ui_unit_number").click();
+      await wait(40);
+      click(0, 0);
+      paste("N2");
+      key("x");
+      R.editor_opened = document.querySelectorAll(".ae-editor:not([hidden])").length;
+      R.pending_during = window.__app.countPending();
+      R.told = [...document.querySelectorAll(".ae-toast")].some((n) => n.textContent === "ui_reloading");
+      await idle();
+      R.unit_mode = window.__app.unitMode;
+      R.cell_after = cellText(0, 0);
+      R.dirty_after = dirty();
+      click(0, 0);
+      paste("N3");
+      R.cell_editable_again = cellText(0, 0);
+      return R;
+    },
+
+    async grid_markup_in_model_text_stays_text() {
+      const R = {};
+      const markup = '<img src="x" onerror="window.__injected = true">';
+      const grid = fixtureGrid();
+      grid.title = markup;
+      grid.columns[0] = column("bip|-1|i", markup);
+      grid.rows[0].v[0] = markup;
+      mount({ grid, schedules: [{ id: 1, name: markup }] });
+      await idle();
+      window.__backend.push = (payload) => ({
+        results: payload.edits.map((e) => ({ row: e.row, key: e.key, ok: false, conflict: true, current: markup, message: markup })),
+      });
+      click(1, 0);
+      paste(markup);
+      document.querySelector(".ae-button.primary").click();
+      await idle();
+      window.__backend.load = () => {
+        throw new Error(markup);
+      };
+      [...document.querySelectorAll(".ae-toolbar .ae-button")].find((b) => b.textContent.indexOf("ui_pull") >= 0).click();
+      await idle();
+      await wait(100);
+      R.images = document.querySelectorAll("#app img").length;
+      R.injected = window.__injected === true;
+      R.cell = cellText(0, 0);
+      R.edited_cell = cellText(1, 0);
+      R.heading = document.querySelectorAll(".ae-hcell .ae-htext")[0].textContent;
+      R.schedule_option = document.querySelector('.ae-toolbar select option[value="1"]').textContent;
+      R.conflict_tip = cellAt(1, 0).title;
+      R.toasts_with_markup = [...document.querySelectorAll(".ae-toast")].filter((n) => n.textContent === markup).length;
       return R;
     },
 

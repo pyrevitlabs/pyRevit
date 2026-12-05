@@ -100,6 +100,7 @@
       this.offsets = [];
       this.totalWidth = ROWHEAD_WIDTH;
       this.busy = 0;
+      this.reloading = 0;
       this.renderQueued = false;
       this.matches = [];
       root.classList.add("ae-root");
@@ -198,6 +199,12 @@
       });
     }
 
+    refuseWhileReloading() {
+      if (!this.reloading) return false;
+      this.toast(this.S("reloading"), "info");
+      return true;
+    }
+
     setBusy(on) {
       this.busy += on ? 1 : -1;
       this.root.classList.toggle("busy", this.busy > 0);
@@ -284,6 +291,8 @@
         return false;
       }
       const loadId = ++this.loadSeq;
+      const fresh = !!settings.fresh;
+      if (fresh) this.reloading++;
       this.setBusy(true);
       try {
         const grid = await this.request("load", {
@@ -292,13 +301,14 @@
           unitMode: settings.unitMode || this.unitMode,
         });
         if (loadId !== this.loadSeq) return null;
-        this.applyGrid(grid, !settings.fresh && this.rows.length > 0 && !!this.loadedSource && this.sameSource(this.loadedSource, grid.source));
+        this.applyGrid(grid, !fresh && this.rows.length > 0 && !!this.loadedSource && this.sameSource(this.loadedSource, grid.source));
         return true;
       } catch (error) {
         if (loadId !== this.loadSeq) return null;
         this.toast(error.message, "error");
         return false;
       } finally {
+        if (fresh) this.reloading--;
         this.setBusy(false);
       }
     }
@@ -930,7 +940,7 @@
       if (vi === null || ci === null || vi === undefined) return;
       const row = this.rows[this.view[vi]];
       const column = this.columns[ci];
-      if (!row || !column) return;
+      if (!row || !column || this.refuseWhileReloading()) return;
       if (row.locked.has(ci) || !column.available) {
         this.toast(this.S("tip_locked"), "info");
         return;
@@ -1016,6 +1026,7 @@
     }
 
     applyChanges(changes) {
+      if (this.refuseWhileReloading()) return 0;
       const entries = [];
       const done = new Set();
       const expandedTypes = new Set();
