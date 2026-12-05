@@ -107,6 +107,20 @@ begin
     Log(Result);
 end;
 
+<event('CurStepChanged')>
+procedure RefuseOtherInstallModeSilently(CurStep: TSetupStep);
+var
+  Message: String;
+begin
+  if (CurStep <> ssInstall) or not WizardSilent then
+    Exit;
+  Message := OtherInstallModeMessage;
+  if Message = '' then
+    Exit;
+  Log(Message);
+  Abort;
+end;
+
 function RunPyRevitCommand(const Params: String): Boolean;
 var
   ResultCode: Integer;
