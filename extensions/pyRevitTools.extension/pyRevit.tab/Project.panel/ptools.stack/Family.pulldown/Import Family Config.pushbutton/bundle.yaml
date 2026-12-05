@@ -8,120 +8,13 @@ title:
   de_de: Familien Konfiguration importieren
   pt_br: Importar Config. da Família
 tooltip:
-  en_us: >-
-    Import family configurations from yaml file and modify current family.
-
-    Family configuration file is expected to be a yaml file,
-
-    providing info about the parameters and types to be created.
-
-    The structure of this config file is as shown below:
-  ko: yaml 파일에서 패밀리 구성을 가져오고 현재 패밀리를 수정합니다.
-  fr_fr: >-
-    Importez les configurations de famille à partir du fichier yaml et modifiez la famille actuelle.
-
-    Le fichier de configuration de la famille doit être un fichier yaml,
-
-    fournissant des informations sur les paramètres et les types à créer.
-
-    La structure de ce fichier de configuration est la suivante :
-        paramètres:
-          <nom-paramètre> :
-                  type : <Autodesk.Revit.DB.ParameterType>
-                  catégorie : <Autodesk.Revit.DB.BuiltInParameterGroup>
-                  exemple : <vrai|faux>
-                  rapport : <true|false>
-                  formule : <chaîne>
-                  par défaut : <chaîne>
-        les types:
-          <nom-type> :
-                  <nom-paramètre> : <valeur>
-                  <nom-paramètre> : <valeur>
-                  ...
-    Exemple:
-
-    paramètres:
-          Hauteur de l'étagère (supérieure) :
-  ru: >-
-    Импортирует конфигурацию семейства из yaml файла и изменяет текущее семейство.
-
-    Конфигурационный файл семейства ожидается, что будет файлом yaml,
-
-    предоставляет информацию о параметрах и типах, которые будут созданы.
-
-    Структура конфигурационного файла показана ниже:
-  chinese_s: "从 yaml 文件导入族配置并修改当前族。
-
-    族配置文件应为 yaml 文件，
-
-    提供有关要创建的参数和类型的信息。
-
-    此配置文件的结构如下所示：
-
-    \    parameters:
-
-    \      <parameter-name>:
-
-    \              type: <Autodesk.Revit.DB.ParameterType>
-
-    \              category: <Autodesk.Revit.DB.BuiltInParameterGroup>
-
-    \              instance: <true|false>
-
-    \              reporting: <true|false>
-
-    \              formula: <str>
-
-    \              default: <str>
-
-    \    types:
-
-    \      <type-name>:
-
-    \              <parameter-name>: <value>
-
-    \              <parameter-name>: <value>
-
-    \              ...
-
-    Example:
-
-    parameters:
-
-    \      Shelf Height (Upper):
-
-    \              type: Length
-
-    \              category: PG_GEOMETRY
-
-    \              instance: false
-
-    types:
-
-    \      24D\"x36H\":
-
-    \              Shelf Height (Upper): 3'-0\""
-  es_es: >-
-    Importar configuraciones de familia desde archivo yaml y modificar la familia actual.
-
-    Se espera que el archivo de configuración de familia sea un archivo yaml,
-
-    que proporcione información sobre los parámetros y tipos a crear.
-
-    La estructura de este archivo de configuración es la siguiente:
-  de_de: >-
-    Importiert die Familien Konfiguration von eine yaml Datei und passt die aktuelle Familie an.
-
-    Die Familien Konfiguration muss eine yaml Datei sein, die Informationen über die Parameter und Typen enthält, die der Familie hinzugefügt werden sollen. 
-
-    Die Formatierung der Konfigurationsdatei sieht folgendermaßen aus:
-  pt_br: >-
-    Importar configurações da família de arquivo yaml e modificar a família atual.
-    
-    Espera-se que o arquivo de configuração da família seja um arquivo yaml,
-    
-    fornecendo informações sobre os parâmetros e tipos a serem criados.
-    
-    A estrutura deste arquivo de configuração é mostrada abaixo:
+  en_us: Read a YAML file written by Export Family Config into the open family. Add the parameters it lists, set their formulas and default values, and create or update its family types with their values. Parameters already in the family keep their definition but take the formula and values from the file; a table lists the result per parameter and type.
+  ko: “패밀리 구성 내보내기”로 기록한 YAML 파일을 열린 패밀리로 읽어 들입니다. 파일에 나열된 매개변수를 추가하고 수식과 기본값을 설정하며, 패밀리 유형을 값과 함께 생성하거나 업데이트합니다. 패밀리에 이미 있는 매개변수는 정의를 유지하되 파일의 수식과 값을 받습니다. 매개변수 및 유형별 결과가 표로 표시됩니다.
+  fr_fr: Lire dans la famille ouverte un fichier YAML écrit par Exporter la configuration de la famille. Ajouter les paramètres qu'il liste, définir leurs formules et valeurs par défaut, et créer ou mettre à jour ses types de famille avec leurs valeurs. Les paramètres déjà présents gardent leur définition mais prennent la formule et les valeurs du fichier ; un tableau donne le résultat par paramètre et par type.
+  ru: Загрузить в открытое семейство файл YAML, записанный командой «Экспортировать конфигурацию семейства». Добавить перечисленные параметры, задать их формулы и значения по умолчанию, создать или обновить типоразмеры с их значениями. Параметры, которые уже есть в семействе, сохраняют определение, но получают формулу и значения из файла; таблица показывает результат по каждому параметру и типоразмеру.
+  chinese_s: 将“导出族配置”写入的 YAML 文件读入打开的族。添加文件中列出的参数，设置其公式和默认值，并创建或更新族类型及其值。族中已有的参数保留其定义，但采用文件中的公式和值；表格列出每个参数和类型的结果。
+  es_es: Leer en la familia abierta un archivo YAML escrito por Exportar configuración de familia. Agregar los parámetros que lista, definir sus fórmulas y valores por defecto, y crear o actualizar sus tipos de familia con sus valores. Los parámetros que ya están en la familia conservan su definición pero toman la fórmula y los valores del archivo; una tabla muestra el resultado por parámetro y tipo.
+  de_de: Eine mit Familien Konfiguration exportieren geschriebene YAML-Datei in die geöffnete Familie einlesen. Die aufgeführten Parameter hinzufügen, ihre Formeln und Vorgabewerte setzen und die Familientypen mit ihren Werten erstellen oder aktualisieren. Parameter, die schon in der Familie sind, behalten ihre Definition, übernehmen aber Formel und Werte aus der Datei; eine Tabelle zeigt das Ergebnis je Parameter und Typ.
+  pt_br: Ler na família aberta um arquivo YAML gravado por Exportar Config. da Família. Adicionar os parâmetros listados, definir suas fórmulas e valores padrão, e criar ou atualizar os tipos de família com seus valores. Parâmetros que já estão na família mantêm a definição, mas recebem a fórmula e os valores do arquivo; uma tabela mostra o resultado por parâmetro e tipo.
 author: '{{author}}'
 context: doc-family
