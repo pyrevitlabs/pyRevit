@@ -378,13 +378,22 @@ public partial class McpServerTests {
 
     [Fact]
     public void ADeniedNameOutsideTheIndexedPathsIsFlaggedWithoutBeingFound() {
-        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "kill_tasks" })));
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "activate_server" })));
 
         Assert.False(lookup.Value<bool>("found"));
         var flag = Assert.Single(lookup["flags"]);
-        Assert.Equal("pyrevit.coreutils.kill_tasks", flag.Value<string>("name"));
+        Assert.Equal("pyrevit.routes.server.activate_server", flag.Value<string>("name"));
         Assert.Equal("warn", flag.Value<string>("tier"));
-        Assert.Equal(ReviewedEntry("pyrevit.coreutils.kill_tasks").Value<string>("warning"), flag.Value<string>("warning"));
+        Assert.Equal(ReviewedEntry("pyrevit.routes.server.activate_server").Value<string>("warning"), flag.Value<string>("warning"));
+    }
+
+    [Fact]
+    public void AnIndexedCoreutilsSymbolOnTheReviewedListCarriesItsTier() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.coreutils.kill_tasks" })));
+
+        var match = Assert.Single(lookup["matches"]);
+        Assert.Equal("warn", match.Value<string>("tier"));
+        Assert.Equal(ReviewedEntry("pyrevit.coreutils.kill_tasks").Value<string>("warning"), match.Value<string>("warning"));
     }
 
     [Fact]
@@ -400,7 +409,9 @@ public partial class McpServerTests {
     public void AnAliasOfADeniedNameIsFlagged() {
         var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "HOST_APP.post_command" })));
 
-        Assert.Contains(lookup["flags"], flag => flag.Value<string>("tier") == "deny");
+        var match = Assert.Single(lookup["matches"]);
+        Assert.Equal("pyrevit.HOST_APP.post_command", match.Value<string>("name"));
+        Assert.Equal("deny", match.Value<string>("tier"));
     }
 
     [Fact]
