@@ -45,7 +45,8 @@ runtime is independent of the Routes server and doesn't need it enabled.
     so `pyrevit mcp install chatgpt` is another name for `pyrevit mcp install codex`. When the
     `codex` command line tool can't be found, the command writes the `[mcp_servers.pyrevit]`
     table into that file itself, creating it if needed. Only that table is replaced; other
-    tables, comments and the `[mcp_servers.pyrevit.tools.*]` sub-tables are kept. The table sets
+    tables, comments outside that table and the `[mcp_servers.pyrevit.tools.*]` sub-tables are kept;
+    comments inside the replaced table are not. The table sets
     `tool_timeout_sec = 3600`, so a run (`timeout_s` up to 3600) and the approval prompt in Revit
     fit inside Codex's tool timeout, which defaults to 60 seconds. It doesn't set
     `default_tools_approval_mode`; that choice stays with you. Restart the app or Codex afterwards.

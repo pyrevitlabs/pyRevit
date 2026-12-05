@@ -737,4 +737,29 @@ public class CodexTomlFallbackTests : IDisposable {
 
         Assert.Equal("model = \"x\"\r\n\r\n[mcp_servers.pyrevit]\r\ncommand = 'b'\r\nargs = [\"mcp\"]\r\ntool_timeout_sec = 3600\r\n", text);
     }
+
+    [Fact]
+    public void QuotedHeaderIsReplacedInPlace() {
+        var text = CodexToml.Upsert("model = \"x\"\n\n[\"mcp_servers\".\"pyrevit\"]\ncommand = 'a'\n", "b", 3600);
+
+        Assert.Equal("model = \"x\"\n\n[mcp_servers.pyrevit]\ncommand = 'b'\nargs = [\"mcp\"]\ntool_timeout_sec = 3600\n", text);
+    }
+
+    [Fact]
+    public void HeaderInsideAMultilineStringIsLeftAlone() {
+        var original = "developer_instructions = \"\"\"\n[mcp_servers.pyrevit]\ncommand = 'a'\n\"\"\"\n";
+
+        var installed = CodexToml.Upsert(original, "b", 3600);
+
+        Assert.StartsWith(original, installed);
+        Assert.StartsWith(original, CodexToml.Remove(installed));
+        Assert.Equal(original, CodexToml.Remove(original));
+    }
+
+    [Fact]
+    public void OrphanedSubTableIsRemovedWithoutTheMainTable() {
+        var text = CodexToml.Remove("model = \"x\"\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n");
+
+        Assert.Equal("model = \"x\"\n", text);
+    }
 }

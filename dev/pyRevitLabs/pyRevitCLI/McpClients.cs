@@ -289,8 +289,10 @@ namespace pyRevitCLI {
 
         private const string TomlKey = @"(?:[A-Za-z0-9_-]+|""(?:[^""\\]|\\.)*""|'[^']*')";
         private static readonly Regex HeaderLine = new Regex(@"^\s*\[\[?\s*" + TomlKey + @"(?:\s*\.\s*" + TomlKey + @")*\s*\]\]?\s*(#.*)?$", RegexOptions.Compiled);
-        private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*mcp_servers\s*\.\s*(pyrevit|""pyrevit""|'pyrevit')\s*\]\s*(#.*)?$");
-        private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*mcp_servers\s*\.\s*(pyrevit|""pyrevit""|'pyrevit')\s*\.");
+        private const string McpServersKey = @"(?:mcp_servers|""mcp_servers""|'mcp_servers')";
+        private const string PyRevitKey = @"(?:pyrevit|""pyrevit""|'pyrevit')";
+        private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?$");
+        private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\.");
         private static readonly Regex CommandLine = new Regex(@"^\s*command\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')");
 
         /// <summary>
@@ -325,19 +327,78 @@ namespace pyRevitCLI {
         /// </summary>
         public static string Remove(string text) {
             var lines = SplitLines(text);
-            if (!FindBlock(lines, out var start, out var end))
-                return text;
             var newline = text.Contains("\r\n") ? "\r\n" : "\n";
-            RemoveBlock(lines, start, end);
-            while ((start = lines.FindIndex(line => OwnSubTableHeaderLine.IsMatch(line) && HeaderLine.IsMatch(line))) >= 0)
+            var removed = false;
+            if (FindBlock(lines, out var start, out var end)) {
+                RemoveBlock(lines, start, end);
+                removed = true;
+            }
+            while ((start = FindSubTable(lines)) >= 0) {
                 RemoveBlock(lines, start, BlockEnd(lines, start));
+                removed = true;
+            }
+            if (!removed)
+                return text;
             return lines.Count == 0 ? string.Empty : string.Join(newline, lines) + newline;
+        }
+
+        private static int FindSubTable(List<string> lines) {
+            return FindHeader(lines, line => OwnSubTableHeaderLine.IsMatch(line) && HeaderLine.IsMatch(line));
+        }
+
+        private static int FindHeader(List<string> lines, Func<string, bool> isWanted) {
+            var insideString = InsideStringMask(lines);
+            for (var i = 0; i < lines.Count; i++) {
+                if (!insideString[i] && isWanted(lines[i]))
+                    return i;
+            }
+            return -1;
+        }
+
+        private static bool[] InsideStringMask(List<string> lines) {
+            var mask = new bool[lines.Count];
+            string open = null;
+            for (var i = 0; i < lines.Count; i++) {
+                mask[i] = open != null;
+                var line = lines[i];
+                var pos = 0;
+                while (pos < line.Length) {
+                    if (open == "\"\"\"") {
+                        if (line[pos] == '\\') pos += 2;
+                        else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) { open = null; pos += 3; }
+                        else pos++;
+                    } else if (open == "'''") {
+                        if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) { open = null; pos += 3; }
+                        else pos++;
+                    } else if (line[pos] == '#') {
+                        break;
+                    } else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) {
+                        open = "\"\"\""; pos += 3;
+                    } else if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) {
+                        open = "'''"; pos += 3;
+                    } else if (line[pos] == '"') {
+                        pos++;
+                        while (pos < line.Length && line[pos] != '"') pos += line[pos] == '\\' ? 2 : 1;
+                        pos++;
+                    } else if (line[pos] == '\'') {
+                        pos = line.IndexOf('\'', pos + 1);
+                        pos = pos < 0 ? line.Length : pos + 1;
+                    } else {
+                        pos++;
+                    }
+                }
+            }
+            return mask;
         }
 
         private static void RemoveBlock(List<string> lines, int start, int end) {
             lines.RemoveRange(start, end - start);
             if (start < lines.Count && lines[start].Trim().Length == 0 && (start == 0 || lines[start - 1].Trim().Length == 0))
                 lines.RemoveAt(start);
+            if (start >= lines.Count) {
+                while (lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0)
+                    lines.RemoveAt(lines.Count - 1);
+            }
         }
 
         /// <summary>
@@ -365,7 +426,7 @@ namespace pyRevitCLI {
         }
 
         private static bool FindBlock(List<string> lines, out int start, out int end) {
-            start = lines.FindIndex(line => OwnHeaderLine.IsMatch(line));
+            start = FindHeader(lines, line => OwnHeaderLine.IsMatch(line));
             end = start;
             if (start < 0)
                 return false;
@@ -374,8 +435,9 @@ namespace pyRevitCLI {
         }
 
         private static int BlockEnd(List<string> lines, int start) {
+            var insideString = InsideStringMask(lines);
             var end = start + 1;
-            while (end < lines.Count && !HeaderLine.IsMatch(lines[end]))
+            while (end < lines.Count && (insideString[end] || !HeaderLine.IsMatch(lines[end])))
                 end++;
             while (end > start + 1 && lines[end - 1].TrimStart().StartsWith("#"))
                 end--;
