@@ -34,7 +34,7 @@ def pick_revit_file():
     )
 
 
-def created_in(file_path, model_file):
+def read_created_in(file_path, model_file):
     if model_file.RevitProduct is not None:
         return model_file.CreatedIn
     return DB.BasicFileInfo.Extract(file_path).Format
@@ -46,7 +46,7 @@ def yes_no(value):
 
 def file_info_rows(file_path, model_file):
     rows = [
-        (_t("created_in"), created_in(file_path, model_file)),
+        (_t("created_in"), read_created_in(file_path, model_file)),
         (_t("workshared"), yes_no(model_file.IsWorkshared)),
     ]
     if model_file.IsWorkshared:
