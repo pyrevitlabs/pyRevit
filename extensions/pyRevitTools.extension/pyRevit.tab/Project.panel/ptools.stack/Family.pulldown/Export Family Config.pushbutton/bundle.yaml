@@ -5,127 +5,16 @@ title:
   ru: Экспортировать конфигурацию семейства
   chinese_s: 导出族配置
   es_es: Exportar configuración de familia
-  de_de: Exportiert die Familien Konfiguration
+  de_de: Familien Konfiguration exportieren
   pt_br: Exportar Config. da Família
 tooltip:
-  en_us: >-
-    Export family configurations to yaml file.
-
-    Family configuration file is a yaml file,
-
-    providing info about the parameters and types defined in the family.
-
-    The structure of this config file is as shown below:
-  ko: 패밀리 구성을 yaml 파일로 내보냅니다.
-  fr_fr: >-
-    Exportez les configurations de famille vers le fichier yaml.
-
-    Le fichier de configuration de la famille est un fichier yaml,
-
-    fournissant des informations sur les paramètres et les types définis dans la famille.
-
-    La structure de ce fichier de configuration est la suivante :
-
-    paramètres:
-          <nom-paramètre> :
-                  type : <Autodesk.Revit.DB.ParameterType>
-                  catégorie : <Autodesk.Revit.DB.BuiltInParameterGroup>
-                  exemple : <vrai|faux>
-                  rapport : <true|false>
-                  formule : <chaîne>
-                  par défaut : <chaîne>
-
-    les types:
-          <nom-type> :
-                  <nom-paramètre> : <valeur>
-                  <nom-paramètre> : <valeur>
-                  ...
-
-    Exemple:
-
-    paramètres:
-          Hauteur de l'étagère (supérieure) :
-  ru: >-
-    Экспортирует конфигурацию семейства в yaml файл.
-
-    Конфигурационный файл семейства является yaml файлом,
-
-    предоставляет информацию о параметрах и типах, определенных в семействе.
-
-    Структура конфигурационного файла показана ниже:
-  chinese_s: "将族配置导出到 yaml 文件。
-
-    族配置文件是一个 yaml 文件，
-
-    提供有关族中定义的参数和类型的信息。
-
-    此配置文件的结构如下所示：
-
-    parameters:
-
-    \      <parameter-name>:
-
-    \              type: <Autodesk.Revit.DB.ParameterType>
-
-    \              category: <Autodesk.Revit.DB.BuiltInParameterGroup>
-
-    \              instance: <true|false>
-
-    \              reporting: <true|false>
-
-    \              formula: <str>
-
-    \              default: <str>
-
-
-    types:
-
-    \      <type-name>:
-
-    \              <parameter-name>: <value>
-
-    \              <parameter-name>: <value>
-
-    \              ...
-
-
-    Example:
-
-    parameters:
-
-    \      Shelf Height (Upper):
-
-    \              type: Length
-
-    \              group: PG_GEOMETRY
-
-    \              instance: false
-
-    \             \ 
-
-    types:
-
-    \      24D\"x36H\":
-
-    \              Shelf Height (Upper): 3'-0\""
-  es_es: >-
-    Exportar configuraciones de familia a archivo yaml.
-
-    El archivo de configuración de familia es un archivo yaml,
-
-    que proporciona información sobre los parámetros y tipos definidos en la familia.
-
-    La estructura de este archivo de configuración es la siguiente:
-  de_de: >-
-    Exportiert die Familien Konfiguration in eine yaml Datei.
-
-    Die Familien Konfiguration ist eine yaml Datei, die Informationen über die Parameter und Typen enthält, die in der Familie definiert wurden. 
-
-    Die Formatierung der Konfigurationsdatei sieht folgendermaßen aus:
-  pt_br: >-
-    Exportar configurações da família para arquivo yaml.
-    O arquivo de configuração da família é um arquivo yaml,
-    fornecendo informações sobre os parâmetros e tipos definidos na família.
-    A estrutura deste arquivo de configuração é mostrada abaixo:
+  en_us: Write the parameters you pick in the open family to a YAML file, with their type, group, formula and, for shared parameters, their definition. Choose whether the file also gets the values of every family type, or only the current values as defaults. Import Family Config reads the file into another family.
+  ko: 열린 패밀리에서 고른 매개변수를 유형, 그룹, 수식 및 공유 매개변수의 정의와 함께 YAML 파일에 기록합니다. 파일에 모든 패밀리 유형의 값을 넣을지, 현재 값만 기본값으로 넣을지 선택합니다. “패밀리 구성 가져오기”로 이 파일을 다른 패밀리에 읽어 들입니다.
+  fr_fr: Écrire les paramètres choisis dans la famille ouverte dans un fichier YAML, avec leur type, leur groupe, leur formule et, pour les paramètres partagés, leur définition. Choisir si le fichier reçoit aussi les valeurs de tous les types de famille, ou seulement les valeurs actuelles comme valeurs par défaut. Importer une configuration de famille lit le fichier dans une autre famille.
+  ru: Записать выбранные параметры открытого семейства в файл YAML с типом, группой, формулой и, для общих параметров, их определением. Выбрать, добавить ли в файл значения всех типоразмеров или только текущие значения как значения по умолчанию. Команда «Импортировать конфигурацию семейства» загружает файл в другое семейство.
+  chinese_s: 将在打开的族中选取的参数写入 YAML 文件，包括其类型、组、公式，共享参数还包括其定义。可选择让文件同时包含所有族类型的值，或仅将当前值作为默认值。“导入族配置”可将该文件读入另一个族。
+  es_es: Escribir los parámetros elegidos de la familia abierta en un archivo YAML, con su tipo, grupo, fórmula y, para los parámetros compartidos, su definición. Elegir si el archivo recibe también los valores de todos los tipos de familia o solo los valores actuales como valores por defecto. Importar configuración de familia lee el archivo en otra familia.
+  de_de: Die in der geöffneten Familie ausgewählten Parameter in eine YAML-Datei schreiben, mit Typ, Gruppe, Formel und bei gemeinsam genutzten Parametern ihrer Definition. Wählen, ob die Datei auch die Werte aller Familientypen oder nur die aktuellen Werte als Vorgabewerte erhält. Familien Konfiguration importieren liest die Datei in eine andere Familie ein.
+  pt_br: Gravar os parâmetros escolhidos da família aberta em um arquivo YAML, com tipo, grupo, fórmula e, para parâmetros compartilhados, sua definição. Escolher se o arquivo também recebe os valores de todos os tipos de família ou apenas os valores atuais como padrão. Importar Config. da Família lê o arquivo em outra família.
 author: '{{author}}'
 context: doc-family
