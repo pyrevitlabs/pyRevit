@@ -270,6 +270,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// <returns>A new ISessionManagerService instance.</returns>
         /// <remarks>
         ///     Important: configuration invalidation must remain before <see cref="CreateLogger"/> and <see cref="UIManagerService"/> construction; moving it later reinstates stale session settings from issue #3776.
+        ///     The Revit language is handed to <see cref="ExtensionParser.SetHostLanguage"/> before any parsing, so ribbon titles follow it when user_locale is empty.
         /// </remarks>
         public static ISessionManagerService CreateSessionManagerService(
             string revitVersion,
@@ -277,6 +278,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             UIApplication uiApplication)
         {
             PyRevitConfig.ClearCache();
+            ExtensionParser.SetHostLanguage(uiApplication?.Application?.Language.ToString());
 
             // Create logger first - it's used by all other services.
             var logger = CreateLogger();

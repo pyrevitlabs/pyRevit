@@ -50,22 +50,20 @@ __title__  = {
 
 Similar to [Bundle Metadata](../bundles/metadata.md)  
 
-**Button Tooltip**: Tooltips are displayed similar to the other buttons in Revit interface. You can define the tooltip for a script using the doscstring at the top of the script or by explicitly defining `__doc__` metadata variable.
+**Button Tooltip**: Tooltips are displayed similar to the other buttons in Revit interface. Set the tooltip with `tooltip` in the `bundle.yaml` file of the bundle. It can be a single text, or one text per locale:
+
+```yaml
+tooltip:
+  en_us: Create new patterns in Revit
+  chinese_s: 创建新模式
+```
+
+The module docstring at the top of the script is a normal python docstring and is not shown in the button tooltip.
+
+Setting `__doc__` in the script is legacy inline metadata. The ribbon tooltip takes it only while **Read script metadata** is turned on in the pyRevit settings, and a `tooltip` in `bundle.yaml` takes precedence.
 
 ```python
-# defining tooltip as the script docstring
-"""You can place the docstring (tooltip) at the top of the script file.
-This serves both as python docstring and also button tooltip in pyRevit.
-You should use triple quotes for standard python docstrings."""
-# defining tooltip by setting metadata variable
 __doc__ = 'This is the text for the button tooltip associated with this script.'
-
-# docstrings can also be in various locales
-# pyRevit pulls the correct docstring based on Revit langauge
-__doc__ = {
-  "en_us": "Create new patterns in Revit",
-  "chinese_s": "创建新模式"
-}
 ```
 
 #### Author

@@ -18,6 +18,7 @@
     <sys:String x:Key="view_orientation_locked">La orientación de la vista activa está bloqueada.</sys:String>
     <sys:String x:Key="views_not_parallel">Las vistas no son paralelas.</sys:String>
     <sys:String x:Key="crop_region_unreadable">No se puede leer la región de recorte de la vista seleccionada.</sys:String>
+    <sys:String x:Key="crop_views_skipped">El recorte copiado no es compatible con estas vistas, por lo que no se han modificado:</sys:String>
     <sys:String x:Key="one_viewport_required">Seleccione exactamente una ventana gráfica.</sys:String>
     <sys:String x:Key="no_filters_on_view">La vista activa o seleccionada no tiene filtros aplicados.</sys:String>
     <sys:String x:Key="no_filters_selected">No se seleccionó ningún filtro. Cancelado.</sys:String>

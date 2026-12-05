@@ -4,7 +4,7 @@
 
 ### Alerts
 
-Use [`forms.alert()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert) and [`forms.alert_ifnot()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert_ifnot) to send alerts to the user and ask quick questions
+Use [`forms.alert()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.alert) and [`forms.alert_ifnot()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.alert_ifnot) to send alerts to the user and ask quick questions
 
 ```python
 from pyrevit import forms
@@ -61,7 +61,7 @@ do_stuff()
 
 ![](../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-07-38-view-ordering-tool.png)
 
-Use the [`alert_ifnot`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert_ifnot) to check for a condition and show the alert based on the results
+Use the [`alert_ifnot`](../../reference/pyrevit/forms/index.md#pyrevit.forms.alert_ifnot) to check for a condition and show the alert based on the results
 
 ```python
 # asks "Are you sure?" if value > 12
@@ -73,7 +73,7 @@ forms.alert_ifnot(value > 12,
 
 ### Toast
 
-Use [`forms.toast()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.toast) to send a toast notification (Windows 10 only)
+Use [`forms.toast()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.toast) to send a toast notification (Windows 10 only)
 
 ```python
 from pyrevit import forms
@@ -93,7 +93,7 @@ forms.toast(
 
 ### Command Options
 
-Use the [`forms.CommandSwitchWindow`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.CommandSwitchWindow) to present options to the user and ask for a choice
+Use the [`forms.CommandSwitchWindow`](../../reference/pyrevit/forms/index.md#pyrevit.forms.CommandSwitchWindow) to present options to the user and ask for a choice
 
 ```python
 from pyrevit import forms
@@ -138,7 +138,7 @@ The `recognize_access_key` option will translate the `_` characters in the optio
 
 ### Warning Bar
 
-Use the [`forms.WarningBar`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.WarningBar) context manager to show a warning or message bar on top of the Revit window
+Use the [`forms.WarningBar`](../../reference/pyrevit/forms/index.md#pyrevit.forms.WarningBar) context manager to show a warning or message bar on top of the Revit window
 
 ```python
 from pyrevit import forms
@@ -153,7 +153,7 @@ with forms.WarningBar(title='Pick source object:'):
 
 These methods are great for asking for a file, excel file, or a directory for your command operation
 
-See [`forms.pick_file()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_file), [`forms.pick_excel_file()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_excel_file), [`forms.save_file()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.save_file), [`forms.save_excel_file()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.save_excel_file), [`forms.pick_folder()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_folder)
+See [`forms.pick_file()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.pick_file), [`forms.pick_excel_file()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.pick_excel_file), [`forms.save_file()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.save_file), [`forms.save_excel_file()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.save_excel_file), [`forms.pick_folder()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.pick_folder)
 
 ```python
 from pyrevit import forms
@@ -186,7 +186,7 @@ if target_folder:
 
 #### Select Views
 
-Use [`forms.select_views()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_views) to ask for a selection of views
+Use [`forms.select_views()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_views) to ask for a selection of views
 
 ```python
 from pyrevit import forms
@@ -209,7 +209,7 @@ legends = forms.select_views(
 
 #### Select View Templates
 
-Use [`forms.select_viewtemplates()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_viewtemplates) to ask for a selection of view templates
+Use [`forms.select_viewtemplates()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_viewtemplates) to ask for a selection of view templates
 
 ```python
 from pyrevit import forms
@@ -223,7 +223,7 @@ if selected_viewtemplates:
 
 #### Select Schedules
 
-Use [`forms.select_schedules()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_schedules) to ask for a selection of schedules
+Use [`forms.select_schedules()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_schedules) to ask for a selection of schedules
 
 ```python
 from pyrevit import forms
@@ -237,7 +237,7 @@ if selected_schedules:
 
 #### Select Sheets
 
-Use [`forms.select_sheets()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_sheets) to ask for a selection of sheets
+Use [`forms.select_sheets()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_sheets) to ask for a selection of sheets
 
 ```python
 from pyrevit import forms
@@ -249,7 +249,7 @@ if selected_sheets:
 
 #### Select Revisions
 
-Use [`forms.select_revisions()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_revisions) to ask for a selection of revisions
+Use [`forms.select_revisions()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_revisions) to ask for a selection of revisions
 
 ```python
 from pyrevit import forms
@@ -261,7 +261,7 @@ if selected_revisions:
 
 #### Select TitleBlocks
 
-Use [`forms.select_titleblocks()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_titleblocks) to ask for a selection of titleblocks
+Use [`forms.select_titleblocks()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_titleblocks) to ask for a selection of titleblocks
 
 ```python
 from pyrevit import forms
@@ -275,7 +275,7 @@ if selected_titleblocks:
 
 #### Select Element Parameters
 
-Use [`forms.select_parameters()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_parameters) to ask for a selection of type or instance parameters on a Revit element
+Use [`forms.select_parameters()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_parameters) to ask for a selection of type or instance parameters on a Revit element
 
 ```python
 from pyrevit import forms, revit
@@ -290,7 +290,7 @@ if selected_parameters:
 
 #### Select Family Parameters
 
-Use [`forms.select_family_parameters()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_family_parameters) to ask for a selection of type or instance parameters on a Revit Famiy Document.
+Use [`forms.select_family_parameters()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_family_parameters) to ask for a selection of type or instance parameters on a Revit Famiy Document.
 
 ```python
 from pyrevit import forms, revit
@@ -306,7 +306,7 @@ if selected_parameters:
 
 #### Select an Open Document
 
-Use [`forms.select_open_docs()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_open_docs) to ask for a selection of schedules
+Use [`forms.select_open_docs()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_open_docs) to ask for a selection of schedules
 
 ```python
 from pyrevit import forms
@@ -324,7 +324,7 @@ The method will show an alert if there is only one document open
 
 #### Select From List (Single, Multiple)
 
-Use the generic [`forms.SelectFromList`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.SelectFromList) to create your own customized selection windows
+Use the generic [`forms.SelectFromList`](../../reference/pyrevit/forms/index.md#pyrevit.forms.SelectFromList) to create your own customized selection windows
 
 ```python
 from pyrevit import forms
@@ -377,7 +377,7 @@ if res:
         do_stuff()
 ```
 
-This module also provides a wrapper base class [`TemplateListItem`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.TemplateListItem) for when the checkbox option is wrapping another element, e.g. a Revit ViewSheet. Derive from this base class and define the name property to customize how the checkbox is named on the dialog.
+This module also provides a wrapper base class [`TemplateListItem`](../../reference/pyrevit/forms/index.md#pyrevit.forms.TemplateListItem) for when the checkbox option is wrapping another element, e.g. a Revit ViewSheet. Derive from this base class and define the name property to customize how the checkbox is named on the dialog.
 
 ```python
 from pyrevit import forms
@@ -397,7 +397,7 @@ res = forms.SelectFromList.show(ops,
 
 #### Select an Image
 
-Use [`forms.select_image()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_image) to select from a series of images
+Use [`forms.select_image()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_image) to select from a series of images
 
 ```python
 from pyrevit import script
@@ -415,7 +415,7 @@ if images :
 
 #### Select a Swatch
 
-Use [`forms.select_swatch()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_swatch) to ask for a string input
+Use [`forms.select_swatch()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.select_swatch) to ask for a string input
 
 ```python
 from pyrevit import forms
@@ -432,7 +432,7 @@ forms.select_swatch(
 
 #### Ask for Text Input
 
-Use [`forms.ask_for_string()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_string) to ask for a string input
+Use [`forms.ask_for_string()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.ask_for_string) to ask for a string input
 
 ```python
 from pyrevit import forms
@@ -448,7 +448,7 @@ forms.ask_for_string(
 
 #### Ask for Unique String Input
 
-Use [`forms.ask_for_unique_string()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_unique_string) to ask for a unique string input
+Use [`forms.ask_for_unique_string()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.ask_for_unique_string) to ask for a unique string input
 
 ```python
 from pyrevit import forms
@@ -464,7 +464,7 @@ forms.ask_for_unique_string(
 
 #### Ask for Single Input
 
-Use [`forms.ask_for_one_item()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_one_item) to ask for an input from a fixed list
+Use [`forms.ask_for_one_item()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.ask_for_one_item) to ask for an input from a fixed list
 
 ```python
 from pyrevit import forms
@@ -481,7 +481,7 @@ forms.ask_for_one_item(
 
 #### Ask for a Date
 
-Use [`forms.ask_for_date()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_date) to ask for a string input
+Use [`forms.ask_for_date()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.ask_for_date) to ask for a string input
 
 ```python
 from pyrevit import forms
@@ -495,7 +495,7 @@ forms.ask_for_date(default="", title="Enter deadline:")
 
 #### Check Model is Workshared
 
-Use [`forms.check_workshared()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_workshared) to make sure the model is workshared. If not a prompt will be shown to the user automatically.
+Use [`forms.check_workshared()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_workshared) to make sure the model is workshared. If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -508,7 +508,7 @@ if forms.check_workshared():
 
 #### Check There is Selection
 
-Use [`forms.check_selection()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_selection) to make sure there are one or more selected elements. If not a prompt will be shown to the user automatically.
+Use [`forms.check_selection()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_selection) to make sure there are one or more selected elements. If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -521,7 +521,7 @@ if forms.check_selection():
 
 #### Check Active Document is a Family
 
-Use [`forms.check_familydoc()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_familydoc) to make sure the active document is a Revit family document. If not a prompt will be shown to the user automatically.
+Use [`forms.check_familydoc()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_familydoc) to make sure the active document is a Revit family document. If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -534,7 +534,7 @@ if forms.check_familydoc():
 
 #### Check Active Document is a Model
 
-Use [`forms.check_modeldoc()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_modeldoc) to make sure the active document is a Revit model document. If not a prompt will be shown to the user automatically.
+Use [`forms.check_modeldoc()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_modeldoc) to make sure the active document is a Revit model document. If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -547,7 +547,7 @@ if forms.check_modeldoc():
 
 #### Check Active View is a Model View
 
-Use [`forms.check_modelview()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_modelview) to make sure the active view is a Revit model view. If not a prompt will be shown to the user automatically.
+Use [`forms.check_modelview()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_modelview) to make sure the active view is a Revit model view. If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -560,7 +560,7 @@ if forms.check_modelview(revit_view):
 
 #### Check Active View is a Specific View Type
 
-Use [`forms.check_viewtype()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_viewtype) to make sure the active view is of a specific view type (DB.ViewType). If not a prompt will be shown to the user automatically.
+Use [`forms.check_viewtype()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.check_viewtype) to make sure the active view is of a specific view type (DB.ViewType). If not a prompt will be shown to the user automatically.
 
 ```python
 from pyrevit import forms
@@ -574,7 +574,7 @@ if forms.check_viewtype(revit.active_view, DB.ViewType.DrawingSheet):
 
 #### Inform Work In Progress Tool
 
-Use [`forms.inform_wip()`](https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.inform_wip) to inform the user that your tool is a Work in Progress
+Use [`forms.inform_wip()`](../../reference/pyrevit/forms/index.md#pyrevit.forms.inform_wip) to inform the user that your tool is a Work in Progress
 
 ```python
 from pyrevit import forms

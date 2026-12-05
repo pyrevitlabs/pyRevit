@@ -391,6 +391,68 @@ public partial class McpServerTests {
         Assert.NotNull(lookup["near_matches"]);
     }
 
+    private static JObject ReviewedEntry(string name) {
+        var path = Path.Combine(PyRevitLibraryIndex.LibraryRoot, "pyrevit", "agent", "unsafe_symbols.json");
+        return JObject.Parse(File.ReadAllText(path))["entries"].Cast<JObject>().Single(entry => entry.Value<string>("name") == name);
+    }
+
+    [Fact]
+    public void AnIndexedSymbolOnTheReviewedListCarriesItsTierAndWarning() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.revit.events.add_handler" })));
+
+        var match = Assert.Single(lookup["matches"]);
+        var entry = ReviewedEntry("pyrevit.revit.events.add_handler");
+        Assert.Equal("managed", match.Value<string>("tier"));
+        Assert.Equal(entry.Value<string>("warning"), match.Value<string>("warning"));
+        Assert.Null(lookup["flags_unavailable"]);
+        Assert.Empty(host.Requests);
+    }
+
+    [Fact]
+    public void AModuleListingCarriesTheTierOfItsMembers() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.revit.events" })));
+
+        var member = Assert.Single(lookup["members"], entry => entry.Value<string>("name") == "pyrevit.revit.events.execute_in_revit_context");
+        Assert.Equal("deny", member.Value<string>("tier"));
+        Assert.Null(lookup["flags_unavailable"]);
+    }
+
+    [Fact]
+    public void ASymbolThatIsNotOnTheReviewedListHasNoTier() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "pyrevit.revit.db.query.find_level" })));
+
+        var match = Assert.Single(lookup["matches"]);
+        Assert.Null(match["tier"]);
+        Assert.Null(match["warning"]);
+    }
+
+    [Fact]
+    public void ADeniedNameOutsideTheIndexedPathsIsFlaggedWithoutBeingFound() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "kill_tasks" })));
+
+        Assert.False(lookup.Value<bool>("found"));
+        var flag = Assert.Single(lookup["flags"]);
+        Assert.Equal("pyrevit.coreutils.kill_tasks", flag.Value<string>("name"));
+        Assert.Equal("warn", flag.Value<string>("tier"));
+        Assert.Equal(ReviewedEntry("pyrevit.coreutils.kill_tasks").Value<string>("warning"), flag.Value<string>("warning"));
+    }
+
+    [Fact]
+    public void AQueryThatMatchesAnIndexedSymbolDoesNotAddFlagsOfOtherNames() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "post_command" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Null(lookup["flags"]);
+        Assert.All(lookup["matches"], match => Assert.Equal("deny", match.Value<string>("tier")));
+    }
+
+    [Fact]
+    public void AnAliasOfADeniedNameIsFlagged() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "HOST_APP.post_command" })));
+
+        Assert.Contains(lookup["flags"], flag => flag.Value<string>("tier") == "deny");
+    }
+
     [Fact]
     public void ListedSkillsCarryTheirSourceAndAHash() {
         var skills = JArray.Parse(Text(Single(ToolCall(1, "list_skills")))).Cast<JObject>().ToList();

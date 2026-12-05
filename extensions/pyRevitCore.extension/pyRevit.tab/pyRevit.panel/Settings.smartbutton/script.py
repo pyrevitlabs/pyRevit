@@ -310,6 +310,10 @@ class SettingsWindow(forms.WPFWindow):
 
         # output settings
         self.cur_stylesheet_tb.Text = output.get_stylesheet()
+        self.outputonrevitmonitor_cb.IsChecked = (
+            user_config.core.OutputOpenOnRevitMonitor
+        )
+        self.outputkeepontop_cb.IsChecked = user_config.core.OutputKeepOnTop
         # pyrevit gui settings
         self.loadtooltipex_cb.IsChecked = user_config.tooltip_debug_info
         self.showtabicons_cb.IsChecked = user_config.core.ShowTabIcons
@@ -1034,6 +1038,10 @@ class SettingsWindow(forms.WPFWindow):
             user_config.output_stylesheet = self.cur_stylesheet_tb.Text
         elif user_config.output_stylesheet != default_stylesheet:
             user_config.output_stylesheet = None
+        user_config.core.OutputOpenOnRevitMonitor = (
+            self.outputonrevitmonitor_cb.IsChecked
+        )
+        user_config.core.OutputKeepOnTop = self.outputkeepontop_cb.IsChecked
         # pyrevit gui settings
         if (
             self.loadtooltipex_cb.IsChecked != user_config.tooltip_debug_info

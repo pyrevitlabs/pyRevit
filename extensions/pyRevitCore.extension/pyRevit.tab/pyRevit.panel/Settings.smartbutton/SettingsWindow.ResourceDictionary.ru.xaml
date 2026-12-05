@@ -319,6 +319,8 @@
     <system:String x:Key="UI-UX.ResetCss">Сбросить</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">75</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">Сбросить стили CSS.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Открывать окна вывода на мониторе, где находится Revit</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Держать окна вывода поверх других окон</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Добавить отладочную информацию для всплывающих подсказок например: имена класса и сборки</system:String>
 
     <system:String x:Key="Extensions.Title">Каталоги пользовательских расширений</system:String>

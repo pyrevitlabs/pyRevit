@@ -611,6 +611,8 @@
                                     </WrapPanel>
                                     <TextBox x:Name="cur_stylesheet_tb" FontFamily="Consolas"  Margin="0,10,0,0" Height="24" Padding="5,0,0,0" VerticalContentAlignment="Center"/>
                                 </DockPanel>
+                                <CheckBox x:Name="outputonrevitmonitor_cb" Margin="0,0,0,5" Content="{DynamicResource UI-UX.OutputOnRevitMonitor}" IsChecked="False"/>
+                                <CheckBox x:Name="outputkeepontop_cb" Margin="0,0,0,5" Content="{DynamicResource UI-UX.OutputKeepOnTop}" IsChecked="False"/>
                                 <CheckBox x:Name="loadtooltipex_cb" Content="{DynamicResource UI-UX.AddToolDebug}" IsChecked="False" IsEnabled="True"/>
                             </StackPanel>
                         </GroupBox>

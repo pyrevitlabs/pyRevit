@@ -1,4 +1,5 @@
 using pyRevitCLI;
+using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI.Tests;
 
@@ -47,6 +48,77 @@ public class LibraryIndexTests : IDisposable {
         Assert.Equal("(force=False)", open.Signature);
         Assert.Equal("sample.Box.open", open.FullName);
         Assert.Equal("property", Named(symbols, "width").Kind);
+    }
+
+    [Fact]
+    public void AMissingUnsafeListGivesNoFlagsAndAProblem() {
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(Path.Combine(root, "missing.json"), out var problem);
+
+        Assert.Empty(entries);
+        Assert.Contains("not found", problem);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"entries\": [42]}")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("{\"entries\": {}}")]
+    [InlineData("{\"entries\": \"none\"}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [null]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [\"\"]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": [5]}]}")]
+    [InlineData("{\"entries\": [{\"name\": \"a.b\", \"aliases\": \"x\"}]}")]
+    public void ACorruptUnsafeListGivesNoFlagsAndAProblem(string content) {
+        var path = Path.Combine(root, "unsafe.json");
+        File.WriteAllText(path, content);
+
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem);
+
+        Assert.Empty(entries);
+        Assert.Contains("could not be read", problem);
+    }
+
+    [Fact]
+    public void AnUnreadableUnsafeListIsReportedOnTheResult() {
+        var data = new LibraryData { UnsafeProblem = "no list" };
+
+        Assert.Equal("no list", PyRevitLibraryIndex.WithFlagsNote(new JObject(), data).Value<string>("flags_unavailable"));
+        Assert.Null(PyRevitLibraryIndex.WithFlagsNote(new JObject(), new LibraryData())["flags_unavailable"]);
+    }
+
+    [Fact]
+    public void AValidUnsafeListIsReadWithoutAProblem() {
+        var path = Path.Combine(root, "unsafe.json");
+        File.WriteAllText(path, "{\"entries\": [{\"name\": \"a.b.c\", \"tier\": \"warn\", \"warning\": \"w\", \"aliases\": [\"x.c\"]}]}");
+
+        var entry = Assert.Single(PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem));
+
+        Assert.Null(problem);
+        Assert.True(entry.IsSymbol("X.C"));
+        Assert.False(entry.IsSymbol("c"));
+    }
+
+    [Theory]
+    [InlineData("pyrevit.coreutils.kill_tasks")]
+    [InlineData("coreutils.kill_tasks")]
+    [InlineData("kill_tasks")]
+    [InlineData("KILL_TASKS")]
+    [InlineData("pyrevit.kill_tasks_alias")]
+    public void AnUnsafeEntryMatchesItsNameAliasesAndDottedTails(string query) {
+        var entry = new UnsafeSymbol { Name = "pyrevit.coreutils.kill_tasks", Aliases = { "pyrevit.kill_tasks_alias" } };
+
+        Assert.True(entry.Matches(query));
+    }
+
+    [Theory]
+    [InlineData("tasks")]
+    [InlineData("utils.kill_tasks")]
+    [InlineData("pyrevit.coreutils")]
+    public void AnUnsafeEntryDoesNotMatchPartialSegments(string query) {
+        var entry = new UnsafeSymbol { Name = "pyrevit.coreutils.kill_tasks" };
+
+        Assert.False(entry.Matches(query));
     }
 
     [Fact]

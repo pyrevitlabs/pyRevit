@@ -6,6 +6,7 @@ from pyrevit import EXEC_PARAMS, UI, coreutils, versionmgr
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import Forms, CPDialogs, System
 from . import _backend
+from . import utils
 
 mlogger = get_logger(__name__)
 
@@ -230,6 +231,7 @@ def pick_folder(title=None, owner=None, init_dir=""):
     Returns:
         (str): folder path
     """
+    utils.refuse_in_agent_run("a pyrevit.forms file dialog")
     if CPDialogs:
         fb_dlg = CPDialogs.CommonOpenFileDialog()
         fb_dlg.IsFolderPicker = True
@@ -301,6 +303,7 @@ def pick_file(
         [r'C:\output\somefile1.xlsx', r'C:\output\somefile2.xls']
         ```
     """
+    utils.refuse_in_agent_run("a pyrevit.forms file dialog")
     of_dlg = Forms.OpenFileDialog()
     if files_filter:
         of_dlg.Filter = files_filter
@@ -353,6 +356,7 @@ def save_file(
         r'C:\output\somefile.csv'
         ```
     """
+    utils.refuse_in_agent_run("a pyrevit.forms file dialog")
     sf_dlg = Forms.SaveFileDialog()
     if files_filter:
         sf_dlg.Filter = files_filter
@@ -418,6 +422,7 @@ def ask_for_color(default=None):
         '#ff808080'
         ```
     """
+    utils.refuse_in_agent_run("a pyrevit.forms color dialog")
     # colorDlg.Color
     color_picker = Forms.ColorDialog()
     if default:

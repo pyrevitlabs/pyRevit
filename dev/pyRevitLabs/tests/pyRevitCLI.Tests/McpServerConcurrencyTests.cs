@@ -96,12 +96,14 @@ public partial class McpServerTests {
         }
     }
 
-    private ManualResetEventSlim BlockRunsUntil(ManualResetEventSlim release) {
+    private ManualResetEventSlim BlockRunsUntil(ManualResetEventSlim release, System.Runtime.CompilerServices.StrongBox<bool> released = null) {
         var started = new ManualResetEventSlim(false);
         host.Handler = request => {
             if (request.Value<string>("method") == "run") {
                 started.Set();
-                release.Wait(Patience);
+                var signalled = release.Wait(Patience);
+                if (released != null)
+                    released.Value = signalled;
                 return RunResponse(request);
             }
             return FakeAgentHost.Result(request, new JObject { ["pong"] = true });
@@ -135,6 +137,55 @@ public partial class McpServerTests {
         Assert.Null(instances["2091"]["busy"]);
         Assert.Equal(1, run.Value<int>("id"));
         Assert.False(IsError(run));
+    }
+
+    /// <summary>A <c>lookup_revit_api</c> call is answered while a run holds the instance gate.</summary>
+    [Fact]
+    public void LookupRevitApiIsAnsweredWhileARunIsInProgress() {
+        host.Concurrent = true;
+        using var release = new ManualResetEventSlim(false);
+        var released = new System.Runtime.CompilerServices.StrongBox<bool>();
+        var runStarted = BlockRunsUntil(release, released);
+        using var session = new LiveSession();
+
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
+        Assert.True(runStarted.Wait(Patience));
+        session.Send(ToolCall(2, "lookup_revit_api", new JObject { ["name"] = "Wall" }));
+        var lookup = session.Next();
+        release.Set();
+        var run = session.Next();
+
+        Assert.Equal(2, lookup.Value<int>("id"));
+        Assert.False(IsError(lookup));
+        Assert.Single(host.RequestsFor("lookup_api"));
+        Assert.Equal(1, run.Value<int>("id"));
+        Assert.True(released.Value);
+    }
+
+    /// <summary>On a host that serves one connection at a time, a refused <c>lookup_revit_api</c> waits for the gate and is answered after the run.</summary>
+    [Fact]
+    public void LookupRevitApiWaitsForTheRunOnAHostThatServesOneConnection() {
+        host.Concurrent = false;
+        PyRevitAgentClient.ConnectTimeoutMs = 300;
+        using var release = new ManualResetEventSlim(false);
+        var released = new System.Runtime.CompilerServices.StrongBox<bool>();
+        var runStarted = BlockRunsUntil(release, released);
+        using var session = new LiveSession();
+
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
+        Assert.True(runStarted.Wait(Patience));
+        session.Send(ToolCall(2, "lookup_revit_api", new JObject { ["name"] = "Wall" }));
+        Thread.Sleep(1000);
+        Assert.Equal(0, session.Unread);
+        release.Set();
+        var first = session.Next();
+        var second = session.Next();
+        var lookup = first.Value<int>("id") == 2 ? first : second;
+
+        Assert.Equal(2, lookup.Value<int>("id"));
+        Assert.False(IsError(lookup));
+        Assert.Single(host.RequestsFor("lookup_api"));
+        Assert.True(released.Value);
     }
 
     [Fact]

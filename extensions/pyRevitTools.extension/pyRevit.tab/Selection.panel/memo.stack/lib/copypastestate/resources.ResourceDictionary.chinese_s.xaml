@@ -18,6 +18,7 @@
     <sys:String x:Key="view_orientation_locked">活动视图的方向已锁定。</sys:String>
     <sys:String x:Key="views_not_parallel">这两个视图不平行。</sys:String>
     <sys:String x:Key="crop_region_unreadable">无法读取所选视图的裁剪区域。</sys:String>
+    <sys:String x:Key="crop_views_skipped">复制的裁剪不适用于以下视图，因此未对它们进行更改：</sys:String>
     <sys:String x:Key="one_viewport_required">请只选择一个视口。</sys:String>
     <sys:String x:Key="no_filters_on_view">活动视图或所选视图未应用任何过滤器。</sys:String>
     <sys:String x:Key="no_filters_selected">未选择过滤器。已取消。</sys:String>

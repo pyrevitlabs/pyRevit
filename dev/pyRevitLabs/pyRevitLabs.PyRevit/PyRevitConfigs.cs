@@ -797,6 +797,18 @@ namespace pyRevitLabs.PyRevit {
             cfg.SaveSection(new CoreSection() { CloseOtherOutputs = state });
         }
 
+        /// <summary>Whether new output windows are centered on Revit's monitor.</summary>
+        public static bool GetOutputOpenOnRevitMonitor() {
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.Core.OutputOpenOnRevitMonitor ?? false;
+        }
+
+        /// <summary>Whether new output windows open with Keep On Top enabled.</summary>
+        public static bool GetOutputKeepOnTop() {
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.Core.OutputKeepOnTop ?? false;
+        }
+
         /// <summary>
         /// Maps the stored close-output-mode value to the enum, tolerating
         /// quoting/casing and falling back to the default. Shared by this facade

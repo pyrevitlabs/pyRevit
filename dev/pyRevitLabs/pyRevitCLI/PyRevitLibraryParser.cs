@@ -18,6 +18,9 @@ namespace pyRevitCLI {
         public string Doc { get; set; }
         public AutomationMetadata Automation { get; set; }
 
+        /// <summary>The reviewed unsafe-list entry that names this symbol, or null.</summary>
+        public UnsafeSymbol Flag { get; set; }
+
         public string FullName => Owner == null ? $"{Module}.{Name}" : $"{Module}.{Owner}.{Name}";
         public string Summary => (Doc ?? string.Empty).Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? string.Empty;
     }

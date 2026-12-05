@@ -317,6 +317,8 @@
     <system:String x:Key="UI-UX.ResetCss">Redefinir</system:String> 
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">Redefinir folha de estilo CSS para o padrão.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Abrir janelas de saída no monitor onde está o Revit</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Manter as janelas de saída no topo</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Adicionar informações de depuração da ferramenta às dicas de ferramentas, por exemplo, nomes de classe e montagem</system:String>
 
     <system:String x:Key="Extensions.Title">Diretórios de extensão personalizados</system:String>

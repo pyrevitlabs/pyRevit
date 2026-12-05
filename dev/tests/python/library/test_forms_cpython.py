@@ -1344,6 +1344,7 @@ class NativeDialogTests(unittest.TestCase):
                 CommonFileDialogResult=SimpleNamespace(Ok="ok", Cancel="cancel"),
             ),
             "_backend": SimpleNamespace(unwrap=lambda owner: native_owner),
+            "utils": SimpleNamespace(refuse_in_agent_run=lambda action: None),
         }
         self._native_functions({"pick_folder"}, scope)
         self.assertEqual("chosen-folder", scope["pick_folder"](owner=object()))
@@ -1409,6 +1410,7 @@ class NativeDialogTests(unittest.TestCase):
                 )
             ),
             "coreutils": SimpleNamespace(dletter_to_unc=lambda value: "unc:" + value),
+            "utils": SimpleNamespace(refuse_in_agent_run=lambda action: None),
         }
         self._native_functions({"pick_file", "save_file", "ask_for_color"}, scope)
         self.assertEqual(

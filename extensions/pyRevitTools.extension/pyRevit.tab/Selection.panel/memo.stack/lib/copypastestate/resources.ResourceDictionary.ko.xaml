@@ -18,6 +18,7 @@
     <sys:String x:Key="view_orientation_locked">활성 뷰의 방향이 잠겨 있습니다.</sys:String>
     <sys:String x:Key="views_not_parallel">뷰가 평행하지 않습니다.</sys:String>
     <sys:String x:Key="crop_region_unreadable">선택한 뷰의 자르기 영역을 읽을 수 없습니다.</sys:String>
+    <sys:String x:Key="crop_views_skipped">복사한 자르기가 다음 뷰에 맞지 않아 변경하지 않았습니다:</sys:String>
     <sys:String x:Key="one_viewport_required">뷰포트를 정확히 하나만 선택하세요.</sys:String>
     <sys:String x:Key="no_filters_on_view">활성 또는 선택한 뷰에 적용된 필터가 없습니다.</sys:String>
     <sys:String x:Key="no_filters_selected">선택한 필터가 없습니다. 취소되었습니다.</sys:String>

@@ -317,6 +317,8 @@
     <system:String x:Key="UI-UX.ResetCss">Zurücksetzen</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">CSS-Stylesheet auf Standard zurücksetzen.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Ausgabefenster auf dem Monitor öffnen, auf dem sich Revit befindet</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Ausgabefenster im Vordergrund halten</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Tool-Debug-Informationen zu Tooltips hinzufügen, z. B. Klassen- und Assembly-Namen</system:String>
 
     <system:String x:Key="Extensions.Title">Benutzerdefinierte Erweiterungsverzeichnisse</system:String>

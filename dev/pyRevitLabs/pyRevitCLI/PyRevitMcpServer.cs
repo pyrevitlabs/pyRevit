@@ -339,7 +339,7 @@ namespace pyRevitCLI {
                 return run;
 
             try {
-                var lookup = CallRevit(arguments, "lookup_api", new JObject { ["name"] = missing }) as JObject;
+                var lookup = CallRevit(arguments, "lookup_api", new JObject { ["name"] = missing }, exclusive: false) as JObject;
                 var hint = PyRevitMcpRunResults.HintFromLookup(missing, lookup);
                 if (hint != null)
                     error["hint"] = hint;
@@ -389,12 +389,28 @@ namespace pyRevitCLI {
             return entry;
         }
 
-        private JToken CallRevit(JObject arguments, string method, JObject parameters) {
+        /// <summary>
+        /// Sends one request to the resolved Revit. Calls that need Revit's main thread wait for the
+        /// instance gate; <paramref name="exclusive"/> false first tries the pipe without the gate for
+        /// requests the agent answers on its pipe thread (<c>lookup_api</c>), so they finish while a run
+        /// holds the gate. A host that serves one connection at a time refuses with <c>revit_busy</c>
+        /// before the request is sent, and the call then waits for the gate like any other.
+        /// </summary>
+        private JToken CallRevit(JObject arguments, string method, JObject parameters, bool exclusive = true) {
             var requested = arguments["revit"]?.ToString();
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
-            var gate = GateFor(instance);
             var cancellation = callCancellation.Value;
+            if (!exclusive) {
+                if (sentRequestId.Value == null)
+                    sentRequestId.Value = requestId;
+                try {
+                    return PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
+                }
+                catch (AgentClientException ex) when (ex.Code == "revit_busy" && !cancellation.IsCancellationRequested) {
+                }
+            }
+            var gate = GateFor(instance);
             try {
                 gate.Wait(cancellation);
             }
@@ -434,7 +450,7 @@ namespace pyRevitCLI {
                 name = arguments.Value<string>("query");
             if (string.IsNullOrWhiteSpace(name))
                 throw new AgentClientException("invalid_params", "'name' (or its alias 'query') is required.");
-            return CallRevit(arguments, "lookup_api", new JObject { ["name"] = name });
+            return CallRevit(arguments, "lookup_api", new JObject { ["name"] = name }, exclusive: false);
         }
 
         private JToken NavigateRevitLink(JObject arguments) {
@@ -983,6 +999,7 @@ namespace pyRevitCLI {
                         + "seen from 'direction' (never saved); give 'eye' and 'target' for a perspective camera instead, "
                         + "or 'section' for a temporary section, elevation or plan cut at a height. 'detail_level' and "
                         + "'display_style' override the view's own for this capture only, also for named views. "
+                        + "The response has annotation_clipped: true when the capture's annotation crop hides an annotation that crosses the crop edge. "
                         + "The image is also saved under %APPDATA%\\pyRevit\\agent\\captures for the user.",
                         new JObject {
                             ["view"] = new JObject {
