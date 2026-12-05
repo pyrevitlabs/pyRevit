@@ -96,6 +96,8 @@ namespace pyRevitCLI {
                 ["kind"] = type["kind"],
                 ["years"] = FormatYears(type["avail"], years),
             };
+            if (type["partial"] != null)
+                result["update_dependent_years"] = FormatYears(type["partial"], years);
             AddObsolete(result, type["obsolete"]);
 
             var members = type["members"] as JObject ?? new JObject();
@@ -104,7 +106,7 @@ namespace pyRevitCLI {
                     .Where(property => property.Value["avail"] != null || property.Value["obsolete"] != null || property.Value["overload_params"] != null)
                     .ToList();
                 result["members_total"] = members.Count;
-                result["versioned_members"] = new JArray(versioned.Take(MaxVersionedMembers).Select(property => DescribeMember(property, years)));
+                result["versioned_members"] = new JArray(versioned.Take(MaxVersionedMembers).Select(property => DescribeMember(property, type["avail"], years)));
                 result["truncated"] = versioned.Count > MaxVersionedMembers;
                 return result;
             }
@@ -118,16 +120,16 @@ namespace pyRevitCLI {
                     .Where(candidate => candidate.IndexOf(memberName, StringComparison.OrdinalIgnoreCase) >= 0).Take(MaxMatches));
                 return result;
             }
-            result["member"] = DescribeMember(matches[0], years);
+            result["member"] = DescribeMember(matches[0], type["avail"], years);
             return result;
         }
 
-        private static JObject DescribeMember(JProperty member, List<int> years) {
+        private static JObject DescribeMember(JProperty member, JToken typeAvailable, List<int> years) {
             var entry = (JObject)member.Value;
             var described = new JObject {
                 ["name"] = member.Name,
                 ["kind"] = entry["kind"],
-                ["years"] = FormatYears(entry["avail"], years),
+                ["years"] = FormatYears(entry["avail"] ?? typeAvailable, years),
             };
             if (entry.Value<bool?>("static") == true)
                 described["static"] = true;

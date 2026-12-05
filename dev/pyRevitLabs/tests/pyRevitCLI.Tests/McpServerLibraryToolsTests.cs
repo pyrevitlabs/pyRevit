@@ -280,6 +280,21 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupLimitsAMemberWithoutItsOwnYearsToItsTypeYears() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Toposolid.CreateSubDivision" })));
+
+        Assert.Equal("2024-2027", lookup["member"].Value<string>("years"));
+    }
+
+    [Fact]
+    public void TheVersionLookupReportsTheUpdateDependentYearsOfAType() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "CoordinationModelLinkOptions" })));
+
+        Assert.Equal("2027", lookup.Value<string>("years"));
+        Assert.Equal("2026", lookup.Value<string>("update_dependent_years"));
+    }
+
+    [Fact]
     public void TheVersionLookupSaysAMissIsNotProofOfAbsence() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId.ToString" })));
 
