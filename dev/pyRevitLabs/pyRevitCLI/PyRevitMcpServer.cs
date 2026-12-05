@@ -869,6 +869,7 @@ namespace pyRevitCLI {
                         + "seen from 'direction' (never saved); give 'eye' and 'target' for a perspective camera instead, "
                         + "or 'section' for a temporary section, elevation or plan cut at a height. 'detail_level' and "
                         + "'display_style' override the view's own for this capture only, also for named views. "
+                        + "The response has annotation_clipped: true when the capture's annotation crop hides an annotation that crosses the crop edge. "
                         + "The image is also saved under %APPDATA%\\pyRevit\\agent\\captures for the user.",
                         new JObject {
                             ["view"] = new JObject {

@@ -22,7 +22,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Three modes:
     /// <list type="bullet">
     /// <item><c>export</c> renders a view through <see cref="Document.ExportImage"/>. It works for any
-    /// view, open or not, and doesn't depend on the Revit window.</item>
+    /// view, open or not, and doesn't depend on the Revit window. A view with an active crop but
+    /// <c>Annotation Crop</c> off is exported with it on, inside a rolled-back group, so annotation
+    /// outside the crop doesn't widen the frame.</item>
     /// <item><c>viewport</c> renders an open view through the same export, cropped to the region
     /// its window shows right now, so the image matches the user's zoom and pan without reading
     /// the screen. The crop happens in a transaction group that is always rolled back. It shows
@@ -53,7 +55,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// rejected with <c>invalid_params</c> for <c>active</c> and <c>3d</c>.
     /// Invariant: capturing never leaves a change in the model.
     /// </remarks>
-    internal static class AgentCapture {
+    internal static partial class AgentCapture {
         private const int DefaultWidth = 1280;
         private const int MinWidth = 320;
         private const int MaxWidth = 2400;
@@ -279,6 +281,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var missing = MissingIds(doc, request.Elements);
             string path;
             View captured;
+            var annotationClipped = false;
             try {
                 if (request.Mode == "screen") {
                     captured = ResolveView(doc, uidoc, request, preferActive: true);
@@ -290,7 +293,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 else if (request.Mode == "viewport") {
                     captured = ResolveView(doc, uidoc, request);
-                    path = ExportViewport(uidoc, captured, directory, baseName, request);
+                    path = ExportViewport(uidoc, captured, directory, baseName, request, out annotationClipped);
                 }
                 else if (string.Equals(request.View, "3d", StringComparison.OrdinalIgnoreCase)) {
                     captured = null;
@@ -298,7 +301,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 else {
                     captured = ResolveView(doc, uidoc, request);
-                    path = ExportWithDisplay(doc, captured, directory, baseName, request);
+                    path = ExportWithDisplay(doc, captured, directory, baseName, request, out annotationClipped);
                 }
             }
             catch (AgentException ex) when (missing != null) {
@@ -321,6 +324,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["height"] = height,
                 ["image_base64"] = Convert.ToBase64String(File.ReadAllBytes(path)),
             };
+            if (annotationClipped)
+                result["annotation_clipped"] = true;
             if (request.DetailLevel != null)
                 result["detail_level"] = request.DetailLevel;
             if (request.DisplayStyle != null)
@@ -471,20 +476,145 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 message => $"Schedule '{schedule.Name}' could not be placed on a temporary sheet: {message}");
         }
 
-        private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request) {
+        private const double CropTolerance = 1e-3;
+
+        /// <summary>
+        /// Revit's documented minimum annotation crop offset: 1/8 inch (1/96 ft) in view units (default is 1 inch).
+        /// </summary>
+        private const double MinAnnotationCropOffsetFeet = 1.0 / 96.0;
+
+        private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request, out bool clipped) {
+            clipped = false;
             if (view is ViewSchedule schedule)
                 return ExportSchedule(doc, schedule, directory, baseName, request);
-            if (!request.OverridesDisplay)
+            var clipAnnotation = ShowsAnnotationOutsideCrop(doc, view)
+                && !(!request.OverridesDisplay && view.IsTemporaryHideIsolateActive() && NeedsCopyToEdit(doc, view));
+            if (!request.OverridesDisplay && !clipAnnotation)
                 return ExportView(doc, view, directory, baseName, request.Width);
             if (doc.IsReadOnly)
                 throw new AgentException("document_read_only", "'detail_level' and 'display_style' change the view temporarily, which a read-only document doesn't allow.");
 
-            return AgentCaptureGroup.Run(doc, "pyRevit Agent display override", () => {
+            var annotationClipped = false;
+            var path = AgentCaptureGroup.Run(doc, "pyRevit Agent display override", () => {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
+                if (clipAnnotation) {
+                    var hasCrossing = HasAnnotationCrossingCrop(doc, target);
+                    annotationClipped = ClipAnnotationToCrop(target) && hasCrossing;
+                }
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
-                message => $"View '{view.Name}' could not be shown with the requested display settings: {message}");
+                message => clipAnnotation
+                    ? $"View '{view.Name}' could not be exported with its annotation clipped to the crop region: {message}"
+                    : $"View '{view.Name}' could not be shown with the requested display settings: {message}");
+            clipped = annotationClipped;
+            return path;
+        }
+
+        /// <summary>
+        /// Whether the view has an active crop, lets annotation outside it stay visible, and has
+        /// such annotation.
+        /// </summary>
+        /// <remarks>
+        /// Revit frames an exported image on everything the view draws, so annotation beyond the
+        /// crop (elevation markers, north arrows, scale bars, tags) leaves a cropped plan small.
+        /// The scan is read-only and stops at the first annotation element outside the crop, so
+        /// the transaction group is opened only when it can change the image.
+        /// </remarks>
+        private static bool ShowsAnnotationOutsideCrop(Document doc, View view) {
+            if (doc.IsReadOnly || view is ViewSheet || view is View3D || !view.CropBoxActive)
+                return false;
+            var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
+            if (annotationCrop == null || annotationCrop.AsInteger() != 0)
+                return false;
+            var crop = view.CropBox;
+            return AnyAnnotationInCropPlane(doc, view, (minX, maxX, minY, maxY) =>
+                IsOutsideCropXY(minX, maxX, minY, maxY, crop.Min.X, crop.Max.X, crop.Min.Y, crop.Max.Y, CropTolerance));
+        }
+
+        /// <summary>
+        /// Whether a visible annotation element straddles the edge of the view's current crop
+        /// region, which Revit hides entirely once annotation crop is active.
+        /// </summary>
+        private static bool HasAnnotationCrossingCrop(Document doc, View view) {
+            if (view is ViewSheet || view is View3D || !view.CropBoxActive)
+                return false;
+            var crop = view.CropBox;
+            return AnyAnnotationInCropPlane(doc, view, (minX, maxX, minY, maxY) =>
+                CrossesCropEdgeXY(minX, minY, maxX, maxY, crop.Min.X, crop.Min.Y, crop.Max.X, crop.Max.Y));
+        }
+
+        private static bool AnyAnnotationInCropPlane(Document doc, View view, Func<double, double, double, double, bool> test) {
+            var crop = view.CropBox;
+            var toCrop = crop.Transform.Inverse;
+            foreach (var element in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType()) {
+                var category = element.Category;
+                if (category == null || category.CategoryType != CategoryType.Annotation)
+                    continue;
+                var categoryId = AgentIds.ToValue(category.Id);
+                if (categoryId == (long)BuiltInCategory.OST_Cameras || categoryId == (long)BuiltInCategory.OST_SectionBox)
+                    continue;
+                var box = element.get_BoundingBox(view);
+                if (box != null && BoxInCropPlane(box, toCrop, test))
+                    return true;
+            }
+            return false;
+        }
+
+        private static bool BoxInCropPlane(BoundingBoxXYZ box, Transform toCrop, Func<double, double, double, double, bool> test) {
+            var minX = double.MaxValue;
+            var maxX = double.MinValue;
+            var minY = double.MaxValue;
+            var maxY = double.MinValue;
+            foreach (var x in new[] { box.Min.X, box.Max.X })
+                foreach (var y in new[] { box.Min.Y, box.Max.Y })
+                    foreach (var z in new[] { box.Min.Z, box.Max.Z }) {
+                        var point = toCrop.OfPoint(box.Transform.OfPoint(new XYZ(x, y, z)));
+                        minX = Math.Min(minX, point.X);
+                        maxX = Math.Max(maxX, point.X);
+                        minY = Math.Min(minY, point.Y);
+                        maxY = Math.Max(maxY, point.Y);
+                    }
+            return test(minX, maxX, minY, maxY);
+        }
+
+        /// <remarks>
+        /// A view template that controls the parameter would keep it read-only, so the template
+        /// is detached first. The annotation crop offsets are shrunk to the minimum, because the
+        /// defaults (1 inch on paper) still let nearby outside annotation stretch the image.
+        /// Only valid inside the rolled-back capture group.
+        /// </remarks>
+        private static bool ClipAnnotationToCrop(View view) {
+            var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
+            if (annotationCrop == null)
+                return false;
+            if (annotationCrop.IsReadOnly && view.ViewTemplateId != ElementId.InvalidElementId)
+                view.ViewTemplateId = ElementId.InvalidElementId;
+            if (annotationCrop.IsReadOnly)
+                return false;
+            annotationCrop.Set(1);
+            ShrinkAnnotationCropOffsets(view);
+            return true;
+        }
+
+        private static void ShrinkAnnotationCropOffsets(View view) {
+            var shapes = view.GetCropRegionShapeManager();
+            if (shapes == null || !shapes.CanHaveAnnotationCrop)
+                return;
+            try {
+                if (shapes.LeftAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.LeftAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.RightAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.RightAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.TopAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.TopAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+                if (shapes.BottomAnnotationCropOffset > MinAnnotationCropOffsetFeet)
+                    shapes.BottomAnnotationCropOffset = MinAnnotationCropOffsetFeet;
+            }
+            catch (Autodesk.Revit.Exceptions.ArgumentException) {
+            }
+            catch (Autodesk.Revit.Exceptions.InvalidOperationException) {
+            }
         }
 
         /// <remarks>
@@ -509,7 +639,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 view.DetailLevel = DetailLevels[detailLevel];
         }
 
-        private static string ExportViewport(UIDocument uidoc, View view, string directory, string baseName, Request request) {
+        private static string ExportViewport(UIDocument uidoc, View view, string directory, string baseName, Request request, out bool clipped) {
+            clipped = false;
             var doc = uidoc.Document;
             if (view is ViewSheet || view is ViewSchedule || (view is View3D view3D && view3D.IsPerspective))
                 throw new AgentException("view_not_supported",
@@ -524,13 +655,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     $"View '{view.Name}' is not yours in this workshared model, so 'viewport' would crop a copy without its "
                     + "temporary hide/isolate; use mode 'screen' to capture it as shown.");
             var corners = uiView.GetZoomCorners();
-            return AgentCaptureGroup.Run(doc, "pyRevit Agent crop to viewport", () => {
+            var annotationClipped = false;
+            var path = AgentCaptureGroup.Run(doc, "pyRevit Agent crop to viewport", () => {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
                 CropToCorners(target, corners[0], corners[1]);
+                var hasCrossing = HasAnnotationCrossingCrop(doc, target);
+                annotationClipped = ClipAnnotationToCrop(target) && hasCrossing;
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
                 message => $"View '{view.Name}' could not be cropped to its on-screen region: {message} Use mode 'export' or 'screen'.");
+            clipped = annotationClipped;
+            return path;
         }
 
         /// <remarks>
