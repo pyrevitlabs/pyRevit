@@ -17,4 +17,5 @@ tooltip:
   de_de: Die in der geöffneten Familie ausgewählten Parameter in eine YAML-Datei schreiben, mit Typ, Gruppe, Formel und bei gemeinsam genutzten Parametern ihrer Definition. Wählen, ob die Datei auch die Werte aller Familientypen oder nur die aktuellen Werte als Vorgabewerte erhält. Familien Konfiguration importieren liest die Datei in eine andere Familie ein.
   pt_br: Gravar os parâmetros escolhidos da família aberta em um arquivo YAML, com tipo, grupo, fórmula e, para parâmetros compartilhados, sua definição. Escolher se o arquivo também recebe os valores de todos os tipos de família ou apenas os valores atuais como padrão. Importar Config. da Família lê o arquivo em outra família.
 author: '{{author}}'
+help_url: https://docs.pyrevitlabs.io/tools/family-config/#export-family-config
 context: doc-family
