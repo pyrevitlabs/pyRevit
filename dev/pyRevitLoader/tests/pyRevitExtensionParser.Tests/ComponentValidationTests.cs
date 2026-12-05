@@ -170,7 +170,10 @@ namespace pyRevitExtensionParser.Tests
                 foreach (var tab in extension.Children)
                 {
                     TestContext.Out.WriteLine($"  Tab: {tab.DisplayName} ({tab.Type})");
-                    Assert.AreEqual(CommandComponentType.Tab, tab.Type, "Child of extension should be a tab");
+                    if (tab.Type == CommandComponentType.ContextMenu)
+                        continue;
+
+                    Assert.AreEqual(CommandComponentType.Tab, tab.Type, "Child of extension should be a tab or a context menu");
 
                     // Validate tab has panels
                     if (tab.Children != null && tab.Children.Count > 0)

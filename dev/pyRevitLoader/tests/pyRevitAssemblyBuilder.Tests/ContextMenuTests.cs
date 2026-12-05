@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using pyRevitAssemblyBuilder.SessionManager;
+using pyRevitAssemblyBuilder.UIManager;
+using pyRevitAssemblyBuilder.UIManager.ContextMenus;
+using pyRevitExtensionParser;
+using pyRevitLoader.Tests.TestSupport;
+using static pyRevitExtensionParser.ExtensionParser;
+
+namespace pyRevitAssemblyBuilder.Tests
+{
+    /// <summary>
+    /// Coverage for #4325: what a <c>.contextmenu</c> bundle puts in Revit's right-click menu.
+    /// </summary>
+    [TestFixture]
+    [Category("HostFree")]
+    [Category("Integration")]
+    public class ContextMenuTests : TempFileTestBase
+    {
+        private const string AssemblyPath = @"C:\cache\pyRevit_2026_hash_Menus.dll";
+
+        [Test]
+        public void Build_FollowsTheLayout_WithSeparatorsAndSubmenus()
+        {
+            var menu = CreateContextMenu("Order", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Second");
+            TestExtensionBuilder.CreatePushButton(menu, "First");
+            var pulldown = TestExtensionBuilder.CreatePulldown(menu, "More");
+            TestExtensionBuilder.CreatePushButton(pulldown, "Nested");
+            TestExtensionBuilder.WriteBundleYaml(menu, @"layout:
+  - First
+  - -----
+  - Second
+  - More");
+
+            var nodes = BuildModel(builder);
+
+            Assert.That(Describe(nodes), Is.EqualTo(new[] { "First", "---", "Second", "More(Nested)" }));
+        }
+
+        [Test]
+        public void Build_NestsPulldownsInsidePulldowns()
+        {
+            var menu = CreateContextMenu("Nested", out var builder);
+            var outer = TestExtensionBuilder.CreatePulldown(menu, "Outer");
+            TestExtensionBuilder.CreatePushButton(outer, "Middle");
+            var inner = TestExtensionBuilder.CreatePulldown(outer, "Inner");
+            TestExtensionBuilder.CreatePushButton(inner, "Deep");
+            TestExtensionBuilder.WriteBundleYaml(outer, @"layout:
+  - Inner
+  - Middle");
+
+            Assert.That(Describe(BuildModel(builder)), Is.EqualTo(new[] { "Outer(Inner(Deep),Middle)" }));
+        }
+
+        [Test]
+        public void Build_NamesTheClassesTheCommandAssemblyDeclares()
+        {
+            var menu = CreateContextMenu("Classes", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Plain");
+            TestExtensionBuilder.CreatePushButton(menu, "Walls Only", bundleYaml: "context: OST_Walls");
+
+            var commands = BuildModel(builder).Cast<ContextMenuCommandNode>().ToDictionary(node => node.Title);
+
+            Assert.That(commands["Plain"].ClassName, Is.EqualTo("classes_menu_contextmenu_plain"));
+            Assert.That(commands["Plain"].AvailabilityClassName, Is.Null);
+            Assert.That(commands["Plain"].AssemblyPath, Is.EqualTo(AssemblyPath));
+            Assert.That(commands["Walls Only"].ClassName, Is.EqualTo("classes_menu_contextmenu_wallsonly"));
+            Assert.That(commands["Walls Only"].AvailabilityClassName, Is.EqualTo("classes_menu_contextmenu_wallsonly_avail"));
+        }
+
+        [Test]
+        public void Build_MarksAButtonThatHasAConfigScript()
+        {
+            var menu = CreateContextMenu("Config", out var builder);
+            var button = TestExtensionBuilder.CreatePushButton(menu, "Tool");
+            File.WriteAllText(Path.Combine(button, "config.py"), "pass");
+
+            var command = (ContextMenuCommandNode)BuildModel(builder).Single();
+
+            Assert.That(command.Title, Is.EqualTo("Tool " + UIManagerConstants.ConfigScriptTitlePostfix));
+        }
+
+        [Test]
+        public void Build_HidesBundlesTheLayoutDoesNotList()
+        {
+            var menu = CreateContextMenu("Unlisted", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Listed");
+            TestExtensionBuilder.CreatePushButton(menu, "Unlisted");
+            TestExtensionBuilder.WriteBundleYaml(menu, @"layout:
+  - Listed");
+
+            Assert.That(Describe(BuildModel(builder)), Is.EqualTo(new[] { "Listed" }));
+        }
+
+        [Test]
+        public void Build_SkipsRibbonOnlyBundlesWithAWarning()
+        {
+            var menu = CreateContextMenu("RibbonOnly", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Kept");
+            var smartButton = Path.Combine(menu, "Smart.smartbutton");
+            Directory.CreateDirectory(smartButton);
+            File.WriteAllText(Path.Combine(smartButton, "script.py"), "pass");
+            var logger = new RecordingLogger();
+
+            var nodes = BuildModel(builder, logger);
+
+            Assert.That(Describe(nodes), Is.EqualTo(new[] { "Kept" }));
+            Assert.That(logger.Warnings, Has.Exactly(1).Contains("Smart"));
+        }
+
+        [Test]
+        public void Build_DropsAPulldownWithoutCommands()
+        {
+            var menu = CreateContextMenu("EmptyPulldown", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Kept");
+            TestExtensionBuilder.CreatePulldown(menu, "Empty");
+
+            Assert.That(Describe(BuildModel(builder)), Is.EqualTo(new[] { "Kept" }));
+        }
+
+        [TestCase("Copy & Paste", "Copy && Paste")]
+        [TestCase("Two\nLines", "Two Lines")]
+        [TestCase("Windows\r\nBreak", "Windows Break")]
+        public void MenuText_KeepsTitlesReadableInARevitMenu(string title, string expected)
+        {
+            Assert.That(ContextMenuModelBuilder.MenuText(title), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Prune_HidesUnavailableCommandsAndWhatTheyLeaveEmpty()
+        {
+            var nodes = new List<ContextMenuNode>
+            {
+                Command("hidden first"),
+                new ContextMenuSeparatorNode(),
+                Command("A"),
+                new ContextMenuSeparatorNode(),
+                new ContextMenuSubmenuNode("Gone", new ContextMenuNode[] { Command("hidden nested") }),
+                new ContextMenuSeparatorNode(),
+                new ContextMenuSubmenuNode("Sub", new ContextMenuNode[]
+                {
+                    Command("hidden"),
+                    new ContextMenuSeparatorNode(),
+                    Command("B")
+                }),
+                new ContextMenuSeparatorNode(),
+                Command("hidden last")
+            };
+
+            var shown = ContextMenuVisibility.Prune(nodes, command => !command.Title.StartsWith("hidden"));
+
+            Assert.That(Describe(shown), Is.EqualTo(new[] { "A", "---", "Sub(B)" }));
+        }
+
+        [Test]
+        public void Prune_LeavesNothingWhenNoCommandIsAvailable()
+        {
+            var nodes = new ContextMenuNode[] { Command("A"), new ContextMenuSeparatorNode(), Command("B") };
+
+            Assert.That(ContextMenuVisibility.Prune(nodes, _ => false), Is.Empty);
+        }
+
+        [Test]
+        public void Catalog_SharesAFlyoutBetweenBundlesWithTheSameTitle()
+        {
+            var catalog = new ContextMenuCatalog();
+
+            catalog.Add("Tools", new ContextMenuNode[] { Command("A") });
+            catalog.Add("Other", new ContextMenuNode[] { Command("B") });
+            catalog.Add("Tools", new ContextMenuNode[] { Command("C") });
+
+            Assert.That(catalog.Titles, Is.EqualTo(new[] { "Tools", "Other" }));
+            Assert.That(Describe(catalog.NodesOf("Tools")), Is.EqualTo(new[] { "A", "---", "C" }));
+            Assert.That(catalog.CommandCount, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Catalog_HasNoFlyoutForABundleWithoutCommands()
+        {
+            var catalog = new ContextMenuCatalog();
+
+            catalog.Add("Empty", Array.Empty<ContextMenuNode>());
+
+            Assert.That(catalog.Titles, Is.Empty);
+            Assert.That(catalog.NodesOf("Empty"), Is.Empty);
+        }
+
+        [Test]
+        public void Catalog_RegistersEachTitleOnceAcrossReloads()
+        {
+            var registered = new HashSet<string>();
+            var calls = new List<string>();
+            var firstLoad = new ContextMenuCatalog();
+            firstLoad.Add("Tools", new ContextMenuNode[] { Command("A") });
+            var reload = new ContextMenuCatalog();
+            reload.Add("Tools", new ContextMenuNode[] { Command("A") });
+            reload.Add("Added", new ContextMenuNode[] { Command("B") });
+
+            firstLoad.RegisterNewTitles(registered, calls.Add, new RecordingLogger());
+            reload.RegisterNewTitles(registered, calls.Add, new RecordingLogger());
+
+            Assert.That(calls, Is.EqualTo(new[] { "Tools", "Added" }));
+        }
+
+        [Test]
+        public void Catalog_RetriesATitleWhoseRegistrationFailed()
+        {
+            var registered = new HashSet<string>();
+            var logger = new RecordingLogger();
+            var catalog = new ContextMenuCatalog();
+            catalog.Add("Tools", new ContextMenuNode[] { Command("A") });
+
+            catalog.RegisterNewTitles(registered, _ => throw new InvalidOperationException("refused"), logger);
+            var retried = new List<string>();
+            catalog.RegisterNewTitles(registered, retried.Add, logger);
+
+            Assert.That(logger.Errors, Has.Exactly(1).Contains("refused"));
+            Assert.That(retried, Is.EqualTo(new[] { "Tools" }));
+        }
+
+        private string CreateContextMenu(string extensionName, out TestExtensionBuilder builder)
+        {
+            builder = new TestExtensionBuilder(TestTempDir, extensionName);
+            builder.Create();
+            var menu = Path.Combine(builder.ExtensionPath, "Menu.contextmenu");
+            Directory.CreateDirectory(menu);
+            return menu;
+        }
+
+        private static List<ContextMenuNode> BuildModel(TestExtensionBuilder builder, ILogger logger = null)
+        {
+            var extension = ParseInstalledExtensions(new[] { builder.ExtensionPath }).Single();
+            var container = extension.Children.Single(child => child.Type == CommandComponentType.ContextMenu);
+
+            return ContextMenuModelBuilder.Build(container, new BuildSettings("2026", false), AssemblyPath, logger);
+        }
+
+        private static ContextMenuCommandNode Command(string title)
+        {
+            return new ContextMenuCommandNode(title, title, AssemblyPath, null, string.Empty);
+        }
+
+        private static IEnumerable<string> Describe(IEnumerable<ContextMenuNode> nodes)
+        {
+            return nodes.Select(node => node switch
+            {
+                ContextMenuCommandNode command => command.Title,
+                ContextMenuSubmenuNode submenu => $"{submenu.Title}({string.Join(",", Describe(submenu.Children))})",
+                _ => "---"
+            }).ToList();
+        }
+
+        private sealed class RecordingLogger : ILogger
+        {
+            public List<string> Warnings { get; } = new List<string>();
+            public List<string> Errors { get; } = new List<string>();
+
+            public void Info(string message) { }
+            public void Debug(string message) { }
+            public void Warning(string message) => Warnings.Add(message);
+            public void Error(string message) => Errors.Add(message);
+        }
+    }
+}

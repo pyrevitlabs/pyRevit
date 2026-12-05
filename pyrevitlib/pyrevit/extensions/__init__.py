@@ -171,6 +171,7 @@ CONTENT_BUTTON_POSTFIX = ".content"
 URL_BUTTON_POSTFIX = ".urlbutton"
 COMBOBOX_POSTFIX = ".combobox"
 CHECKBOX_POSTFIX = ".checkbox"
+CONTEXT_MENU_POSTFIX = ".contextmenu"
 
 # known bundle sub-directories
 COMP_LIBRARY_DIR_NAME = "lib"
