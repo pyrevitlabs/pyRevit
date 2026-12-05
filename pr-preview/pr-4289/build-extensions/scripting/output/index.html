@@ -87,6 +87,10 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
@@ -914,6 +918,62 @@
     
   
     Packages and Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tools/selection-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Selection Memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tools/copy-paste-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy State and Paste State
   
 
     
@@ -2021,6 +2081,17 @@
   
     <nav class="md-nav" aria-label="Effective Output">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
@@ -3303,6 +3374,34 @@
     
   
     _operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
   
 
     
@@ -6782,6 +6881,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/output/bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/output/cards/" class="md-nav__link">
         
   
@@ -7775,6 +7902,34 @@
     
   
     units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/revit/valuecodec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    valuecodec
   
 
     
@@ -10818,6 +10973,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#buffering-a-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buffering a report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#emojis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11065,6 +11231,8 @@
 
 <h1 id="output">Output</h1>
 <h2 id="effective-output">Effective Output</h2>
+<h3 id="buffering-a-report">Buffering a report</h3>
+<p>Call <code>output.freeze()</code> to buffer new output while you build a report. The existing page stays live: the progress bar, elements injected into the page, and their listeners remain, and they stay ahead of the report. Call <code>output.unfreeze()</code> to append the buffered output and keep the current scroll position. Both calls flush the print stream first, so a fast report is part of the release instead of arriving afterwards and following the window to the bottom. Use <code>try</code> and <code>finally</code> to release the report if your script raises.</p>
 <h3 id="emojis">Emojis ðŸ¥³</h3>
 <p>You can easily print emojis to the output window using the <code>:emoji-shorthand:</code> convention. To see all the shorthand options, launch the <strong><em>Emoji</em></strong> tool under pyRevit slideout.</p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/output/2019-08-29-23-29-49.png" /></p>
@@ -11388,7 +11556,7 @@ Except when using <strong>Application Progress Bar</strong> with <strong>Revit â
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>

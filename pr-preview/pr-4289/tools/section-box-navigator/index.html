@@ -87,6 +87,10 @@
       
     </div>
     
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
     
       
 
@@ -1115,6 +1119,62 @@
     
   
     Packages and Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selection-memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Selection Memory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../copy-paste-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy State and Paste State
   
 
     
@@ -3266,6 +3326,34 @@
     
   
     _operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
   
 
     
@@ -6745,6 +6833,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/cards/" class="md-nav__link">
         
   
@@ -7738,6 +7854,34 @@
     
   
     units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/revit/valuecodec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    valuecodec
   
 
     
@@ -11019,7 +11163,11 @@
 <h2 id="view-alignment">View alignment</h2>
 <ul>
 <li>In a 3D view, <strong>Align with 2D View</strong> gives the section box the extent of a plan, section or elevation view you pick, after you confirm.</li>
-<li>In a plan view, <strong>Align with 3D View</strong> takes the section box of a 3D view you pick. It either rotates the crop element or sets the crop shape, and sets the view range to the height of the box. A plan view with a scope box cannot be aligned.</li>
+<li>In a plan view, <strong>Align with 3D View</strong> takes the section box of a 3D view you pick and sets the view range to the height of the box. A plan view with a scope box cannot be aligned. You choose how the crop follows the box:<ul>
+<li><strong>Rotate Crop Element</strong> turns the view to the box and fits its crop to it.</li>
+<li><strong>Set Crop Shape</strong> keeps the view facing the way it does. If the box is turned against the view by other than a multiple of 90°, the crop gets a custom shape, which the navigator cannot resize until <strong>Reset Crop</strong> in Revit removes it.</li>
+</ul>
+</li>
 </ul>
 <h2 id="actions">Actions</h2>
 <table>
@@ -11092,7 +11240,7 @@
 <li>Planes set to <strong>Level Above</strong> or <strong>Level Below</strong> are not shown, and the status line names them. The Revit API does not report which level they use.</li>
 <li>Planes set to <strong>Unlimited</strong> have no height and are not shown.</li>
 </ul>
-<p>A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range.</p>
+<p>A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range. <strong>Reset Crop</strong> in Revit removes a custom crop shape.</p>
 <h2 id="settings">Settings</h2>
 <table>
 <thead>
@@ -11176,7 +11324,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.select", "content.code.copy", "toc.follow", "navigation.top", "navigation.path", "navigation.tabs", "navigation.tabs.sticky", "navigation.tracking", "navigation.instant", "navigation.instant.prefetch", "navigation.sections"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
