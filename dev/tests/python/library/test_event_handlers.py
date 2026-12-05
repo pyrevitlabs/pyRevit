@@ -200,9 +200,11 @@ class _ApiContextQueue:
 class _Logger:
     def __init__(self):
         self.errors = []
+        self.exc_infos = []
 
-    def error(self, message, *args):
+    def error(self, message, *args, **kwargs):
         self.errors.append(message % args if args else message)
+        self.exc_infos.append(kwargs.get("exc_info"))
 
 
 class _EventHandlerFactory:
@@ -641,6 +643,7 @@ class ExecuteInRevitContextTests(unittest.TestCase):
         self.queue.execute()
 
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
+        self.assertEqual([True], self.logger.exc_infos)
 
 
 class EventsImportEnvironmentTests(unittest.TestCase):

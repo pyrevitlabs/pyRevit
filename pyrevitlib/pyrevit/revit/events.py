@@ -537,7 +537,9 @@ def execute_in_revit_context(func, *args, **kwargs):
         try:
             func(*args, **kwargs)
         except Exception as ex:
-            mlogger.error("ExternalEvent error: %s" % _exception_message(ex))
+            mlogger.error(
+                "ExternalEvent error: %s", _exception_message(ex), exc_info=True
+            )
         finally:
             for k, old in saved.items():
                 if old is _MISSING:
