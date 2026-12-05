@@ -68,7 +68,7 @@ namespace pyRevitLabs.Common {
         private const string commiterName = "eirannejad";
         private const string commiterEmail = "eirannejad@gmail.com";
         private static Identity commiterId = new Identity(commiterName, commiterEmail);
-        private const string RebaseTempBranchName = "rebasetemp";
+        private const string RebaseTempBranchPrefix = "pyrevit-rebasetemp-";
 
 
         // public methods
@@ -447,11 +447,7 @@ namespace pyRevitLabs.Common {
         // @handled @logs
         private static void RebaseToCommit(Repository repo, Commit commit) {
             logger.Debug("Rebasing to commit \"{0}\"", commit.Id);
-            var staleTempBranch = repo.Branches[RebaseTempBranchName];
-            if (staleTempBranch != null)
-                repo.Branches.Remove(staleTempBranch);
-
-            var tempBranch = repo.CreateBranch(RebaseTempBranchName, commit);
+            var tempBranch = repo.CreateBranch(RebaseTempBranchPrefix + Guid.NewGuid().ToString("N"), commit);
             try {
                 repo.Rebase.Start(repo.Head, repo.Head, tempBranch, commiterId, new RebaseOptions());
             }

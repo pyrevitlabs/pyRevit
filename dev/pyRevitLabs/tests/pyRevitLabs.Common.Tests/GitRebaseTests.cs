@@ -165,16 +165,21 @@ namespace pyRevitLabs.Common.Tests {
             AssertBranchIsAt(releaseCommit);
         }
 
-        /// <summary>A temporary branch left by an older pyRevit does not block the move.</summary>
+        /// <summary>
+        /// A <c>rebasetemp</c> branch, left by an older pyRevit or made by the user, neither blocks the move
+        /// nor is deleted by it.
+        /// </summary>
         [Test]
         [Category("Regression")]
-        public void RebaseToCommit_WithAStaleTemporaryBranch_MovesTheBranch() {
+        public void RebaseToCommit_WithAnExistingRebasetempBranch_MovesTheBranchAndKeepsIt() {
             using (var repo = new Repository(repoPath))
                 repo.CreateBranch("rebasetemp", repo.Lookup<Commit>(firstCommit));
 
             GitInstaller.RebaseToCommit(repoPath, releaseCommit.Sha);
 
             AssertBranchIsAt(releaseCommit);
+            using var repoAfter = new Repository(repoPath);
+            Assert.That(repoAfter.Branches["rebasetemp"]?.Tip.Id, Is.EqualTo(firstCommit));
         }
 
         private static Commit CommitFile(Repository repo, string content) {
@@ -199,7 +204,9 @@ namespace pyRevitLabs.Common.Tests {
             using var repo = new Repository(repoPath);
             Assert.That(repo.Head.FriendlyName, Is.EqualTo(headBranch));
             Assert.That(repo.Head.Tip.Id, Is.EqualTo(expected));
-            Assert.That(repo.Branches["rebasetemp"], Is.Null);
+            Assert.That(
+                repo.Branches.Select(branch => branch.FriendlyName),
+                Has.None.StartsWith("pyrevit-rebasetemp-"));
         }
     }
 }
