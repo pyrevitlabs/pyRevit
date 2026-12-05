@@ -18,6 +18,7 @@
     <sys:String x:Key="view_orientation_locked">L'orientation de la vue active est verrouillée.</sys:String>
     <sys:String x:Key="views_not_parallel">Les vues ne sont pas parallèles.</sys:String>
     <sys:String x:Key="crop_region_unreadable">La région de recadrage de la vue sélectionnée ne peut pas être lue.</sys:String>
+    <sys:String x:Key="crop_views_skipped">Le cadrage copié ne convient pas à ces vues, elles n'ont donc pas été modifiées :</sys:String>
     <sys:String x:Key="one_viewport_required">Sélectionnez exactement une fenêtre.</sys:String>
     <sys:String x:Key="no_filters_on_view">Aucun filtre n'est appliqué à la vue active ou sélectionnée.</sys:String>
     <sys:String x:Key="no_filters_selected">Aucun filtre sélectionné. Annulé.</sys:String>

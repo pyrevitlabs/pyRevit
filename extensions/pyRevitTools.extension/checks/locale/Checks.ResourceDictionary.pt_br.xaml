@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Auditar tudo (incluindo vínculos)</system:String>
     <system:String x:Key="CheckName_CADAudit">Auditoria CAD</system:String>
     <system:String x:Key="CheckName_NamingConvention">Convenção de nomenclatura</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Consultor de desempenho</system:String>
     
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">Lista eixos, se estão fixados, com caixa de escopo ou nomeados
@@ -140,6 +141,11 @@ Esta ferramenta de CQ retorna os seguintes dados:
       Recurso: A saída permite navegar para os CADs encontrados</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Verifica se os nomes de tipo de família estão em conformidade com uma lista especificada,
 conforme definido por uma lista de tipos de parede no Revit.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Executa as regras de desempenho do Revit
+O Revit inclui essas regras, mas não tem um botão para elas na faixa de opções. Esta verificação executa cada uma no modelo atual e, se você quiser, nos vínculos carregados:
+    - Lista os resultados das regras de famílias, esboços e modelo
+    - Conta os resultados das regras de vistas, das duplicatas de avisos do Revit e das famílias e tipos não utilizados
+Os nomes das regras e os textos dos resultados vêm do Revit. O modelo não é alterado.</system:String>
     
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Lista de dados de eixos</system:String>
@@ -289,4 +295,27 @@ conforme definido por uma lista de tipos de parede no Revit.</system:String>
     <system:String x:Key="NamingConventionWrongName">Nome errado</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Tipos de parede nomeados incorretamente encontrados:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">Nenhum arquivo JSON selecionado.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Consultor de desempenho: {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">Quais modelos devem ser verificados?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">Somente este modelo</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">Este modelo e os vínculos carregados</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Modelo vinculado: {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Regra</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Resultados</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Elementos</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Segundos</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Observação</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Resultado</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">IDs dos elementos</system:String>
+    <system:String x:Key="PerfAdviserSelect">Selecionar</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Somente contagem. Essas configurações de vista costumam ser intencionais.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Somente contagem. O Revit também os informa como avisos (Gerenciar &gt; Avisos).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Somente contagem. Revise-os com Limpar não utilizados.</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">Não executada: a regra está desativada.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">A regra falhou. Consulte o log.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Regras sem resultados:</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Mostrando os primeiros {} de {} resultados.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">+{} mais</system:String>
+    <system:String x:Key="PerfAdviserDuration">Duração da verificação: {} s</system:String>
 </ResourceDictionary>

@@ -9,11 +9,10 @@ import webbrowser
 from pyrevit import HOST_APP, EXEC_PARAMS, BIN_DIR
 from pyrevit import coreutils, framework, revit, versionmgr
 from pyrevit.api import AdWindows
-from pyrevit.coreutils import envvars
+from pyrevit.coreutils import applocales, envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import System, Threading, Interop, Input
 from pyrevit.framework import Uri, UriKind, ResourceDictionary
-from pyrevit.userconfig import user_config
 from . import _backend
 from . import _theme
 from . import utils
@@ -490,9 +489,11 @@ class _WPFMixin(object):
 def _resolve_xaml_source(xaml_source):
     """Resolve a XAML path with full locale-fallback logic.
 
-    Resolution order:
+    Resolution order, where <locale> is each code of the current locale
+    (``applocales.get_locale_codes``: Region Settings choice, then Revit
+    language) and <en> each English code:
       1. <name>.<locale>.xaml                      full localised replacement
-      2. <name>.en_us.xaml                         English replacement
+      2. <name>.<en>.xaml                          English replacement
       3. <name>.xaml  +  ResourceDictionary merge  localised strings
       4. <name>.xaml  +  ResourceDictionary merge  English strings
       5. <name>.xaml                               bare, no merge
@@ -507,24 +508,10 @@ def _resolve_xaml_source(xaml_source):
     if not op.exists(xaml_file):
         xaml_file = os.path.join(EXEC_PARAMS.command_path, xaml_source)
 
-    localized_xaml = xaml_file.replace(
-        ".xaml", ".{}.xaml".format(user_config.user_locale)
-    )
-    english_xaml = xaml_file.replace(".xaml", ".en_us.xaml")
-    localized_res = xaml_file.replace(
-        ".xaml", ".ResourceDictionary.{}.xaml".format(user_config.user_locale)
-    )
-    english_res = xaml_file.replace(".xaml", ".ResourceDictionary.en_us.xaml")
-
-    if os.path.isfile(localized_xaml):
+    localized_xaml = applocales.find_locale_file(xaml_file, infix=None)
+    if localized_xaml:
         return localized_xaml, None
-    if os.path.isfile(english_xaml):
-        return english_xaml, None
-    if os.path.isfile(localized_res):
-        return xaml_file, localized_res
-    if os.path.isfile(english_res):
-        return xaml_file, english_res
-    return xaml_file, None
+    return xaml_file, applocales.find_locale_file(xaml_file)
 
 
 class WPFWindow(_WPFMixin, _backend.Window):
@@ -661,6 +648,40 @@ class WPFWindow(_WPFMixin, _backend.Window):
     def hide(self):
         """Hide window."""
         self.Hide()
+
+    def _refuse_show(self, action):
+        """Refuse an agent run's window, releasing it first.
+
+        The window was built before it is shown, so a refusal closes it and
+        ends its ThemeChanged subscription instead of leaving both alive.
+        """
+        try:
+            utils.refuse_in_agent_run(action)
+        except Exception:
+            try:
+                self.Close()
+            except Exception:
+                pass
+            self._unsubscribe_theme_changed()
+            raise
+
+    def Show(self):
+        """Show the window, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        self._refuse_show("showing a pyrevit.forms window")
+        return _backend.Window.Show(self)
+
+    def ShowDialog(self):
+        """Show the window as a modal dialog, or raise during an agent run.
+
+        Raises:
+            AgentGuardError: during an agent run, which cannot answer a window.
+        """
+        self._refuse_show("showing a modal pyrevit.forms window")
+        return _backend.Window.ShowDialog(self)
 
     def show(self, modal=False):
         """Show window."""

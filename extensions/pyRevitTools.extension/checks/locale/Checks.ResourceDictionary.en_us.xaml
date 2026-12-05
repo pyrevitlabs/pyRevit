@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Audit All (Including Links)</system:String>
     <system:String x:Key="CheckName_CADAudit">CAD Audit</system:String>
     <system:String x:Key="CheckName_NamingConvention">Naming Convention</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Performance Adviser</system:String>
 
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">List grids, if they are pinned, scoped boxed, or named
@@ -140,6 +141,11 @@ This QC tools returns the following data:
       Feature: The output allows navigating to the found CADs</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Verifies whether family type names conform to a specified list,
 as defined by a wall type list within Revit.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Run Revit's built-in performance rules
+Revit ships these rules without a button in its ribbon. This check runs each one on the current model and, if you choose, on its loaded links:
+    - Lists the findings for family, sketch and model rules
+    - Counts the findings for view rules, duplicates of Revit warnings and unused families and types
+Rule names and finding texts come from Revit. The model is not changed.</system:String>
 
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Grids Data Lister</system:String>
@@ -289,4 +295,27 @@ as defined by a wall type list within Revit.</system:String>
     <system:String x:Key="NamingConventionWrongName">Wrong Name</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Incorrectly Named Wall Types Found:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">No JSON file selected.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Performance Adviser: {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">Which models should be checked?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">This model only</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">This model and loaded links</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Linked model: {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Rule</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Findings</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Elements</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Seconds</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Note</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Finding</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">Element ids</system:String>
+    <system:String x:Key="PerfAdviserSelect">Select</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Count only. These view settings are often intentional.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Count only. Revit also reports these as warnings (Manage &gt; Warnings).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Count only. Review them with Purge Unused.</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">Not run: the rule is disabled.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">The rule failed. See the log for details.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Rules without findings:</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Showing the first {} of {} findings.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">+{} more</system:String>
+    <system:String x:Key="PerfAdviserDuration">Check duration: {} s</system:String>
 </ResourceDictionary>

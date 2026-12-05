@@ -9,7 +9,7 @@ from pyrevit import DB
 from pyrevit.revit import get_parameter_data_type
 from pyrevit.revit.valuecodec import UNIT_INTERNAL, ValueCodec
 from pyrevit.compat import get_elementid_value_func
-from pyrevit.userconfig import user_config
+from pyrevit.coreutils import applocales
 
 get_elementid_value = get_elementid_value_func()
 
@@ -60,18 +60,9 @@ class ElementSelectFromList(forms.SelectFromList):
     """Custom SelectFromList that merges ElementItemStyle resource dictionaries."""
 
     def _setup(self, **kwargs):
-        # Merge ElementItemStyle resource dictionaries
-        ele_item_resfile = ele_item_xml.replace(
-            ".xaml", ".ResourceDictionary.{}.xaml".format(user_config.user_locale)
-        )
-        ele_item_resfile_en = ele_item_xml.replace(
-            ".xaml", ".ResourceDictionary.en_us.xaml"
-        )
-
-        if os.path.isfile(ele_item_resfile):
+        ele_item_resfile = applocales.find_locale_file(ele_item_xml)
+        if ele_item_resfile:
             self.merge_resource_dict(ele_item_resfile)
-        elif os.path.isfile(ele_item_resfile_en):
-            self.merge_resource_dict(ele_item_resfile_en)
 
         # Call parent _setup
         super(ElementSelectFromList, self)._setup(**kwargs)
