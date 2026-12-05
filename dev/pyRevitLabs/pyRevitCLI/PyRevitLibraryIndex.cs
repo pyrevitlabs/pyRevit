@@ -24,6 +24,10 @@ namespace pyRevitCLI {
         private const int MaxAutomationResults = 50;
 
         private static readonly string[] IndexedPaths = {
+            "pyrevit/__init__.py",
+            "pyrevit/script.py",
+            "pyrevit/interop",
+            "pyrevit/coreutils",
             "pyrevit/revit",
             "pyrevit/compat.py",
             "rpw/db",
@@ -214,6 +218,10 @@ namespace pyRevitCLI {
             var entry = Brief(symbol);
             entry["doc"] = symbol.Doc;
             entry["import"] = ImportLine(symbol);
+            entry["file"] = symbol.File;
+            entry["line"] = symbol.Line;
+            if (symbol.Bases != null && symbol.Bases.Count > 0)
+                entry["bases"] = new JArray(symbol.Bases);
             return entry;
         }
 
@@ -254,7 +262,8 @@ namespace pyRevitCLI {
                 var lastDot = symbol.Module.LastIndexOf('.');
                 return lastDot < 0 ? $"import {symbol.Module}" : $"from {symbol.Module.Substring(0, lastDot)} import {symbol.Module.Substring(lastDot + 1)}";
             }
-            return $"from {symbol.Module} import {symbol.Owner ?? symbol.Name}";
+            var owner = symbol.Owner == null ? symbol.Name : symbol.Owner.Split('.')[0];
+            return $"from {symbol.Module} import {owner}";
         }
 
         private static int Score(LibrarySymbol symbol, List<string> tokens) {
