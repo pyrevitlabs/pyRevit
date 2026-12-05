@@ -35,6 +35,10 @@ FUNCTIONS = (
 )
 
 
+def _fake_exception_message(ex):
+    return str(ex)
+
+
 class _Parameter(object):
     HasValue = True
 
@@ -294,6 +298,9 @@ def _run_project_main(forms, calls):
         "pyrevit.revit.db": module("pyrevit.revit.db"),
         "pyrevit.revit.db.create": module(
             "pyrevit.revit.db.create", FamilyLoaderOptionsHandler=object
+        ),
+        "pyrevit.coreutils": module(
+            "pyrevit.coreutils", get_exception_message=_fake_exception_message
         ),
         "pyrevit.compat": module(
             "pyrevit.compat",

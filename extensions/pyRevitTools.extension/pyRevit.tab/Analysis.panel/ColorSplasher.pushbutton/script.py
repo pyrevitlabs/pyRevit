@@ -12,6 +12,7 @@ from unicodedata import category as unicode_category
 from unicodedata import normalize
 
 from pyrevit import forms, revit, script
+from pyrevit.coreutils import get_exception_message
 from pyrevit import HOST_APP
 from pyrevit import DB
 from pyrevit.compat import get_elementid_value_func
@@ -795,7 +796,9 @@ class ColorSplasherWindow(forms.WPFWindow):
             legend = create_legend(legends[0], legend_name, header, values, options)
         except Exception as ex:
             logger.debug("Legend creation failed.", exc_info=True)
-            self.alert("ColorSplasher.Messages.LegendFailed", [ex])
+            self.alert(
+                "ColorSplasher.Messages.LegendFailed", [get_exception_message(ex)]
+            )
             return
         self.alert("ColorSplasher.Messages.LegendCreated", [legend.Name])
 
@@ -872,7 +875,7 @@ class ColorSplasherWindow(forms.WPFWindow):
         except Exception as ex:
             logger.debug("Saving color scheme to view failed.", exc_info=True)
             self.show_message(
-                str(ex),
+                get_exception_message(ex),
                 self.get_locale_string("ColorSplasher.SaveLoadDialog.ErrorSaving"),
             )
             return
@@ -1080,7 +1083,9 @@ class FormSaveLoadScheme(Forms.Form):
             self._splasher.save_scheme_to_file(path)
         except Exception as ex:
             logger.debug("Saving color scheme failed.", exc_info=True)
-            self._splasher.show_message(str(ex), self._text("ErrorSaving"))
+            self._splasher.show_message(
+                get_exception_message(ex), self._text("ErrorSaving")
+            )
         self.Close()
 
     def specify_path_load(self):
@@ -1095,7 +1100,9 @@ class FormSaveLoadScheme(Forms.Form):
             self._splasher.load_scheme_from_file(path, self._radio_by_value.Checked)
         except Exception as ex:
             logger.debug("Loading color scheme failed.", exc_info=True)
-            self._splasher.show_message(str(ex), self._text("ErrorLoading"))
+            self._splasher.show_message(
+                get_exception_message(ex), self._text("ErrorLoading")
+            )
         self.Close()
 
 

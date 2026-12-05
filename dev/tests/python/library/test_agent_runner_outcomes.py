@@ -123,6 +123,44 @@ class AgentRunnerOutcomeTests(unittest.TestCase):
             self.runner._describe_error(interrupt),
         )
 
+    def test_net_chain_keeps_every_type_name_and_drops_repeated_text(self):
+        """Only message repetition is suppressed; empty messages show the type."""
+
+        def clr(full_name, name, message, inner):
+            clr_type = types.SimpleNamespace(FullName=full_name, Name=name)
+            return types.SimpleNamespace(
+                GetType=lambda: clr_type, Message=message, InnerException=inner
+            )
+
+        chain = clr(
+            "System.Reflection.TargetInvocationException",
+            "TargetInvocationException",
+            "Wrapper",
+            clr(
+                "System.ArgumentException",
+                "ArgumentException",
+                "boom",
+                clr(
+                    "System.NullReferenceException",
+                    "NullReferenceException",
+                    "",
+                    None,
+                ),
+            ),
+        )
+        error = RuntimeError("Wrapper | Inner: boom")
+        error.clsException = chain
+        self.assertEqual(
+            (
+                "RuntimeError",
+                "Wrapper | Inner: boom [.NET: "
+                "System.Reflection.TargetInvocationException <- "
+                "System.ArgumentException <- "
+                "System.NullReferenceException: NullReferenceException]",
+            ),
+            self.runner._describe_error(error),
+        )
+
     def test_sys_exit_with_a_message_reports_the_message(self):
         """sys.exit('msg') is not an exit code."""
         errors, _ = self._run("import sys\nsys.exit('missing level')\n")

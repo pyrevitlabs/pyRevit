@@ -4,6 +4,7 @@ import re
 from collections import OrderedDict
 
 from pyrevit import script, DB, HOST_APP, revit
+from pyrevit.coreutils import get_exception_message
 from pyrevit import forms
 from pyrevit.forms import alert, ProgressBar
 from pyrevit.revit.db.create import FamilyLoaderOptionsHandler
@@ -183,10 +184,11 @@ def process_family_document(family_doc, new_font_name):
                             )
                 except Exception as e:
                     logger.error(
-                        "Error updating type '{}' in family '{}': {}".format(
+                        "Error updating type '%s' in family '%s': %s"
+                        % (
                             revit.query.get_name(element_type),
                             family_doc.Title,
-                            str(e),
+                            get_exception_message(e),
                         )
                     )
                     continue
@@ -264,9 +266,8 @@ def update_text_types(doc, element_types, font_name):
                         )
             except Exception as e:
                 logger.error(
-                    "**Error updating {}: {}**".format(
-                        revit.query.get_name(elem_type), str(e)
-                    )
+                    "**Error updating %s: %s**"
+                    % (revit.query.get_name(elem_type), get_exception_message(e))
                 )
     return results
 

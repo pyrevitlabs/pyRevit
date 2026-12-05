@@ -3,6 +3,7 @@
 """Section Box Navigator - Modeless window for section box navigation."""
 
 from pyrevit import revit, script, forms
+from pyrevit.coreutils import get_exception_message
 from pyrevit.framework import System, Controls, Media
 from pyrevit.revit import events, units
 from pyrevit import DB
@@ -1409,7 +1410,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             if "cancelled" not in str(ex).lower() and "cancel" not in str(ex).lower():
                 self.show_status_message(
                     3,
-                    self.get_locale_string("FailedToAlignToFaceFormat").format(str(ex)),
+                    self.get_locale_string("FailedToAlignToFaceFormat").format(
+                        get_exception_message(ex)
+                    ),
                     "error",
                 )
 
@@ -1448,7 +1451,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             if "cancelled" not in str(ex).lower() and "cancel" not in str(ex).lower():
                 self.show_status_message(
                     3,
-                    self.get_locale_string("FailedTempSwitch").format(str(ex)),
+                    self.get_locale_string("FailedTempSwitch").format(
+                        get_exception_message(ex)
+                    ),
                     "error",
                 )
 
@@ -1620,7 +1625,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             logger.error("Error in level nudge: {}".format(ex))
             self.show_status_message(
                 1,
-                self.get_locale_string("AnErrorOccurredFormat").format(str(ex)),
+                self.get_locale_string("AnErrorOccurredFormat").format(
+                    get_exception_message(ex)
+                ),
                 "error",
             )
             return
@@ -1649,7 +1656,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             logger.error("Error in horizontal nudge: {}".format(ex))
             self.show_status_message(
                 2,
-                self.get_locale_string("AnErrorOccurredFormat").format(str(ex)),
+                self.get_locale_string("AnErrorOccurredFormat").format(
+                    get_exception_message(ex)
+                ),
                 "error",
             )
             return
@@ -1758,7 +1767,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             self.show_status_message(
                 3,
                 self.get_locale_string("AnErrorOccurredWhileExpandingFormat").format(
-                    str(ex)
+                    get_exception_message(ex)
                 ),
                 "error",
             )
@@ -1798,7 +1807,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             self.show_status_message(
                 3,
                 self.get_locale_string("AnErrorOccurredWhileShrinkingFormat").format(
-                    str(ex)
+                    get_exception_message(ex)
                 ),
                 "error",
             )
@@ -2363,6 +2372,6 @@ if __name__ == "__main__":
         except Exception as ex:
             logger.exception("Error launching form: {}".format(ex))
             forms.alert(
-                _t("AnErrorOccurredFormat").format(str(ex)),
+                _t("AnErrorOccurredFormat").format(get_exception_message(ex)),
                 title=_t("ErrorTitle"),
             )
