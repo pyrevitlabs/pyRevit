@@ -107,19 +107,36 @@ begin
     Result := RegQueryStringValue(HKLM64, UninstallKey, 'InstallLocation', Location);
 end;
 
-function RefuseOtherInstallMode: Boolean;
+function OtherInstallModeMessage: String;
 var
   Location: String;
 begin
-  Result := FindAllUsersInstall(Location);
+  Result := '';
+  if FindAllUsersInstall(Location) then
+    Result := 'pyRevit is already installed for all users of this computer:' + #13#10 +
+      '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
+      'Update it with the all-users installer (pyRevit_<version>_admin_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit for your user account only.';
+end;
+
+function RefuseOtherInstallMode: Boolean;
+var
+  Message: String;
+begin
+  Message := OtherInstallModeMessage;
+  Result := Message <> '';
   if not Result then
     Exit;
-  Log('pyRevit is already installed for all users of this computer: ' + Location);
-  SuppressibleMsgBox(
-    'pyRevit is already installed for all users of this computer:' + #13#10 +
-    '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
-    'Update it with the all-users installer (pyRevit_<version>_admin_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit for your user account only.',
-    mbError, MB_OK, MB_OK);
+  Log(Message);
+  if not WizardSilent then
+    SuppressibleMsgBox(Message, mbError, MB_OK, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
+begin
+  Result := OtherInstallModeMessage;
+  if Result <> '' then
+    Log(Result);
 end;
 
 function RunPyRevitCommand(const Params: String): Boolean;
