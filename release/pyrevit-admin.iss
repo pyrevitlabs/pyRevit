@@ -49,6 +49,19 @@ Name: "ext"; Description: "pyRevit Extended Extensions"; Types: full custom
 Name: "dev"; Description: "pyRevit Developer Extensions"; Types: custom
 Name: "learn"; Description: "pyRevit Tutorials Extension"; Types: custom
 
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\bin"
+Type: filesandordirs; Name: "{app}\pyrevitlib"
+Type: filesandordirs; Name: "{app}\site-packages"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitCore.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTools.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTags.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTemplates.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevTools.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevHooks.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTutor.extension"
+Type: filesandordirs; Name: "{app}\extensions\pyRevitBundlesCreatorExtension.extension"
+
 [Files]
 ; bin\
 Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs; Components: core dev learn
@@ -77,6 +90,63 @@ Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "m
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=machine"; Flags: runhidden
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
+
+function FindCurrentUserInstall(var Location: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location);
+end;
+
+function OtherInstallModeMessage: String;
+var
+  Location: String;
+begin
+  Result := '';
+  if FindCurrentUserInstall(Location) then
+    Result := 'pyRevit is already installed for your user account only:' + #13#10 +
+      '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
+      'Update it with the per-user installer (pyRevit_<version>_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit for all users.';
+end;
+
+function RefuseOtherInstallMode: Boolean;
+var
+  Message: String;
+begin
+  Message := OtherInstallModeMessage;
+  Result := Message <> '';
+  if not Result then
+    Exit;
+  Log(Message);
+  if not WizardSilent then
+    SuppressibleMsgBox(Message, mbError, MB_OK, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if WizardSilent then
+    Exit;
+  Result := OtherInstallModeMessage;
+  if Result <> '' then
+    Log(Result);
+end;
+
+<event('CurStepChanged')>
+procedure RefuseOtherInstallModeSilently(CurStep: TSetupStep);
+var
+  Message: String;
+begin
+  if (CurStep <> ssInstall) or not WizardSilent then
+    Exit;
+  Message := OtherInstallModeMessage;
+  if Message = '' then
+    Exit;
+  Log(Message);
+  Abort;
+end;
+
 function RunPyRevitCommand(const Params: String; const AsOriginalUser: Boolean): Boolean;
 var
   ResultCode: Integer;
@@ -134,6 +204,11 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  if RefuseOtherInstallMode then
+  begin
+    Result := False;
+    Exit;
+  end;
   // WebView2 Runtime for the output window renderer
   Dependency_AddWebView2;
   // .NET 8 for Revit 2025-2026
