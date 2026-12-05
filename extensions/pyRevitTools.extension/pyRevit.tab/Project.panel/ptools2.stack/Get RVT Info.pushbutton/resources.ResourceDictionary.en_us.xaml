@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="filter_revit_files">Revit Files</sys:String>
+    <sys:String x:Key="filter_revit_model">Revit Model</sys:String>
+    <sys:String x:Key="filter_revit_template">Revit Template</sys:String>
+    <sys:String x:Key="filter_revit_family">Revit Family</sys:String>
+    <sys:String x:Key="read_failed">The file could not be read as a Revit file.</sys:String>
+    <sys:String x:Key="table_file">File information</sys:String>
+    <sys:String x:Key="table_project_info">Project information</sys:String>
+    <sys:String x:Key="column_property">Property</sys:String>
+    <sys:String x:Key="column_value">Value</sys:String>
+    <sys:String x:Key="created_in">Created in</sys:String>
+    <sys:String x:Key="workshared">Workshared</sys:String>
+    <sys:String x:Key="central_model_path">Central model path</sys:String>
+    <sys:String x:Key="last_saved_path">Last saved path</sys:String>
+    <sys:String x:Key="document_id">Document ID</sys:String>
+    <sys:String x:Key="open_workset_settings">Open workset settings</sys:String>
+    <sys:String x:Key="document_increment">Document increment</sys:String>
+    <sys:String x:Key="family_category">Family category</sys:String>
+    <sys:String x:Key="host_category">Host category</sys:String>
+    <sys:String x:Key="yes">Yes</sys:String>
+    <sys:String x:Key="no">No</sys:String>
+</ResourceDictionary>

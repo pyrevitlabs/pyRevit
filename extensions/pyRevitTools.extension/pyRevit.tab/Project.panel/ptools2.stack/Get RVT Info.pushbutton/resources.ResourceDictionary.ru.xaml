@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="filter_revit_files">Файлы Revit</sys:String>
+    <sys:String x:Key="filter_revit_model">Модель Revit</sys:String>
+    <sys:String x:Key="filter_revit_template">Шаблон Revit</sys:String>
+    <sys:String x:Key="filter_revit_family">Семейство Revit</sys:String>
+    <sys:String x:Key="read_failed">Не удалось прочитать файл как файл Revit.</sys:String>
+    <sys:String x:Key="table_file">Сведения о файле</sys:String>
+    <sys:String x:Key="table_project_info">Сведения о проекте</sys:String>
+    <sys:String x:Key="column_property">Свойство</sys:String>
+    <sys:String x:Key="column_value">Значение</sys:String>
+    <sys:String x:Key="created_in">Создан в</sys:String>
+    <sys:String x:Key="workshared">Совместная работа</sys:String>
+    <sys:String x:Key="central_model_path">Путь к файлу-хранилищу</sys:String>
+    <sys:String x:Key="last_saved_path">Последний путь сохранения</sys:String>
+    <sys:String x:Key="document_id">ID документа</sys:String>
+    <sys:String x:Key="open_workset_settings">Открытие рабочих наборов</sys:String>
+    <sys:String x:Key="document_increment">Приращение документа</sys:String>
+    <sys:String x:Key="family_category">Категория семейства</sys:String>
+    <sys:String x:Key="host_category">Категория основы</sys:String>
+    <sys:String x:Key="yes">Да</sys:String>
+    <sys:String x:Key="no">Нет</sys:String>
+</ResourceDictionary>
