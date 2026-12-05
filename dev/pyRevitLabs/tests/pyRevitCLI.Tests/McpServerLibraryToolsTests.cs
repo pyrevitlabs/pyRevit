@@ -415,6 +415,26 @@ public partial class McpServerTests {
         Assert.NotNull(lookup["near_matches"]);
     }
 
+    [Fact]
+    public void TheCatalogPathPrefersTheShippedFileAndFallsBackToTheLegacyOne() {
+        var clone = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var libraryRoot = Path.Combine(clone, "pyrevitlib");
+        var current = Path.Combine(libraryRoot, "pyrevit", "agent", "revit_api_catalog.json");
+        var legacy = Path.Combine(clone, "dev", "checks", "revit_api_catalog", "catalog.json");
+        try {
+            Directory.CreateDirectory(Path.GetDirectoryName(legacy));
+            File.WriteAllText(legacy, "{}");
+            Assert.Equal(legacy, PyRevitApiCatalog.ResolveCatalogPath(libraryRoot));
+
+            Directory.CreateDirectory(Path.GetDirectoryName(current));
+            File.WriteAllText(current, "{}");
+            Assert.Equal(current, PyRevitApiCatalog.ResolveCatalogPath(libraryRoot));
+        }
+        finally {
+            Directory.Delete(clone, true);
+        }
+    }
+
     private static JObject ReviewedEntry(string name) {
         var path = Path.Combine(PyRevitLibraryIndex.LibraryRoot, "pyrevit", "agent", "unsafe_symbols.json");
         return JObject.Parse(File.ReadAllText(path))["entries"].Cast<JObject>().Single(entry => entry.Value<string>("name") == name);

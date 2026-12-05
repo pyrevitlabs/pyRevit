@@ -13,7 +13,8 @@ namespace pyRevitCLI {
     /// </summary>
     /// <remarks>
     /// Needs neither Revit nor a Python install. The catalog is read from the clone beside
-    /// <c>pyrevitlib</c>; without it the lookup fails with <c>catalog_unavailable</c>. The catalog
+    /// <c>pyrevitlib</c>, falling back to the pre-move <c>dev/checks/revit_api_catalog/catalog.json</c> of
+    /// an older clone; without either the lookup fails with <c>catalog_unavailable</c>. The catalog
     /// records only the types and members whose availability or obsolescence differs between years, so
     /// an entry absent from it is unchanged or unknown, never proof that the API does not exist.
     /// </remarks>
@@ -28,11 +29,16 @@ namespace pyRevitCLI {
         private static string cachedPath;
         private static DateTime cachedWriteTime;
 
-        public static string CatalogPath {
-            get {
-                var root = PyRevitLibraryIndex.LibraryRoot;
-                return root == null ? null : Path.GetFullPath(Path.Combine(root, "pyrevit", "agent", "revit_api_catalog.json"));
-            }
+        public static string CatalogPath => ResolveCatalogPath(PyRevitLibraryIndex.LibraryRoot);
+
+        internal static string ResolveCatalogPath(string libraryRoot) {
+            if (libraryRoot == null)
+                return null;
+            var current = Path.GetFullPath(Path.Combine(libraryRoot, "pyrevit", "agent", "revit_api_catalog.json"));
+            if (File.Exists(current))
+                return current;
+            var legacy = Path.GetFullPath(Path.Combine(libraryRoot, "..", "dev", "checks", "revit_api_catalog", "catalog.json"));
+            return File.Exists(legacy) ? legacy : current;
         }
 
         /// <summary>
