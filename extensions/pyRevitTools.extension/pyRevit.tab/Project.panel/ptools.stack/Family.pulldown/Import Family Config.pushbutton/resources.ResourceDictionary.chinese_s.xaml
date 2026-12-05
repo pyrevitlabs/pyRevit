@@ -1,0 +1,37 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_title">选择族配置文件</sys:String>
+    <sys:String x:Key="unreadable_file">无法读取族配置文件。</sys:String>
+    <sys:String x:Key="empty_file">该文件不包含可导入的参数或族类型。</sys:String>
+    <sys:String x:Key="transaction">导入族配置</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。族未被修改。</sys:String>
+    <sys:String x:Key="reference_not_found">此族中没有与“{}”匹配的族类型或负荷分类</sys:String>
+    <sys:String x:Key="step_formula">已设置公式</sys:String>
+    <sys:String x:Key="step_formula_failed">未设置公式：{}</sys:String>
+    <sys:String x:Key="step_formula_failed_param">未设置公式：公式使用了无法添加的参数</sys:String>
+    <sys:String x:Key="step_default">已设置默认值</sys:String>
+    <sys:String x:Key="step_default_failed">未设置默认值：{}</sys:String>
+    <sys:String x:Key="step_reporting">已设为报告参数</sys:String>
+    <sys:String x:Key="step_reporting_failed">未设为报告参数：{}</sys:String>
+    <sys:String x:Key="result_created">已添加</sys:String>
+    <sys:String x:Key="result_existing">族中已存在，保留其定义</sys:String>
+    <sys:String x:Key="result_shared_missing">未添加：文件中没有该共享参数的定义</sys:String>
+    <sys:String x:Key="result_failed">未添加：{}</sys:String>
+    <sys:String x:Key="result_failed_nested">未添加。请先将类别为 {} 的嵌套族载入此族。{}</sys:String>
+    <sys:String x:Key="result_unknown_type">未添加：此 Revit 版本无法识别该类型或组</sys:String>
+    <sys:String x:Key="type_created">已创建</sys:String>
+    <sys:String x:Key="type_updated">已更新</sys:String>
+    <sys:String x:Key="value_missing_param">{}：族中没有此参数</sys:String>
+    <sys:String x:Key="value_reporting">{}：报告参数，未设置值</sys:String>
+    <sys:String x:Key="value_failed">{}：{}</sys:String>
+    <sys:String x:Key="params_title">参数</sys:String>
+    <sys:String x:Key="types_title">族类型</sys:String>
+    <sys:String x:Key="column_parameter">参数</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="column_value">公式和默认值</sys:String>
+    <sys:String x:Key="column_type">族类型</sys:String>
+    <sys:String x:Key="column_values_set">已设置的值</sys:String>
+    <sys:String x:Key="column_values_not_set">未设置的值</sys:String>
+</ResourceDictionary>
