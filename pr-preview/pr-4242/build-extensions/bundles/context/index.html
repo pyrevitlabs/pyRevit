@@ -3283,6 +3283,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10971,7 +10999,7 @@
 </span></code></pre></div>
 <p>The <code>selection</code> and <code>zero-doc</code> contexts are pretty easy to follow</p>
 <h3 id="select-element-category-context">Select Element Category Context</h3>
-<p>If <code>&lt;category&gt;</code> starts with <code>OST_</code> (e.g. <code>OST_Doors</code>), comparison will be made using <a href="https://apidocs.co/apps/revit/2020/ba1c5b30-242f-5fdc-8ea9-ec3b61e6e722.htm">BuiltInCategory</a>. The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. <code>&lt;category&gt;</code> can also be any of the standard Revit element categories. You can use the <strong>pyRevit → Spy → List Elements</strong>, to list the standard category names.</p>
+<p>If <code>&lt;category&gt;</code> starts with <code>OST_</code> (e.g. <code>OST_Doors</code>), comparison will be made using <a href="https://api.apidocs.co/resolve/revit/2025/?asset_id=T:Autodesk.Revit.DB.BuiltInCategory">BuiltInCategory</a>. The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. <code>&lt;category&gt;</code> can also be any of the standard Revit element categories. You can use the <strong>pyRevit → Spy → List Elements</strong>, to list the standard category names.</p>
 <p>Here are a few examples:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Tool activates when all selected elements are of the given category</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Doors</span>

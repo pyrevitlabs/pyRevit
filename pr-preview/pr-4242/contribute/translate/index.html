@@ -3173,6 +3173,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10345,10 +10373,93 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#how-translations-are-stored" class="md-nav__link">
+  <a href="#languages-with-translations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How translations are stored
+        Languages with translations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-translations-are-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where translations are stored
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#button-names-and-tooltips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Button names and tooltips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wpf-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WPF windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages-in-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages in scripts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Messages in scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-few-strings-a-dictionary-in-the-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A few strings: a dictionary in the script
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#more-strings-a-resource-dictionary-per-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        More strings: a resource dictionary per language
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#send-your-translations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Send your translations
       
     </span>
   </a>
@@ -10775,10 +10886,93 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#how-translations-are-stored" class="md-nav__link">
+  <a href="#languages-with-translations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How translations are stored
+        Languages with translations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-translations-are-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where translations are stored
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#button-names-and-tooltips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Button names and tooltips
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wpf-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WPF windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#messages-in-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Messages in scripts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Messages in scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-few-strings-a-dictionary-in-the-script" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A few strings: a dictionary in the script
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#more-strings-a-resource-dictionary-per-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        More strings: a resource dictionary per language
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#send-your-translations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Send your translations
       
     </span>
   </a>
@@ -10854,12 +11048,172 @@
 
 
 <h1 id="translate-pyrevit">Translate pyRevit</h1>
-<p>pyRevit is being translated into multiple languages. We started first with the languages already supported by Revit. The work has been divided into phases to make it easier for the community to provide translations.</p>
+<p>pyRevit is being translated into multiple languages. We started first with the languages already supported by Revit.</p>
 <div class="admonition tip">
 <p>Please reach out to the <a href="../../help/community/">Community</a> if you would like to help translate pyRevit to your language</p>
 </div>
-<h2 id="how-translations-are-stored">How translations are stored</h2>
-<p>Button names and tooltips are translated in each bundle's <code>bundle.yaml</code>, with one entry per locale code under <code>title</code> and <code>tooltip</code>. See <a href="../../build-extensions/bundles/metadata/">Bundle metadata</a> for the format and the locale codes.</p>
+<h2 id="languages-with-translations">Languages with translations</h2>
+<p>The pyRevit and pyRevitTools buttons, windows and messages are translated into these languages. Coverage varies by tool: some windows and messages are still missing in some languages and show in English.</p>
+<table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Locale code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>English (source)</td>
+<td><code>en_us</code></td>
+</tr>
+<tr>
+<td>German</td>
+<td><code>de_de</code></td>
+</tr>
+<tr>
+<td>Spanish</td>
+<td><code>es_es</code></td>
+</tr>
+<tr>
+<td>French</td>
+<td><code>fr_fr</code></td>
+</tr>
+<tr>
+<td>Chinese (Simplified)</td>
+<td><code>chinese_s</code></td>
+</tr>
+<tr>
+<td>Korean</td>
+<td><code>ko</code></td>
+</tr>
+<tr>
+<td>Russian</td>
+<td><code>ru</code></td>
+</tr>
+<tr>
+<td>Brazilian Portuguese</td>
+<td><code>pt_br</code></td>
+</tr>
+</tbody>
+</table>
+<p>Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in <strong>Region Settings</strong>, add a file or entry for its locale code wherever there is an <code>en_us</code> one. Use the code that Region Settings shows in parentheses next to the language, such as <code>it_it</code>. <a href="../../build-extensions/bundles/metadata/">Bundle metadata</a> also lists aliases such as <code>italian</code>, which work too, but stick to the Region Settings code so the files are easy to find.</p>
+<h2 id="where-translations-are-stored">Where translations are stored</h2>
+<p>Translations are not limited to <code>bundle.yaml</code>. Each kind of text has its own place:</p>
+<table>
+<thead>
+<tr>
+<th>Text</th>
+<th>Stored in</th>
+<th>Loaded by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Button title, tooltip and help URL</td>
+<td><code>bundle.yaml</code>, one entry per locale code</td>
+<td>the pyRevit loader</td>
+</tr>
+<tr>
+<td>Text in a WPF window</td>
+<td><code>&lt;name&gt;.ResourceDictionary.&lt;code&gt;.xaml</code> next to <code>&lt;name&gt;.xaml</code></td>
+<td><code>forms.WPFWindow</code>, automatically</td>
+</tr>
+<tr>
+<td>Messages from a script (alerts, prompts, output)</td>
+<td>a dictionary in the script, or <code>&lt;name&gt;.ResourceDictionary.&lt;code&gt;.xaml</code> files</td>
+<td><code>pyrevit.coreutils.applocales</code></td>
+</tr>
+</tbody>
+</table>
+<p>Resource dictionaries are not tied to a bundle. Shared windows and messages use the same kind of files: the forms in <code>pyrevitlib/pyrevit/forms</code>, the panes in <code>extensions/pyRevitTools.extension/lib</code>, and the preflight checks, which share <code>extensions/pyRevitTools.extension/checks/locale/Checks.ResourceDictionary.&lt;code&gt;.xaml</code>.</p>
+<p>All three follow the language chosen in pyRevit <strong>Settings &gt; UI / UX &gt; Region Settings</strong>. When no language is set there, they follow the Revit language, and English when pyRevit has no translation for that language. Reload pyRevit after changing it to see your translation.</p>
+<h2 id="button-names-and-tooltips">Button names and tooltips</h2>
+<p>Add one entry per locale code under <code>title</code> and <code>tooltip</code> in the bundle's <code>bundle.yaml</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">title</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">en_us</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Find Range of Roof Slopes</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">de_de</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Liste alle Dachneigungen auf</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">tooltip</span><span class="p">:</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">en_us</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">List all roof slopes in the model, with the roofs that use each slope.</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">de_de</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Listet alle Dachneigungen im Modell auf.</span>
+</span></code></pre></div>
+<p>See <a href="../../build-extensions/bundles/metadata/">Bundle metadata</a> for the format.</p>
+<h2 id="wpf-windows">WPF windows</h2>
+<p>A window loaded with <code>forms.WPFWindow</code> merges a resource dictionary automatically. For <code>ui.xaml</code>, pyRevit looks for these files, in this order, and uses the first one it finds:</p>
+<ol>
+<li><code>ui.&lt;code&gt;.xaml</code>: a complete translated copy of the window.</li>
+<li><code>ui.en_us.xaml</code>: a complete English copy.</li>
+<li><code>ui.xaml</code> with <code>ui.ResourceDictionary.&lt;code&gt;.xaml</code> merged.</li>
+<li><code>ui.xaml</code> with <code>ui.ResourceDictionary.en_us.xaml</code> merged.</li>
+<li><code>ui.xaml</code> alone.</li>
+</ol>
+<p><code>&lt;code&gt;</code> is any code of the current language, so <code>ui.ResourceDictionary.pt_br.xaml</code> and <code>ui.ResourceDictionary.portuguese.xaml</code> both match Brazilian Portuguese. Option 3 is the usual one. The dictionary holds one <code>String</code> per key:</p>
+<div class="language-xml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">&lt;ResourceDictionary</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"http://schemas.microsoft.com/winfx/2006/xaml/presentation"</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">                    </span><span class="na">xmlns:x=</span><span class="s">"http://schemas.microsoft.com/winfx/2006/xaml"</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">                    </span><span class="na">xmlns:system=</span><span class="s">"clr-namespace:System;assembly=mscorlib"</span><span class="nt">&gt;</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">&lt;system:String</span><span class="w"> </span><span class="na">x:Key=</span><span class="s">"Title"</span><span class="nt">&gt;</span>Params2Param<span class="w"> </span>-<span class="w"> </span>Copy<span class="w"> </span>Parameter<span class="w"> </span>Values<span class="nt">&lt;/system:String&gt;</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">&lt;system:String</span><span class="w"> </span><span class="na">x:Key=</span><span class="s">"SelectCategory"</span><span class="nt">&gt;</span>Select<span class="w"> </span>Category:<span class="nt">&lt;/system:String&gt;</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">&lt;/ResourceDictionary&gt;</span>
+</span></code></pre></div>
+<p>The window refers to the keys with <code>DynamicResource</code>, and the script reads them with <code>get_locale_string</code>:</p>
+<div class="language-xml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">&lt;Window</span><span class="w"> </span><span class="na">Title=</span><span class="s">"{DynamicResource Title}"</span><span class="nt">&gt;</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="nt">&lt;Label</span><span class="w"> </span><span class="na">Content=</span><span class="s">"{DynamicResource SelectCategory}"</span><span class="nt">/&gt;</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">&lt;/Window&gt;</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">script</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">MainWindow</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">WPFWindow</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="n">forms</span><span class="o">.</span><span class="n">WPFWindow</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">script</span><span class="o">.</span><span class="n">get_bundle_file</span><span class="p">(</span><span class="s2">"ui.xaml"</span><span class="p">))</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">warn_no_category</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_locale_string</span><span class="p">(</span><span class="s2">"SelectCategory"</span><span class="p">))</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and <code>self.get_locale_string</code> returns the key itself unless you pass a <code>default</code>. Keep the same keys in every language file.</p>
+</div>
+<p>To merge a dictionary into something other than the window, such as an item template, get its path with <code>applocales.find_locale_file(script.get_bundle_file("template.xaml"))</code>. It follows the same language order and returns <code>None</code> when no file exists.</p>
+<h2 id="messages-in-scripts">Messages in scripts</h2>
+<p>Text that a script shows outside a WPF window, such as <code>forms.alert</code> messages, <code>output</code> tables and prompts, is translated with <code>pyrevit.coreutils.applocales</code>. pyRevitTools scripts usually wrap the lookup in a small helper at the top of the script.</p>
+<h3 id="a-few-strings-a-dictionary-in-the-script">A few strings: a dictionary in the script</h3>
+<p>Keep the translations next to the code and look them up with <code>applocales.get_locale_string</code>. pyRevitTools names this helper <code>_ls</code>. Save the script as UTF-8 and keep the <code>coding</code> line at the top, which IronPython 2.7 needs for non-English text:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># -*- coding: utf-8 -*-</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.coreutils</span><span class="w"> </span><span class="kn">import</span> <span class="n">applocales</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">STRINGS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="s2">"select_viewport"</span><span class="p">:</span> <span class="p">{</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="s2">"en_us"</span><span class="p">:</span> <span class="s2">"Select a Viewport first."</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="s2">"de_de"</span><span class="p">:</span> <span class="s2">"Bitte zuerst ein Ansichtsfenster auswählen."</span><span class="p">,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="p">},</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">_ls</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">return</span> <span class="n">applocales</span><span class="o">.</span><span class="n">get_locale_string</span><span class="p">(</span><span class="n">STRINGS</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_ls</span><span class="p">(</span><span class="s2">"select_viewport"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>get_locale_string</code> tries the codes of the current language (the one chosen in Region Settings, or the Revit language when none is chosen), then <code>en_us</code>. It returns <code>None</code> when neither is in the dictionary, so always include <code>en_us</code>.</p>
+<h3 id="more-strings-a-resource-dictionary-per-language">More strings: a resource dictionary per language</h3>
+<p>Put the strings in <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files in the bundle, in the same format as for WPF windows, and look them up with <code>applocales.get_locale_string_from_xaml</code>. pyRevitTools names this helper <code>_t</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">script</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit.coreutils</span><span class="w"> </span><span class="kn">import</span> <span class="n">applocales</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">RESOURCES</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_bundle_file</span><span class="p">(</span><span class="s2">"resources.xaml"</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">_t</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">return</span> <span class="n">applocales</span><span class="o">.</span><span class="n">get_locale_string_from_xaml</span><span class="p">(</span><span class="n">RESOURCES</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_t</span><span class="p">(</span><span class="s2">"no_sloped_roofs"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>resources.xaml</code> itself does not have to exist: its path only tells pyRevit where to find the <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files. See the <strong>Find Range Of Roof Slopes</strong> bundle for a complete example.</p>
+<p>The lookup is per key and uses the language chosen in Region Settings, or the Revit language when none is chosen. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only <code>String</code> entries are read.</p>
+<h2 id="send-your-translations">Send your translations</h2>
 <p>Send translations as a pull request. See <a href="../../CONTRIBUTING/">Contributing</a>.</p>
 
 

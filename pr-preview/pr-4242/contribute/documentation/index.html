@@ -3173,6 +3173,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -10322,6 +10350,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation and tutorials
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -10338,6 +10384,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-a-change-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a change is published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -10720,6 +10807,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-a-change-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a change is published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -10793,6 +10910,26 @@
 </span></code></pre></div>
 <p>Tutorials are welcome, both written guides for the <a href="../../tools/">Tools</a> pages and videos. Share them on the <a href="https://discourse.pyrevitlabs.io">pyRevit forum</a>, or add them to the relevant page with a pull request.</p>
 <p>See <a href="../../CONTRIBUTING/">Contributing</a> for the workflow.</p>
+<h2 id="where-a-change-is-published">Where a change is published</h2>
+<p>The site has a version for each minor release and one for <code>develop</code>, and the version selector switches between them (see <a href="../../ci-cd/#versioned-docs">Versioned docs</a>).</p>
+<ul>
+<li>A pull request into <code>develop</code> changes the <code>develop</code> version.</li>
+<li>A fix that readers of the current release need also goes into the <code>docs</code> branch, through a pull request with <code>docs</code> as its base. That branch publishes the release named in its <code>pyrevitlib/pyrevit/version</code>, so describe only what that release does. A page copied from <code>develop</code> can describe changes the release does not have.</li>
+</ul>
+<h2 id="documentation-rules">Documentation rules</h2>
+<p>These rules apply to the pages under <code>docs/</code> and to the root Markdown files the site publishes. In them, the build of a page is the pyRevit of the version the page is published in. <a href="../../release-qualification/#documentation-and-links">Release qualification</a> checks the pages once per release.</p>
+<ol>
+<li><strong>As-is.</strong> A page describes what its build does. It has no history, plans or proposals, so no "no longer", "used to", "now", "new" or "currently". The words are fine in their ordinary sense, as in "a new view". The version selector says which release a reader is on, so a page does not say which pyRevit version introduced a feature. A removed feature is mentioned only where a reader of an old script or config would hit it, and then in one admonition. See <a href="https://developers.google.com/style/timeless-documentation">Google: timeless documentation</a>.</li>
+<li><strong>One location per fact.</strong> Each fact, such as the supported Revit years, engine versions, CLI usage, config keys, paths and defaults, has one owner: a page or a source file. Other pages link to it. Prefer generating from the source, as <code>docs/gen_source_pages.py</code> does for the CLI command reference, engines, deployments and executor result codes. A new table that copies a value from code needs a reason for not being generated.</li>
+<li><strong>CLI.</strong> <code>UsagePatterns.txt</code> owns the commands, their flags and their order. The pages under <code>docs/cli/</code> show workflows and sample output and do not restate flags. A change to <code>UsagePatterns.txt</code> also changes the <code>--help</code> pages in <code>PyRevitCLIAppHelps.cs</code>, the autocomplete source that the <code>ci</code> build regenerates, and the pages that show the command. Sample output comes from a run of the build.</li>
+<li><strong>Supported versions only.</strong> A page names only the <a href="../../adding-revit-version/#revit-versions-and-net">Revit years</a> and <a href="../../runtime/engines/">engines</a> its build supports. A sample, screenshot or table with an unsupported version is replaced. The exception is a page about a file format that still exists, such as the <a href="../../revit-files/">Revit file internals</a> pages. The page, or the index of its section, then says that the samples can be older.</li>
+<li><strong>Product text matches the page.</strong> Tool names, button labels, window titles and screenshots match the build. Button titles and tooltips come from bundle metadata, so a page names a button and does not quote its tooltip.</li>
+<li><strong>Screenshots.</strong> A screenshot is taken from the build and cropped to the window or section, with no user name, home path, server address or token. A page that keeps an older screenshot says so, and names the release it shows when that is known.</li>
+<li><strong>Same change as the code.</strong> A pull request that changes behaviour, a flag, a label or a default updates the pages that describe it, as <code>AGENTS.md</code> requires for docstrings.</li>
+<li><strong>Moved content is not verified content.</strong> Content moved from another place, such as Notion, a wiki or the forum, is checked against the code before it is merged.</li>
+<li><strong>Conditional paths are checked live.</strong> A claim read from code is checked in a running build when the code has an unfinished or conditional path, for example a button with an incomplete handler or a file chosen by Revit year.</li>
+<li><strong>Relative links between pages.</strong> A <code>https://docs.pyrevitlabs.io/...</code> link leads to <code>/latest/</code>, which takes readers out of the version they are reading. <code>README.md</code> is the exception, because GitHub renders it too.</li>
+</ol>
 
 
 

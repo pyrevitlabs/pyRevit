@@ -3173,6 +3173,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11116,7 +11144,7 @@
 <li>Revit reads the <code>.addin</code> manifest in the Addins folders</li>
 <li>The <code>.addin</code> manifest points to <code>pyRevitLoader.dll</code></li>
 <li><code>pyRevitLoader.dll</code> calls the C# session manager to build the UI and the button commands</li>
-<li>The C# session manager runs <code>session_preload.py</code> / <code>session_postload.py</code> to drive the Python services that have not yet been ported to C#</li>
+<li>The C# session manager runs <code>session_preload.py</code> / <code>session_postload.py</code> to drive the session services written in Python</li>
 </ul>
 </div>
 <h3 id="addin-manifest">.addin Manifest</h3>
@@ -11162,18 +11190,19 @@
 <h3 id="session-loading">Session loading</h3>
 <p><code>PyRevitLoaderApplication.OnStartup</code> calls <code>SessionManagerService.LoadSession</code>, which:</p>
 <ul>
-<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, update checks, telemetry, and API routes.</li>
+<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, telemetry, and API routes.</li>
 <li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
 <li>Registers and activates hooks, which enable features like event-driven scripts.</li>
-<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, output teardown).</li>
+<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).</li>
 </ul>
 <p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">
 <summary>Info</summary>
 <p><code>session_preload.py</code> and <code>session_postload.py</code> are small scripts that call
 <a class="autorefs autorefs-internal" title="perform_preload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_preload">pyrevit.loader.sessionmgr.perform_preload</a> and
-<a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the residual Python
-session services that have not yet been ported to C#.</p>
+<a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the session services
+written in Python, such as the runtime variables and the startup output window
+before the UI is built, and assembly registration and auto-update after it.</p>
 </details>
 <h3 id="extensions-discovery">Extensions discovery</h3>
 <ul>
@@ -11231,13 +11260,9 @@ duplicated assemblies into its assembly load context. A side effect is that <cod
 imported before a Reload survive it. The contract is asserted by the tests in
 <code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Runtime.CPython.Tests/</code>.</p>
 <h3 id="forms-across-python-engines">Forms across Python engines</h3>
-<div class="admonition note">
-<p class="admonition-title">pyRevit 7.2.0 or later</p>
-<p>The CPython column describes pyRevit 7.2.0. In 7.1.0 these forms raise <code>PyRevitCPythonNotSupported</code> under CPython.</p>
-</div>
 <p><code>pyrevit.forms</code> exports one engine-neutral API, listed once in
-<code>forms/_common.py</code>. IronPython adds the legacy names it exported before the
-module split (<code>forms/_ipy_legacy.py</code>, listed in <code>forms/_legacy_exports.py</code>).
+<code>forms/_common.py</code>. IronPython also exports the legacy names listed in
+<code>forms/_legacy_exports.py</code>, from the facade in <code>forms/_ipy_legacy.py</code>.
 <code>forms.warning</code> and <code>forms.set_data_context</code> are attributes only: they stay
 out of <code>__all__</code>, so <code>from pyrevit.forms import *</code> cannot shadow a script's
 own <code>warning</code>.
@@ -11461,30 +11486,20 @@ WPF windows, so they need a desktop session, but <code>OffscreenWindows</code> p
 windows off-screen and without activation so a local build stays usable. Inside
 Revit, run <code>pyrevit.unittests.forms_acceptance.run(doc)</code>
 through pyRevit MCP with each engine and <code>dry_run=true</code>. The runner creates real
-selector fixtures and always rolls its transaction group back. On Revit 2026.5,
-every case passed without skips under CPython 3.12.3, and every shared case
-passed under IronPython 3.4.2, where only the CPython-composition probes are
-skipped. This covers actual modal control events,
-two-way binding, selection identity, settings and scoped overlays. Native picker,
-persistent dockable-panel behavior and other Revit generations are not covered
-by those results. The DevTools <strong>Debug → Forms Tests</strong> pulldown runs this
+selector fixtures and always rolls its transaction group back. It covers modal
+control events, two-way binding, selection identity, settings and scoped
+overlays, but not the native picker or persistent dockable-panel behavior. The DevTools <strong>Debug → Forms Tests</strong> pulldown runs this
 suite under each engine (<strong>Test IronPython Forms</strong>, <strong>Test CPython Forms</strong>) and
 opens the forms by hand (<strong>Test IronPython Forms Manual</strong>, <strong>Test CPython Forms
 Manual</strong>) for picker, ownership and theme inspection.</p>
 <p>Run <code>python dev/scripts/forms_usage.py</code> to inventory bundled-tool references,
-excluding DevTools. The current inventory has no syntax skips. The most-used
-dialogs are <code>alert</code> (102 files), <code>SelectFromList</code> (42) and <code>CommandSwitchWindow</code>
-(37); the shared list and command dialogs are exercised under both engines.
-Counts describe API references, not proof that every calling tool runs under
-CPython. The 26 files using custom <code>WPFWindow</code> subclasses now use the composed
-modal or modeless controller, but still need individual workflow review. The
-inventory also audits every bundled custom
-XAML handler declaration against the CPython deferred-event registry (330
-bindings at this revision); it does not execute each tool workflow. The
-published CPython surface covers every bundled reference: the inventory reports
-no unsupported, modal-only or host-required references, including
-dockable-panel registration and control APIs. That result is an API-coverage
-guardrail, not evidence that all tool workflows are compatible: native CLR
+excluding DevTools. It prints a JSON report with the number of references to
+each forms API, the files it could not parse, and, for the APIs that CPython
+does not support, supports only modally, or supports only with a Revit host, the
+files that reference them. It also audits every bundled
+custom XAML handler declaration against the CPython deferred-event registry. It
+counts API references and does not run any tool workflow, so it is an
+API-coverage guardrail, not evidence that all tool workflows are compatible: native CLR
 subclass assumptions, persistent pane lifetimes and callbacks requiring a Revit
 API context require live Revit validation.</p>
 
