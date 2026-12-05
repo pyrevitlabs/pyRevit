@@ -405,6 +405,28 @@ namespace pyRevitCLI {
             }
         }
 
+        /// <summary>
+        /// Removes an owned skill folder by moving it to a <c>.pyrevit-tmp-*</c> sibling and deleting that.
+        /// </summary>
+        /// <returns>A warning when the moved folder could not be fully deleted, otherwise null.</returns>
+        /// <exception cref="IOException">The folder could not be moved; it is left as it was.</exception>
+        /// <remarks>
+        /// The skill name is free as soon as the move succeeds. The marker is deleted first inside the moved
+        /// folder so a leftover is cleaned by <see cref="SweepTemp"/> and never restored by an install.
+        /// </remarks>
+        internal static string RemoveAside(string skillsDir, string directory) {
+            AssertInside(skillsDir, directory);
+            var aside = Path.Combine(skillsDir, TempPrefix + Guid.NewGuid().ToString("N"));
+            Directory.Move(directory, aside);
+            try {
+                File.Delete(Path.Combine(aside, MarkerFile));
+            }
+            catch (Exception ex) when (IsRecoverable(ex)) {
+            }
+            var failure = TryDelete(aside);
+            return failure == null ? null : $"Could not fully delete {directory}; the rest is in {aside} and is cleaned by a later run. {failure}";
+        }
+
         private static string TryDelete(string directory) {
             try {
                 Directory.Delete(directory, recursive: true);

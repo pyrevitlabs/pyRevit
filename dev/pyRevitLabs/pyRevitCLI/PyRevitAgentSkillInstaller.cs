@@ -159,7 +159,8 @@ namespace pyRevitCLI {
         /// <param name="force">Also removes an owned folder that was edited or holds extra files, naming them first.</param>
         /// <remarks>
         /// Removes only folders named like a shipped skill (plain or <c>pyrevit-</c> prefixed) whose marker
-        /// names them and matches their content, plus old leftover <c>.pyrevit-tmp-*</c> folders. A marked folder
+        /// names them and matches their content, plus old leftover <c>.pyrevit-tmp-*</c> folders. A folder is moved
+        /// to a <c>.pyrevit-tmp-*</c> name before it is deleted, so a locked file leaves a leftover and frees the skill name. A marked folder
         /// with any other name is kept with a warning unless <paramref name="force"/>. Never removes the skills
         /// folder, a folder without a valid marker or anything reached through a link.
         /// </remarks>
@@ -273,7 +274,9 @@ namespace pyRevitCLI {
                 else {
                     if (!check.Intact)
                         report.Warnings.Add(ForceDeleteWarning("Removing", directory, check.Extras, check.Note));
-                    Directory.Delete(directory, recursive: true);
+                    var leftover = SkillFiles.RemoveAside(destination.SkillsDir, directory);
+                    if (leftover != null)
+                        report.Warnings.Add(leftover);
                     action.State = SkillState.Removed;
                 }
             }

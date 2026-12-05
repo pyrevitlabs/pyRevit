@@ -44,6 +44,43 @@ public class AgentSkillUninstallTests : SkillInstallFixture {
         Assert.True(File.Exists(Path.Combine(foreign, "SKILL.md")));
     }
 
+    [WindowsFact]
+    public void AFolderThatCannotBeMovedAsideIsLeftExactlyAsItWasAndReported() {
+        Install();
+
+        SkillsReport report;
+        using (new FileStream(AgentsSkill("alpha", "extra.md"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            report = Uninstall();
+
+        Assert.Equal(SkillState.Failed, StateOf(report, "alpha"));
+        Assert.Equal(SkillState.Removed, StateOf(report, "beta"));
+        Assert.Contains(report.Warnings, warning => warning.Contains("Could not remove") && warning.Contains("alpha"));
+        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+        Assert.Empty(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
+    }
+
+    [WindowsFact]
+    public void AFolderThatCannotBeFullyDeletedFreesTheNameAndItsLeftoverIsCleanedLater() {
+        Install();
+        File.SetAttributes(AgentsSkill("alpha", "extra.md"), FileAttributes.ReadOnly);
+
+        var report = Uninstall();
+
+        Assert.Equal(SkillState.Removed, StateOf(report, "alpha"));
+        Assert.Contains(report.Warnings, warning => warning.Contains("Could not fully delete") && warning.Contains(".pyrevit-tmp-"));
+        Assert.False(Directory.Exists(AgentsSkill("alpha")));
+        Assert.Equal(SkillState.Missing, StateOf(Status(), "alpha"));
+        var leftover = Assert.Single(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
+        Assert.False(File.Exists(Path.Combine(leftover, ".pyrevit-skill.json")));
+
+        File.SetAttributes(Path.Combine(leftover, "extra.md"), FileAttributes.Normal);
+        Age(leftover);
+        Install();
+
+        Assert.Empty(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
+        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+    }
+
     [Fact]
     public void UninstallLeavesAFolderWithoutTheMarkerAlone() {
         var foreign = MakeForeign("alpha");
