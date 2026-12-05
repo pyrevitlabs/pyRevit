@@ -10891,7 +10891,7 @@
 </div>
 <h3 id="writing-the-script">Writing The Script</h3>
 <p>pyRevit supports C# or VB.Net for .NET bundles. Create a <code>.cs</code> or <code>.vb</code> script inside your bundle. The .NET bundles are a bit more strict so a little scaffolding is necessary to make the script work.</p>
-<p>Specifically, we need to define a class that implements <a href="https://api.apidocs.co/resolve/revit/2020/?asset_id=T:Autodesk.Revit.UI.IExternalCommand"><strong>IExternalCommand</strong></a> interface. Return any of the <a href="https://apidocs.co/apps/revit/2020/e6cebb3c-0c3f-7dc4-2063-e5df0a00b2f5.htm"><strong>Result</strong></a> options from your command depending on the outcome. You can use the examples below as templates. The <code>Execute</code> method can contain your .NET code. Every time the script code changes, pyRevit will automatically recompile and runs the new version.</p>
+<p>Specifically, we need to define a class that implements <a href="https://api.apidocs.co/resolve/revit/2025/?asset_id=T:Autodesk.Revit.UI.IExternalCommand"><strong>IExternalCommand</strong></a> interface. Return any of the <a href="https://api.apidocs.co/resolve/revit/2025/?asset_id=T:Autodesk.Revit.UI.Result"><strong>Result</strong></a> options from your command depending on the outcome. You can use the examples below as templates. The <code>Execute</code> method can contain your .NET code. Every time the script code changes, pyRevit will automatically recompile and runs the new version.</p>
 <p>See the page below for detailed information on pyRevit features available to .NET bundles.</p>
 <ul>
 <li><a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a></li>
