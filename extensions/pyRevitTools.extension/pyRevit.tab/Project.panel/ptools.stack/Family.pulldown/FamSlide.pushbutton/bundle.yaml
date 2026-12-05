@@ -16,6 +16,7 @@ tooltip:
   es_es: Abra un panel con un control deslizante, una casilla o un cuadro de valor para cada parámetro de la familia que se está editando. Cada cambio se aplica al tipo de familia actual al soltar el control deslizante o pulsar Intro, de modo que verá el cambio de forma o el error de restricción sin el cuadro de diálogo Tipos de familia. Haga clic derecho en un parámetro para cambiarle el nombre o alternarlo entre ejemplar y tipo.
   de_de: Ein Fenster mit einem Schieberegler, Kontrollkästchen oder Wertfeld für jeden Parameter der bearbeiteten Familie öffnen. Jede Änderung wird auf den aktuellen Familientyp angewendet, sobald der Schieberegler losgelassen oder die Eingabetaste gedrückt wird; so zeigen sich Formänderungen und Abhängigkeitsfehler ohne den Dialog "Familientypen". Mit einem Rechtsklick einen Parameter umbenennen oder zwischen Exemplar und Typ umschalten.
   pt_br: Abra um painel com um controle deslizante, uma caixa de seleção ou uma caixa de valor para cada parâmetro da família em edição. Cada alteração é aplicada ao tipo de família atual ao soltar o controle deslizante ou pressionar Enter, para que você veja a mudança de forma ou o erro de restrição sem a caixa de diálogo Tipos de Família. Clique com o botão direito em um parâmetro para renomeá-lo ou alterná-lo entre instância e tipo.
+help_url: https://docs.pyrevitlabs.io/tools/famslide/
 authors: Archilizer Ltd / dnenov (original concept), wurschdhaud (migration)
 context: doc-family
 min_revit_version: 2022
