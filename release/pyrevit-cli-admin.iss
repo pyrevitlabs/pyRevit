@@ -97,6 +97,9 @@ end;
 <event('PrepareToInstall')>
 function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
 begin
+  Result := '';
+  if WizardSilent then
+    Exit;
   Result := OtherInstallModeMessage;
   if Result <> '' then
     Log(Result);
