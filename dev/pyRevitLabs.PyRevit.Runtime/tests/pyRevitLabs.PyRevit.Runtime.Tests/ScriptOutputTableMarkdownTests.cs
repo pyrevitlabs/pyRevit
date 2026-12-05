@@ -34,6 +34,16 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void EmptyFirstCell_KeepsItsCell() {
+            var html = RenderTable(Rows(Row("", "b"), Row("a", "x")), new List<string> { "A", "B" });
+
+            Assert.That(BodyRows(html), Is.EqualTo(new[] {
+                new[] { "", "b" },
+                new[] { "a", "x" },
+            }));
+        }
+
+        [Test]
         public void RowOfEmptyCells_StaysADataRow() {
             var html = RenderTable(
                 Rows(Row("a", "b"), Row("", ""), Row("c", "d")),
