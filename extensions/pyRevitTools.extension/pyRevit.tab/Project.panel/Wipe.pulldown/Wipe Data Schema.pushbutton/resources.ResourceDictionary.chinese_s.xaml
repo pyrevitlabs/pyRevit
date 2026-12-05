@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_schemas">没有加载任何数据模式。</sys:String>
+    <sys:String x:Key="picker_title">选择要清除的数据模式</sys:String>
+    <sys:String x:Key="picker_button">清除所选模式</sys:String>
+    <sys:String x:Key="transaction">清除数据模式</sys:String>
+    <sys:String x:Key="result_erased">已清除</sys:String>
+    <sys:String x:Key="result_failed">失败：{}</sys:String>
+    <sys:String x:Key="table_title">数据模式</sys:String>
+    <sys:String x:Key="column_schema">模式</sys:String>
+    <sys:String x:Key="column_guid">GUID</sys:String>
+    <sys:String x:Key="column_vendor">供应商</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+</ResourceDictionary>
