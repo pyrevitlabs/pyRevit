@@ -166,7 +166,7 @@ You should be able to see a list of door Ids returned as a JSON list object
 
 ### Serving Other Machines
 
-The Routes server listens on `127.0.0.1` by default, so only programs on the machine running Revit can reach it. To serve other machines, set `host` in the `[routes]` section of the [configuration file](configuration-file.md#routes-configs) to the IP address of that machine, or to an empty value to listen on every network interface, and restart Revit. Other machines can then call `http://<machine-ip>:48884/my-api/doors/`.
+The Routes server listens on `127.0.0.1` by default, so only programs on the machine running Revit can reach it. To serve other machines, set `host` in the `[routes]` section of the [configuration file](configuration-file.md#routes-configs) to the IP address of that machine, or to an empty value to listen on every network interface, and restart Revit. Other machines can then call `http://<machine-ip>:48884/my-api/doors/`. With `host` set to an IP address, the server listens on that address only, so use it on the machine running Revit as well; `127.0.0.1` keeps working only with an empty `host`.
 
 !!! warning ""
 
