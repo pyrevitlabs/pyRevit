@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_workshared">The model is not workshared.</sys:String>
+    <sys:String x:Key="none_owned_in_view">No element in the active view is owned by you.</sys:String>
+    <sys:String x:Key="none_last_edited_in_view">No element in the active view was last edited by you.</sys:String>
+    <sys:String x:Key="sheets_progress">Searching sheets</sys:String>
+    <sys:String x:Key="sheets_title">Sheets with elements owned by you</sys:String>
+    <sys:String x:Key="no_sheets_owned">No sheet has view-specific elements owned by you.</sys:String>
+    <sys:String x:Key="column_sheet_number">Sheet Number</sys:String>
+    <sys:String x:Key="column_sheet_name">Sheet Name</sys:String>
+    <sys:String x:Key="column_sheet">Sheet</sys:String>
+    <sys:String x:Key="options_message">What do you want to find out?</sys:String>
+    <sys:String x:Key="option_view_creator">Who created the active view?</sys:String>
+    <sys:String x:Key="option_element_creator">Who created the selected element?</sys:String>
+    <sys:String x:Key="option_keynotes">Who reloaded the keynotes last?</sys:String>
+    <sys:String x:Key="view_name">View: {}</sys:String>
+    <sys:String x:Key="view_id">ID: {}</sys:String>
+    <sys:String x:Key="history_creator">Created by: {}</sys:String>
+    <sys:String x:Key="history_owner">Current owner: {}</sys:String>
+    <sys:String x:Key="history_last_changed_by">Last changed by: {}</sys:String>
+    <sys:String x:Key="select_one_element">Select exactly one element.</sys:String>
+    <sys:String x:Key="no_keynote_file">The model has no keynote file loaded.</sys:String>
+    <sys:String x:Key="keynotes_reloaded_by">The keynote table was reloaded by: {}</sys:String>
+    <sys:String x:Key="keynotes_not_owned">No one owns the keynote table. You can make changes and reload it.</sys:String>
+    <sys:String x:Key="keynote_table_id">Keynote table ID: {}</sys:String>
+</ResourceDictionary>

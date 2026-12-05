@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_workshared">모델이 공유 작업 모델이 아닙니다.</sys:String>
+    <sys:String x:Key="none_owned_in_view">활성 뷰에 내가 소유한 요소가 없습니다.</sys:String>
+    <sys:String x:Key="none_last_edited_in_view">활성 뷰에 내가 마지막으로 편집한 요소가 없습니다.</sys:String>
+    <sys:String x:Key="sheets_progress">시트 검색 중</sys:String>
+    <sys:String x:Key="sheets_title">내가 소유한 요소가 있는 시트</sys:String>
+    <sys:String x:Key="no_sheets_owned">내가 소유한 뷰 전용 요소가 있는 시트가 없습니다.</sys:String>
+    <sys:String x:Key="column_sheet_number">시트 번호</sys:String>
+    <sys:String x:Key="column_sheet_name">시트 이름</sys:String>
+    <sys:String x:Key="column_sheet">시트</sys:String>
+    <sys:String x:Key="options_message">무엇을 확인하시겠습니까?</sys:String>
+    <sys:String x:Key="option_view_creator">활성 뷰를 누가 만들었습니까?</sys:String>
+    <sys:String x:Key="option_element_creator">선택한 요소를 누가 만들었습니까?</sys:String>
+    <sys:String x:Key="option_keynotes">키노트를 마지막으로 다시 로드한 사람은 누구입니까?</sys:String>
+    <sys:String x:Key="view_name">뷰: {}</sys:String>
+    <sys:String x:Key="view_id">ID: {}</sys:String>
+    <sys:String x:Key="history_creator">작성자: {}</sys:String>
+    <sys:String x:Key="history_owner">현재 소유자: {}</sys:String>
+    <sys:String x:Key="history_last_changed_by">마지막 변경자: {}</sys:String>
+    <sys:String x:Key="select_one_element">요소를 정확히 하나만 선택하십시오.</sys:String>
+    <sys:String x:Key="no_keynote_file">모델에 로드된 키노트 파일이 없습니다.</sys:String>
+    <sys:String x:Key="keynotes_reloaded_by">키노트 테이블을 다시 로드한 사람: {}</sys:String>
+    <sys:String x:Key="keynotes_not_owned">키노트 테이블을 소유한 사람이 없습니다. 변경한 후 다시 로드할 수 있습니다.</sys:String>
+    <sys:String x:Key="keynote_table_id">키노트 테이블 ID: {}</sys:String>
+</ResourceDictionary>
