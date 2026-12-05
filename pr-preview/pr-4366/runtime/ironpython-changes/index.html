@@ -9701,17 +9701,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#sslpy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ssl.py
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#natsort" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9776,7 +9765,7 @@
   <a href="#pythonnet" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PythonNet
+        Python.NET
       
     </span>
   </a>
@@ -10917,17 +10906,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#sslpy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ssl.py
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#natsort" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10992,7 +10970,7 @@
   <a href="#pythonnet" class="md-nav__link">
     <span class="md-ellipsis">
       
-        PythonNet
+        Python.NET
       
     </span>
   </a>
@@ -11108,57 +11086,24 @@
 
 <h1 id="changes-to-ironpython">Changes to IronPython</h1>
 <div class="admonition note">
-<p>This page records the changes made to third-party modules and libraries when they were added to pyRevit. The version numbers are the ones patched at the time. The current copies are in <code>site-packages/</code> and <code>dev/</code> of the repository.</p>
+<p>This page lists how the third-party Python modules and .NET libraries that pyRevit ships differ from their upstream versions. The Python modules are in <code>site-packages/</code>. The .NET libraries are built from the forks under <code>dev/modules/</code> and kept as DLLs in <code>dev/libs/</code>, which the build copies into <code>bin/</code>. <a href="../../ci-cd/#refreshing-vendored-dependencies-maintainer-only">Refreshing vendored dependencies</a> describes how they are rebuilt.</p>
 </div>
 <h2 id="python-modules">Python Modules</h2>
-<p>Python modules shipped with pyRevit and mostly borrowed from cpython modules with minor changes to make them compatible with IronPython.</p>
-<h4 id="sslpy">ssl.py</h4>
-<p>Line 67</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># from _ssl import RAND_status, RAND_egd, RAND_add</span>
-</span></code></pre></div>
 <h3 id="natsort">natsort</h3>
-<p><code>natsort.natsort.py</code> wrapped <code>natsort_key.__doc__</code> (line # 209) in try-except for IronPython 2.7.3 compatibility</p>
+<p><code>natsort/natsort.py</code> wraps the assignment of <code>natsort_key.__doc__</code> in a <code>try</code> block that ignores any exception, for IronPython compatibility.</p>
 <h2 id="net-dependencies">.NET Dependencies</h2>
-<p>To avoid conflicts between libraries with similar name but different versions required by other Revit addons, a few changes has been done to some of the libraries and recompiled under a different namespace.</p>
+<p>pyRevit ships recompiled copies of these libraries under its own assembly names and namespaces, so they do not conflict with the versions that other Revit add-ins load.</p>
 <h3 id="newtonsoftjson">Newtonsoft.Json</h3>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/issues?utf8=%E2%9C%93&amp;q=is%3Aissue+is%3Aclosed+Newtonsoft">See related issues here</a></p>
-<p><code>Newtonsoft.Json</code> (==12.0.1 | .NET 4.5) was recompile to <code>pyRevitLabs.Json</code> (==12.0.1 | .NET 4.7.1) to avoid the conflict.</p>
-<p>Changes listed here were made to the Visual Studio project</p>
-<ul>
-<li>Refactored the root namespace to <code>pyRevitLabs.Json</code></li>
-<li>Renamed project assembly name to <code>pyRevitLabs.Json</code></li>
-<li>
-<p>New GUID for the assembly in <code>Assembly.cs</code></p>
-<p><div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Guid("C85AD3F6-7962-4E4B-820E-B7E1115ABAAE")
-</span></code></pre></div>
-- Added .NET 4.7.1 to the target frameworks to compile for</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>&lt;TargetFrameworks Condition="'$(LibraryFrameworks)'==''"&gt;net471;net45;net40;net35;net20;netstandard1.0;netstandard1.3;netstandard2.0;portable-net45+win8+wpa81+wp8;portable-net40+win8+wpa81+wp8+sl5&lt;/TargetFrameworks&gt;
-</span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>&lt;PropertyGroup Condition="'$(TargetFramework)'=='net471'"&gt;&lt;AssemblyTitle&gt;Json.NET&lt;/AssemblyTitle&gt;&lt;DefineConstants&gt;HAVE_ADO_NET;HAVE_APP_DOMAIN;HAVE_ASYNC;HAVE_BIG_INTEGER;HAVE_BINARY_FORMATTER;HAVE_BINARY_SERIALIZATION;HAVE_BINARY_EXCEPTION_SERIALIZATION;HAVE_CAS;HAVE_CHAR_TO_LOWER_WITH_CULTURE;HAVE_CHAR_TO_STRING_WITH_CULTURE;HAVE_COM_ATTRIBUTES;HAVE_COMPONENT_MODEL;HAVE_CONCURRENT_COLLECTIONS;HAVE_COVARIANT_GENERICS;HAVE_DATA_CONTRACTS;HAVE_DATE_TIME_OFFSET;HAVE_DB_NULL_TYPE_CODE;HAVE_DYNAMIC;HAVE_EMPTY_TYPES;HAVE_ENTITY_FRAMEWORK;HAVE_EXPRESSIONS;HAVE_FAST_REVERSE;HAVE_FSHARP_TYPES;HAVE_FULL_REFLECTION;HAVE_GUID_TRY_PARSE;HAVE_HASH_SET;HAVE_ICLONEABLE;HAVE_ICONVERTIBLE;HAVE_IGNORE_DATA_MEMBER_ATTRIBUTE;HAVE_INOTIFY_COLLECTION_CHANGED;HAVE_INOTIFY_PROPERTY_CHANGING;HAVE_ISET;HAVE_LINQ;HAVE_MEMORY_BARRIER;HAVE_METHOD_IMPL_ATTRIBUTE;HAVE_NON_SERIALIZED_ATTRIBUTE;HAVE_READ_ONLY_COLLECTIONS;HAVE_REFLECTION_EMIT;HAVE_SECURITY_SAFE_CRITICAL_ATTRIBUTE;HAVE_SERIALIZATION_BINDER_BIND_TO_NAME;HAVE_STREAM_READER_WRITER_CLOSE;HAVE_STRING_JOIN_WITH_ENUMERABLE;HAVE_TIME_SPAN_PARSE_WITH_CULTURE;HAVE_TIME_SPAN_TO_STRING_WITH_CULTURE;HAVE_TIME_ZONE_INFO;HAVE_TRACE_WRITER;HAVE_TYPE_DESCRIPTOR;HAVE_UNICODE_SURROGATE_DETECTION;HAVE_VARIANT_TYPE_PARAMETERS;HAVE_VERSION_TRY_PARSE;HAVE_XLINQ;HAVE_XML_DOCUMENT;HAVE_XML_DOCUMENT_TYPE;HAVE_CONCURRENT_DICTIONARY;$(AdditionalConstants)&lt;/DefineConstants&gt;&lt;/PropertyGroup&gt;
-</span></code></pre></div>
-</li>
-</ul>
+<p>Recompiled as <code>pyRevitLabs.Json</code>: the assembly name and the root namespace.</p>
 <h3 id="mahappsmetro">MahApps.Metro</h3>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/issues?utf8=%E2%9C%93&amp;q=is%3Aissue+is%3Aclosed+MahApps">See related issues here</a></p>
-<p><code>MahApps.Metro</code> (==1.6.5) was recompile to <code>pyRevitLabs.MahAppsMetro</code> (==1.6.5 | .NET 4.7) to avoid the conflict.</p>
-<p>Changes listed here were made to the Visual Studio project</p>
-<ul>
-<li>Refactored the root namespace to <code>pyRevitLabs.MahAppsMetro</code></li>
-<li>Refactored xaml namespaces to <code>pyRevitLabs.MahAppsMetro</code></li>
-<li>Refactored <code>StaticResource</code> and <code>DynamicResource</code> references to <code>pyRevitLabs.MahAppsMetro</code></li>
-<li>Renamed project assembly name to <code>pyRevitLabs.MahAppsMetro</code></li>
-</ul>
+<p>Recompiled as <code>pyRevitLabs.MahAppsMetro</code>: the assembly name, the root namespace, and the XAML namespaces and resource URIs (<code>clr-namespace:pyRevitLabs.MahAppsMetro.Controls</code>, <code>pack://application:,,,/pyRevitLabs.MahAppsMetro;component/...</code>).</p>
 <h3 id="nlog">NLog</h3>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/issues/579">See related issues here</a></p>
-<p><code>NLog</code> (==4.6.4) was recompile to <code>pyRevitLabs.NLog</code> (==4.6.4 | .NET 4.5) to avoid the conflict.</p>
-<p>Changes listed here were made to the Visual Studio project</p>
-<ul>
-<li>Refactored the root namespace to <code>pyRevitLabs.NLog</code></li>
-<li>Changed Package settings to version 4.6.4</li>
-<li>Renamed project assembly name to <code>pyRevitLabs.NLog</code></li>
-</ul>
-<h3 id="pythonnet">PythonNet</h3>
-<p>Completely refactored and recompiled for pyRevit CPython use under the <code>pyRevitLabs.PythonNet</code> namespace. See <code>dev/</code> directory</p>
+<p>Recompiled as <code>pyRevitLabs.NLog</code>: the assembly name and the root namespace.</p>
+<h3 id="pythonnet">Python.NET</h3>
+<p>Recompiled as the <code>pyRevitLabs.PythonNet</code> assembly, which the CPython engine uses. Its namespace stays <code>Python.Runtime</code>.</p>
 
 
 
