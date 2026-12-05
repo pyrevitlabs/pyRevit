@@ -179,7 +179,17 @@ namespace pyRevitCLI {
         }
     }
 
+    /// <summary>
+    /// Codex and the ChatGPT desktop app, which share <c>~/.codex/config.toml</c>.
+    /// </summary>
+    /// <remarks>
+    /// Registered through the <c>codex</c> command line tool when it can be found; otherwise the
+    /// <c>[mcp_servers.pyrevit]</c> table is written into the config file directly. Only that
+    /// table is touched, so every other table, comment and the <c>tools.*</c> sub-tables are kept.
+    /// </remarks>
     internal sealed class CodexMcpClient : CliMcpClient {
+        internal static Func<string> HomeFolder = () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
         public override McpClientKind Kind => McpClientKind.Codex;
 
         protected override string Tool => "codex";
@@ -194,19 +204,252 @@ namespace pyRevitCLI {
             return $"mcp remove {PyRevitCLIAgentCmds.McpServerName}";
         }
 
+        protected override void InstallRegistration(string command, bool project) {
+            if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
+                base.InstallRegistration(command, project);
+                return;
+            }
+            if (project)
+                throw new PyRevitException(Kind + " only supports user-level MCP servers; drop --project.");
+            var home = HomeFolder();
+            UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
+        }
+
+        protected override void RemoveRegistration(bool project) {
+            if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
+                base.RemoveRegistration(project);
+                return;
+            }
+            if (project)
+                throw new PyRevitException(Kind + " only supports user-level MCP servers; drop --project.");
+            UpdateConfig(HomeFolder(), CodexToml.Remove);
+        }
+
+        public override void UninstallFromUserProfile(bool ownedOnly, string home, string appData) {
+            if (!ownedOnly || PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
+                base.UninstallFromUserProfile(ownedOnly, home, appData);
+                return;
+            }
+            if (!IsThisInstall(ReadRegisteredCommand(home))) {
+                Console.WriteLine($"Kept {Kind}: not registered to {Environment.ProcessPath}.");
+                return;
+            }
+            UpdateConfig(home, CodexToml.Remove);
+            Console.WriteLine($"Removed MCP server \"{PyRevitCLIAgentCmds.McpServerName}\" from {Kind}.");
+        }
+
         protected override string ReadRegisteredCommand(string home) {
-            var path = Path.Combine(home, ".codex", "config.toml");
-            if (!File.Exists(path))
+            var path = ConfigPath(home);
+            return File.Exists(path) ? CodexToml.ReadCommand(File.ReadAllText(path)) : null;
+        }
+
+        private static string ConfigPath(string home) {
+            return Path.Combine(home, ".codex", "config.toml");
+        }
+
+        private static void UpdateConfig(string home, Func<string, string> edit) {
+            var path = ConfigPath(home);
+            var link = ReparsePoints.FindLink(path, home);
+            if (link != null)
+                throw new PyRevitException($"{link} is a link or junction, so {path} is not changed; register by hand instead.");
+
+            var existing = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+            var updated = edit(existing);
+            if (updated == existing)
+                return;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try {
+                File.WriteAllText(temporary, updated, new UTF8Encoding(false));
+                File.Move(temporary, path, true);
+            }
+            finally {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+            Console.WriteLine("Updated " + path);
+        }
+    }
+
+    /// <summary>
+    /// Text edits of the <c>[mcp_servers.pyrevit]</c> table in a Codex <c>config.toml</c>.
+    /// </summary>
+    /// <remarks>
+    /// The table runs from its header to the next table header. Comments directly above the next
+    /// header and the blank lines before it belong to what follows and are kept, as are the
+    /// <c>[mcp_servers.pyrevit.tools.*]</c> sub-tables, which are headers of their own.
+    /// </remarks>
+    internal static class CodexToml {
+        /// <summary>
+        /// Covers the longest agent run (3600 s) plus the approval prompt in Revit; Codex's own
+        /// default is 60 s.
+        /// </summary>
+        public const int ToolTimeoutSeconds = 3600;
+
+        private const string TomlKey = @"(?:[A-Za-z0-9_-]+|""(?:[^""\\]|\\.)*""|'[^']*')";
+        private static readonly Regex HeaderLine = new Regex(@"^\s*\[\[?\s*" + TomlKey + @"(?:\s*\.\s*" + TomlKey + @")*\s*\]\]?\s*(#.*)?$", RegexOptions.Compiled);
+        private const string McpServersKey = @"(?:mcp_servers|""mcp_servers""|'mcp_servers')";
+        private const string PyRevitKey = @"(?:pyrevit|""pyrevit""|'pyrevit')";
+        private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?$");
+        private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\.");
+        private static readonly Regex CommandLine = new Regex(@"^\s*command\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')");
+
+        /// <summary>
+        /// Replaces the pyrevit table, or appends it when there is none.
+        /// </summary>
+        public static string Upsert(string text, string command, int toolTimeoutSeconds) {
+            var newline = text.Length == 0 ? Environment.NewLine : text.Contains("\r\n") ? "\r\n" : "\n";
+            var lines = SplitLines(text);
+            var entry = new[] {
+                "[mcp_servers." + PyRevitCLIAgentCmds.McpServerName + "]",
+                "command = " + TomlString(command),
+                "args = [\"mcp\"]",
+                "tool_timeout_sec = " + toolTimeoutSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            };
+
+            if (!FindBlock(lines, out var start, out var end)) {
+                while (lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0)
+                    lines.RemoveAt(lines.Count - 1);
+                if (lines.Count > 0)
+                    lines.Add(string.Empty);
+                lines.AddRange(entry);
+                return string.Join(newline, lines) + newline;
+            }
+
+            lines.RemoveRange(start, end - start);
+            lines.InsertRange(start, entry);
+            return string.Join(newline, lines) + newline;
+        }
+
+        /// <summary>
+        /// Removes the pyrevit table and leaves everything else as it was.
+        /// </summary>
+        public static string Remove(string text) {
+            var lines = SplitLines(text);
+            var newline = text.Contains("\r\n") ? "\r\n" : "\n";
+            var removed = false;
+            if (FindBlock(lines, out var start, out var end)) {
+                RemoveBlock(lines, start, end);
+                removed = true;
+            }
+            while ((start = FindSubTable(lines)) >= 0) {
+                RemoveBlock(lines, start, BlockEnd(lines, start));
+                removed = true;
+            }
+            if (!removed)
+                return text;
+            return lines.Count == 0 ? string.Empty : string.Join(newline, lines) + newline;
+        }
+
+        private static int FindSubTable(List<string> lines) {
+            return FindHeader(lines, line => OwnSubTableHeaderLine.IsMatch(line) && HeaderLine.IsMatch(line));
+        }
+
+        private static int FindHeader(List<string> lines, Func<string, bool> isWanted) {
+            var insideString = InsideStringMask(lines);
+            for (var i = 0; i < lines.Count; i++) {
+                if (!insideString[i] && isWanted(lines[i]))
+                    return i;
+            }
+            return -1;
+        }
+
+        private static bool[] InsideStringMask(List<string> lines) {
+            var mask = new bool[lines.Count];
+            string open = null;
+            for (var i = 0; i < lines.Count; i++) {
+                mask[i] = open != null;
+                var line = lines[i];
+                var pos = 0;
+                while (pos < line.Length) {
+                    if (open == "\"\"\"") {
+                        if (line[pos] == '\\') pos += 2;
+                        else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) { open = null; pos += 3; }
+                        else pos++;
+                    } else if (open == "'''") {
+                        if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) { open = null; pos += 3; }
+                        else pos++;
+                    } else if (line[pos] == '#') {
+                        break;
+                    } else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) {
+                        open = "\"\"\""; pos += 3;
+                    } else if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) {
+                        open = "'''"; pos += 3;
+                    } else if (line[pos] == '"') {
+                        pos++;
+                        while (pos < line.Length && line[pos] != '"') pos += line[pos] == '\\' ? 2 : 1;
+                        pos++;
+                    } else if (line[pos] == '\'') {
+                        pos = line.IndexOf('\'', pos + 1);
+                        pos = pos < 0 ? line.Length : pos + 1;
+                    } else {
+                        pos++;
+                    }
+                }
+            }
+            return mask;
+        }
+
+        private static void RemoveBlock(List<string> lines, int start, int end) {
+            lines.RemoveRange(start, end - start);
+            if (start < lines.Count && lines[start].Trim().Length == 0 && (start == 0 || lines[start - 1].Trim().Length == 0))
+                lines.RemoveAt(start);
+            if (start >= lines.Count) {
+                while (lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0)
+                    lines.RemoveAt(lines.Count - 1);
+            }
+        }
+
+        /// <summary>
+        /// The <c>command</c> of the pyrevit table, or null.
+        /// </summary>
+        public static string ReadCommand(string text) {
+            var lines = SplitLines(text);
+            if (!FindBlock(lines, out var start, out var end))
                 return null;
-            var section = Regex.Match(
-                File.ReadAllText(path),
-                @"^\[mcp_servers\." + PyRevitCLIAgentCmds.McpServerName + @"\]\s*\n(?:(?!\[).*\n)*?command\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')",
-                RegexOptions.Multiline);
-            if (!section.Success)
-                return null;
-            return section.Groups["literal"].Success
-                ? section.Groups["literal"].Value
-                : Regex.Unescape(section.Groups["basic"].Value);
+            for (var i = start + 1; i < end; i++) {
+                var match = CommandLine.Match(lines[i]);
+                if (match.Success)
+                    return match.Groups["literal"].Success
+                        ? match.Groups["literal"].Value
+                        : Regex.Unescape(match.Groups["basic"].Value);
+            }
+            return null;
+        }
+
+        private static List<string> SplitLines(string text) {
+            var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).ToList();
+            if (lines.Count > 0 && lines[lines.Count - 1].Length == 0)
+                lines.RemoveAt(lines.Count - 1);
+            return lines;
+        }
+
+        private static bool FindBlock(List<string> lines, out int start, out int end) {
+            start = FindHeader(lines, line => OwnHeaderLine.IsMatch(line));
+            end = start;
+            if (start < 0)
+                return false;
+            end = BlockEnd(lines, start);
+            return true;
+        }
+
+        private static int BlockEnd(List<string> lines, int start) {
+            var insideString = InsideStringMask(lines);
+            var end = start + 1;
+            while (end < lines.Count && (insideString[end] || !HeaderLine.IsMatch(lines[end])))
+                end++;
+            while (end > start + 1 && lines[end - 1].TrimStart().StartsWith("#"))
+                end--;
+            while (end > start + 1 && lines[end - 1].Trim().Length == 0)
+                end--;
+            return end;
+        }
+
+        private static string TomlString(string value) {
+            return value.Contains('\'') || value.Contains('\n') || value.Contains('\r')
+                ? "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r") + "\""
+                : "'" + value + "'";
         }
     }
 
