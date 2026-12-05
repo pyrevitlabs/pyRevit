@@ -85,7 +85,11 @@ Enable or Disable an extension in pyRevit config file:
 pyrevit extensions (enable | disable) <extension_name> [--log=<log_file>]
 
 $ pyrevit extensions enable pyApex
+$ pyrevit extensions disable pyRevitDevTools
+$ pyrevit extensions enable master pyRevitDevTools
 ```
+
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 
