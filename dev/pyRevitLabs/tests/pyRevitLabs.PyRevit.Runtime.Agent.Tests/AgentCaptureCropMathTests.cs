@@ -39,5 +39,33 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.False(AgentCapture.IsOutsideCropXY(0, 0.0005, 0, 0.0005, 0, 0, 0, 0, Tolerance));
             Assert.True(AgentCapture.IsOutsideCropXY(0, 1, 0, 0, 0, 0, 0, 0, Tolerance));
         }
+
+        private static bool Crosses(double minX, double minY, double maxX, double maxY) =>
+            AgentCapture.CrossesCropEdgeXY(minX, minY, maxX, maxY, 0, 0, 100, 200);
+
+        [Theory]
+        [InlineData(10, 10, 90, 190)]
+        [InlineData(500, 500, 600, 600)]
+        [InlineData(-50, 10, -10, 190)]
+        [InlineData(-1e-5, 10, 50, 190)]
+        [InlineData(10, 10, 100.00005, 190)]
+        public void AnAnnotationInsideOrOutsideTheCropDoesNotCross(double minX, double minY, double maxX, double maxY) {
+            Assert.False(Crosses(minX, minY, maxX, maxY));
+        }
+
+        [Theory]
+        [InlineData(-10, 50, 50, 150)]
+        [InlineData(50, 50, 110, 150)]
+        [InlineData(50, 150, 60, 250)]
+        [InlineData(50, -20, 60, 50)]
+        [InlineData(-10, -10, 110, 210)]
+        public void AnAnnotationPastAnEdgeOrEnclosingTheCropCrosses(double minX, double minY, double maxX, double maxY) {
+            Assert.True(Crosses(minX, minY, maxX, maxY));
+        }
+
+        [Fact]
+        public void ADegenerateCropNeverCrosses() {
+            Assert.False(AgentCapture.CrossesCropEdgeXY(-1, -1, 1, 1, 0, 0, 0, 0));
+        }
     }
 }

@@ -281,6 +281,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var missing = MissingIds(doc, request.Elements);
             string path;
             View captured;
+            var annotationClipped = false;
             try {
                 if (request.Mode == "screen") {
                     captured = ResolveView(doc, uidoc, request, preferActive: true);
@@ -292,7 +293,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 else if (request.Mode == "viewport") {
                     captured = ResolveView(doc, uidoc, request);
-                    path = ExportViewport(uidoc, captured, directory, baseName, request);
+                    path = ExportViewport(uidoc, captured, directory, baseName, request, out annotationClipped);
                 }
                 else if (string.Equals(request.View, "3d", StringComparison.OrdinalIgnoreCase)) {
                     captured = null;
@@ -300,7 +301,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 else {
                     captured = ResolveView(doc, uidoc, request);
-                    path = ExportWithDisplay(doc, captured, directory, baseName, request);
+                    path = ExportWithDisplay(doc, captured, directory, baseName, request, out annotationClipped);
                 }
             }
             catch (AgentException ex) when (missing != null) {
@@ -323,6 +324,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["height"] = height,
                 ["image_base64"] = Convert.ToBase64String(File.ReadAllBytes(path)),
             };
+            if (annotationClipped)
+                result["annotation_clipped"] = true;
             if (request.DetailLevel != null)
                 result["detail_level"] = request.DetailLevel;
             if (request.DisplayStyle != null)
@@ -480,7 +483,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         private const double MinAnnotationCropOffsetFeet = 1.0 / 96.0;
 
-        private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request) {
+        private static string ExportWithDisplay(Document doc, View view, string directory, string baseName, Request request, out bool clipped) {
+            clipped = false;
             if (view is ViewSchedule schedule)
                 return ExportSchedule(doc, schedule, directory, baseName, request);
             var clipAnnotation = ShowsAnnotationOutsideCrop(doc, view)
@@ -490,16 +494,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (doc.IsReadOnly)
                 throw new AgentException("document_read_only", "'detail_level' and 'display_style' change the view temporarily, which a read-only document doesn't allow.");
 
-            return AgentCaptureGroup.Run(doc, "pyRevit Agent display override", () => {
+            var annotationClipped = false;
+            var path = AgentCaptureGroup.Run(doc, "pyRevit Agent display override", () => {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
-                if (clipAnnotation)
-                    ClipAnnotationToCrop(target);
+                if (clipAnnotation) {
+                    var hasCrossing = HasAnnotationCrossingCrop(doc, target);
+                    annotationClipped = ClipAnnotationToCrop(target) && hasCrossing;
+                }
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
                 message => clipAnnotation
                     ? $"View '{view.Name}' could not be exported with its annotation clipped to the crop region: {message}"
                     : $"View '{view.Name}' could not be shown with the requested display settings: {message}");
+            clipped = annotationClipped;
+            return path;
         }
 
         /// <summary>
@@ -519,6 +528,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (annotationCrop == null || annotationCrop.AsInteger() != 0)
                 return false;
             var crop = view.CropBox;
+            return AnyAnnotationInCropPlane(doc, view, (minX, maxX, minY, maxY) =>
+                IsOutsideCropXY(minX, maxX, minY, maxY, crop.Min.X, crop.Max.X, crop.Min.Y, crop.Max.Y, CropTolerance));
+        }
+
+        /// <summary>
+        /// Whether a visible annotation element straddles the edge of the view's current crop
+        /// region, which Revit hides entirely once annotation crop is active.
+        /// </summary>
+        private static bool HasAnnotationCrossingCrop(Document doc, View view) {
+            if (view is ViewSheet || view is View3D || !view.CropBoxActive)
+                return false;
+            var crop = view.CropBox;
+            return AnyAnnotationInCropPlane(doc, view, (minX, maxX, minY, maxY) =>
+                CrossesCropEdgeXY(minX, minY, maxX, maxY, crop.Min.X, crop.Min.Y, crop.Max.X, crop.Max.Y));
+        }
+
+        private static bool AnyAnnotationInCropPlane(Document doc, View view, Func<double, double, double, double, bool> test) {
+            var crop = view.CropBox;
             var toCrop = crop.Transform.Inverse;
             foreach (var element in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType()) {
                 var category = element.Category;
@@ -528,16 +555,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (categoryId == (long)BuiltInCategory.OST_Cameras || categoryId == (long)BuiltInCategory.OST_SectionBox)
                     continue;
                 var box = element.get_BoundingBox(view);
-                if (box != null && BoxIsOutsideCrop(box, toCrop, crop))
+                if (box != null && BoxInCropPlane(box, toCrop, test))
                     return true;
             }
             return false;
         }
 
-        /// <summary>
-        /// Whether any corner of the box falls outside the crop region in the crop's own plane.
-        /// </summary>
-        private static bool BoxIsOutsideCrop(BoundingBoxXYZ box, Transform toCrop, BoundingBoxXYZ crop) {
+        private static bool BoxInCropPlane(BoundingBoxXYZ box, Transform toCrop, Func<double, double, double, double, bool> test) {
             var minX = double.MaxValue;
             var maxX = double.MinValue;
             var minY = double.MaxValue;
@@ -551,7 +575,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         minY = Math.Min(minY, point.Y);
                         maxY = Math.Max(maxY, point.Y);
                     }
-            return IsOutsideCropXY(minX, maxX, minY, maxY, crop.Min.X, crop.Max.X, crop.Min.Y, crop.Max.Y, CropTolerance);
+            return test(minX, maxX, minY, maxY);
         }
 
         /// <remarks>
@@ -560,16 +584,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// defaults (1 inch on paper) still let nearby outside annotation stretch the image.
         /// Only valid inside the rolled-back capture group.
         /// </remarks>
-        private static void ClipAnnotationToCrop(View view) {
+        private static bool ClipAnnotationToCrop(View view) {
             var annotationCrop = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
             if (annotationCrop == null)
-                return;
+                return false;
             if (annotationCrop.IsReadOnly && view.ViewTemplateId != ElementId.InvalidElementId)
                 view.ViewTemplateId = ElementId.InvalidElementId;
             if (annotationCrop.IsReadOnly)
-                return;
+                return false;
             annotationCrop.Set(1);
             ShrinkAnnotationCropOffsets(view);
+            return true;
         }
 
         private static void ShrinkAnnotationCropOffsets(View view) {
@@ -614,7 +639,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 view.DetailLevel = DetailLevels[detailLevel];
         }
 
-        private static string ExportViewport(UIDocument uidoc, View view, string directory, string baseName, Request request) {
+        private static string ExportViewport(UIDocument uidoc, View view, string directory, string baseName, Request request, out bool clipped) {
+            clipped = false;
             var doc = uidoc.Document;
             if (view is ViewSheet || view is ViewSchedule || (view is View3D view3D && view3D.IsPerspective))
                 throw new AgentException("view_not_supported",
@@ -629,14 +655,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     $"View '{view.Name}' is not yours in this workshared model, so 'viewport' would crop a copy without its "
                     + "temporary hide/isolate; use mode 'screen' to capture it as shown.");
             var corners = uiView.GetZoomCorners();
-            return AgentCaptureGroup.Run(doc, "pyRevit Agent crop to viewport", () => {
+            var annotationClipped = false;
+            var path = AgentCaptureGroup.Run(doc, "pyRevit Agent crop to viewport", () => {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
                 CropToCorners(target, corners[0], corners[1]);
-                ClipAnnotationToCrop(target);
+                var hasCrossing = HasAnnotationCrossingCrop(doc, target);
+                annotationClipped = ClipAnnotationToCrop(target) && hasCrossing;
                 return target;
             }, target => ExportView(doc, target, directory, baseName, request.Width),
                 message => $"View '{view.Name}' could not be cropped to its on-screen region: {message} Use mode 'export' or 'screen'.");
+            clipped = annotationClipped;
+            return path;
         }
 
         /// <remarks>
