@@ -1,34 +1,15 @@
-from pyrevit import HOST_APP
-from pyrevit.framework import List
-from pyrevit import revit, DB, UI
 from pyrevit import forms
+from pyrevit import revit
 
+from teamhistory import find_visible_elements, get_text, is_owned_by_current_user
 
-owned_by_me = []
-views = []
+if not revit.doc.IsWorkshared:
+    forms.alert(get_text("not_workshared"), exitscript=True)
 
-selection = revit.get_selection()
+owned_ids = find_visible_elements(
+    revit.doc, revit.active_view, is_owned_by_current_user
+)
+if not owned_ids:
+    forms.alert(get_text("none_owned_in_view"), exitscript=True)
 
-if revit.doc.IsWorkshared:
-    currentviewid = revit.active_view.Id
-    views.append(currentviewid)
-    if isinstance(revit.active_view, DB.ViewSheet):
-        vportids = revit.active_view.GetAllViewports()
-        for vportid in vportids:
-            views.append(revit.doc.GetElement(vportid).ViewId)
-    for view in views:
-        curviewelements = (
-            DB.FilteredElementCollector(revit.doc, view)
-            .WhereElementIsNotElementType()
-            .ToElements()
-        )
-
-        if len(curviewelements) > 0:
-            for el in curviewelements:
-                wti = DB.WorksharingUtils.GetWorksharingTooltipInfo(revit.doc, el.Id)
-                # wti.Creator, wti.Owner, wti.LastChangedBy
-                if wti.Owner.lower() == HOST_APP.username.lower():
-                    owned_by_me.append(el.Id)
-            selection.set_to(owned_by_me)
-else:
-    forms.alert("Model is not workshared.")
+revit.get_selection().set_to(owned_ids)
