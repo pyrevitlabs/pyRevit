@@ -5,7 +5,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Build.Tests;
 
+/// <summary>
+/// Regression tests for #4150: build configuration source precedence.
+/// </summary>
 [TestClass]
+[TestCategory("Regression")]
 [TestCategory("HostFree")]
 [TestCategory("Unit")]
 [DoNotParallelize]
@@ -56,5 +60,12 @@ public sealed class BuildConfigurationTests
     public void Production_CommandLineChannel_OverridesEnvironment()
     {
         Assert.AreEqual("release", ChannelFor("Production", "none", "--Build:Channel=release"));
+    }
+
+    [TestMethod]
+    public void CommandLineEnvironment_OverridesEnvironmentVariable_ButChannelVariableStillWins()
+    {
+        Assert.AreEqual("release", ChannelFor("Development", null, "--DOTNET_ENVIRONMENT=Production"));
+        Assert.AreEqual("wip", ChannelFor("Development", "wip", "--DOTNET_ENVIRONMENT=Production"));
     }
 }
