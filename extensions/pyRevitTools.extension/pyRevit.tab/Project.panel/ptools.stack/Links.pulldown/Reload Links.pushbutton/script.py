@@ -23,7 +23,7 @@ def _t(key):
 def choose_link_kind():
     kinds_by_label = {_t("option_" + kind[0]): kind for kind in LINK_KINDS}
     selected_label = forms.CommandSwitchWindow.show(
-        [_t("option_" + key) for key, _ in LINK_KINDS], message=_t("choose_link_kind")
+        [_t("option_" + key) for key, _ in LINK_KINDS], message=_t("prompt_link_kind")
     )
     return kinds_by_label.get(selected_label, (None, None))
 

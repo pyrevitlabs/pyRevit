@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="choose_scope">검색 범위 선택:</sys:String>
+    <sys:String x:Key="prompt_scope">검색 범위 선택:</sys:String>
     <sys:String x:Key="option_current_view">현재 뷰에서</sys:String>
     <sys:String x:Key="option_model">모델에서</sys:String>
     <sys:String x:Key="report_title">링크 및 가져온 DWG 파일</sys:String>

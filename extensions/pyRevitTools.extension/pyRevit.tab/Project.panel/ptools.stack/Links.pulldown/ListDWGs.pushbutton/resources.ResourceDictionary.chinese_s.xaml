@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="choose_scope">选择搜索范围：</sys:String>
+    <sys:String x:Key="prompt_scope">选择搜索范围：</sys:String>
     <sys:String x:Key="option_current_view">在当前视图中</sys:String>
     <sys:String x:Key="option_model">在模型中</sys:String>
     <sys:String x:Key="report_title">链接和导入的 DWG 文件</sys:String>

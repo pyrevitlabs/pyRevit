@@ -20,7 +20,7 @@ def _t(key):
 def choose_scope():
     keys_by_label = {_t(key): key for key in SCOPES}
     selected_label = forms.CommandSwitchWindow.show(
-        [_t(key) for key in SCOPES], message=_t("choose_scope")
+        [_t(key) for key in SCOPES], message=_t("prompt_scope")
     )
     return keys_by_label.get(selected_label)
 
