@@ -1,6 +1,7 @@
 """Check coreutils.get_exception_message without Revit (regression for #4182)."""
 
 import ast
+import re
 from pathlib import Path
 import unittest
 
@@ -15,16 +16,34 @@ COREUTILS = (
 )
 
 
+_HELPER_NAMES = (
+    "_is_dotnet_exception",
+    "_dotnet_message",
+    "_strip_stack_trace",
+    "_inner_messages",
+    "_with_inner_messages",
+    "get_exception_message",
+)
+_HELPER_CONSTANTS = (
+    "_STACK_TRACE_LINE",
+    "_STACK_TRACE_END",
+    "_INNER_DEPTH_LIMIT",
+    "_INNER_MESSAGES_SHOWN",
+)
+
+
 def _load_get_exception_message(safe_strtype=str):
     tree = ast.parse(COREUTILS.read_text(encoding="utf-8"))
     nodes = [
         n
         for n in tree.body
-        if isinstance(n, ast.FunctionDef)
-        and n.name
-        in ("_is_dotnet_exception", "_dotnet_message", "get_exception_message")
+        if (isinstance(n, ast.FunctionDef) and n.name in _HELPER_NAMES)
+        or (
+            isinstance(n, ast.Assign)
+            and getattr(n.targets[0], "id", None) in _HELPER_CONSTANTS
+        )
     ]
-    namespace = {"safe_strtype": safe_strtype}
+    namespace = {"safe_strtype": safe_strtype, "re": re}
     exec(
         compile(ast.Module(body=nodes, type_ignores=[]), str(COREUTILS), "exec"),
         namespace,
@@ -47,6 +66,22 @@ class _DotNetException(Exception):
         return "System.Exception: {}\n   at Foo.Bar()\n   at Baz.Qux()".format(
             self.Message
         )
+
+
+class _PythonWithClr(Exception):
+    def __init__(self, clr_exception, text):
+        Exception.__init__(self, text)
+        self.clsException = clr_exception
+
+
+def _chain(*messages):
+    head = None
+    for message in reversed(messages):
+        node = _DotNetException()
+        node.Message = message
+        node.InnerException = head
+        head = node
+    return head
 
 
 @pytest.mark.regression
@@ -120,6 +155,14 @@ class GetExceptionMessageTests(unittest.TestCase):
         ex.InnerException = BrokenInner()
         self.assertEqual(self.get_exception_message(ex), "Wrapper | Inner: BrokenInner")
 
+    def test_outer_message_raising_attribute_error_falls_back_to_type_name(self):
+        class BrokenOuter(_DotNetException):
+            @property
+            def Message(self):
+                raise AttributeError("broken")
+
+        self.assertEqual(self.get_exception_message(BrokenOuter()), "BrokenOuter")
+
     def test_outer_message_that_raises_falls_back_to_type_name(self):
         class BrokenOuter(_DotNetException):
             @property
@@ -142,21 +185,104 @@ class GetExceptionMessageTests(unittest.TestCase):
             + chr(8211),
         )
 
-    def test_cls_exception_reaches_wrapped_dotnet_exception(self):
-        class PythonWrapper(Exception):
-            def __init__(self, clr_exception):
-                super().__init__("wrapper text")
-                self.clsException = clr_exception
-
+    def test_cls_exception_supplies_inner_chain_but_not_main_text(self):
         inner = _DotNetException()
         inner.Message = "inn" + chr(233) + "r"
         clr_exception = _DotNetException()
         clr_exception.Message = "caf" + chr(233)
         clr_exception.InnerException = inner
         self.assertEqual(
-            self.get_exception_message(PythonWrapper(clr_exception)),
-            "caf" + chr(233) + " | Inner: inn" + chr(233) + "r",
+            self.get_exception_message(_PythonWithClr(clr_exception, "wrapper text")),
+            "wrapper text | Inner: inn" + chr(233) + "r",
         )
+
+    def test_integer_key_error_keeps_the_key(self):
+        try:
+            {}[311]
+        except KeyError as ex:
+            ex.clsException = _DotNetException()
+            self.assertEqual(self.get_exception_message(ex), "311")
+
+    def test_custom_str_is_kept(self):
+        class LevelError(Exception):
+            def __str__(self):
+                return "Level 2: no elevation"
+
+        ex = LevelError()
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), "Level 2: no elevation")
+
+    def test_multi_argument_value_error_keeps_all_arguments(self):
+        ex = ValueError("first", "second")
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), "('first', 'second')")
+
+    def test_io_error_keeps_errno_text(self):
+        ex = IOError(2, "No such file", "x.txt")
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), str(ex))
+        self.assertIn("No such file", self.get_exception_message(ex))
+
+    def test_empty_python_exception_stays_empty(self):
+        ex = ValueError()
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), "")
+
+    def test_python_exception_with_stack_trace_in_str_is_stripped(self):
+        trace = (
+            "Access to the path 'C:\\Windows' is denied.\n"
+            "   at System.IO.__Error.WinIOError(Int32 errorCode, String maybeFullPath)\n"
+            "   at System.IO.FileStream.Init(String path)"
+        )
+        ex = IOError(trace)
+        ex.clsException = _DotNetException()
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Access to the path 'C:\\Windows' is denied.",
+        )
+
+    def test_python_exception_with_only_stack_trace_uses_dotnet_message(self):
+        ex = IOError("   at Foo.Bar(Int32 x)\n--- End of stack trace ---")
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), "Printer not found")
+
+    def test_python_exception_with_end_of_stack_marker_is_cut(self):
+        ex = IOError("failed\n--- End of inner exception stack trace ---")
+        self.assertEqual(self.get_exception_message(ex), "failed")
+
+    def test_deep_inner_chain_is_followed_to_the_end(self):
+        ex = _chain(
+            "One or more errors occurred.",
+            "An error occurred while sending the request.",
+            "No connection could be made",
+        )
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "One or more errors occurred. | Inner: An error occurred while sending"
+            " the request. | Inner: No connection could be made",
+        )
+
+    def test_inner_chain_shows_only_the_innermost_messages(self):
+        ex = _chain("m0", "m1", "m2", "m3", "m4")
+        self.assertEqual(
+            self.get_exception_message(ex), "m0 | Inner: m2 | Inner: m3 | Inner: m4"
+        )
+
+    def test_repeated_inner_messages_are_not_appended(self):
+        ex = _chain("Wrapper", "Same", "Same")
+        self.assertEqual(self.get_exception_message(ex), "Wrapper | Inner: Same")
+
+    def test_inner_chain_cycle_terminates(self):
+        ex = _DotNetException()
+        ex.Message = "loop"
+        ex.InnerException = ex
+        self.assertEqual(self.get_exception_message(ex), "loop")
+
+    def test_inner_chain_depth_is_capped(self):
+        ex = _chain(*["level%d" % n for n in range(20)])
+        message = self.get_exception_message(ex)
+        self.assertIn("level8", message)
+        self.assertNotIn("level9", message)
 
     def test_none_cls_exception_falls_back_to_str(self):
         ex = ValueError("bad value")

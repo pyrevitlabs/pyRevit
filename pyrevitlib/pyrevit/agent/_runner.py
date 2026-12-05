@@ -2153,8 +2153,8 @@ _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
 def _exception_text(ex):
     """Return the error text of ``ex`` without a .NET stack trace.
 
-    Uses ``pyrevit.coreutils.get_exception_message``, which includes the first
-    inner exception's message. The import is lazy so this module stays loadable
+    Uses ``pyrevit.coreutils.get_exception_message``, which appends the
+    InnerException chain. The import is lazy so this module stays loadable
     without ``pyrevit.coreutils`` (the runner is exercised host-free with only
     ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
     ``_safe_text``.
