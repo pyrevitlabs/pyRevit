@@ -395,6 +395,20 @@
             "website": "https://ynan3000.github.io/emperor-revit/",
             "image": "",
             "dependencies": []
+        },
+        {
+            "builtin": "False",
+            "default_enabled": "True",
+            "type": "extension",
+            "rocket_mode_compatible": "True",
+            "name": "BIMgenieria",
+            "description": "MEP useful utilities.",
+            "author": "Ing. Arq. Antonio Rojas",
+            "author_profile": "https://www.linkedin.com/in/joseantonioolguinrojas/",
+            "url": "https://github.com/AntonioReventoneRojas/BIMgenieria.git",
+            "website": "https://github.com/AntonioReventoneRojas/BIMgenieria",
+            "image": "",
+            "dependencies": []
         }
     ]
 }
