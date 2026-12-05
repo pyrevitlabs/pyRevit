@@ -1,22 +1,14 @@
 # -*- coding: utf-8 -*-
-"""FamSlide - live parameter sliders for the Family Editor.
+"""Modeless panel of sliders, checkboxes and value boxes bound to the parameters of the family being edited."""
 
-Gives you a modeless panel of sliders / checkboxes / textboxes bound to
-the active family's parameters, so you can see how the model reacts to
-parameter changes (shape changes, constraint errors, etc.) without
-round-tripping through the Family Types dialog every time.
-"""
-
-from pyrevit import forms, revit, script
-from pyrevit import DB
-from pyrevit.revit import events
-from pyrevit.framework import Media, SolidColorBrush
-from pyrevit.framework import Input, Controls, Windows
+from pyrevit import forms, script
+from pyrevit import revit, DB
+from pyrevit.revit import events, query
+from pyrevit.framework import Controls, Input, Media, SolidColorBrush, Windows
 from pyrevit.coreutils import applocales
 
-
-import famslide_paramutils
 import famslide_actions
+import famslide_paramutils
 
 logger = script.get_logger()
 
@@ -224,7 +216,22 @@ class FamSlideWindow(forms.WPFWindow):
         grid.ColumnDefinitions.Add(col_slider)
         grid.ColumnDefinitions.Add(col_value)
 
-        # --- name + tag pills -------------------------------------------------
+        name_panel = self._build_name_panel(row)
+        Controls.Grid.SetColumn(name_panel, 0)
+        grid.Children.Add(name_panel)
+
+        input_control, value_display = self._build_input(fm, row)
+        Controls.Grid.SetColumn(input_control, 1)
+        grid.Children.Add(input_control)
+
+        value_cell = self._build_value_cell(row, value_display)
+        Controls.Grid.SetColumn(value_cell, 2)
+        grid.Children.Add(value_cell)
+
+        outer.Child = grid
+        return outer
+
+    def _build_name_panel(self, row):
         name_panel = Controls.StackPanel()
         name_panel.VerticalAlignment = Windows.VerticalAlignment.Center
         name_text = Controls.TextBlock()
@@ -240,11 +247,14 @@ class FamSlideWindow(forms.WPFWindow):
             for tag in tags:
                 tag_wrap.Children.Add(self._build_tag_pill(tag))
             name_panel.Children.Add(tag_wrap)
+        return name_panel
 
-        Controls.Grid.SetColumn(name_panel, 0)
-        grid.Children.Add(name_panel)
+    def _build_input(self, fm, row):
+        """Return the control for the middle column and the text for the value cell.
 
-        # --- control: slider / checkbox ---------------------------------------
+        Yes/No parameters get a checkbox, numeric ones a slider, and text and
+        element parameters an empty placeholder.
+        """
         if row.group == "yesno":
             raw = fm.CurrentType.AsInteger(row.param)
             checkbox = Controls.CheckBox()
@@ -254,11 +264,9 @@ class FamSlideWindow(forms.WPFWindow):
             checkbox.IsChecked = bool(raw)
             checkbox.Tag = row
             checkbox.Click += self.on_checkbox_click
-            Controls.Grid.SetColumn(checkbox, 1)
-            grid.Children.Add(checkbox)
-            value_display = _t("ValueYes") if raw else _t("ValueNo")
+            return checkbox, _t("ValueYes") if raw else _t("ValueNo")
 
-        elif row.storage_type in (DB.StorageType.Double, DB.StorageType.Integer):
+        if row.storage_type in (DB.StorageType.Double, DB.StorageType.Integer):
             if row.storage_type == DB.StorageType.Double:
                 current_raw = fm.CurrentType.AsDouble(row.param)
             else:
@@ -280,40 +288,33 @@ class FamSlideWindow(forms.WPFWindow):
             slider.Tag = row
             slider.PreviewMouseUp += self.on_slider_mouse_up
             slider.KeyUp += self.on_slider_key_up
-            Controls.Grid.SetColumn(slider, 1)
-            grid.Children.Add(slider)
-            value_display = fm.CurrentType.AsValueString(row.param)
+            return slider, fm.CurrentType.AsValueString(row.param)
 
-        else:
-            # String / ElementId user parameters: no meaningful slider.
-            spacer = Controls.TextBlock()
-            Controls.Grid.SetColumn(spacer, 1)
-            grid.Children.Add(spacer)
-            # AsValueString does not work for familyparameters
-            # see https://jeremytammik.github.io/tbc/a/0245_family_param_value.htm
-            value_display = None
-            if row.storage_type == DB.StorageType.String:
-                value_display = fm.CurrentType.AsString(row.param)
-            elif row.storage_type == DB.StorageType.ElementId:
-                try:
-                    doc = revit.doc
-                    value_elid = fm.CurrentType.AsElementId(row.param)
-                    value_el = doc.GetElement(value_elid)
-                    if value_el:
-                        value_display = value_el.Name
-                except Exception:
-                    pass
+        # String / ElementId user parameters: no meaningful slider.
+        spacer = Controls.TextBlock()
+        # AsValueString does not work for familyparameters
+        # see https://jeremytammik.github.io/tbc/a/0245_family_param_value.htm
+        value_display = None
+        if row.storage_type == DB.StorageType.String:
+            value_display = fm.CurrentType.AsString(row.param)
+        elif row.storage_type == DB.StorageType.ElementId:
+            value_el = revit.doc.GetElement(fm.CurrentType.AsElementId(row.param))
+            if value_el:
+                value_display = query.get_name(value_el)
+        return spacer, value_display
 
-        # --- value cell -----------------------------------------------------
-        # Border doesn't clip its Child to CornerRadius, so a control with
-        # its own opaque background (TextBox) paints square corners right
-        # over the rounded border. For editable rows we still need a real
-        # TextBox to type into, so we make its background transparent and
-        # zero out MinWidth (some base styles set a MinWidth that's wider
-        # than this column, which is what pushed text past the rounded
-        # edge). Read-only rows never need editing, so they get a
-        # TextBlock instead - TextBlock supports real ellipsis trimming,
-        # which a TextBox does not.
+    def _build_value_cell(self, row, value_display):
+        """Return the rounded value cell: a TextBox for editable rows, else a TextBlock.
+
+        Border doesn't clip its Child to CornerRadius, so a control with its own
+        opaque background (TextBox) paints square corners right over the rounded
+        border. For editable rows we still need a real TextBox to type into, so
+        we make its background transparent and zero out MinWidth (some base
+        styles set a MinWidth that's wider than this column, which is what
+        pushed text past the rounded edge). Read-only rows never need editing,
+        so they get a TextBlock instead - TextBlock supports real ellipsis
+        trimming, which a TextBox does not.
+        """
         value_border = Controls.Border()
         value_border.CornerRadius = Windows.CornerRadius(14)
         value_border.SetResourceReference(
@@ -347,12 +348,7 @@ class FamSlideWindow(forms.WPFWindow):
             if value_display:
                 value_text.ToolTip = value_display
             value_border.Child = value_text
-
-        Controls.Grid.SetColumn(value_border, 2)
-        grid.Children.Add(value_border)
-
-        outer.Child = grid
-        return outer
+        return value_border
 
     def _build_tag_pill(self, tag_id):
         pill = Controls.Border()
@@ -523,7 +519,7 @@ class FamSlideWindow(forms.WPFWindow):
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        with revit.Transaction("FamSlide: Set {}".format(row.name), doc=doc):
+        with revit.Transaction(_t("TransactionSetValue").format(row.name), doc=doc):
             if row.group == "yesno" or row.storage_type == DB.StorageType.Integer:
                 fm.Set(row.param, int(round(value)))
             else:
@@ -534,7 +530,7 @@ class FamSlideWindow(forms.WPFWindow):
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        with revit.Transaction("FamSlide: Set {}".format(row.name), doc=doc):
+        with revit.Transaction(_t("TransactionSetValue").format(row.name), doc=doc):
             if row.storage_type in (DB.StorageType.Double, DB.StorageType.Integer):
                 fm.SetValueString(row.param, text)
             elif row.storage_type == DB.StorageType.String:
@@ -544,20 +540,24 @@ class FamSlideWindow(forms.WPFWindow):
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument:
             return
-        famslide_actions.shuffle_parameter_values(doc, doc.FamilyManager, self._rows)
+        famslide_actions.shuffle_parameter_values(
+            doc, doc.FamilyManager, self._rows, _t("TransactionShuffle")
+        )
 
     def _do_delete_unused(self):
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument:
             return
-        famslide_actions.delete_unused_parameters(doc, doc.FamilyManager, self._rows)
+        famslide_actions.delete_unused_parameters(
+            doc, doc.FamilyManager, self._rows, _t("TransactionDeleteUnused")
+        )
 
     def _commit_rename(self, row, new_name):
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument or row.is_builtin:
             return
         fm = doc.FamilyManager
-        with revit.Transaction("FamSlide: Rename {}".format(row.name), doc=doc):
+        with revit.Transaction(_t("TransactionRename").format(row.name), doc=doc):
             try:
                 fm.RenameParameter(row.param, new_name)
             except Exception:
@@ -574,7 +574,7 @@ class FamSlideWindow(forms.WPFWindow):
             return
         fm = doc.FamilyManager
         with revit.Transaction(
-            "FamSlide: Toggle Instance/Type {}".format(row.name), doc=doc
+            _t("TransactionToggleInstanceType").format(row.name), doc=doc
         ):
             try:
                 if row.is_instance:
@@ -629,7 +629,7 @@ class FamSlideWindow(forms.WPFWindow):
         if not preset:
             return
         fm = doc.FamilyManager
-        with revit.Transaction("FamSlide: Restore Preset", doc=doc):
+        with revit.Transaction(_t("TransactionRestorePreset"), doc=doc):
             for row in self._rows:
                 if not row.is_editable:
                     continue
