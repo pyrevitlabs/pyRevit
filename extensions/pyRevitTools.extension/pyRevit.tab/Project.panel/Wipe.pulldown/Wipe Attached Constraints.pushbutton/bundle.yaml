@@ -8,13 +8,12 @@ title:
   de_de: Lösche alle Abhängigkeiten
   pt_br: Remover Restrições Anexadas
 tooltip:
-  en_us: Deletes all attached_constraints attached to the selected object
-  ko: 선택한 객체에 연결된 모든 구속 조건을 삭제합니다
-  fr_fr: Supprime toutes les contraintes attachées à l'objet sélectionné
-  ru: Удаляет все прикрепленные ограничения прикрепленные к выделенному элементу.
-  chinese_s: 删除附加到所选对象上的所有附着约束
-  es_es: Elimina todas las restricciones adjuntas adjuntas al objeto seleccionado
-  de_de: Es werden alle dazugehörigen Abhängigkeiten des ausgewählten Objekts gelöscht
-  pt_br: Exclui todas as restrições anexadas ao objeto selecionado
-context:
-  - doc-project
+  en_us: Delete the constraints attached to the selected elements, such as locked alignments and locked or equality dimensions. The output window lists each constraint and the elements it connects, then how many were deleted.
+  ko: 선택한 요소에 연결된 구속 조건(잠긴 정렬, 잠긴 치수 또는 균등 치수 등)을 삭제합니다. 출력 창에 각 구속 조건과 연결된 요소, 삭제된 개수가 표시됩니다.
+  fr_fr: Supprime les contraintes attachées aux éléments sélectionnés, comme les alignements verrouillés et les cotes verrouillées ou d'égalité. La fenêtre de sortie liste chaque contrainte et les éléments qu'elle relie, puis le nombre supprimé.
+  ru: Удаляет зависимости, прикреплённые к выделенным элементам, например заблокированные выравнивания и заблокированные или равные размеры. Окно вывода показывает каждую зависимость и связанные ею элементы, затем число удалённых.
+  chinese_s: 删除附着到所选图元的约束，例如锁定的对齐、锁定或相等的尺寸标注。输出窗口列出每个约束及其连接的图元，以及删除的数量。
+  es_es: Elimina las restricciones adjuntas a los elementos seleccionados, como alineaciones bloqueadas y cotas bloqueadas o de igualdad. La ventana de salida muestra cada restricción y los elementos que une, y cuántas se eliminaron.
+  de_de: Löscht die Abhängigkeiten der gewählten Elemente, etwa gesperrte Ausrichtungen und gesperrte oder gleich verteilte Bemaßungen. Das Ausgabefenster listet jede Abhängigkeit mit den verbundenen Elementen und dann die Anzahl der gelöschten.
+  pt_br: Exclui as restrições anexadas aos elementos selecionados, como alinhamentos travados e cotas travadas ou de igualdade. A janela de saída lista cada restrição e os elementos que ela liga, e quantas foram excluídas.
+context: selection

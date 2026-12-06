@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_schemas">Es sind keine Datenschemas geladen.</sys:String>
+    <sys:String x:Key="picker_title">Zu löschende Datenschemas wählen</sys:String>
+    <sys:String x:Key="picker_button">Ausgewählte Schemas löschen</sys:String>
+    <sys:String x:Key="transaction">Datenschemas löschen</sys:String>
+    <sys:String x:Key="result_erased">Gelöscht</sys:String>
+    <sys:String x:Key="result_failed">Fehlgeschlagen: {}</sys:String>
+    <sys:String x:Key="table_title">Datenschemas</sys:String>
+    <sys:String x:Key="column_schema">Schema</sys:String>
+    <sys:String x:Key="column_guid">GUID</sys:String>
+    <sys:String x:Key="column_vendor">Hersteller</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+</ResourceDictionary>

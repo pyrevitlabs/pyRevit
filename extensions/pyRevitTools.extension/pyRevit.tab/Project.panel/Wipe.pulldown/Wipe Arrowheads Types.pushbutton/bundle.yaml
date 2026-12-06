@@ -1,21 +1,22 @@
 title:
-  en_us: Wipe ArrowHeads type
+  en_us: Wipe Arrowhead Types
   ko: 화살표 유형 삭제
-  fr_fr: Supprimer les têtes de flèches de manière radicale
+  fr_fr: Supprimer des types de pointes de flèche
   ru: Удалить типы засечек
   chinese_s: 清除箭头符号类型
   es_es: Limpiar tipo de puntas de flecha
   de_de: Lösche best. Pfeilspitzen Typen
   pt_br: Remover Tipos de Ponta de Seta
 tooltip:
-  en_us: Wipe selected arrow-head types
-  ko: 선택한 화살표 유형 삭제
-  fr_fr: Supprimer les têtes de flèches de manière radicale
-  ru: Удаляет выделенные типы засечек
-  chinese_s: 清除选定的箭头符号类型
-  es_es: Limpiar tipos de puntas de flecha seleccionados
-  de_de: >-
-    Es erscheint ein Auswahldialog mit allen Pfeilspitztypen im Projekt. Wählen Sie alle Pfeilspitztypen aus, die gelöscht werden sollen und bestätigen Sie mit dem Button Select. Anschließend erscheint ein Konsolenfenster mit Informationen zu den gelöschten Typen.
-  pt_br: Remover tipos de ponta de seta selecionados
+  en_us: Delete the arrowhead types you pick from a list. Arrowheads in use are not deleted, because Revit would delete the dimension types and dimensions using them as well; the output window lists the result for each arrowhead.
+  ko: 목록에서 선택한 화살표 유형을 삭제합니다. 사용 중인 화살표는 삭제하지 않습니다. Revit이 이를 사용하는 치수 유형과 치수까지 함께 삭제하기 때문입니다. 출력 창에 화살표별 결과가 표시됩니다.
+  fr_fr: Supprime les types de pointes de flèche choisis dans une liste. Les pointes de flèche utilisées ne sont pas supprimées, car Revit supprimerait aussi les types de cotes et les cotes qui les utilisent ; la fenêtre de sortie indique le résultat pour chacune.
+  ru: Удаляет типы засечек, выбранные в списке. Используемые засечки не удаляются, так как Revit удалил бы вместе с ними типы размеров и размеры, которые их используют; окно вывода показывает результат для каждой засечки.
+  chinese_s: 删除从列表中选择的箭头类型。正在使用的箭头不会被删除，因为 Revit 会同时删除使用它们的尺寸标注类型和尺寸标注；输出窗口列出每个箭头的结果。
+  es_es: Elimina los tipos de punta de flecha elegidos en una lista. Las puntas de flecha en uso no se eliminan, porque Revit eliminaría también los tipos de cota y las cotas que las usan; la ventana de salida muestra el resultado de cada una.
+  de_de: Löscht die in einer Liste gewählten Pfeilspitzentypen. Verwendete Pfeilspitzen werden nicht gelöscht, weil Revit sonst auch die Bemaßungstypen und Bemaßungen löschen würde, die sie verwenden; das Ausgabefenster zeigt das Ergebnis je Pfeilspitze.
+  pt_br: Exclui os tipos de ponta de seta escolhidos em uma lista. Pontas de seta em uso não são excluídas, porque o Revit excluiria também os tipos de cota e as cotas que as usam; a janela de saída mostra o resultado de cada uma.
 context:
-  - doc-project
+  any:
+    - doc-project
+    - doc-family

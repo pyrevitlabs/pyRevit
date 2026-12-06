@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_parameters">В этой модели нет параметров проекта.</sys:String>
+    <sys:String x:Key="confirm">Удалить все параметры проекта ({})?</sys:String>
+    <sys:String x:Key="confirm_details">Их значения удаляются вместе с ними, а спецификации теряют поля, которые их используют. Одна отмена восстанавливает их.</sys:String>
+    <sys:String x:Key="transaction">Удалить все параметры проекта</sys:String>
+    <sys:String x:Key="binding_instance">Экземпляр</sys:String>
+    <sys:String x:Key="binding_type">Тип</sys:String>
+    <sys:String x:Key="result_deleted">Удалён</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, см. сообщение выше</sys:String>
+    <sys:String x:Key="table_title">Параметры проекта</sys:String>
+    <sys:String x:Key="column_parameter">Параметр</sys:String>
+    <sys:String x:Key="column_binding">Привязка</sys:String>
+    <sys:String x:Key="column_type">Тип параметра</sys:String>
+    <sys:String x:Key="column_group">Группа</sys:String>
+    <sys:String x:Key="column_categories">Категории</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+</ResourceDictionary>

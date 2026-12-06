@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_caches">Nenhum cache de modelo na nuvem foi encontrado para esta versão do Revit.</sys:String>
+    <sys:String x:Key="item_label">{} [ Revit: {} ]</sys:String>
+    <sys:String x:Key="linked_suffix">[ Vinculado ]</sys:String>
+    <sys:String x:Key="picker_title">Selecione os modelos na nuvem em cache a excluir</sys:String>
+    <sys:String x:Key="picker_button">Excluir Caches Selecionados</sys:String>
+    <sys:String x:Key="yes">Sim</sys:String>
+    <sys:String x:Key="result_deleted">Excluído</sys:String>
+    <sys:String x:Key="result_not_deleted">Não excluído, os arquivos podem estar em uso</sys:String>
+    <sys:String x:Key="table_title">Cache de colaboração</sys:String>
+    <sys:String x:Key="column_model">Modelo</sys:String>
+    <sys:String x:Key="column_revit">Revit</sys:String>
+    <sys:String x:Key="column_linked">Vinculado</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+</ResourceDictionary>
