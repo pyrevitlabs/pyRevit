@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="unnamed_server">Сервер без имени</sys:String>
+    <sys:String x:Key="unknown_server">Неизвестный сервер</sys:String>
+    <sys:String x:Key="no_description">Нет описания</sys:String>
+    <sys:String x:Key="no_servers">Активные серверы DirectContext3D или временной графики не найдены.</sys:String>
+    <sys:String x:Key="select_title">Выберите серверы внешних сервисов для удаления</sys:String>
+    <sys:String x:Key="select_button">Удалить выбранные серверы</sys:String>
+    <sys:String x:Key="report_title">Серверы внешних сервисов</sys:String>
+    <sys:String x:Key="column_service">Сервис</sys:String>
+    <sys:String x:Key="column_server">Сервер</sys:String>
+    <sys:String x:Key="column_description">Описание</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="result_removed">Удалён</sys:String>
+    <sys:String x:Key="result_not_registered">Больше не зарегистрирован, пропущен</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, см. сообщение выше</sys:String>
+</ResourceDictionary>

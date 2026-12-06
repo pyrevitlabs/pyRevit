@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="unnamed_server">Serveur sans nom</sys:String>
+    <sys:String x:Key="unknown_server">Serveur inconnu</sys:String>
+    <sys:String x:Key="no_description">Aucune description</sys:String>
+    <sys:String x:Key="no_servers">Aucun serveur DirectContext3D ou de graphiques temporaires actif n'a été trouvé.</sys:String>
+    <sys:String x:Key="select_title">Sélectionner les serveurs de services externes à supprimer</sys:String>
+    <sys:String x:Key="select_button">Supprimer les serveurs sélectionnés</sys:String>
+    <sys:String x:Key="report_title">Serveurs de services externes</sys:String>
+    <sys:String x:Key="column_service">Service</sys:String>
+    <sys:String x:Key="column_server">Serveur</sys:String>
+    <sys:String x:Key="column_description">Description</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="result_removed">Supprimé</sys:String>
+    <sys:String x:Key="result_not_registered">Plus enregistré, ignoré</sys:String>
+    <sys:String x:Key="result_failed">Échec, voir l'erreur ci-dessus</sys:String>
+</ResourceDictionary>

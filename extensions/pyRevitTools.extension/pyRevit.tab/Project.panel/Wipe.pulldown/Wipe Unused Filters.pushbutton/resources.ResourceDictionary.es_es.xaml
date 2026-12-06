@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_filters">El modelo no tiene filtros de vista.</sys:String>
+    <sys:String x:Key="all_in_use">Todos los filtros de vista están en uso. No hay nada que eliminar.</sys:String>
+    <sys:String x:Key="select_title">Seleccionar los filtros que limpiar</sys:String>
+    <sys:String x:Key="select_button">Limpiar filtros</sys:String>
+    <sys:String x:Key="transaction">Limpiar filtros no utilizados</sys:String>
+    <sys:String x:Key="rolled_back">Revit revirtió los cambios. No se eliminó ningún filtro.</sys:String>
+    <sys:String x:Key="report_title">Filtros de vista eliminados</sys:String>
+    <sys:String x:Key="column_filter">Filtro</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_deleted">Eliminado</sys:String>
+    <sys:String x:Key="result_failed">No eliminado: {}</sys:String>
+</ResourceDictionary>
