@@ -430,7 +430,7 @@ namespace pyRevitCLI {
                         },
                         options: new Dictionary<string, string>() {
                             { "--revit=<revit_year>",   "Default target Revit year, process id or clone name for the server" },
-                            { "claude | codex",         "Claude Code, OpenAI Codex (configured through their CLIs)" },
+                            { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
                             { "--project",              "Register for the current directory instead of the user" },

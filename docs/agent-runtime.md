@@ -31,7 +31,7 @@ runtime is independent of the Routes server and doesn't need it enabled.
 
     ```shell
     pyrevit mcp install claude        # Claude Code, user scope
-    pyrevit mcp install codex         # OpenAI Codex
+    pyrevit mcp install codex         # OpenAI Codex (alias: chatgpt)
     pyrevit mcp install cursor        # Cursor (~/.cursor/mcp.json)
     pyrevit mcp install vscode        # VS Code (user mcp.json)
     pyrevit mcp install opencode      # OpenCode (~/.config/opencode/opencode.json[c])
@@ -39,7 +39,20 @@ runtime is independent of the Routes server and doesn't need it enabled.
 
     Add `--project` to register for the current directory instead (Claude Code:
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
-    `opencode.json[c]`). Codex only supports user-level servers. A JSON config file that
+    `opencode.json[c]`). Codex only supports user-level servers.
+
+    The ChatGPT desktop app and Codex share one MCP configuration, `~/.codex/config.toml`,
+    so `pyrevit mcp install chatgpt` is another name for `pyrevit mcp install codex`. When the
+    `codex` command line tool can't be found, the command writes the `[mcp_servers.pyrevit]`
+    table into that file itself, creating it if needed. Only that table is replaced; other
+    tables, comments outside that table and the `[mcp_servers.pyrevit.tools.*]` sub-tables are kept;
+    comments inside the replaced table are not. The table sets
+    `tool_timeout_sec = 3600`, so a run (`timeout_s` up to 3600) and the approval prompt in Revit
+    fit inside Codex's tool timeout, which defaults to 60 seconds. It doesn't set
+    `default_tools_approval_mode`; that choice stays with you. Restart the app or Codex afterwards.
+    `pyrevit mcp uninstall codex` (or `chatgpt`) removes that table and its
+    `[mcp_servers.pyrevit.*]` sub-tables; `install` keeps the `tools.*` sub-tables.
+    A JSON config file that
     contains comments is never rewritten; the command prints the entry to add by hand.
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the
@@ -844,7 +857,7 @@ pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
                                            ask the user to start a session; the CLI
                                            can't start or resume one
 pyrevit mcp [--revit=<year|pid|clone>]     the MCP server (stdio); started by MCP clients
-pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
 pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
                                            entries that point at another pyRevit install
 ```

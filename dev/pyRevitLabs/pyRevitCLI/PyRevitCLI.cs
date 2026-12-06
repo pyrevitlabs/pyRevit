@@ -634,7 +634,7 @@ namespace pyRevitCLI {
 
                 else if (any("install", "uninstall")) {
                     var client = arguments["claude"].IsTrue ? McpClientKind.Claude
-                        : arguments["codex"].IsTrue ? McpClientKind.Codex
+                        : (arguments["codex"].IsTrue || arguments["chatgpt"].IsTrue) ? McpClientKind.Codex
                         : arguments["cursor"].IsTrue ? McpClientKind.Cursor
                         : arguments["opencode"].IsTrue ? McpClientKind.OpenCode
                         : McpClientKind.VSCode;
