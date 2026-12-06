@@ -3587,6 +3587,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/agent/_output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    _output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/agent/_runner/" class="md-nav__link">
         
   
@@ -11590,7 +11618,7 @@
 <h1 id="input-and-forms">Input and forms</h1>
 <h2 id="effective-input">Effective Input</h2>
 <h3 id="alerts">Alerts</h3>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert"><code>forms.alert()</code></a> and <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert_ifnot"><code>forms.alert_ifnot()</code></a> to send alerts to the user and ask quick questions</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.alert"><code>forms.alert()</code></a> and <a href="../../../reference/pyrevit/forms/#pyrevit.forms.alert_ifnot"><code>forms.alert_ifnot()</code></a> to send alerts to the user and ask quick questions</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">res</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="s2">"Reloading increases the memory footprint and is "</span>
@@ -11634,7 +11662,7 @@
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">do_stuff</span><span class="p">()</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-07-38-view-ordering-tool.png" /></p>
-<p>Use the <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.alert_ifnot"><code>alert_ifnot</code></a> to check for a condition and show the alert based on the results</p>
+<p>Use the <a href="../../../reference/pyrevit/forms/#pyrevit.forms.alert_ifnot"><code>alert_ifnot</code></a> to check for a condition and show the alert based on the results</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># asks "Are you sure?" if value &gt; 12</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># exits the script if user says No</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert_ifnot</span><span class="p">(</span><span class="n">value</span> <span class="o">&gt;</span> <span class="mi">12</span><span class="p">,</span>
@@ -11642,7 +11670,7 @@
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>                  <span class="n">yes</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">no</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="toast">Toast</h3>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.toast"><code>forms.toast()</code></a> to send a toast notification (Windows 10 only)</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.toast"><code>forms.toast()</code></a> to send a toast notification (Windows 10 only)</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">toast</span><span class="p">(</span>
@@ -11657,7 +11685,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-58-08-window.png" /></p>
 <h3 id="command-options">Command Options</h3>
-<p>Use the <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.CommandSwitchWindow"><code>forms.CommandSwitchWindow</code></a> to present options to the user and ask for a choice</p>
+<p>Use the <a href="../../../reference/pyrevit/forms/#pyrevit.forms.CommandSwitchWindow"><code>forms.CommandSwitchWindow</code></a> to present options to the user and ask for a choice</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">selected_option</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">CommandSwitchWindow</span><span class="o">.</span><span class="n">show</span><span class="p">(</span>
@@ -11690,7 +11718,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-23-56-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png" /></p>
 <p>The <code>recognize_access_key</code> option will translate the <code>_</code> characters in the option name to ALT+? commands. In the example above <code>Option_1</code> configures the window to allow the ALT+1 combination to select this option. (This is a <a href="https://docs.microsoft.com/en-us/dotnet/api/system.windows.controls.contentpresenter.recognizesaccesskey?view=netframework-4.8">WPF feature</a> )</p>
 <h3 id="warning-bar">Warning Bar</h3>
-<p>Use the <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.WarningBar"><code>forms.WarningBar</code></a> context manager to show a warning or message bar on top of the Revit window</p>
+<p>Use the <a href="../../../reference/pyrevit/forms/#pyrevit.forms.WarningBar"><code>forms.WarningBar</code></a> context manager to show a warning or message bar on top of the Revit window</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">with</span> <span class="n">forms</span><span class="o">.</span><span class="n">WarningBar</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'Pick source object:'</span><span class="p">):</span>
@@ -11699,7 +11727,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-42-59-autodesk-revit-2019-2-project1-sheet-g0-00-project-tit.png" /></p>
 <h3 id="pick-save-excel-file">Pick / Save (Excel ) File</h3>
 <p>These methods are great for asking for a file, excel file, or a directory for your command operation</p>
-<p>See <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_file"><code>forms.pick_file()</code></a>, <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_excel_file"><code>forms.pick_excel_file()</code></a>, <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.save_file"><code>forms.save_file()</code></a>, <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.save_excel_file"><code>forms.save_excel_file()</code></a>, <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.pick_folder"><code>forms.pick_folder()</code></a></p>
+<p>See <a href="../../../reference/pyrevit/forms/#pyrevit.forms.pick_file"><code>forms.pick_file()</code></a>, <a href="../../../reference/pyrevit/forms/#pyrevit.forms.pick_excel_file"><code>forms.pick_excel_file()</code></a>, <a href="../../../reference/pyrevit/forms/#pyrevit.forms.save_file"><code>forms.save_file()</code></a>, <a href="../../../reference/pyrevit/forms/#pyrevit.forms.save_excel_file"><code>forms.save_excel_file()</code></a>, <a href="../../../reference/pyrevit/forms/#pyrevit.forms.pick_folder"><code>forms.pick_folder()</code></a></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># ask for file</span>
@@ -11721,7 +11749,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-41-31-select-folder.png" /></p>
 <h3 id="selecting-an-option">Selecting an Option</h3>
 <h4 id="select-views">Select Views</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_views"><code>forms.select_views()</code></a> to ask for a selection of views</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_views"><code>forms.select_views()</code></a> to ask for a selection of views</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">selected_views</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_views</span><span class="p">()</span>
@@ -11737,7 +11765,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-41-02-select-views.png" /></p>
 <h4 id="select-view-templates">Select View Templates</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_viewtemplates"><code>forms.select_viewtemplates()</code></a> to ask for a selection of view templates</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_viewtemplates"><code>forms.select_viewtemplates()</code></a> to ask for a selection of view templates</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">selected_viewtemplates</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_viewtemplates</span><span class="p">()</span>
@@ -11746,7 +11774,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-44-00-select-view-templates.png" /></p>
 <h4 id="select-schedules">Select Schedules</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_schedules"><code>forms.select_schedules()</code></a> to ask for a selection of schedules</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_schedules"><code>forms.select_schedules()</code></a> to ask for a selection of schedules</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">selected_schedules</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_schedules</span><span class="p">()</span>
@@ -11755,7 +11783,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-44-16-select-schedules.png" /></p>
 <h4 id="select-sheets">Select Sheets</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_sheets"><code>forms.select_sheets()</code></a> to ask for a selection of sheets</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_sheets"><code>forms.select_sheets()</code></a> to ask for a selection of sheets</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
 </span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">selected_sheets</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_sheets</span><span class="p">()</span>
@@ -11763,7 +11791,7 @@
 </span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="n">do_stuff</span><span class="p">()</span>
 </span></code></pre></div>
 <h4 id="select-revisions">Select Revisions</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_revisions"><code>forms.select_revisions()</code></a> to ask for a selection of revisions</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_revisions"><code>forms.select_revisions()</code></a> to ask for a selection of revisions</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">selected_revisions</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_revisions</span><span class="p">()</span>
@@ -11771,7 +11799,7 @@
 </span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    <span class="n">do_stuff</span><span class="p">()</span>
 </span></code></pre></div>
 <h4 id="select-titleblocks">Select TitleBlocks</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_titleblocks"><code>forms.select_titleblocks()</code></a> to ask for a selection of titleblocks</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_titleblocks"><code>forms.select_titleblocks()</code></a> to ask for a selection of titleblocks</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>
 </span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="n">selected_titleblocks</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_titleblocks</span><span class="p">()</span>
@@ -11780,7 +11808,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-45-19-select-titleblock.png" /></p>
 <h4 id="select-element-parameters">Select Element Parameters</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_parameters"><code>forms.select_parameters()</code></a> to ask for a selection of type or instance parameters on a Revit element</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_parameters"><code>forms.select_parameters()</code></a> to ask for a selection of type or instance parameters on a Revit element</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">revit</span>
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
 </span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">element</span> <span class="o">=</span> <span class="n">revit</span><span class="o">.</span><span class="n">pick_element</span><span class="p">()</span>
@@ -11790,7 +11818,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-10-01-12-51-37-select-parameters.png" /></p>
 <h4 id="select-family-parameters">Select Family Parameters</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_family_parameters"><code>forms.select_family_parameters()</code></a> to ask for a selection of type or instance parameters on a Revit Famiy Document.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_family_parameters"><code>forms.select_family_parameters()</code></a> to ask for a selection of type or instance parameters on a Revit Famiy Document.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span><span class="p">,</span> <span class="n">revit</span>
 </span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
 </span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">revit</span><span class="o">.</span><span class="n">doc</span>
@@ -11801,7 +11829,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-10-01-12-51-55-select-parameters.png" /></p>
 <h4 id="select-an-open-document">Select an Open Document</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_open_docs"><code>forms.select_open_docs()</code></a> to ask for a selection of schedules</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_open_docs"><code>forms.select_open_docs()</code></a> to ask for a selection of schedules</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>
 </span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="n">dest_docs</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">select_open_docs</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'Select Destination Documents'</span><span class="p">)</span>
@@ -11812,7 +11840,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-36-27-forms-module-tests.png" /></p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-44-54-select-destination-documents.png" /></p>
 <h4 id="select-from-list-single-multiple">Select From List (Single, Multiple)</h4>
-<p>Use the generic <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.SelectFromList"><code>forms.SelectFromList</code></a> to create your own customized selection windows</p>
+<p>Use the generic <a href="../../../reference/pyrevit/forms/#pyrevit.forms.SelectFromList"><code>forms.SelectFromList</code></a> to create your own customized selection windows</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="n">items</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'item1'</span><span class="p">,</span> <span class="s1">'item2'</span><span class="p">,</span> <span class="s1">'item3'</span><span class="p">]</span>
 </span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="n">res</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">SelectFromList</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">button_name</span><span class="o">=</span><span class="s1">'Select Item'</span><span class="p">)</span>
@@ -11852,7 +11880,7 @@
 </span><span id="__span-24-10"><a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>    <span class="k">if</span> <span class="n">viewsheet1</span><span class="o">.</span><span class="n">Id</span> <span class="ow">in</span> <span class="n">selected_ids</span><span class="p">:</span>
 </span><span id="__span-24-11"><a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>        <span class="n">do_stuff</span><span class="p">()</span>
 </span></code></pre></div>
-<p>This module also provides a wrapper base class <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.TemplateListItem"><code>TemplateListItem</code></a> for when the checkbox option is wrapping another element, e.g. a Revit ViewSheet. Derive from this base class and define the name property to customize how the checkbox is named on the dialog.</p>
+<p>This module also provides a wrapper base class <a href="../../../reference/pyrevit/forms/#pyrevit.forms.TemplateListItem"><code>TemplateListItem</code></a> for when the checkbox option is wrapping another element, e.g. a Revit ViewSheet. Derive from this base class and define the name property to customize how the checkbox is named on the dialog.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>
 </span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyOption</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">TemplateListItem</span><span class="p">):</span>
@@ -11867,7 +11895,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-10-05-15-user-input.png" /></p>
 <h4 id="select-an-image">Select an Image</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_image"><code>forms.select_image()</code></a> to select from a series of images</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_image"><code>forms.select_image()</code></a> to select from a series of images</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>
@@ -11880,7 +11908,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-36-50-select-image.png" /></p>
 <h4 id="select-a-swatch">Select a Swatch</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.select_swatch"><code>forms.select_swatch()</code></a> to ask for a string input</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.select_swatch"><code>forms.select_swatch()</code></a> to ask for a string input</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
 </span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">select_swatch</span><span class="p">(</span>
@@ -11891,7 +11919,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-36-13-test-title.png" /></p>
 <h3 id="asking-for-input">Asking for Input</h3>
 <h4 id="ask-for-text-input">Ask for Text Input</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_string"><code>forms.ask_for_string()</code></a> to ask for a string input</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.ask_for_string"><code>forms.ask_for_string()</code></a> to ask for a string input</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>
 </span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">ask_for_string</span><span class="p">(</span>
@@ -11902,7 +11930,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-10-15-23-tag-manager.png" /></p>
 <h4 id="ask-for-unique-string-input">Ask for Unique String Input</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_unique_string"><code>forms.ask_for_unique_string()</code></a> to ask for a unique string input</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.ask_for_unique_string"><code>forms.ask_for_unique_string()</code></a> to ask for a unique string input</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>
 </span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">ask_for_unique_string</span><span class="p">(</span>
@@ -11913,7 +11941,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-10-16-00-enter-name.png" /></p>
 <h4 id="ask-for-single-input">Ask for Single Input</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_one_item"><code>forms.ask_for_one_item()</code></a> to ask for an input from a fixed list</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.ask_for_one_item"><code>forms.ask_for_one_item()</code></a> to ask for an input from a fixed list</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>
 </span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">ask_for_one_item</span><span class="p">(</span>
@@ -11925,7 +11953,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-35-47-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png" /></p>
 <h4 id="ask-for-a-date">Ask for a Date</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.ask_for_date"><code>forms.ask_for_date()</code></a> to ask for a string input</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.ask_for_date"><code>forms.ask_for_date()</code></a> to ask for a string input</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>
 </span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">ask_for_date</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Enter deadline:"</span><span class="p">)</span>
@@ -11933,7 +11961,7 @@
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-10-18-23-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png" /></p>
 <h3 id="checking-conditions-and-informing-the-user">Checking Conditions and Informing the User</h3>
 <h4 id="check-model-is-workshared">Check Model is Workshared</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_workshared"><code>forms.check_workshared()</code></a> to make sure the model is workshared. If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_workshared"><code>forms.check_workshared()</code></a> to make sure the model is workshared. If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>
 </span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="k">if</span> <span class="n">forms</span><span class="o">.</span><span class="n">check_workshared</span><span class="p">():</span>
@@ -11941,7 +11969,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-46-11-get-central-path.png" /></p>
 <h4 id="check-there-is-selection">Check There is Selection</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_selection"><code>forms.check_selection()</code></a> to make sure there are one or more selected elements. If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_selection"><code>forms.check_selection()</code></a> to make sure there are one or more selected elements. If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>
 </span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="k">if</span> <span class="n">forms</span><span class="o">.</span><span class="n">check_selection</span><span class="p">():</span>
@@ -11949,7 +11977,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-46-46-tag.png" /></p>
 <h4 id="check-active-document-is-a-family">Check Active Document is a Family</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_familydoc"><code>forms.check_familydoc()</code></a> to make sure the active document is a Revit family document. If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_familydoc"><code>forms.check_familydoc()</code></a> to make sure the active document is a Revit family document. If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>
 </span><span id="__span-34-3"><a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="k">if</span> <span class="n">forms</span><span class="o">.</span><span class="n">check_familydoc</span><span class="p">():</span>
@@ -11957,7 +11985,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-46-56-cycle-family-types.png" /></p>
 <h4 id="check-active-document-is-a-model">Check Active Document is a Model</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_modeldoc"><code>forms.check_modeldoc()</code></a> to make sure the active document is a Revit model document. If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_modeldoc"><code>forms.check_modeldoc()</code></a> to make sure the active document is a Revit model document. If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>
 </span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="k">if</span> <span class="n">forms</span><span class="o">.</span><span class="n">check_modeldoc</span><span class="p">():</span>
@@ -11965,7 +11993,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-47-15-manage-packages.png" /></p>
 <h4 id="check-active-view-is-a-model-view">Check Active View is a Model View</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_modelview"><code>forms.check_modelview()</code></a> to make sure the active view is a Revit model view. If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_modelview"><code>forms.check_modelview()</code></a> to make sure the active view is a Revit model view. If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>
 </span><span id="__span-36-3"><a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="k">if</span> <span class="n">forms</span><span class="o">.</span><span class="n">check_modelview</span><span class="p">(</span><span class="n">revit_view</span><span class="p">):</span>
@@ -11973,7 +12001,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-08-30-08-47-32-renumber.png" /></p>
 <h4 id="check-active-view-is-a-specific-view-type">Check Active View is a Specific View Type</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.check_viewtype"><code>forms.check_viewtype()</code></a> to make sure the active view is of a specific view type (DB.ViewType). If not a prompt will be shown to the user automatically.</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.check_viewtype"><code>forms.check_viewtype()</code></a> to make sure the active view is of a specific view type (DB.ViewType). If not a prompt will be shown to the user automatically.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-37-2"><a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">revit</span><span class="p">,</span> <span class="n">DB</span>
 </span><span id="__span-37-3"><a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a>
@@ -11982,7 +12010,7 @@
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/input-and-forms/2019-10-01-12-57-05-get-extension-hashes.png" /></p>
 <h4 id="inform-work-in-progress-tool">Inform Work In Progress Tool</h4>
-<p>Use <a href="https://docs.pyrevitlabs.io/reference/pyrevit/forms/#pyrevit.forms.inform_wip"><code>forms.inform_wip()</code></a> to inform the user that your tool is a Work in Progress</p>
+<p>Use <a href="../../../reference/pyrevit/forms/#pyrevit.forms.inform_wip"><code>forms.inform_wip()</code></a> to inform the user that your tool is a Work in Progress</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
 </span><span id="__span-38-2"><a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a>
 </span><span id="__span-38-3"><a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a><span class="n">forms</span><span class="o">.</span><span class="n">inform_wip</span><span class="p">()</span>
