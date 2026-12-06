@@ -24,4 +24,13 @@
     <!-- Tooltips -->
     <system:String x:Key="SelectFromList.RegexToggle.Tooltip">Toggle between using regular expression and fuzzy filtering</system:String>
     
+    <!-- Parameter Pickers -->
+    <system:String x:Key="SelectFromList.Parameters.GroupSelector">Parameter Filters:</system:String>
+    <system:String x:Key="SelectFromList.Parameters.All">All Parameters</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Instance">Instance Parameters</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Type">Type Parameters</system:String>
+    <system:String x:Key="SelectFromList.Parameters.BuiltIn">Built-in Parameters</system:String>
+    <system:String x:Key="SelectFromList.Parameters.UsedAsLabel">Used as Label</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Associated">Associated to Others</system:String>
+
 </ResourceDictionary>

@@ -447,6 +447,58 @@ namespace pyRevitLabs.PyRevit {
         }
 
         /// <summary>
+        /// How agent sessions start: <c>user</c> when the user starts one in the agent panel, or
+        /// <c>auto</c> when an agent's first model request starts one on every open document. The
+        /// host reads it only when pyRevit loads, so a change applies after the next reload.
+        /// Unknown values read as <c>user</c>, so a typo never opens the model to agents.
+        /// </summary>
+        public static string GetAgentSessionStart() {
+            IConfigurationService cfg = GetConfigFile();
+            var start = cfg.GetSectionKeyValueOrDefault(
+                PyRevitConsts.ConfigsAgentSection,
+                PyRevitConsts.ConfigsAgentSessionStartKey,
+                PyRevitConsts.ConfigsAgentSessionStartDefault);
+            return string.Equals(start?.Trim(), PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase)
+                ? PyRevitConsts.ConfigsAgentSessionStartAuto
+                : PyRevitConsts.ConfigsAgentSessionStartUser;
+        }
+
+        public static void SetAgentSessionStart(string start) {
+            if (start != PyRevitConsts.ConfigsAgentSessionStartUser && start != PyRevitConsts.ConfigsAgentSessionStartAuto)
+                throw new PyRevitException($"Unknown agent session start \"{start}\"");
+
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentSessionStartKey, start);
+        }
+
+        /// <summary>
+        /// How recordings start: <c>user</c> when the user starts one in the agent panel, where a
+        /// start asked for by the CLI or an agent waits for their click, or <c>auto</c> when such a
+        /// start begins recording at once. The host reads it only when pyRevit loads, so a change
+        /// applies after the next reload. Unknown values read as <c>user</c>, so a typo never lets
+        /// an agent record unasked.
+        /// </summary>
+        public static string GetAgentRecordingStart() {
+            IConfigurationService cfg = GetConfigFile();
+            var start = cfg.GetSectionKeyValueOrDefault(
+                PyRevitConsts.ConfigsAgentSection,
+                PyRevitConsts.ConfigsAgentRecordingStartKey,
+                PyRevitConsts.ConfigsAgentRecordingStartDefault);
+            return string.Equals(start?.Trim(), PyRevitConsts.ConfigsAgentRecordingStartAuto, StringComparison.OrdinalIgnoreCase)
+                ? PyRevitConsts.ConfigsAgentRecordingStartAuto
+                : PyRevitConsts.ConfigsAgentRecordingStartUser;
+        }
+
+        /// <exception cref="PyRevitException">Any value other than <c>user</c> or <c>auto</c>.</exception>
+        public static void SetAgentRecordingStart(string start) {
+            if (start != PyRevitConsts.ConfigsAgentRecordingStartUser && start != PyRevitConsts.ConfigsAgentRecordingStartAuto)
+                throw new PyRevitException($"Unknown agent recording start \"{start}\"");
+
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentRecordingStartKey, start);
+        }
+
+        /// <summary>
         /// Whether agent runs skip the Python runner's in-script checks: the run timeout, the
         /// loop and handler rewriting that enforces it, and per-line transaction tracking.
         /// </summary>
@@ -743,6 +795,18 @@ namespace pyRevitLabs.PyRevit {
         public static void SetCloseOtherOutputs(bool state) {
             IConfigurationService cfg = GetConfigFile();
             cfg.SaveSection(new CoreSection() { CloseOtherOutputs = state });
+        }
+
+        /// <summary>Whether new output windows are centered on Revit's monitor.</summary>
+        public static bool GetOutputOpenOnRevitMonitor() {
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.Core.OutputOpenOnRevitMonitor ?? false;
+        }
+
+        /// <summary>Whether new output windows open with Keep On Top enabled.</summary>
+        public static bool GetOutputKeepOnTop() {
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.Core.OutputKeepOnTop ?? false;
         }
 
         /// <summary>

@@ -317,6 +317,8 @@
     <system:String x:Key="UI-UX.ResetCss">Reset</system:String>
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">Reset CSS style sheet back to default.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Open output windows on the monitor Revit is on</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Keep output windows on top</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Add Tool Debug Info toTooltips e.g. Class and Assembly Names</system:String>
 
     <system:String x:Key="Extensions.Title">Custom Extension Directories</system:String>
@@ -405,6 +407,12 @@
     <system:String x:Key="Agent.Description">Lets MCP coding agents such as Claude Code, Codex, Cursor, VS Code and OpenCode read and change the open model by running Python inside Revit. Agents connect through a local named pipe that only your Windows user can open; unlike the Routes server, nothing is reachable over the network. By default, every agent run that changes the model needs your approval in Revit. This guards against an agent's mistakes, not against a hostile script, so only connect agents you trust.</system:String>
     <system:String x:Key="Agent.Privacy">Whatever the agent reads (element names, parameter values, results) is sent to the agent's model provider.</system:String>
     <system:String x:Key="Agent.Check">Agent Host (Beta)</system:String>
+    <system:String x:Key="Agent.SessionStart">Agent Sessions</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Start in the Agent panel: you choose the documents agents may work in (recommended)</system:String>
+    <system:String x:Key="Agent.SessionStart.Auto">Start automatically: an agent's first request starts a session on every open document</system:String>
+    <system:String x:Key="Agent.RecordingStart">Recordings</system:String>
+    <system:String x:Key="Agent.RecordingStart.User">Start in the Agent panel: a recording the CLI or an agent asks for waits for your click (recommended)</system:String>
+    <system:String x:Key="Agent.RecordingStart.Auto">Start automatically: the CLI or an agent starts recording what happens in Revit without asking</system:String>
     <system:String x:Key="Agent.TabHighlight">Highlight the document tab during agent runs</system:String>
     <system:String x:Key="Agent.Policy">Model Changes</system:String>
     <system:String x:Key="Agent.Policy.Ask">Ask for my approval in Revit before every change</system:String>

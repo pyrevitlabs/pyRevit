@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">全面审核（包括链接）</system:String>
     <system:String x:Key="CheckName_CADAudit">CAD审核</system:String>
     <system:String x:Key="CheckName_NamingConvention">命名约定</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">性能顾问</system:String>
     
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">列出网格，如果它们被固定、在范围框内或已命名
@@ -137,6 +138,11 @@
       功能: 输出允许导航到找到的CAD</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">验证族类型名称是否符合指定列表,
 如Revit中的墙类型列表所定义。</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">运行 Revit 内置的性能顾问规则
+Revit 自带这些规则，但功能区中没有对应的按钮。此检查在当前模型上逐一运行这些规则，也可选择检查已载入的链接模型：
+    - 列出族、草图和模型规则的结果
+    - 视图规则、与 Revit 警告重复的结果以及未使用的族和类型仅统计数量
+规则名称和结果文本由 Revit 提供。模型不会被修改。</system:String>
     
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">网格数据列表</system:String>
@@ -286,4 +292,27 @@
     <system:String x:Key="NamingConventionWrongName">错误名称</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">发现命名错误的墙类型：</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">未选择JSON文件。</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">性能顾问：{}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">要检查哪些模型？</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">仅当前模型</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">当前模型和已载入的链接</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">链接模型：{}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">规则</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">结果数</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">图元</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">秒</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">备注</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">结果</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">图元 ID</system:String>
+    <system:String x:Key="PerfAdviserSelect">选择</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">仅统计数量。这些视图设置通常是有意为之。</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">仅统计数量。Revit 也会将其报告为警告（管理 &gt; 警告）。</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">仅统计数量。请使用“清除未使用项”进行检查。</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">未运行：该规则已停用。</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">规则运行失败。请查看日志。</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">无结果的规则：</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">显示前 {} 条结果，共 {} 条。</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">另有 {} 个</system:String>
+    <system:String x:Key="PerfAdviserDuration">检查用时：{} 秒</system:String>
 </ResourceDictionary>

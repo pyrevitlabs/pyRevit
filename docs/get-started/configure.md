@@ -92,7 +92,7 @@ Select the installed Revit versions pyRevit is attached to. pyRevit loads in the
 
 ## UI / UX
 
-- **Region Settings**: the language of the pyRevit user interface. pyRevit is not yet translated to all the listed languages, see [Translate pyRevit](../contribute/translate.md).
+- **Region Settings**: the language of the pyRevit user interface. Not every listed language has a complete translation, see [Translate pyRevit](../contribute/translate.md).
 - **Ribbon**: whether the pyRevit ribbon tabs show an icon.
 - **Tab Coloring**: colors the Revit document tabs by document. See [Tab Coloring](../tools/tab-coloring.md).
 - **Output Window**: a CSS file to style the output window. Use the default as a starting point.

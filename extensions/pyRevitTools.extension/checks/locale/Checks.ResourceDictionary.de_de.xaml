@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Vollständige Prüfung (einschließlich Links)</system:String>
     <system:String x:Key="CheckName_CADAudit">CAD-Prüfung</system:String>
     <system:String x:Key="CheckName_NamingConvention">Namenskonvention</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Leistungsberater</system:String>
 
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">Listet Raster auf, ob sie fixiert, in einem Sichtbereich oder benannt sind
@@ -140,6 +141,11 @@ Dieses QC-Tool liefert die folgenden Daten:
       Funktion: Die Ausgabe ermöglicht die Navigation zu den gefundenen CADs</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Überprüft, ob Familientypnamen einer angegebenen Liste entsprechen,
 wie durch eine Wandtypliste in Revit definiert.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Führt Revits Leistungsregeln aus
+Revit enthält diese Regeln, hat dafür aber keine Schaltfläche im Menüband. Diese Prüfung führt jede Regel für das aktuelle Modell aus und auf Wunsch auch für die geladenen Verknüpfungen:
+    - Listet die Ergebnisse der Regeln für Familien, Skizzen und Modell auf
+    - Zählt die Ergebnisse der Ansichtsregeln, der Duplikate von Revit-Warnungen und der nicht verwendeten Familien und Typen
+Regelnamen und Ergebnistexte stammen von Revit. Das Modell wird nicht geändert.</system:String>
 
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Raster-Datenliste</system:String>
@@ -289,4 +295,27 @@ wie durch eine Wandtypliste in Revit definiert.</system:String>
     <system:String x:Key="NamingConventionWrongName">Falscher Name</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Falsch benannte Wandtypen gefunden:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">Keine JSON-Datei ausgewählt.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Leistungsberater: {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">Welche Modelle sollen geprüft werden?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">Nur dieses Modell</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">Dieses Modell und geladene Verknüpfungen</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Verknüpftes Modell: {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Regel</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Ergebnisse</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Elemente</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Sekunden</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Hinweis</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Ergebnis</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">Element-IDs</system:String>
+    <system:String x:Key="PerfAdviserSelect">Auswählen</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Nur Anzahl. Diese Ansichtseinstellungen sind oft beabsichtigt.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Nur Anzahl. Revit meldet diese auch als Warnungen (Verwalten &gt; Warnungen).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Nur Anzahl. Prüfen Sie diese mit „Nicht verwendete Elemente bereinigen“.</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">Nicht ausgeführt: Die Regel ist deaktiviert.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">Die Regel ist fehlgeschlagen. Details stehen im Protokoll.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Regeln ohne Ergebnisse:</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Die ersten {} von {} Ergebnissen werden angezeigt.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">+{} weitere</system:String>
+    <system:String x:Key="PerfAdviserDuration">Prüfdauer: {} s</system:String>
 </ResourceDictionary>

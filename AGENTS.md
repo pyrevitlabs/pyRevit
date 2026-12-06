@@ -48,6 +48,8 @@ The `wip`/`release` channel stamping (`Build__Channel` env var) and the other pi
 - User and extension-author docs: [`docs/`](docs), published at [docs.pyrevitlabs.io](https://docs.pyrevitlabs.io). Start at [`docs/build-extensions/index.md`](docs/build-extensions/index.md) for bundles, extensions and scripting.
 - Technical docs source: [`docs/`](docs) (mkdocs). Reference API is generated from source docstrings.
 
+Pages under `docs/` follow the [documentation rules](docs/contribute/documentation.md#documentation-rules).
+
 Build and validate before finishing doc changes:
 
 ```bash

@@ -16,8 +16,10 @@
     <sys:String x:Key="nothing_to_paste">Für diese Ansicht sind keine Aktionen verfügbar oder es wurden keine gespeicherten Daten gefunden. Verwenden Sie zuerst "Zustand kopieren".</sys:String>
     <sys:String x:Key="view_type_mismatch">Der gespeicherte Ansichtstyp ({0}) unterscheidet sich von der aktiven Ansicht ({1}).</sys:String>
     <sys:String x:Key="view_orientation_locked">Die Ausrichtung der aktiven Ansicht ist gesperrt.</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">Der Schnittbereich wurde eingefügt. Die Ausrichtung der Ansicht ist gesperrt und wurde nicht geändert.</sys:String>
     <sys:String x:Key="views_not_parallel">Die Ansichten sind nicht parallel.</sys:String>
     <sys:String x:Key="crop_region_unreadable">Der Zuschneidebereich der gewählten Ansicht kann nicht gelesen werden.</sys:String>
+    <sys:String x:Key="crop_views_skipped">Der kopierte Zuschnitt passt nicht zu diesen Ansichten. Sie wurden nicht geändert:</sys:String>
     <sys:String x:Key="one_viewport_required">Wählen Sie genau ein Ansichtsfenster aus.</sys:String>
     <sys:String x:Key="no_filters_on_view">Auf die aktive oder gewählte Ansicht sind keine Filter angewendet.</sys:String>
     <sys:String x:Key="no_filters_selected">Keine Filter gewählt. Abgebrochen.</sys:String>

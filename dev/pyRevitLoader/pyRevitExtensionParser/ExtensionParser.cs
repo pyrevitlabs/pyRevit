@@ -17,6 +17,23 @@ namespace pyRevitExtensionParser
         /// </summary>
         public static string DefaultLocale { get; set; } = "en_us";
 
+        /// <summary>
+        /// Locale code of the running Revit's language (e.g. <c>"de_de"</c>), or null when unknown.
+        /// Used as the locale when user_locale is empty.
+        /// </summary>
+        public static string HostLocale { get; private set; }
+
+        /// <summary>
+        /// Records the running Revit's language so ribbon titles and tooltips follow it when
+        /// no user_locale is set. Call before the extensions are parsed.
+        /// </summary>
+        /// <param name="revitLanguageName">Name of the Revit <c>LanguageType</c> value, e.g. <c>"German"</c>.
+        /// Unknown names and null clear the host locale.</param>
+        public static void SetHostLanguage(string revitLanguageName)
+        {
+            HostLocale = LocaleSupport.FromRevitLanguage(revitLanguageName);
+        }
+
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         internal static IParserLogger ParserLogger { get; private set; }
 
@@ -324,25 +341,30 @@ namespace pyRevitExtensionParser
         }
 
         /// <summary>
-        /// Sets DefaultLocale from user configuration, falling back to en_us when user_locale is empty.
+        /// Sets DefaultLocale from user configuration: user_locale, then the Revit language
+        /// recorded by <see cref="SetHostLanguage"/>, then en_us.
         /// Should be called before parsing extensions to ensure locale-aware localization.
         /// If locale has changed since last initialization, all caches are cleared.
         /// </summary>
+        /// <remarks>
+        /// Invariant: this order must match <c>pyrevit.coreutils.applocales.get_current_applocale</c>,
+        /// or ribbon titles and script strings show different languages.
+        /// </remarks>
         private static void InitializeLocaleFromConfig()
         {
             var config = GetConfig();
-            var userLocale = config.UserLocale;
+            var locale = LocaleSupport.ResolveLocale(config.UserLocale, HostLocale);
 
             // Check if locale has changed since last initialization
             // If locale changed, we need to invalidate all caches to force re-parsing
-            if (_localeInitialized && userLocale != _cachedLocale)
+            if (_localeInitialized && locale != _cachedLocale)
             {
-                logger.Debug("Locale changed from '{0}' to '{1}'. Clearing caches...", _cachedLocale, userLocale);
+                logger.Debug("Locale changed from '{0}' to '{1}'. Clearing caches...", _cachedLocale, locale);
                 ClearAllCaches();
             }
 
-            DefaultLocale = string.IsNullOrEmpty(userLocale) ? "en_us" : userLocale;
-            _cachedLocale = userLocale;
+            DefaultLocale = locale;
+            _cachedLocale = locale;
             _localeInitialized = true;
         }
 

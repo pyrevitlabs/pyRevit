@@ -120,6 +120,21 @@ public class CPythonInterpreterLifecycleTests {
     }
 
     /// <summary>
+    /// CPython reserves -1 as the <c>tp_hash</c> error value, so a CLR object whose
+    /// <c>GetHashCode()</c> returns -1 must hash to -2 instead of raising <c>SystemError</c>
+    /// (issue 4178), and stay usable as a dictionary key. Hashing a bound method or event of such an
+    /// object goes through <c>MethodBinding</c> and <c>EventBinding</c>, which hash their target
+    /// first, and must neither fail nor change between calls.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void ClrObjectsHashingToMinusOne_HashToMinusTwo() {
+        string? record = InterpreterLifecycleProbe.Record.MinusOneHashCodes;
+
+        Assert.Equal("-2|1|True|True", record);
+    }
+
+    /// <summary>
     /// <c>CPythonEngine.Start</c> must only assign <c>Runtime.PythonDLL</c> while the runtime is
     /// down, because pythonnet rejects the assignment afterwards. Hoisting those initialize-only
     /// settings back out of the guard would make the first CPython command after a Reload fail with
