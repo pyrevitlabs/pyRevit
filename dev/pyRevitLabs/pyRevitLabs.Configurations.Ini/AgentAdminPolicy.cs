@@ -436,6 +436,68 @@ public sealed class AgentAdminPolicy {
             EditFile(path, configuration => configuration.RemoveSection(SectionName));
     }
 
+    /// <summary>
+    /// Replaces <paramref name="targetPath"/> with a copy of <paramref name="sourcePath"/>, keeping
+    /// the <c>[agent.admin]</c> section the target had and dropping any the source has. Used to
+    /// seed the machine config from a user's config without losing or forging administrator pins.
+    /// </summary>
+    /// <remarks>
+    /// When neither file has the section the copy is byte for byte. Otherwise the result is
+    /// rewritten through <see cref="IniConfiguration"/> and swapped in with a single replace, so
+    /// the target keeps its permissions and a ReadOnly attribute it had.
+    /// Side effects: rewrites <paramref name="targetPath"/>.
+    /// </remarks>
+    /// <exception cref="InvalidDataException">
+    /// <paramref name="targetPath"/> exists but can't be read or parsed, so whether it holds pins
+    /// is unknown. Nothing is written.
+    /// </exception>
+    public static void SeedKeepingPins(string sourcePath, string targetPath) {
+        var targetPins = new List<KeyValuePair<string, string>>();
+        bool targetHasPins = false;
+        if (File.Exists(targetPath)) {
+            RequireParseable(targetPath);
+            IniData target = ParseIni(ReadAllText(targetPath));
+            if (target.Sections.ContainsSection(SectionName)) {
+                targetHasPins = true;
+                foreach (KeyData key in target[SectionName])
+                    targetPins.Add(new KeyValuePair<string, string>(key.KeyName, Read(target, key.KeyName) ?? string.Empty));
+            }
+        }
+
+        if (!targetHasPins && !HasAdminSection(sourcePath)) {
+            File.Copy(sourcePath, targetPath, true);
+            return;
+        }
+
+        string staged = targetPath + "." + Guid.NewGuid().ToString("N") + ".seed";
+        try {
+            File.Copy(sourcePath, staged);
+            EditFile(targetPath, configuration => {
+                if (configuration.HasSection(SectionName))
+                    configuration.RemoveSection(SectionName);
+                foreach (KeyValuePair<string, string> pin in targetPins)
+                    configuration.SetValue(SectionName, pin.Key, pin.Value);
+            }, contentFrom: staged);
+        }
+        finally {
+            if (File.Exists(staged))
+                File.Delete(staged);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> has an <c>[agent.admin]</c> section. A file that can't be
+    /// parsed counts as having none: copied as it is, it can't be read as pins and fails closed.
+    /// </summary>
+    private static bool HasAdminSection(string path) {
+        try {
+            return ParseIni(ReadAllText(path)).Sections.ContainsSection(SectionName);
+        }
+        catch (Exception) {
+            return false;
+        }
+    }
+
     private static List<string> ExistingCandidates() =>
         CandidatePaths().Where(File.Exists).ToList();
 
@@ -473,13 +535,17 @@ public sealed class AgentAdminPolicy {
     /// <see cref="File.Replace(string, string, string?)"/> keeps the replaced file's permissions and
     /// attributes, which is what keeps the restricted ACL <c>lock</c> applied.
     /// </remarks>
-    private static void EditFile(string path, Action<IConfiguration> edit) {
+    /// <param name="contentFrom">
+    /// A file whose settings the edit starts from instead of <paramref name="path"/>'s own; it must
+    /// be a scratch copy, because <see cref="IniConfiguration"/> moves a file it can't parse aside.
+    /// </param>
+    private static void EditFile(string path, Action<IConfiguration> edit, string? contentFrom = null) {
         bool wasReadOnly = PyRevitInstallScope.HasReadOnlyAttribute(path);
         if (wasReadOnly)
             File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
-            IConfiguration configuration = IniConfiguration.Create(path);
+            IConfiguration configuration = IniConfiguration.Create(contentFrom ?? path);
             edit(configuration);
             configuration.SaveConfiguration(temporary);
             if (File.Exists(path))

@@ -143,6 +143,8 @@ read access, so a standard user cannot remove a pin.
 
 `tab_highlight` is cosmetic and can't be pinned. The pins are read from the machine config only, and
 the `[agent.admin]` section is not copied when that config seeds a new user's profile.
+`pyrevit configs seed` keeps the machine config's `[agent.admin]` section and never copies one from
+your own config; it refuses to replace a machine config it can't parse, so no pin in it is lost.
 
 What users see:
 

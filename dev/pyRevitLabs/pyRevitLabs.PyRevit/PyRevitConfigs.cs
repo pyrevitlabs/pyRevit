@@ -191,8 +191,15 @@ namespace pyRevitLabs.PyRevit {
         /// Seeds the machine-wide config when the current config resolves to a different path.
         /// If both paths resolve to the same file, the machine config is treated as already seeded.
         /// </summary>
+        /// <remarks>
+        /// Invariant: the machine config keeps its <c>[agent.admin]</c> pins, and pins in the
+        /// current config are never copied (see <see cref="AgentAdminPolicy.SeedKeepingPins"/>).
+        /// </remarks>
         /// <returns><see langword="true"/> when the machine config exists after the operation; otherwise, <see langword="false"/>.</returns>
-        /// <exception cref="PyRevitException">The configuration could not be seeded.</exception>
+        /// <exception cref="PyRevitException">
+        /// The configuration could not be seeded, including when the machine config exists but
+        /// can't be parsed, so its pins could be lost; it is then left untouched.
+        /// </exception>
         public static bool TrySeedConfig(bool lockSeedConfig = false) {
             string sourceFile = PyRevitConsts.ConfigFilePath;
             string targetFile = PyRevitConsts.AdminConfigFilePath;
@@ -213,7 +220,7 @@ namespace pyRevitLabs.PyRevit {
                 if (!string.IsNullOrEmpty(targetDir))
                     CommonUtils.EnsurePath(targetDir);
 
-                File.Copy(sourceFile, targetFile, true);
+                AgentAdminPolicy.SeedKeepingPins(sourceFile, targetFile);
 
                 if (lockSeedConfig)
                     ApplySeedConfigLock(targetFile);
