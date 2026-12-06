@@ -1,36 +1,39 @@
-"""Export family configurations to yaml file.
+# -*- coding: utf-8 -*-
+"""Export parameters and types of the open family to a family configuration file.
 
-Family configuration file is a yaml file,
-providing info about the parameters and types defined in the family.
-The shared parameters are exported to a txt file.
-In the yaml file, the shared parameters are distinguished
-by the presence of their GUID.
+The family configuration file is a YAML file that Import Family Config reads back
+into another family. It holds the definition of the picked parameters and,
+depending on the user's answers, the values of every family type or the current
+values as defaults. Shared parameters carry their GUID, and the text of a shared
+parameter file with their definitions is stored under ``xref_sharedparams``.
 
 The structure of this config file is as shown below:
 
 parameters:
     <parameter-name>:
         type: <Autodesk.Revit.DB.ParameterType> or
-        <Autodesk.Revit.DB.ParameterTypeId Members> (2022+)
+        <Autodesk.Revit.DB.SpecTypeId TypeId> (2023+)
         group: <Autodesk.Revit.DB.BuiltInParameterGroup> or
-        <Autodesk.Revit.DB.GroupTypeId Members> (2022+)
+        <Autodesk.Revit.DB.GroupTypeId TypeId> (2023+)
         instance: <true|false>
         reporting: <true|false>
         formula: <str>
         default: <str>
+        category: <category name of a family type parameter>
+        GUID: <GUID of a shared parameter>
 types:
     <type-name>:
         <parameter-name>: <value>
         <parameter-name>: <value>
         ...
+xref_sharedparams: <shared parameter file text>
 
 
 Example:
-
 parameters:
     Shelf Height (Upper):
-        type: Length
-        group: PG_GEOMETRY or Geometry (2022+)
+        type: Length or autodesk.spec.aec:length-2.0.0 (2023+)
+        group: PG_GEOMETRY or autodesk.parameter.group:geometry-1.0.0 (2023+)
         instance: false
 types:
     24D"x36H":
@@ -44,18 +47,18 @@ but family in the yaml file, it will remain shared.
 # pylint: disable=import-error,invalid-name,broad-except
 # FIXME export parameter ordering
 
+from pyrevit import forms, script
 from pyrevit import HOST_APP
 from pyrevit import revit, DB
-from pyrevit import forms
-from pyrevit import coreutils
-from pyrevit import script
-from pyrevit.coreutils import yaml
+from pyrevit.coreutils import applocales, escape_for_output, get_file_name, yaml
 
 from Autodesk.Revit import Exceptions
 
 
 logger = script.get_logger()
 output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
 
 
 # yaml sections and keys ------------------------------------------------------
@@ -67,18 +70,29 @@ PARAM_SECTION_INST = "instance"
 PARAM_SECTION_REPORT = "reporting"
 PARAM_SECTION_FORMULA = "formula"
 PARAM_SECTION_DEFAULT = "default"
-PARAM_SECTION_GUID = "GUID"  # To store unique if of shared parameters
+PARAM_SECTION_GUID = "GUID"  # To store unique id of shared parameters
 
 TYPES_SECTION_NAME = "types"
 
 SHAREDPARAM_DEF = "xref_sharedparams"
+SHAREDPARAM_GROUP = "Exported Parameters"
 # -----------------------------------------------------------------------------
 
 FAMILY_SYMBOL_FORMAT = "{} : {}"
 ELECTRICAL_LOAD_CLASS_FORMAT = "ELECTRICAL_LOAD_CLASS : {}"
 
 
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
+
+
 class SortableParam(object):
+    """Family parameter ordered by formula dependency.
+
+    A parameter used in another parameter's formula is considered smaller
+    (lower on the output) than that parameter.
+    """
+
     def __init__(self, fparam):
         self.fparam = fparam
 
@@ -88,122 +102,130 @@ class SortableParam(object):
             return self.fparam.Definition.Name in formula
 
 
+def is_yes_no(fparam):
+    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+        return fparam.Definition.GetDataType() == DB.SpecTypeId.Boolean.YesNo
+    return fparam.Definition.ParameterType == DB.ParameterType.YesNo
+
+
+def is_family_type(fparam):
+    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+        return DB.Category.IsBuiltInCategory(fparam.Definition.GetDataType())
+    return fparam.Definition.ParameterType == DB.ParameterType.FamilyType
+
+
+def is_load_classification(fparam):
+    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+        return (
+            fparam.Definition.GetDataType()
+            == DB.SpecTypeId.Reference.LoadClassification
+        )
+    return fparam.Definition.ParameterType == DB.ParameterType.LoadClassification
+
+
 def get_symbol_name(symbol_id):
-    """
-    get family-symbol formatted name for export
-    current implementation matches the repr to how Revit shows the value
-    famil-name : symbol-name
-    """
-    for fsym in (
-        DB.FilteredElementCollector(revit.doc).OfClass(DB.FamilySymbol).ToElements()
-    ):
-        if fsym.Id == symbol_id:
-            return FAMILY_SYMBOL_FORMAT.format(
-                revit.query.get_name(fsym.Family), revit.query.get_name(fsym)
-            )
+    """Return the referenced family type as Revit shows it, "family-name : type-name"."""
+    symbol = revit.doc.GetElement(symbol_id)
+    if isinstance(symbol, DB.FamilySymbol):
+        return FAMILY_SYMBOL_FORMAT.format(
+            revit.query.get_name(symbol.Family), revit.query.get_name(symbol)
+        )
 
 
 def get_load_class_name(load_class_id):
-    """
-    load_class_id is an element id
-    """
     load_class = revit.doc.GetElement(load_class_id)
-    return ELECTRICAL_LOAD_CLASS_FORMAT.format(load_class.Name)
+    if load_class:
+        return ELECTRICAL_LOAD_CLASS_FORMAT.format(load_class.Name)
 
 
 def get_param_typevalue(ftype, fparam):
+    """Return the value of the parameter in the family type, as the file stores it.
+
+    Parameters that reference other elements are stored by name, not by element
+    id, since the same element will most probably have a different id in another
+    document. Yes/No values are stored as "true" or "false", other numbers as the
+    value string Revit shows in the family's units.
     """
-    extract value by param type
-    """
-    fparam_value = None
     if fparam.StorageType == DB.StorageType.ElementId:
-        # support various types of params that reference other elements
-        # these values can not be stored by their id since the same symbol
-        # will most probably have a different id in another document
-        if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
-            if DB.Category.IsBuiltInCategory(fparam.Definition.GetDataType()):
-                # storing type references by their name
-                fparam_value = get_symbol_name(ftype.AsElementId(fparam))
-            elif (
-                fparam.Definition.GetDataType()
-                == DB.SpecTypeId.Reference.LoadClassification
-            ):
-                # storing load classifications by a unique id
-                fparam_value = get_load_class_name(ftype.AsElementId(fparam))
-        else:
-            if fparam.Definition.ParameterType == DB.ParameterType.FamilyType:
-                # storing type references by their name
-                fparam_value = get_symbol_name(ftype.AsElementId(fparam))
-            elif fparam.Definition.ParameterType == DB.ParameterType.LoadClassification:
-                # storing load classifications by a unique id
-                fparam_value = get_load_class_name(ftype.AsElementId(fparam))
-
-    elif fparam.StorageType == DB.StorageType.String:
-        fparam_value = ftype.AsString(fparam)
-
-    elif fparam.StorageType == DB.StorageType.Integer:
-        if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
-            if DB.SpecTypeId.Boolean.YesNo == fparam.Definition.GetDataType():
-                fparam_value = "true" if ftype.AsInteger(fparam) == 1 else "false"
-        elif DB.ParameterType.YesNo == fparam.Definition.ParameterType:
-            fparam_value = "true" if ftype.AsInteger(fparam) == 1 else "false"
-        else:
-            fparam_value = ftype.AsInteger(fparam)
-
-    else:
-        fparam_value = ftype.AsValueString(fparam)
-
-    return fparam_value
+        if is_family_type(fparam):
+            return get_symbol_name(ftype.AsElementId(fparam))
+        if is_load_classification(fparam):
+            return get_load_class_name(ftype.AsElementId(fparam))
+        return None
+    if fparam.StorageType == DB.StorageType.String:
+        return ftype.AsString(fparam)
+    if fparam.StorageType == DB.StorageType.Integer:
+        if is_yes_no(fparam):
+            return "true" if ftype.AsInteger(fparam) == 1 else "false"
+        return ftype.AsInteger(fparam)
+    return ftype.AsValueString(fparam)
 
 
 def include_type_configs(cfgs_dict, sparams):
-    """
-    add the parameter values for all types into the configs dict
-    """
-    fm = revit.doc.FamilyManager
-    # grab param values for each family type
-    for ftype in fm.Types:
-        # param value dict for this type
-        type_config = {}
-        # grab value from each param
-        for sparam in sparams:
-            fparam_name = sparam.fparam.Definition.Name
-            # add the value to this type config
-            type_config[fparam_name] = get_param_typevalue(ftype, sparam.fparam)
-
-        # add the type config to overall config dict
-        cfgs_dict[TYPES_SECTION_NAME][ftype.Name] = type_config
+    for ftype in revit.doc.FamilyManager.Types:
+        cfgs_dict[TYPES_SECTION_NAME][ftype.Name] = {
+            sparam.fparam.Definition.Name: get_param_typevalue(ftype, sparam.fparam)
+            for sparam in sparams
+        }
 
 
 def add_default_values(cfgs_dict, sparams):
-    """
-    add the parameter values for all types into the configs dict
-    """
-    fm = revit.doc.FamilyManager
-    # grab value from each param
+    current_type = revit.doc.FamilyManager.CurrentType
     for sparam in sparams:
-        fparam_name = sparam.fparam.Definition.Name
-        param_config = cfgs_dict[PARAM_SECTION_NAME][fparam_name]
-        # grab current param value
-        fparam_value = get_param_typevalue(fm.CurrentType, sparam.fparam)
-        if fparam_value:
+        fparam_value = get_param_typevalue(current_type, sparam.fparam)
+        if fparam_value not in (None, ""):
+            param_config = cfgs_dict[PARAM_SECTION_NAME][sparam.fparam.Definition.Name]
             param_config[PARAM_SECTION_DEFAULT] = fparam_value
 
 
 def get_famtype_famcat(fparam):
+    """Return the category name of a family type parameter.
+
+    Before Revit 2023 the API does not tell which category a family type
+    parameter is for, so the category comes from the nested type the current
+    family type points to, and is None when that value is empty.
     """
-    Grab the family category from para with type DB.ParameterType.FamilyType
-    These parameters point to a family and symbol but the Revit API
-    Does not provide info on what family categories they are assinged to
-    """
-    fm = revit.doc.FamilyManager
-    famtype = revit.doc.GetElement(fm.CurrentType.AsElementId(fparam))
-    return famtype.Category.Name
+    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+        category = revit.query.get_category(
+            DB.Category.GetBuiltInCategory(fparam.Definition.GetDataType())
+        )
+    else:
+        current_type = revit.doc.FamilyManager.CurrentType
+        famtype = revit.doc.GetElement(current_type.AsElementId(fparam))
+        category = famtype.Category if famtype else None
+    return category.Name if category else None
 
 
-def read_configs(selected_fparam_names, include_types=False, include_defaults=False):
-    """
-    read parameter and type configurations into a dictionary
+def get_param_config(fparam):
+    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+        fparam_type = fparam.Definition.GetDataType().TypeId
+        fparam_group = fparam.Definition.GetGroupTypeId().TypeId
+    else:
+        fparam_type = str(fparam.Definition.ParameterType)
+        fparam_group = fparam.Definition.ParameterGroup
+
+    param_config = {
+        PARAM_SECTION_TYPE: fparam_type,
+        PARAM_SECTION_GROUP: fparam_group,
+        PARAM_SECTION_INST: fparam.IsInstance,
+        PARAM_SECTION_REPORT: fparam.IsReporting,
+        PARAM_SECTION_FORMULA: fparam.Formula,
+    }
+    if fparam.IsShared:
+        param_config[PARAM_SECTION_GUID] = fparam.GUID
+    if is_family_type(fparam):
+        category_name = get_famtype_famcat(fparam)
+        if category_name:
+            param_config[PARAM_SECTION_CAT] = category_name
+    return param_config
+
+
+def read_configs(fparams, include_types=False, include_defaults=False):
+    """Read the definitions and values of the given family parameters.
+
+    Returns:
+        (tuple[dict, list[DB.FamilyParameter]]): the configuration to write,
+            and the shared parameters among the given ones
     """
     cfgs_dict = dict(
         {
@@ -212,70 +234,14 @@ def read_configs(selected_fparam_names, include_types=False, include_defaults=Fa
             SHAREDPARAM_DEF: "",
         }
     )
-
-    fm = revit.doc.FamilyManager
-
-    # pick the param objects from list of param names
-    # params are wrapped by SortableParam
-    # SortableParam helps sorting parameters based on their formula
-    # dependencies. A parameter that is being used inside another params
-    # formula is considered smaller (lower on the output) than that param
-    export_sparams = [
-        SortableParam(x)
-        for x in fm.GetParameters()
-        if x.Definition.Name in selected_fparam_names
-    ]
-
+    export_sparams = [SortableParam(x) for x in fparams]
     shared_params = []
-
-    # grab all parameter defs
     for sparam in sorted(export_sparams, reverse=True):
-        fparam_name = sparam.fparam.Definition.Name
-        fparam_isinst = sparam.fparam.IsInstance
-        fparam_isreport = sparam.fparam.IsReporting
-        fparam_formula = sparam.fparam.Formula
-        fparam_shared = sparam.fparam.IsShared
-        if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
-            fparam_type = sparam.fparam.Definition.GetDataType()
-            fparam_type_str = fparam_type.TypeId
-            fparam_group = sparam.fparam.Definition.GetGroupTypeId().TypeId
-        else:
-            fparam_type = sparam.fparam.Definition.ParameterType
-            fparam_type_str = str(fparam_type)
-            fparam_group = sparam.fparam.Definition.ParameterGroup
+        fparam = sparam.fparam
+        cfgs_dict[PARAM_SECTION_NAME][fparam.Definition.Name] = get_param_config(fparam)
+        if fparam.IsShared:
+            shared_params.append(fparam)
 
-        cfgs_dict[PARAM_SECTION_NAME][fparam_name] = {
-            PARAM_SECTION_TYPE: fparam_type_str,
-            PARAM_SECTION_GROUP: fparam_group,
-            PARAM_SECTION_INST: fparam_isinst,
-            PARAM_SECTION_REPORT: fparam_isreport,
-            PARAM_SECTION_FORMULA: fparam_formula,
-        }
-
-        # add extra data for shared params
-        if fparam_shared:
-            cfgs_dict[PARAM_SECTION_NAME][fparam_name][PARAM_SECTION_GUID] = (
-                sparam.fparam.GUID
-            )
-
-        # get the family category if param is FamilyType selector
-        if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
-            if "autodesk.revit.category.family" in fparam_type.TypeId:
-                cfgs_dict[PARAM_SECTION_NAME][fparam_name][PARAM_SECTION_CAT] = (
-                    get_famtype_famcat(sparam.fparam)
-                )
-        else:
-            if fparam_type == DB.ParameterType.FamilyType:
-                cfgs_dict[PARAM_SECTION_NAME][fparam_name][PARAM_SECTION_CAT] = (
-                    get_famtype_famcat(sparam.fparam)
-                )
-
-        # Check if the current family parameter is a shared parameter
-        if sparam.fparam.IsShared:
-            # Add to an array of sorted shared parameters
-            shared_params.append(sparam.fparam)
-
-    # include type configs?
     if include_types:
         include_type_configs(cfgs_dict, export_sparams)
     elif include_defaults:
@@ -284,115 +250,113 @@ def read_configs(selected_fparam_names, include_types=False, include_defaults=Fa
     return cfgs_dict, shared_params
 
 
-def get_config_file():
-    """
-    Get parameter definition yaml file from user
-    """
-    return forms.save_file(file_ext="yaml")
-
-
-def get_parameters():
-    """
-    get list of parameters to be exported from user
-    """
-    fm = revit.doc.FamilyManager
-    return (
-        forms.SelectFromList.show(
-            [x.Definition.Name for x in fm.GetParameters()],
-            title="Select Parameters",
-            multiselect=True,
-        )
-        or []
-    )
-
-
 def store_sharedparam_def(shared_params):
-    """
-    Reads the shared parameters into a txt file
-    """
+    """Create the definitions of the shared parameters in the open shared parameter file."""
     sparam_file = HOST_APP.app.OpenSharedParameterFile()
-    exported_sparams_grp = sparam_file.Groups.Create("Exported Parameters")
+    exported_sparams_grp = sparam_file.Groups.Create(SHAREDPARAM_GROUP)
     for sparam in shared_params:
         if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
             param_type = sparam.Definition.GetDataType()
         else:
             param_type = sparam.Definition.ParameterType
         sparamdef_create_options = DB.ExternalDefinitionCreationOptions(
-            sparam.Definition.Name, param_type, GUID=sparam.GUID
+            sparam.Definition.Name, param_type
         )
-
+        sparamdef_create_options.GUID = sparam.GUID
         try:
             exported_sparams_grp.Definitions.Create(sparamdef_create_options)
         except Exceptions.ArgumentException:
             forms.alert(
-                "A parameter with the same GUID already exists.\nParameter: {} will be ignored.".format(
-                    sparam.Definition.Name
-                )
+                _t("duplicate_guid"),
+                sub_msg=_t("duplicate_guid_detail").format(sparam.Definition.Name),
             )
 
 
-def get_shared_param_def_contents(shared_params):
+def get_shared_param_def_contents(shared_params, config_path):
+    """Return the text of a shared parameter file that defines the shared parameters.
+
+    Revit writes the file: the Revit shared parameter file setting points to a
+    temporary file while the definitions are created.
+
+    Important:
+        The user's shared parameter file setting is restored even when creating
+        a definition fails.
     """
-    get a temporary text file to store the generated shared param data
-    """
-    global family_cfg_file
     temp_defs_filepath = script.get_instance_data_file(
-        file_id=coreutils.get_file_name(family_cfg_file), add_cmd_name=True
+        file_id=get_file_name(config_path), add_cmd_name=True
     )
-    # make sure the ParameterGroup file exists and it is empty
     open(temp_defs_filepath, "wb").close()
-    # swap existing shared param with temp
     existing_sharedparam_file = HOST_APP.app.SharedParametersFilename
     HOST_APP.app.SharedParametersFilename = temp_defs_filepath
-    # write the shared param data
-    store_sharedparam_def(shared_params)
-    # restore the original shared param file
-    HOST_APP.app.SharedParametersFilename = existing_sharedparam_file
-
+    try:
+        store_sharedparam_def(shared_params)
+    finally:
+        HOST_APP.app.SharedParametersFilename = existing_sharedparam_file
     return revit.files.read_text(temp_defs_filepath)
 
 
-def save_configs(configs_dict, param_file):
+def ask_value_options():
+    """Ask what values to write.
+
+    Returns:
+        (tuple[bool, bool]): include every family type, include the current
+            values as defaults
     """
-    Load contents of yaml file into an ordered dict
-    """
-    return yaml.dump_dict(configs_dict, param_file)
+    if forms.alert(_t("ask_types"), yes=True, no=True):
+        return True, False
+    include_defaults = forms.alert(_t("ask_defaults"), yes=True, no=True)
+    return False, bool(include_defaults)
+
+
+def print_summary(config_path, family_configs, shared_params, include_types):
+    if include_types:
+        values_text = _t("summary_types").format(
+            len(family_configs[TYPES_SECTION_NAME])
+        )
+    elif any(
+        PARAM_SECTION_DEFAULT in param_config
+        for param_config in family_configs[PARAM_SECTION_NAME].values()
+    ):
+        values_text = _t("summary_defaults")
+    else:
+        values_text = _t("summary_no_values")
+    output.print_md(
+        _t("summary").format(
+            len(family_configs[PARAM_SECTION_NAME]),
+            len(shared_params),
+            values_text,
+            escape_for_output(config_path).replace("\\", "&#92;"),
+        )
+    )
+
+
+def main():
+    forms.check_familydoc(exitscript=True)
+
+    config_path = forms.save_file(file_ext="yaml", title=_t("save_title"))
+    if not config_path:
+        script.exit()
+
+    family_params = forms.select_family_parameters(
+        revit.doc, title=_t("select_title"), button_name=_t("select_button")
+    )
+    if not family_params:
+        script.exit()
+
+    include_types, include_defaults = ask_value_options()
+    family_configs, shared_params = read_configs(
+        family_params, include_types=include_types, include_defaults=include_defaults
+    )
+    logger.debug(family_configs)
+
+    if shared_params:
+        family_configs[SHAREDPARAM_DEF] = get_shared_param_def_contents(
+            shared_params, config_path
+        )
+
+    yaml.dump_dict(family_configs, config_path)
+    print_summary(config_path, family_configs, shared_params, include_types)
 
 
 if __name__ == "__main__":
-    forms.check_familydoc(exitscript=True)
-
-    family_cfg_file = get_config_file()
-    if family_cfg_file:
-        family_params = get_parameters()
-        if family_params:
-            inctypes = incdefault = False
-            # ask user to include family type definitions
-            inctypes = forms.alert(
-                "Do you want to export family types as well?", yes=True, no=True
-            )
-            # if said no, ask if the current param values should be included
-            if not inctypes:
-                incdefault = forms.alert(
-                    "Do you want to include the current parameter values as "
-                    "default? Otherwise the parameters will not include any "
-                    "value and their default value will be assigned "
-                    "by Revit at import.",
-                    yes=True,
-                    no=True,
-                )
-
-            family_configs, shared_parameters = read_configs(
-                family_params, include_types=inctypes, include_defaults=incdefault
-            )
-
-            logger.debug(family_configs)
-
-            # get revit to generate contents of a shared param file definition
-            # for the shared parameters and store that inside the yaml file
-            if shared_parameters:
-                family_configs[SHAREDPARAM_DEF] = get_shared_param_def_contents(
-                    shared_parameters
-                )
-
-            save_configs(family_configs, family_cfg_file)
+    main()
