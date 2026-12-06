@@ -888,6 +888,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void AModifyRunUnderReadOnlyFailsThePermissionCheck() {
             Assert.Equal("policy_readonly", CodeOf(() => AgentPermissions.CheckRun(AgentRunMode.Modify, AgentPolicy.ReadOnly)));
+            Assert.DoesNotContain("administrator", MessageOf(() => AgentPermissions.CheckRun(AgentRunMode.Modify, AgentPolicy.ReadOnly)));
+        }
+
+        [Fact]
+        public void AReadOnlyCeilingFromTheAdministratorIsNamedInTheRefusal() {
+            var message = MessageOf(() => AgentPermissions.CheckRun(AgentRunMode.Modify, AgentPolicy.ReadOnly, readOnlySetByAdministrator: true));
+
+            Assert.Contains("(set by your administrator)", message);
         }
     }
 }

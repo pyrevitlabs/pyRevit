@@ -299,7 +299,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     request.ModeName, request.Title, request.Reason, request.Mode,
                     result => AgentLogDetails.FromRun(result as JObject ?? new JObject(), request.Script),
                     () => {
-                        AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy());
+                        AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                         AgentScripting.EnsureAvailable(request.Engine, AgentHost.RevitVersion);
                         RefuseNestedCPython(request);
                     });
@@ -350,7 +350,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     AgentSessions.CheckOnDequeue(app, target);
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
-                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy());
+                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                     }
                     var sinceLastCall = AgentAwarenessWatch.SinceLastCall(app);
                     JToken done;

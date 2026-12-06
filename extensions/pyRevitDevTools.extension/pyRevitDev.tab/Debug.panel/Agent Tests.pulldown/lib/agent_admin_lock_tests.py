@@ -203,12 +203,17 @@ class HostLockTests(TestCase):
             self.assertIn("document", request("get_context"))
 
     def test_context_reports_whether_the_policy_is_managed(self):
-        """get_context names the capped policy and that an administrator set it."""
+        """get_context names the capped policy and that an administrator set it.
+
+        The cap is ``readonly`` because the reported policy is the one in force,
+        which an earlier test may have tightened and only a confirmed modify run
+        loosens; a ``readonly`` cap is in force whatever came before.
+        """
         self.assertFalse(request("get_context")["agent"]["policy_managed"])
-        with admin_pins(policy="ask"):
+        with admin_pins(policy="readonly"):
             agent = request("get_context")["agent"]
         self.assertTrue(agent["policy_managed"])
-        self.assertEqual("ask", agent["policy"])
+        self.assertEqual("readonly", agent["policy"])
 
     def test_a_readonly_ceiling_refuses_modify_runs_and_names_the_administrator(self):
         """With the policy capped at readonly a modify run is refused as admin-set."""
