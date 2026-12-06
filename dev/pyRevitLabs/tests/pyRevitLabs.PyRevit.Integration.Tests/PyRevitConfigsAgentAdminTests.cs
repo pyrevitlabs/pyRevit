@@ -13,7 +13,7 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
     [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
     [NonParallelizable]
     [Category("HostFree")]
-    [Category("Unit")]
+    [Category("Integration")]
     public class PyRevitConfigsAgentAdminTests {
         private string _tempRoot;
         private string _adminConfig;
