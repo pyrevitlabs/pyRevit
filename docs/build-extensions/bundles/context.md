@@ -13,9 +13,10 @@ context: zero-doc
 # Tool activates when at least one element is selected
 context: selection
 
-# Tool activates when all selected elements are of the given category, or categories
+# Tool activates when at least one selected element is of the given category
 context: <category>
 
+# Tool activates when every listed category is among the selected elements
 context:
   - <category>
   - <category>
@@ -30,16 +31,25 @@ If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made u
 Here are a few examples:
 
 ```yaml
-# Tool activates when all selected elements are of the given category
+# Tool activates when at least one selected element is a door, wall or floor
 context: Doors
 context: Walls
 context: Floors
 
 context: OST_Doors
 
+# Tool activates when both a space tag and a space are selected
 context:
   - Space Tags
   - Spaces
+```
+
+A category context checks that the category is present in the selection. Other categories can be selected as well, so `context: OST_Walls` is active when a wall and a door are selected together. To require that the selection contains only the given category, use the `exact` condition from [Advanced Contexts](#advanced-contexts):
+
+```yaml
+context:
+  exact:
+    - OST_Walls
 ```
 
 ### Active Document Context
