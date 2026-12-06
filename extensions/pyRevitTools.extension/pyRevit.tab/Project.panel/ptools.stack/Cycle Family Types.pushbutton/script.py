@@ -1,19 +1,26 @@
 """Cycle family types."""
 
 # pylint: disable=E0401
-from pyrevit import revit, DB
-from pyrevit import forms
+from pyrevit import forms, script
+from pyrevit import revit
+from pyrevit.coreutils import applocales
 
-family_mgr = revit.doc.FamilyManager
-family_types = sorted([x.Name for x in family_mgr.Types])
-if family_mgr.CurrentType:
-    current_idx = family_types.index(family_mgr.CurrentType.Name)
-    current_idx += 1
-    if current_idx >= len(family_types):
-        current_idx = 0
+RESOURCES = script.get_bundle_file("resources.xaml")
 
-    with revit.Transaction("Cycle Family Type"):
-        for ftype in family_mgr.Types:
-            if ftype.Name == family_types[current_idx]:
-                family_mgr.CurrentType = ftype
-                revit.ui.set_statusbar_text(ftype.Name)
+
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
+
+
+family_manager = revit.doc.FamilyManager
+current_type = family_manager.CurrentType
+if not current_type:
+    forms.alert(_t("no_types"), exitscript=True)
+
+family_types = sorted(family_manager.Types, key=lambda family_type: family_type.Name)
+type_names = [family_type.Name for family_type in family_types]
+next_type = family_types[(type_names.index(current_type.Name) + 1) % len(family_types)]
+
+with revit.Transaction(_t("transaction_name")):
+    family_manager.CurrentType = next_type
+    revit.ui.set_statusbar_text(next_type.Name)

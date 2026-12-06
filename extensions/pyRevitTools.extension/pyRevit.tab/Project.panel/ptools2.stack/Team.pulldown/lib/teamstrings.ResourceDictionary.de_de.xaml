@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_workshared">Das Modell verwendet keine Arbeitsteilung.</sys:String>
+    <sys:String x:Key="none_owned_in_view">Kein Element in der aktiven Ansicht gehört Ihnen.</sys:String>
+    <sys:String x:Key="none_last_edited_in_view">Kein Element in der aktiven Ansicht wurde zuletzt von Ihnen bearbeitet.</sys:String>
+    <sys:String x:Key="sheets_progress">Pläne werden durchsucht</sys:String>
+    <sys:String x:Key="sheets_title">Pläne mit Elementen, die Ihnen gehören</sys:String>
+    <sys:String x:Key="no_sheets_owned">Kein Plan enthält ansichtsspezifische Elemente, die Ihnen gehören.</sys:String>
+    <sys:String x:Key="column_sheet_number">Plannummer</sys:String>
+    <sys:String x:Key="column_sheet_name">Planname</sys:String>
+    <sys:String x:Key="column_sheet">Plan</sys:String>
+    <sys:String x:Key="options_message">Was möchten Sie herausfinden?</sys:String>
+    <sys:String x:Key="option_view_creator">Wer hat die aktive Ansicht erstellt?</sys:String>
+    <sys:String x:Key="option_element_creator">Wer hat das ausgewählte Element erstellt?</sys:String>
+    <sys:String x:Key="option_keynotes">Wer hat die Schlüsselvermerke zuletzt neu geladen?</sys:String>
+    <sys:String x:Key="view_name">Ansicht: {}</sys:String>
+    <sys:String x:Key="view_id">ID: {}</sys:String>
+    <sys:String x:Key="history_creator">Erstellt von: {}</sys:String>
+    <sys:String x:Key="history_owner">Aktueller Besitzer: {}</sys:String>
+    <sys:String x:Key="history_last_changed_by">Zuletzt geändert von: {}</sys:String>
+    <sys:String x:Key="select_one_element">Wählen Sie genau ein Element aus.</sys:String>
+    <sys:String x:Key="no_keynote_file">Im Modell ist keine Schlüsselvermerkdatei geladen.</sys:String>
+    <sys:String x:Key="keynotes_reloaded_by">Die Schlüsselvermerktabelle wurde neu geladen von: {}</sys:String>
+    <sys:String x:Key="keynotes_not_owned">Die Schlüsselvermerktabelle gehört niemandem. Sie können Änderungen vornehmen und sie neu laden.</sys:String>
+    <sys:String x:Key="keynote_table_id">ID der Schlüsselvermerktabelle: {}</sys:String>
+</ResourceDictionary>

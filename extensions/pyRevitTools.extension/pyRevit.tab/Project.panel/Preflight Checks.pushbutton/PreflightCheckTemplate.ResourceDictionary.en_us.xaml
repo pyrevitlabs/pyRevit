@@ -5,4 +5,8 @@
     <system:String x:Key="ExtensionLabel">Extension</system:String>
     <system:String x:Key="SelectPreflightCheckTitle">Select Preflight Check</system:String>
     <system:String x:Key="RunCheckButton">Run Check</system:String>
+    <system:String x:Key="ConfigCsvPickerTitle">Select the CSV file with the GUIDs of the critical warnings</system:String>
+    <system:String x:Key="ConfigExportQuestion">Export the collected data to a CSV file?</system:String>
+    <system:String x:Key="ConfigExportTitle">Export Data</system:String>
+    <system:String x:Key="ConfigExportFolderTitle">Choose the folder for the collected data</system:String>
 </ResourceDictionary>

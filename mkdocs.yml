@@ -124,6 +124,7 @@ nav:
     - Section Box Navigator: tools/section-box-navigator.md
     - Tab Coloring: tools/tab-coloring.md
     - Get RVT Info: tools/get-rvt-info.md
+    - Preflight Checks: tools/preflight-checks.md
     - Packages and Tags: tools/packages-and-tags.md
     - Selection Memory: tools/selection-memory.md
     - Copy State and Paste State: tools/copy-paste-state.md

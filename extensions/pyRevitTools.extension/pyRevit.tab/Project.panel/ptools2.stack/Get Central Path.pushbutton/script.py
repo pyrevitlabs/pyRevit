@@ -1,13 +1,16 @@
-"""Print the full path to the central model (workshared) or the local model path.
-
-Shift+Click:
-    Open model file in Explorer, or open BIM360/ACC/Forma Docs project page for cloud models.
-"""
+"""Print the full path to the central model (workshared) or the local model path."""
 
 # pylint: disable=E0401,invalid-name
-from pyrevit import revit, DB, HOST_APP, EXEC_PARAMS
-from pyrevit import forms
-from pyrevit import script
+from pyrevit import forms, script
+from pyrevit import EXEC_PARAMS, HOST_APP
+from pyrevit import revit, DB
+from pyrevit.coreutils import applocales
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+
+
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
 def _is_cloud_path(model_path):
@@ -39,8 +42,7 @@ else:
     path_str = revit.doc.PathName
 
 if not path_str:
-    forms.alert("Project has not been saved.", warn_icon=True)
-    script.exit()
+    forms.alert(_t("not_saved"), warn_icon=True, exitscript=True)
 
 if EXEC_PARAMS.config_mode:
     if model_path and _is_cloud_path(model_path):
