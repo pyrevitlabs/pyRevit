@@ -216,6 +216,9 @@ namespace pyRevitExtensionParser
                 case "checked":
                     parsed.IsChecked = ParseBool(valueNode);
                     return;
+                case "context_menu":
+                    ParseContextMenu(valueNode, parsed, sourcePath);
+                    return;
                 default:
                     // Keep existing behavior where unknown top-level scalar key-value pairs
                     // are treated as template values.
@@ -679,6 +682,60 @@ namespace pyRevitExtensionParser
                     else
                         parsed.SlideoutBackground = value;
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Reads <c>context_menu</c>: an unquoted boolean turns the menu item on or off, an unquoted YAML
+        /// null (<c>~</c>, <c>null</c>) or an empty value leaves it off, and any other text turns it on and
+        /// names the flyout. Quoting a value such as <c>"Yes"</c> makes it a title.
+        /// </summary>
+        private static void ParseContextMenu(YamlNode node, ParsedBundle parsed, string sourcePath)
+        {
+            if (!(node is YamlScalarNode scalar))
+            {
+                var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
+                ExtensionParser.LogWarning($"'context_menu' in bundle.yaml must be true, false or a flyout title{suffix}");
+                return;
+            }
+
+            var value = scalar.Value?.Trim();
+            if (string.IsNullOrEmpty(value) || (scalar.Style == ScalarStyle.Plain && IsYamlNull(value)))
+                return;
+
+            if (scalar.Style == ScalarStyle.Plain && IsYamlBoolean(value, out var enabled))
+            {
+                parsed.InContextMenu = enabled;
+                parsed.ContextMenuTitle = null;
+                return;
+            }
+
+            parsed.InContextMenu = true;
+            parsed.ContextMenuTitle = value;
+        }
+
+        private static bool IsYamlNull(string value)
+        {
+            return value == "~" || value.Equals("null", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsYamlBoolean(string value, out bool result)
+        {
+            switch (value.ToLowerInvariant())
+            {
+                case "true":
+                case "yes":
+                case "on":
+                    result = true;
+                    return true;
+                case "false":
+                case "no":
+                case "off":
+                    result = false;
+                    return true;
+                default:
+                    result = false;
+                    return false;
             }
         }
 

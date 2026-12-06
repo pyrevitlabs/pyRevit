@@ -176,6 +176,8 @@ Revit shows the bundle's items in a flyout named after its `title`, or after the
 
 Other bundle types are skipped with a warning.
 
+To add a button that is already on the ribbon, without a copy of its folder, set the [`context_menu`](metadata.md#right-click-menu) key in its bundle file.
+
 ### Showing Items In Context
 
 A button's [`context`](context.md) decides whether its item is in the menu: an item whose context does not match is left out, not greyed out, and a submenu left without items is left out too. A button without `context` is always shown. For example, `context: active-project-browser` shows an item only for a right-click in the Project Browser.
@@ -194,4 +196,4 @@ A command in the menu has no ribbon button, so functions that read or change the
 - Revit enables only about 200 context menu commands, counted across add-ins, and greys out the rest. Keep these menus for the tools people reach for most.
 - Commands run from the menu are not added to *Repeat Last Command* or *Recent Commands*.
 - In the Project Browser, Revit shows an empty flyout when none of its items match.
-- Revit can't remove a flyout. After you rename or delete a `.contextmenu` bundle and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.
+- Revit can't remove a flyout. After you rename or delete a `.contextmenu` bundle, or change the flyout name in a `context_menu` key, and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.
