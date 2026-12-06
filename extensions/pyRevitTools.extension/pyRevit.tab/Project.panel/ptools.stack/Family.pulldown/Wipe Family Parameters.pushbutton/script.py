@@ -1,70 +1,94 @@
-"""This script removes all custom parameters that has not been used
-in dimensions as labels and also resets the value for the other
-parameters to zero or null."""
+# -*- coding: utf-8 -*-
+"""Delete the picked parameters of the open family.
 
-# pylint: disable=import-error,invalid-name,broad-except
+Parameters Revit does not let delete, the built-in ones included, get their
+formula cleared and their value reset in the current family type instead.
+"""
+
+from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit import script
-from pyrevit import forms
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import applocales, escape_for_output
 
 get_elementid_value = get_elementid_value_func()
 
 output = script.get_output()
 logger = script.get_logger()
 
-
-# make sure user has saved open models in case the tool crashes
-if not forms.alert(
-    "Make sure your models are saved and synced. Hit OK to continue...", cancel=True
-):
-    script.exit()
-
-# ensure active document is a family document
-forms.check_familydoc(revit.doc, exitscript=True)
+RESOURCES = script.get_bundle_file("resources.xaml")
+NUMERIC_STORAGE_TYPES = (DB.StorageType.Integer, DB.StorageType.Double)
 
 
-def reset_param(family_param, reset_message):
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
+
+
+def reset_param(family_param):
+    """Clear the formula and reset the value in the current type.
+
+    Returns:
+        (list[str]): the localized steps that were done, or the error
+    """
+    family_manager = revit.doc.FamilyManager
+    steps = []
     try:
-        # reset formula
         if family_param.CanAssignFormula:
-            revit.doc.FamilyManager.SetFormula(family_param, None)
-            reset_message += "\n\tFormula set to none"
-        # reset value
-        if (
-            family_param.StorageType == DB.StorageType.Integer
-            or family_param.StorageType == DB.StorageType.Double
-        ):
-            revit.doc.FamilyManager.Set(family_param, 0)
-            reset_message += "\n\tValue set to 0"
+            family_manager.SetFormula(family_param, None)
+            steps.append(_t("step_formula_cleared"))
+        if family_param.StorageType in NUMERIC_STORAGE_TYPES:
+            family_manager.Set(family_param, 0)
+            steps.append(_t("step_value_zero"))
         elif family_param.StorageType == DB.StorageType.String:
-            revit.doc.FamilyManager.Set(family_param, "")
-            reset_message += "\n\tValue set to empty string"
-    except Exception as e:
-        reset_message += "\n\tFailed reset. | %s" % str(e)
-    return reset_message
+            family_manager.Set(family_param, "")
+            steps.append(_t("step_value_empty"))
+    except Exception as error:
+        steps.append(_t("step_reset_failed").format(escape_for_output(str(error))))
+    return steps
+
+
+def wipe(family_param):
+    """Delete the parameter, or reset it when it cannot be deleted.
+
+    Returns:
+        (tuple[str, list[str]]): the localized result and the reset steps
+    """
+    logger.debug("%s, %s", family_param.Id, family_param.Definition)
+    if get_elementid_value(family_param.Id) < 0:
+        return _t("result_builtin"), reset_param(family_param)
+    try:
+        revit.doc.FamilyManager.RemoveParameter(family_param)
+    except Exception as error:
+        logger.debug("Could not delete %s: %s", family_param.Definition.Name, error)
+        return _t("result_not_deleted"), reset_param(family_param)
+    return _t("result_deleted"), []
+
+
+def main():
+    forms.check_familydoc(exitscript=True)
+    if not forms.alert(_t("save_first"), cancel=True):
+        script.exit()
+    family_params = forms.select_family_parameters(
+        revit.doc, title=_t("select_title"), button_name=_t("select_button")
+    )
+    if not family_params:
+        script.exit()
+
+    rows = []
+    with revit.Transaction(_t("transaction")) as transaction:
+        for index, family_param in enumerate(family_params, 1):
+            output.update_progress(index, len(family_params))
+            name = escape_for_output(family_param.Definition.Name)
+            result, steps = wipe(family_param)
+            rows.append([name, result, "; ".join(steps)])
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
+
+    output.print_table(
+        rows,
+        title=_t("report_title"),
+        columns=[_t("column_parameter"), _t("column_result"), _t("column_details")],
+    )
 
 
 if __name__ == "__main__":
-    # get parameters to purge
-    family_params = forms.select_family_parameters(revit.doc)
-    if family_params:
-        # now purge
-        max_progress = len(family_params)
-        with revit.Transaction("Remove all family parameters"):
-            for idx, param in enumerate(family_params):
-                logger.debug("%s, %s", param.Id, param.Definition)
-                output.update_progress(idx + 1, max_progress)
-                # if builtin, reset values and skip delete
-                if get_elementid_value(param.Id) < 0:
-                    message = 'Can not delete builtin "%s"' % param.Definition.Name
-                    logger.warning(reset_param(param, message))
-                    continue
-                # otherwise delete
-                try:
-                    print('Removing "{}" ({})'.format(param.Definition.Name, param.Id))
-                    revit.doc.FamilyManager.RemoveParameter(param)
-                except Exception:
-                    # if delete error, reset values and skip delete
-                    message = 'Can not delete "%s"' % param.Definition.Name
-                    logger.error(reset_param(param, message))
+    main()

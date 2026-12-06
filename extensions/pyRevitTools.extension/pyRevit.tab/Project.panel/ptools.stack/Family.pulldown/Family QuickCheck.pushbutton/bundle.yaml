@@ -9,45 +9,45 @@ title:
   pt_br: Verificação Rápida de Família ●
 tooltip:
   en_us: |-
-    Check editable families for errors or warnings that may indicate corruption.
+    Open every editable family of the model in the background and list each one in the output window as fine, opened with warnings, or failed to open. Warnings and failures may point to a corrupt family.
 
     Shift-click:
-    Choose specific families to check instead of checking every editable family.
+    Choose the families to check from a list.
   ko: |-
-    손상된 Revit 패밀리를 탐지하기 위해 편집 가능한 패밀리에서 오류와 경고를 확인합니다.
+    모델의 편집 가능한 모든 패밀리를 백그라운드에서 열고, 각 패밀리를 정상, 경고와 함께 열림, 열기 실패로 출력 창에 표시합니다. 경고와 실패는 손상된 패밀리를 나타낼 수 있습니다.
 
     Shift 키를 누르고 클릭:
-    편집 가능한 모든 패밀리 대신 확인할 패밀리를 직접 선택합니다.
+    목록에서 확인할 패밀리를 선택합니다.
   fr_fr: |-
-    Vérifie les familles modifiables afin de détecter les erreurs ou avertissements pouvant indiquer une corruption.
+    Ouvrir en arrière-plan chaque famille modifiable du modèle et lister chacune dans la fenêtre de sortie comme correcte, ouverte avec avertissements ou impossible à ouvrir. Les avertissements et les échecs peuvent signaler une famille corrompue.
 
     Maj+clic :
-    Choisir les familles à vérifier au lieu de vérifier toutes les familles modifiables.
+    Choisir dans une liste les familles à vérifier.
   ru: |-
-    Проверяет редактируемые семейства на наличие ошибок и предупреждений, которые могут указывать на повреждение.
+    Открыть в фоновом режиме каждое редактируемое семейство модели и показать в окне вывода, открылось ли оно без замечаний, с предупреждениями или не открылось. Предупреждения и ошибки могут указывать на повреждённое семейство.
 
     Shift + Щелчок:
-    Выбрать конкретные семейства для проверки вместо проверки всех редактируемых семейств.
+    Выбрать семейства для проверки из списка.
   chinese_s: |-
-    检查可编辑族中的错误或警告，以发现可能存在的损坏。
+    在后台打开模型中的每个可编辑族，并在输出窗口中列出每个族为正常、带警告打开或无法打开。警告和失败可能表示族已损坏。
 
     按住 Shift 键单击：
-    选择要检查的特定族，而不是检查所有可编辑族。
+    从列表中选择要检查的族。
   es_es: |-
-    Comprueba las familias editables en busca de errores o advertencias que puedan indicar daños.
+    Abrir en segundo plano cada familia editable del modelo y listar cada una en la ventana de salida como correcta, abierta con advertencias o imposible de abrir. Las advertencias y los errores pueden indicar una familia dañada.
 
     Mayús-clic:
-    Elegir familias concretas para comprobar en lugar de revisar todas las familias editables.
+    Elegir de una lista las familias que se comprobarán.
   de_de: |-
-    Prüft bearbeitbare Familien auf Fehler oder Warnungen, die auf eine Beschädigung hindeuten können.
+    Jede bearbeitbare Familie des Modells im Hintergrund öffnen und im Ausgabefenster als in Ordnung, mit Warnungen geöffnet oder nicht zu öffnen auflisten. Warnungen und Fehler können auf eine beschädigte Familie hindeuten.
 
     Bei gedrückter Umschalttaste klicken:
-    Bestimmte Familien zur Prüfung auswählen, statt alle bearbeitbaren Familien zu prüfen.
+    Die zu prüfenden Familien aus einer Liste auswählen.
   pt_br: |-
-    Verifica famílias editáveis em busca de erros ou avisos que possam indicar corrupção.
+    Abrir em segundo plano cada família editável do modelo e listar cada uma na janela de saída como correta, aberta com avisos ou impossível de abrir. Avisos e falhas podem indicar uma família corrompida.
 
     Clique mantendo a tecla Shift pressionada:
-    Escolher famílias específicas para verificar em vez de verificar todas as famílias editáveis.
+    Escolher em uma lista as famílias a verificar.
 author:
 - Frederic Beaupere
 - '{{author}}'
