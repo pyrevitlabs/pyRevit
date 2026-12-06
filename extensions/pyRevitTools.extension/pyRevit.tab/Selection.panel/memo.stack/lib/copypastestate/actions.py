@@ -138,7 +138,12 @@ class SectionBox3DStateData(object):
 
 @moduleutils.mark(basetypes.COPYPASTE_MARKER_PROPNAME)
 class SectionBox3DStateAction(basetypes.CopyPasteStateAction):
-    """Copies and restores the section box and orientation of a 3D view."""
+    """Copies and restores the section box and orientation of a 3D view.
+
+    Note:
+        Revit refuses to reorient a locked 3D view, so pasting onto one applies
+        only the section box and tells the user the orientation was kept.
+    """
 
     name = text("sectionbox_3Dstate_action_name")
     invalid_context_msg = "You must be on a 3D view to copy and paste 3D section box."
@@ -161,11 +166,16 @@ class SectionBox3DStateAction(basetypes.CopyPasteStateAction):
             slot_name=self.__class__.__name__, this_project=False
         )
 
+        active_view = revit.active_view
         active_ui_view = revit.uidoc.GetOpenUIViews()[0]
+        orientation_locked = active_view.IsLocked
         with revit.Transaction(text("paste_section_box")):
-            revit.active_view.SetSectionBox(sb3d_data.section_box)
-            revit.active_view.SetOrientation(sb3d_data.view_orientation)
+            active_view.SetSectionBox(sb3d_data.section_box)
+            if not orientation_locked:
+                active_view.SetOrientation(sb3d_data.view_orientation)
         active_ui_view.ZoomToFit()
+        if orientation_locked:
+            forms.alert(text("section_box_pasted_orientation_locked"))
 
     @staticmethod
     def validate_context():
