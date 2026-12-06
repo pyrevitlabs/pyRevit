@@ -844,6 +844,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// with no net view change whether it is assimilated or rolled back. A view that already
     /// has a temporary hide/isolate is left alone, so the user's own isolation is never lost.
     /// </remarks>
+    /// <remarks>
+    /// Invariant: a view that can't use temporary visibility modes (schedules, the project and
+    /// system browsers) is never isolated. Revit accepts <c>IsolateElementsTemporary</c> there
+    /// without complaint, but <see cref="End"/> then throws "View cannot use temporary
+    /// visibility modes" and fails an approved run.
+    /// </remarks>
     internal sealed class AgentViewPreview {
         private const string TransactionName = "pyRevit Agent preview";
 
@@ -879,7 +885,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
 
             var view = uidoc.ActiveView;
-            if (view == null || view.IsTemplate || view.IsTemporaryHideIsolateActive()) {
+            if (view == null || view.IsTemplate || !view.CanUseTemporaryVisibilityModes() || view.IsTemporaryHideIsolateActive()) {
                 uidoc.RefreshActiveView();
                 return new AgentViewPreview(doc, null,
                     "The changed elements are selected in the active view.");
