@@ -6,7 +6,7 @@ Use the `config` command to configure pyRevit on your machine from an existing t
 $ pyrevit config --from="C:\myPyRevitTemplateConfig.ini"
 ```
 
-The `configs` command reads and changes single options. The syntax of both commands is in the command reference, under [`config`](reference.md#config) and [`configs`](reference.md#configs), and `pyrevit configs --help` describes every option.
+The `configs` command reads and changes single options. The syntax of both commands is in the command reference, under [`config`](reference.md#config) and [`configs`](reference.md#configs), and `pyrevit configs --help` lists the options and the groups `routes`, `agent`, `telemetry` and `apptelemetry`. Run `pyrevit configs <group> --help`, for example `pyrevit configs agent --help`, for the options of a group.
 
 #### Configuring Sensitive Tools
 
