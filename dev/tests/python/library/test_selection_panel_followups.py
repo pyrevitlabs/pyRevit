@@ -1,4 +1,4 @@
-"""Regression tests for #4272: follow-ups from the Selection panel restyle.
+"""Regression tests for Selection panel tools: #4272 restyle follow-ups and later fixes.
 
 The modules under test are loaded against stubbed pyRevit modules, so no pyRevit
 or Revit is needed.
@@ -429,6 +429,42 @@ class CropRegionTests(unittest.TestCase):
         pyrevit.revit.Transaction.assert_not_called()
         self.assertFalse(hasattr(view_3d, "CropBoxActive"))
         pyrevit.forms.alert.assert_called_once_with("crop_views_skipped\n\n{3D}")
+
+
+@pytest.mark.regression
+class SectionBoxPasteTests(unittest.TestCase):
+    """PR #4356: a 3D section box pastes onto a view with locked orientation."""
+
+    def _paste(self, locked):
+        actions, pyrevit = _load_copy_paste_actions()
+        view = mock.Mock(IsLocked=locked)
+        if locked:
+            view.SetOrientation.side_effect = Exception(
+                "View is locked and cannot be reoriented."
+            )
+        pyrevit.revit.active_view = view
+        stored = types.SimpleNamespace(section_box="box", view_orientation="orient")
+        pyrevit.script.load_data.return_value = stored
+
+        actions.SectionBox3DStateAction().paste()
+
+        return view, pyrevit.forms.alert
+
+    def test_locked_view_gets_the_section_box_and_keeps_its_orientation(self):
+        """Revit refuses to reorient a locked view; the section box still pastes."""
+        view, alert = self._paste(locked=True)
+
+        view.SetSectionBox.assert_called_once_with("box")
+        view.SetOrientation.assert_not_called()
+        alert.assert_called_once_with("section_box_pasted_orientation_locked")
+
+    def test_unlocked_view_gets_section_box_and_orientation(self):
+        """An unlocked view takes both, without a message."""
+        view, alert = self._paste(locked=False)
+
+        view.SetSectionBox.assert_called_once_with("box")
+        view.SetOrientation.assert_called_once_with("orient")
+        alert.assert_not_called()
 
 
 if __name__ == "__main__":

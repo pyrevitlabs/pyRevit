@@ -82,13 +82,15 @@ Usage:
 	pyrevit agent (-h | --help)
 	pyrevit agent status [--json]
 	pyrevit agent context [--revit=<year|pid|clone>]
-	pyrevit agent capture [<view>] [--view-type=<view_type>] [--mode=<capture_mode>] [--width=<pixels>] [--out=<png_file>] [--revit=<year|pid|clone>]
-	pyrevit agent inspect <element_id>... [--no-parameters] [--revit=<year|pid|clone>]
+	pyrevit agent capture [<view>] [--view-type=<view_type>] [--mode=<capture_mode>] [--width=<pixels>] [--out=<png_file>] [--revit=<year|pid|clone>] [--document=<document_key>] [--title=<request_title>]
+	pyrevit agent inspect <element_id>... [--no-parameters] [--revit=<year|pid|clone>] [--document=<document_key>] [--title=<request_title>]
 	pyrevit agent lookup <api_name> [--revit=<year|pid|clone>]
-	pyrevit agent run <script_file> [--mode=<run_mode>] [--engine=<engine_name>] [--title=<run_title>] [--inputs=<inputs_json>] [--revit=<year|pid|clone>] [--timeout=<seconds>] [--workspace=<folder>]
+	pyrevit agent run <script_file> [--mode=<run_mode>] [--engine=<engine_name>] [--title=<run_title>] [--inputs=<inputs_json>] [--revit=<year|pid|clone>] [--timeout=<seconds>] [--workspace=<folder>] [--document=<document_key>]
 	pyrevit agent runs [--limit=<count>]
 	pyrevit agent show <run_id>
-	pyrevit agent record <action> [--no-screenshots] [--screenshot-interval=<seconds>] [--max-screenshots=<count>] [--max-events=<count>] [--max-duration=<seconds>] [--revit=<year|pid|clone>]
+	pyrevit agent session (status | pause | end) [--revit=<year|pid|clone>]
+	pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
+	pyrevit agent record <action> [--no-screenshots] [--screenshot-interval=<seconds>] [--max-screenshots=<count>] [--max-events=<count>] [--max-duration=<seconds>] [--reason=<reason>] [--revit=<year|pid|clone>]
 	pyrevit agent recordings [--limit=<count>]
 	pyrevit mcp (-h | --help)
 	pyrevit mcp [--revit=<year|pid|clone>]
@@ -121,6 +123,8 @@ Usage:
 	pyrevit configs agent policy [(readonly | ask | auto)] [--log=<log_file>]
 	pyrevit configs agent engine [(ironpython | cpython)] [--log=<log_file>]
 	pyrevit configs agent skills [(enable | disable)] [--log=<log_file>]
+	pyrevit configs agent sessionstart [(user | auto)] [--log=<log_file>]
+	pyrevit configs agent recordingstart [(user | auto)] [--log=<log_file>]
 	pyrevit configs agent reckless [(enable | disable)] [--log=<log_file>]
 	pyrevit configs telemetry [(enable | disable)] [--log=<log_file>]
 	pyrevit configs telemetry utc [(yes | no)] [--log=<log_file>]
