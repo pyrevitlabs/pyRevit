@@ -754,7 +754,8 @@ namespace pyRevitLabs.PyRevit {
         /// <summary>
         /// How agent sessions start: <c>user</c> when the user starts one in the agent panel, or
         /// <c>auto</c> when an agent's first model request starts one on every open document. The
-        /// host reads it only when pyRevit loads, so a change applies after the next reload.
+        /// host reads it only when pyRevit loads, so a change applies after the next reload; an
+        /// administrator pin of <c>user</c> also applies on the next agent request.
         /// Unknown values read as <c>user</c>, so a typo never opens the model to agents.
         /// </summary>
         /// <remarks>
@@ -792,8 +793,9 @@ namespace pyRevitLabs.PyRevit {
         /// How recordings start: <c>user</c> when the user starts one in the agent panel, where a
         /// start asked for by the CLI or an agent waits for their click, or <c>auto</c> when such a
         /// start begins recording at once. The host reads it only when pyRevit loads, so a change
-        /// applies after the next reload. Unknown values read as <c>user</c>, so a typo never lets
-        /// an agent record unasked.
+        /// applies after the next reload; an administrator pin of <c>user</c> also applies on the
+        /// next agent request. Unknown values read as <c>user</c>, so a typo never lets an agent
+        /// record unasked.
         /// </summary>
         /// <remarks>
         /// Invariant: a value pinned by an administrator wins over the user config. A malformed

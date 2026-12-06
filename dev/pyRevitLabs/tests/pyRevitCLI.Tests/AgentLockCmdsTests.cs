@@ -14,6 +14,26 @@ public class AgentLockCmdsTests {
         Assert.Contains("value", error.Message);
     }
 
+    [Theory]
+    [InlineData("session_start")]
+    [InlineData("recording_start")]
+    public void LockingAStartModeToAutoSaysItNeedsAReloadAndAConfirmation(string key) {
+        var message = PyRevitCLIAgentCmds.LockedMessage(key, "auto");
+
+        Assert.Contains("reload", message);
+        Assert.Contains("confirm", message);
+        Assert.DoesNotContain("next agent request", message);
+    }
+
+    [Theory]
+    [InlineData("session_start", "user")]
+    [InlineData("recording_start", "user")]
+    [InlineData("enabled", "false")]
+    [InlineData("policy", "auto")]
+    public void OtherLocksApplyOnTheNextAgentRequest(string key, string value) {
+        Assert.Contains("next agent request", PyRevitCLIAgentCmds.LockedMessage(key, value));
+    }
+
     [Fact]
     public void ManagedSettingExceptionNamesTheSettingAndTheAdministrator() {
         var error = new PyRevitSettingManagedException(PyRevitConsts.ConfigsAgentPolicyKey);

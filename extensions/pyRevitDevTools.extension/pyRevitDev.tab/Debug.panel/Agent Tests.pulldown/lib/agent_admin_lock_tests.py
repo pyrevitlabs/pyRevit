@@ -172,6 +172,8 @@ class HostLockTests(TestCase):
         harness.set_session_start("auto")
         harness.set_recording_start("auto")
         try:
+            self.assertEqual("auto", harness.session_start())
+            self.assertEqual("auto", request("recording_status")["start"])
             with admin_pins(session_start="user", recording_start="user"):
                 request("ping")
                 self.assertEqual("user", harness.session_start())
@@ -185,6 +187,8 @@ class HostLockTests(TestCase):
         harness.set_session_start("auto")
         harness.set_recording_start("auto")
         try:
+            self.assertEqual("auto", harness.session_start())
+            self.assertEqual("auto", request("recording_status")["start"])
             with admin_pins(), harness.unreadable_machine_config():
                 request("ping")
                 self.assertEqual("user", harness.session_start())

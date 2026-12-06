@@ -509,8 +509,23 @@ namespace pyRevitCLI {
 
             RequireElevation();
             PyRevitConfigs.LockAgentKey(key, value, restrictAccess: true);
-            Console.WriteLine("Locked agent setting \"{0}\" for all users. Running Revit sessions pick it up on the next agent request.", key);
+            Console.WriteLine(LockedMessage(key, value));
             WarnAboutFolderPermissions();
+        }
+
+        /// <summary>
+        /// What <c>lock</c> reports once <paramref name="key"/> is pinned to <paramref name="value"/>.
+        /// </summary>
+        /// <remarks>
+        /// A start mode pinned to <c>auto</c> is the one pin a running Revit doesn't pick up on the
+        /// next request: it applies on the next pyRevit load, after the user confirms it.
+        /// </remarks>
+        public static string LockedMessage(string key, string value) {
+            var startKey = key == PyRevitConsts.ConfigsAgentSessionStartKey
+                || key == PyRevitConsts.ConfigsAgentRecordingStartKey;
+            if (startKey && string.Equals(value, PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase))
+                return $"Locked agent setting \"{key}\" for all users. Running Revit sessions apply it on the next pyRevit reload, once the user confirms it in Revit.";
+            return $"Locked agent setting \"{key}\" for all users. Running Revit sessions pick it up on the next agent request.";
         }
 
         /// <summary>
