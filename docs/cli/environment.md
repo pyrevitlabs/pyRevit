@@ -90,7 +90,7 @@ $ pyrevit env --json --redact
 
 ## The PATH entry of the CLI
 
-`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH`, in the order a new terminal finds them, so the first line is the one that runs:
+`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH`, in the order a new terminal finds them, so the first line is the one that runs in a terminal that received the current `PATH`. A terminal started by a process that began before a `PATH` change can still have the older value:
 
 ```powershell
 $ pyrevit env path which
@@ -108,7 +108,7 @@ User PATH entries:
     C:\Users\<user>\AppData\Local\Programs\pyRevit CLI\bin
 ```
 
-`ensure` adds a directory when it is missing, and `remove` drops every copy of it:
+`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Masterin` is removed by that text:
 
 ```powershell
 $ pyrevit env path ensure "$env:LOCALAPPDATA\Programs\pyRevit CLI\bin" --first

@@ -82,7 +82,7 @@ The [Get RVT Info](../tools/get-rvt-info.md) button in the pyRevit tab shows the
 You can also provide a directory path instead of a single file, and the cli tool will look for all Revit files in that directory and its subdirectories, and print the results. It looks for `.rvt` files, unless you name the types with `--rvt`, `--rte`, `--rfa` and `--rft`. Use the `--csv` option and provide a file path so all this info is exported to a data file instead. You can use this pyrevit cli feature to periodically collect version information about your Revit files.
 
 ```powershell
-$ pyrevit revits fileinfo "C:\Projects" --csv="C:\Reports\fileinfo.csv"
+$ pyrevit revits fileinfo "C:\Program Files\Autodesk\Revit 2026\Samples" --csv="C:\Reports\fileinfo.csv"
 ```
 
 The CSV file has one row per file:

@@ -13,7 +13,7 @@ pyRevit v7.0.0 | Tag: v7.0.0.26278+2233 | Version: 7.0.0.26278 | Url: "https://g
 ...
 ```
 
-`latest` or a search pattern, such as a version, picks one release. A search pattern uses the first (newest) match. Add `--notes` to print the release notes under the release, and `--pre` to include pre-releases:
+`latest` prints the newest release. A search pattern, such as a version, prints every matching release, and `open` and `download` use the first (newest) match. Add `--notes` to print the release notes under the release, and `--pre` to include pre-releases:
 
 ```powershell
 $ pyrevit releases 7.1 --notes
@@ -29,11 +29,11 @@ $ pyrevit releases open latest
 
 ```powershell
 # download the installer
-$ pyrevit releases download installer 7.1.0 --dest="%USERPROFILE%\Downloads"
+$ pyrevit releases download installer 7.1.0 --dest="$env:USERPROFILE\Downloads"
 Downloaded package to "C:\Users\<user>\Downloads\pyRevit_7.1.0.26319_signed.exe"
 
 # or the archive
-$ pyrevit releases download archive 7.1.0 --dest="%USERPROFILE%\Downloads"
+$ pyrevit releases download archive 7.1.0 --dest="$env:USERPROFILE\Downloads"
 Downloaded package to "C:\Users\<user>\Downloads\v7.1.0.26319+1907.zip"
 ```
 

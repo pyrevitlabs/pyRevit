@@ -1,6 +1,6 @@
 # Get RVT Info
 
-You can use this tool in pyRevit’s Project panel to read information about a Revit file (`rvt`, `rte`, `rfa`) without opening it. pyRevit looks up the build number stored in the file in its database, and names the exact version of Revit that saved the file.
+You can use this tool in pyRevit’s Project panel to read information about a Revit file (`rvt`, `rte`, `rfa`) without opening it. pyRevit looks up the build number stored in the file in its database, and names the exact version of Revit that saved the file. A build that is not in the database is shown with the Revit year and the build recorded in the file, with a note that it is not listed.
 
 Here are the results for a project saved by Revit 2026.1:
 
@@ -20,4 +20,4 @@ Project Information (Properties):
 	Project Status = Project Status
 ```
 
-A workshared model adds a `Central Model Path:` line, and a family adds its category and host category. The [`pyrevit revits fileinfo`](../cli/revits.md#file-info) command reads the same information from the command line, and from all the Revit files in a folder.
+A workshared model adds a `Central Model Path:` line, and a family adds its category and host category. The [`pyrevit revits fileinfo`](../cli/revits.md#file-info) command reads the same information from the command line, and from the `.rvt` files of a folder, or the types you name with `--rvt`, `--rte`, `--rfa` and `--rft`.

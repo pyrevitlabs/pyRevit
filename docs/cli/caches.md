@@ -15,7 +15,7 @@ $ pyrevit caches clear 2026     # clear all caches for Revit 2026
 
 ### Clearing BIM360 Caches
 
-You can also use the pyRevit CLI to clear local BIM360 caches for the installed Revit versions. The cache is the `CollaborationCache` folder under `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <revit-year>`, or, from Revit 2024, the folder that `CacheLocation` in the `[CloudModelCache]` section of `Revit.ini` names:
+You can also use the pyRevit CLI to clear local BIM360 caches for the installed Revit versions. The cache is the `CollaborationCache` folder under `%LOCALAPPDATA%\Autodesk\Revit\Autodesk Revit <revit-year>`, or, from Revit 2024, the folder that `CacheLocation` in the `[CloudModelCache]` section of `Revit.ini` names. When that folder does not exist, the command clears the default `CollaborationCache` folder instead:
 
 ```powershell
 $ pyrevit caches bim360 clear --all    # clear all bim360 caches for all Revits

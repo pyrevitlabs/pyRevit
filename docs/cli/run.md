@@ -21,9 +21,9 @@ Log File: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970e
 {"level":"Level 1"}
 ```
 
-The script above prints `HOST_APP.version` and `__inputs__`. `--inputs` passes a JSON object to the script, which reads it as JSON text from `__inputs__`; `--inputs-file` reads the object from a file instead.
+The script above prints `HOST_APP.version` and `__inputs__`. `--inputs` passes a JSON object to the script, which reads it as JSON text from `__inputs__`; `--inputs-file` reads the object from a file instead. Windows PowerShell 5.1 and PowerShell before 7.3 drop the double quotes inside an argument passed to a command, so use `--inputs-file` there.
 
-- `--purge`: Runner creates a temporary directory under `%TEMP%` for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The log goes with them, so the output of the script is not printed: the command ends with `Execution env is successfully purged.` instead.
+- `--purge`: Runner creates a temporary directory under `%TEMP%` for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The log goes with them, so the output of the script is not printed: the command prints `Execution env is successfully purged.` in place of the log.
 
 If `--revit` option is not specified, the run command will use the newest installed version of Revit to run the command. You can however specify the version of Revit e.g. `--revit=2026`
 
