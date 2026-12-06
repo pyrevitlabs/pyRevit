@@ -1,5 +1,37 @@
 # Charts
 
+## ECharts
+
+Use ECharts for charts in the pyRevit output window. ECharts requires WebView2 and access to jsDelivr. The 3D presets also require WebGL. If a chart cannot render, the output shows its data in a table.
+
+```python
+from pyrevit import script
+
+output = script.get_output()
+chart = output.make_echarts_bar()
+chart.set_title("Door counts")
+chart.data.labels = ["Ground floor", "First floor"]
+doors = chart.data.new_dataset("Doors")
+doors.data = [12, 8]
+doors.set_item_style(1, color="#3569b8")
+chart.draw()
+```
+
+Choose a factory based on the form of the data.
+
+| Chart | Dataset values |
+| --- | --- |
+| Line, bar, and race | One number per category in `chart.data.labels`. Use `None` for missing values. For a race, labels are the ordered playback steps. |
+| Scatter | `(x, y)` pairs. |
+| Pie and doughnut | One dataset with one value per slice. Set `chart.data.labels` to name the slices. |
+| Radar | One score per axis in `chart.data.labels`. Add a dataset for each profile. |
+| Calendar | `("YYYY-MM-DD", value)` pairs. |
+| Gauge | Call the dataset’s `set_value(value)` method. |
+| Drill-down | One dataset of `(group_name, [(detail_name, value)])` entries. |
+| 3D bar and scatter | `(x, y, z)` triples. The default 3D bar uses categories on X and Y and numbers on Z. |
+
+Open **pyRevitDev → Debug → ECharts Sample** for working examples.
+
 ##  **Charts Engine**
 
 !!! warning ""
