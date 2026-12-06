@@ -152,17 +152,17 @@ namespace pyRevitCLI {
 
             else if (IsVersionMode) PyRevitCLIAppCmds.PrintVersion(checkUpdates: true);
 
-            else if (all("wiki")) CommonUtils.OpenUrl(PyRevitLabsConsts.WikiUrl);
+            else if (all("wiki")) OpenLink(PyRevitLabsConsts.WikiUrl);
 
-            else if (all("blog")) CommonUtils.OpenUrl(PyRevitLabsConsts.BlogsUrl);
+            else if (all("blog")) OpenLink(PyRevitLabsConsts.BlogsUrl);
 
-            else if (all("docs")) CommonUtils.OpenUrl(PyRevitLabsConsts.DocsUrl);
+            else if (all("docs")) OpenLink(PyRevitLabsConsts.DocsUrl);
 
-            else if (all("source")) CommonUtils.OpenUrl(PyRevitLabsConsts.SourceRepoUrl);
+            else if (all("source")) OpenLink(PyRevitLabsConsts.SourceRepoUrl);
 
-            else if (all("youtube")) CommonUtils.OpenUrl(PyRevitLabsConsts.YoutubeUrl);
+            else if (all("youtube")) OpenLink(PyRevitLabsConsts.YoutubeUrl);
 
-            else if (all("support")) CommonUtils.OpenUrl(PyRevitLabsConsts.SupportUrl);
+            else if (all("support")) OpenLink(PyRevitLabsConsts.SupportUrl);
 
             else if (all("env", "path")) {
                 if (IsHelpMode)
@@ -1139,6 +1139,13 @@ namespace pyRevitCLI {
                 + "Run 'pyrevit configs --help' to list the configs commands.",
                 optionPath);
             Environment.ExitCode = -1;
+        }
+
+        private static void OpenLink(string url) {
+            if (IsHelpMode)
+                PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Main);
+            else
+                CommonUtils.OpenUrl(url);
         }
 
         private static bool all(params string[] keywords) {
