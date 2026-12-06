@@ -2,7 +2,7 @@
 """Route dictionary.
 
 A route pattern can type a parameter as ``<type:name>``. The supported types
-are ``int``, ``float``, ``double`` (a float), ``bool`` (``true``, ``false``,
+are ``int``, ``float``, ``double`` (a finite float), ``bool`` (``true``, ``false``,
 ``1`` or ``0``, in any case) and ``uuid``. A parameter with any other type
 name, or with none, receives the raw text of the request path.
 
@@ -67,6 +67,13 @@ def _validate_pattern(route_pattern):
     return not param_keys.intersection(handler.RESERVED_VAR_NAMES)
 
 
+def _parse_float(val):
+    number = float(val)
+    if number != number or number in (float("inf"), float("-inf")):
+        raise ValueError("Not a finite number: %s" % val)
+    return number
+
+
 def _parse_bool(val):
     lowered = val.lower()
     if lowered in ("true", "1"):
@@ -78,8 +85,8 @@ def _parse_bool(val):
 
 _VALUE_PARSERS = {
     "int": int,
-    "float": float,
-    "double": float,
+    "float": _parse_float,
+    "double": _parse_float,
     "bool": _parse_bool,
     "uuid": uuid.UUID,
 }

@@ -20,6 +20,8 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 ROUTER_PATH = os.path.join(
     REPO_ROOT, "pyrevitlib", "pyrevit", "routes", "server", "router.py"
@@ -111,6 +113,14 @@ class TypedParameterMatchTests(unittest.TestCase):
             router.route_match(_route("/scale/<double:factor>"), "/scale/2.25", "GET")
         )
 
+    def test_float_and_double_parameters_reject_values_that_are_not_finite(self):
+        for pattern in ("/scale/<float:factor>", "/scale/<double:factor>"):
+            for text in ("nan", "NaN", "inf", "-inf", "Infinity", "1e999"):
+                with self.subTest(pattern=pattern, text=text):
+                    self.assertFalse(
+                        router.route_match(_route(pattern), "/scale/" + text, "GET")
+                    )
+
     def test_bool_parameter_accepts_true_false_one_and_zero(self):
         pattern = "/flag/<bool:state>"
         expected = {
@@ -164,7 +174,10 @@ class TypedParameterMatchTests(unittest.TestCase):
         )
 
 
+@pytest.mark.regression
 class PathValuesAreNeverEvaluatedTests(unittest.TestCase):
+    """#4363: a typed path segment is parsed, never evaluated."""
+
     EXPRESSIONS = (
         "__import__('os').environ.__setitem__('%s','1')" % MARKER,
         "__import__('os').getpid()",
