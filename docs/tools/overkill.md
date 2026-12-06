@@ -20,6 +20,6 @@ In the recording, a drafting view holds seven detail lines. Overkill removes fou
 
 ## Line weights
 
-The picker has a **Consider Line Weights** switch, on by default. While it is on, lines with different line weights are not treated as the same line, so a wide line over a thin line stays. Turn the switch off to merge lines regardless of their weight.
+The picker has a **Consider Line Weights** switch, on by default. While it is on, lines with different line weights are not treated as the same line, so a wide line over a thin line stays. Turn the switch off to merge lines regardless of their weight. The switch is part of the picker, so it is available only when nothing is selected.
 
 The whole run is one undo step named **Overkill**.

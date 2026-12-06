@@ -23,7 +23,7 @@ Tools to know:
 - [Batch Sheet Maker](../tools/batch-sheet-maker.md): create many sheets or placeholders from a typed list.
 - [Print Sheets](../tools/print-sheets.md): print or export a set of sheets.
 - [Keynotes](../tools/keynotes.md): manage the keynote file and place keynotes.
-- [Patterns](../tools/patterns.md): create and rescale patterns with Make Pattern.
+- [Patterns](../tools/patterns.md): create and rescale fill patterns with Make Pattern.
 - [ReNumber](../tools/renumber.md): number elements in the order you pick them.
 - [Overkill](../tools/overkill.md): delete lines that other lines cover.
 - [Section Box Navigator](../tools/section-box-navigator.md): adjust the section box of a 3D view.
@@ -108,7 +108,7 @@ Tools to know:
 - [lib and bin](../build-extensions/bundles/lib-and-bin.md): share code between buttons.
 - [Hooks](../build-extensions/extensions/hooks.md) and [checks](../build-extensions/extensions/checks.md).
 - [Share your extension](../custom_extension.md) and [Distribute extensions](../teams/extensions.md).
-- [pyRevit CLI](../cli/index.md) and the [Python API reference](https://docs.pyrevitlabs.io/reference/pyrevit/).
+- [pyRevit CLI](../cli/index.md) and the [Python API reference](../reference/pyrevit/index.md).
 
 First steps:
 
