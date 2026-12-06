@@ -475,8 +475,9 @@ namespace pyRevitLabs.PyRevit {
         /// <see cref="RestrictAdminConfigAccess"/> only hardens the file. A folder that standard users
         /// own, or on which they hold delete or permission-change rights, lets them delete or rename the
         /// file regardless. Merely being able to create files does not: every config-named ini in the
-        /// folder is read and the strictest pin wins. Reports instead of changing the folder, because
-        /// pyRevit and other tools may rely on its current permissions.
+        /// folder is read, the strictest pin wins, and a file not owned by Administrators or SYSTEM
+        /// can only tighten (see <see cref="AgentAdminPolicy.IsTrustedOwner"/>). Reports instead of
+        /// changing the folder, because pyRevit and other tools may rely on its current permissions.
         /// </remarks>
         public static string GetAdminConfigFolderRisk() {
             string folder = Path.GetDirectoryName(AgentAdminPolicy.MachineConfigPath);
@@ -488,11 +489,7 @@ namespace pyRevitLabs.PyRevit {
                 var problems = new List<string>();
 
                 var owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-                bool trustedOwner = owner != null
-                    && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
-                        || owner.IsWellKnown(WellKnownSidType.LocalSystemSid)
-                        || owner.Value.StartsWith("S-1-5-80-", StringComparison.Ordinal));
-                if (!trustedOwner)
+                if (!AgentAdminPolicy.IsTrustedOwner(owner))
                     problems.Add("it is owned by " + DescribeSid(owner) + ", who can change its permissions");
 
                 const FileSystemRights removeRights = FileSystemRights.DeleteSubdirectoriesAndFiles

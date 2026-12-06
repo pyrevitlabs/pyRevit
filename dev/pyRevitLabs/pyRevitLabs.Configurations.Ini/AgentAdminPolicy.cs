@@ -1,3 +1,4 @@
+using System.Security.Principal;
 using System.Text.RegularExpressions;
 using IniParser.Model;
 using IniParser.Parser;
@@ -45,6 +46,7 @@ public sealed class AgentAdminPolicy {
     private static string? cachedKey;
     private static string? pathOverride;
     private static string? directoryOverride;
+    private static Func<string, bool>? trustOverride;
 
     private AgentAdminPolicy() { }
 
@@ -91,7 +93,10 @@ public sealed class AgentAdminPolicy {
     /// lock at an empty folder.
     /// Invariant: every config-named ini in the folder counts, not only the one pyRevit's lookup
     /// prefers. Otherwise a user who can create files there could add a file the lookup prefers and
-    /// hide the real one. Per key the strictest value wins, so an extra file can only tighten.
+    /// hide the real one. Per key the strictest value wins.
+    /// Invariant: only a file owned by Administrators, SYSTEM or a service can loosen a setting
+    /// (<see cref="IsTrustedOwner"/>). Any other file, which a standard user may have created, keeps
+    /// only its tightening pins, so it can't force the host on or turn reckless runs on.
     /// A missing folder or file pins nothing. A file that cannot be read or parsed, or a folder that
     /// cannot be listed, fails closed (see <see cref="Load"/>) and is not cached, so the next read
     /// tries again.
@@ -172,11 +177,85 @@ public sealed class AgentAdminPolicy {
             AgentAdminPolicy policy = Load(path);
             if (policy.ReadFailed)
                 return policy;
-            loaded.Add(policy);
+            loaded.Add(IsTrustedFile(path) ? policy : policy.WithoutLoosening(path));
         }
         AgentAdminPolicy merged = Merge(loaded);
         WarnAboutConflictingEngines(paths, loaded, merged.Engine);
         return merged;
+    }
+
+    /// <summary>
+    /// True when <paramref name="owner"/> is a principal a standard user can't act as: the
+    /// Administrators group, SYSTEM, or a service SID (<c>S-1-5-80-…</c>, which covers
+    /// TrustedInstaller). Files those principals own may loosen agent settings.
+    /// </summary>
+    public static bool IsTrustedOwner(SecurityIdentifier? owner) =>
+        owner != null
+        && (owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+            || owner.IsWellKnown(WellKnownSidType.LocalSystemSid)
+            || owner.Value.StartsWith("S-1-5-80-", StringComparison.Ordinal));
+
+    /// <summary>
+    /// Whether the pins in <paramref name="path"/> may loosen settings, judged by the file's owner.
+    /// </summary>
+    /// <remarks>
+    /// While a test seam replaced the machine config location, files are trusted unless the test
+    /// also set <see cref="OverrideFileTrust"/>: scratch files belong to whoever runs the tests.
+    /// An owner that can't be read counts as untrusted.
+    /// </remarks>
+    private static bool IsTrustedFile(string path) {
+        Func<string, bool>? trust;
+        bool locationOverridden;
+        lock (CacheLock) {
+            trust = trustOverride;
+            locationOverridden = pathOverride != null || directoryOverride != null;
+        }
+        if (trust != null)
+            return trust(path);
+        if (locationOverridden)
+            return true;
+
+        try {
+            var owner = new FileInfo(path).GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            return IsTrustedOwner(owner);
+        }
+        catch (Exception ex) {
+            ConfigurationDiagnostics.ReportWarning(
+                "Could not read the owner of " + path + ", so its agent pins can only tighten: " + ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The pins of a file a standard user may have created, keeping only values that tighten:
+    /// flags that read as <c>false</c>, a policy ceiling below <c>auto</c>, and start modes that
+    /// read as <c>user</c>, each read the fail-closed way. Engine pins are dropped, because no
+    /// engine is stricter than the other. Reports what was dropped, naming the file.
+    /// </summary>
+    private AgentAdminPolicy WithoutLoosening(string path) {
+        var dropped = new List<string>();
+        string? Keep(string key, string? value, bool tightens) {
+            if (value == null || tightens)
+                return value;
+            dropped.Add(key);
+            return null;
+        }
+
+        var kept = new AgentAdminPolicy {
+            Enabled = Keep(EnabledKey, Enabled, Enabled != null && StrictestFlag(new List<string> { Enabled }) == "false"),
+            Policy = Keep(PolicyKey, Policy, Policy != null && NormalizePolicy(Policy) != "auto"),
+            Engine = Keep(EngineKey, Engine, false),
+            UserSkills = Keep(UserSkillsKey, UserSkills, UserSkills != null && StrictestFlag(new List<string> { UserSkills }) == "false"),
+            Reckless = Keep(RecklessKey, Reckless, Reckless != null && StrictestFlag(new List<string> { Reckless }) == "false"),
+            SessionStart = Keep(SessionStartKey, SessionStart, SessionStart != null && StrictestStart(new List<string> { SessionStart }) == "user"),
+            RecordingStart = Keep(RecordingStartKey, RecordingStart, RecordingStart != null && StrictestStart(new List<string> { RecordingStart }) == "user"),
+        };
+
+        if (dropped.Count > 0)
+            ConfigurationDiagnostics.ReportWarning(
+                "Ignored agent pins " + string.Join(", ", dropped) + " in " + Path.GetFileName(path)
+                + ": the file is not owned by Administrators or SYSTEM, so it can only tighten agent settings.");
+        return kept;
     }
 
     /// <summary>
@@ -422,6 +501,17 @@ public sealed class AgentAdminPolicy {
         lock (CacheLock) {
             pathOverride = path;
             directoryOverride = null;
+            cached = null;
+        }
+    }
+
+    /// <summary>
+    /// Test seam: decides which machine config files count as owned by an administrator, in place
+    /// of reading their owners. Null restores the default.
+    /// </summary>
+    internal static void OverrideFileTrust(Func<string, bool>? trust) {
+        lock (CacheLock) {
+            trustOverride = trust;
             cached = null;
         }
     }

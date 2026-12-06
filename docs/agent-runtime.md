@@ -169,7 +169,13 @@ no user skills, no reckless runs, sessions and recordings start in the agent pan
 
 Every config-named `.ini` in `%ProgramData%\pyRevit` is read, not only the one pyRevit would load,
 and the strictest value per key wins: `false` over `true`, the lower policy, `user` over `auto`, and
-`ironpython` when files disagree on the engine. A file added next to the real one can therefore only tighten the lock.
+`ironpython` when files disagree on the engine. Only a file owned by Administrators, SYSTEM or a
+service (such as TrustedInstaller) can loosen a setting. Standard users can usually create files
+in that folder, so any other file keeps only its tightening pins (`false` flags, a policy below
+`auto`, `user` start modes); its `true` flags, `auto` values and engine are ignored, with a
+warning that names the file. `lock` makes Administrators the owner of the file it writes; a file
+you deploy by hand should be owned by Administrators or SYSTEM too. A file added next to the real
+one can therefore only tighten the lock.
 `lock` and `unlock` update every file, and `lock` refuses to touch a machine config it can't parse
 rather than rewrite it and lose its other settings.
 

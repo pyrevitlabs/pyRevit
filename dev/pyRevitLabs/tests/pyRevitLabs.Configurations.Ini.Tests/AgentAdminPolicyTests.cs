@@ -15,6 +15,7 @@ public class AgentAdminPolicyTests : IDisposable {
 
     public void Dispose() {
         AgentAdminPolicy.OverrideMachineConfigPath(null);
+        AgentAdminPolicy.OverrideFileTrust(null);
         Directory.Delete(tempRoot, recursive: true);
     }
 
@@ -296,12 +297,18 @@ public class AgentAdminPolicyTests : IDisposable {
     /// warnings are dropped: test classes outside this collection may report through the same
     /// static handler concurrently.
     /// </summary>
-    private static List<string> CaptureEngineWarnings(Action action) {
+    private static List<string> CaptureEngineWarnings(Action action) => CaptureWarnings("agent engines", action);
+
+    /// <summary>
+    /// Collects the warnings containing <paramref name="marker"/> raised while <paramref name="action"/>
+    /// runs; other warnings are dropped for the same reason as in <see cref="CaptureEngineWarnings"/>.
+    /// </summary>
+    private static List<string> CaptureWarnings(string marker, Action action) {
         var warnings = new List<string>();
         var gate = new object();
         Action<string>? previous = ConfigurationDiagnostics.Warn;
         ConfigurationDiagnostics.Warn = message => {
-            if (!message.Contains("agent engines"))
+            if (!message.Contains(marker))
                 return;
             lock (gate)
                 warnings.Add(message);
@@ -341,6 +348,82 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.Equal("ironpython", policy.Engine);
         Assert.Equal("true", policy.UserSkills);
         Assert.Equal("false", policy.Reckless);
+    }
+
+    [Fact]
+    public void Current_AFileNotOwnedByAnAdministratorCanTightenButNotLoosen() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyRevit_config.ini"), "[agent.admin]\r\npolicy = ask\r\n");
+        File.WriteAllText(
+            Path.Combine(tempRoot, "pyrevit_x.ini"),
+            "[agent.admin]\r\nenabled = true\r\nreckless = true\r\nuser_skills = false\r\nengine = cpython\r\n"
+            + "policy = readonly\r\nsession_start = user\r\nrecording_start = auto\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(path => !path.EndsWith("pyrevit_x.ini", StringComparison.OrdinalIgnoreCase));
+
+        var policy = AgentAdminPolicy.Current;
+
+        Assert.Null(policy.Enabled);
+        Assert.Null(policy.Reckless);
+        Assert.Null(policy.Engine);
+        Assert.Null(policy.RecordingStart);
+        Assert.Equal("false", policy.UserSkills);
+        Assert.Equal("readonly", policy.Policy);
+        Assert.Equal("user", policy.SessionStart);
+    }
+
+    [Fact]
+    public void Current_AnUntrustedFileThatOnlyLoosensLeavesThePolicyAsTheTrustedFileSetsIt() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyRevit_config.ini"), "[agent.admin]\r\npolicy = ask\r\n");
+        File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), "[agent.admin]\r\npolicy = auto\r\nenabled = true\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(path => !path.EndsWith("pyrevit_x.ini", StringComparison.OrdinalIgnoreCase));
+
+        var policy = AgentAdminPolicy.Current;
+
+        Assert.Equal("ask", policy.Policy);
+        Assert.Null(policy.Enabled);
+    }
+
+    [Fact]
+    public void Current_IgnoredLooseningPinsAreReportedWithTheFileName() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), "[agent.admin]\r\nenabled = true\r\nreckless = false\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        List<string> warnings = CaptureWarnings("not owned by", () => Assert.Null(AgentAdminPolicy.Current.Enabled));
+
+        string warning = Assert.Single(warnings);
+        Assert.Contains("pyrevit_x.ini", warning);
+        Assert.Contains("enabled", warning);
+        Assert.DoesNotContain("reckless", warning);
+    }
+
+    [Fact]
+    public void Current_AFileOwnedByAnAdministratorCanLoosen() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), "[agent.admin]\r\nenabled = true\r\nengine = cpython\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(_ => true);
+
+        var policy = AgentAdminPolicy.Current;
+
+        Assert.Equal("true", policy.Enabled);
+        Assert.Equal("cpython", policy.Engine);
+    }
+
+    [Theory]
+    [InlineData("S-1-5-32-544", true)]
+    [InlineData("S-1-5-18", true)]
+    [InlineData("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464", true)]
+    [InlineData("S-1-5-32-545", false)]
+    [InlineData("S-1-5-11", false)]
+    [InlineData("S-1-5-21-1004336348-1177238915-682003330-1001", false)]
+    public void IsTrustedOwner_AcceptsOnlyAdministratorsSystemAndServices(string sid, bool trusted) {
+        Assert.Equal(trusted, AgentAdminPolicy.IsTrustedOwner(new System.Security.Principal.SecurityIdentifier(sid)));
+    }
+
+    [Fact]
+    public void IsTrustedOwner_AnUnknownOwnerIsNotTrusted() {
+        Assert.False(AgentAdminPolicy.IsTrustedOwner(null));
     }
 
     [Fact]
