@@ -10787,7 +10787,7 @@
 
 
 <h1 id="get-rvt-info">Get RVT Info</h1>
-<p>You can use this tool in pyRevit’s Project panel to read information about a Revit file (<code>rvt</code>, <code>rte</code>, <code>rfa</code>) without opening it. pyRevit looks up the build number stored in the file in its database, and names the exact version of Revit that saved the file.</p>
+<p>You can use this tool in pyRevit’s Project panel to read information about a Revit file (<code>rvt</code>, <code>rte</code>, <code>rfa</code>) without opening it. pyRevit looks up the build number stored in the file in its database, and names the exact version of Revit that saved the file. A build that is not in the database is shown with the Revit year and the build recorded in the file, with a note that it is not listed.</p>
 <p>Here are the results for a project saved by Revit 2026.1:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Created in: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Path: "C:\Program Files\Autodesk\Revit 2026" (20250519_1515(x64))
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Workshared: No
@@ -10803,7 +10803,7 @@
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    Project Number = 0001
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    Project Status = Project Status
 </span></code></pre></div>
-<p>A workshared model adds a <code>Central Model Path:</code> line, and a family adds its category and host category. The <a href="../../cli/revits/#file-info"><code>pyrevit revits fileinfo</code></a> command reads the same information from the command line, and from all the Revit files in a folder.</p>
+<p>A workshared model adds a <code>Central Model Path:</code> line, and a family adds its category and host category. The <a href="../../cli/revits/#file-info"><code>pyrevit revits fileinfo</code></a> command reads the same information from the command line, and from the <code>.rvt</code> files of a folder, or the types you name with <code>--rvt</code>, <code>--rte</code>, <code>--rfa</code> and <code>--rft</code>.</p>
 
 
 
