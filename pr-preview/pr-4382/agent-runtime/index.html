@@ -10272,6 +10272,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sessions-and-the-agent-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sessions and the agent panel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skills" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10410,15 +10421,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#session-recorder" class="md-nav__link">
+  <a href="#recorder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Session recorder
+        Recorder
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Session recorder">
+    <nav class="md-nav" aria-label="Recorder">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -11196,6 +11207,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sessions-and-the-agent-panel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sessions and the agent panel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#skills" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11334,15 +11356,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#session-recorder" class="md-nav__link">
+  <a href="#recorder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Session recorder
+        Recorder
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Session recorder">
+    <nav class="md-nav" aria-label="Recorder">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -11611,6 +11633,11 @@ a project file before you commit it.</p>
 <li>
 <p><strong>Start Revit</strong> (or reload pyRevit), and open a model.</p>
 </li>
+<li><strong>Start an agent session.</strong> Open <strong>pyRevit → Agent Panel</strong> (next to Python Shell) and
+   tick the documents agents may work in (the active one is ticked), then click <strong>Start</strong>.
+   Agents can read or change models only while a session is active, and only in its documents;
+   <strong>Add</strong> next to another open document adds it later. When an agent asks for a session first,
+   the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="#sessions-and-the-agent-panel">Sessions and the agent panel</a>.</li>
 <li>
 <p><strong>Check the connection:</strong></p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
@@ -11624,6 +11651,13 @@ a project file before you commit it.</p>
    <code>Agent: &lt;title&gt;</code>; <em>Discard</em> rolls them back.</p>
 </li>
 </ol>
+<div class="admonition note">
+<p class="admonition-title">Upgrading from an earlier build</p>
+<p>Agents need a session. Until the user starts one in the agent panel, model tools answer
+<code>session_inactive</code>, and agents call <code>request_session</code> to ask for one. On a dedicated agent
+machine, run <code>pyrevit configs agent sessionstart auto</code> and reload pyRevit: the first model
+request then starts a session on every open document.</p>
+</div>
 <p>To remove the server: <code>pyrevit mcp uninstall &lt;client&gt;</code>. <code>pyrevit mcp uninstall --all</code> removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with <code>--owned</code>, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
@@ -11667,6 +11701,16 @@ response, large result, captured images and exported files in plaintext under
 <td>Engine for runs that don't name one. Default <code>ironpython</code> (the attached IronPython).</td>
 </tr>
 <tr>
+<td><code>[agent] session_start</code></td>
+<td><code>pyrevit configs agent sessionstart (user \| auto)</code></td>
+<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically. Also in pyRevit Settings.</td>
+</tr>
+<tr>
+<td><code>[agent] recording_start</code></td>
+<td><code>pyrevit configs agent recordingstart (user \| auto)</code></td>
+<td><code>user</code> (default): a <a href="#recorder">recording</a> starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. <code>auto</code>: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as <code>session_start</code>. Also in pyRevit Settings.</td>
+</tr>
+<tr>
 <td><code>[agent] reckless</code></td>
 <td><code>pyrevit configs agent reckless (enable \| disable)</code></td>
 <td>Default <code>false</code>. <code>true</code> runs scripts without the runner's in-script checks: no timeout and no transaction tracking. Turning it on needs your confirmation in Revit, like a looser policy. See <a href="#reckless-mode">Reckless mode</a> for the risks.</td>
@@ -11707,17 +11751,22 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>list_revit_instances</code></td>
 <td>no</td>
-<td>Running Revit sessions with the agent host</td>
+<td>Running Revit sessions with the agent host, each one's agent session state, and <code>busy</code> when it is serving another call</td>
+</tr>
+<tr>
+<td><code>request_session</code></td>
+<td>no</td>
+<td>Ask the user to start an agent session. The agent panel opens with the <code>reason</code> (at most 300 characters), at most once a minute. Only the user can start the session</td>
 </tr>
 <tr>
 <td><code>get_context</code></td>
 <td>no</td>
-<td>Revit and pyRevit versions, agent policy (and <code>reckless: true</code> when <a href="#reckless-mode">reckless mode</a> is on), <code>scripting</code> (engine and Python version scripts run on), document, <code>open_documents</code>, active view, selection, levels</td>
+<td>Revit and pyRevit versions, agent policy (and <code>reckless: true</code> when <a href="#reckless-mode">reckless mode</a> is on), <code>scripting</code> (engine and Python version scripts run on), document, <code>open_documents</code>, active view, selection, levels. The document and each open document carry a <code>key</code> that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which <code>document.in_session</code> says</td>
 </tr>
 <tr>
 <td><code>inspect_elements</code></td>
 <td>no</td>
-<td>Class, category, type, level, location, bounding box and parameters of up to 50 elements; a repeated id is described once</td>
+<td>Class, category, type, level, location, bounding box and parameters of up to 50 elements of the <code>document</code> it names, active or not; a repeated id is described once</td>
 </tr>
 <tr>
 <td><code>lookup_revit_api</code></td>
@@ -11727,7 +11776,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>show_elements</code></td>
 <td>no</td>
-<td>Select, zoom to, or temporarily isolate / hide elements (by id or category) in the active view, or reset the temporary mode. Up to 20000 integer ids and 100 distinct categories (a repeated category counts once), and the categories may match at most 20000 elements (<code>too_many_elements</code> otherwise); an id with no element is listed in <code>missing_ids</code>. No approval prompt. If Revit can't zoom, the response has <code>zoomed: false</code> and a <code>zoom_failed</code> error instead of a dialog blocking Revit. <code>isolate</code> and <code>hide</code> leave out ids the active view doesn't show and list them in <code>not_in_view_ids</code>; <code>select</code> lists them there too but still selects them, so <code>zoom</code> can open a view that shows them; while a temporary isolate is on, the elements it hides count as not shown, so <code>reset</code> before isolating others. <code>view</code> is the view acted on; when zooming makes Revit open another view, <code>active_view</code> names it.</td>
+<td>Select, zoom to, or temporarily isolate / hide elements (by id or category) in the active view, or reset the temporary mode. The <code>document</code> it names must be the active one. Up to 20000 integer ids and 100 distinct categories (a repeated category counts once), and the categories may match at most 20000 elements (<code>too_many_elements</code> otherwise); an id with no element is listed in <code>missing_ids</code>. No approval prompt. If Revit can't zoom, the response has <code>zoomed: false</code> and a <code>zoom_failed</code> error instead of a dialog blocking Revit. <code>isolate</code> and <code>hide</code> leave out ids the active view doesn't show and list them in <code>not_in_view_ids</code>; <code>select</code> lists them there too but still selects them, so <code>zoom</code> can open a view that shows them; while a temporary isolate is on, the elements it hides count as not shown, so <code>reset</code> before isolating others. <code>view</code> is the view acted on; when zooming makes Revit open another view, <code>active_view</code> names it.</td>
 </tr>
 <tr>
 <td><code>navigate_revit_link</code></td>
@@ -11737,17 +11786,17 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>capture_view</code></td>
 <td>no</td>
-<td>PNG of a view for visual checks. <code>export</code> renders any view through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); <code>viewport</code> renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; <code>screen</code> captures the active view window as the user sees it (selection, temporary isolate), fails with <code>view_not_active</code> for any other view, and fails with <code>view_obscured</code> when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view <code>3d</code> renders a temporary 3D view of model categories only, framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>, which is rolled back. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box; <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model; ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error. <code>detail_level</code> (<code>coarse</code>, <code>medium</code>, <code>fine</code>) and <code>display_style</code> (<code>wireframe</code>, <code>hidden_line</code>, <code>shaded</code>, <code>shaded_edges</code>) apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; <code>viewport</code> refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers (pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; not valid with <code>active</code> or <code>3d</code>), except in <code>screen</code> mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>; the field is absent otherwise. Saved under <code>%APPDATA%\pyRevit\agent\captures</code>.</td>
+<td>PNG of a view of the <code>document</code> it names, for visual checks. <code>export</code> renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); <code>viewport</code> renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; <code>screen</code> captures the active view window as the user sees it (selection, temporary isolate) and fails with <code>view_not_active</code> for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and <code>screen</code> fails with <code>view_obscured</code> when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view <code>3d</code> renders a temporary 3D view of model categories only, framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>, which is rolled back. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box; <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model; ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error. <code>detail_level</code> (<code>coarse</code>, <code>medium</code>, <code>fine</code>) and <code>display_style</code> (<code>wireframe</code>, <code>hidden_line</code>, <code>shaded</code>, <code>shaded_edges</code>) apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; <code>viewport</code> refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers (pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; not valid with <code>active</code> or <code>3d</code>), except in <code>screen</code> mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>; the field is absent otherwise. Saved under <code>%APPDATA%\pyRevit\agent\captures</code>.</td>
 </tr>
 <tr>
 <td><code>run_query</code></td>
 <td>never</td>
-<td>Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. <code>workspace</code> appends a folder of the agent's own modules to <code>sys.path</code>, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier <code>sys.path</code> entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on <code>sys.path</code> is moved last for the run and put back afterwards); they are re-imported fresh every run. <code>timeout_s</code> (default 300) stops a script that runs too long. <code>document</code> (title or path from <code>get_context</code>) refuses the run with <code>document_changed</code> when another document is active.</td>
+<td>Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. <code>workspace</code> appends a folder of the agent's own modules to <code>sys.path</code>, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier <code>sys.path</code> entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on <code>sys.path</code> is moved last for the run and put back afterwards); they are re-imported fresh every run. <code>timeout_s</code> (default 300) stops a script that runs too long.</td>
 </tr>
 <tr>
 <td><code>run_modify</code></td>
 <td>after approval</td>
-<td>Run a changing script against the active document; it is refused when no document is active. <code>dry_run=true</code> previews the change set and rolls back. <code>document</code> (title or path from <code>get_context</code>) refuses the run with <code>document_changed</code> when another document is active.</td>
+<td>Run a changing script against the <code>document</code> it names. <code>dry_run=true</code> previews the change set and rolls back</td>
 </tr>
 <tr>
 <td><code>get_run</code></td>
@@ -11757,7 +11806,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>get_recording</code></td>
 <td>no</td>
-<td>A <a href="#session-recorder">session recording</a> the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without <code>recording_id</code> it lists recent recordings. Works without Revit</td>
+<td>A <a href="#recorder">recording</a> the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without <code>recording_id</code> it lists recent recordings. Works without Revit</td>
 </tr>
 <tr>
 <td><code>lookup_pyrevit_api</code></td>
@@ -11772,20 +11821,21 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>run_automation</code></td>
 <td>never</td>
-<td>Run an invocable operation by id with a JSON input object. Runs as a query, so changes are rolled back; it accepts no Python source. <code>document</code> (title or path from <code>get_context</code>) refuses the run with <code>document_changed</code> when another document is active.</td>
+<td>Run an invocable operation by id with a JSON input object, in the <code>document</code> it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source</td>
 </tr>
 </tbody>
 </table>
-<p><code>run_query</code>, <code>run_modify</code> and <code>run_automation</code> accept an optional <code>document</code>: the title or path of the document
-as returned by <code>get_context</code>. When it is given and the active document differs, Revit refuses the run with
-<code>document_changed</code> before anything runs (a <code>not_run</code> request, see
-<a href="#what-became-of-a-request-that-got-no-answer">What became of a request that got no answer</a>), so a plan made for
-one model never lands in another after the user switches tabs. A value with a path separator is compared, normalised
-and ignoring case, with the active document's path only; any other value is compared with its title only, so pass
-the path when two open documents share a title. A blank value, or one that is neither a string nor <code>null</code>, is <code>invalid_params</code>. Omitting
-<code>document</code>, or passing <code>null</code>, leaves the run unbound. The approval prompt always names the document the changes apply to.</p>
+<p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> require
+<code>document</code>: a key from <code>get_context</code>. Element ids are always read in that document, so ids
+from one document can't reach another. A key for a closed document is refused with
+<code>unknown_document</code>. A title or path is not a key and is refused the same way; when it
+names exactly one open document, the message gives that document's key. The CLI's <code>pyrevit agent run</code> takes <code>--document</code> and works in the active
+document without it.</p>
 <p>Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
 reports them in <code>dialogs</code>, so a dialog can't leave the call hanging.</p>
+<p>Tools that read, show or change the model (<code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>,
+<code>show_elements</code>, <code>navigate_revit_link</code>, <code>capture_view</code>) require a <code>title</code> of at most 120
+characters and accept a <code>reason</code> of at most 300. The agent panel shows both in its log.</p>
 <p>Only agent-written code needs approval. <code>show_elements</code> is a fixed host operation that
 changes presentation, never model elements. Temporary hide/isolate runs in its own small
 transaction because the Revit API requires one, and that state isn't saved with the
@@ -11844,9 +11894,9 @@ are listed by <code>list_automation</code> with a stable id, mode, effects, cont
 </span></code></pre></div>
 <p>Each input is <code>"&lt;name&gt;: &lt;type&gt;"</code>, with <code>?</code> for an optional one, and is passed as the keyword
 argument of the same name. Types are <code>string</code> (non-blank, at most 256 characters), <code>number</code>,
-<code>integer</code>, <code>boolean</code>, <code>element</code> (an element id, resolved in the active document) and <code>scalar</code>
+<code>integer</code>, <code>boolean</code>, <code>element</code> (an element id, resolved in the named document) and <code>scalar</code>
 (a string, number or boolean). <code>inputs=()</code> declares an operation that takes no inputs. A
-function with a <code>doc</code> parameter gets the active document. List results keep their first 200
+function with a <code>doc</code> parameter gets the named document. List results keep their first 200
 items and add <code>total</code> and <code>truncated</code>.</p>
 <p>The CLI validates the inputs, then sends a fixed script that calls
 <code>pyrevit.agent._operations.invoke</code>; the operation's module and function travel in the run's
@@ -11866,15 +11916,160 @@ environment variable, in milliseconds).</p>
 also stop earlier when Revit comes to the front. The prompt holds Revit's main thread, so other
 ExternalEvent add-ins such as Routes wait until it is answered, and other agent requests wait
 or get <code>revit_busy</code>. For unattended automation, set <code>policy = auto</code> before starting Revit.
-Switching from <code>ask</code> to <code>auto</code> during a session makes the next modify run ask you to
-confirm the change, so answer that before leaving Revit unattended.</p>
+Switching from <code>ask</code> to <code>auto</code> while Revit is running makes the next modify run ask you to
+confirm the change, so answer that before leaving Revit unattended.
+Unattended agents also need a session: start one before you leave, or set
+<code>[agent] session_start</code> to <code>auto</code>.</p>
 </div>
+<h3 id="sessions-and-the-agent-panel">Sessions and the agent panel</h3>
+<p>The <strong>pyRevit Agent</strong> panel is a dockable pane where the user decides when agents may work.
+Open it with <strong>pyRevit → Agent Panel</strong>. The button is hidden while the agent host is
+disabled.</p>
+<ul>
+<li><strong>Start</strong> starts a session on the documents ticked under <em>Documents agents may work in</em>.
+  The active document is ticked until you tick another. Documents with no window, such as a
+  family an agent opened, aren't offered. Only a click in the panel starts or resumes a session.
+  Agents and the CLI can only ask for one, pause it, or end it.</li>
+<li><em>In the session</em> lists the session's documents. <strong>Remove</strong> takes one out while another
+  remains; documents an agent opened are marked and have <strong>Close</strong> instead, which closes the
+  document without saving. <em>Other open documents</em> lists the rest, each with <strong>Add</strong>. The
+  session keeps its id and state, and the agent's next response reports a document that joined
+  or left in <code>since_last_call</code>.</li>
+<li><strong>Pause</strong> and <strong>Resume</strong> stop and restart model requests. A request already waiting for
+  Revit is refused when Revit picks it up.</li>
+<li><strong>End</strong> ends the session. Closing the session's last document ends it too; closing one of
+  several takes only that one out. Documents an agent's modify run opened, such as a family from
+  <code>EditFamily</code>, are part of the session and are closed without saving when it ends. Revit can't
+  close the active document, so one of them that is active stays open and unsaved: the activity
+  log says so in red, and the user closes it.</li>
+<li>Closing the panel pauses a session the user started. Reopening the panel shows why, and only
+  the user resumes it.</li>
+</ul>
+<p>With <code>[agent] session_start</code> set to <code>auto</code>, the first model request starts a session on every
+open document, and each document opened or created after that joins it. The panel shows the
+activity as usual, without <strong>Start</strong>, <strong>Add</strong> or <strong>End</strong>: <strong>Pause</strong> is how to stop agents, and
+closing the panel doesn't pause. Agents and the CLI can't end the session either. It ends when
+its last document closes, and the next request starts another. Setting <code>session_start</code> back
+to <code>user</code> and reloading pyRevit ends it too (<code>session_start_changed</code>), and the next request
+needs a session started in the panel.</p>
+<p>A session is the user's consent, not a sandbox. What pyRevit enforces:</p>
+<ul>
+<li>A request is refused unless the document it names is in an active session.</li>
+<li>A run that changes an open document outside the session has those changes undone, and the
+  session is paused.</li>
+<li>No public pyRevit API starts or resumes a session, adds a document to one, or makes
+  sessions start automatically. The agent panel holds the only grant for those actions, the
+  session's own state machine refuses a caller without it, and <code>auto</code> needs the confirmation
+  above.</li>
+<li>The activity log shows every resume, and a red entry when something other than the panel
+  tried to start or resume a session, add a document or start a recording and was refused
+  (at most one entry a minute for each of the four). A resume you didn't click is a sign that
+  code in Revit acted for you.</li>
+</ul>
+<p>What it does not enforce: a script runs inside Revit with the full Revit API, so it can read
+documents outside the session, and it can leave code behind that acts after the run, as the
+limits under <a href="#the-guarded-run">The guarded run</a> describe. Code that goes out of its way to
+reach pyRevit's non-public state through reflection isn't stopped either: with the panel's
+grant it resumes a session as the panel would, which the log shows as a resume, and by
+writing the session's state directly it leaves no entry at all. Connect only agents you trust.</p>
+<p>While a document outside the session, or none, is active, the panel says so, and <code>get_context</code>
+names an active document outside the session without its view, selection or levels. Agents still work in the session's
+documents by their keys; only <code>show_elements</code> and <code>capture_view</code> need the
+document to be active, and get <code>wrong_document</code> until the user switches to it.</p>
+<p><strong>Record</strong> starts a <a href="#recorder">recording</a> and <strong>Stop recording</strong> ends it, with or without a
+session. A start the CLI or an agent asked for shows as a request with its reason and limits,
+to record or decline. A recording carries on when the panel is closed, and stops by itself at
+its time limit.</p>
+<p>The panel also shows the policy, the MCP client that called last, the last request, and what a
+waiting request is held up by (the approval prompt or a Revit dialog). Its activity log lists
+the latest 200 requests of this Revit session, grouped by session: title and reason, outcome,
+changes by category, elements to click and select, for runs the script, output, exported
+files, errors and engine, and for captures a thumbnail of the image, which opens in the
+default image viewer when clicked. A run whose changes pyRevit couldn't undo, and one it
+discarded because the agent that sent it had disconnected, say so in the row. Between requests the log marks a document added to the session, taken out or left open, each resume of the session, and each refused attempt to give agents access from outside the panel. Lookups (<code>get_context</code>, <code>lookup_revit_api</code>) are hidden unless <strong>Show lookups</strong> is
+on. The log lives in memory; run records stay on disk.</p>
+<p>Model requests are refused with these error types. <code>ping</code>, <code>lookup_revit_api</code> and the
+session requests always pass.</p>
+<table>
+<thead>
+<tr>
+<th>Error type</th>
+<th>When</th>
+<th>What the agent does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session_inactive</code></td>
+<td>No session is active, and sessions start in the panel</td>
+<td>Call <code>request_session</code>, tell the user, and wait</td>
+</tr>
+<tr>
+<td><code>paused_by_user</code></td>
+<td>The user paused the session</td>
+<td>Wait until the user resumes it</td>
+</tr>
+<tr>
+<td><code>paused_by_host</code></td>
+<td>pyRevit paused it: a run changed a document outside the session, or the panel was closed. The message says which</td>
+<td>Tell the user; only they can resume it</td>
+</tr>
+<tr>
+<td><code>paused_by_agent</code></td>
+<td>An agent paused it, with <code>pyrevit agent session pause</code> or from code in a run</td>
+<td>Tell the user; only they can resume it</td>
+</tr>
+<tr>
+<td><code>document_not_in_session</code></td>
+<td>The request names a document outside the session, or names none while one outside it is active</td>
+<td>Work in the session's documents, or ask the user to add the document in the agent panel</td>
+</tr>
+<tr>
+<td><code>unknown_document</code></td>
+<td>No open document has the key: it was closed, or the key is wrong</td>
+<td>Call <code>get_context</code> for the open documents' keys, and drop ids from a closed document</td>
+</tr>
+<tr>
+<td><code>wrong_document</code></td>
+<td><code>show_elements</code> or <code>capture_view</code> names a document that isn't active</td>
+<td>Ask the user to switch to it. A document with no window, such as a family an agent opened, can't be switched to: read or change it with a run instead, as the message says</td>
+</tr>
+<tr>
+<td><code>session_locked</code></td>
+<td>Something other than the agent panel tried to start or resume the session or add a document to it, code in an agent run tried to take a document out, or an agent tried to end it while sessions start automatically</td>
+<td>Nothing; an agent can't loosen its own session. Pause it to stop</td>
+</tr>
+</tbody>
+</table>
+<p>When the user changed a document in the session, the view or the selection since the agent's
+previous model request, or documents joined or left the session, the next response carries
+<code>since_last_call</code>:</p>
+<ul>
+<li><code>edits</code>: one entry per document the user edited, with its key in <code>document</code> and its title
+  in <code>document_title</code>: added, modified and deleted counts, up to 20 ids of each, the
+  transaction names, and how many were undone or redone. The ids belong to that document. A
+  transaction group the user rolls back takes its transactions out again; <code>rolled_back</code> counts
+  the rolled-back transactions committed before the agent's previous call, whose element ids
+  Revit doesn't list, so the agent re-checks what it read.</li>
+<li><code>active_view</code>: the view now active, with its <code>document</code> and <code>document_title</code>, when it
+  changed. Switching to another of the session's documents counts, even when the two views
+  have the same id.</li>
+<li><code>selection</code>: the <code>document</code>, the count and up to 200 ids, when it changed.</li>
+<li><code>documents</code>: <code>joined</code> and <code>left</code>, each a list of <code>key</code> and <code>title</code>, when the user added a
+  document, a document opened while the session started automatically, or one closed. A
+  document that left takes its pending <code>edits</code> with it.</li>
+</ul>
+<p>Nothing the host does for the agent is reported back to it. The active view and the
+selection are compared when the next request arrives, so switching away and back reports
+nothing.</p>
 <h3 id="skills">Skills</h3>
 <p>The guidance agents read lives in markdown, not in the CLI, so it can change without a
 rebuild:</p>
 <ul>
 <li><code>pyrevitlib/pyrevit/agent/skills/INSTRUCTIONS.md</code> is the short entry text the MCP
-  server sends on <code>initialize</code>. <code>{skills}</code> is replaced with the list of skills.</li>
+  server sends on <code>initialize</code>. <code>{skills}</code> is replaced with the list of skills. Keep it last,
+  and the text before it under 4,096 characters: Claude Code keeps only that much of a
+  server's instructions, and <code>list_skills</code> gives back a list cut short.</li>
 <li>Each skill is a folder with a <code>SKILL.md</code> that starts with <code>name</code> and <code>description</code>
   front matter. The shipped skills are <code>revit-scripting</code> (the core contract for raw Revit API
   scripts), <code>pyrevit-library</code>, <code>modeling</code>, <code>drawings</code>, <code>views</code>, <code>scheduling</code>, <code>family-editing</code>,
@@ -11888,10 +12083,10 @@ Those folders are trusted-account guidance, not organizational policy: a same-na
 is ignored, and user guidance cannot replace shipped safety instructions or host enforcement.
 Names, descriptions, files and paths are bounded and validated; reparse-point paths are ignored.</p>
 <h3 id="navigation-links">Navigation links</h3>
-<p><code>inspect_elements</code> returns an element <code>link</code> with a destination, document reference and element
-ids. Pass that object to <code>navigate_revit_link</code> to select, zoom to, isolate or temporarily hide
-the same elements. The Revit host compares its active document with the link immediately before
-presenting elements. If the document has closed or changed, it returns <code>stale_link</code>; activate the
+<p><code>inspect_elements</code> returns an element <code>link</code> with a destination, document reference (its
+<code>key</code>, title and path) and element ids. Pass that object to <code>navigate_revit_link</code> to select,
+zoom to, isolate or temporarily hide the same elements. The Revit host checks that the link's
+document is still open and is the active document immediately before presenting elements. If the document has closed or changed, it returns <code>stale_link</code>; activate the
 intended document and inspect the elements again. Navigation only uses the fixed presentation
 operation and never executes a command or changes model elements.</p>
 <h3 id="script-contract">Script contract</h3>
@@ -11899,8 +12094,9 @@ operation and never executes a command or changes model elements.</p>
 injects <code>doc</code>, <code>uidoc</code>, <code>app</code>, <code>uiapp</code>, <code>DB</code> (<code>Autodesk.Revit.DB</code>), <code>UI</code>
 (<code>Autodesk.Revit.UI</code>), <code>inputs</code> (the <code>inputs</code> argument as a dict) and <code>export_dir</code> (the
 folder Revit exports from the run may write into, ending with a path separator so that
-<code>ImageExportOptions.FilePath = export_dir</code> writes inside it; see the rules below). Assign
-<code>result</code> to return data. It is serialized to JSON:</p>
+<code>ImageExportOptions.FilePath = export_dir</code> writes inside it; see the rules below). <code>doc</code> is
+the document the request names, active or not; <code>uidoc</code> is set only when that document is the
+active one, and is <code>None</code> otherwise. Assign <code>result</code> to return data. It is serialized to JSON:</p>
 <ul>
 <li><code>ElementId</code> becomes an integer.</li>
 <li><code>Element</code> becomes <code>{id, category, name, class}</code>.</li>
@@ -11935,13 +12131,19 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
 <li>A query that changes the model fails with <code>query_modified_model</code> and is rolled back.</li>
 <li>A run started from inside another run (through <code>AgentHost.HandleRequest</code>) is refused with
   <code>nested_run</code>, or with <code>nested_cpython</code> when a CPython run is started from a CPython script.</li>
-<li><code>run_modify</code> requires an active document and is refused before the script runs when none is
-  active. The other tools (<code>capture_view</code>, <code>inspect_elements</code>, <code>show_elements</code>) also require an
-  active document.</li>
-<li>Background documents a run created or opened (no view in Revit, not linked, not open when
-  the run started) are closed without saving when the run ends, whatever its outcome, and
-  listed in <code>closed_documents</code>. The host blocks their save and save-as operations while a run is
-  active.
+<li><code>run_modify</code> requires a document: the script's <code>doc</code>. It may also change the session's other
+  documents. The approval prompt lists each changed document, isolates the changes in a view
+  only when the run's document is the active one, and one answer keeps or discards them all.
+  Kept, each document gets its changes as one undo entry. Revit can't keep several documents at
+  once: if Revit refuses one, or doesn't report it committed, after others were kept, it is rolled back, the run fails with
+  <code>partial_commit</code> and decision <code>partially_committed</code>, and <code>changes.other_documents</code> marks each
+  document <code>kept</code> or not, with <code>keep_error</code>. A query or dry run rolls back every document.</li>
+<li>Documents a modify run created or opened (not linked, not open when the run started) stay
+  open when the run is committed or changes nothing. They join the agent session as the agent's,
+  are listed with their keys in <code>opened_documents</code>, and are closed without saving when the session
+  ends. After a query, a dry run, or a run that fails or is discarded, the background ones (no
+  view in Revit) are closed without saving and listed in <code>closed_documents</code>. The host blocks
+  their save and save-as operations while a run is active.
   <code>get_context.open_documents</code> lists every open document and marks the background ones.</li>
 <li>While a run is active, the host cancels Revit operations exposed through cancellable save,
   save-as, synchronize-with-central, file-export (except exports into the run's <code>export_dir</code>,
@@ -11971,8 +12173,10 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
   write files, listed above, are not checked. This keeps a run's mistakes
   away from the user's files; it is not a sandbox, since the script can still write files by
   other means.</li>
-<li>A run in any mode that changes another open document fails with <code>other_document_modified</code>
-  and is rolled back. <code>changes.other_documents</code> lists what changed. A project the script opens
+<li>A run in any mode that changes an open document outside the session is rolled back. When
+  nothing else failed, it fails with <code>other_document_modified</code>. If a session is open, the run also pauses it
+  (<code>paused_by_host</code>) until the user resumes it, whatever else failed. <code>changes.other_documents</code>
+  lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
   the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
   the file on disk stays unchanged unless the script writes it by other means. A family from <code>EditFamily</code> or a new document the script creates has no file yet;
@@ -12309,37 +12513,46 @@ it. A run that asks for an engine other than the default also starts cold.</p>
 <tr>
 <td><code>pyrevit agent run</code></td>
 <td>Injects the script into a Revit that is already running</td>
-<td>The active document, through the <a href="#the-guarded-run">guarded run</a>: approval policy and <a href="#run-records">run records</a></td>
+<td>The active document, or the one <code>--document</code> names, through the <a href="#the-guarded-run">guarded run</a>: approval policy and <a href="#run-records">run records</a></td>
 <td>People and shell scripts</td>
 </tr>
 <tr>
 <td><code>pyrevit mcp</code></td>
 <td>Same agent host as <code>agent run</code>, reached through a stdio server</td>
-<td>The active document</td>
+<td>The document each call names</td>
 <td>MCP clients such as Claude Code; started by the client, not typed by hand</td>
 </tr>
 </tbody>
 </table>
-<p><code>pyrevit run</code> and <code>pyrevit agent run</code> share the verb but not the mechanism: <code>run</code> launches its own Revit and never touches a session you have open, while <code>agent run</code> needs a Revit with the agent runtime enabled and acts on the model you are looking at. <code>pyrevit run</code> is documented under <a href="../extensions/#runner-commands">Runner commands</a>.</p>
+<p><code>pyrevit run</code> and <code>pyrevit agent run</code> share the verb but not the mechanism: <code>run</code> launches its own Revit and never touches a session you have open, while <code>agent run</code> needs a Revit with the agent runtime enabled and acts on a model open in it. <code>pyrevit run</code> is documented under <a href="../extensions/#runner-commands">Runner commands</a>.</p>
 <p><code>pyrevit launch</code> is not a fourth way to run a script. It starts a Revit session on a clone and engine without changing the attachment (see <a href="#running-several-clones-side-by-side">Running several clones side by side</a>); <code>agent run</code> and <code>mcp</code> can then target that session by clone name with <code>--revit</code>.</p>
 <h3 id="cli">CLI</h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pyrevit agent status [--json]              running Revit sessions with the agent host
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pyrevit agent context [--revit=&lt;year|pid|clone&gt;]  get_context of a session
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;ViewType&gt;] [--mode=export|viewport|screen] [--width=&lt;pixels&gt;]
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>                  [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;]   PNG of a view, like capture_view
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;]  inspect_elements
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]  lookup_revit_api
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>pyrevit agent run &lt;script_file&gt; [--mode=query|dry_run|modify] [--engine=&lt;e&gt;]
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>                  [--title=&lt;t&gt;] [--inputs=&lt;json&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>                  [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;]
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>pyrevit agent runs [--limit=&lt;n&gt;]           recent runs
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>pyrevit agent show &lt;run_id|req-id&gt;           request, script and response of a run, by run id or request id
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>                                           entries that point at another pyRevit install
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>                  [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   PNG of a view, like capture_view
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   inspect_elements
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]  lookup_revit_api
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>pyrevit agent run &lt;script_file&gt; [--mode=query|dry_run|modify] [--engine=&lt;e&gt;]
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>                  [--title=&lt;t&gt;] [--inputs=&lt;json&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>                  [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;]
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>                  [--document=&lt;key&gt;]       in the document with that key
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>                                           (default: the active document)
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>pyrevit agent runs [--limit=&lt;n&gt;]           recent runs
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>pyrevit agent show &lt;run_id|req-id&gt;           request, script and response of a run, by run id or request id
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>pyrevit agent session (status | pause | end) [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>                                           ask the user to start a session; the CLI
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>                                           can't start or resume one
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>                                           entries that point at another pyRevit install
 </span></code></pre></div>
-<p><code>capture</code>, <code>inspect</code> and <code>lookup</code> are the CLI forms of the <code>capture_view</code>, <code>inspect_elements</code> and <code>lookup_revit_api</code> tools, for clients without MCP. <code>capture</code> takes the view the way the tool does (a name, sheet number or id; the active view without one; <code>3d</code> for a temporary 3D view; <code>--view-type=FloorPlan</code> and the like keep only views of that type when a name is shared, as <code>view_type</code> does) and prints the host's answer without the image data. The host keeps the PNG under <code>%APPDATA%\pyRevit\agent\captures</code>; <code>--out</code> writes it to a file of your choice as well, and <code>path</code> in the output then names that file. <code>inspect</code> takes up to 50 element ids of the active document.</p>
+<p><code>capture</code>, <code>inspect</code> and <code>lookup</code> are the CLI forms of the <code>capture_view</code>, <code>inspect_elements</code> and <code>lookup_revit_api</code> tools, for clients without MCP. <code>capture</code> takes the view the way the tool does (a name, sheet number or id; the active view without one; <code>3d</code> for a temporary 3D view; <code>--view-type=FloorPlan</code> and the like keep only views of that type when a name is shared, as <code>view_type</code> does) and prints the host's answer without the image data. The host keeps the PNG under <code>%APPDATA%\pyRevit\agent\captures</code>; <code>--out</code> writes it to a file of your choice as well, and <code>path</code> in the output then names that file. <code>inspect</code> takes up to 50 element ids of one document.</p>
+<p><code>run</code>, <code>context</code>, <code>capture</code> and <code>inspect</code> read or change the model, so they need an <a href="#sessions-and-the-agent-panel">agent session</a> like the MCP tools and are refused with <code>session_inactive</code> without one; <code>status</code>, <code>lookup</code>, <code>runs</code>, <code>show</code> and <code>session</code> are not. <code>run</code>, <code>capture</code> and <code>inspect</code> work in the active document unless <code>--document</code> names another by its key from <code>agent context</code>; <code>capture</code> still needs that document to be the active one. <code>--title</code> says what a <code>capture</code> or <code>inspect</code> is for in the agent panel, as it does for <code>run</code>.</p>
 <p><code>--timeout</code> defaults to 300 and is capped at 3600; <a href="#reckless-mode">reckless mode</a> ignores it.
 <code>--workspace</code> must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
 check runs when the request is parsed, not at import time. Only folders that report the
@@ -12372,10 +12585,13 @@ the first one is the one that runs. Update or uninstall that install.</p>
 <p>Every run is recorded under <code>%APPDATA%\pyRevit\agent\runs\&lt;timestamp&gt;-&lt;run_id&gt;\</code>:</p>
 <ul>
 <li><code>script.py</code>: the submitted source</li>
-<li><code>request.json</code>: title, mode, engine and inputs</li>
-<li><code>response.json</code>: status, decision, changes, failures, dialogs, output and result. While a run waits
+<li><code>request.json</code>: title, reason, mode, engine and inputs, the session id and the title of the
+  document the request names</li>
+<li><code>response.json</code>: status, decision, changes, failures, dialogs, output and result, with the
+  same session id and document, and the document's path. While a run waits
   for the user's approval it holds a provisional record with <code>status</code> <code>pending</code> and <code>decision</code>
-  <code>awaiting_approval</code>, which the final record replaces. A run folder that keeps it was interrupted at
+  <code>awaiting_approval</code>, which the final record replaces. The provisional record carries the same
+  session id and document title. A run folder that keeps it was interrupted at
   the prompt or before the final write (for example Revit exited), so its outcome is unknown: the user
   may have approved and the change committed. Check the model before repeating the run.
   If the client that sent the run disconnects while the prompt is up, the host makes a best-effort
@@ -12407,20 +12623,42 @@ day when a run is recorded. A run record's age is the last time its folder chang
 instance, including per-launch sessions, shares this folder, so a host start or a later
 recorded run, in the same Revit session or another one, can delete a record older than 14 days
 even while the session that made it is still open.</p>
-<h3 id="session-recorder">Session recorder</h3>
+<h3 id="recorder">Recorder</h3>
 <div class="admonition note">
 <p class="admonition-title">pyRevit 7.2.0 or later</p>
-<p>The session recorder is not part of pyRevit 7.1.0.</p>
+<p>The recorder is not part of pyRevit 7.1.0.</p>
 </div>
-<p>An agent only sees a bug through what the user says afterwards. The session recorder records what happens in Revit between two
+<p>An agent only sees a bug through what the user says afterwards. The recorder records what happens in Revit between two
 explicit user actions, so the agent can read the sequence that led to a bug.</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>start<span class="w"> </span><span class="o">[</span>--no-screenshots<span class="o">]</span><span class="w"> </span><span class="o">[</span>--screenshot-interval<span class="o">=</span><span class="m">5</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-screenshots<span class="o">=</span><span class="m">20</span><span class="o">]</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">                           </span><span class="o">[</span>--max-events<span class="o">=</span><span class="m">5000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-duration<span class="o">=</span><span class="m">1800</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--revit<span class="o">=</span>&lt;year<span class="p">|</span>pid<span class="p">|</span>clone&gt;<span class="o">]</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>stop
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>status
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>recordings<span class="w"> </span><span class="o">[</span>--limit<span class="o">=</span>&lt;count&gt;<span class="o">]</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">                           </span><span class="o">[</span>--max-events<span class="o">=</span><span class="m">5000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-duration<span class="o">=</span><span class="m">1800</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--reason<span class="o">=</span>&lt;reason&gt;<span class="o">]</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">                           </span><span class="o">[</span>--revit<span class="o">=</span>&lt;year<span class="p">|</span>pid<span class="p">|</span>clone&gt;<span class="o">]</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>stop
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>status
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>recordings<span class="w"> </span><span class="o">[</span>--limit<span class="o">=</span>&lt;count&gt;<span class="o">]</span>
 </span></code></pre></div>
 <p>The options take numbers in these ranges: <code>--screenshot-interval</code> 0 to 3600 seconds (<code>0</code> allows a screenshot at every opportunity until <code>--max-screenshots</code> is reached), <code>--max-screenshots</code> 0 to 100 (<code>0</code> takes none), <code>--max-events</code> 1 to 20000 and <code>--max-duration</code> 1 to 14400 seconds. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.</p>
+<p>A recording shows an agent what the user did in every open document, so starting one takes the
+user's consent, apart from an <a href="#sessions-and-the-agent-panel">agent session</a>, which lets agents
+act in chosen documents:</p>
+<ul>
+<li><strong>Record</strong> in the agent panel starts a recording with the default limits.</li>
+<li><code>pyrevit agent record start</code>, the pipe's <code>recording_start</code>, starts nothing by itself. It
+  leaves a request with its <code>--reason</code> and limits, which the user takes or declines in the panel,
+  and answers at once with <code>requested: true</code>. <code>record status</code> shows the <code>pending_request</code> until
+  the user answers, the <code>declined_request</code> after a decline, and the recording once it runs. A
+  new request replaces the pending one.</li>
+<li>With <code>[agent] recording_start</code> set to <code>auto</code>, a start from the CLI or an agent begins
+  recording at once. A change to <code>auto</code> while Revit runs applies only once the user confirms it
+  in a Revit prompt on reload.</li>
+<li>Stopping a recording, its status and <code>get_recording</code> are open to the CLI and agents either way.</li>
+<li>No public pyRevit API starts a recording or makes recordings start automatically. The agent
+  panel holds the only grant to start one, and a caller without it is refused with
+  <code>recording_locked</code>. Like a session, this is a consent step, not a sandbox.</li>
+</ul>
+<p>A recording made during an agent session carries that session's <code>session_id</code>, in its summary
+and its first event. A session can start or end while a recording runs, so each <code>agent_run</code>
+event names its own.</p>
 <p>The user starts a recording, reproduces the problem and stops it. Then the agent calls
 <code>get_recording</code> (with <code>recording_id</code>, <code>offset</code> and <code>limit</code> to page the timeline). There is no
 always-on mode: nothing is captured outside a recording, and every hook is a no-op then. It needs
@@ -12448,7 +12686,7 @@ the agent host enabled, because the CLI reaches Revit through the same pipe.</p>
 </tr>
 <tr>
 <td><code>agent_run</code></td>
-<td>The outcome of each agent run (<code>run_query</code>, <code>run_modify</code>): status, decision, error with traceback, and its captured output. The <code>command</code> event of an agent run only brackets it, since agent scripts capture their own output and report failure here</td>
+<td>The outcome of each agent run (<code>run_query</code>, <code>run_modify</code>): its session id, document and title, status, decision, error with traceback, and its captured output. The <code>command</code> event of an agent run only brackets it, since agent scripts capture their own output and report failure here</td>
 </tr>
 <tr>
 <td><code>log</code></td>
@@ -12634,14 +12872,15 @@ engine; pick one by clone name, or by process id when one clone runs in several 
 </span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>                ▼
 </span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a> ┌──────────────────────────────┐   inside Revit (PyRevit.Runtime, Agent/)
 </span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a> │ AgentHost                    │
-</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a> │  AgentDispatcher ─► ExternalEvent
-</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a> │  AgentRunGuard: TransactionGroup, DocumentChanged diff,
-</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a> │                 save/sync/close blocking, dialog + failure capture
-</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a> │  approval + isolate preview, AgentScriptRunner, run records,
-</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a> │  AgentInspector, AgentApiLookup
-</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a> └──────────────┬───────────────┘
-</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>                ▼
-</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>     ScriptExecutor ─► IronPython / CPython ─► Revit API + pyrevitlib
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a> │  AgentSessions: session gate, AgentPanel: dockable pane + activity log
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a> │  AgentDispatcher ─► ExternalEvent
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a> │  AgentRunGuard: TransactionGroup, DocumentChanged diff,
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a> │                 save/sync/close blocking, dialog + failure capture
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a> │  approval + isolate preview, AgentScriptRunner, run records,
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a> │  AgentInspector, AgentApiLookup
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a> └──────────────┬───────────────┘
+</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>                ▼
+</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>     ScriptExecutor ─► IronPython / CPython ─► Revit API + pyrevitlib
 </span></code></pre></div>
 <p>Why two processes:</p>
 <ul>
@@ -12680,7 +12919,7 @@ If process metadata or the registration timestamp cannot establish liveness, dis
 Any successful pipe check includes the registration in discovery.
 If all pipe checks fail, discovery excludes the registration from the current result but retains its file for subsequent discovery.
 The host keeps a free pipe instance waiting while fewer than four connections are open, and waits 500 ms after a pipe error; a temporarily absent pipe does not establish that the host has stopped.
-After ten failed attempts in a row to create the pipe, the host stops listening, logs an error, removes its registration and keeps no pipe until pyRevit is reloaded.
+After ten failed attempts in a row to create the pipe, the host stops listening, logs an error, removes its registration and keeps no pipe until pyRevit is reloaded. The agent panel then shows the host as off; the agent session stays as it was and carries on after the reload.
 Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</p>
 <h3 id="existing-pieces-this-builds-on">Existing pieces this builds on</h3>
 <table>
@@ -12729,7 +12968,11 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 <tbody>
 <tr>
 <td><code>dev/pyRevitLabs.PyRevit.Runtime/Agent/</code></td>
-<td>Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup. It lives in the runtime so it can call <code>ScriptExecutor</code> directly; every per-year runtime build shares the source.</td>
+<td>Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup; sessions, change awareness, and the agent panel with its activity log and its grant to give agents access (<code>AgentUserGrant</code>). It lives in the runtime so it can call <code>ScriptExecutor</code> directly; every per-year runtime build shares the source. The panel's view is XAML embedded in the runtime and loaded at run time, so the per-year builds need no WPF markup compilation.</td>
+</tr>
+<tr>
+<td><code>pyRevitCore</code> <code>pyRevit.panel/Agent Panel.smartbutton</code></td>
+<td>Opens the agent panel; hides itself while the host is disabled.</td>
 </tr>
 <tr>
 <td><code>pyRevitAssemblyBuilder</code> <code>SessionManagerService</code></td>
@@ -12741,7 +12984,7 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 </tr>
 <tr>
 <td><code>pyRevitLabs.PyRevit</code> <code>PyRevitConfigs</code></td>
-<td><code>Get/SetAgentEnabled</code>, <code>Get/SetAgentPolicy</code>, <code>Get/SetAgentEngine</code>, <code>Get/SetAgentReckless</code>, <code>Get/SetAgentUserSkillsEnabled</code>, <code>Get/SetAgentTabHighlight</code>.</td>
+<td><code>Get/SetAgentEnabled</code>, <code>Get/SetAgentPolicy</code>, <code>Get/SetAgentEngine</code>, <code>Get/SetAgentSessionStart</code>, <code>Get/SetAgentReckless</code>, <code>Get/SetAgentUserSkillsEnabled</code>, <code>Get/SetAgentTabHighlight</code>.</td>
 </tr>
 <tr>
 <td><code>pyRevitCLI</code></td>
@@ -12753,11 +12996,11 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 </tr>
 <tr>
 <td><code>dev/pyRevitLabs.PyRevit.Runtime/Agent/AgentRecorder*.cs</code>, <code>AgentRecording*.cs</code></td>
-<td>The <a href="#session-recorder">session recorder</a>: facade, Revit event session, Revit-free store and reader (the reader is also compiled into <code>pyRevitCLI</code> for <code>get_recording</code>).</td>
+<td>The <a href="#recorder">recorder</a>: facade, Revit event watch, and the Revit-free consent, store and reader (the reader is also compiled into <code>pyRevitCLI</code> for <code>get_recording</code>).</td>
 </tr>
 <tr>
 <td><code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Runtime.Agent.Tests</code></td>
-<td>Unit tests of the run guard against Revit test doubles, and of the recording store, reader, limits and throttle; run in CI.</td>
+<td>Unit tests of the run guard against Revit test doubles, and of the parts with no Revit dependency: sessions, the activity log, change awareness, the panel's view models, and the recording consent, store, reader, limits and throttle; run in CI.</td>
 </tr>
 </tbody>
 </table>
@@ -12771,13 +13014,20 @@ the same limit. Reading a line character by character costs about 1.5 to 2 s for
 on .NET 8 and about twice that on .NET Framework, well inside the 30 second idle limit.
 Methods: <code>ping</code>,
 <code>get_context</code>, <code>run</code>, <code>inspect_elements</code>, <code>show</code>, <code>capture</code>, <code>lookup_api</code>, <code>recording_start</code>,
-<code>recording_stop</code>, <code>recording_status</code>. Errors carry a stable
-<code>data.type</code>, such as <code>revit_busy</code>, <code>no_active_document</code>, <code>document_changed</code>, <code>policy_readonly</code> or
-<code>invalid_params</code>. Only a line that isn't JSON is <code>parse_error</code> (-32700). A parameter of the
-wrong JSON type, or a <code>capture</code> width outside 320-2400, is <code>invalid_params</code>. Any other
-unexpected failure is <code>internal_error</code> with <code>data.outcome</code> <code>unknown</code>, because the work may
-already have run. When a failed <code>capture</code> could not be rolled back either, the details also
-carry <code>rollback_failure</code>.</p>
+<code>recording_stop</code>, <code>recording_status</code>, and the session requests <code>session_status</code>,
+<code>request_session</code>, <code>pause_session</code> and <code>end_session</code>.
+<code>recording_start</code> takes the recording's limits and a <code>reason</code>; while recordings start in the
+agent panel it answers with the recorder's status and <code>requested: true</code> instead of starting one.
+<code>get_context</code> with <code>keep_changes</code> reports <code>since_last_call</code> without clearing it;
+<code>run_automation</code> uses it before its run. <code>run</code>, <code>inspect_elements</code>, <code>show</code> and <code>capture</code> take a
+<code>document</code> key and work in the active document without one. Errors
+carry a stable <code>data.type</code>, such as <code>revit_busy</code>, <code>no_active_document</code>, <code>policy_readonly</code>,
+<code>invalid_params</code> or one of the session refusals in
+<a href="#sessions-and-the-agent-panel">Sessions and the agent panel</a>. Only a line that isn't JSON is
+<code>parse_error</code> (-32700). A parameter of the wrong JSON type, or a <code>capture</code> width outside
+320-2400, is <code>invalid_params</code>. Any other unexpected failure is <code>internal_error</code> with
+<code>data.outcome</code> <code>unknown</code>, because the work may already have run. When a failed <code>capture</code>
+could not be rolled back either, the details also carry <code>rollback_failure</code>.</p>
 <h3 id="what-became-of-a-request-that-got-no-answer">What became of a request that got no answer</h3>
 <p>A client that gets <code>revit_busy</code>, or loses the connection, has to know whether its request ran
 before it sends it again. Every request goes out under a request id (the CLI and MCP server
@@ -12808,7 +13058,7 @@ use <code>req-</code> and twelve hex digits as the JSON-RPC <code>id</code>), an
 </tr>
 </tbody>
 </table>
-<p>Every <code>revit_busy</code> and <code>document_changed</code> the host raises is a <code>not_run</code>. For a <code>run</code> request the host also leaves a
+<p>Every <code>revit_busy</code> the host raises is a <code>not_run</code>. For a <code>run</code> request the host also leaves a
 run folder with <code>status</code> and <code>decision</code> <code>not_run</code>, and returns its <code>run_id</code> and <code>run_dir</code> in the
 error's <code>data</code>. Without it a refused request would leave no trace. A run that did start records
 the request id in <code>request.json</code> and <code>response.json</code> (<code>request_id</code>), so a request can be found
@@ -12826,7 +13076,7 @@ call, or a ping with no answer in time: <code>no_answer</code>), a host <code>in
 sending, the MCP server checks the type, numeric range and array length of each argument given
 against the tool's <code>inputSchema</code>; required arguments and enum values are left to the tool and
 the host. An explicit JSON <code>null</code> is checked like any other value: it is <code>invalid_params</code> unless
-the property's schema lists <code>null</code>, which only <code>revit</code> and <code>document</code> do. An <code>invalid_params</code> from that check has no <code>request_id</code>: nothing was sent. An
+the property's schema lists <code>null</code>, which only <code>revit</code> does. An <code>invalid_params</code> from that check has no <code>request_id</code>: nothing was sent. An
 <code>invalid_params</code> the host returns comes with the <code>request_id</code> of the request it refused.</p>
 <p>A missing record does not prove that resending is safe. A request waits to start for
 <code>start_timeout_s</code> (30 seconds by default, up to an hour for a client that sets it on the pipe) and
@@ -12839,7 +13089,7 @@ after that wait has passed, and send it again only if there is still no record.<
 <li><code>DocumentSynchronizingWithCentral</code>, <code>DocumentSaving</code> and <code>DocumentSavingAs</code> are cancelled for documents open when the run started and for documents the script creates or opens during the run, when Revit marks the event cancellable.
   <code>DocumentClosing</code> is cancelled only for documents open when the run started.
   The script may close documents it creates or opens during the run; save is cancelled while the run lasts.
-  After the guard is disposed, the host closes any of these documents still open in the background without saving; documents with an open view are left open.</li>
+  After the guard is disposed, a committed or unchanged modify run's documents join the session; after any other run, the host closes the ones still open in the background without saving, and documents with an open view are left open.</li>
 <li><code>DialogBoxShowing</code> is captured and dismissed.</li>
 <li><code>FailuresProcessing</code> warnings are recorded and deleted, and errors roll back the
   failing transaction, in every non-linked document. A failure in a family or a new
@@ -12852,9 +13102,9 @@ after that wait has passed, and send it again only if there is still no record.<
    Changes to documents opened from disk are discarded when they are closed without saving, not by rolling back a group.</li>
 <li><strong>Run the script.</strong> Its own transactions nest inside the group.</li>
 <li><strong>Decide:</strong><ul>
-<li><strong>any mode</strong>, another document open at the start or opened from disk during the run changed: roll back every group.
+<li><strong>any mode</strong>, a document outside the session that was open at the start, or one opened from disk during the run, changed: roll back every group.
   The run fails with <code>other_document_modified</code> if the script completed successfully and left no transaction open.
-  Only the active document's group is ever assimilated.</li>
+  Only the groups of the run's document and of the session's other documents are ever assimilated.</li>
 <li><strong>query</strong>: always roll back. A recorded change becomes a <code>query_modified_model</code> error.</li>
 <li><strong>dry_run</strong>: roll back and return the change set.</li>
 <li><strong>modify</strong> with policy <code>readonly</code>: the policy is read before the script and again here,
@@ -12866,7 +13116,7 @@ after that wait has passed, and send it again only if there is still no record.<
   <code>approval: auto</code>.</li>
 <li><strong>modify</strong> with policy <code>ask</code>: while the group is still open, select and temporarily
   isolate the changed elements, and show the approval prompt. The isolation is switched off
-  again inside the group before deciding. Keep → <code>Assimilate()</code>, one undo entry.
+  again inside the group before deciding. Keep → <code>Assimilate()</code>, one undo entry in each changed document.
   Discard → <code>RollBack()</code>.</li>
 </ul>
 </li>
@@ -12884,6 +13134,14 @@ approves inside Revit, and no agent tool can approve a run.</p>
   changes the model or answers the approval prompt after the guard has ended. Those changes
   are neither approved nor recorded. Approval and <code>readonly</code> stop an agent's mistakes, not a
   hostile script: connect only agents you trust, and don't feed them untrusted content.</li>
+<li>Sessions and the recorder's consent are consent steps, not isolation. A session limits which
+  documents a request may name and which documents a run may change, not what a script reads:
+  a script can read any open document through the Revit API. Starting or resuming a session,
+  adding a document and starting a recording need the agent panel's grant, and no public API
+  gives that access, so a plain call left behind by a run can't grant it, and the attempt
+  shows in the panel's activity log. Code that reads pyRevit's non-public state through
+  reflection still can: a resume made with the panel's grant is logged like any other, and
+  one made by writing the session's state directly is not logged.</li>
 <li>Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   <code>sys.modules</code>, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.
@@ -13014,7 +13272,7 @@ itself: the pipe executes requests through an ExternalEvent that never fires whi
 <tbody>
 <tr>
 <td>Run Agent Tests</td>
-<td><code>get_context</code>, <code>inspect_elements</code>, <code>show</code>, <code>capture</code>, <code>lookup_api</code>; what each request refuses (invalid parameters, unsupported or closed views); query runs on both engines (results, error lines, timeouts, workspaces, records, dismissed dialogs); modify runs (decisions, change sets, rollback, open transactions, save and export blocks, other documents, warnings, <code>readonly</code>, a policy changed during the run or outside Revit); the agent settings; the real named pipe (<code>ping</code>, <code>lookup_api</code>, errors, <code>revit_busy</code> while a command runs)</td>
+<td><code>get_context</code>, <code>inspect_elements</code>, <code>show</code>, <code>capture</code>, <code>lookup_api</code>; what each request refuses (invalid parameters, unsupported or closed views); query runs on both engines (results, error lines, timeouts, workspaces, records, dismissed dialogs); modify runs (decisions, change sets, rollback, open transactions, save and export blocks, other documents, documents a run keeps open, warnings, <code>readonly</code>, a policy changed during the run or outside Revit); the agent settings; sessions (start, pause, end, requests, the wrong document, added documents, automatic sessions, closing documents); change awareness; the agent panel (pane, log, refused runs, closing it pauses the session); the real named pipe (<code>ping</code>, <code>lookup_api</code>, errors, <code>revit_busy</code> while a command runs)</td>
 </tr>
 <tr>
 <td>Run Agent Tests (CPython)</td>
@@ -13030,11 +13288,21 @@ itself: the pipe executes requests through an ExternalEvent that never fires whi
 </tr>
 </tbody>
 </table>
-<p>The tests create two scratch projects in the temp folder, set the policy to <code>auto</code> (or <code>ask</code> for the
-approval tests) while they run, then close the projects without saving, reactivate the document
-that was open before, and restore the policy. The settings tests change the real pyRevit config and
+<p>The tests create two scratch projects in the temp folder, make sessions start in the panel and
+start one on the scratch project, and set the policy to <code>auto</code> (or <code>ask</code> for the approval tests) while they run.
+Starting, resuming and adding to a session need the agent panel's grant, so the tests read it
+from the panel's private state to stand in for the user's click, and they need the panel
+registered: restart Revit if pyRevit was attached after it started. They also answer the
+prompt that confirms <code>session_start = auto</code>.
+Then they end their session, close the projects without saving, reactivate the document that was
+open before, and restore the policy and the session setting. They refuse to start while an agent
+session the user started is open, so end yours in the panel first; one that started
+automatically is ended for them. The settings tests change the real pyRevit config and
 put every value back. The pipe tests are skipped when the host is disabled, and the other tests have
 only been run with it enabled.
+Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
+an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip
+code meets a window Revit has just re-created, and nothing in Revit can catch the exception.
 Each test is written to <code>%TEMP%\pyrevit-agent-tests.log</code> before it starts, so if Revit ever hangs, the
 last line of that file names the test that was running.</p>
 <p><code>run_automation</code>, <code>navigate_revit_link</code> and the hints the MCP server adds to run errors call back
