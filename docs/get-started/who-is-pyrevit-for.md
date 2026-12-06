@@ -23,7 +23,7 @@ Tools to know:
 - [Batch Sheet Maker](../tools/batch-sheet-maker.md): create many sheets or placeholders from a typed list.
 - [Print Sheets](../tools/print-sheets.md): print or export a set of sheets.
 - [Keynotes](../tools/keynotes.md): manage the keynote file and place keynotes.
-- [Patterns](../tools/patterns.md): create fill and line patterns.
+- [Patterns](../tools/patterns.md): create and rescale patterns with Make Pattern.
 - [ReNumber](../tools/renumber.md): number elements in the order you pick them.
 - [Overkill](../tools/overkill.md): delete lines that other lines cover.
 - [Section Box Navigator](../tools/section-box-navigator.md): adjust the section box of a 3D view.
@@ -33,7 +33,7 @@ First steps:
 
 1. [Install pyRevit](install.md) and open a project.
 2. In the **Drawing Set** panel, open **Sheets**, then **Batch Sheet Maker**, and create a few placeholder sheets.
-3. Open **Print Sheets** in the **Project** panel to see how a set of sheets is printed.
+3. Open **Print Sheets** in the **Drawing Set** panel to see how a set of sheets is printed.
 
 Next: [BIM manager](#bim-manager) for tools that check the model before issue.
 

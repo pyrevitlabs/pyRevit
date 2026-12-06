@@ -4,6 +4,8 @@
 
 ![Picker with the element types Rooms, Spaces, Doors, Doors by Rooms, Walls, Windows, Parking, Levels and Grids](../assets/tools/renumber/pick-category.png)
 
+**Doors by Rooms** has its own prompts: you pick pairs of a door and a room, and the door is numbered from the room. The steps below describe the other element types.
+
 1. Click **ReNumber**, then choose the element type in the picker.
 2. Enter the number to start with.
 3. Click the elements in the order they should be numbered. The first click gets the start number, and each following click gets the next number.
