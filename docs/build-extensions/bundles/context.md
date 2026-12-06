@@ -31,11 +31,16 @@ If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made u
 Here are a few examples:
 
 ```yaml
-# Tool activates when at least one selected element is a door, wall or floor
+# Tool activates when at least one selected element is a door
 context: Doors
+
+# Tool activates when at least one selected element is a wall
 context: Walls
+
+# Tool activates when at least one selected element is a floor
 context: Floors
 
+# Same as Doors, independent of the Revit language
 context: OST_Doors
 
 # Tool activates when both a space tag and a space are selected
