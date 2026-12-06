@@ -87,9 +87,13 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
         [Test]
         public void BlankPins_FailClosed() {
-            WriteUserConfig("[agent]\r\nenabled = true\r\npolicy = auto\r\nengine = cpython\r\nuser_skills = true\r\nreckless = true\r\n");
-            WriteAdminConfig("[agent.admin]\r\nenabled =\r\npolicy =\r\nengine =\r\nuser_skills =\r\nreckless =\r\n");
+            WriteUserConfig("[agent]\r\nenabled = true\r\npolicy = auto\r\nengine = cpython\r\nuser_skills = true\r\nreckless = true\r\n"
+                + "session_start = auto\r\nrecording_start = auto\r\n");
+            WriteAdminConfig("[agent.admin]\r\nenabled =\r\npolicy =\r\nengine =\r\nuser_skills =\r\nreckless =\r\n"
+                + "session_start =\r\nrecording_start =\r\n");
 
+            Assert.That(PyRevitConfigs.GetAgentSessionStart(), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.GetAgentRecordingStart(), Is.EqualTo("user"));
             Assert.That(PyRevitConfigs.GetAgentEnabled(), Is.False);
             Assert.That(PyRevitConfigs.GetAgentPolicy(), Is.EqualTo("readonly"));
             Assert.That(PyRevitConfigs.GetAgentEngine(), Is.EqualTo("ironpython"));
@@ -188,6 +192,88 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.Throws<PyRevitSettingManagedException>(() => PyRevitConfigs.SetAgentEnabled(true));
             Assert.That(File.ReadAllText(UserConfigPath), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void PinnedSessionStartUser_BeatsUserAuto() {
+            WriteUserConfig("[agent]\r\nsession_start = auto\r\n");
+            WriteAdminConfig("[agent.admin]\r\nsession_start = user\r\n");
+
+            Assert.That(PyRevitConfigs.GetAgentSessionStart(), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentSessionStartKey), Is.True);
+        }
+
+        [Test]
+        public void PinnedRecordingStartUser_BeatsUserAuto() {
+            WriteUserConfig("[agent]\r\nrecording_start = auto\r\n");
+            WriteAdminConfig("[agent.admin]\r\nrecording_start = user\r\n");
+
+            Assert.That(PyRevitConfigs.GetAgentRecordingStart(), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentRecordingStartKey), Is.True);
+        }
+
+        [Test]
+        public void PinnedStartAuto_BeatsUserUser() {
+            WriteUserConfig("[agent]\r\nsession_start = user\r\nrecording_start = user\r\n");
+            WriteAdminConfig("[agent.admin]\r\nsession_start = auto\r\nrecording_start = AUTO\r\n");
+
+            Assert.That(PyRevitConfigs.GetAgentSessionStart(), Is.EqualTo("auto"));
+            Assert.That(PyRevitConfigs.GetAgentRecordingStart(), Is.EqualTo("auto"));
+        }
+
+        [Test]
+        public void PinnedStartMalformed_ReadsAsUser() {
+            WriteUserConfig("[agent]\r\nsession_start = auto\r\nrecording_start = auto\r\n");
+            WriteAdminConfig("[agent.admin]\r\nsession_start = maybe\r\nrecording_start = maybe\r\n");
+
+            Assert.That(PyRevitConfigs.GetAgentSessionStart(), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.GetAgentRecordingStart(), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentSessionStartKey), Is.True);
+        }
+
+        [Test]
+        public void SetAgentSessionStart_WhenPinned_ThrowsAndLeavesUserConfigUntouched() {
+            WriteUserConfig("[agent]\r\nsession_start = user\r\n");
+            WriteAdminConfig("[agent.admin]\r\nsession_start = user\r\n");
+            string before = File.ReadAllText(UserConfigPath);
+
+            Assert.Throws<PyRevitSettingManagedException>(() => PyRevitConfigs.SetAgentSessionStart("auto"));
+            Assert.That(File.ReadAllText(UserConfigPath), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void SetAgentRecordingStart_WhenPinned_ThrowsAndLeavesUserConfigUntouched() {
+            WriteUserConfig("[agent]\r\nrecording_start = user\r\n");
+            WriteAdminConfig("[agent.admin]\r\nrecording_start = user\r\n");
+            string before = File.ReadAllText(UserConfigPath);
+
+            Assert.Throws<PyRevitSettingManagedException>(() => PyRevitConfigs.SetAgentRecordingStart("auto"));
+            Assert.That(File.ReadAllText(UserConfigPath), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void LockValue_StartKeys_AreNormalized() {
+            WriteUserConfig("[agent]\r\nsession_start = user\r\nrecording_start = auto\r\n");
+
+            PyRevitConfigs.LockAgentKey(PyRevitConsts.ConfigsAgentSessionStartKey, "AUTO");
+            PyRevitConfigs.LockAgentKey(PyRevitConsts.ConfigsAgentRecordingStartKey, "User");
+
+            Assert.That(PyRevitConfigs.GetAgentPin(PyRevitConsts.ConfigsAgentSessionStartKey), Is.EqualTo("auto"));
+            Assert.That(PyRevitConfigs.GetAgentPin(PyRevitConsts.ConfigsAgentRecordingStartKey), Is.EqualTo("user"));
+            Assert.That(PyRevitConfigs.GetAgentSessionStart(), Is.EqualTo("auto"));
+            Assert.That(PyRevitConfigs.GetAgentRecordingStart(), Is.EqualTo("user"));
+        }
+
+        [Test]
+        public void LockAgentKey_InvalidStartValue_Throws() {
+            var session = Assert.Throws<PyRevitException>(
+                () => PyRevitConfigs.LockAgentKey(PyRevitConsts.ConfigsAgentSessionStartKey, "bogus"));
+            var recording = Assert.Throws<PyRevitException>(
+                () => PyRevitConfigs.LockAgentKey(PyRevitConsts.ConfigsAgentRecordingStartKey, "bogus"));
+
+            Assert.That(session.Message, Does.Contain("Unknown agent session start"));
+            Assert.That(recording.Message, Does.Contain("Unknown agent recording start"));
+            Assert.That(File.Exists(_adminConfig), Is.False);
         }
 
         [Test]

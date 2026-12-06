@@ -355,6 +355,8 @@ namespace pyRevitLabs.PyRevit {
                 case PyRevitConsts.ConfigsAgentEngineKey: return admin.Engine;
                 case PyRevitConsts.ConfigsAgentUserSkillsEnabledKey: return admin.UserSkills;
                 case PyRevitConsts.ConfigsAgentRecklessKey: return admin.Reckless;
+                case PyRevitConsts.ConfigsAgentSessionStartKey: return admin.SessionStart;
+                case PyRevitConsts.ConfigsAgentRecordingStartKey: return admin.RecordingStart;
                 default: return null;
             }
         }
@@ -549,7 +551,9 @@ namespace pyRevitLabs.PyRevit {
                 && key != PyRevitConsts.ConfigsAgentPolicyKey
                 && key != PyRevitConsts.ConfigsAgentEngineKey
                 && key != PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
-                && key != PyRevitConsts.ConfigsAgentRecklessKey)
+                && key != PyRevitConsts.ConfigsAgentRecklessKey
+                && key != PyRevitConsts.ConfigsAgentSessionStartKey
+                && key != PyRevitConsts.ConfigsAgentRecordingStartKey)
                 throw new PyRevitException($"\"{key}\" is not a lockable agent setting");
         }
 
@@ -564,6 +568,18 @@ namespace pyRevitLabs.PyRevit {
                     if (string.Equals(value, PyRevitConsts.ConfigsAgentEngineCPython, StringComparison.OrdinalIgnoreCase))
                         return PyRevitConsts.ConfigsAgentEngineCPython;
                     throw new PyRevitException($"Unknown agent engine \"{value}\"");
+                case PyRevitConsts.ConfigsAgentSessionStartKey:
+                    if (string.Equals(value, PyRevitConsts.ConfigsAgentSessionStartUser, StringComparison.OrdinalIgnoreCase))
+                        return PyRevitConsts.ConfigsAgentSessionStartUser;
+                    if (string.Equals(value, PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase))
+                        return PyRevitConsts.ConfigsAgentSessionStartAuto;
+                    throw new PyRevitException($"Unknown agent session start \"{value}\"");
+                case PyRevitConsts.ConfigsAgentRecordingStartKey:
+                    if (string.Equals(value, PyRevitConsts.ConfigsAgentRecordingStartUser, StringComparison.OrdinalIgnoreCase))
+                        return PyRevitConsts.ConfigsAgentRecordingStartUser;
+                    if (string.Equals(value, PyRevitConsts.ConfigsAgentRecordingStartAuto, StringComparison.OrdinalIgnoreCase))
+                        return PyRevitConsts.ConfigsAgentRecordingStartAuto;
+                    throw new PyRevitException($"Unknown agent recording start \"{value}\"");
                 default:
                     if (bool.TryParse(value, out bool flag))
                         return flag ? "true" : "false";
@@ -741,20 +757,32 @@ namespace pyRevitLabs.PyRevit {
         /// host reads it only when pyRevit loads, so a change applies after the next reload.
         /// Unknown values read as <c>user</c>, so a typo never opens the model to agents.
         /// </summary>
+        /// <remarks>
+        /// Invariant: a value pinned by an administrator wins over the user config. A malformed
+        /// pin reads as <c>user</c>.
+        /// </remarks>
         public static string GetAgentSessionStart() {
-            IConfigurationService cfg = GetConfigFile();
-            var start = cfg.GetSectionKeyValueOrDefault(
-                PyRevitConsts.ConfigsAgentSection,
-                PyRevitConsts.ConfigsAgentSessionStartKey,
-                PyRevitConsts.ConfigsAgentSessionStartDefault);
+            var start = AgentAdminPolicy.Current.SessionStart;
+            if (start == null) {
+                IConfigurationService cfg = GetConfigFile();
+                start = cfg.GetSectionKeyValueOrDefault(
+                    PyRevitConsts.ConfigsAgentSection,
+                    PyRevitConsts.ConfigsAgentSessionStartKey,
+                    PyRevitConsts.ConfigsAgentSessionStartDefault);
+            }
             return string.Equals(start?.Trim(), PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase)
                 ? PyRevitConsts.ConfigsAgentSessionStartAuto
                 : PyRevitConsts.ConfigsAgentSessionStartUser;
         }
 
+        /// <exception cref="PyRevitException">Any value other than <c>user</c> or <c>auto</c>.</exception>
+        /// <exception cref="PyRevitSettingManagedException">An administrator pinned <c>session_start</c>.</exception>
         public static void SetAgentSessionStart(string start) {
             if (start != PyRevitConsts.ConfigsAgentSessionStartUser && start != PyRevitConsts.ConfigsAgentSessionStartAuto)
                 throw new PyRevitException($"Unknown agent session start \"{start}\"");
+
+            if (IsAgentKeyManaged(PyRevitConsts.ConfigsAgentSessionStartKey))
+                throw new PyRevitSettingManagedException(PyRevitConsts.ConfigsAgentSessionStartKey);
 
             IConfigurationService cfg = GetConfigFile();
             cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentSessionStartKey, start);
@@ -767,21 +795,32 @@ namespace pyRevitLabs.PyRevit {
         /// applies after the next reload. Unknown values read as <c>user</c>, so a typo never lets
         /// an agent record unasked.
         /// </summary>
+        /// <remarks>
+        /// Invariant: a value pinned by an administrator wins over the user config. A malformed
+        /// pin reads as <c>user</c>.
+        /// </remarks>
         public static string GetAgentRecordingStart() {
-            IConfigurationService cfg = GetConfigFile();
-            var start = cfg.GetSectionKeyValueOrDefault(
-                PyRevitConsts.ConfigsAgentSection,
-                PyRevitConsts.ConfigsAgentRecordingStartKey,
-                PyRevitConsts.ConfigsAgentRecordingStartDefault);
+            var start = AgentAdminPolicy.Current.RecordingStart;
+            if (start == null) {
+                IConfigurationService cfg = GetConfigFile();
+                start = cfg.GetSectionKeyValueOrDefault(
+                    PyRevitConsts.ConfigsAgentSection,
+                    PyRevitConsts.ConfigsAgentRecordingStartKey,
+                    PyRevitConsts.ConfigsAgentRecordingStartDefault);
+            }
             return string.Equals(start?.Trim(), PyRevitConsts.ConfigsAgentRecordingStartAuto, StringComparison.OrdinalIgnoreCase)
                 ? PyRevitConsts.ConfigsAgentRecordingStartAuto
                 : PyRevitConsts.ConfigsAgentRecordingStartUser;
         }
 
         /// <exception cref="PyRevitException">Any value other than <c>user</c> or <c>auto</c>.</exception>
+        /// <exception cref="PyRevitSettingManagedException">An administrator pinned <c>recording_start</c>.</exception>
         public static void SetAgentRecordingStart(string start) {
             if (start != PyRevitConsts.ConfigsAgentRecordingStartUser && start != PyRevitConsts.ConfigsAgentRecordingStartAuto)
                 throw new PyRevitException($"Unknown agent recording start \"{start}\"");
+
+            if (IsAgentKeyManaged(PyRevitConsts.ConfigsAgentRecordingStartKey))
+                throw new PyRevitSettingManagedException(PyRevitConsts.ConfigsAgentRecordingStartKey);
 
             IConfigurationService cfg = GetConfigFile();
             cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentRecordingStartKey, start);
