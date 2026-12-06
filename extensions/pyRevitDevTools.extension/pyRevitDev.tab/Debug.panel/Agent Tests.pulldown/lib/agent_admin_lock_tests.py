@@ -30,6 +30,8 @@ class SettingsLockTests(TestCase):
         self.engine = CONFIGS.GetAgentEngine()
         self.skills = CONFIGS.GetAgentUserSkillsEnabled()
         self.reckless = CONFIGS.GetAgentReckless()
+        self.session_start = CONFIGS.GetAgentSessionStart()
+        self.recording_start = CONFIGS.GetAgentRecordingStart()
 
     def tearDown(self):
         """Put the user's settings back."""
@@ -38,6 +40,8 @@ class SettingsLockTests(TestCase):
         CONFIGS.SetAgentEngine(self.engine)
         CONFIGS.SetAgentUserSkillsEnabled(self.skills)
         CONFIGS.SetAgentReckless(self.reckless)
+        CONFIGS.SetAgentSessionStart(self.session_start)
+        CONFIGS.SetAgentRecordingStart(self.recording_start)
 
     def test_pinned_values_win_over_the_user_config_and_stop_when_unpinned(self):
         """Each pinned setting reads as the pin, and the user's value returns after."""
@@ -95,9 +99,32 @@ class SettingsLockTests(TestCase):
         """A pin that is not a valid value reads as the strictest one."""
         CONFIGS.SetAgentEnabled(True)
         CONFIGS.SetAgentPolicy("auto")
-        with admin_pins(enabled="maybe", policy="whatever"):
+        CONFIGS.SetAgentSessionStart("auto")
+        CONFIGS.SetAgentRecordingStart("auto")
+        with admin_pins(
+            enabled="maybe",
+            policy="whatever",
+            session_start="soon",
+            recording_start="soon",
+        ):
             self.assertFalse(CONFIGS.GetAgentEnabled())
             self.assertEqual("readonly", CONFIGS.GetAgentPolicy())
+            self.assertEqual("user", CONFIGS.GetAgentSessionStart())
+            self.assertEqual("user", CONFIGS.GetAgentRecordingStart())
+
+    def test_start_pins_win_over_the_user_config_and_refuse_changes(self):
+        """Pinned start modes read as the pin, refuse changes, and lift when unpinned."""
+        CONFIGS.SetAgentSessionStart("auto")
+        CONFIGS.SetAgentRecordingStart("auto")
+        with admin_pins(session_start="user", recording_start="user"):
+            self.assertEqual("user", CONFIGS.GetAgentSessionStart())
+            self.assertEqual("user", CONFIGS.GetAgentRecordingStart())
+            with self.assertRaises(Exception):
+                CONFIGS.SetAgentSessionStart("auto")
+            with self.assertRaises(Exception):
+                CONFIGS.SetAgentRecordingStart("auto")
+        self.assertEqual("auto", CONFIGS.GetAgentSessionStart())
+        self.assertEqual("auto", CONFIGS.GetAgentRecordingStart())
 
 
 class HostLockTests(TestCase):
@@ -139,6 +166,32 @@ class HostLockTests(TestCase):
                 self.assertNotIn("reckless", request("get_context")["agent"])
         finally:
             CONFIGS.SetAgentReckless(reckless_before)
+
+    def test_a_user_pin_applies_on_the_next_request_without_a_reload(self):
+        """Pinning the start modes to user moves a running host back to the panel."""
+        harness.set_session_start("auto")
+        harness.set_recording_start("auto")
+        try:
+            with admin_pins(session_start="user", recording_start="user"):
+                request("ping")
+                self.assertEqual("user", harness.session_start())
+                self.assertEqual("user", request("recording_status")["start"])
+        finally:
+            harness.set_recording_start("user")
+            harness.restore_session()
+
+    def test_an_unreadable_machine_config_tightens_the_start_modes(self):
+        """A machine config that can't be read moves the host back to the panel."""
+        harness.set_session_start("auto")
+        harness.set_recording_start("auto")
+        try:
+            with admin_pins(), harness.unreadable_machine_config():
+                request("ping")
+                self.assertEqual("user", harness.session_start())
+            self.assertEqual("user", request("recording_status")["start"])
+        finally:
+            harness.set_recording_start("user")
+            harness.restore_session()
 
     def test_a_host_pinned_on_does_not_refuse(self):
         """Pinning enabled to true does not trigger the refusal."""

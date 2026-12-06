@@ -37,6 +37,7 @@ for _assembly in (
         pass
 
 import System
+import System.IO
 import System.Reflection as Reflection
 from System.Diagnostics import Process, ProcessStartInfo
 from System.Reflection import BindingFlags
@@ -75,6 +76,9 @@ _PANEL_TYPE = assmutils.find_type_by_name(
 )
 _DOCUMENTS_TYPE = assmutils.find_type_by_name(
     RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentDocuments"
+)
+_RECORDER_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentRecorder"
 )
 _HIDDEN_STATIC = BindingFlags.NonPublic | BindingFlags.Static
 _HIDDEN_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance
@@ -239,6 +243,29 @@ def set_session_start(mode, answer=None):
     return pressed
 
 
+def set_recording_start(mode, answer=None):
+    """Apply ``[agent] recording_start`` as a pyRevit load does: ``"user"`` or ``"auto"``.
+
+    Args:
+        mode (str): ``"user"`` (recordings start in the panel) or ``"auto"``.
+        answer (int): the button pressed on the prompt that asks the user to
+            confirm ``"auto"``: ``YES`` (the default) or ``NO``.
+
+    Returns:
+        list: the buttons pressed on the prompt; empty when the host didn't ask.
+    """
+    configure = _RECORDER_TYPE.GetMethod("Configure", _HIDDEN_STATIC)
+    arguments = System.Array[System.Object]([mode])
+    if mode != "auto":
+        configure.Invoke(None, arguments)
+        return []
+    with answer_prompts(
+        RECORDINGS_PROMPT, YES if answer is None else answer
+    ) as pressed:
+        configure.Invoke(None, arguments)
+    return pressed
+
+
 def session_titles():
     """Titles of the agent session's documents; empty when there is no session."""
     return [document["title"] for document in session_status()["documents"] or []]
@@ -376,6 +403,7 @@ YES = 6
 NO = 7
 POLICY_PROMPT = "pyRevit Agent policy"
 SESSIONS_PROMPT = "pyRevit Agent sessions"
+RECORDINGS_PROMPT = "pyRevit Agent recordings"
 
 
 @contextmanager
@@ -472,6 +500,26 @@ def admin_pins(**pins):
             _machine_config_stack[-1] if _machine_config_stack else None
         )
         shutil.rmtree(folder, True)
+
+
+@contextmanager
+def unreadable_machine_config():
+    """Hold the innermost ``admin_pins`` machine config open exclusively for the block.
+
+    That is how another process can make the file unreadable. Enter it before
+    anything reads the pins in that ``admin_pins`` block: a read that succeeded
+    is cached by the file's timestamp and would hide the failure.
+    """
+    stream = System.IO.File.Open(
+        _machine_config_stack[-1],
+        System.IO.FileMode.Open,
+        System.IO.FileAccess.Read,
+        getattr(System.IO.FileShare, "None"),
+    )
+    try:
+        yield
+    finally:
+        stream.Dispose()
 
 
 def _policy_in_force():

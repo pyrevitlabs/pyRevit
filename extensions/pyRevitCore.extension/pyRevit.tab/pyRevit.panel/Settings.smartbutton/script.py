@@ -510,6 +510,10 @@ class SettingsWindow(forms.WPFWindow):
         consts = PyRevit.PyRevitConsts
         enabled_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentEnabledKey)
         engine_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentEngineKey)
+        session_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentSessionStartKey)
+        recording_managed = configs.IsAgentKeyManaged(
+            consts.ConfigsAgentRecordingStartKey
+        )
         ceiling = configs.GetAgentPolicyCeiling()
         self._agent_policy_at_open = policy
 
@@ -519,12 +523,22 @@ class SettingsWindow(forms.WPFWindow):
         )
         self.agent_engine_ironpython_rb.IsEnabled = not engine_managed
         self.agent_engine_cpython_rb.IsEnabled = not engine_managed
+        self.agent_session_user_rb.IsEnabled = not session_managed
+        self.agent_session_auto_rb.IsEnabled = not session_managed
+        self.agent_recording_user_rb.IsEnabled = not recording_managed
+        self.agent_recording_auto_rb.IsEnabled = not recording_managed
         if ceiling in ("readonly", "ask"):
             self.agent_policy_auto_rb.IsEnabled = False
         if ceiling == "readonly":
             self.agent_policy_ask_rb.IsEnabled = False
 
-        if enabled_managed or engine_managed or ceiling is not None:
+        if (
+            enabled_managed
+            or engine_managed
+            or session_managed
+            or recording_managed
+            or ceiling is not None
+        ):
             self.show_element(self.agent_managed_note)
 
     def agent_install_client(self, sender, args):
@@ -1132,12 +1146,18 @@ class SettingsWindow(forms.WPFWindow):
         consts = PyRevit.PyRevitConsts
         request_reload = False
         enabled_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentEnabledKey)
+        session_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentSessionStartKey)
+        recording_managed = configs.IsAgentKeyManaged(
+            consts.ConfigsAgentRecordingStartKey
+        )
         enabled = bool(self.agent_cb.IsChecked)
         session_start = "auto" if self.agent_session_auto_rb.IsChecked else "user"
         recording_start = "auto" if self.agent_recording_auto_rb.IsChecked else "user"
         start_changed = (
-            session_start != self._agent_session_start_at_open
-            or recording_start != self._agent_recording_start_at_open
+            not session_managed and session_start != self._agent_session_start_at_open
+        ) or (
+            not recording_managed
+            and recording_start != self._agent_recording_start_at_open
         )
         enabled_changed = not enabled_managed and enabled != self._agent_enabled_at_open
         if enabled_changed or (enabled and start_changed):
@@ -1147,8 +1167,10 @@ class SettingsWindow(forms.WPFWindow):
 
         if not enabled_managed:
             configs.SetAgentEnabled(enabled)
-        configs.SetAgentSessionStart(session_start)
-        configs.SetAgentRecordingStart(recording_start)
+        if not session_managed:
+            configs.SetAgentSessionStart(session_start)
+        if not recording_managed:
+            configs.SetAgentRecordingStart(recording_start)
         configs.SetAgentTabHighlight(bool(self.agent_tab_highlight_cb.IsChecked))
 
         if self.agent_policy_readonly_rb.IsChecked:
