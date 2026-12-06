@@ -93,7 +93,7 @@ core_api = true
 port = 48884
 ```
 
-`host` is the address the server listens on. When it is empty or missing, the server listens on every network interface. The server does not authenticate callers, so only open it to the network on purpose.
+`host` is the address the server listens on. When it is missing, the server listens on `127.0.0.1` and only programs on the same machine can reach it. When it is empty, the server listens on every network interface. The server does not authenticate callers, so only open it to the network on purpose.
 
 ### Telemetry Configs
 
