@@ -44,6 +44,10 @@ namespace pyRevitCLI {
                 PyRevitConfigs.GetAgentUserSkillsEnabled() ? "enabled" : "disabled",
                 PyRevitConfigs.GetAgentReckless() ? ", reckless runs: on" : string.Empty));
 
+            var managed = LockableKeys.Where(PyRevitConfigs.IsAgentKeyManaged).ToList();
+            if (managed.Count > 0)
+                Console.WriteLine("Set by your administrator: " + string.Join(", ", managed));
+
             if (instances.Count == 0) {
                 Console.WriteLine("No running Revit with the agent host.");
                 return;
@@ -64,8 +68,11 @@ namespace pyRevitCLI {
         internal static string StatusLine(AgentInstance instance) {
             string state;
             try {
-                instance.Refresh(PyRevitAgentClient.Ping(instance, identity: true));
-                state = "responding";
+                var ping = PyRevitAgentClient.Ping(instance, identity: true);
+                instance.Refresh(ping);
+                state = ping?.Value<bool?>("disabled_by_admin") == true
+                    ? "responding, but disabled by your administrator"
+                    : "responding";
             }
             catch (AgentClientException ex) when (ex.Code == "revit_busy" && PyRevitAgentClient.PipeExists(instance.Pipe)) {
                 state = "busy";
@@ -399,6 +406,51 @@ namespace pyRevitCLI {
             }
         }
 
+        private static readonly string[] LockableKeys = {
+            PyRevitConsts.ConfigsAgentEnabledKey,
+            PyRevitConsts.ConfigsAgentPolicyKey,
+            PyRevitConsts.ConfigsAgentEngineKey,
+            PyRevitConsts.ConfigsAgentUserSkillsEnabledKey,
+            PyRevitConsts.ConfigsAgentRecklessKey,
+            PyRevitConsts.ConfigsAgentSessionStartKey,
+            PyRevitConsts.ConfigsAgentRecordingStartKey,
+        };
+
+        /// <summary>
+        /// The agent setting and value named on a <c>pyrevit configs agent lock</c> or
+        /// <c>unlock</c> command line. Either is null when the command names none.
+        /// </summary>
+        public static (string Key, string Value) ResolveLockArguments(IDictionary<string, DocoptNet.ValueObject> arguments) {
+            var key =
+                arguments["enabled"].IsTrue ? PyRevitConsts.ConfigsAgentEnabledKey
+                : arguments["policy"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyKey
+                : arguments["engine"].IsTrue ? PyRevitConsts.ConfigsAgentEngineKey
+                : arguments["skills"].IsTrue ? PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
+                : arguments["reckless"].IsTrue ? PyRevitConsts.ConfigsAgentRecklessKey
+                : arguments["sessionstart"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartKey
+                : arguments["recordingstart"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartKey
+                : null;
+            var value =
+                arguments["true"].IsTrue ? "true"
+                : arguments["false"].IsTrue ? "false"
+                : arguments["readonly"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyReadOnly
+                : arguments["ask"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAsk
+                : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAuto
+                : arguments["user"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartUser
+                : arguments["ironpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineIronPython
+                : arguments["cpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineCPython
+                : null;
+            return (key, value);
+        }
+
+        private static string ManagedNote(string key) {
+            if (!PyRevitConfigs.IsAgentKeyManaged(key))
+                return string.Empty;
+            return key == PyRevitConsts.ConfigsAgentPolicyKey
+                ? " (administrator ceiling: " + PyRevitConfigs.GetAgentPolicyCeiling() + ")"
+                : " (set by your administrator)";
+        }
+
         public static void ConfigureEnabled(bool? enable) {
             if (enable.HasValue) {
                 PyRevitConfigs.SetAgentEnabled(enable.Value);
@@ -407,21 +459,25 @@ namespace pyRevitCLI {
                     : "Agent host disabled. Running Revit sessions refuse agent requests from now on.");
             }
             else
-                Console.WriteLine("Agent host is {0}", PyRevitConfigs.GetAgentEnabled() ? "Enabled" : "Disabled");
+                Console.WriteLine("Agent host is {0}{1}",
+                    PyRevitConfigs.GetAgentEnabled() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentEnabledKey));
         }
 
         public static void ConfigurePolicy(string policy) {
             if (policy != null)
                 PyRevitConfigs.SetAgentPolicy(policy);
             else
-                Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy());
+                Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentPolicyKey));
         }
 
         public static void ConfigureEngine(string engine) {
             if (engine != null)
                 PyRevitConfigs.SetAgentEngine(engine);
             else
-                Console.WriteLine("Agent default engine: " + PyRevitConfigs.GetAgentEngine());
+                Console.WriteLine("Agent default engine: " + PyRevitConfigs.GetAgentEngine()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentEngineKey));
         }
 
         public static void ConfigureUserSkills(bool? enable) {
@@ -430,7 +486,87 @@ namespace pyRevitCLI {
                 Console.WriteLine("Agent user skills {0}.", enable.Value ? "enabled" : "disabled");
             }
             else
-                Console.WriteLine("Agent user skills are {0}", PyRevitConfigs.GetAgentUserSkillsEnabled() ? "Enabled" : "Disabled");
+                Console.WriteLine("Agent user skills are {0}{1}",
+                    PyRevitConfigs.GetAgentUserSkillsEnabled() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentUserSkillsEnabledKey));
+        }
+
+        /// <summary>
+        /// <c>pyrevit configs agent lock</c>: lists the pinned settings, or pins one for every user.
+        /// </summary>
+        /// <param name="key">The setting to pin, or null to list the current pins.</param>
+        /// <exception cref="PyRevitException">
+        /// A value is missing or invalid, or the process is not elevated.
+        /// </exception>
+        public static void ConfigureLock(string key, string value) {
+            if (key == null) {
+                PrintLocks();
+                return;
+            }
+
+            if (value == null)
+                throw new PyRevitException($"Give the value to lock \"{key}\" to.");
+
+            RequireElevation();
+            PyRevitConfigs.LockAgentKey(key, value, restrictAccess: true);
+            Console.WriteLine(LockedMessage(key, value));
+            WarnAboutFolderPermissions();
+        }
+
+        /// <summary>
+        /// What <c>lock</c> reports once <paramref name="key"/> is pinned to <paramref name="value"/>.
+        /// </summary>
+        /// <remarks>
+        /// A start mode pinned to <c>auto</c> is the one pin a running Revit doesn't pick up on the
+        /// next request: it applies on the next pyRevit load, after the user confirms it.
+        /// </remarks>
+        public static string LockedMessage(string key, string value) {
+            var startKey = key == PyRevitConsts.ConfigsAgentSessionStartKey
+                || key == PyRevitConsts.ConfigsAgentRecordingStartKey;
+            if (startKey && string.Equals(value, PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase))
+                return $"Locked agent setting \"{key}\" for all users. Running Revit sessions apply it on the next pyRevit reload, once the user confirms it in Revit.";
+            return $"Locked agent setting \"{key}\" for all users. Running Revit sessions pick it up on the next agent request.";
+        }
+
+        /// <summary>
+        /// <c>pyrevit configs agent unlock</c>: removes the pin on one setting, or on all of them.
+        /// </summary>
+        /// <exception cref="PyRevitException">The process is not elevated.</exception>
+        public static void ConfigureUnlock(string key, bool all) {
+            RequireElevation();
+            if (all)
+                PyRevitConfigs.UnlockAllAgentKeys();
+            else
+                PyRevitConfigs.UnlockAgentKey(key);
+            Console.WriteLine(all ? "Unlocked every agent setting." : $"Unlocked agent setting \"{key}\".");
+        }
+
+        private static void PrintLocks() {
+            var pinned = false;
+            foreach (var key in LockableKeys) {
+                if (PyRevitConfigs.GetAgentPin(key) == null)
+                    continue;
+                pinned = true;
+                Console.WriteLine("{0} = {1}{2}", key, PyRevitConfigs.GetAgentPin(key),
+                    key == PyRevitConsts.ConfigsAgentPolicyKey ? " (ceiling)" : string.Empty);
+            }
+            if (pinned)
+                WarnAboutFolderPermissions();
+            else
+                Console.WriteLine("No agent settings are locked.");
+        }
+
+        private static void WarnAboutFolderPermissions() {
+            var risk = PyRevitConfigs.GetAdminConfigFolderRisk();
+            if (risk != null)
+                Console.WriteLine("Warning: " + risk);
+        }
+
+        private static void RequireElevation() {
+            if (!PyRevitInstallScope.IsElevatedProcess())
+                throw new PyRevitException(
+                    "Locking agent settings changes the machine-wide config and needs an elevated "
+                    + "(administrator) command prompt.");
         }
 
         /// <summary>
@@ -445,7 +581,8 @@ namespace pyRevitCLI {
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
-                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart());
+                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentSessionStartKey));
         }
 
         /// <summary>
@@ -460,7 +597,8 @@ namespace pyRevitCLI {
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else
-                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart());
+                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentRecordingStartKey));
         }
 
         /// <summary>
@@ -475,7 +613,9 @@ namespace pyRevitCLI {
                     : "Reckless agent runs disabled. Applies to the next run.");
             }
             else
-                Console.WriteLine("Reckless agent runs are {0}", PyRevitConfigs.GetAgentReckless() ? "Enabled" : "Disabled");
+                Console.WriteLine("Reckless agent runs are {0}{1}",
+                    PyRevitConfigs.GetAgentReckless() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentRecklessKey));
         }
 
         /// <summary>
@@ -494,6 +634,8 @@ namespace pyRevitCLI {
             Console.WriteLine($"Registered MCP server \"{McpServerName}\" ({command} mcp) with {client}.");
             if (PyRevitConfigs.GetAgentEnabled())
                 Console.WriteLine("Agent host remains enabled. Reload pyRevit or restart Revit, then restart the MCP client.");
+            else if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey))
+                Console.WriteLine("The agent host is disabled by your administrator, so the MCP server will not reach Revit.");
             else
                 Console.WriteLine("Enable the agent host with 'pyrevit configs agent enable', reload pyRevit or restart Revit, then restart the MCP client.");
         }

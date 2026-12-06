@@ -111,6 +111,79 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(IsReadOnly(machineConfigFile), Is.True);
         }
 
+        /// <summary>Seeding over a machine config keeps its administrator pins and takes everything else from the user config.</summary>
+        [Test]
+        public void TrySeedConfig_DifferentPath_KeepsTheMachineConfigsAdminPins() {
+            SetScope(PyRevitInstallScope.ConfigScopePerUser);
+            string userRoot = Path.Combine(_tempRoot, "AppDataPyRevit");
+            string machineRoot = Path.Combine(_tempRoot, "ProgramDataPyRevit");
+            SetConfigRoots(userRoot, machineRoot);
+            CreateConfig(userRoot, ConfigContent);
+            string machineConfigFile = CreateConfig(
+                machineRoot, "[core]\r\nuserlocale = de_de\r\n[agent.admin]\r\nenabled = false\r\npolicy = \"ask\"\r\n");
+
+            Assert.That(PyRevitConfigs.TrySeedConfig(), Is.True);
+
+            var pins = AgentAdminPolicy.Load(machineConfigFile);
+            Assert.That(pins.Enabled, Is.EqualTo("false"));
+            Assert.That(pins.Policy, Is.EqualTo("ask"));
+            Assert.That(File.ReadAllText(machineConfigFile), Does.Contain("en_us"));
+            Assert.That(File.ReadAllText(machineConfigFile), Does.Not.Contain("de_de"));
+        }
+
+        /// <summary>Seeding never carries administrator pins from the user config into the machine config.</summary>
+        [Test]
+        public void TrySeedConfig_DifferentPath_DoesNotCopyTheUserConfigsAdminPins() {
+            SetScope(PyRevitInstallScope.ConfigScopePerUser);
+            string userRoot = Path.Combine(_tempRoot, "AppDataPyRevit");
+            string machineRoot = Path.Combine(_tempRoot, "ProgramDataPyRevit");
+            SetConfigRoots(userRoot, machineRoot);
+            CreateConfig(userRoot, ConfigContent + "[agent.admin]\r\nenabled = true\r\nreckless = true\r\n");
+            string machineConfigFile = Path.Combine(machineRoot, PyRevitLabsConsts.DefaultConfigsFileName);
+
+            Assert.That(PyRevitConfigs.TrySeedConfig(), Is.True);
+
+            Assert.That(AgentAdminPolicy.Load(machineConfigFile).IsEmpty, Is.True);
+            Assert.That(File.ReadAllText(machineConfigFile), Does.Contain("en_us"));
+        }
+
+        /// <summary>Seeding with a lock over a machine config that holds pins keeps them and marks the result read-only.</summary>
+        [Test]
+        public void TrySeedConfig_DifferentPathWithLock_KeepsPinsAndSetsReadOnly() {
+            SetScope(PyRevitInstallScope.ConfigScopePerUser);
+            string userRoot = Path.Combine(_tempRoot, "AppDataPyRevit");
+            string machineRoot = Path.Combine(_tempRoot, "ProgramDataPyRevit");
+            SetConfigRoots(userRoot, machineRoot);
+            CreateConfig(userRoot, ConfigContent);
+            string machineConfigFile = CreateConfig(machineRoot, "[agent.admin]\r\nreckless = false\r\n");
+
+            try {
+                Assert.That(PyRevitConfigs.TrySeedConfig(lockSeedConfig: true), Is.True);
+
+                Assert.That(AgentAdminPolicy.Load(machineConfigFile).Reckless, Is.EqualTo("false"));
+                Assert.That(File.ReadAllText(machineConfigFile), Does.Contain("en_us"));
+                Assert.That(IsReadOnly(machineConfigFile), Is.True);
+            }
+            finally {
+                File.SetAttributes(machineConfigFile, FileAttributes.Normal);
+            }
+        }
+
+        /// <summary>Seeding refuses to replace a machine config it can't parse, so pins in it aren't lost.</summary>
+        [Test]
+        public void TrySeedConfig_UnparseableMachineConfig_ThrowsAndLeavesItAlone() {
+            SetScope(PyRevitInstallScope.ConfigScopePerUser);
+            string userRoot = Path.Combine(_tempRoot, "AppDataPyRevit");
+            string machineRoot = Path.Combine(_tempRoot, "ProgramDataPyRevit");
+            SetConfigRoots(userRoot, machineRoot);
+            CreateConfig(userRoot, ConfigContent);
+            const string broken = "[agent.admin]\r\nenabled = false\r\nthis line is not ini\r\n";
+            string machineConfigFile = CreateConfig(machineRoot, broken);
+
+            Assert.Throws<PyRevitException>(() => PyRevitConfigs.TrySeedConfig());
+            Assert.That(File.ReadAllText(machineConfigFile), Is.EqualTo(broken));
+        }
+
         private void SetConfigRoots(string userRoot, string machineRoot) {
             Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, userRoot);
             Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, machineRoot);
