@@ -897,25 +897,10 @@ namespace pyRevitCLI {
                 }
 
                 else if (all("agent")) {
-                    var lockKey =
-                        arguments["enabled"].IsTrue ? PyRevitConsts.ConfigsAgentEnabledKey
-                        : arguments["policy"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyKey
-                        : arguments["engine"].IsTrue ? PyRevitConsts.ConfigsAgentEngineKey
-                        : arguments["skills"].IsTrue ? PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
-                        : arguments["reckless"].IsTrue ? PyRevitConsts.ConfigsAgentRecklessKey
-                        : null;
+                    var (lockKey, lockValue) = PyRevitCLIAgentCmds.ResolveLockArguments(arguments);
 
                     if (all("lock"))
-                        PyRevitCLIAgentCmds.ConfigureLock(
-                            lockKey,
-                            arguments["true"].IsTrue ? "true"
-                            : arguments["false"].IsTrue ? "false"
-                            : arguments["readonly"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyReadOnly
-                            : arguments["ask"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAsk
-                            : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAuto
-                            : arguments["ironpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineIronPython
-                            : arguments["cpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineCPython
-                            : null);
+                        PyRevitCLIAgentCmds.ConfigureLock(lockKey, lockValue);
 
                     else if (all("unlock"))
                         PyRevitCLIAgentCmds.ConfigureUnlock(lockKey, arguments["--all"].IsTrue);

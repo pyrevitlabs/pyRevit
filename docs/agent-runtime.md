@@ -102,8 +102,8 @@ or `codex` command line tools, so those two entries stay; run `pyrevit mcp unins
 | `[agent] enabled` | `pyrevit configs agent (enable \| disable)` | Starts the in-Revit host on the next pyRevit load. Default `false`. Disabling also refuses every later request with `agent_disabled` at once. The host never starts in a Revit running as administrator. |
 | `[agent] policy` | `pyrevit configs agent policy (readonly \| ask \| auto)` | `readonly`: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. `ask` (default): each modify run needs approval in Revit. `auto`: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts. |
 | `[agent] engine` | `pyrevit configs agent engine (ironpython \| cpython)` | Engine for runs that don't name one. Default `ironpython` (the attached IronPython). |
-| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, `auto` applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps `user` until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies `auto`. Going back to `user` ends a session that started automatically. Also in pyRevit Settings. |
-| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as `session_start`. Also in pyRevit Settings. |
+| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, `auto` applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps `user` until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies `auto`. Going back to `user` ends a session that started automatically. Also in pyRevit Settings. An administrator can pin it (see [Admin lock](#admin-lock)). |
+| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as `session_start`. Also in pyRevit Settings. An administrator can pin it (see [Admin lock](#admin-lock)). |
 | `[agent] reckless` | `pyrevit configs agent reckless (enable \| disable)` | Default `false`. `true` runs scripts without the runner's in-script checks: no timeout and no transaction tracking. Turning it on needs your confirmation in Revit, like a looser policy. See [Reckless mode](#reckless-mode) for the risks. |
 
 Run any of these commands without a value to print the current setting.
@@ -122,7 +122,9 @@ pyrevit configs agent lock policy (readonly | ask | auto)
 pyrevit configs agent lock engine (ironpython | cpython)
 pyrevit configs agent lock skills (true | false)
 pyrevit configs agent lock reckless (true | false)
-pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | --all)
+pyrevit configs agent lock sessionstart (user | auto)
+pyrevit configs agent lock recordingstart (user | auto)
+pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | sessionstart | recordingstart | --all)
 ```
 
 `lock` and `unlock` need an elevated prompt. `lock` also limits the machine config to
@@ -136,6 +138,8 @@ read access, so a standard user cannot remove a pin.
 | `engine` | Fixed. Also the default for runs that don't name one, and a run that names the other engine is refused with `engine_locked`. |
 | `user_skills` | Fixed. `false` stops the MCP server loading user-authored skills. |
 | `reckless` | Fixed. `false` keeps every run under the runner's in-script checks, and a run already in reckless mode returns to them at the next run. `true` turns [reckless mode](#reckless-mode) on for every user, who still has to confirm it in Revit before it applies. |
+| `session_start` | Fixed. `user` keeps sessions starting in the agent panel; in a running Revit it applies on the next agent request, without a reload, and ends a session that started automatically. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
+| `recording_start` | Fixed. `user` keeps recordings starting with the user's click in the agent panel; in a running Revit it applies on the next agent request, without a reload. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
 
 `tab_highlight` is cosmetic and can't be pinned. The pins are read from the machine config only, and
 the `[agent.admin]` section is not copied when that config seeds a new user's profile.
@@ -155,16 +159,17 @@ What users see:
   `get_context` reports `agent.policy_managed`.
 
 Pins fail closed: an `enabled`, `user_skills` or `reckless` value that is not `true` or `false`
-reads as `false`, a `policy` that isn't one of the three values reads as `readonly`, and an unknown
-`engine` reads as `ironpython`. A key that is present but blank, such as `enabled =` left by an
+reads as `false`, a `policy` that isn't one of the three values reads as `readonly`, an unknown
+`engine` reads as `ironpython`, and a `session_start` or `recording_start` that isn't `user` or
+`auto` reads as `user`. A key that is present but blank, such as `enabled =` left by an
 unset template variable in a hand-deployed file, counts as a pin with an invalid value, not as
 no pin. A machine config that exists but can't be read or parsed, for example because another
 process holds it open exclusively, locks everything in the same way (host off, policy `readonly`,
-no user skills, no reckless runs) until it can be read again; a missing file pins nothing.
+no user skills, no reckless runs, sessions and recordings start in the agent panel) until it can be read again; a missing file pins nothing.
 
 Every config-named `.ini` in `%ProgramData%\pyRevit` is read, not only the one pyRevit would load,
-and the strictest value per key wins: `false` over `true`, the lower policy, and `ironpython` when
-files disagree on the engine. A file added next to the real one can therefore only tighten the lock.
+and the strictest value per key wins: `false` over `true`, the lower policy, `user` over `auto`, and
+`ironpython` when files disagree on the engine. A file added next to the real one can therefore only tighten the lock.
 `lock` and `unlock` update every file, and `lock` refuses to touch a machine config it can't parse
 rather than rewrite it and lose its other settings.
 

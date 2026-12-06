@@ -412,7 +412,36 @@ namespace pyRevitCLI {
             PyRevitConsts.ConfigsAgentEngineKey,
             PyRevitConsts.ConfigsAgentUserSkillsEnabledKey,
             PyRevitConsts.ConfigsAgentRecklessKey,
+            PyRevitConsts.ConfigsAgentSessionStartKey,
+            PyRevitConsts.ConfigsAgentRecordingStartKey,
         };
+
+        /// <summary>
+        /// The agent setting and value named on a <c>pyrevit configs agent lock</c> or
+        /// <c>unlock</c> command line. Either is null when the command names none.
+        /// </summary>
+        public static (string Key, string Value) ResolveLockArguments(IDictionary<string, DocoptNet.ValueObject> arguments) {
+            var key =
+                arguments["enabled"].IsTrue ? PyRevitConsts.ConfigsAgentEnabledKey
+                : arguments["policy"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyKey
+                : arguments["engine"].IsTrue ? PyRevitConsts.ConfigsAgentEngineKey
+                : arguments["skills"].IsTrue ? PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
+                : arguments["reckless"].IsTrue ? PyRevitConsts.ConfigsAgentRecklessKey
+                : arguments["sessionstart"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartKey
+                : arguments["recordingstart"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartKey
+                : null;
+            var value =
+                arguments["true"].IsTrue ? "true"
+                : arguments["false"].IsTrue ? "false"
+                : arguments["readonly"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyReadOnly
+                : arguments["ask"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAsk
+                : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAuto
+                : arguments["user"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartUser
+                : arguments["ironpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineIronPython
+                : arguments["cpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineCPython
+                : null;
+            return (key, value);
+        }
 
         private static string ManagedNote(string key) {
             if (!PyRevitConfigs.IsAgentKeyManaged(key))
@@ -537,7 +566,8 @@ namespace pyRevitCLI {
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
-                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart());
+                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentSessionStartKey));
         }
 
         /// <summary>
@@ -552,7 +582,8 @@ namespace pyRevitCLI {
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else
-                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart());
+                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentRecordingStartKey));
         }
 
         /// <summary>
