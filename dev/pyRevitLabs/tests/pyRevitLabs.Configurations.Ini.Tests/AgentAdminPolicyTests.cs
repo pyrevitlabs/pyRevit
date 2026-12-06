@@ -32,8 +32,11 @@ public class AgentAdminPolicyTests : IDisposable {
     [Fact]
     public void Load_AdminSection_ReturnsEveryPinnedKey() {
         var policy = AgentAdminPolicy.Load(WriteConfig(
-            "[agent.admin]\r\nenabled = false\r\npolicy = readonly\r\nengine = cpython\r\nuser_skills = false\r\nreckless = false\r\n"));
+            "[agent.admin]\r\nenabled = false\r\npolicy = readonly\r\nengine = cpython\r\nuser_skills = false\r\nreckless = false\r\n"
+            + "session_start = auto\r\nrecording_start = user\r\n"));
 
+        Assert.Equal("auto", policy.SessionStart);
+        Assert.Equal("user", policy.RecordingStart);
         Assert.Equal("false", policy.Enabled);
         Assert.Equal("readonly", policy.Policy);
         Assert.Equal("cpython", policy.Engine);
@@ -58,6 +61,8 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.Null(policy.Engine);
         Assert.Null(policy.UserSkills);
         Assert.Null(policy.Reckless);
+        Assert.Null(policy.SessionStart);
+        Assert.Null(policy.RecordingStart);
     }
 
     [Fact]
@@ -162,6 +167,8 @@ public class AgentAdminPolicyTests : IDisposable {
             Assert.Equal("readonly", policy.Policy);
             Assert.Equal("false", policy.UserSkills);
             Assert.Equal("false", policy.Reckless);
+            Assert.Equal("user", policy.SessionStart);
+            Assert.Equal("user", policy.RecordingStart);
         }
     }
 
@@ -220,10 +227,13 @@ public class AgentAdminPolicyTests : IDisposable {
     [Fact]
     public void Current_BlankPins_ReadAsTheStrictestValues() {
         AgentAdminPolicy.OverrideMachineConfigPath(WriteConfig(
-            "[agent.admin]\r\nenabled =\r\npolicy =\r\nengine =\r\nuser_skills =\r\nreckless =\r\n"));
+            "[agent.admin]\r\nenabled =\r\npolicy =\r\nengine =\r\nuser_skills =\r\nreckless =\r\n"
+            + "session_start =\r\nrecording_start =\r\n"));
 
         var policy = AgentAdminPolicy.Current;
 
+        Assert.Equal("user", policy.SessionStart);
+        Assert.Equal("user", policy.RecordingStart);
         Assert.Equal("false", policy.Enabled);
         Assert.Equal("readonly", policy.Policy);
         Assert.Equal("ironpython", policy.Engine);
@@ -243,9 +253,12 @@ public class AgentAdminPolicyTests : IDisposable {
     public void Current_PinsWithAnUnmatchedQuote_ReadAsTheStrictestValues() {
         AgentAdminPolicy.OverrideMachineConfigPath(WriteConfig(
             "[agent.admin]\r\nenabled = \"true\r\npolicy = auto\"\r\nengine = \"cpython\r\n"
-            + "user_skills = true\"\r\nreckless = \"\r\n"));
+            + "user_skills = true\"\r\nreckless = \"\r\nsession_start = \"auto\r\nrecording_start = auto\"\r\n"));
 
         var policy = AgentAdminPolicy.Current;
+
+        Assert.Equal("user", policy.SessionStart);
+        Assert.Equal("user", policy.RecordingStart);
 
         Assert.Equal("false", policy.Enabled);
         Assert.Equal("readonly", policy.Policy);
@@ -328,6 +341,36 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.Equal("ironpython", policy.Engine);
         Assert.Equal("true", policy.UserSkills);
         Assert.Equal("false", policy.Reckless);
+    }
+
+    [Fact]
+    public void Current_StartPinsAreAutoOnlyWhenEveryFileSaysAuto() {
+        File.WriteAllText(
+            Path.Combine(tempRoot, "a-config.ini"),
+            "[agent.admin]\r\nsession_start = auto\r\nrecording_start = AUTO\r\n");
+        File.WriteAllText(
+            Path.Combine(tempRoot, "b-config.ini"),
+            "[agent.admin]\r\nsession_start = user\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+
+        var policy = AgentAdminPolicy.Current;
+
+        Assert.Equal("user", policy.SessionStart);
+        Assert.Equal("auto", policy.RecordingStart);
+    }
+
+    [Fact]
+    public void SetPin_StartKeys_RoundTrip() {
+        string path = Path.Combine(tempRoot, "pyRevit_config.ini");
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.SessionStartKey, "auto");
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.RecordingStartKey, "user");
+
+        var loaded = AgentAdminPolicy.Load(path);
+        Assert.Equal("auto", loaded.SessionStart);
+        Assert.Equal("user", loaded.RecordingStart);
+        Assert.False(loaded.IsEmpty);
     }
 
     [Fact]

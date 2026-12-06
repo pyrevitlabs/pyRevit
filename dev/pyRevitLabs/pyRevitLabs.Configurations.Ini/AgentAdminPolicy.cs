@@ -34,6 +34,12 @@ public sealed class AgentAdminPolicy {
     /// <summary>Key pinning whether agent runs skip the runner's in-script checks.</summary>
     public const string RecklessKey = "reckless";
 
+    /// <summary>Key pinning how agent sessions start: <c>user</c> or <c>auto</c>.</summary>
+    public const string SessionStartKey = "session_start";
+
+    /// <summary>Key pinning how recordings start: <c>user</c> or <c>auto</c>.</summary>
+    public const string RecordingStartKey = "recording_start";
+
     private static readonly object CacheLock = new();
     private static AgentAdminPolicy? cached;
     private static string? cachedKey;
@@ -57,9 +63,16 @@ public sealed class AgentAdminPolicy {
     /// <summary>The <c>reckless</c> pin, or null when not pinned. Empty when the key is present but blank.</summary>
     public string? Reckless { get; private set; }
 
+    /// <summary>The <c>session_start</c> pin, or null when not pinned. Empty when the key is present but blank.</summary>
+    public string? SessionStart { get; private set; }
+
+    /// <summary>The <c>recording_start</c> pin, or null when not pinned. Empty when the key is present but blank.</summary>
+    public string? RecordingStart { get; private set; }
+
     /// <summary>True when no key is pinned.</summary>
     public bool IsEmpty =>
-        Enabled == null && Policy == null && Engine == null && UserSkills == null && Reckless == null;
+        Enabled == null && Policy == null && Engine == null && UserSkills == null && Reckless == null
+        && SessionStart == null && RecordingStart == null;
 
     /// <summary>
     /// True when a machine config file could not be read, so the pins are the strictest
@@ -120,8 +133,8 @@ public sealed class AgentAdminPolicy {
     /// </summary>
     /// <remarks>
     /// Important: a file that exists but cannot be read or parsed fails closed, as
-    /// <c>enabled = false</c>, <c>policy = readonly</c>, <c>user_skills = false</c> and
-    /// <c>reckless = false</c>. Treating it as "nothing pinned" would let anyone who can read
+    /// <c>enabled = false</c>, <c>policy = readonly</c>, <c>user_skills = false</c>,
+    /// <c>reckless = false</c>, <c>session_start = user</c> and <c>recording_start = user</c>. Treating it as "nothing pinned" would let anyone who can read
     /// the file but not write it, which is every standard user, lift the lock by holding the
     /// file open while Revit starts.
     /// A key that is present but blank (<c>enabled =</c>, as an unset template variable leaves it)
@@ -142,6 +155,8 @@ public sealed class AgentAdminPolicy {
             policy.Engine = Read(data, EngineKey);
             policy.UserSkills = Read(data, UserSkillsKey);
             policy.Reckless = Read(data, RecklessKey);
+            policy.SessionStart = Read(data, SessionStartKey);
+            policy.RecordingStart = Read(data, RecordingStartKey);
         }
         catch (Exception ex) {
             ConfigurationDiagnostics.ReportWarning(
@@ -190,6 +205,8 @@ public sealed class AgentAdminPolicy {
         Engine = Combine(policies.Select(policy => policy.Engine), StrictestEngine),
         UserSkills = Combine(policies.Select(policy => policy.UserSkills), StrictestFlag),
         Reckless = Combine(policies.Select(policy => policy.Reckless), StrictestFlag),
+        SessionStart = Combine(policies.Select(policy => policy.SessionStart), StrictestStart),
+        RecordingStart = Combine(policies.Select(policy => policy.RecordingStart), StrictestStart),
     };
 
     private static string? Combine(IEnumerable<string?> values, Func<List<string>, string> strictest) {
@@ -199,6 +216,9 @@ public sealed class AgentAdminPolicy {
 
     private static string StrictestFlag(List<string> values) =>
         values.All(value => bool.TryParse(value, out bool flag) && flag) ? "true" : "false";
+
+    private static string StrictestStart(List<string> values) =>
+        values.All(value => value.Trim().ToLowerInvariant() == "auto") ? "auto" : "user";
 
     private static string StrictestPolicy(List<string> values) =>
         values.Select(NormalizePolicy).OrderBy(PolicyRank).First();
@@ -244,6 +264,8 @@ public sealed class AgentAdminPolicy {
         Policy = "readonly",
         UserSkills = "false",
         Reckless = "false",
+        SessionStart = "user",
+        RecordingStart = "user",
         ReadFailed = true,
     };
 
@@ -344,7 +366,8 @@ public sealed class AgentAdminPolicy {
     private static bool HasPin(string path, string key) => Read(ParseIni(ReadAllText(path)), key) != null;
 
     private static void EnsureKnownKey(string key) {
-        if (key != EnabledKey && key != PolicyKey && key != EngineKey && key != UserSkillsKey && key != RecklessKey)
+        if (key != EnabledKey && key != PolicyKey && key != EngineKey && key != UserSkillsKey && key != RecklessKey
+            && key != SessionStartKey && key != RecordingStartKey)
             throw new ArgumentException("Not a lockable agent setting: " + key, nameof(key));
     }
 
