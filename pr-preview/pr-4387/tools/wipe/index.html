@@ -11050,7 +11050,7 @@
 <ol>
 <li>Click <strong>Wipe</strong>, then <strong>Deep Purge</strong>. The window lists the kinds of content with the number of items of each kind.</li>
 <li>Tick the kinds to check and click <strong>Check for Unused</strong>. A progress bar counts through the items. Checking takes time for a long list, so tick only the kinds you need.</li>
-<li>The next window lists the unused items. Use the <strong>Type</strong> list to show one kind, and tick the items to delete.</li>
+<li>The next window lists the unused items. Use the <strong>Type</strong> list to show one kind, and tick the items to delete. Review the list before you purge: Deep Purge does not scan graphic overrides set on individual elements, so a pattern used only there can be listed as unused.</li>
 <li>Click <strong>Purge Selected</strong>. A prompt reports how many items were purged and offers another pass. The report opens in the output window.</li>
 </ol>
 <p><img alt="Deep Purge window with Line Patterns ticked" src="../../assets/tools/wipe/deep-purge-kinds.png" /></p>
@@ -11063,7 +11063,7 @@
 <p>The recording checks only <strong>Line Patterns</strong> and skips ahead while the check runs. The purged items are listed by type and name.</p>
 <p><img alt="Report of the purged line patterns" src="../../assets/tools/wipe/deep-purge-report.png" /></p>
 <p>The prompt offers another pass because removing a line style can leave a line pattern unused.</p>
-<p>The purge is one undo step named <strong>Deep Purge</strong>.</p>
+<p>Each purge pass is one undo step named <strong>Deep Purge</strong>. After several passes, undo each pass to restore everything.</p>
 <h2 id="other-wipe-tools">Other Wipe tools</h2>
 <p>The pulldown holds further buttons, each named for what it wipes: <strong>Wipe Model Components</strong>, <strong>Wipe Attached Constraints</strong>, <strong>Wipe Selected Families</strong>, <strong>Wipe Site Designer Line Styles</strong>, <strong>Wipe Unpurgeable Viewport Types</strong>, <strong>Wipe Data Schema</strong>, <strong>Wipe BIM360 Collab Cache</strong>, <strong>Wipe SubCategories</strong>, <strong>Wipe Unused Filters</strong>, <strong>Wipe Unused View Templates</strong>, <strong>Wipe Empty Elevation Tags</strong>, <strong>Remove Empty Tags</strong>, <strong>Wipe ArrowHeads type</strong>, <strong>Wipe All Project Parameters</strong>, <strong>Wipe AVF</strong> and <strong>Wipe External Services</strong>.</p>
 <p>Work on a copy of the model when you try one, and review the result before you save.</p>
