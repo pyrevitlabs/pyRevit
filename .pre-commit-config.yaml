@@ -1,11 +1,17 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.2
-    hooks:
-      - id: ruff-format
-        exclude: ^(site-packages/|pyrevitlib/rpw/|dev/modules/|pyrevitlib/pyrevit/forms/_ipy_legacy\.py$)
   - repo: local
     hooks:
+      - id: ruff-format
+        name: ruff format (Python, IronPython 2.7 safe)
+        description: |
+          Runs ruff format, then removes the trailing comma ruff adds after
+          **kwargs in pyrevitlib/ (IronPython 2.7 cannot parse it). One hook,
+          because as two hooks they undo each other and the commit never passes.
+        entry: python dev/hooks/format_staged_python.py
+        language: python
+        additional_dependencies: ["ruff==0.16.2"]
+        types: [python]
+        exclude: ^(site-packages/|pyrevitlib/rpw/|dev/modules/|pyrevitlib/pyrevit/forms/_ipy_legacy\.py$)
       - id: dotnet-format
         name: dotnet format (C#)
         require_serial: true
@@ -19,8 +25,9 @@ repos:
           IronPython 2.7.12 -- the default pyRevit runtime -- raises
           SyntaxError: unexpected token ',' on `**kwargs,` in multi-line
           signatures or calls (pre-PEP-448 grammar). ruff format emits
-          this pattern under any supported target-version. This hook removes
-          only that incompatible comma after Ruff formats each file.
+          this pattern under any supported target-version. ruff-format above
+          already removes it in pyrevitlib/; this hook is the check for the
+          files that hook excludes (pyrevitlib/rpw/, _ipy_legacy.py).
         entry: python dev/checks/check_ipy2_compat.py --fix
         language: system
         files: ^pyrevitlib/.*\.py$
