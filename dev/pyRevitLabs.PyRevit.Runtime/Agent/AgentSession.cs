@@ -290,6 +290,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Makes sessions start in the agent panel at once, for an administrator pin of
+        /// <c>user</c>. Never asks and is never refused, not even while an agent run executes,
+        /// because a pin may only tighten. Like going back to <see cref="AgentSessionStart.User"/>
+        /// in <see cref="SetStartMode"/>, it ends a session that started automatically; one the
+        /// user started carries on.
+        /// </summary>
+        /// <remarks>
+        /// Safe to call from any thread.
+        /// Important: <see cref="SetStartMode"/> updates the mode in force outside the lock, so a
+        /// tighten that races a reload can be lost. The host applies the pin again on every
+        /// request, so the next request restores it.
+        /// </remarks>
+        public void TightenStartModeToUser(DateTime nowUtc) {
+            lock (sync) {
+                startInForce.Tighten(AgentSessionStart.User);
+                if (startMode == AgentSessionStart.User)
+                    return;
+                startMode = AgentSessionStart.User;
+                if (startedAutomatically)
+                    EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
+            }
+            OnChanged();
+        }
+
+        /// <summary>
         /// Refuses a caller that doesn't present the user's grant, and raises
         /// <see cref="GrantRefused"/> for it. A tracker without a grant issuer refuses no one.
         /// </summary>

@@ -220,6 +220,39 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ConfigChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Moves sessions and recordings back to starting in the agent panel when an
+        /// administrator pinned <c>session_start</c> or <c>recording_start</c> to <c>user</c>, so
+        /// a lock applied while Revit runs needs no reload. A pin of <c>auto</c> changes nothing
+        /// here; it applies on the next pyRevit load through <see cref="Configure"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: called on every request before dispatch, so a pin of <c>user</c> applies
+        /// before a model request can start a session automatically or a <c>recording_start</c>
+        /// can begin recording.
+        /// Fails closed: when the pins can't be read, both start modes are tightened.
+        /// </remarks>
+        internal static void ApplyAdminStartPins() {
+            bool sessionPinnedToUser;
+            bool recordingPinnedToUser;
+            try {
+                sessionPinnedToUser = PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentSessionStartKey)
+                    && PyRevitConfigs.GetAgentSessionStart() == PyRevitConsts.ConfigsAgentSessionStartUser;
+                recordingPinnedToUser = PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentRecordingStartKey)
+                    && PyRevitConfigs.GetAgentRecordingStart() == PyRevitConsts.ConfigsAgentRecordingStartUser;
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not read the agent start pins, so sessions and recordings start in the agent panel: {0}", ex.Message);
+                sessionPinnedToUser = true;
+                recordingPinnedToUser = true;
+            }
+
+            if (sessionPinnedToUser)
+                AgentSessions.Tracker.TightenStartModeToUser(DateTime.UtcNow);
+            if (recordingPinnedToUser)
+                AgentRecorder.Consent.TightenStartModeToUser();
+        }
+
         private static string ReadSessionStart() {
             try {
                 return PyRevitConfigs.GetAgentSessionStart();
@@ -262,6 +295,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// so a config edit from outside Revit can't make sessions or recordings start
         /// automatically while Revit runs. A change to <c>auto</c> after the first load of the
         /// Revit session takes effect only once the user confirms it in a prompt this call shows.
+        /// An administrator pin of <c>user</c> also applies between loads, on the next agent
+        /// request (see <see cref="ApplyAdminStartPins"/>).
         /// The agent panel is registered here on the first load, even when the host is disabled:
         /// Revit accepts a dockable pane only during startup and never removes one, so turning
         /// the host on later needs just a reload.

@@ -91,6 +91,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static JToken Dispatch(string method, JObject parameters, JToken id, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
+            AgentHost.ApplyAdminStartPins();
             AgentHost.Activity.NoteClient((parameters["client"] as JValue)?.Value as string);
             if (method != "ping")
                 RequireEnabled();

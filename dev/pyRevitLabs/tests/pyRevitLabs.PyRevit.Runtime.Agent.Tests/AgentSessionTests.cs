@@ -191,6 +191,56 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void AnAdminPinEndsAnAutomaticSessionWithoutAsking() {
+            var pinned = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+            pinned.SetStartMode(AgentSessionStart.Auto, Now);
+            pinned.StartAutomatically(new[] { Tower }, Now);
+
+            pinned.TightenStartModeToUser(Now);
+
+            Assert.Equal(AgentSessionStart.User, pinned.StartMode);
+            Assert.Equal(AgentSessionState.Inactive, pinned.State);
+            Assert.Equal(AgentSessionEndReasons.StartChanged, pinned.Describe()["last_ended"].Value<string>("reason"));
+        }
+
+        [Fact]
+        public void AnAdminPinKeepsASessionTheUserStarted() {
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            StartOnDocument();
+
+            tracker.TightenStartModeToUser(Now);
+
+            Assert.Equal(AgentSessionStart.User, tracker.StartMode);
+            Assert.Equal(AgentSessionState.Active, tracker.State);
+        }
+
+        [Fact]
+        public void AnAdminPinAppliesWhileARunExecutes() {
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+
+            using (tracker.BeginRun())
+                tracker.TightenStartModeToUser(Now);
+
+            Assert.Equal(AgentSessionStart.User, tracker.StartMode);
+        }
+
+        [Fact]
+        public void AfterAnAdminPinAutoNeedsTheConfirmationAgain() {
+            var asked = 0;
+            var confirmed = new AgentSessionTracker(null, () => {
+                asked++;
+                return false;
+            });
+            confirmed.SetStartMode(AgentSessionStart.Auto, Now);
+
+            confirmed.TightenStartModeToUser(Now);
+            confirmed.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
+        }
+
+        [Fact]
         public void ATrackerWithAGrantIssuerRefusesCallersWithoutTheUsersGrant() {
             var issuer = new AgentUserGrant.Issuer();
             var grant = issuer.IssueOnce();
