@@ -258,8 +258,8 @@ namespace pyRevitLabs.PyRevit {
         /// </summary>
         /// <remarks>
         /// Invariant: a folder of an installed year is never deleted, even when empty, because
-        /// that Revit owns it. A registry entry whose executable is missing still counts as
-        /// installed.
+        /// that Revit owns it. A year counts as installed when <c>RevitProduct.ListInstalledProducts</c>
+        /// lists it, which needs a registry entry and a located install.
         /// </remarks>
         internal static void RemoveUnusedAddonsFolders(int revitYear, bool currentAndAllUsers, IEnumerable<int> installedYears) {
             if (installedYears.Contains(revitYear))

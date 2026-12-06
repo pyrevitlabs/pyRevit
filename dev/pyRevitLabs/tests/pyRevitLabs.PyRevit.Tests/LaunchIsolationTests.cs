@@ -59,18 +59,28 @@ public class LaunchIsolationTests {
     [Test]
     [Category("Regression")]
     public void AnIsolatedLaunchSetsTheSessionOverrides() {
-        var startInfo = ChildOf();
+        var previousAppData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+        var previousProgramData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar);
+        try {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, null);
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, null);
+            var startInfo = ChildOf();
 
-        PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
+            PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
 
-        var environment = startInfo.EnvironmentVariables;
-        Assert.That(environment[PyRevitConsts.LaunchManifestEnvVar], Is.EqualTo(@"C:\launch\pyRevit.addin"));
-        Assert.That(environment[PyRevitConsts.LaunchRevitYearEnvVar], Is.EqualTo("2026"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\launch\pyRevit"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.AgentPath));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Is.EqualTo(Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath)));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Does.Not.StartWith(@"C:\launch\pyRevit"));
+            var environment = startInfo.EnvironmentVariables;
+            Assert.That(environment[PyRevitConsts.LaunchManifestEnvVar], Is.EqualTo(@"C:\launch\pyRevit.addin"));
+            Assert.That(environment[PyRevitConsts.LaunchRevitYearEnvVar], Is.EqualTo("2026"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\launch\pyRevit"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.AgentPath));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Is.EqualTo(Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath)));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Does.Not.StartWith(@"C:\launch\pyRevit"));
+        }
+        finally {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, previousAppData);
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, previousProgramData);
+        }
     }
 
     /// <summary>
