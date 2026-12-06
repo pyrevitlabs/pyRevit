@@ -108,7 +108,7 @@ User PATH entries:
     C:\Users\<user>\AppData\Local\Programs\pyRevit CLI\bin
 ```
 
-`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Masterin` is removed by that text:
+`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Master\bin` is removed by that text:
 
 ```powershell
 $ pyrevit env path ensure "$env:LOCALAPPDATA\Programs\pyRevit CLI\bin" --first
