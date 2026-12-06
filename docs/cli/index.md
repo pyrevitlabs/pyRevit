@@ -39,7 +39,7 @@ $ pyrevit wiki      # pyRevit wiki page
 $ pyrevit docs      # pyRevit documentation
 $ pyrevit source    # pyRevit source code
 $ pyrevit youtube   # pyRevit YouTube channel
-$ pyrevit support   # pyRevit suppport page for pyRevit patrons
+$ pyrevit support   # pyRevit support page for pyRevit patrons
 ```
 
 With most commands you can log the complete results to a log file using the `--log=` option
