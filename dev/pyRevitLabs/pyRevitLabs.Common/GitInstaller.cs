@@ -68,6 +68,7 @@ namespace pyRevitLabs.Common {
         private const string commiterName = "eirannejad";
         private const string commiterEmail = "eirannejad@gmail.com";
         private static Identity commiterId = new Identity(commiterName, commiterEmail);
+        private const string RebaseTempBranchPrefix = "pyrevit-rebasetemp-";
 
 
         // public methods
@@ -182,21 +183,35 @@ namespace pyRevitLabs.Common {
             }
         }
 
-        // rebase current branch to a specific commit by commit hash
-        // @handled @logs
+        /// <summary>
+        /// Moves the checked-out branch of a clone to a commit, found by its full or abbreviated hash.
+        /// </summary>
+        /// <remarks>
+        /// The commit can be anywhere in the clone's object database, such as on another branch, on a
+        /// remote-tracking branch or ahead of the checked-out head, not only in the history of HEAD.
+        /// The value is resolved as a git revision, so a branch name such as <c>origin/master</c> or an
+        /// annotated or lightweight tag name works too.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// The commit is not in the clone, the abbreviated hash matches more than one object, or the
+        /// rebase failed.
+        /// </exception>
         public static void RebaseToCommit(string repoPath, string commitHash) {
             try {
-                var repo = new Repository(repoPath);
-
-                // trying to find commit in current branch
-                logger.Debug("Searching for commit \"{0}\"...", commitHash);
-                foreach (Commit cmt in repo.Commits) {
-                    if (cmt.Id.ToString().StartsWith(commitHash)) {
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for commit \"{0}\"...", commitHash);
+                    var commit = PeelToCommit(repo.Lookup(commitHash));
+                    if (commit != null) {
                         logger.Debug("Commit found.");
-                        RebaseToCommit(repo, cmt);
+                        RebaseToCommit(repo, commit);
                         return;
                     }
                 }
+            }
+            catch (AmbiguousSpecificationException ex) {
+                throw new PyRevitException(
+                    String.Format("Commit hash \"{0}\" matches more than one object. Use more characters of the hash.", commitHash),
+                    ex);
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -207,20 +222,31 @@ namespace pyRevitLabs.Common {
             throw new PyRevitException(String.Format("Can not find commit with hash \"{0}\"", commitHash));
         }
 
-        // rebase current branch to a specific tag
-        // @handled @logs
+        /// <summary>
+        /// Moves the checked-out branch of a clone to the commit a tag points to.
+        /// </summary>
+        /// <remarks>
+        /// Tag names match ignoring case. Annotated and lightweight tags both work, and the tagged
+        /// commit does not need to be in the history of HEAD.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// No tag has that name, the tag does not point to a commit, or the rebase failed.
+        /// </exception>
         public static void RebaseToTag(string repoPath, string tagName) {
+            var tagFound = false;
             try {
-                var repo = new Repository(repoPath);
-
-                // try to find the tag commit hash and rebase to that commit
-                logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
-                foreach (Tag tag in repo.Tags) {
-                    if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
-                        // rebase using commit hash
-                        logger.Debug("Tag target commit found.");
-                        RebaseToCommit(repoPath, tag.Target.Id.ToString());
-                        return;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
+                    foreach (Tag tag in repo.Tags) {
+                        if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
+                            tagFound = true;
+                            if (tag.PeeledTarget is Commit taggedCommit) {
+                                logger.Debug("Tag target commit found.");
+                                RebaseToCommit(repo, taggedCommit);
+                                return;
+                            }
+                            break;
+                        }
                     }
                 }
             }
@@ -230,7 +256,9 @@ namespace pyRevitLabs.Common {
 
             // if it gets here with no errors, it means commit could not be found
             // I'm avoiding throwing an exception inside my own try:catch
-            throw new PyRevitException(String.Format("Can not find commit targetted by tag \"{0}\"", tagName));
+            if (tagFound)
+                throw new PyRevitException(String.Format("Tag \"{0}\" does not point to a commit.", tagName));
+            throw new PyRevitException(String.Format("Can not find tag \"{0}\"", tagName));
         }
 
         // change origin url to the provided url
@@ -409,13 +437,23 @@ namespace pyRevitLabs.Common {
         }
 
         // private methods
+        private static Commit PeelToCommit(GitObject gitObject) {
+            while (gitObject is TagAnnotation annotation)
+                gitObject = annotation.Target;
+            return gitObject as Commit;
+        }
+
         // rebase current branch to a specific commit
         // @handled @logs
         private static void RebaseToCommit(Repository repo, Commit commit) {
             logger.Debug("Rebasing to commit \"{0}\"", commit.Id);
-            var tempBranch = repo.CreateBranch("rebasetemp", commit);
-            repo.Rebase.Start(repo.Head, repo.Head, tempBranch, commiterId, new RebaseOptions());
-            repo.Branches.Remove(tempBranch);
+            var tempBranch = repo.CreateBranch(RebaseTempBranchPrefix + Guid.NewGuid().ToString("N"), commit);
+            try {
+                repo.Rebase.Start(repo.Head, repo.Head, tempBranch, commiterId, new RebaseOptions());
+            }
+            finally {
+                repo.Branches.Remove(tempBranch);
+            }
         }
 
     }
