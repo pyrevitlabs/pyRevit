@@ -11636,7 +11636,10 @@ It doesn't set
 <code>pyrevit mcp uninstall codex</code> (or <code>chatgpt</code>) removes that table and its
 <code>[mcp_servers.pyrevit.*]</code> sub-tables; <code>install</code> keeps the <code>tools.*</code> sub-tables.
 A definition of <code>pyrevit</code> written as a dotted key or inline table under <code>[mcp_servers]</code> is
-refused, as is a <code>config.toml</code> that isn't valid UTF-8; add the table by hand instead. The
+refused; replace that existing definition with a <code>[mcp_servers.pyrevit]</code> table by hand, since
+adding a second table would make the TOML invalid with a duplicate key. A <code>config.toml</code> that
+isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
+because adding the table by hand doesn't fix the encoding. The
 first edit saves the original file as <code>config.toml.pyrevit.bak</code> next to it, and later edits
 keep that first backup.
 A project install is refused when the current folder or the client's config folder is a
