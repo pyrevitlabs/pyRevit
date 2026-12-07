@@ -22,6 +22,7 @@ namespace pyRevitCLI {
         private const string ConstructorName = "ctor";
         private const int MaxMatches = 10;
         private const int MaxVersionedMembers = 100;
+        private const int MaxBaseDepth = 32;
         private const string MissNote = "The catalog lists only types and members that differ between Revit years; a miss means unchanged or unknown, not nonexistent.";
 
         private static readonly object cacheLock = new object();
@@ -47,18 +48,24 @@ namespace pyRevitCLI {
         /// </summary>
         /// <param name="name">
         /// A type (<c>Wall</c>, <c>Autodesk.Revit.DB.Wall</c>) or a member (<c>ElementId.IntegerValue</c>).
+        /// A member the type does not list itself is looked up on its base types; the result names the
+        /// declaring type in <c>declared_on</c> and limits the years to those of the requested type.
         /// </param>
         public static JObject Lookup(string name) {
             if (string.IsNullOrWhiteSpace(name))
                 throw new AgentClientException("invalid_params", "'name' is required.");
+            return Lookup(name, Load());
+        }
+
+        internal static JObject Lookup(string name, JObject catalog) {
             name = name.Trim();
-            var catalog = Load();
             var types = (JObject)catalog["types"];
+            var bases = catalog["bases"] as JObject ?? new JObject();
             var years = catalog["years"].Select(year => year.Value<int>()).ToList();
 
             var typeKeys = ResolveTypes(types, name);
             if (typeKeys.Count > 0)
-                return DescribeTypes(types, typeKeys, years, null);
+                return DescribeTypes(types, bases, typeKeys, years, null);
 
             var split = name.EndsWith(".." + ConstructorName, StringComparison.Ordinal) ? name.Length - ConstructorName.Length - 2 : name.LastIndexOf('.');
             if (split > 0) {
@@ -68,7 +75,7 @@ namespace pyRevitCLI {
                 if (declaring.Count > 0)
                     typeKeys = declaring;
                 if (typeKeys.Count > 0)
-                    return DescribeTypes(types, typeKeys, years, memberName);
+                    return DescribeTypes(types, bases, typeKeys, years, memberName);
             }
             return new JObject {
                 ["found"] = false,
@@ -86,7 +93,7 @@ namespace pyRevitCLI {
                 .Where(key => key.EndsWith("." + name, StringComparison.Ordinal)).Take(MaxMatches + 1).ToList();
         }
 
-        private static JObject DescribeTypes(JObject types, List<string> keys, List<int> years, string memberName) {
+        private static JObject DescribeTypes(JObject types, JObject bases, List<string> keys, List<int> years, string memberName) {
             if (keys.Count > 1)
                 return new JObject {
                     ["found"] = false,
@@ -120,6 +127,16 @@ namespace pyRevitCLI {
 
             var matches = members.Properties().Where(property => property.Name == memberName).ToList();
             if (matches.Count == 0) {
+                var declaring = FindDeclaringBase(types, bases, key, memberName);
+                if (declaring != null) {
+                    var entry = (JProperty)((JObject)types[declaring]["members"]).Property(memberName);
+                    var member = DescribeMember(entry, types[declaring]["avail"], years);
+                    var declaredYears = YearsIn(entry.Value["avail"] ?? types[declaring]["avail"], years);
+                    member["years"] = FormatYears(declaredYears.Intersect(YearsIn(type["avail"], years)).ToList());
+                    member["declared_on"] = declaring;
+                    result["member"] = member;
+                    return result;
+                }
                 result["changed"] = false;
                 result["member"] = memberName;
                 result["note"] = MissNote;
@@ -129,6 +146,17 @@ namespace pyRevitCLI {
             }
             result["member"] = DescribeMember(matches[0], type["avail"], years);
             return result;
+        }
+
+        private static string FindDeclaringBase(JObject types, JObject bases, string key, string memberName) {
+            var visited = new HashSet<string> { key };
+            var current = key;
+            while (visited.Count <= MaxBaseDepth && bases.Value<string>(current) is string parent && visited.Add(parent)) {
+                if (types[parent]?["members"] is JObject parentMembers && parentMembers.ContainsKey(memberName))
+                    return parent;
+                current = parent;
+            }
+            return null;
         }
 
         private static JObject DescribeMember(JProperty member, JToken typeAvailable, List<int> years) {
@@ -156,10 +184,17 @@ namespace pyRevitCLI {
             target["obsolete_message"] = obsolete["message"];
         }
 
-        private static string FormatYears(JToken available, List<int> years) {
-            var present = available == null
+        private static List<int> YearsIn(JToken available, List<int> years) {
+            return available == null
                 ? years
                 : years.Where(year => available.Any(range => year >= range[0].Value<int>() && year <= range[1].Value<int>())).ToList();
+        }
+
+        private static string FormatYears(JToken available, List<int> years) {
+            return FormatYears(YearsIn(available, years));
+        }
+
+        private static string FormatYears(List<int> present) {
             if (present.Count == 0)
                 return "none";
             var ranges = new List<string>();

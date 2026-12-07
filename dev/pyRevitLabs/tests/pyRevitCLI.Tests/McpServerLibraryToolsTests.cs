@@ -362,6 +362,42 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupFindsAMemberInheritedFromABaseTypeWithItsDeclaredYears() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Wall.GetParameter" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.DB.Wall", lookup.Value<string>("type"));
+        Assert.Null(lookup["changed"]);
+        Assert.Equal("2022-2027", lookup["member"].Value<string>("years"));
+        Assert.Equal("Autodesk.Revit.DB.Element", lookup["member"].Value<string>("declared_on"));
+    }
+
+    [Fact]
+    public void TheVersionLookupLimitsAnInheritedMemberToTheRequestedTypeYears() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Toposolid.GetParameter" })));
+
+        Assert.Equal("2024-2027", lookup["member"].Value<string>("years"));
+        Assert.Equal("Autodesk.Revit.DB.Element", lookup["member"].Value<string>("declared_on"));
+    }
+
+    [Fact]
+    public void TheVersionLookupKeepsAMissWhenNoBaseDeclaresTheMember() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Wall.ZzzNoSuchMember" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.False(lookup.Value<bool>("changed"));
+        Assert.Equal(JTokenType.String, lookup["member"].Type);
+    }
+
+    [Fact]
+    public void TheVersionLookupSurvivesACyclicOrMissingBaseChain() {
+        var catalog = JObject.Parse(@"{""years"":[2024,2025],""types"":{""A.One"":{""kind"":""class""},""A.Two"":{""kind"":""class""},""A.Three"":{""kind"":""class""}},""bases"":{""A.One"":""A.Two"",""A.Two"":""A.One"",""A.Three"":""A.Gone""}}");
+
+        Assert.False(PyRevitApiCatalog.Lookup("One.Missing", catalog).Value<bool>("changed"));
+        Assert.False(PyRevitApiCatalog.Lookup("Three.Missing", catalog).Value<bool>("changed"));
+    }
+
+    [Fact]
     public void TheVersionLookupReportsAMissToo() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ZzzNotARevitType" })));
 
