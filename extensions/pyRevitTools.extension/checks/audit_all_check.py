@@ -1,4 +1,5 @@
 # -*- coding: UTF-8 -*-
+import io
 from traceback import format_exc
 from csv import writer, reader
 from os.path import isfile
@@ -699,12 +700,16 @@ class ReportData:
         if export_file_path is None:
             return
         if not isfile(export_file_path):
-            with open(export_file_path, mode="wb") as csv_file:
+            with io.open(
+                export_file_path, "w", encoding="utf-8", newline=""
+            ) as csv_file:
                 w = writer(csv_file, lineterminator="\n")
                 w.writerow(headers)
                 w.writerow(self.to_list())
         else:
-            with open(export_file_path, mode="rb") as csv_file:
+            with io.open(
+                export_file_path, "r", encoding="utf-8", newline=""
+            ) as csv_file:
                 r = reader(csv_file, delimiter=",")
                 flag = any(
                     row[1] == self.metadata.date
@@ -712,7 +717,9 @@ class ReportData:
                     for row in r
                 )
             if not flag:
-                with open(export_file_path, mode="ab") as csv_file:
+                with io.open(
+                    export_file_path, "a", encoding="utf-8", newline=""
+                ) as csv_file:
                     w = writer(csv_file, lineterminator="\n")
                     w.writerow(self.to_list())
 
