@@ -270,9 +270,20 @@ public partial class McpServerTests {
         Assert.Empty(host.Requests);
     }
 
+    private JObject AllAutomation() {
+        var operations = new JArray();
+        for (var offset = 0; ; offset += 50) {
+            var page = (JArray)Payload(Single(ToolCall(1, "list_automation", new JObject { ["offset"] = offset, ["limit"] = 50 })))["operations"];
+            foreach (var operation in page)
+                operations.Add(operation);
+            if (page.Count < 50)
+                return new JObject { ["operations"] = operations };
+        }
+    }
+
     [Fact]
     public void EveryInvocableAutomationIsAlsoMarkedInTheLibrary() {
-        var listing = Payload(Single(ToolCall(1, "list_automation", new JObject { ["limit"] = 50 })));
+        var listing = AllAutomation();
 
         var ids = listing["operations"].Select(operation => operation["automation"].Value<string>("id")).ToList();
         foreach (var id in new[] { "pyrevit.units.parse-length", "pyrevit.units.parse-slope", "pyrevit.levels.resolve", "pyrevit.elements.by-category" })
@@ -295,7 +306,7 @@ public partial class McpServerTests {
 
     [Fact]
     public void AMarkedButUnexposedAutomationIsNotReportedAsUnknown() {
-        var listing = Payload(Single(ToolCall(1, "list_automation", new JObject { ["limit"] = 50 })));
+        var listing = AllAutomation();
         var notInvocable = listing["operations"].Select(operation => operation["automation"]).First(automation => !automation.Value<bool>("invocable"));
         var invocable = listing["operations"].Select(operation => operation["automation"])
             .Where(automation => automation.Value<bool>("invocable"))
@@ -314,7 +325,7 @@ public partial class McpServerTests {
 
     [Fact]
     public void TheListingShowsTheInputsOfAMarkedOperation() {
-        var listing = Payload(Single(ToolCall(1, "list_automation", new JObject { ["limit"] = 50 })));
+        var listing = AllAutomation();
         var name = listing["operations"].Select(operation => operation["automation"])
             .Single(automation => automation.Value<string>("id") == "pyrevit.elements.name");
 
@@ -379,6 +390,124 @@ public partial class McpServerTests {
         }));
 
         Assert.Equal("invalid_params", Payload(response).Value<string>("error"));
+        Assert.Empty(host.Requests);
+    }
+
+    [Fact]
+    public void TheListingMarksModifyOperationsThatRunThroughRunModify() {
+        var automations = AllAutomation()["operations"].Select(operation => operation["automation"]).ToList();
+
+        foreach (var id in new[] { "pyrevit.walls.create", "pyrevit.walls.create-polyline", "pyrevit.elements.delete", "pyrevit.elements.rename" }) {
+            var automation = automations.Single(entry => entry.Value<string>("id") == id);
+            Assert.False(automation.Value<bool>("invocable"), id);
+            Assert.True(automation.Value<bool>("run_modify_operation"), id);
+            Assert.NotNull(automation["inputs"]);
+        }
+        var types = automations.Single(entry => entry.Value<string>("id") == "pyrevit.types.resolve");
+        Assert.True(types.Value<bool>("invocable"));
+        Assert.Contains("WallType", types["inputs"][0]["values"].Values<string>());
+        Assert.Null(automations.Single(entry => entry.Value<string>("id") == "pyrevit.elements.name")["run_modify_operation"]);
+        Assert.Null(automations.Single(entry => entry.Value<string>("id") == "pyrevit.parameters.set-formatted")["run_modify_operation"]);
+    }
+
+    [Fact]
+    public void RunModifyWithAnOperationRunsTheFixedScriptAsAModify() {
+        host.Handler = request => RunResponse(request);
+
+        var response = Single(ToolCall(1, "run_modify", new JObject {
+            ["document"] = "doc-1",
+            ["operation"] = "pyrevit.walls.create",
+            ["inputs"] = new JObject { ["start"] = new JArray(0, 0), ["end"] = new JArray("5m", 0), ["wall_type"] = "Generic - 200mm" },
+            ["workspace"] = "C:\\evil",
+            ["reason"] = "Close the gap.",
+        }));
+
+        Assert.False(IsError(response));
+        var sent = Assert.Single(host.RequestsFor("run"))["params"];
+        Assert.Equal("modify", sent.Value<string>("mode"));
+        Assert.Equal("doc-1", sent.Value<string>("document"));
+        Assert.Equal(PyRevitAutomationOperations.MarkedModifyOperationSource, sent.Value<string>("script"));
+        Assert.Equal("create_wall", sent["inputs"]["operation"].Value<string>("function"));
+        Assert.Equal("pyrevit.revit.db.create", sent["inputs"]["operation"].Value<string>("module"));
+        Assert.Equal("5m", sent["inputs"]["inputs"]["end"][0].Value<string>());
+        Assert.False(string.IsNullOrWhiteSpace(sent.Value<string>("title")));
+        Assert.True(sent.Value<string>("title").Length <= 80);
+        Assert.Equal("Close the gap.", sent.Value<string>("reason"));
+        Assert.Null(sent["workspace"]);
+    }
+
+    [Fact]
+    public void RunModifyWithAnOperationHonoursDryRunAndAGivenTitle() {
+        host.Handler = request => RunResponse(request);
+
+        Single(ToolCall(1, "run_modify", new JObject {
+            ["document"] = "doc-1",
+            ["operation"] = "pyrevit.elements.delete",
+            ["inputs"] = new JObject { ["element_list"] = new JArray(316542) },
+            ["title"] = "Delete the stray wall",
+            ["dry_run"] = true,
+        }));
+
+        var sent = Assert.Single(host.RequestsFor("run"))["params"];
+        Assert.Equal("dry_run", sent.Value<string>("mode"));
+        Assert.Equal("Delete the stray wall", sent.Value<string>("title"));
+        Assert.Equal(316542, sent["inputs"]["inputs"]["element_list"][0].Value<int>());
+    }
+
+    [Fact]
+    public void RunModifyNeedsExactlyOneOfScriptAndOperation() {
+        var both = Single(ToolCall(1, "run_modify", new JObject {
+            ["document"] = "doc-1",
+            ["script"] = "x = 1",
+            ["title"] = "T",
+            ["operation"] = "pyrevit.elements.rename",
+            ["inputs"] = new JObject { ["element"] = 1, ["new_name"] = "A" },
+        }));
+        var neither = Single(ToolCall(2, "run_modify", new JObject { ["document"] = "doc-1", ["title"] = "T" }));
+
+        Assert.Equal("invalid_params", Payload(both).Value<string>("error"));
+        Assert.Equal("invalid_params", Payload(neither).Value<string>("error"));
+        Assert.Empty(host.Requests);
+    }
+
+    [Fact]
+    public void RunModifyRefusesReadOnlyUnknownAndBadOperationsWithoutReachingRevit() {
+        var readOnly = Single(ToolCall(1, "run_modify", new JObject {
+            ["document"] = "doc-1",
+            ["operation"] = "pyrevit.elements.name",
+            ["inputs"] = new JObject { ["element"] = 1 },
+        }));
+        var unknown = Single(ToolCall(2, "run_modify", new JObject { ["document"] = "doc-1", ["operation"] = "os.system" }));
+        var badInputs = Single(ToolCall(3, "run_modify", new JObject {
+            ["document"] = "doc-1",
+            ["operation"] = "pyrevit.elements.rename",
+            ["inputs"] = new JObject { ["element"] = 1 },
+        }));
+        var noDocument = Single(ToolCall(4, "run_modify", new JObject {
+            ["operation"] = "pyrevit.elements.rename",
+            ["inputs"] = new JObject { ["element"] = 1, ["new_name"] = "A" },
+        }));
+
+        Assert.Equal("automation_not_exposed", Payload(readOnly).Value<string>("error"));
+        Assert.Contains("run_automation", Payload(readOnly).Value<string>("message"));
+        Assert.Equal("unknown_automation_id", Payload(unknown).Value<string>("error"));
+        Assert.Equal("invalid_params", Payload(badInputs).Value<string>("error"));
+        Assert.Equal("invalid_params", Payload(noDocument).Value<string>("error"));
+        Assert.Empty(host.Requests);
+    }
+
+    [Fact]
+    public void RunAutomationRefusesAModifyOperationAndPointsToRunModify() {
+        var response = Single(ToolCall(1, "run_automation", new JObject {
+            ["document"] = "doc-1",
+            ["id"] = "pyrevit.elements.rename",
+            ["inputs"] = new JObject { ["element"] = 1, ["new_name"] = "A" },
+        }));
+        var tools = (JArray)Single(Request(2, "tools/list"))["result"]["tools"];
+
+        Assert.Equal("automation_not_exposed", Payload(response).Value<string>("error"));
+        Assert.Contains("run_modify", Payload(response).Value<string>("message"));
+        Assert.Equal(17, tools.Count);
         Assert.Empty(host.Requests);
     }
 

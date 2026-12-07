@@ -736,6 +736,7 @@ def to_xyz(point, z=None):
     PlainEnglish="Create counter-clockwise rectangle corners from opposite drawing points.",
     mode="pure",
     context="none",
+    inputs=("x1: scalar", "y1: scalar", "x2: scalar", "y2: scalar"),
 )
 def rectangle_points(x1, y1, x2, y2):
     """Return the corners of an axis-aligned rectangle, counter-clockwise.
@@ -806,6 +807,16 @@ def _activate(symbol, doc):
     mode="modify",
     effects=("model.write",),
     transaction="caller",
+    inputs=(
+        "start: point",
+        "end: point",
+        "wall_type: string",
+        "level: string?",
+        "height: scalar?",
+        "top_level: string?",
+        "base_offset: scalar?",
+        "structural: boolean?",
+    ),
 )
 def create_wall(
     start,
@@ -869,6 +880,14 @@ def create_wall(
     mode="modify",
     effects=("model.write",),
     transaction="caller",
+    inputs=(
+        "points: points",
+        "wall_type: string",
+        "level: string?",
+        "height: scalar?",
+        "closed: boolean?",
+        "top_level: string?",
+    ),
 )
 def create_walls(
     points, wall_type, level=None, height=10.0, closed=True, top_level=None, doc=None

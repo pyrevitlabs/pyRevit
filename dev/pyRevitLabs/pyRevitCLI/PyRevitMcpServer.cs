@@ -444,6 +444,39 @@ namespace pyRevitCLI {
                 (JObject)CallRevit(arguments, "run", RunParameters(arguments, mode))));
         }
 
+        /// <summary>
+        /// Runs a script, or a marked modify operation named by <c>operation</c>, as a modify or
+        /// dry run.
+        /// </summary>
+        /// <remarks>
+        /// An operation runs the fixed <see cref="PyRevitAutomationOperations.MarkedModifyOperationSource"/>
+        /// through the same <c>run</c> request as a script, so approval, policy and the single undo
+        /// entry apply unchanged. Its title defaults to the operation's summary and it takes no
+        /// <c>workspace</c>.
+        /// </remarks>
+        /// <exception cref="AgentClientException">
+        /// <c>invalid_params</c> unless exactly one of <c>script</c> and <c>operation</c> is given.
+        /// </exception>
+        private JToken RunModify(JObject arguments) {
+            var mode = (arguments.Value<bool?>("dry_run") ?? false) ? "dry_run" : "modify";
+            var operationId = Text(arguments, "operation");
+            var hasScript = !string.IsNullOrWhiteSpace(arguments.Value<string>("script"));
+            if (string.IsNullOrEmpty(operationId) == !hasScript)
+                throw new AgentClientException("invalid_params",
+                    "Pass exactly one of 'script' (Python source) or 'operation' (a run_modify_operation id from list_automation).");
+            if (hasScript)
+                return RunScript(arguments, mode);
+
+            var operation = PyRevitAutomationOperations.ResolveModify(operationId, arguments["inputs"] ?? new JObject());
+            var call = (JObject)arguments.DeepClone();
+            call["script"] = operation["source"];
+            call["inputs"] = operation["inputs"];
+            call.Remove("workspace");
+            if (string.IsNullOrEmpty(Text(call, "title")))
+                call["title"] = operation["title"];
+            return RunScript(call, mode);
+        }
+
         private JToken LookupRevitApi(JObject arguments) {
             var name = arguments.Value<string>("name");
             if (string.IsNullOrWhiteSpace(name))
@@ -797,10 +830,10 @@ namespace pyRevitCLI {
             };
         }
 
-        private static JObject InputsProperty() {
+        private static JObject InputsProperty(string description = null) {
             return new JObject {
                 ["type"] = "object",
-                ["description"] = "Values exposed to the script as the `inputs` dict.",
+                ["description"] = description ?? "Values exposed to the script as the `inputs` dict.",
             };
         }
 
@@ -907,7 +940,9 @@ namespace pyRevitCLI {
 
                 new McpTool("list_automation", readOnly: true, new string[0],
                     () => ("List the reviewed pyRevit and rpw automation APIs by stable identifier. An entry with invocable true runs through run_automation, "
-                        + "taking the inputs it lists (element = an element id). Results are paginated and work without Revit.",
+                        + "taking the inputs it lists (element = an element id resolved to the element, elements = a list of them, element_id and element_ids = ids kept as ElementId, "
+                        + "point = [x, y] or [x, y, z] of numbers or length strings, points = a list of points, strings = a list of strings, enum:A|B = one of the listed values). "
+                        + "An entry with run_modify_operation true changes the model: call run_modify with operation set to its id and those inputs. Results are paginated and work without Revit.",
                         new JObject {
                             ["offset"] = new JObject { ["type"] = "integer", ["minimum"] = 0, ["description"] = "Zero-based result offset." },
                             ["limit"] = new JObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 50, ["description"] = "Results to return, default 25." },
@@ -1092,21 +1127,22 @@ namespace pyRevitCLI {
                         }),
                     arguments => RunScript(arguments, "query"), openWorld: true),
 
-                new McpTool("run_modify", readOnly: false, new[] { "script", "title", "document" },
-                    () => ("Run a Python script that changes the model. With dry_run=true the change set is returned and everything is rolled back. Otherwise, under agent policy 'ask', Revit shows the user an approval prompt with the changed elements isolated; under policy 'auto' the change is committed directly. Kept changes become one undo entry named 'Agent: <title>'. Status 'rejected' means the user discarded the changes.",
+                new McpTool("run_modify", readOnly: false, new[] { "document" },
+                    () => ("Run a Python script that changes the model, or a reviewed modify operation (run_modify_operation in list_automation) named by operation with its inputs; pass exactly one of script or operation. With dry_run=true the change set is returned and everything is rolled back. Otherwise, under agent policy 'ask', Revit shows the user an approval prompt with the changed elements isolated; under policy 'auto' the change is committed directly. Kept changes become one undo entry named 'Agent: <title>'. Status 'rejected' means the user discarded the changes.",
                         new JObject {
-                            ["script"] = new JObject { ["type"] = "string", ["description"] = "Python source. Open transactions with DB.Transaction; assign `result` to return data." },
+                            ["script"] = new JObject { ["type"] = "string", ["description"] = "Python source. Open transactions with DB.Transaction; assign `result` to return data. Required unless operation is given." },
+                            ["operation"] = new JObject { ["type"] = "string", ["description"] = "Id of a marked modify operation from list_automation (run_modify_operation true), such as pyrevit.walls.create. Runs a fixed script that calls it with inputs; not allowed together with script." },
                             ["document"] = DocumentProperty("Key of the document to change, from get_context; the script's `doc`. The run may also change the session's other documents; changing a document outside the session fails it."),
-                            ["title"] = TitleProperty("What the change does, in a few words. The user sees it in Revit's agent panel and approval prompt, and it becomes the undo name."),
+                            ["title"] = TitleProperty("What the change does, in a few words. The user sees it in Revit's agent panel and approval prompt, and it becomes the undo name. Required with script; defaults to the operation's summary."),
                             ["reason"] = ReasonProperty(),
                             ["dry_run"] = new JObject { ["type"] = "boolean", ["description"] = "Preview only: run, report the change set, roll back." },
-                            ["inputs"] = InputsProperty(),
+                            ["inputs"] = InputsProperty("Inputs object: the script's `inputs`, or the operation's inputs as listed by list_automation."),
                             ["engine"] = EngineProperty(),
                             ["timeout_s"] = TimeoutProperty(),
                             ["workspace"] = WorkspaceProperty(),
                             ["revit"] = RevitProperty(),
                         }),
-                    arguments => RunScript(arguments, (arguments.Value<bool?>("dry_run") ?? false) ? "dry_run" : "modify"), openWorld: true),
+                    RunModify, openWorld: true),
 
                 new McpTool("get_run", readOnly: true, new[] { "run_id" },
                     () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).",

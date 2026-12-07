@@ -266,6 +266,141 @@ public class AutomationOperationsTests {
         Assert.False(PyRevitAutomationOperations.IsMarkedInvocable(null));
     }
 
+    [Fact]
+    public void OnlyModuleLevelModifyFunctionsWithInputsRunThroughRunModify() {
+        Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "caller")));
+        Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "owner")));
+        Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify")));
+
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked()));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "pure")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "interactive")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "other")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", declared: false)));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", owner: "Element", kind: "method")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", module: "os")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", name: "_private")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(null));
+        Assert.False(PyRevitAutomationOperations.IsMarkedInvocable(Marked(mode: "modify", transaction: "caller")));
+    }
+
+    [Fact]
+    public void AMarkedModifyOperationResolvesForRunModifyWithItsInputsAsData() {
+        var operation = PyRevitAutomationOperations.ResolveModify(
+            "PYREVIT.walls.CREATE", new JObject { ["start"] = new JArray(0, 0), ["end"] = new JArray("5m", 0), ["wall_type"] = "Generic - 200mm" });
+
+        Assert.Equal("pyrevit.walls.create", operation.Value<string>("id"));
+        Assert.Equal(PyRevitAutomationOperations.MarkedModifyOperationSource, operation.Value<string>("source"));
+        Assert.Contains("allow_modify=True", operation.Value<string>("source"));
+        Assert.True(operation.Value<bool>("requires_document"));
+        Assert.True(operation.Value<string>("title").Length <= 80);
+        var call = operation["inputs"]["operation"];
+        Assert.Equal("pyrevit.revit.db.create", call.Value<string>("module"));
+        Assert.Equal("create_wall", call.Value<string>("function"));
+        Assert.Equal("Generic - 200mm", operation["inputs"]["inputs"].Value<string>("wall_type"));
+    }
+
+    [Fact]
+    public void RunModifyRefusesReadOnlyUnknownAndInvalidOperations() {
+        Assert.Equal("automation_not_exposed", Code(() => PyRevitAutomationOperations.ResolveModify("pyrevit.elements.name", new JObject { ["element"] = 1 })));
+        Assert.Equal("automation_not_exposed", Code(() => PyRevitAutomationOperations.ResolveModify("pyrevit.units.parse-length", new JObject { ["value"] = "1m" })));
+        Assert.Equal("automation_not_exposed", Code(() => PyRevitAutomationOperations.ResolveModify("pyrevit.parameters.set-formatted", new JObject())));
+        Assert.Equal("unknown_automation_id", Code(() => PyRevitAutomationOperations.ResolveModify("os.system", new JObject())));
+        Assert.Equal("invalid_params", Code(() => PyRevitAutomationOperations.ResolveModify(" ", new JObject())));
+        Assert.Equal("invalid_params", Code(() => PyRevitAutomationOperations.ResolveModify("pyrevit.elements.delete", new JObject { ["element_list"] = new JArray() })));
+        Assert.Equal("invalid_params", Code(() => PyRevitAutomationOperations.ResolveModify("pyrevit.elements.rename", new JObject { ["element"] = 1 })));
+    }
+
+    [Fact]
+    public void RunAutomationPointsModifyOperationsToRunModify() {
+        var error = Assert.Throws<AgentClientException>(() => PyRevitAutomationOperations.Resolve("pyrevit.elements.rename", new JObject()));
+
+        Assert.Equal("automation_not_exposed", error.Code);
+        Assert.Contains("run_modify", error.Message);
+        Assert.Contains("operation", error.Message);
+    }
+
+    private static readonly List<AutomationInput> ListDeclared = AutomationInput.ParseAll(new[] {
+        "elements: elements?", "element_id: element_id?", "element_ids: element_ids?", "point: point?", "points: points?",
+        "strings: strings?", "kind: enum:WallType|FloorType?",
+    });
+
+    [Fact]
+    public void ListPointAndEnumInputsAcceptValidValues() {
+        var inputs = new JObject {
+            ["elements"] = new JArray(1, 316542L),
+            ["element_id"] = 316542,
+            ["element_ids"] = new JArray(Enumerable.Repeat(7, AutomationInput.MaxListItems)),
+            ["point"] = new JArray(0, 2.5, "3m"),
+            ["points"] = new JArray(new JArray(0, 0), new JArray("5m", "10ft")),
+            ["strings"] = new JArray("a", new string('x', 256)),
+            ["kind"] = "FloorType",
+        };
+
+        Assert.Same(inputs, AutomationInput.Validate(ListDeclared, inputs));
+    }
+
+    public static IEnumerable<object[]> InvalidListInputs() {
+        JObject One(string name, JToken value) => new JObject { [name] = value };
+        yield return new object[] { One("elements", new JArray()) };
+        yield return new object[] { One("elements", 42) };
+        yield return new object[] { One("elements", new JArray(0)) };
+        yield return new object[] { One("elements", new JArray(-1)) };
+        yield return new object[] { One("elements", new JArray(true)) };
+        yield return new object[] { One("elements", new JArray(JValue.CreateNull())) };
+        yield return new object[] { One("elements", new JArray("42")) };
+        yield return new object[] { One("element_ids", new JArray(1.0)) };
+        yield return new object[] { One("element_ids", new JArray(Enumerable.Repeat(7, AutomationInput.MaxListItems + 1))) };
+        yield return new object[] { One("element_ids", new JArray(JToken.Parse("9223372036854775808"))) };
+        yield return new object[] { One("element_id", "42") };
+        yield return new object[] { One("element_id", true) };
+        yield return new object[] { One("point", new JArray(1)) };
+        yield return new object[] { One("point", new JArray(1, 2, 3, 4)) };
+        yield return new object[] { One("point", new JArray(1, true)) };
+        yield return new object[] { One("point", new JArray(1, JValue.CreateNull())) };
+        yield return new object[] { One("point", new JArray(1, "")) };
+        yield return new object[] { One("point", new JArray(1, new string('x', 257))) };
+        yield return new object[] { One("point", new JArray(1, double.NaN)) };
+        yield return new object[] { One("point", "1,2") };
+        yield return new object[] { One("point", new JObject { ["x"] = 1, ["y"] = 2 }) };
+        yield return new object[] { One("points", new JArray()) };
+        yield return new object[] { One("points", new JArray(new JArray(0, 0), new JArray(1))) };
+        yield return new object[] { One("points", new JArray(Enumerable.Range(0, AutomationInput.MaxListItems + 1).Select(_ => new JArray(0, 0)))) };
+        yield return new object[] { One("strings", new JArray()) };
+        yield return new object[] { One("strings", new JArray("a", "")) };
+        yield return new object[] { One("strings", new JArray("a", 1)) };
+        yield return new object[] { One("strings", "a") };
+        yield return new object[] { One("kind", "RoofType") };
+        yield return new object[] { One("kind", "walltype") };
+        yield return new object[] { One("kind", 1) };
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidListInputs))]
+    public void ListPointAndEnumInputsRejectInvalidValues(JObject inputs) {
+        Assert.Equal("invalid_params", Code(() => AutomationInput.Validate(ListDeclared, inputs)));
+    }
+
+    [Theory]
+    [InlineData("kind: enum:WallType")]
+    [InlineData("kind: enum:Wall Type|FloorType")]
+    [InlineData("kind: enum:WallType||FloorType")]
+    [InlineData("kind: enum:(WallType)|FloorType")]
+    [InlineData("kind: enum:")]
+    [InlineData("ids: element_idz")]
+    public void MalformedEnumAndUnknownTypesAreInvalidMarkers(string spec) {
+        Assert.Equal("invalid_automation_marker", Code(() => AutomationInput.ParseAll(new[] { spec })));
+    }
+
+    [Fact]
+    public void AnEnumInputListsItsValues() {
+        var input = AutomationInput.ParseAll(new[] { "kind: enum:WallType|FloorType ?" }).Single();
+
+        Assert.False(input.Required);
+        Assert.Equal(new[] { "WallType", "FloorType" }, input.ToJson()["values"].Values<string>());
+        Assert.Equal("enum:WallType|FloorType", input.ToJson().Value<string>("type"));
+    }
+
     private static readonly List<AutomationInput> Declared = AutomationInput.ParseAll(new[] {
         "name: string", "count: integer?", "ratio: number?", "flag: boolean?", "element: element?", "value: scalar?",
     });
