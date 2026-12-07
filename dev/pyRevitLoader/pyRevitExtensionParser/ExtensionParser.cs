@@ -1251,7 +1251,7 @@ namespace pyRevitExtensionParser
                         Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
                     scriptPath = ResolveContentPath(dir, bundleInComponent?.Content)
                         ?? FindContentFile(families, "content", revitYear)
-                        ?? FindLegacyContentFile(families);
+                        ?? FindLegacyContentFile(families, revitYear);
                     if (scriptPath == null)
                     {
                         LogWarning($"'{dir}': no matching or generic content family for Revit year {revitYear}; skipping.");
@@ -1606,9 +1606,13 @@ namespace pyRevitExtensionParser
             return prefixLength == 0 || "_- .".IndexOf(name[prefixLength - 1]) >= 0;
         }
 
-        private static string FindLegacyContentFile(string[] families)
+        private static string FindLegacyContentFile(string[] families, int revitYear)
         {
-            var candidates = new List<string>();
+            var hostYearSuffix = revitYear > 0
+                ? "_" + revitYear.ToString(CultureInfo.InvariantCulture)
+                : null;
+            var hostYearFamilies = new List<string>();
+            var unversionedFamilies = new List<string>();
             foreach (var family in families)
             {
                 var stem = Path.GetFileNameWithoutExtension(family);
@@ -1618,11 +1622,21 @@ namespace pyRevitExtensionParser
                 if (hasRevitYearSuffix && MatchesContentStem(roleStem, "content"))
                     return null;
 
-                if (!MatchesContentStem(roleStem, "other") && !hasRevitYearSuffix)
-                    candidates.Add(family);
+                if (MatchesContentStem(roleStem, "other"))
+                    continue;
+
+                if (!hasRevitYearSuffix)
+                    unversionedFamilies.Add(family);
+                else if (hostYearSuffix != null && stem.EndsWith(hostYearSuffix, StringComparison.Ordinal))
+                    hostYearFamilies.Add(family);
             }
 
-            return candidates.OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+            return FirstByName(hostYearFamilies) ?? FirstByName(unversionedFamilies);
+        }
+
+        private static string FirstByName(List<string> families)
+        {
+            return families.OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(file => file, StringComparer.Ordinal)
                 .FirstOrDefault();
         }

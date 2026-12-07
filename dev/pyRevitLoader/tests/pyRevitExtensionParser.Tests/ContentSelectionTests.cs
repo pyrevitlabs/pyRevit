@@ -222,22 +222,52 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ParseButton(revitYear), Is.Null);
         }
 
-        /// <summary>Fallback never promotes a recognized alternate or a family with a Revit-year suffix.</summary>
+        /// <summary>Fallback never promotes a recognized alternate or a family suffixed with another Revit year.</summary>
         [TestCase("other.rfa", 2026)]
         [TestCase("other_2024.rfa", 2026)]
+        [TestCase("other_2026.rfa", 2026)]
         [TestCase("Family-other.rfa", 2026)]
         [TestCase("Familyother_2024.rfa", 2026)]
         [TestCase("Window_2024.rfa", 2026)]
         [TestCase("Desk_2019.rfa", 2026)]
         [TestCase("Desk_2027.rfa", 2026)]
+        [TestCase("Door_2026.rfa", 2025)]
+        [TestCase("Door_2026.rfa", 2027)]
         [TestCase("Desk_2024.rfa", 0)]
         [TestCase("content_2024.rfa", 2026)]
-        [TestCase("Familycontent_2024.rfa", 2024)]
         public void IneligibleLegacyFamilyDoesNotCreateButton(string family, int revitYear)
         {
             AddFamilies(family);
 
             Assert.That(ParseButton(revitYear), Is.Null);
+        }
+
+        /// <summary>A legacy family suffixed with the host year keeps its button.</summary>
+        [TestCase("Door_2026.rfa", 2026)]
+        [TestCase("DOOR_2026.RFA", 2026)]
+        [TestCase("Door_2024.rfa", 2024)]
+        [TestCase("Familycontent_2024.rfa", 2024)]
+        [TestCase("NotMycontent_2026.rfa", 2026)]
+        public void SelectsSingleHostYearLegacyFamily(string family, int revitYear)
+        {
+            AddFamilies(family);
+
+            var button = ParseButton(revitYear);
+
+            Assert.That(button?.ScriptPath, Is.EqualTo(BundleFile(family)));
+            Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
+        }
+
+        /// <summary>Among legacy families the host year's precedes unversioned ones; other years never qualify.</summary>
+        [TestCase(2026, "Door_2026.rfa")]
+        [TestCase(2025, "Door_2025.rfa")]
+        [TestCase(2024, "Door.rfa")]
+        [TestCase(0, "Door.rfa")]
+        public void LegacyFallbackPrefersHostYearFamily(int revitYear, string expected)
+        {
+            AddFamilies("Door.rfa", "Door_2025.rfa", "Door_2026.rfa");
+
+            Assert.That(ParseButton(revitYear)?.ScriptPath, Is.EqualTo(BundleFile(expected)));
         }
 
         /// <summary>A wrong-year unprefixed primary suppresses fallback to a plain family.</summary>
