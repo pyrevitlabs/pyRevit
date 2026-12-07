@@ -676,6 +676,7 @@ def pick_point(message=""):
                     mlogger.error(
                         "Failed to create temporary sketch plane: %s",
                         get_exception_message(ex),
+                        exc_info=True,
                     )
                     t.RollBack()
                     tg.RollBack()
@@ -692,7 +693,9 @@ def pick_point(message=""):
         return None
     except Exception as ex:
         mlogger.error(
-            "An error occurred during point picking: %s", get_exception_message(ex)
+            "An error occurred during point picking: %s",
+            get_exception_message(ex),
+            exc_info=True,
         )
         return None
 
