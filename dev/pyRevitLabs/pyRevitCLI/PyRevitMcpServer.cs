@@ -450,6 +450,7 @@ namespace pyRevitCLI {
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
             var cancellation = callCancellation.Value;
+            WithClient(parameters);
             if (!exclusive) {
                 if (sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
@@ -471,7 +472,7 @@ namespace pyRevitCLI {
                     AgentOutcome.NotSent);
             }
             try {
-                var answer = PyRevitAgentClient.Call(instance, method, WithClient(parameters), cancellation, requestId: requestId);
+                var answer = PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
                 if (method == "run" || sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
                 return answer;

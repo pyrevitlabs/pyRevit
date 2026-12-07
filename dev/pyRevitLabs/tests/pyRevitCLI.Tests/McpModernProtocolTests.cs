@@ -75,6 +75,16 @@ public class McpModernProtocolTests : IDisposable {
     }
 
     [Fact]
+    public void AModernLookupCallNamesTheClientToo() {
+        var meta = Meta();
+        meta[McpProtocol.ClientInfoKey] = new JObject { ["name"] = "Codex" };
+
+        Serve(Modern(1, "tools/call", new JObject { ["name"] = "lookup_revit_api", ["arguments"] = new JObject { ["name"] = "Wall" } }, meta));
+
+        Assert.Equal("Codex", Assert.Single(host.RequestsFor("lookup_api"))["params"].Value<string>("client"));
+    }
+
+    [Fact]
     public void AModernRequestMissingARequiredMetaKeyIsInvalid() {
         var noCapabilities = Modern(1, "tools/list", meta: new JObject { [VersionKey] = ModernVersion });
         var noVersion = Modern(2, "tools/list", meta: new JObject { [CapabilitiesKey] = new JObject() });
