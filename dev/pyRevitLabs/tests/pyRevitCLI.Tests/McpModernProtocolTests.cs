@@ -44,6 +44,27 @@ public class McpModernProtocolTests : IDisposable {
     }
 
     [Fact]
+    public void AnOversizedRequestedVersionIsEchoedBounded() {
+        var error = Single(Modern(1, "server/discover", meta: Meta(new string('9', 1 << 20))))["error"];
+
+        Assert.Equal(-32022, error.Value<int>("code"));
+        Assert.Equal(256, error["data"].Value<string>("requested").Length);
+    }
+
+    [Fact]
+    public void AModernToolCallNamesTheClientFromItsOwnMeta() {
+        var meta = Meta();
+        meta[McpProtocol.ClientInfoKey] = new JObject { ["name"] = "Codex", ["version"] = "1" };
+        var call = Modern(1, "tools/call", new JObject { ["name"] = "get_context", ["arguments"] = new JObject() }, meta);
+        var withoutInfo = Modern(2, "tools/call", new JObject { ["name"] = "get_context", ["arguments"] = new JObject() });
+
+        Serve(Legacy(0, "initialize", new JObject { ["protocolVersion"] = "2025-06-18", ["clientInfo"] = new JObject { ["name"] = "Old" } }), call, withoutInfo);
+
+        var clients = host.RequestsFor("get_context").Select(request => request["params"].Value<string>("client")).OrderBy(name => name);
+        Assert.Equal(new string[] { null, "Codex" }, clients);
+    }
+
+    [Fact]
     public void AModernRequestMissingARequiredMetaKeyIsInvalid() {
         var noCapabilities = Modern(1, "tools/list", meta: new JObject { [VersionKey] = ModernVersion });
         var noVersion = Modern(2, "tools/list", meta: new JObject { [CapabilitiesKey] = new JObject() });
@@ -122,7 +143,7 @@ public class McpModernProtocolTests : IDisposable {
         var output = new BlockingCollection<string>();
         var serving = Task.Run(() => PyRevitMcpServer.Serve(null, new QueueReader(input), new QueueWriter(output)));
 
-        input.Add(Modern(1, "tools/call", new JObject { ["name"] = "run_modify", ["arguments"] = new JObject { ["script"] = "result = 1" } }).ToString(Formatting.None));
+        input.Add(Modern(1, "tools/call", new JObject { ["name"] = "run_modify", ["arguments"] = new JObject { ["script"] = "result = 1", ["title"] = "Change", ["document"] = "doc-1" } }).ToString(Formatting.None));
         Assert.True(started.Wait(Patience));
         input.Add(new JObject { ["jsonrpc"] = "2.0", ["method"] = "notifications/cancelled", ["params"] = new JObject { ["requestId"] = 1 } }.ToString(Formatting.None));
         input.Add(Modern(2, "ping").ToString(Formatting.None));

@@ -71,6 +71,7 @@ namespace pyRevitCLI {
         private readonly AsyncLocal<string> sentRequestId = new AsyncLocal<string>();
         private TextWriter output;
         private volatile string clientName;
+        private readonly AsyncLocal<string> callClientName = new AsyncLocal<string>();
 
         private PyRevitMcpServer(string defaultRevit) {
             this.defaultRevit = defaultRevit;
@@ -278,6 +279,7 @@ namespace pyRevitCLI {
             callCancellation.Value = cancellation.Token;
             Timer progress = null;
             sentRequestId.Value = null;
+            callClientName.Value = modern ? McpProtocol.ClientName(parameters) : clientName;
             try {
                 JObject result;
                 try {
@@ -475,7 +477,7 @@ namespace pyRevitCLI {
         }
 
         private JObject WithClient(JObject parameters) {
-            var name = clientName;
+            var name = callClientName.Value;
             if (!string.IsNullOrWhiteSpace(name))
                 parameters["client"] = name;
             return parameters;

@@ -29,10 +29,12 @@ namespace pyRevitCLI {
     internal static class McpProtocol {
         public const string Version = "2026-07-28";
         public const string VersionKey = "io.modelcontextprotocol/protocolVersion";
+        public const string ClientInfoKey = "io.modelcontextprotocol/clientInfo";
         public const string CapabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
         public const string ServerInfoKey = "io.modelcontextprotocol/serverInfo";
         public const string SkillsExtensionKey = "io.modelcontextprotocol/skills";
         public const long CacheTtlMs = 300000;
+        public const int MaxEchoedVersionLength = 256;
         public const int InvalidParams = -32602;
         public const int UnsupportedVersion = -32022;
 
@@ -41,6 +43,15 @@ namespace pyRevitCLI {
         /// </summary>
         public static bool IsModern(JObject parameters) {
             return parameters["_meta"] is JObject meta && (meta.Property(VersionKey) != null || meta.Property(CapabilitiesKey) != null);
+        }
+
+        /// <summary>
+        /// The client name a modern-era request reports in <c>_meta["io.modelcontextprotocol/clientInfo"].name</c>,
+        /// or null when it is absent or not a string. The spec makes it optional and display-only, so a malformed
+        /// value is ignored rather than refused.
+        /// </summary>
+        public static string ClientName(JObject parameters) {
+            return (((parameters["_meta"] as JObject)?[ClientInfoKey] as JObject)?["name"] as JValue)?.Value as string;
         }
 
         /// <summary>
@@ -59,7 +70,7 @@ namespace pyRevitCLI {
             if (requested != Version) {
                 throw new McpRequestException(UnsupportedVersion, "Unsupported protocol version", new JObject {
                     ["supported"] = new JArray(Version),
-                    ["requested"] = requested,
+                    ["requested"] = requested.Length > MaxEchoedVersionLength ? requested.Substring(0, MaxEchoedVersionLength) : requested,
                 });
             }
         }
