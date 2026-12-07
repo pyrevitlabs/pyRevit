@@ -350,6 +350,19 @@ class GetExceptionMessageTests(unittest.TestCase):
         get_message = _load_get_exception_message(failing_safe_strtype)
         self.assertEqual(get_message(ValueError("caf" + chr(233))), "caf" + chr(233))
 
+    def test_python_exception_with_gettype_and_no_message_returns_str(self):
+        class IronPythonStyle(Exception):
+            clsException = None
+
+            def GetType(self):
+                return _DotNetType("BaseException")
+
+        self.assertEqual(self.get_exception_message(IronPythonStyle(311)), "311")
+        clr_exception = _chain("outer", "inner")
+        ex = IronPythonStyle("custom text")
+        ex.clsException = clr_exception
+        self.assertEqual(self.get_exception_message(ex), "custom text | Inner: inner")
+
 
 if __name__ == "__main__":
     unittest.main()

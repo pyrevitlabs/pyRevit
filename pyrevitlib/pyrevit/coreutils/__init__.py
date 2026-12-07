@@ -255,7 +255,7 @@ _INNER_MESSAGES_SHOWN = 3
 
 def _is_dotnet_exception(ex):
     try:
-        return hasattr(ex, "GetType")
+        return hasattr(ex, "GetType") and hasattr(type(ex), "Message")
     except Exception:
         return True
 
