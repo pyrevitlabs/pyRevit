@@ -424,11 +424,14 @@ public sealed class AgentAdminPolicy {
     /// Side effects: rewrites machine config files. A file carrying the ReadOnly attribute (a seeded
     /// admin lock) is unlocked for the write and locked again afterwards.
     /// The caller is responsible for requiring elevation.
-    /// Invariant: a write never turns a pin into an administrator pin. An elevated write leaves
-    /// Administrators owning the file, so the pins a file not owned by an administrator holds that
-    /// would loosen a setting, and so were not in force, are removed in the same write and reported.
+    /// Invariant: a write never turns a pin into an administrator pin. An elevated write can leave
+    /// Administrators owning the file (<c>lock</c> always does), so the pins a file not owned by an
+    /// administrator holds that would loosen a setting, and so were not in force, are removed in
+    /// the same write and reported.
     /// Each file's owner is judged before anything changes it.
     /// </remarks>
+    /// <param name="key">One of the lockable keys, such as <see cref="EnabledKey"/>.</param>
+    /// <param name="value">The value to pin, already validated by the caller.</param>
     /// <param name="prepareTarget">
     /// Runs after every file is checked and before anything is written, such as hardening the
     /// target's permissions. If it throws, nothing is written.
@@ -581,9 +584,11 @@ public sealed class AgentAdminPolicy {
     /// </summary>
     /// <remarks>
     /// <see cref="File.Replace(string, string, string?)"/> keeps the replaced file's permissions and
-    /// attributes, which is what keeps the restricted ACL <c>lock</c> applied. It does not keep the
-    /// owner: the file ends up owned by the writer, Administrators for an elevated write.
+    /// attributes, which is what keeps the restricted ACL <c>lock</c> applied. Nothing here relies on
+    /// whether it keeps the owner: <paramref name="trusted"/> is judged before the write starts.
     /// </remarks>
+    /// <param name="path">The machine config file to rewrite; it is created when missing.</param>
+    /// <param name="edit">The change to make to the file's settings.</param>
     /// <param name="trusted">
     /// Whether <paramref name="path"/> was owned by an administrator before this write started.
     /// When false, its loosening pins are removed before <paramref name="edit"/> runs and reported,
