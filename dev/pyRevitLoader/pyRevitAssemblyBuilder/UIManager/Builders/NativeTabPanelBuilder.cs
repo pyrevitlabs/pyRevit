@@ -57,11 +57,14 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// <param name="extensionName">Name of the owning extension, used for the panel id.</param>
         /// <param name="populate">Builds the panel's items onto the supplied staging Revit panel; receives the
         /// staging tab name.</param>
+        /// <param name="onPanelInserted">Called with each final panel after it is inserted into a target tab, so
+        /// per-panel styling such as background colors reaches the panel the user sees.</param>
         public void BuildPanel(
             ParsedComponent tabComponent,
             ParsedComponent panelComponent,
             string extensionName,
-            Action<RevitRibbonPanel, string> populate)
+            Action<RevitRibbonPanel, string> populate,
+            Action<AdwRibbonPanel>? onPanelInserted = null)
         {
             var targets = FindTargetTabs(tabComponent.DisplayName);
             if (targets.Count == 0)
@@ -80,7 +83,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             {
                 try
                 {
-                    InsertIntoTab(target, tabComponent, panelComponent, panelId, title, populate);
+                    InsertIntoTab(target, tabComponent, panelComponent, panelId, title, populate, onPanelInserted);
                 }
                 catch (Exception ex)
                 {
@@ -109,7 +112,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             ParsedComponent panelComponent,
             string panelId,
             string title,
-            Action<RevitRibbonPanel, string> populate)
+            Action<RevitRibbonPanel, string> populate,
+            Action<AdwRibbonPanel>? onPanelInserted)
         {
             var staged = BuildStagingPanel(panelId, populate);
             if (staged == null)
@@ -135,6 +139,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
 
             var insertIndex = ResolveInsertIndex(target, tabComponent, panelComponent);
             target.Panels.Insert(insertIndex, panel);
+            onPanelInserted?.Invoke(panel);
 
             var categories = panelComponent.Categories ?? new List<string>();
             var dispatcher = Dispatcher.CurrentDispatcher;
@@ -189,7 +194,53 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             target.Panels.CollectionChanged += collectionHandler;
             panel.PropertyChanged += panelHandler;
             NativeTabPanelRegistry.Register(target, panel, handler, collectionHandler, panelHandler);
+            var unsubscribeSelection = SubscribeSelectionChanged(UpdateVisibility);
+            if (unsubscribeSelection != null)
+                NativeTabPanelRegistry.RegisterCleanup(unsubscribeSelection);
             UpdateVisibility();
+        }
+
+        /// <summary>
+        /// Subscribes to <c>UIApplication.SelectionChanged</c> (Revit 2023+) through reflection so the
+        /// assembly still loads on older Revit versions.
+        /// </summary>
+        /// <returns>The unsubscribe action, or null when the event is unavailable.</returns>
+        private Action? SubscribeSelectionChanged(Action onChanged)
+        {
+            try
+            {
+                var selectionEvent = _uiApp.GetType().GetEvent("SelectionChanged");
+                var handlerType = selectionEvent?.EventHandlerType;
+                var argsType = handlerType?.GetGenericArguments().FirstOrDefault();
+                if (selectionEvent == null || handlerType == null || argsType == null)
+                    return null;
+
+                var relay = new SelectionRelay(onChanged);
+                var method = typeof(SelectionRelay).GetMethod(nameof(SelectionRelay.Handle))!.MakeGenericMethod(argsType);
+                var handler = Delegate.CreateDelegate(handlerType, relay, method);
+                selectionEvent.AddEventHandler(_uiApp, handler);
+                return () => selectionEvent.RemoveEventHandler(_uiApp, handler);
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug($"Failed to subscribe to selection changes. Exception: {ex.Message}");
+                return null;
+            }
+        }
+
+        private sealed class SelectionRelay
+        {
+            private readonly Action _onChanged;
+
+            public SelectionRelay(Action onChanged)
+            {
+                _onChanged = onChanged;
+            }
+
+            public void Handle<TArgs>(object? sender, TArgs args)
+            {
+                _onChanged();
+            }
         }
 
         private AdwRibbonPanel? BuildStagingPanel(string panelId, Action<RevitRibbonPanel, string> populate)

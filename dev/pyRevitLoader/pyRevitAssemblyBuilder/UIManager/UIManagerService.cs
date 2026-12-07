@@ -343,7 +343,8 @@ namespace pyRevitAssemblyBuilder.UIManager
                     tabComponent,
                     panelComponent,
                     extensionName,
-                    (stagingPanel, stagingTabName) => BuildNativePanelItems(panelComponent, stagingPanel, stagingTabName, assemblyInfo));
+                    (stagingPanel, stagingTabName) => BuildNativePanelItems(panelComponent, stagingPanel, stagingTabName, assemblyInfo),
+                    adwPanel => _panelBuilder.ApplyPanelBackgroundColors(adwPanel, panelComponent, tabComponent.DisplayName));
             }
         }
 

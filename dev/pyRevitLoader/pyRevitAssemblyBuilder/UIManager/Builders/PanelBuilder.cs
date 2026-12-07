@@ -119,17 +119,29 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 if (adwPanel == null)
                     return;
 
-                var panelName = revitPanel.Name;
-                RibbonThemeRegistry.Register(
-                    adwPanel,
-                    isDarkTheme => ApplyPanelBackgroundColors(adwPanel, component, panelName, tabName, isDarkTheme));
-
-                ApplyPanelBackgroundColors(adwPanel, component, panelName, tabName, _themeDetector.IsDarkTheme());
+                ApplyPanelBackgroundColors(adwPanel, component, tabName);
             }
             catch (Exception ex)
             {
                 _logger.Debug($"Failed to apply background colors to panel '{revitPanel.Name}' in tab '{tabName}'. Exception: {ex.Message}");
             }
+        }
+
+        /// <inheritdoc/>
+        public void ApplyPanelBackgroundColors(Autodesk.Windows.RibbonPanel adwPanel, ParsedComponent component, string tabName)
+        {
+            if (component == null || adwPanel == null)
+                return;
+
+            if (!PanelBackgroundResolver.HasBackgroundColors(component))
+                return;
+
+            var panelName = adwPanel.Source?.Title ?? component.DisplayName;
+            RibbonThemeRegistry.Register(
+                adwPanel,
+                isDarkTheme => ApplyPanelBackgroundColors(adwPanel, component, panelName, tabName, isDarkTheme));
+
+            ApplyPanelBackgroundColors(adwPanel, component, panelName, tabName, _themeDetector.IsDarkTheme());
         }
 
         /// <summary>

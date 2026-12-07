@@ -20,6 +20,17 @@ namespace pyRevitAssemblyBuilder.UIManager
     {
         private static readonly object SyncRoot = new object();
         private static readonly List<Entry> Entries = new List<Entry>();
+        private static readonly List<Action> Cleanups = new List<Action>();
+
+        /// <summary>
+        /// Records an action that <see cref="Clear"/> runs to release a subscription not tied to a single
+        /// panel, such as the Revit selection-changed handler.
+        /// </summary>
+        public static void RegisterCleanup(Action cleanup)
+        {
+            lock (SyncRoot)
+                Cleanups.Add(cleanup);
+        }
 
         private sealed class Entry
         {
@@ -83,6 +94,19 @@ namespace pyRevitAssemblyBuilder.UIManager
                 }
 
                 Entries.Clear();
+
+                foreach (var cleanup in Cleanups)
+                {
+                    try
+                    {
+                        cleanup();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                Cleanups.Clear();
                 RemoveTaggedPanelsFromTargetTabs();
                 ClearStagingTab();
             }

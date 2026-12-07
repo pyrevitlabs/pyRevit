@@ -26,8 +26,8 @@ namespace pyRevitAssemblyBuilder.UIManager
         /// </summary>
         /// <remarks>
         /// Both parts are lowercased, stripped of their <c>.extension</c> / <c>.panel</c> suffix and every
-        /// character outside <c>[a-z0-9]</c> becomes <c>_</c>. Two extensions with a same-named panel
-        /// therefore never share an id.
+        /// character outside <c>[a-z0-9-]</c> becomes <c>_</c>. Hyphens are kept so names that differ only
+        /// by <c>-</c> versus <c>_</c> stay distinct, and two extensions with a same-named panel never share an id.
         /// </remarks>
         public static string BuildPanelId(string extensionName, string panelName)
         {
@@ -86,7 +86,7 @@ namespace pyRevitAssemblyBuilder.UIManager
             var builder = new StringBuilder(text.Length);
             foreach (var character in text.ToLowerInvariant())
             {
-                var isAllowed = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
+                var isAllowed = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9') || character == '-';
                 builder.Append(isAllowed ? character : '_');
             }
 

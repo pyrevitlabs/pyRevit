@@ -76,6 +76,22 @@ namespace pyRevitExtensionParser.Tests
         }
 
         [Test]
+        public void ModifyTab_LowercaseFolderName_IsNativeTab()
+        {
+            var tab = ParseTab("modify");
+
+            Assert.IsTrue(tab.IsNativeTab);
+        }
+
+        [Test]
+        public void ModifyTab_WithInnerSpace_IsNotNativeTab()
+        {
+            var tab = ParseTab("Mod ify");
+
+            Assert.IsFalse(tab.IsNativeTab);
+        }
+
+        [Test]
         public void Registry_ModifyTargetsBothModifyTabs_CaseInsensitive()
         {
             CollectionAssert.AreEqual(new[] { "Modify", "Second_Modify" }, NativeTabRegistry.GetTargetTabIds("Modify"));

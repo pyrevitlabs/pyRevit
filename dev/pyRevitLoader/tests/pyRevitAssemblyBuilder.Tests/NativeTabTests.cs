@@ -85,7 +85,7 @@ namespace pyRevitAssemblyBuilder.Tests
         public void BuildPanelId_UsesPyrevPrefixAndSanitizes()
         {
             Assert.That(NativeTabPanelNaming.BuildPanelId("My Ext.extension", "Selection.panel"), Is.EqualTo("pyrev_my_ext_selection"));
-            Assert.That(NativeTabPanelNaming.BuildPanelId("Tools-2", "Wall Tools"), Is.EqualTo("pyrev_tools_2_wall_tools"));
+            Assert.That(NativeTabPanelNaming.BuildPanelId("Tools-2", "Wall Tools"), Is.EqualTo("pyrev_tools-2_wall_tools"));
         }
 
         [Test]
@@ -96,6 +96,14 @@ namespace pyRevitAssemblyBuilder.Tests
 
             Assert.That(first, Is.Not.EqualTo(second));
             Assert.That(first, Does.StartWith("pyrev_"));
+        }
+
+        [Test]
+        public void BuildPanelId_HyphenAndUnderscoreNames_DifferById()
+        {
+            Assert.That(
+                NativeTabPanelNaming.BuildPanelId("Tools-2", "Selection"),
+                Is.Not.EqualTo(NativeTabPanelNaming.BuildPanelId("Tools_2", "Selection")));
         }
 
         private static readonly IReadOnlyList<(string Id, string Title)> Native = new List<(string, string)>
