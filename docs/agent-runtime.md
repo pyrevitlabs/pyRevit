@@ -58,7 +58,10 @@ runtime is independent of the Routes server and doesn't need it enabled.
     `pyrevit mcp uninstall codex` (or `chatgpt`) removes that table and its
     `[mcp_servers.pyrevit.*]` sub-tables; `install` keeps the `tools.*` sub-tables.
     A definition of `pyrevit` written as a dotted key or inline table under `[mcp_servers]` is
-    refused, as is a `config.toml` that isn't valid UTF-8; add the table by hand instead. The
+    refused; replace that existing definition with a `[mcp_servers.pyrevit]` table by hand, since
+    adding a second table would make the TOML invalid with a duplicate key. A `config.toml` that
+    isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
+    because adding the table by hand doesn't fix the encoding. The
     first edit saves the original file as `config.toml.pyrevit.bak` next to it, and later edits
     keep that first backup.
     A project install is refused when the current folder or the client's config folder is a
