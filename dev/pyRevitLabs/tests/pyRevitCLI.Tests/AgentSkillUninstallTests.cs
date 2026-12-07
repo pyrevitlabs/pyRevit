@@ -60,25 +60,33 @@ public class AgentSkillUninstallTests : SkillInstallFixture {
     }
 
     [WindowsFact]
-    public void AFolderThatCannotBeFullyDeletedFreesTheNameAndItsLeftoverIsCleanedLater() {
+    public void AReadOnlyFileInAnOwnedCopyIsDeletedWithoutAWarning() {
         Install();
-        File.SetAttributes(AgentsSkill("alpha", "extra.md"), FileAttributes.ReadOnly);
+        Directory.CreateDirectory(AgentsSkill("alpha", "refs"));
+        File.WriteAllText(AgentsSkill("alpha", "refs", "extra.md"), "x");
+        File.SetAttributes(AgentsSkill("alpha", "refs", "extra.md"), FileAttributes.ReadOnly);
+        File.SetAttributes(AgentsSkill("alpha", "SKILL.md"), FileAttributes.ReadOnly);
+
+        var report = Uninstall(force: true);
+
+        Assert.Equal(SkillState.Removed, StateOf(report, "alpha"));
+        Assert.DoesNotContain(report.Warnings, warning => warning.Contains("Could not"));
+        Assert.Empty(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
+    }
+
+    [WindowsFact]
+    public void ALeftoverWithAReadOnlyFileIsSweptWithoutAWarning() {
+        Install();
+        var leftover = Path.Combine(Skills(project, ".agents", "skills"), ".pyrevit-tmp-readonly");
+        Directory.CreateDirectory(Path.Combine(leftover, "refs"));
+        File.WriteAllText(Path.Combine(leftover, "refs", "extra.md"), "x");
+        File.SetAttributes(Path.Combine(leftover, "refs", "extra.md"), FileAttributes.ReadOnly);
+        Age(leftover);
 
         var report = Uninstall();
 
-        Assert.Equal(SkillState.Removed, StateOf(report, "alpha"));
-        Assert.Contains(report.Warnings, warning => warning.Contains("Could not fully delete") && warning.Contains(".pyrevit-tmp-"));
-        Assert.False(Directory.Exists(AgentsSkill("alpha")));
-        Assert.Equal(SkillState.Missing, StateOf(Status(), "alpha"));
-        var leftover = Assert.Single(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
-        Assert.False(File.Exists(Path.Combine(leftover, ".pyrevit-skill.json")));
-
-        File.SetAttributes(Path.Combine(leftover, "extra.md"), FileAttributes.Normal);
-        Age(leftover);
-        Install();
-
-        Assert.Empty(Directory.GetDirectories(Skills(project, ".agents", "skills"), ".pyrevit-tmp-*"));
-        Assert.Equal(SkillState.Current, StateOf(Status(), "alpha"));
+        Assert.DoesNotContain(report.Warnings, warning => warning.Contains("Could not"));
+        Assert.False(Directory.Exists(leftover));
     }
 
     [Fact]

@@ -436,6 +436,7 @@ namespace pyRevitCLI {
             var aside = Path.Combine(skillsDir, TempPrefix + Guid.NewGuid().ToString("N"));
             Directory.Move(directory, aside);
             try {
+                ClearReadOnly(aside);
                 File.Delete(Path.Combine(aside, MarkerFile));
             }
             catch (Exception ex) when (IsRecoverable(ex)) {
@@ -446,12 +447,30 @@ namespace pyRevitCLI {
 
         private static string TryDelete(string directory) {
             try {
-                Directory.Delete(directory, recursive: true);
+                DeleteTree(directory);
                 return null;
             }
             catch (Exception ex) when (IsRecoverable(ex)) {
                 return $"Could not remove the old copy {directory}: {ex.Message}";
             }
+        }
+
+        private static void DeleteTree(string directory) {
+            ClearReadOnly(directory);
+            Directory.Delete(directory, recursive: true);
+        }
+
+        private static void ClearReadOnly(string directory) {
+            foreach (var entry in Directory.GetFileSystemEntries(directory)) {
+                if (IsLink(entry))
+                    continue;
+                if ((File.GetAttributes(entry) & FileAttributes.ReadOnly) != 0)
+                    File.SetAttributes(entry, File.GetAttributes(entry) & ~FileAttributes.ReadOnly);
+                if (Directory.Exists(entry))
+                    ClearReadOnly(entry);
+            }
+            if ((File.GetAttributes(directory) & FileAttributes.ReadOnly) != 0)
+                File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
         }
 
         private static void WriteMarker(string folder, ShippedSkill skill, string installedName, string installedDigest) {
@@ -506,7 +525,7 @@ namespace pyRevitCLI {
                     var check = Check(directory, ReadMarker);
                     if (check.Marker == null) {
                         if (IsPartialCopy(directory))
-                            Directory.Delete(directory, recursive: true);
+                            DeleteTree(directory);
                         else
                             warnings.Add($"Kept {directory}: it is a leftover of an interrupted run but holds files other than markdown.");
                         continue;
@@ -525,7 +544,7 @@ namespace pyRevitCLI {
                         warnings.Add($"Restored {destination} from {directory}, left by an interrupted run.");
                     }
                     else
-                        Directory.Delete(directory, recursive: true);
+                        DeleteTree(directory);
                 }
                 catch (Exception ex) when (IsRecoverable(ex)) {
                     warnings.Add($"Could not clean up {directory}: {ex.Message}");

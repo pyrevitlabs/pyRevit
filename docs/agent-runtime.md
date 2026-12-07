@@ -436,7 +436,7 @@ committed to git and checked out with other line endings is not reported as `edi
 - `uninstall` removes only owned folders named like a shipped skill (a marked folder with another name is kept
   with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run. A folder is first
   renamed to a `.pyrevit-tmp-*` name and then deleted, so a locked file never leaves a half-removed skill that
-  reads `foreign`: the name is free, the warning names the leftover, and a later `install` or `uninstall` removes it.
+  reads `foreign`: the name is free, the warning names the leftover, and a later `install` or `uninstall` removes it. Read-only files and folders do not count as locked: the read-only attribute is cleared before the delete.
 - A skill or skills folder that cannot be handled (a locked file, a link on the way to the folder) is reported as
   `failed` and the run goes on with the other skills and targets; `install` and `uninstall` then exit with an
   error and the old copy stays. Two commands never work in the same skills folder at once, and leftovers of an
