@@ -199,6 +199,36 @@
       "aliases": [
         "compat.make_request"
       ]
+    },
+    {
+      "name": "pyrevit.script.set_envvar",
+      "tier": "warn",
+      "warning": "Sets a pyRevit environment variable that outlives the run and is shared across scripts and Revit sessions; the change is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.envvars.set_pyrevit_env_var",
+      "tier": "warn",
+      "warning": "Sets a pyRevit environment variable that outlives the run and is shared across scripts and Revit sessions; the change is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.credentials.delete_credential",
+      "tier": "warn",
+      "warning": "Deletes a stored credential from the system store; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.script.remove_data_file",
+      "tier": "warn",
+      "warning": "Deletes a data file on disk; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.open_folder_in_explorer",
+      "tier": "warn",
+      "warning": "Opens a Windows Explorer window outside the model. Nothing blocks it in an agent run; do not call it.",
+      "aliases": []
     }
   ]
 }

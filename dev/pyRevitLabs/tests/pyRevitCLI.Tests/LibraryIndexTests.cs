@@ -442,6 +442,77 @@ public class LibraryIndexTests : IDisposable {
         Assert.Equal("class", Named(symbols, "After").Kind);
     }
 
+    [Theory]
+    [InlineData("(")]
+    [InlineData("[")]
+    public void AStringBracketInClassBasesDoesNotDropFollowingSymbols(string bracket) {
+        var symbols = Parse("class Box(make_base(\"" + bracket + "\")):\n    pass\n\ndef after():\n    pass\n");
+
+        Assert.Equal("class", Named(symbols, "Box").Kind);
+        Assert.Equal("function", Named(symbols, "after").Kind);
+    }
+
+    [Fact]
+    public void AStringBracketInClassBasesKeepsEveryBase() {
+        var symbols = Parse("class Box(make_base(\"[\"), Mixin):\n    pass\n");
+
+        Assert.Equal(new[] { "make_base(\"[\")", "Mixin" }, Named(symbols, "Box").Bases);
+    }
+
+    [Fact]
+    public void ACallOnAPrivateInstanceIsNotPublishedAsThePrivateSingleton() {
+        var symbols = Parse("class _Host(object):\n    def post(self):\n        pass\n\nVERSION = _Host().version\nSUM = _Host() + 1\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Owner == "VERSION" || symbol.Owner == "SUM" || symbol.Name == "post");
+    }
+
+    [Fact]
+    public void ParenthesisedReassignedAndForwardSingletonsProjectTheirMembers() {
+        var symbols = Parse(
+            "FORWARD = _Host()\n\n"
+            + "class _Host(object):\n    \"\"\"Host.\"\"\"\n\n    def post(self):\n        pass\n\n"
+            + "HOST = (_Host())\nX = None\nX = _Host()\n");
+
+        foreach (var name in new[] { "FORWARD", "HOST", "X" }) {
+            Assert.Equal("attribute", Named(symbols, name).Kind);
+            Assert.Contains(symbols, symbol => symbol.Owner == name && symbol.Name == "post");
+        }
+    }
+
+    [Fact]
+    public void ModuleTemporariesAreNotAttributesButConstantsAndChainedTargetsAre() {
+        var symbols = Parse("mlogger = get_logger(__name__)\nmatches = 1\nDEFAULT_SIZE = 3\nA = B = 1\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "mlogger" || symbol.Name == "matches");
+        foreach (var name in new[] { "DEFAULT_SIZE", "A", "B" })
+            Assert.Equal("attribute", Named(symbols, name).Kind);
+    }
+
+    [Fact]
+    public void TheRealLibraryDoesNotIndexModuleTemporaries() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        Assert.DoesNotContain(symbols, symbol => symbol.FullName == "pyrevit.script.mlogger" || symbol.FullName == "pyrevit.matches");
+        RealSymbol("pyrevit.HOST_APP");
+        RealSymbol("pyrevit.EXEC_PARAMS");
+    }
+
+    [Theory]
+    [InlineData("pyrevit.script.set_envvar")]
+    [InlineData("pyrevit.coreutils.envvars.set_pyrevit_env_var")]
+    [InlineData("pyrevit.coreutils.credentials.delete_credential")]
+    [InlineData("pyrevit.script.remove_data_file")]
+    [InlineData("pyrevit.coreutils.open_folder_in_explorer")]
+    public void TheReviewedListFlagsTheStateChangingHelpers(string name) {
+        var path = Path.Combine(PyRevitLibraryIndex.LibraryRoot, "pyrevit", "agent", "unsafe_symbols.json");
+
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem);
+
+        Assert.Null(problem);
+        Assert.Contains(entries, entry => entry.Name == name && entry.Matches(name));
+        RealSymbol(name);
+    }
+
     private static readonly string[] RealIndexedPaths = {
         "pyrevit/__init__.py",
         "pyrevit/script.py",

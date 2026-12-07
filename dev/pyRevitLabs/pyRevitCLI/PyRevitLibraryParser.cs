@@ -64,7 +64,9 @@ namespace pyRevitCLI {
         private static readonly Regex ClassStart = new Regex(@"^(?<indent>[ \t]*)class\s+(?<name>\w+)", RegexOptions.Compiled);
         private static readonly Regex DefStart = new Regex(@"^(?<indent>\s*)(?:async\s+)?def\s+(?<name>\w+)\s*\(", RegexOptions.Compiled);
         private static readonly Regex Assignment = new Regex(@"^[ \t]*(?<name>[A-Za-z]\w*)\s*(?::[^=]+?)?\s*=(?!=)\s*(?<value>.*)$", RegexOptions.Compiled);
-        private static readonly Regex PrivateInstance = new Regex(@"^(?<class>_\w+)\s*\(", RegexOptions.Compiled);
+        private static readonly Regex PrivateCall = new Regex(@"^(?<class>_\w+)\s*\(", RegexOptions.Compiled);
+        private static readonly Regex ChainedTarget = new Regex(@"^(?<name>[A-Za-z]\w*)\s*=(?!=)\s*(?<value>.*)$", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex ConstantName = new Regex(@"^[A-Z][A-Z0-9_]*$", RegexOptions.Compiled);
         private static readonly Regex DocPrefix = new Regex(@"^[rRuUbBfF]{0,2}", RegexOptions.Compiled);
         private static readonly HashSet<string> AssignmentKeywords = new HashSet<string> { "else", "try", "finally", "except" };
         private static readonly Regex Decorator = new Regex(@"^\s*@(?<name>[\w.]+)", RegexOptions.Compiled);
@@ -85,6 +87,7 @@ namespace pyRevitCLI {
             var privateMembers = new Dictionary<string, List<LibrarySymbol>>();
             var privateDocs = new Dictionary<string, string>();
             var attributes = new HashSet<string>();
+            var pending = new List<PendingSingleton>();
             var classes = new Stack<ClassFrame>();
             var defs = new Stack<int>();
 
@@ -214,11 +217,20 @@ namespace pyRevitCLI {
                 }
 
                 if (defs.Count == 0 && classes.Count == 0)
-                    ReadAssignment(lines, continuation, index, module, relativeFile, symbols, privateMembers, privateDocs, attributes);
+                    ReadAssignment(lines, continuation, index, module, relativeFile, symbols, attributes, pending);
                 decorators.Clear();
                 automation = null;
             }
+            ResolveSingletons(pending, module, symbols, privateMembers, privateDocs, attributes);
             return symbols;
+        }
+
+        private sealed class PendingSingleton {
+            public string Name;
+            public string PrivateClass;
+            public string FallbackDoc;
+            public string File;
+            public int Line;
         }
 
         private sealed class ClassFrame {
@@ -237,44 +249,123 @@ namespace pyRevitCLI {
         }
 
         private static void ReadAssignment(string[] lines, bool[] continuation, int index, string module, string relativeFile,
-                                           List<LibrarySymbol> symbols, Dictionary<string, List<LibrarySymbol>> privateMembers,
-                                           Dictionary<string, string> privateDocs, HashSet<string> attributes) {
+                                           List<LibrarySymbol> symbols, HashSet<string> attributes, List<PendingSingleton> pending) {
             var assignment = Assignment.Match(lines[index]);
             if (!assignment.Success)
                 return;
-            var name = assignment.Groups["name"].Value;
-            if (name.StartsWith("_") || AssignmentKeywords.Contains(name) || !attributes.Add(name))
-                return;
-
-            var aliased = PrivateInstance.Match(assignment.Groups["value"].Value);
-            var privateClass = aliased.Success && privateMembers.ContainsKey(aliased.Groups["class"].Value) ? aliased.Groups["class"].Value : null;
             var end = index;
             while (end + 1 < lines.Length && continuation[end + 1])
                 end++;
-            symbols.Add(new LibrarySymbol {
-                Module = module,
-                Name = name,
-                Kind = "attribute",
-                Doc = privateClass != null ? privateDocs[privateClass] : ReadDocstring(lines, end + 1),
-                File = relativeFile,
-                Line = index + 1,
-            });
-            if (privateClass == null)
-                return;
-            foreach (var member in privateMembers[privateClass]) {
+            var names = new List<string> { assignment.Groups["name"].Value };
+            var value = assignment.Groups["value"].Value;
+            Match chained;
+            while ((chained = ChainedTarget.Match(value)).Success) {
+                names.Add(chained.Groups["name"].Value);
+                value = chained.Groups["value"].Value;
+            }
+            var expression = new StringBuilder(StripComment(value));
+            for (var next = index + 1; next <= end; next++)
+                expression.Append(' ').Append(StripComment(lines[next]));
+            var privateClass = PrivateSingletonClass(expression.ToString());
+            var doc = ReadDocstring(lines, end + 1);
+
+            foreach (var name in names) {
+                if (name.StartsWith("_") || AssignmentKeywords.Contains(name))
+                    continue;
+                if (privateClass != null) {
+                    pending.Add(new PendingSingleton { Name = name, PrivateClass = privateClass, FallbackDoc = doc, File = relativeFile, Line = index + 1 });
+                    continue;
+                }
+                if (!ConstantName.IsMatch(name) || !attributes.Add(name))
+                    continue;
                 symbols.Add(new LibrarySymbol {
                     Module = module,
-                    Owner = name + member.Owner.Substring(privateClass.Length),
-                    Name = member.Name,
-                    Kind = member.Kind,
-                    Signature = member.Signature,
-                    Doc = member.Doc,
-                    Automation = member.Automation,
-                    File = member.File,
-                    Line = member.Line,
-                    Bases = member.Bases,
+                    Name = name,
+                    Kind = "attribute",
+                    Doc = doc,
+                    File = relativeFile,
+                    Line = index + 1,
                 });
             }
+        }
+
+        private static void ResolveSingletons(List<PendingSingleton> pending, string module, List<LibrarySymbol> symbols,
+                                              Dictionary<string, List<LibrarySymbol>> privateMembers, Dictionary<string, string> privateDocs,
+                                              HashSet<string> attributes) {
+            var bound = new HashSet<string>();
+            foreach (var entry in pending) {
+                var known = privateMembers.ContainsKey(entry.PrivateClass);
+                if (!known && !ConstantName.IsMatch(entry.Name))
+                    continue;
+                var doc = known ? privateDocs[entry.PrivateClass] : entry.FallbackDoc;
+                if (attributes.Add(entry.Name)) {
+                    symbols.Add(new LibrarySymbol {
+                        Module = module,
+                        Name = entry.Name,
+                        Kind = "attribute",
+                        Doc = doc,
+                        File = entry.File,
+                        Line = entry.Line,
+                    });
+                }
+                else if (known) {
+                    var existing = symbols.First(symbol => symbol.Owner == null && symbol.Kind == "attribute" && symbol.Name == entry.Name);
+                    existing.Doc = doc;
+                }
+                if (!known || !bound.Add(entry.Name + "|" + entry.PrivateClass))
+                    continue;
+                foreach (var member in privateMembers[entry.PrivateClass]) {
+                    symbols.Add(new LibrarySymbol {
+                        Module = module,
+                        Owner = entry.Name + member.Owner.Substring(entry.PrivateClass.Length),
+                        Name = member.Name,
+                        Kind = member.Kind,
+                        Signature = member.Signature,
+                        Doc = member.Doc,
+                        Automation = member.Automation,
+                        File = member.File,
+                        Line = member.Line,
+                        Bases = member.Bases,
+                    });
+                }
+            }
+        }
+
+        private static string PrivateSingletonClass(string expression) {
+            var text = expression.Trim();
+            while (text.Length > 1 && text[0] == '(' && MatchingClose(text, 0) == text.Length - 1)
+                text = text.Substring(1, text.Length - 2).Trim();
+            var call = PrivateCall.Match(text);
+            if (!call.Success)
+                return null;
+            return MatchingClose(text, call.Length - 1) == text.Length - 1 ? call.Groups["class"].Value : null;
+        }
+
+        private static int MatchingClose(string text, int open) {
+            var depth = 0;
+            for (var position = open; position < text.Length; position++) {
+                var character = text[position];
+                if (character == '"' || character == '\'')
+                    position = SkipQuoted(text, position);
+                else if (character == '(' || character == '[' || character == '{')
+                    depth++;
+                else if (character == ')' || character == ']' || character == '}') {
+                    depth--;
+                    if (depth == 0)
+                        return position;
+                }
+            }
+            return -1;
+        }
+
+        private static int SkipQuoted(string text, int start) {
+            var quote = text[start];
+            var triple = new string(quote, 3);
+            if (string.CompareOrdinal(text, start, triple, 0, 3) == 0) {
+                var close = FindClose(text, start + 3, triple);
+                return close < 0 ? text.Length - 1 : close + 2;
+            }
+            return Math.Min(SkipString(text, start + 1, quote, out _), text.Length - 1);
         }
 
         private static List<string> SplitBases(string bases) {
@@ -283,7 +374,9 @@ namespace pyRevitCLI {
             var start = 0;
             for (var position = 0; position <= bases.Length; position++) {
                 var character = position < bases.Length ? bases[position] : ',';
-                if (character == '(' || character == '[' || character == '{')
+                if (character == '"' || character == '\'')
+                    position = SkipQuoted(bases, position);
+                else if (character == '(' || character == '[' || character == '{')
                     depth++;
                 else if (character == ')' || character == ']' || character == '}')
                     depth--;
@@ -455,11 +548,19 @@ namespace pyRevitCLI {
         private static string ReadSignature(string[] lines, ref int index, int openParen) {
             var builder = new StringBuilder();
             var depth = 0;
-            var line = StripComment(lines[index]);
+            var line = lines[index];
             var position = openParen;
             while (true) {
                 for (; position < line.Length; position++) {
                     var character = line[position];
+                    if (character == '#')
+                        break;
+                    if (character == '"' || character == '\'') {
+                        var literalEnd = SkipQuoted(line, position);
+                        builder.Append(line, position, literalEnd - position + 1);
+                        position = literalEnd;
+                        continue;
+                    }
                     if (character == '(') depth++;
                     if (character == ')') depth--;
                     builder.Append(character);
@@ -469,7 +570,7 @@ namespace pyRevitCLI {
                 if (index + 1 >= lines.Length)
                     return builder.ToString();
                 index++;
-                line = StripComment(lines[index]);
+                line = lines[index];
                 position = 0;
                 builder.Append(' ');
             }
