@@ -133,10 +133,23 @@ for wall in wall_collector:
 print("Total Volume is: {}".format(total_volume))
 ```
 
-The first line of the file is called the **docstring**. It's a python string that is used to explain what the script does. pyRevit places this string inside the button tooltip.
+The first line of the file is called the **docstring**. It's a python string that is used to explain what the script does.
 
 ```python
 """Calculates total volume of all walls in the model."""
+```
+
+The docstring is not shown on the button. To give the button a tooltip, create a `bundle.yaml` file next to `script.py`:
+
+```yaml
+tooltip: Calculates total volume of all walls in the model.
+```
+
+```text
+MyFirstCommand.pushbutton/
+├── bundle.yaml
+├── icon.png
+└── script.py
 ```
 
 On the next line we are importing the DB namespace from Revit API assemblies

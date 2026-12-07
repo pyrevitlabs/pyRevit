@@ -43,6 +43,22 @@ public sealed record CoreSection {
     public string? CloseOutputMode { get; set; }
 
     /// <summary>
+    /// Whether new output windows are centered on the monitor that holds the
+    /// Revit window, instead of where Windows places them. Default false.
+    /// </summary>
+    [KeyName("output_open_on_revit_monitor")]
+    [DefaultValue(false)]
+    public bool? OutputOpenOnRevitMonitor { get; set; }
+
+    /// <summary>
+    /// Whether new output windows open with Keep On Top enabled, which stays on
+    /// until released from their title bar. Default false.
+    /// </summary>
+    [KeyName("output_keep_on_top")]
+    [DefaultValue(false)]
+    public bool? OutputKeepOnTop { get; set; }
+
+    /// <summary>
     /// Whether script metadata dunders (<c>__title__</c>, <c>__author__</c>, …)
     /// are read from .py files at startup. Disabling speeds up load at the cost
     /// of bundle.yaml being the only metadata source. Default true.

@@ -20,7 +20,6 @@ Install Visual Studio 2022 and select:
 - under **Individual components** make sure the following are selected:
     - .NET 8.0 Runtime (Long Term Support)
     - .NET 10.0 Runtime
-    - .NET Framework 4.7.2 Targeting Pack
     - .NET Framework 4.8 SDK
     - .NET Framework 4.8 Targeting Pack
     - .NET 3.1 Runtime (MahApps.Metro)
@@ -286,7 +285,7 @@ These variables do not cover places the OS decides: the Revit add-in manifests t
 
 ## Debugging Code
 
-Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:
+Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:
 
 1. **Build the Project**: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:
 

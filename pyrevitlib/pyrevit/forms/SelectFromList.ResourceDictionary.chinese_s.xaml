@@ -24,4 +24,13 @@
     <!-- Tooltips -->
     <system:String x:Key="SelectFromList.RegexToggle.Tooltip">在正则表达式和模糊筛选之间切换</system:String>
     
+    <!-- Parameter Pickers -->
+    <system:String x:Key="SelectFromList.Parameters.GroupSelector">参数过滤器：</system:String>
+    <system:String x:Key="SelectFromList.Parameters.All">所有参数</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Instance">实例参数</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Type">类型参数</system:String>
+    <system:String x:Key="SelectFromList.Parameters.BuiltIn">内置参数</system:String>
+    <system:String x:Key="SelectFromList.Parameters.UsedAsLabel">用作标签</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Associated">与其他参数关联</system:String>
+
 </ResourceDictionary>

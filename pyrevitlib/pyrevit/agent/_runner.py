@@ -29,6 +29,7 @@ import time
 import tokenize
 import traceback
 import types
+from collections import OrderedDict
 from itertools import compress
 
 try:
@@ -38,6 +39,7 @@ except ImportError:
 
 import System
 
+from pyrevit import agent as run_guard
 from pyrevit.api import DB, UI
 from pyrevit.compat import IRONPY, PY2, get_elementid_value_func
 
@@ -1261,6 +1263,7 @@ def run(context):
     saved_stderr = sys.stderr
     sys.stdout = captured
     sys.stderr = captured
+    run_guard.begin_run()
     failed = False
     workspace = None
     workspace_guard = None
@@ -1362,8 +1365,11 @@ def run(context):
             serialized = None
             if not failed and "result" in namespace:
                 try:
+                    result = namespace["result"]
+                    if PY2:
+                        result = _utf8_bytes_as_text(result)
                     serialized = json.dumps(
-                        namespace["result"],
+                        result,
                         default=_to_jsonable,
                         ensure_ascii=False,
                     )
@@ -1401,6 +1407,12 @@ def run(context):
             error_type, message = _describe_error(ex)
             context.SetError(error_type, message, _format_script_traceback())
     finally:
+        undetached = run_guard.end_run()
+        if undetached:
+            print(
+                "[pyRevit agent] Could not detach {} event handler(s) the script "
+                "subscribed.".format(undetached)
+            )
         if workspace_guard is not None:
             sys.meta_path[:] = [
                 finder for finder in sys.meta_path if finder is not workspace_guard
@@ -1778,13 +1790,12 @@ def _implementation():
 
 def _build_namespace(context):
     uiapp = context.UIApp
-    uidoc = uiapp.ActiveUIDocument
     return {
         "__name__": "__main__",
         "uiapp": uiapp,
         "app": uiapp.Application,
-        "uidoc": uidoc,
-        "doc": uidoc.Document if uidoc else None,
+        "uidoc": context.UIDocument,
+        "doc": context.Document,
         "DB": DB,
         "UI": UI,
         "inputs": json.loads(context.InputsJson or "{}"),
@@ -1955,6 +1966,60 @@ def _elementid_value(element_id):
     return int(_elementid_value_raw(element_id))
 
 
+def _utf8_bytes_as_text(value, parents=()):
+    r"""Return the result with IronPython 2 UTF-8 byte strings read as text.
+
+    IronPython 2 has a single string type, so ``text.encode("utf-8")`` and
+    ``open(path).read()`` give a ``str`` with one character per UTF-8 byte,
+    which ``ensure_ascii=False`` would write out as mojibake (issue #4279).
+    A string that is not valid UTF-8 is already text, like the non-ASCII
+    names of issue #3812, and is kept as it is.
+
+    Warning:
+        Text whose characters all fall below U+0100 and also form valid
+        UTF-8 is decoded too, since IronPython 2 cannot tell it from bytes.
+        An uppercase Latin-1 letter followed by a non-breaking space is one
+        such case: ``u"\u00d8\u00a0100"`` comes back as ``u"\u0620100"``.
+
+    Note:
+        Only strings inside dicts, lists, tuples, sets and generators are
+        visited. .NET collections hold UTF-16 text and are left alone. Only
+        string keys are decoded, an ``OrderedDict`` keeps its order, and two
+        keys that decode to the same text raise ``ValueError``. A container
+        that holds itself is returned unchanged, so ``json.dumps`` still
+        reports the circular reference.
+    """
+    if isinstance(value, _TEXT_TYPES):
+        try:
+            return value.decode("utf-8")
+        except UnicodeError:
+            return value
+    if isinstance(value, types.GeneratorType):
+        value = list(value)
+    if not isinstance(value, (dict, list, tuple, set, frozenset)):
+        return value
+    if id(value) in parents:
+        return value
+    parents = parents + (id(value),)
+    if isinstance(value, dict):
+        return _dict_with_utf8_bytes_as_text(value, parents)
+    return [_utf8_bytes_as_text(item, parents) for item in value]
+
+
+def _dict_with_utf8_bytes_as_text(value, parents):
+    decoded = OrderedDict() if isinstance(value, OrderedDict) else {}
+    for key, item in value.items():
+        if isinstance(key, _TEXT_TYPES):
+            key = _utf8_bytes_as_text(key, parents)
+        if key in decoded:
+            raise ValueError(
+                "Two result keys are both {!r} once UTF-8 byte strings are "
+                "read as text".format(key)
+            )
+        decoded[key] = _utf8_bytes_as_text(item, parents)
+    return decoded
+
+
 def _to_jsonable(value):
     if isinstance(value, (bytes, bytearray)):
         return bytes(value).decode("utf-8", "replace")
@@ -2123,6 +2188,8 @@ class _WarmUpContext(object):
     TimeoutSeconds = 60
     Reckless = False
     InputsJson = "{}"
+    UIDocument = None
+    Document = None
 
     def __init__(self):
         self.UIApp = _NoApplication()

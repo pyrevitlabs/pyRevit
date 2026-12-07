@@ -99,6 +99,50 @@ def _clr_event(event_name):
     return source, source.GetType().GetEvent(clr_event_name)
 
 
+def _track_for_agent_run(source, clr_event, event_handler):
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
+
+    if agent.run_active():
+        agent.track_handler(source, clr_event, event_handler)
+
+
+def _track_cleanup_for_agent_run(cleanup):
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
+
+    if agent.run_active():
+        agent.track_cleanup(cleanup)
+
+
+def _forget_registered_handler(handler_group_id, event_name, event_handler):
+    registered_handlers = framework.AppDomain.CurrentDomain.GetData(
+        envvars.REGISTEREDEVENTHANDLERS_ENVVAR
+    )
+    if registered_handlers is None or not registered_handlers.ContainsKey(
+        handler_group_id
+    ):
+        return
+    handler_group = registered_handlers[handler_group_id]
+    if handler_group.ContainsKey(event_name):
+        handler_group[event_name].Remove(event_handler)
+        if handler_group[event_name].Count == 0:
+            handler_group.Remove(event_name)
+    if handler_group.Count == 0:
+        registered_handlers.Remove(handler_group_id)
+    _clear_registered_handlers_if_empty(registered_handlers)
+
+
+def _forget_slot(slot, event_handler):
+    domain = framework.AppDomain.CurrentDomain
+    if domain.GetData(slot) == event_handler:
+        domain.SetData(slot, None)
+
+
 def add_handler(event_name, handler_func):
     """Subscribe a function to a Revit event.
 
@@ -114,6 +158,13 @@ def add_handler(event_name, handler_func):
         (EventHandler | None): the subscribed delegate to pass to
             ``remove_handler``; None for an unknown event name, or for
             ``selection-changed`` before Revit 2023, which also logs an error.
+
+    Note:
+        While an agent run is active every handler added here is recorded and
+        detached when the run ends, including one an extension adds during
+        the run. ``register_handler``, ``handle`` and ``replace_handler`` are
+        covered the same way; a handler attached straight to a Revit event
+        (``uiapp.Idling += handler``) is not tracked.
     """
     if event_name not in _EVENT_SOURCES:
         return None
@@ -123,6 +174,7 @@ def add_handler(event_name, handler_func):
     event_handler = create_handler(handler_func, _event_args_type(event_name))
     source, clr_event = _clr_event(event_name)
     clr_event.AddEventHandler(source, event_handler)
+    _track_for_agent_run(source, clr_event, event_handler)
     return event_handler
 
 
@@ -165,8 +217,11 @@ def replace_handler(slot, source, event_name, handler_func, handler_args_type):
     """
     release_handler(slot, source, event_name)
     event_handler = create_handler(handler_func, handler_args_type)
-    source.GetType().GetEvent(event_name).AddEventHandler(source, event_handler)
+    clr_event = source.GetType().GetEvent(event_name)
+    clr_event.AddEventHandler(source, event_handler)
+    _track_for_agent_run(source, clr_event, event_handler)
     framework.AppDomain.CurrentDomain.SetData(slot, event_handler)
+    _track_cleanup_for_agent_run(lambda: _forget_slot(slot, event_handler))
     return event_handler
 
 
@@ -218,6 +273,11 @@ def register_handler(event_name, handler_func, handler_group_id):
         if not handler_group.ContainsKey(event_name):
             handler_group[event_name] = ArrayList()
         handler_group[event_name].Add(event_handler)
+        _track_cleanup_for_agent_run(
+            lambda: _forget_registered_handler(
+                handler_group_id, event_name, event_handler
+            )
+        )
 
 
 def unregister_handler(event_name, handler_func, handler_group_id):
@@ -405,6 +465,10 @@ def execute_in_revit_context(func, *args, **kwargs):
             ExternalEvent could not be raised, in which case the callback
             never runs.
 
+    Raises:
+        AgentGuardError: during an agent run, because the callback would
+            run after the run ended, outside its rollback and approval.
+
     Example:
         ```python
         # Simple function call
@@ -424,6 +488,17 @@ def execute_in_revit_context(func, *args, **kwargs):
         This function does not return values from the executed function.
         For return values, use callbacks or shared mutable objects.
     """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        agent = None
+    if agent is not None:
+        agent.refuse_during_run(
+            "revit.events.execute_in_revit_context",
+            "Its callback would run after the run ended, outside the run's rollback "
+            "and approval. Do the work directly in the script, which already runs "
+            "in the Revit API context.",
+        )
     # Snapshot module-level imports from the function's globals at scheduling
     # time. When the ExternalEvent fires asynchronously, the IronPython engine
     # may have cleared the script scope (non-persistent engines) or module

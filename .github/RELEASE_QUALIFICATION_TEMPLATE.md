@@ -28,7 +28,7 @@ How to run each check and when it counts as passed: [docs/release-qualification.
 - [ ] `pyRevit CI` is green on the candidate commit, including the `wip` job on `develop` (a hotfix branch has none)
 - [ ] `pyRevit Revit integration tests` is green on the candidate commit for 2022-2027
 - [ ] Host-free Python modules that CI omits pass (`test_check_*.py`)
-- [ ] `mkdocs build --strict` reports no warning the previous release did not have
+- [ ] `mkdocs build --strict`, run by hand on the candidate commit, reports no warning (a hotfix of a release that built with warnings adds none)
 - [ ] No shipped dependency has a published vulnerability with a fixed version available
 
 ## Core checks
@@ -90,11 +90,16 @@ How to run each check and when it counts as passed: [docs/release-qualification.
 - [ ] Output window with working element links; light and dark theme
 - [ ] One public third-party extension loads without errors
 
-**Documentation and links**
+**Documentation and links** (on the final candidate, before the tag)
 
-- [ ] Link check over the tracked text files, internal and external
-- [ ] Documentation of the areas this release changed describes the candidate
-- [ ] Supported Revit years and engine versions match the build
+- [ ] Link check over the tracked text files, internal and external; no page links another one by its `docs.pyrevitlabs.io` URL
+- [ ] Rules scan: no match states history, a plan or a proposal
+- [ ] Version scan: no unsupported Revit year or engine version outside the file format pages; the stated supported versions match the build
+- [ ] CLI: `docs/cli/` and `pyrevit --help` match `UsagePatterns.txt`, and the sample commands run on the candidate
+- [ ] Tools of the changed areas (listed in a comment): label, tooltip, window and screenshot match
+- [ ] Screenshots of changed windows are retaken, and the notes about older screenshots are still true
+- [ ] Every release-specific check names its docs page, or why it needs none
+- [ ] The tag loses no fix made on the `docs` branch
 
 **Release content**
 
@@ -109,6 +114,7 @@ Write this part when opening the issue, from the milestone's closed issues and
 git log v<previous>..<candidate>. One line per new feature (main workflow and a failure path),
 per fix for a reported bug (the reporter's reproduction) and per change to the loader,
 engines, installer, config or CLI attach/clone (targeted regression).
+Name the docs page that describes each one, or why it needs none.
 -->
 
 - [ ] 
@@ -133,5 +139,6 @@ engines, installer, config or CLI attach/clone (targeted regression).
 - [ ] Draft release notes reviewed
 - [ ] `pyrevit clone --branch=v<version>` gets its binaries
 - [ ] Winget and Chocolatey workflows ran and both Chocolatey packages (`pyrevit`, `pyrevit-cli`) are listed
-- [ ] Documentation site shows the released state
+- [ ] Documentation site: the version selector lists this release, and its pages (and `/latest/` for the highest release) show the released state
+- [ ] For the highest release, the `docs` branch is brought up to the tag
 - [ ] `develop` carries the next version; milestone closed
