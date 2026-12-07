@@ -217,7 +217,7 @@ namespace pyRevitCLI {
                 }
 
                 if (defs.Count == 0 && classes.Count == 0)
-                    ReadAssignment(lines, continuation, index, module, relativeFile, symbols, attributes, pending);
+                    ReadAssignment(lines, continuation, index, module, relativeFile, symbols, attributes, pending, privateMembers, privateDocs);
                 decorators.Clear();
                 automation = null;
             }
@@ -229,6 +229,8 @@ namespace pyRevitCLI {
             public string Name;
             public string PrivateClass;
             public string FallbackDoc;
+            public List<LibrarySymbol> Members;
+            public string Doc;
             public string File;
             public int Line;
         }
@@ -249,7 +251,8 @@ namespace pyRevitCLI {
         }
 
         private static void ReadAssignment(string[] lines, bool[] continuation, int index, string module, string relativeFile,
-                                           List<LibrarySymbol> symbols, HashSet<string> attributes, List<PendingSingleton> pending) {
+                                           List<LibrarySymbol> symbols, HashSet<string> attributes, List<PendingSingleton> pending,
+                                           Dictionary<string, List<LibrarySymbol>> privateMembers, Dictionary<string, string> privateDocs) {
             var assignment = Assignment.Match(lines[index]);
             if (!assignment.Success)
                 return;
@@ -273,7 +276,9 @@ namespace pyRevitCLI {
                 if (name.StartsWith("_") || AssignmentKeywords.Contains(name))
                     continue;
                 if (privateClass != null) {
-                    pending.Add(new PendingSingleton { Name = name, PrivateClass = privateClass, FallbackDoc = doc, File = relativeFile, Line = index + 1 });
+                    privateMembers.TryGetValue(privateClass, out var members);
+                    privateDocs.TryGetValue(privateClass, out var privateDoc);
+                    pending.Add(new PendingSingleton { Name = name, PrivateClass = privateClass, Members = members, Doc = privateDoc, FallbackDoc = doc, File = relativeFile, Line = index + 1 });
                     continue;
                 }
                 if (!ConstantName.IsMatch(name) || !attributes.Add(name))
@@ -292,12 +297,12 @@ namespace pyRevitCLI {
         private static void ResolveSingletons(List<PendingSingleton> pending, string module, List<LibrarySymbol> symbols,
                                               Dictionary<string, List<LibrarySymbol>> privateMembers, Dictionary<string, string> privateDocs,
                                               HashSet<string> attributes) {
-            var bound = new HashSet<string>();
+            var projections = new Dictionary<string, (List<LibrarySymbol> Source, HashSet<LibrarySymbol> Projected)>();
             foreach (var entry in pending) {
-                var known = privateMembers.ContainsKey(entry.PrivateClass);
+                var known = entry.Members != null || privateMembers.ContainsKey(entry.PrivateClass);
                 if (!known && !ConstantName.IsMatch(entry.Name))
                     continue;
-                var doc = known ? privateDocs[entry.PrivateClass] : entry.FallbackDoc;
+                var doc = entry.Members != null ? entry.Doc : known ? privateDocs[entry.PrivateClass] : entry.FallbackDoc;
                 if (attributes.Add(entry.Name)) {
                     symbols.Add(new LibrarySymbol {
                         Module = module,
@@ -312,10 +317,17 @@ namespace pyRevitCLI {
                     var existing = symbols.First(symbol => symbol.Owner == null && symbol.Kind == "attribute" && symbol.Name == entry.Name);
                     existing.Doc = doc;
                 }
-                if (!known || !bound.Add(entry.Name + "|" + entry.PrivateClass))
+                if (!known)
                     continue;
-                foreach (var member in privateMembers[entry.PrivateClass]) {
-                    symbols.Add(new LibrarySymbol {
+                var source = entry.Members ?? privateMembers[entry.PrivateClass];
+                if (projections.TryGetValue(entry.Name, out var previous)) {
+                    if (ReferenceEquals(previous.Source, source))
+                        continue;
+                    symbols.RemoveAll(symbol => previous.Projected.Contains(symbol));
+                }
+                var projected = new List<LibrarySymbol>();
+                foreach (var member in source) {
+                    projected.Add(new LibrarySymbol {
                         Module = module,
                         Owner = entry.Name + member.Owner.Substring(entry.PrivateClass.Length),
                         Name = member.Name,
@@ -328,6 +340,8 @@ namespace pyRevitCLI {
                         Bases = member.Bases,
                     });
                 }
+                symbols.AddRange(projected);
+                projections[entry.Name] = (source, new HashSet<LibrarySymbol>(projected));
             }
         }
 
@@ -581,7 +595,9 @@ namespace pyRevitCLI {
             for (var position = 0; position < line.Length; position++) {
                 var character = line[position];
                 if (quote != '\0') {
-                    if (character == quote)
+                    if (character == '\\')
+                        position++;
+                    else if (character == quote)
                         quote = '\0';
                 }
                 else if (character == '"' || character == '\'') {

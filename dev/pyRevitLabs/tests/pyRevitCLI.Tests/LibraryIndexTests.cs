@@ -480,6 +480,33 @@ public class LibraryIndexTests : IDisposable {
     }
 
     [Fact]
+    public void AnEscapedQuoteBeforeAHashKeepsTheSingletonCall() {
+        var symbols = Parse("class _Host(object):\n    def post(self):\n        pass\n\nHOST = _Host(\"a\\\"#b\")\n");
+
+        Assert.Contains(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "post");
+    }
+
+    [Fact]
+    public void ARedefinedPrivateClassDoesNotChangeAnEarlierSingleton() {
+        var symbols = Parse(
+            "class _Host(object):\n    def old(self):\n        pass\n\nHOST = _Host()\n\n"
+            + "class _Host(object):\n    def fresh(self):\n        pass\n");
+
+        Assert.Contains(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "old");
+        Assert.DoesNotContain(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "fresh");
+    }
+
+    [Fact]
+    public void ReboundAliasProjectsOnlyTheLastPrivateClass() {
+        var symbols = Parse(
+            "class _A(object):\n    def post(self):\n        pass\n\n"
+            + "class _B(object):\n    def post(self):\n        pass\n\n"
+            + "X = _A()\nX = _B()\n");
+
+        Assert.Single(symbols, symbol => symbol.Owner == "X" && symbol.Name == "post");
+    }
+
+    [Fact]
     public void ModuleTemporariesAreNotAttributesButConstantsAndChainedTargetsAre() {
         var symbols = Parse("mlogger = get_logger(__name__)\nmatches = 1\nDEFAULT_SIZE = 3\nA = B = 1\n");
 
@@ -503,6 +530,7 @@ public class LibraryIndexTests : IDisposable {
     [InlineData("pyrevit.coreutils.credentials.delete_credential")]
     [InlineData("pyrevit.script.remove_data_file")]
     [InlineData("pyrevit.coreutils.open_folder_in_explorer")]
+    [InlineData("pyrevit.coreutils.show_entry_in_explorer")]
     public void TheReviewedListFlagsTheStateChangingHelpers(string name) {
         var path = Path.Combine(PyRevitLibraryIndex.LibraryRoot, "pyrevit", "agent", "unsafe_symbols.json");
 
