@@ -69,9 +69,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Shows the agent panel. Must run in a Revit API context, such as a pyRevit command.
         /// </summary>
         /// <remarks>
-        /// With no document open, for example on Revit's Home screen, it tells the user to open
-        /// one instead: Revit creates the pane's window only once a document is open, and shows
-        /// dockable panes only while one is.
+        /// While no document is open, for example on Revit's Home screen, Revit has no pane window
+        /// to show, so it tells the user to open a document instead.
         /// </remarks>
         public static void Show(UIApplication uiApp) {
             if (uiApp == null)
@@ -80,8 +79,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 TaskDialog.Show(Title, "The agent panel becomes available after Revit restarts.");
                 return;
             }
-            if (uiApp.ActiveUIDocument == null || !DockablePane.PaneExists(PaneId)) {
-                TaskDialog.Show(Title, "Open a document first: Revit shows the agent panel only while a document is open.");
+            if (!DockablePane.PaneExists(PaneId)) {
+                TaskDialog.Show(Title, "The agent panel becomes available once a document is open.");
                 return;
             }
             NoteDocuments(uiApp);
