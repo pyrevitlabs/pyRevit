@@ -16,6 +16,7 @@
     <sys:String x:Key="nothing_to_paste">Aucune action disponible pour cette vue ou aucune donnée enregistrée trouvée. Utilisez d’abord "Copier l'état".</sys:String>
     <sys:String x:Key="view_type_mismatch">Le type de vue enregistré ({0}) est différent de la vue active ({1}).</sys:String>
     <sys:String x:Key="view_orientation_locked">L'orientation de la vue active est verrouillée.</sys:String>
+    <sys:String x:Key="section_box_pasted_orientation_locked">La boîte de coupe a été collée. L'orientation de la vue est verrouillée et n'a pas été modifiée.</sys:String>
     <sys:String x:Key="views_not_parallel">Les vues ne sont pas parallèles.</sys:String>
     <sys:String x:Key="crop_region_unreadable">La région de recadrage de la vue sélectionnée ne peut pas être lue.</sys:String>
     <sys:String x:Key="crop_views_skipped">Le cadrage copié ne convient pas à ces vues, elles n'ont donc pas été modifiées :</sys:String>

@@ -14,19 +14,14 @@ doc = revit.doc
 active_view = revit.active_view
 xamlfile = script.get_bundle_file("ui.xaml")
 
-VIEW_TYPES = [
-    DB.ViewType.FloorPlan,
-    DB.ViewType.EngineeringPlan,
-    DB.ViewType.Elevation,
-    DB.ViewType.Section,
-    DB.ViewType.CeilingPlan,
-]
 PLAN_VIEWS = [
     DB.ViewType.FloorPlan,
     DB.ViewType.CeilingPlan,
     DB.ViewType.EngineeringPlan,
+    DB.ViewType.AreaPlan,
 ]
 ELEVATION_VIEWS = [DB.ViewType.Elevation, DB.ViewType.Section]
+VIEW_TYPES = PLAN_VIEWS + ELEVATION_VIEWS
 DEGREE = b"\xc2\xb0".decode("utf-8")
 
 
@@ -831,7 +826,7 @@ def validate_active_view():
         return False
     elif active_view.ViewType not in VIEW_TYPES:
         forms.alert(
-            "The view must be a floor plan, ceiling plan, elevation or section.\nYour active view is : {}".format(
+            "The view must be a floor, ceiling, structural or area plan, an elevation or a section.\nYour active view is : {}".format(
                 active_view.ViewType
             )
         )

@@ -4,7 +4,7 @@ You can use this tool in pyRevit’s Project panel to read information about any
 
 ![](../assets/tools/get-rvt-info/revit-9flloi4t6r.png)
 
-Here are the results for the example file. Currently the most important info is printed out but more info can be added easily in the future:
+Here are the results for the example file:
 
 ```text
 Created in: 2019.2.2 Hotfix (20190808_0900(x64))
