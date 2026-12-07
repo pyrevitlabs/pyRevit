@@ -632,7 +632,9 @@ public class CodexTomlFallbackTests : IDisposable {
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
 
         var text = Lf(ReadConfig());
-        Assert.Contains("[mcp_servers.pyrevit]\ncommand = '" + Environment.ProcessPath + "'\nargs = [\"mcp\"]\ntool_timeout_sec = 3600\n", text);
+        Assert.Equal(Environment.ProcessPath, CodexToml.ReadCommand(text));
+        Assert.Contains("\nargs = [\"mcp\"]\n", text);
+        Assert.Contains("\ntool_timeout_sec = 3600\n", text);
         Assert.DoesNotContain("default_tools_approval_mode", text);
         Assert.Empty(cli.Calls);
     }
@@ -644,8 +646,9 @@ public class CodexTomlFallbackTests : IDisposable {
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
 
         var text = Lf(ReadConfig());
-        Assert.StartsWith("# my settings\nmodel = \"gpt-5\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.pyrevit]\ncommand = '" + Environment.ProcessPath + "'\n", text);
-        Assert.Contains("tool_timeout_sec = 3600\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n\n# the last server\n[mcp_servers.last]\ncommand = \"y\"\n", text);
+        Assert.StartsWith("# my settings\nmodel = \"gpt-5\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.pyrevit]\ncommand = ", text);
+        Assert.Equal(Environment.ProcessPath, CodexToml.ReadCommand(text));
+        Assert.Contains("\nargs = [\"mcp\"]\ntool_timeout_sec = 3600\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n\n# the last server\n[mcp_servers.last]\ncommand = \"y\"\n", text);
         Assert.DoesNotContain("default_tools_approval_mode", text);
         Assert.DoesNotContain("C:\\Old", text);
         Assert.Equal(1, text.Split("[mcp_servers.pyrevit]").Length - 1);
@@ -761,5 +764,110 @@ public class CodexTomlFallbackTests : IDisposable {
         var text = CodexToml.Remove("model = \"x\"\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n");
 
         Assert.Equal("model = \"x\"\n", text);
+    }
+
+    private static Tomlyn.Model.TomlTable PyRevitTable(string toml) {
+        var model = Tomlyn.Toml.ToModel(toml);
+        var servers = (Tomlyn.Model.TomlTable)model["mcp_servers"];
+        return (Tomlyn.Model.TomlTable)servers["pyrevit"];
+    }
+
+    [Fact]
+    public void UpsertAndRemoveProduceValidToml() {
+        var original = "text = \"\"\"text\"\"\"\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.pyrevit]\ncommand = 'old'\n\n[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n";
+
+        var created = CodexToml.Upsert(string.Empty, "C:\\it's\\pyrevit.exe", 3600);
+        Assert.Equal("C:\\it's\\pyrevit.exe", PyRevitTable(created)["command"]);
+
+        var replaced = CodexToml.Upsert(original, "b", 3600);
+        var table = PyRevitTable(replaced);
+        Assert.Equal("b", table["command"]);
+        Assert.Equal(3600L, table["tool_timeout_sec"]);
+        Assert.Equal("text\"", ((Tomlyn.Model.TomlTable)Tomlyn.Toml.ToModel(replaced))["text"]);
+        Assert.True(table.ContainsKey("tools"));
+
+        var removed = Tomlyn.Toml.ToModel(CodexToml.Remove(replaced));
+        var servers = (Tomlyn.Model.TomlTable)removed["mcp_servers"];
+        Assert.True(servers.ContainsKey("other"));
+        Assert.False(servers.ContainsKey("pyrevit"));
+
+        var orphaned = Tomlyn.Toml.ToModel(CodexToml.Remove("[mcp_servers.pyrevit.tools.run_query]\napproval_mode = \"approve\"\n"));
+        Assert.Empty(orphaned);
+    }
+
+    [Theory]
+    [InlineData("[mcp_servers]\npyrevit.command = 'a'\n")]
+    [InlineData("[mcp_servers]\n\"pyrevit\".command = 'a'\n")]
+    [InlineData("[mcp_servers]\npyrevit = { command = 'a' }\n")]
+    [InlineData("[\"mcp_servers\"]\n\"pyrevit\" = { command = 'a' }\n")]
+    [InlineData("mcp_servers.pyrevit.command = 'a'\n")]
+    [InlineData("mcp_servers = { pyrevit = { command = 'a' } }\n")]
+    [InlineData("mcp_servers = { other = { command = 'x' } }\n")]
+    public void DottedOrInlineDefinitionIsRefused(string original) {
+        Assert.Throws<PyRevitException>(() => CodexToml.Upsert(original, "b", 3600));
+        Assert.Throws<PyRevitException>(() => CodexToml.Remove(original));
+
+        WriteConfig(original);
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false));
+        Assert.Equal(original, Lf(ReadConfig()));
+    }
+
+    [Fact]
+    public void DottedDefinitionInsideAMultilineStringIsIgnored() {
+        var original = "[mcp_servers]\ntext = \"\"\"\npyrevit.command = 'a'\n\"\"\"\n";
+
+        Assert.StartsWith(original, CodexToml.Upsert(original, "b", 3600));
+    }
+
+    [Fact]
+    public void ClosingQuoteRunIsConsumedGreedily() {
+        var basic = "a = \"\"\"text\"\"\"\" # \" \"\"\"\n\n[mcp_servers.pyrevit]\ncommand = 'a'\n";
+        var literal = "a = '''text'''' # ' '''\n\n[mcp_servers.pyrevit]\ncommand = 'a'\n";
+
+        foreach (var original in new[] { basic, literal }) {
+            var installed = CodexToml.Upsert(original, "b", 3600);
+            Assert.Equal(1, installed.Split("[mcp_servers.pyrevit]").Length - 1);
+            Assert.Equal("b", PyRevitTable(installed)["command"]);
+            Assert.DoesNotContain("pyrevit", CodexToml.Remove(original));
+        }
+    }
+
+    [Fact]
+    public void CommentSeparatedFromTheNextHeaderByABlankLineIsKept() {
+        var text = CodexToml.Remove("[mcp_servers.pyrevit]\ncommand = 'a'\n# about last\n\n[mcp_servers.last]\ncommand = 'y'\n");
+
+        Assert.Equal("# about last\n\n[mcp_servers.last]\ncommand = 'y'\n", text);
+    }
+
+    [Fact]
+    public void OriginalConfigIsBackedUpOnlyOnce() {
+        var backup = ConfigPath + ".pyrevit.bak";
+        WriteConfig(Existing);
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+        Assert.Equal(Existing, Lf(File.ReadAllText(backup)));
+
+        PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Codex, project: false);
+        Assert.Equal(Existing, Lf(File.ReadAllText(backup)));
+    }
+
+    [Fact]
+    public void FreshConfigIsNotBackedUp() {
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
+
+        Assert.False(File.Exists(ConfigPath + ".pyrevit.bak"));
+    }
+
+    [Fact]
+    public void InvalidUtf8IsRefusedAndLeftUntouched() {
+        Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+        var bytes = new byte[] { (byte)'a', (byte)' ', (byte)'=', (byte)' ', (byte)'"', 0xFF, 0xFE, (byte)'"', (byte)'\n' };
+        File.WriteAllBytes(ConfigPath, bytes);
+
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false));
+
+        Assert.Contains("UTF-8", error.Message);
+        Assert.Equal(bytes, File.ReadAllBytes(ConfigPath));
+        Assert.False(File.Exists(ConfigPath + ".pyrevit.bak"));
     }
 }

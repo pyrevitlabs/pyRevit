@@ -40,6 +40,8 @@ runtime is independent of the Routes server and doesn't need it enabled.
     Add `--project` to register for the current directory instead (Claude Code:
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
     `opencode.json[c]`). Codex only supports user-level servers.
+    A JSON config file that
+    contains comments is never rewritten; the command prints the entry to add by hand.
 
     The ChatGPT desktop app and Codex share one MCP configuration, `~/.codex/config.toml`,
     so `pyrevit mcp install chatgpt` is another name for `pyrevit mcp install codex`. When the
@@ -47,13 +49,18 @@ runtime is independent of the Routes server and doesn't need it enabled.
     table into that file itself, creating it if needed. Only that table is replaced; other
     tables, comments outside that table and the `[mcp_servers.pyrevit.tools.*]` sub-tables are kept;
     comments inside the replaced table are not. The table sets
-    `tool_timeout_sec = 3600`, so a run (`timeout_s` up to 3600) and the approval prompt in Revit
-    fit inside Codex's tool timeout, which defaults to 60 seconds. It doesn't set
+    `tool_timeout_sec = 3600`, Codex's tool timeout, which defaults to 60 seconds. A run can take
+    up to `timeout_s` (at most 3600 seconds), and the approval prompt in Revit is answered
+    outside that budget, so a run that waits for approval can exceed 3600 seconds in total. When
+    that happens Codex stops waiting and reports a timeout, while the run may still finish in Revit.
+    It doesn't set
     `default_tools_approval_mode`; that choice stays with you. Restart the app or Codex afterwards.
     `pyrevit mcp uninstall codex` (or `chatgpt`) removes that table and its
     `[mcp_servers.pyrevit.*]` sub-tables; `install` keeps the `tools.*` sub-tables.
-    A JSON config file that
-    contains comments is never rewritten; the command prints the entry to add by hand.
+    A definition of `pyrevit` written as a dotted key or inline table under `[mcp_servers]` is
+    refused, as is a `config.toml` that isn't valid UTF-8; add the table by hand instead. The
+    first edit saves the original file as `config.toml.pyrevit.bak` next to it, and later edits
+    keep that first backup.
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the
     project. The check runs when the command starts and walks every folder above the target, so a

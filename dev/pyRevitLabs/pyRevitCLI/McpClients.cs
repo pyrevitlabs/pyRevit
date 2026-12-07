@@ -230,11 +230,17 @@ namespace pyRevitCLI {
                 base.UninstallFromUserProfile(ownedOnly, home, appData);
                 return;
             }
-            if (!IsThisInstall(ReadRegisteredCommand(home))) {
+            var owned = false;
+            UpdateConfig(home, text => {
+                if (!IsThisInstall(CodexToml.ReadCommand(text)))
+                    return text;
+                owned = true;
+                return CodexToml.Remove(text);
+            });
+            if (!owned) {
                 Console.WriteLine($"Kept {Kind}: not registered to {Environment.ProcessPath}.");
                 return;
             }
-            UpdateConfig(home, CodexToml.Remove);
             Console.WriteLine($"Removed MCP server \"{PyRevitCLIAgentCmds.McpServerName}\" from {Kind}.");
         }
 
@@ -247,18 +253,19 @@ namespace pyRevitCLI {
             return Path.Combine(home, ".codex", "config.toml");
         }
 
-        private static void UpdateConfig(string home, Func<string, string> edit) {
+        private static bool UpdateConfig(string home, Func<string, string> edit) {
             var path = ConfigPath(home);
             var link = ReparsePoints.FindLink(path, home);
             if (link != null)
                 throw new PyRevitException($"{link} is a link or junction, so {path} is not changed; register by hand instead.");
 
-            var existing = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+            var existing = File.Exists(path) ? ReadStrictUtf8(path) : string.Empty;
             var updated = edit(existing);
             if (updated == existing)
-                return;
+                return false;
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
+            BackUpOnce(path);
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try {
                 File.WriteAllText(temporary, updated, new UTF8Encoding(false));
@@ -269,6 +276,29 @@ namespace pyRevitCLI {
                     File.Delete(temporary);
             }
             Console.WriteLine("Updated " + path);
+            return true;
+        }
+
+        private static string ReadStrictUtf8(string path) {
+            var bytes = File.ReadAllBytes(path);
+            var offset = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+            try {
+                return new UTF8Encoding(false, true).GetString(bytes, offset, bytes.Length - offset);
+            }
+            catch (DecoderFallbackException) {
+                throw new PyRevitException($"{path} is not valid UTF-8, so it is not changed; register by hand instead.");
+            }
+        }
+
+        private static void BackUpOnce(string path) {
+            var backup = path + ".pyrevit.bak";
+            if (!File.Exists(path) || File.Exists(backup))
+                return;
+            try {
+                File.Copy(path, backup, false);
+            }
+            catch (IOException) when (File.Exists(backup)) {
+            }
         }
     }
 
@@ -282,8 +312,8 @@ namespace pyRevitCLI {
     /// </remarks>
     internal static class CodexToml {
         /// <summary>
-        /// Covers the longest agent run (3600 s) plus the approval prompt in Revit; Codex's own
-        /// default is 60 s.
+        /// Matches the longest agent script timeout_s (3600 s); the approval wait runs outside
+        /// timeout_s. Codex's own default is 60 s.
         /// </summary>
         public const int ToolTimeoutSeconds = 3600;
 
@@ -299,6 +329,7 @@ namespace pyRevitCLI {
         /// Replaces the pyrevit table, or appends it when there is none.
         /// </summary>
         public static string Upsert(string text, string command, int toolTimeoutSeconds) {
+            RejectUnsupportedDefinition(SplitLines(text));
             var newline = text.Length == 0 ? Environment.NewLine : text.Contains("\r\n") ? "\r\n" : "\n";
             var lines = SplitLines(text);
             var entry = new[] {
@@ -327,6 +358,7 @@ namespace pyRevitCLI {
         /// </summary>
         public static string Remove(string text) {
             var lines = SplitLines(text);
+            RejectUnsupportedDefinition(lines);
             var newline = text.Contains("\r\n") ? "\r\n" : "\n";
             var removed = false;
             if (FindBlock(lines, out var start, out var end)) {
@@ -340,6 +372,27 @@ namespace pyRevitCLI {
             if (!removed)
                 return text;
             return lines.Count == 0 ? string.Empty : string.Join(newline, lines) + newline;
+        }
+
+        private static readonly Regex McpServersTableLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\]\s*(#.*)?$");
+        private static readonly Regex PyRevitInMcpServersLine = new Regex(@"^\s*" + PyRevitKey + @"\s*[.=]");
+        private static readonly Regex RootDottedPyRevitLine = new Regex(@"^\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*[.=]");
+        private static readonly Regex RootInlineMcpServersLine = new Regex(@"^\s*" + McpServersKey + @"\s*=");
+
+        private static void RejectUnsupportedDefinition(List<string> lines) {
+            var insideString = InsideStringMask(lines);
+            var atRoot = true;
+            var inMcpServers = false;
+            for (var i = 0; i < lines.Count; i++) {
+                if (insideString[i])
+                    continue;
+                if (HeaderLine.IsMatch(lines[i])) {
+                    atRoot = false;
+                    inMcpServers = McpServersTableLine.IsMatch(lines[i]);
+                } else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
+                    throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {i + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
+                }
+            }
         }
 
         private static int FindSubTable(List<string> lines) {
@@ -365,10 +418,10 @@ namespace pyRevitCLI {
                 while (pos < line.Length) {
                     if (open == "\"\"\"") {
                         if (line[pos] == '\\') pos += 2;
-                        else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) { open = null; pos += 3; }
+                        else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) { open = null; pos += 3; while (pos < line.Length && line[pos] == '"') pos++; }
                         else pos++;
                     } else if (open == "'''") {
-                        if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) { open = null; pos += 3; }
+                        if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) { open = null; pos += 3; while (pos < line.Length && line[pos] == '\'') pos++; }
                         else pos++;
                     } else if (line[pos] == '#') {
                         break;
@@ -439,9 +492,7 @@ namespace pyRevitCLI {
             var end = start + 1;
             while (end < lines.Count && (insideString[end] || !HeaderLine.IsMatch(lines[end])))
                 end++;
-            while (end > start + 1 && lines[end - 1].TrimStart().StartsWith("#"))
-                end--;
-            while (end > start + 1 && lines[end - 1].Trim().Length == 0)
+            while (end > start + 1 && (lines[end - 1].Trim().Length == 0 || lines[end - 1].TrimStart().StartsWith("#")))
                 end--;
             return end;
         }
