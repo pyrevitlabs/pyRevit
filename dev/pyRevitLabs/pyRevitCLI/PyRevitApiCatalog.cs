@@ -120,7 +120,7 @@ namespace pyRevitCLI {
 
             var matches = members.Properties().Where(property => property.Name == memberName).ToList();
             if (matches.Count == 0) {
-                result["found"] = false;
+                result["changed"] = false;
                 result["member"] = memberName;
                 result["note"] = MissNote;
                 result["similar"] = new JArray(members.Properties().Select(property => property.Name)

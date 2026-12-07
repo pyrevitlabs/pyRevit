@@ -356,7 +356,8 @@ public partial class McpServerTests {
     public void TheVersionLookupSaysAMissIsNotProofOfAbsence() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ElementId.ToString" })));
 
-        Assert.False(lookup.Value<bool>("found"));
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.False(lookup.Value<bool>("changed"));
         Assert.Contains("unchanged or unknown", lookup.Value<string>("note"));
     }
 
