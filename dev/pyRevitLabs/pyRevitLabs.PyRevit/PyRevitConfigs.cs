@@ -400,6 +400,9 @@ namespace pyRevitLabs.PyRevit {
         /// (checked by the caller).
         /// Invariant: the pin is written only after the value is validated and the permissions are
         /// restricted. A failed permission change must not leave a pin standard users can edit.
+        /// Invariant: the file's owner is judged before the permissions change makes Administrators
+        /// its owner, so loosening pins a standard user wrote into it are removed, not adopted
+        /// (see <see cref="AgentAdminPolicy.SetPin"/>).
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// <paramref name="key"/> or <paramref name="value"/> is not valid, or the permissions could not
@@ -408,9 +411,7 @@ namespace pyRevitLabs.PyRevit {
         public static void LockAgentKey(string key, string value, bool restrictAccess = false) {
             EnsureLockableKey(key);
             string normalized = NormalizeAgentLockValue(key, value);
-            if (restrictAccess)
-                RestrictAdminConfigAccess();
-            AgentAdminPolicy.SetPin(key, normalized);
+            AgentAdminPolicy.SetPin(key, normalized, restrictAccess ? new Action(RestrictAdminConfigAccess) : null);
         }
 
         /// <summary>Removes the administrator pin on <paramref name="key"/>.</summary>

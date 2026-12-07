@@ -531,4 +531,144 @@ public class AgentAdminPolicyTests : IDisposable {
             Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, previous);
         }
     }
+
+    private const string LooseningAndTighteningPins =
+        "[core]\r\nuserlocale = en_us\r\n[agent.admin]\r\nenabled = true\r\nreckless = true\r\nengine = cpython\r\n"
+        + "session_start = auto\r\nuser_skills = false\r\npolicy = ask\r\n";
+
+    [Fact]
+    public void SetPin_OnAFileNotOwnedByAnAdministrator_DropsItsLooseningPinsAndNamesThem() {
+        string path = WriteConfig(LooseningAndTighteningPins);
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        List<string> warnings = CaptureWarnings("Removed agent pins",
+            () => AgentAdminPolicy.SetPin(AgentAdminPolicy.RecordingStartKey, "user"));
+
+        var loaded = AgentAdminPolicy.Load(path);
+        Assert.Null(loaded.Enabled);
+        Assert.Null(loaded.Reckless);
+        Assert.Null(loaded.Engine);
+        Assert.Null(loaded.SessionStart);
+        Assert.Equal("false", loaded.UserSkills);
+        Assert.Equal("ask", loaded.Policy);
+        Assert.Equal("user", loaded.RecordingStart);
+        Assert.Contains("en_us", File.ReadAllText(path));
+        string warning = Assert.Single(warnings);
+        Assert.Contains("pyRevit_config.ini", warning);
+        Assert.Contains("reckless", warning);
+        Assert.DoesNotContain("user_skills", warning);
+    }
+
+    [Fact]
+    public void SetPin_OnAFileNotOwnedByAnAdministrator_KeepsTheLooseningValueTheAdministratorSets() {
+        string path = WriteConfig("[agent.admin]\r\nenabled = true\r\n");
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.EnabledKey, "true");
+
+        Assert.Equal("true", AgentAdminPolicy.Load(path).Enabled);
+    }
+
+    [Fact]
+    public void SetPin_JudgesTheTargetsOwnerBeforePreparingIt() {
+        string path = WriteConfig("[agent.admin]\r\nreckless = true\r\n");
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+        bool ownedByAdministrators = false;
+        AgentAdminPolicy.OverrideFileTrust(_ => ownedByAdministrators);
+
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.PolicyKey, "ask", prepareTarget: () => ownedByAdministrators = true);
+
+        Assert.Null(AgentAdminPolicy.Load(path).Reckless);
+        Assert.Equal("ask", AgentAdminPolicy.Load(path).Policy);
+    }
+
+    [Fact]
+    public void SetPin_APrepareStepThatFailsWritesNothing() {
+        string path = WriteConfig("[agent.admin]\r\nreckless = true\r\n");
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+
+        Assert.Throws<UnauthorizedAccessException>(() => AgentAdminPolicy.SetPin(
+            AgentAdminPolicy.PolicyKey, "ask", prepareTarget: () => throw new UnauthorizedAccessException()));
+
+        Assert.Equal("[agent.admin]\r\nreckless = true\r\n", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void SetPin_OnAFileOwnedByAnAdministrator_KeepsItsLooseningPins() {
+        string path = WriteConfig(LooseningAndTighteningPins);
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+        AgentAdminPolicy.OverrideFileTrust(_ => true);
+
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.RecordingStartKey, "user");
+
+        var loaded = AgentAdminPolicy.Load(path);
+        Assert.Equal("true", loaded.Enabled);
+        Assert.Equal("true", loaded.Reckless);
+        Assert.Equal("cpython", loaded.Engine);
+    }
+
+    [Fact]
+    public void SetPin_EditingAnotherFileNotOwnedByAnAdministrator_DropsItsLooseningPins() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyRevit_config.ini"), "[core]\r\nuserlocale = en_us\r\n");
+        string other = Path.Combine(tempRoot, "acme-config.ini");
+        File.WriteAllText(other, "[agent.admin]\r\nenabled = false\r\nreckless = true\r\npolicy = readonly\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(path => !path.EndsWith("acme-config.ini", StringComparison.OrdinalIgnoreCase));
+
+        AgentAdminPolicy.SetPin(AgentAdminPolicy.EnabledKey, "true");
+
+        var loaded = AgentAdminPolicy.Load(other);
+        Assert.Null(loaded.Enabled);
+        Assert.Null(loaded.Reckless);
+        Assert.Equal("readonly", loaded.Policy);
+    }
+
+    [Fact]
+    public void ClearPin_OnAFileNotOwnedByAnAdministrator_DropsItsLooseningPins() {
+        string path = WriteConfig("[agent.admin]\r\nenabled = false\r\nreckless = true\r\n");
+        AgentAdminPolicy.OverrideMachineConfigPath(path);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        AgentAdminPolicy.ClearPin(AgentAdminPolicy.EnabledKey);
+
+        var loaded = AgentAdminPolicy.Load(path);
+        Assert.Null(loaded.Enabled);
+        Assert.Null(loaded.Reckless);
+    }
+
+    [Fact]
+    public void SeedKeepingPins_IntoAFileNotOwnedByAnAdministrator_KeepsOnlyItsTighteningPins() {
+        string source = Path.Combine(tempRoot, "user.ini");
+        File.WriteAllText(source, "[core]\r\nuserlocale = de_de\r\n");
+        string target = WriteConfig(LooseningAndTighteningPins);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        AgentAdminPolicy.SeedKeepingPins(source, target);
+
+        var loaded = AgentAdminPolicy.Load(target);
+        Assert.Null(loaded.Enabled);
+        Assert.Null(loaded.Reckless);
+        Assert.Null(loaded.Engine);
+        Assert.Null(loaded.SessionStart);
+        Assert.Equal("false", loaded.UserSkills);
+        Assert.Equal("ask", loaded.Policy);
+        Assert.Contains("de_de", File.ReadAllText(target));
+    }
+
+    [Theory]
+    [InlineData("[agent.admin]\r\nenabled = false\r\n")]
+    [InlineData("[core]\r\nuserlocale = en_us\r\n")]
+    public void SeedKeepingPins_FromAnUnparseableSource_ThrowsAndLeavesTheTargetAlone(string targetContent) {
+        string source = Path.Combine(tempRoot, "user.ini");
+        File.WriteAllText(source, "[core]\r\nthis line is not ini\r\n");
+        string target = WriteConfig(targetContent);
+
+        var error = Assert.Throws<InvalidDataException>(() => AgentAdminPolicy.SeedKeepingPins(source, target));
+
+        Assert.Contains("user.ini", error.Message);
+        Assert.Equal(targetContent, File.ReadAllText(target));
+        Assert.Equal(2, Directory.GetFiles(tempRoot).Length);
+    }
 }

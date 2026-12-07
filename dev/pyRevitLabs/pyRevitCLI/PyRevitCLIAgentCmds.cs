@@ -492,7 +492,9 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// <c>pyrevit configs agent lock</c>: lists the pinned settings, or pins one for every user.
+        /// <c>pyrevit configs agent lock</c>: lists the pinned settings, or pins one for every user
+        /// and then lists the pins in force, which shows the administrator what the merge of every
+        /// machine config file decided.
         /// </summary>
         /// <param name="key">The setting to pin, or null to list the current pins.</param>
         /// <exception cref="PyRevitException">
@@ -510,7 +512,13 @@ namespace pyRevitCLI {
             RequireElevation();
             PyRevitConfigs.LockAgentKey(key, value, restrictAccess: true);
             Console.WriteLine(LockedMessage(key, value));
-            WarnAboutFolderPermissions();
+            PrintLocksInForce();
+        }
+
+        private static void PrintLocksInForce() {
+            Console.WriteLine();
+            Console.WriteLine("Agent locks in force now:");
+            PrintLocks();
         }
 
         /// <summary>
@@ -529,7 +537,8 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// <c>pyrevit configs agent unlock</c>: removes the pin on one setting, or on all of them.
+        /// <c>pyrevit configs agent unlock</c>: removes the pin on one setting, or on all of them,
+        /// then lists the pins still in force.
         /// </summary>
         /// <exception cref="PyRevitException">The process is not elevated.</exception>
         public static void ConfigureUnlock(string key, bool all) {
@@ -539,6 +548,7 @@ namespace pyRevitCLI {
             else
                 PyRevitConfigs.UnlockAgentKey(key);
             Console.WriteLine(all ? "Unlocked every agent setting." : $"Unlocked agent setting \"{key}\".");
+            PrintLocksInForce();
         }
 
         private static void PrintLocks() {

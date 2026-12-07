@@ -184,6 +184,27 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(File.ReadAllText(machineConfigFile), Is.EqualTo(broken));
         }
 
+        /// <summary>Seeding from a user config it can't parse refuses, says why, and leaves both configs alone.</summary>
+        [Test]
+        public void TrySeedConfig_UnparseableUserConfig_ThrowsWithTheReasonAndLeavesBothAlone() {
+            SetScope(PyRevitInstallScope.ConfigScopePerUser);
+            string userRoot = Path.Combine(_tempRoot, "AppDataPyRevit");
+            string machineRoot = Path.Combine(_tempRoot, "ProgramDataPyRevit");
+            SetConfigRoots(userRoot, machineRoot);
+            const string broken = "[core]\r\nthis line is not ini\r\n";
+            string userConfigFile = CreateConfig(userRoot, broken);
+            const string machine = "[agent.admin]\r\nenabled = false\r\n";
+            string machineConfigFile = CreateConfig(machineRoot, machine);
+
+            var error = Assert.Throws<PyRevitException>(() => PyRevitConfigs.TrySeedConfig());
+
+            Assert.That(error.InnerException?.Message, Does.Contain(userConfigFile));
+            Assert.That(File.ReadAllText(userConfigFile), Is.EqualTo(broken));
+            Assert.That(File.ReadAllText(machineConfigFile), Is.EqualTo(machine));
+            Assert.That(Directory.GetFiles(machineRoot), Has.Length.EqualTo(1));
+            Assert.That(Directory.GetFiles(userRoot), Has.Length.EqualTo(1));
+        }
+
         private void SetConfigRoots(string userRoot, string machineRoot) {
             Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, userRoot);
             Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, machineRoot);

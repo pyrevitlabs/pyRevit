@@ -234,21 +234,21 @@ public sealed class AgentAdminPolicy {
     /// </summary>
     private AgentAdminPolicy WithoutLoosening(string path) {
         var dropped = new List<string>();
-        string? Keep(string key, string? value, bool tightens) {
-            if (value == null || tightens)
+        string? Keep(string key, string? value) {
+            if (value == null || Tightens(key, value))
                 return value;
             dropped.Add(key);
             return null;
         }
 
         var kept = new AgentAdminPolicy {
-            Enabled = Keep(EnabledKey, Enabled, Enabled != null && StrictestFlag(new List<string> { Enabled }) == "false"),
-            Policy = Keep(PolicyKey, Policy, Policy != null && NormalizePolicy(Policy) != "auto"),
-            Engine = Keep(EngineKey, Engine, false),
-            UserSkills = Keep(UserSkillsKey, UserSkills, UserSkills != null && StrictestFlag(new List<string> { UserSkills }) == "false"),
-            Reckless = Keep(RecklessKey, Reckless, Reckless != null && StrictestFlag(new List<string> { Reckless }) == "false"),
-            SessionStart = Keep(SessionStartKey, SessionStart, SessionStart != null && StrictestStart(new List<string> { SessionStart }) == "user"),
-            RecordingStart = Keep(RecordingStartKey, RecordingStart, RecordingStart != null && StrictestStart(new List<string> { RecordingStart }) == "user"),
+            Enabled = Keep(EnabledKey, Enabled),
+            Policy = Keep(PolicyKey, Policy),
+            Engine = Keep(EngineKey, Engine),
+            UserSkills = Keep(UserSkillsKey, UserSkills),
+            Reckless = Keep(RecklessKey, Reckless),
+            SessionStart = Keep(SessionStartKey, SessionStart),
+            RecordingStart = Keep(RecordingStartKey, RecordingStart),
         };
 
         if (dropped.Count > 0)
@@ -257,6 +257,41 @@ public sealed class AgentAdminPolicy {
                 + ": the file is not owned by Administrators or SYSTEM, so it can only tighten agent settings.");
         return kept;
     }
+
+    private static readonly string[] LockableKeys = {
+        EnabledKey, PolicyKey, EngineKey, UserSkillsKey, RecklessKey, SessionStartKey, RecordingStartKey,
+    };
+
+    /// <summary>
+    /// Whether pinning <paramref name="key"/> to <paramref name="value"/> can only make the agent
+    /// stricter: a flag that reads as <c>false</c>, a policy below <c>auto</c>, a start mode that
+    /// reads as <c>user</c>. Engine pins never count as tightening. Keys that aren't lockable
+    /// change nothing, so they count as tightening.
+    /// </summary>
+    private static bool Tightens(string key, string value) {
+        switch (key.Trim().ToLowerInvariant()) {
+            case EnabledKey:
+            case UserSkillsKey:
+            case RecklessKey:
+                return StrictestFlag(new List<string> { value }) == "false";
+            case PolicyKey:
+                return NormalizePolicy(value) != "auto";
+            case EngineKey:
+                return false;
+            case SessionStartKey:
+            case RecordingStartKey:
+                return StrictestStart(new List<string> { value }) == "user";
+            default:
+                return true;
+        }
+    }
+
+    private static List<string> LooseningPins(string path) {
+        IniData data = ParseIni(ReadAllText(path));
+        return LockableKeys.Where(key => Read(data, key) is string value && !Tightens(key, value)).ToList();
+    }
+
+    private static bool TrustedOrMissing(string path) => !File.Exists(path) || IsTrustedFile(path);
 
     /// <summary>
     /// Reports machine config files that pin different engines. The merge already resolves them to
@@ -389,12 +424,20 @@ public sealed class AgentAdminPolicy {
     /// Side effects: rewrites machine config files. A file carrying the ReadOnly attribute (a seeded
     /// admin lock) is unlocked for the write and locked again afterwards.
     /// The caller is responsible for requiring elevation.
+    /// Invariant: a write never turns a pin into an administrator pin. An elevated write leaves
+    /// Administrators owning the file, so the pins a file not owned by an administrator holds that
+    /// would loosen a setting, and so were not in force, are removed in the same write and reported.
+    /// Each file's owner is judged before anything changes it.
     /// </remarks>
+    /// <param name="prepareTarget">
+    /// Runs after every file is checked and before anything is written, such as hardening the
+    /// target's permissions. If it throws, nothing is written.
+    /// </param>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not a lockable key.</exception>
     /// <exception cref="InvalidDataException">
     /// A machine config file cannot be read or parsed. Nothing is written, so no setting in it is lost.
     /// </exception>
-    public static void SetPin(string key, string value) {
+    public static void SetPin(string key, string value, Action? prepareTarget = null) {
         EnsureKnownKey(key);
         string target = MachineConfigPath;
         List<string> others = ExistingCandidates().Where(path => !SamePath(path, target)).ToList();
@@ -402,10 +445,13 @@ public sealed class AgentAdminPolicy {
             RequireParseable(path);
         if (File.Exists(target))
             RequireParseable(target);
+        bool targetTrusted = TrustedOrMissing(target);
+
+        prepareTarget?.Invoke();
 
         foreach (string path in others.Where(path => HasPin(path, key)))
-            EditFile(path, configuration => configuration.RemoveOption(SectionName, key));
-        EditFile(target, configuration => configuration.SetValue(SectionName, key, value));
+            EditFile(path, configuration => configuration.RemoveOption(SectionName, key), TrustedOrMissing(path));
+        EditFile(target, configuration => configuration.SetValue(SectionName, key, value), targetTrusted);
     }
 
     /// <summary>Removes the pin on <paramref name="key"/> from every machine config file.</summary>
@@ -420,7 +466,7 @@ public sealed class AgentAdminPolicy {
         foreach (string path in files)
             RequireParseable(path);
         foreach (string path in files.Where(path => HasPin(path, key)))
-            EditFile(path, configuration => configuration.RemoveOption(SectionName, key));
+            EditFile(path, configuration => configuration.RemoveOption(SectionName, key), TrustedOrMissing(path));
     }
 
     /// <summary>Removes every pin from every machine config file.</summary>
@@ -433,7 +479,7 @@ public sealed class AgentAdminPolicy {
         foreach (string path in files)
             RequireParseable(path);
         foreach (string path in files.Where(path => ParseIni(ReadAllText(path)).Sections.ContainsSection(SectionName)))
-            EditFile(path, configuration => configuration.RemoveSection(SectionName));
+            EditFile(path, configuration => configuration.RemoveSection(SectionName), trusted: true);
     }
 
     /// <summary>
@@ -445,22 +491,31 @@ public sealed class AgentAdminPolicy {
     /// When neither file has the section the copy is byte for byte. Otherwise the result is
     /// rewritten through <see cref="IniConfiguration"/> and swapped in with a single replace, so
     /// the target keeps its permissions and a ReadOnly attribute it had.
+    /// The same rule as <see cref="SetPin"/> applies: when the target isn't owned by an
+    /// administrator, only its tightening pins are kept.
     /// Side effects: rewrites <paramref name="targetPath"/>.
     /// </remarks>
     /// <exception cref="InvalidDataException">
-    /// <paramref name="targetPath"/> exists but can't be read or parsed, so whether it holds pins
-    /// is unknown. Nothing is written.
+    /// <paramref name="sourcePath"/> can't be read or parsed, or <paramref name="targetPath"/>
+    /// exists but can't be, so whether it holds pins is unknown. Nothing is written.
     /// </exception>
     public static void SeedKeepingPins(string sourcePath, string targetPath) {
+        RequireParseable(sourcePath,
+            "The config to seed from \"" + sourcePath + "\" can't be read or parsed",
+            "Fix it before seeding, so the machine config isn't replaced with an empty one.");
         var targetPins = new List<KeyValuePair<string, string>>();
         bool targetHasPins = false;
+        bool targetTrusted = TrustedOrMissing(targetPath);
         if (File.Exists(targetPath)) {
             RequireParseable(targetPath);
             IniData target = ParseIni(ReadAllText(targetPath));
             if (target.Sections.ContainsSection(SectionName)) {
                 targetHasPins = true;
-                foreach (KeyData key in target[SectionName])
-                    targetPins.Add(new KeyValuePair<string, string>(key.KeyName, Read(target, key.KeyName) ?? string.Empty));
+                foreach (KeyData key in target[SectionName]) {
+                    string value = Read(target, key.KeyName) ?? string.Empty;
+                    if (targetTrusted || Tightens(key.KeyName, value))
+                        targetPins.Add(new KeyValuePair<string, string>(key.KeyName, value));
+                }
             }
         }
 
@@ -477,7 +532,7 @@ public sealed class AgentAdminPolicy {
                     configuration.RemoveSection(SectionName);
                 foreach (KeyValuePair<string, string> pin in targetPins)
                     configuration.SetValue(SectionName, pin.Key, pin.Value);
-            }, contentFrom: staged);
+            }, targetTrusted, contentFrom: staged);
         }
         finally {
             if (File.Exists(staged))
@@ -485,18 +540,8 @@ public sealed class AgentAdminPolicy {
         }
     }
 
-    /// <summary>
-    /// Whether <paramref name="path"/> has an <c>[agent.admin]</c> section. A file that can't be
-    /// parsed counts as having none: copied as it is, it can't be read as pins and fails closed.
-    /// </summary>
-    private static bool HasAdminSection(string path) {
-        try {
-            return ParseIni(ReadAllText(path)).Sections.ContainsSection(SectionName);
-        }
-        catch (Exception) {
-            return false;
-        }
-    }
+    private static bool HasAdminSection(string path) =>
+        ParseIni(ReadAllText(path)).Sections.ContainsSection(SectionName);
 
     private static List<string> ExistingCandidates() =>
         CandidatePaths().Where(File.Exists).ToList();
@@ -516,14 +561,17 @@ public sealed class AgentAdminPolicy {
     /// <see cref="IniConfiguration"/> moves a file it cannot parse aside and starts empty, so saving
     /// after that would replace the whole machine config with only the new pin. Parse strictly first.
     /// </summary>
-    private static void RequireParseable(string path) {
+    private static void RequireParseable(string path) =>
+        RequireParseable(path,
+            "The machine config \"" + path + "\" can't be read or parsed",
+            "Fix or remove it before changing agent locks or seeding, so nothing in it is lost.");
+
+    private static void RequireParseable(string path, string problem, string advice) {
         try {
             ParseIni(ReadAllText(path));
         }
         catch (Exception ex) {
-            throw new InvalidDataException(
-                "The machine config \"" + path + "\" can't be read or parsed (" + ex.Message + "). "
-                + "Fix or remove it before changing agent locks, so nothing in it is lost.", ex);
+            throw new InvalidDataException(problem + " (" + ex.Message + "). " + advice, ex);
         }
     }
 
@@ -533,25 +581,39 @@ public sealed class AgentAdminPolicy {
     /// </summary>
     /// <remarks>
     /// <see cref="File.Replace(string, string, string?)"/> keeps the replaced file's permissions and
-    /// attributes, which is what keeps the restricted ACL <c>lock</c> applied.
+    /// attributes, which is what keeps the restricted ACL <c>lock</c> applied. It does not keep the
+    /// owner: the file ends up owned by the writer, Administrators for an elevated write.
     /// </remarks>
+    /// <param name="trusted">
+    /// Whether <paramref name="path"/> was owned by an administrator before this write started.
+    /// When false, its loosening pins are removed before <paramref name="edit"/> runs and reported,
+    /// so the write can't put them in force.
+    /// </param>
     /// <param name="contentFrom">
     /// A file whose settings the edit starts from instead of <paramref name="path"/>'s own; it must
     /// be a scratch copy, because <see cref="IniConfiguration"/> moves a file it can't parse aside.
     /// </param>
-    private static void EditFile(string path, Action<IConfiguration> edit, string? contentFrom = null) {
+    private static void EditFile(string path, Action<IConfiguration> edit, bool trusted, string? contentFrom = null) {
+        List<string> dropped = trusted || !File.Exists(path) ? new List<string>() : LooseningPins(path);
         bool wasReadOnly = PyRevitInstallScope.HasReadOnlyAttribute(path);
         if (wasReadOnly)
             File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
             IConfiguration configuration = IniConfiguration.Create(contentFrom ?? path);
+            foreach (string key in dropped)
+                configuration.RemoveOption(SectionName, key);
             edit(configuration);
             configuration.SaveConfiguration(temporary);
             if (File.Exists(path))
                 File.Replace(temporary, path, null);
             else
                 File.Move(temporary, path);
+            if (dropped.Count > 0)
+                ConfigurationDiagnostics.ReportWarning(
+                    "Removed agent pins " + string.Join(", ", dropped) + " from " + Path.GetFileName(path)
+                    + ": the file was not owned by Administrators or SYSTEM, so they were not in force, "
+                    + "and keeping them in a file an administrator rewrote would have put them in force.");
         }
         finally {
             if (File.Exists(temporary))

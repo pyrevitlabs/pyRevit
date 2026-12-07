@@ -176,10 +176,15 @@ service (such as TrustedInstaller) can loosen a setting. Standard users can usua
 in that folder, so any other file keeps only its tightening pins (`false` flags, a policy below
 `auto`, `user` start modes); its `true` flags, `auto` values and engine are ignored, with a
 warning that names the file. `lock` makes Administrators the owner of the file it writes; a file
-you deploy by hand should be owned by Administrators or SYSTEM too. A file added next to the real
-one can therefore only tighten the lock.
-`lock` and `unlock` update every file, and `lock` refuses to touch a machine config it can't parse
-rather than rewrite it and lose its other settings.
+you deploy by hand should be owned by Administrators or SYSTEM too.
+An elevated write leaves Administrators owning the file it rewrites, so `lock`, `unlock` and
+`configs seed` first check who owned each file they change. When it wasn't Administrators or
+SYSTEM, they remove that file's `true` flags, `auto` values and engine in the same write and name
+them in a warning, instead of putting a value a standard user wrote in force. A file added next to
+the real one can therefore only tighten the lock, before and after an administrator edits it.
+`lock` and `unlock` update every file and then list the pins in force. `lock` refuses to touch a
+machine config it can't parse rather than rewrite it and lose its other settings, and
+`configs seed` refuses to seed from a config it can't parse.
 
 Only `[agent.admin]` counts. A plain `[agent]` section in the machine config is a seeded default
 that users copy and then change, not a lock, so existing seeded configs are not locked by this
