@@ -12245,7 +12245,7 @@ fallback for every client.</p>
   with <code>server/discover</code> and falls back to <code>initialize</code> when that fails. <code>supportedVersions</code> is exactly
   <code>["2026-07-28"]</code>; another requested version gets error -32022 with the supported list (the echoed <code>requested</code> value is cut to 256 characters), and a missing <code>_meta</code>
   key gets -32602. Results carry <code>resultType: "complete"</code>, and <code>server/discover</code>, <code>tools/list</code>, <code>resources/list</code>,
-  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>).
+  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code> and <code>tools/list</code>, which list skill names and are <code>private</code> once user skills are enabled).
   A request may carry the optional <code>io.modelcontextprotocol/clientInfo</code> in <code>_meta</code>; its <code>name</code> is sent to Revit with
   that request's calls, so the agent panel can show the client, and is never remembered for later requests.
   Progress and <code>notifications/cancelled</code> work as before. <code>ping</code> still answers; <code>subscriptions/listen</code> and
