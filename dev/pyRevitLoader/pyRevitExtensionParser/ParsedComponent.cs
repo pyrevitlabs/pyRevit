@@ -64,6 +64,16 @@ namespace pyRevitExtensionParser
         public string CommandClass { get; set; }
         public string AvailabilityClass { get; set; }
         public List<string> Modules { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Category filter from bundle.yaml for panels on a native tab.
+        /// </summary>
+        public List<string> Categories { get; set; } = new List<string>();
+
+        /// <summary>
+        /// True for a tab component whose name is reserved for a native Revit tab (see <see cref="NativeTabRegistry"/>).
+        /// </summary>
+        public bool IsNativeTab { get; set; }
         public EngineConfig Engine { get; set; }
 
         /// <summary>

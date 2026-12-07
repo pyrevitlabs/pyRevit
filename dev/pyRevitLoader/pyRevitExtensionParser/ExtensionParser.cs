@@ -1536,6 +1536,8 @@ namespace pyRevitExtensionParser
                     CommandClass = bundleInComponent?.CommandClass,
                     AvailabilityClass = bundleInComponent?.AvailabilityClass,
                     Modules = bundleInComponent?.Modules ?? new List<string>(),
+                    Categories = bundleInComponent?.Categories ?? new List<string>(),
+                    IsNativeTab = componentType == CommandComponentType.Tab && NativeTabRegistry.IsReservedTab(namePart),
                     LocalizedTitles = (finalLocalizedTitles != null && finalLocalizedTitles.Count > 0) ? finalLocalizedTitles : null,
                     LocalizedTooltips = (finalLocalizedTooltips != null && finalLocalizedTooltips.Count > 0) ? finalLocalizedTooltips : null,
                     LocalizedHelpUrls = (finalLocalizedHelpUrls != null && finalLocalizedHelpUrls.Count > 0) ? finalLocalizedHelpUrls : null,

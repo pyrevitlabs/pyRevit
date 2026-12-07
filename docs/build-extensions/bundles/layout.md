@@ -99,3 +99,41 @@ layout:
 layout:
   - pyRevit[beforeall:]
 ```
+
+## Modify Tab
+
+A tab bundle named `Modify.tab` does not create a ribbon tab. Its panels are added to the native Revit **Modify** tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.
+
+```text
+MyExt.extension/
+  Modify.tab/
+    Selection.panel/
+      bundle.yaml
+      Tool.pushbutton/
+```
+
+A panel on `Modify.tab` shows only while the contextual Modify tab is active, that is, while something is selected.
+
+### Category Filter
+
+Add `categories` to the `bundle.yaml` of the panel to show it only for selections that contain those categories. Entries are matched case-insensitively, by category name or by `BuiltInCategory` name without the `OST_` prefix. When the selection yields no match, the suffix of the contextual tab title (`Walls` in `Modify | Walls`) is compared.
+
+```yaml
+categories:
+  - Walls
+  - Floors
+```
+
+The inline form `categories: [Walls, Floors]` is equivalent. A panel without `categories` shows for any selection.
+
+### Panel Placement
+
+Use the `[before:<panel>]` and `[after:<panel>]` layout directives in the `layout` of `Modify.tab` to place a panel relative to the native panels. The target is matched by panel Id or title, case-insensitively. A target that is not found places the panel at the end of the tab.
+
+```yaml
+layout:
+  - Selection[before:Properties]
+```
+
+!!! warning
+    Modify tab panels rely on Autodesk ribbon internals (`AdWindows`) that can differ between Revit versions. When the native tab is not found, the panel is skipped and a warning is logged. No fallback tab is created.
