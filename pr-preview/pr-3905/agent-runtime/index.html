@@ -11829,10 +11829,15 @@ service (such as TrustedInstaller) can loosen a setting. Standard users can usua
 in that folder, so any other file keeps only its tightening pins (<code>false</code> flags, a policy below
 <code>auto</code>, <code>user</code> start modes); its <code>true</code> flags, <code>auto</code> values and engine are ignored, with a
 warning that names the file. <code>lock</code> makes Administrators the owner of the file it writes; a file
-you deploy by hand should be owned by Administrators or SYSTEM too. A file added next to the real
-one can therefore only tighten the lock.
-<code>lock</code> and <code>unlock</code> update every file, and <code>lock</code> refuses to touch a machine config it can't parse
-rather than rewrite it and lose its other settings.</p>
+you deploy by hand should be owned by Administrators or SYSTEM too.
+An elevated write leaves Administrators owning the file it rewrites, so <code>lock</code>, <code>unlock</code> and
+<code>configs seed</code> first check who owned each file they change. When it wasn't Administrators or
+SYSTEM, they remove that file's <code>true</code> flags, <code>auto</code> values and engine in the same write and name
+them in a warning, instead of putting a value a standard user wrote in force. A file added next to
+the real one can therefore only tighten the lock, before and after an administrator edits it.
+<code>lock</code> and <code>unlock</code> update every file and then list the pins in force. <code>lock</code> refuses to touch a
+machine config it can't parse rather than rewrite it and lose its other settings, and
+<code>configs seed</code> refuses to seed from a config it can't parse.</p>
 <p>Only <code>[agent.admin]</code> counts. A plain <code>[agent]</code> section in the machine config is a seeded default
 that users copy and then change, not a lock, so existing seeded configs are not locked by this
 feature.</p>
