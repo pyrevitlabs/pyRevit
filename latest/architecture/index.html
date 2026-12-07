@@ -10071,7 +10071,7 @@
 <li>Revit reads the <code>.addin</code> manifest in the Addins folders</li>
 <li>The <code>.addin</code> manifest points to <code>pyRevitLoader.dll</code></li>
 <li><code>pyRevitLoader.dll</code> calls the C# session manager to build the UI and the button commands</li>
-<li>The C# session manager runs <code>session_preload.py</code> / <code>session_postload.py</code> to drive the Python services that have not yet been ported to C#</li>
+<li>The C# session manager runs <code>session_preload.py</code> / <code>session_postload.py</code> to drive the session services written in Python</li>
 </ul>
 </div>
 <h3 id="addin-manifest">.addin Manifest</h3>
@@ -10117,18 +10117,19 @@
 <h3 id="session-loading">Session loading</h3>
 <p><code>PyRevitLoaderApplication.OnStartup</code> calls <code>SessionManagerService.LoadSession</code>, which:</p>
 <ul>
-<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, update checks, telemetry, and API routes.</li>
+<li>Runs <code>session_preload.py</code> to set up environment variables, the logging/script console, telemetry, and API routes.</li>
 <li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
 <li>Registers and activates hooks, which enable features like event-driven scripts.</li>
-<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, output teardown).</li>
+<li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).</li>
 </ul>
 <p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">
 <summary>Info</summary>
 <p><code>session_preload.py</code> and <code>session_postload.py</code> are small scripts that call
 <a class="autorefs autorefs-internal" title="perform_preload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_preload">pyrevit.loader.sessionmgr.perform_preload</a> and
-<a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the residual Python
-session services that have not yet been ported to C#.</p>
+<a class="autorefs autorefs-internal" title="perform_postload()" href="../reference/pyrevit/loader/sessionmgr/#pyrevit.loader.sessionmgr.perform_postload">pyrevit.loader.sessionmgr.perform_postload</a>. They drive the session services
+written in Python, such as the runtime variables and the startup output window
+before the UI is built, and assembly registration and auto-update after it.</p>
 </details>
 <h3 id="extensions-discovery">Extensions discovery</h3>
 <ul>
@@ -10186,258 +10187,9 @@ duplicated assemblies into its assembly load context. A side effect is that <cod
 imported before a Reload survive it. The contract is asserted by the tests in
 <code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Runtime.CPython.Tests/</code>.</p>
 <h3 id="forms-across-python-engines">Forms across Python engines</h3>
-<div class="admonition note">
-<p class="admonition-title">pyRevit 7.2.0 or later</p>
-<p>The CPython column describes pyRevit 7.2.0. In 7.1.0 these forms raise <code>PyRevitCPythonNotSupported</code> under CPython.</p>
-</div>
-<p><code>pyrevit.forms</code> exports one engine-neutral API, listed once in
-<code>forms/_common.py</code>. IronPython adds the legacy names it exported before the
-module split (<code>forms/_ipy_legacy.py</code>, listed in <code>forms/_legacy_exports.py</code>).
-CPython imports any real <code>pyrevit.forms</code> submodule on first access and reports
-any other public name as unsupported. Shared behavior lives in <code>forms/base.py</code>
-(window resources, loading and ownership), <code>forms/_theme.py</code> (palette,
-contrast and title-bar theming), input/list/command dialogs, selectors, prompt
-bars, reactive models and <code>forms/dockable.py</code> (dockable panels, with the
-deferred pane show in <code>forms/_pane_show.py</code>). <code>forms/native.py</code> contains Revit
-task dialogs and native pickers. Engine-specific WPF operations live in
-<code>forms/backends/</code>, behind the names in <code>forms/_backend.py</code>, plus the
-CPython-only XAML preparation in <code>forms/_xaml.py</code>: for example the
-dockable pane provider, which is a Python <code>IDockablePaneProvider</code> under
-IronPython and a managed provider under CPython, so CPython never creates a
-Python-derived Revit interface type. Feature modules never compare native and
-Python objects; they read list items through <code>_backend.items_of</code> and related
-helpers, and <code>_backend.list_source</code> returns a managed snapshot to reassign
-rather than edit. The CPython controller keeps every callback in one
-<code>_EventRegistry</code> (<code>backends/_events.py</code>), which also runs release hooks such
-as the theme unsubscription. A form adapts its own <code>DataContext</code>; a child control
-can take a model directly or through <code>forms.set_data_context(control, model)</code>,
-and CPython bindings, including TwoWay ones, see a managed model. Direct routed events such as <code>Loaded</code> or
-<code>MouseEnter</code> cannot be observed inside templates under CPython and fail at load,
-except inside a <code>ContextMenu</code> or <code>ToolTip</code>; elsewhere in templates mouse-button
-events are rebuilt from <code>MouseDown</code>/<code>MouseUp</code>. Reading a
-form's <code>DataContext</code> returns the Python model, which the form keeps alive. The
-controller keeps all backend state in one <code>_pyrevit_backend</code> attribute, so
-subclasses may use names such as <code>_events</code>, <code>_window</code> or <code>_closed</code>. A native
-root property assigned before the XAML loads, as <code>script.load_ui</code> windows may
-do, is applied after loading unless the XAML root sets it, as with
-<code>LoadComponent</code>. A controller is accepted wherever .NET expects a type its
-native root satisfies (<code>child.Owner = parent</code>,
-<code>WindowInteropHelper(window)</code>, <code>MessageBox.Show(window, ...)</code>); <code>object</code>
-targets such as <code>Tag</code> keep the Python object.</p>
-<p>IronPython continues to populate its CLR-derived windows with
-<code>wpf.LoadComponent</code>. CPython owns a native WPF window through a Python controller;
-it creates no Python-derived CLR window types, avoiding type registration
-collisions on repeated commands. Its loader preserves XML namespace prefixes,
-prepends theme/localization dictionaries before parsing, resolves named controls,
-and attaches control events after loading. Because handlers attach after
-parsing, <code>Checked</code> and <code>SelectionChanged</code> are replayed once for controls that
-load checked or selected, but only where IronPython's attribute-ordered loader
-would have delivered them: when the state takes effect after the event
-attribute, or the element sets no state attribute. <code>IsChecked</code>, <code>SelectedIndex</code>,
-<code>SelectedItem</code>, <code>SelectedValue</code> and <code>IsSelected</code> take effect at their attribute
-position, but a selection also waits for its items: child items and property
-elements count as after every attribute, and an <code>ItemsSource</code> attribute at its
-own position. Other events raised during
-parsing, such as <code>TextChanged</code>, are not replayed. Event attributes are found
-by reflecting the element's type, including <code>clr-namespace</code> types from loaded
-assemblies; the fixed list in <code>forms/_xaml.py</code> is only the fallback for types
-that do not resolve. Names inside resource entries are
-resolved through their resource dictionary. Template names remain in their own
-namescopes; template event sources are tagged with a <code>Uid</code> and matched from
-root-level routed handlers, or get a direct handler when the tunnelling preview
-event first reaches them, so WPF's handled-event order is preserved. Direct
-(non-routed) events such as <code>MouseEnter</code> are not supported inside templates.
-Template elements inside a <code>ContextMenu</code> or <code>ToolTip</code>, whose events never reach
-the window, are marked with the <code>PythonEvents.Hook</code> attached property instead;
-WPF hands each instance to the backend as it creates it, and the handlers attach
-to that instance directly, as IronPython attaches template handlers.
-CPython reactive models expose
-a managed <code>BindingModel</code> for two-way WPF binding while selector results retain
-the original Python or Revit object identity.</p>
-<p>Plain Python data reaches WPF under CPython the way it does under IronPython.
-The CPython engine loads <code>pyRevitLabs.PyRevit.Forms.Binding</code> and registers its
-pythonnet codecs (<code>PythonBinding.RegisterConversions</code>) before the first script
-runs, so conversions never depend on whether an earlier command imported
-<code>pyrevit.forms</code>; importing the CPython backend (<code>forms/backends/_proxies.py</code>)
-only adds the Reactive model hooks and repeats the registration as an idempotent
-fallback. A Python list, tuple
-or other iterable assigned to a non-generic <code>IEnumerable</code>, <code>IList</code> or
-<code>ICollection</code>, such as <code>ItemsSource</code>, becomes a <code>PythonListProxy</code>. That proxy
-reads sized sequences live, so <code>Items.Refresh()</code> shows edits to the Python list,
-and copies other iterables once. A plain class instance or namedtuple assigned to
-<code>object</code>, such as <code>DataContext</code>, <code>Tag</code> or a list item, becomes a
-<code>PythonObjectProxy</code>. Its property descriptors read and write attributes live and
-convert values to CLR <code>bool</code>, <code>int</code>/<code>long</code>, <code>double</code>, <code>string</code>, null or nested
-proxies, so triggers, sorting, filters, <code>DisplayMemberPath</code> and
-<code>SelectedValuePath</code> behave as under IronPython. Both the proxy and the
-<code>BindingModel</code> type each property by its current value, as IronPython 3 does,
-so an <code>int</code> binds to a <code>double</code> target such as <code>ProgressBar.Maximum</code>. The proxy
-reuses the value read for that type as the binding's first value, so a binding
-runs a getter once and a generator binds whole; later reads such as
-<code>UpdateTarget</code> call the getter again.
-<code>set_data_context</code> turns a Python list into a live list proxy, so
-<code>{Binding Count}</code> resolves and WPF can hash the context. A Reactive model assigned to
-<code>object</code> gets its <code>BindingModel</code> adapter, and a Python <code>int</code> becomes a CLR
-<code>Int32</code> (or <code>Int64</code> when larger) rather than a pythonnet <code>PyInt</code>, so values
-stored in that adapter match <code>SelectedValuePath</code> and trigger values. Every proxy, and every tracked
-adapter, goes back to Python as the original object: <code>ItemsSource</code>,
-<code>SelectedItem</code>, <code>Items[i]</code>, event arguments, filter predicates and
-<code>DataContext</code>. Object proxies of hashable values compare with Python <code>==</code> and
-<code>hash()</code>, so an equal object assigned to <code>SelectedItem</code> selects its item in a
-Python list; unhashable ones and list proxies compare by identity. Proxies take
-the GIL on each access.
-The codecs are process-wide and claim only those four CLR
-targets, plus reference types a form's native root satisfies; Python lists
-passed as <code>object</code>, dicts and other builtins stay pythonnet objects. The bundled
-pythonnet also converts any Python value assigned to a <code>bool</code> or <code>bool?</code>
-property, field or delegate return by truthiness, and does so for a method
-argument when no overload accepts it otherwise, so <code>args.Handled = re.match(...)</code>
-works as under IronPython. A Python class that only implements .NET interfaces,
-such as an <code>IValueConverter</code>, needs no <code>__namespace__</code>: pythonnet generates its
-CLR type in a namespace named after its module and reuses it when a re-run
-command redefines the class. The generated type is keyed by the defining file's
-<code>__file__</code> too, so same-named classes from different scripts never share a CLR
-type. Generated classes run the full class-creation protocol (<code>__set_name__</code>,
-<code>__init_subclass__</code>) and expose <code>__dict__</code>, so <code>functools.cached_property</code>
-works. <code>pyrevit.framework.wpf</code> under CPython offers <code>LoadComponent</code> for plain CLR
-targets such as a new <code>DataTemplate</code>, and raises <code>PyRevitCPythonNotSupported</code> for
-Python-derived windows and controls. The bundled pythonnet asks codecs whether
-they apply outside its registry lock, so a codec that runs Python cannot
-deadlock another thread holding the GIL.</p>
-<table>
-<thead>
-<tr>
-<th>API</th>
-<th>IronPython</th>
-<th>CPython</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>alert</code>, <code>alert_ifnot</code></td>
-<td>Supported</td>
-<td>Supported</td>
-</tr>
-<tr>
-<td><code>pick_file</code>, <code>pick_folder</code>, <code>save_file</code>, Excel picker wrappers</td>
-<td>Supported</td>
-<td>Supported</td>
-</tr>
-<tr>
-<td><code>GetValueWindow</code> string/date/slider/dropdown modes and input wrappers</td>
-<td>Supported</td>
-<td>Supported</td>
-</tr>
-<tr>
-<td><code>WPFWindow</code>, <code>TemplateUserInputWindow</code></td>
-<td>Existing behavior</td>
-<td>Modal custom XAML, deferred event handlers and direct CLR event subscriptions; individual tool workflows still require migration review</td>
-</tr>
-<tr>
-<td><code>SelectFromList</code>, <code>CommandSwitchWindow</code>, <code>SearchPrompt</code></td>
-<td>Supported</td>
-<td>Supported, including filtering, groups, checks and keyboard acceptance</td>
-</tr>
-<tr>
-<td><code>Reactive</code>, <code>reactive</code>, <code>TemplateListItem</code></td>
-<td>Supported</td>
-<td>Supported through managed binding adapters</td>
-</tr>
-<tr>
-<td>View/sheet/revision/schedule/template/level/document/parameter selectors</td>
-<td>Supported</td>
-<td>Supported</td>
-</tr>
-<tr>
-<td><code>settings_window</code></td>
-<td>Supported</td>
-<td>Supported, including dynamically created control callbacks</td>
-</tr>
-<tr>
-<td>Progress/warning bars</td>
-<td>Supported</td>
-<td>Supported within a synchronous command scope</td>
-</tr>
-<tr>
-<td>Persistent modeless windows, dockable panels, <code>activate_open_window</code></td>
-<td>Supported</td>
-<td>Supported through composed WPF roots and a managed Revit pane provider; requires a live Revit session</td>
-</tr>
-<tr>
-<td>Color picker, image/family-parameter selectors, notifications</td>
-<td>Supported</td>
-<td>Implemented; live coverage remains incomplete</td>
-</tr>
-<tr>
-<td>Other legacy forms exports</td>
-<td>Existing behavior</td>
-<td>Unsupported unless listed in <code>_common.__all__</code></td>
-</tr>
-</tbody>
-</table>
-<p>Unported CPython APIs continue to raise <code>PyRevitCPythonNotSupported</code> with the
-feature name. For a name IronPython exported before the split (for example
-<code>CPDialogs</code> or <code>Autodesk</code>), the error is a plain <code>PyRevitCPythonNotSupported</code>,
-so <code>from pyrevit.forms import &lt;name&gt;</code> and code catching it around imports keep
-the "not supported under CPython" message; <code>hasattr</code> on such a name raises it
-too. Any other unknown name, or a submodule whose import fails, raises a
-subclass that is also an <code>AttributeError</code>, so <code>hasattr</code> and <code>getattr</code> with a
-default treat it as absent and <code>from pyrevit.forms import &lt;name&gt;</code> reports
-<code>ImportError</code>. <code>GetValueWindow</code> rejects an unknown <code>value_type</code> with
-<code>PyRevitException</code> on both engines before creating any control. Standard form
-signatures and engine selection are unchanged.
-WebView forms and changing the default Python engine are separate workstreams
-under <a href="https://github.com/pyrevitlabs/pyRevit/issues/3567">the CPython migration RFC</a>.</p>
-<p>CPython forms must be created on the Revit STA UI thread. Modal callbacks execute
-within the dialog lifetime; they do not establish an independent Revit API
-context. Accept publishes the response before closing; Escape or window close
-returns <code>None</code>. Close and failed initialization release event callbacks and
-theme subscriptions. A callback exception surfaces as under IronPython whenever
-Python code is below the event: it leaves <code>RaiseEvent</code>, or <code>ShowDialog</code> (which
-WPF leaves open), and the window stays open. Input that reaches a callback with
-no Python code below it, such as a click on a modeless window or a dockable
-page after its command finished, logs the exception instead of letting it reach
-the WPF Dispatcher, where it could terminate Revit.</p>
-<p>Run <code>dotnet test dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Forms.Tests/pyRevitLabs.PyRevit.Forms.Tests.csproj -c Release</code>
-for real WPF/pythonnet tests on .NET Framework 4.8, .NET 8 and .NET 10 using the
-shipped CPython interpreter. The fixture substitutes Revit dependencies; it does
-not validate Revit ownership or host events. The proxies have their own real-WPF
-tests in <code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Forms.Binding.Tests</code>. Portable tests run with
-<code>python -m unittest discover -s dev/scripts -p 'test_standalone_forms*.py'</code>.
-The sibling <code>pyRevitLabs.PyRevit.Forms.IronPython.Tests</code> project drives the same
-interactive cases with the shipped IronPython 2.7 and 3 engines (select with
-<code>-p:IronPythonVersion=IPY2712PR</code> or <code>IPY342</code>). The build pipeline's test gate
-runs both projects, each IronPython engine, and the proxy tests; they open real
-WPF windows, so they need a desktop session, but <code>OffscreenWindows</code> places those
-windows off-screen and without activation so a local build stays usable. Inside
-Revit, run <code>pyrevit.unittests.forms_acceptance.run(doc)</code>
-through pyRevit MCP with each engine and <code>dry_run=true</code>. The runner creates real
-selector fixtures and always rolls its transaction group back. On Revit 2026.5,
-every case passed without skips under CPython 3.12.3, and every shared case
-passed under IronPython 3.4.2, where only the CPython-composition probes are
-skipped. This covers actual modal control events,
-two-way binding, selection identity, settings and scoped overlays. Native picker,
-persistent dockable-panel behavior and other Revit generations are not covered
-by those results. The DevTools <strong>Debug → Forms Tests</strong> pulldown runs this
-suite under each engine (<strong>Test IronPython Forms</strong>, <strong>Test CPython Forms</strong>) and
-opens the forms by hand (<strong>Test IronPython Forms Manual</strong>, <strong>Test CPython Forms
-Manual</strong>) for picker, ownership and theme inspection.</p>
-<p>Run <code>python dev/scripts/forms_usage.py</code> to inventory bundled-tool references,
-excluding DevTools. The current inventory has no syntax skips. The most-used
-dialogs are <code>alert</code> (102 files), <code>SelectFromList</code> (42) and <code>CommandSwitchWindow</code>
-(37); the shared list and command dialogs are exercised under both engines.
-Counts describe API references, not proof that every calling tool runs under
-CPython. The 26 files using custom <code>WPFWindow</code> subclasses now use the composed
-modal or modeless controller, but still need individual workflow review. The
-inventory also audits every bundled custom
-XAML handler declaration against the CPython deferred-event registry (330
-bindings at this revision); it does not execute each tool workflow. The
-published CPython surface covers every bundled reference: the inventory reports
-no unsupported, modal-only or host-required references, including
-dockable-panel registration and control APIs. That result is an API-coverage
-guardrail, not evidence that all tool workflows are compatible: native CLR
-subclass assumptions, persistent pane lifetimes and callbacks requiring a Revit
-API context require live Revit validation.</p>
+<p><code>pyrevit.forms</code> runs under IronPython, from <code>forms/_ipy.py</code>. Under CPython, <code>forms/_cpy.py</code>
+provides stubs that load no WPF assemblies: every forms API, and any other name read from
+<code>pyrevit.forms</code>, raises <code>PyRevitCPythonNotSupported</code> with the feature name.</p>
 
 
 

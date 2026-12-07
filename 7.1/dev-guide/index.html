@@ -10464,7 +10464,7 @@
 <li>A plain Revit start, and <code>pyrevit attach</code> or <code>detach</code>, keep working as before and ignore launched sessions.</li>
 </ul>
 <h2 id="debugging-code">Debugging Code</h2>
-<p>Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:</p>
+<p>Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:</p>
 <ol>
 <li><strong>Build the Project</strong>: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:</li>
 </ol>
