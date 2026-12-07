@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.PyRevit;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.NLog;
 using pyRevitLabs.NLog.Config;
@@ -166,7 +167,7 @@ namespace pyRevitCLI {
                             Write(Result(id, Envelope(modern, new JObject())));
                             break;
                         case "server/discover" when modern:
-                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()))));
+                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()), SkillNamesCacheScope())));
                             break;
                         case "skills/list" when modern:
                         case "skills/get" when modern:
@@ -175,7 +176,7 @@ namespace pyRevitCLI {
                             Write(Result(id, HandleSkillsMethod(method, parameters)));
                             break;
                         case "tools/list":
-                            Write(Result(id, Envelope(modern, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }, cacheable: true)));
+                            Write(Result(id, Envelope(modern, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }, cacheable: true, SkillNamesCacheScope())));
                             break;
                         case "tools/call":
                             inFlight.RemoveAll(call => call.Task.IsCompleted);
@@ -216,8 +217,12 @@ namespace pyRevitCLI {
             System.Console.Error.WriteLine("pyrevit mcp: exiting with calls still running (request ids: " + string.Join(", ", abandoned) + ")");
         }
 
-        private static JObject Envelope(bool modern, JObject result, bool cacheable = false) {
-            return modern ? McpProtocol.Complete(result, cacheable) : result;
+        private static JObject Envelope(bool modern, JObject result, bool cacheable = false, string cacheScope = "public") {
+            return modern ? McpProtocol.Complete(result, cacheable, cacheScope) : result;
+        }
+
+        private static string SkillNamesCacheScope() {
+            return McpProtocol.SkillNamesCacheScope(PyRevitConfigs.GetAgentUserSkillsEnabled());
         }
 
         private static JObject HandleSkillsMethod(string method, JObject parameters) {

@@ -77,27 +77,33 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Marks <paramref name="result"/> as a modern-era result and adds the server info to its <c>_meta</c>;
-        /// <paramref name="cacheable"/> adds the <c>ttlMs</c> and <c>cacheScope</c> hints. <c>public</c> is accurate
-        /// here because the server is a local stdio process with no intermediaries and its answers depend only on the
-        /// user's own profile (for example the enabled user skill names in the instructions), not on the client.
+        /// <paramref name="cacheable"/> adds the <c>ttlMs</c> and <c>cacheScope</c> hints. <paramref name="cacheScope"/>
+        /// must be <c>private</c> for a result that depends on the user's profile, because <c>public</c> lets any
+        /// cache share it between users.
         /// </summary>
-        public static JObject Complete(JObject result, bool cacheable = false) {
+        public static JObject Complete(JObject result, bool cacheable = false, string cacheScope = "public") {
             result.AddFirst(new JProperty("resultType", "complete"));
             var meta = result["_meta"] as JObject ?? new JObject();
             meta[ServerInfoKey] = new JObject { ["name"] = "pyrevit", ["version"] = PyRevitCLI.CLIInfoVersion };
             result["_meta"] = meta;
             if (cacheable) {
                 result["ttlMs"] = CacheTtlMs;
-                result["cacheScope"] = "public";
+                result["cacheScope"] = cacheScope;
             }
             return result;
         }
 
         /// <summary>
+        /// The cache scope for a result that lists skill names: <c>private</c> once user skills are enabled,
+        /// because their names then depend on the profile.
+        /// </summary>
+        public static string SkillNamesCacheScope(bool userSkillsEnabled) => userSkillsEnabled ? "private" : "public";
+
+        /// <summary>
         /// The <c>server/discover</c> result: the one supported version, the capabilities (the skills extension is
         /// always declared) and the same instructions legacy clients get from <c>initialize</c>.
         /// </summary>
-        public static JObject Discover(string instructions) {
+        public static JObject Discover(string instructions, string cacheScope = "public") {
             return Complete(new JObject {
                 ["supportedVersions"] = new JArray(Version),
                 ["capabilities"] = new JObject {
@@ -106,7 +112,7 @@ namespace pyRevitCLI {
                     ["extensions"] = new JObject { [SkillsExtensionKey] = new JObject() },
                 },
                 ["instructions"] = instructions,
-            }, cacheable: true);
+            }, cacheable: true, cacheScope);
         }
     }
 }

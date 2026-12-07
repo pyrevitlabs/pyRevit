@@ -34,6 +34,16 @@ public class McpModernProtocolTests : IDisposable {
     }
 
     [Fact]
+    public void ResultsListingUserSkillNamesAreCachedPrivately() {
+        Assert.Equal("public", McpProtocol.SkillNamesCacheScope(false));
+        Assert.Equal("private", McpProtocol.SkillNamesCacheScope(true));
+        Assert.Equal("private", McpProtocol.Discover("text", "private").Value<string>("cacheScope"));
+        Assert.Equal("public", McpProtocol.Discover("text").Value<string>("cacheScope"));
+        Assert.Equal("private", McpProtocol.Complete(new JObject(), cacheable: true, cacheScope: "private").Value<string>("cacheScope"));
+        Assert.Null(McpProtocol.Complete(new JObject(), cacheScope: "private")["cacheScope"]);
+    }
+
+    [Fact]
     public void AnUnsupportedProtocolVersionIsRefusedWithTheSupportedList() {
         var error = Single(Modern(1, "server/discover", meta: Meta("2025-11-25")))["error"];
 
