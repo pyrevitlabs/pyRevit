@@ -135,6 +135,29 @@ class AuditAllCsvExportTests(unittest.TestCase):
 
         self.assertEqual([HEADERS, ["jane", "07-12-2026", name, "3"]], self._rows())
 
+    def test_a_log_with_latin_1_rows_from_an_earlier_export_keeps_working(self):
+        legacy = b"user,date,doc_clean_name,warnings_count\njane,07-12-2026,W\xe4rmepumpe,3\n"
+        Path(self.path).write_bytes(legacy)
+
+        self._export(_report(self.check, name="Wärmepumpe"))
+        self._export(_report(self.check, date="08-12-2026", name="Wärmepumpe"))
+
+        written = Path(self.path).read_bytes()
+        self.assertTrue(written.startswith(legacy))
+        self.assertEqual(
+            "jane,08-12-2026,Wärmepumpe,3\n".encode("utf-8"), written[len(legacy) :]
+        )
+
+    def test_a_log_with_latin_1_and_utf_8_rows_matches_each_row_by_name(self):
+        legacy = b"user,date,doc_clean_name,warnings_count\njane,07-12-2026,W\xe4rmepumpe,3\n"
+        Path(self.path).write_bytes(legacy)
+        self._export(_report(self.check, name="建筑"))
+
+        self._export(_report(self.check, name="建筑"))
+        self._export(_report(self.check, name="Wärmepumpe"))
+
+        self.assertEqual(3, Path(self.path).read_bytes().count(b"\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -688,6 +688,9 @@ class ReportData:
         If the CSV file exists, it appends the data only if a row with the same date and document
         name does not already exist.
 
+        The file is written as UTF-8 text on every engine. Existing rows are read as UTF-8, or as
+        Latin-1 when an earlier IronPython export wrote them that way, and are never rewritten.
+
         Args:
             export_file_path (str): The path to the CSV file. Defaults to EXPORT_FILE_PATH.
             headers (list, optional): The list of headers for the CSV file. Defaults to self.COLUMNS.
@@ -707,21 +710,33 @@ class ReportData:
                 w.writerow(headers)
                 w.writerow(self.to_list())
         else:
-            with io.open(
-                export_file_path, "r", encoding="utf-8", newline=""
-            ) as csv_file:
-                r = reader(csv_file, delimiter=",")
-                flag = any(
-                    row[1] == self.metadata.date
-                    and row[2] == self.document_info.clean_name
-                    for row in r
-                )
+            flag = any(
+                row[1] == self.metadata.date and row[2] == self.document_info.clean_name
+                for row in _read_csv_rows(export_file_path)
+            )
             if not flag:
                 with io.open(
                     export_file_path, "a", encoding="utf-8", newline=""
                 ) as csv_file:
                     w = writer(csv_file, lineterminator="\n")
                     w.writerow(self.to_list())
+
+
+def _read_csv_rows(path):
+    """Read an Audit All CSV log one line at a time.
+
+    Exports before the file was opened as UTF-8 text wrote Latin-1 letters such as "ä" as
+    single bytes on IronPython 2.7, so a line that is not valid UTF-8 is read as Latin-1.
+    """
+    with io.open(path, "rb") as csv_file:
+        return list(reader([_decode_line(line) for line in csv_file], delimiter=","))
+
+
+def _decode_line(line):
+    try:
+        return line.decode("utf-8")
+    except UnicodeDecodeError:
+        return line.decode("latin-1")
 
 
 def get_revit_link_pinning_status(rvtlink_instance=None):
