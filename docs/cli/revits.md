@@ -60,7 +60,7 @@ pyrevit revits fileinfo "/Projects" --csv="~/Desktop/test.csv"
 
 ![](../assets/cli/revits/csv-fileinfo.png)
 
-The new pyRevit CLI (\>0.13.0) automates this process by reading the stream, passing it to `ZipArchive`, extracting the xml file and parsing the xml stream for the project information data:
+The pyRevit CLI automates this process by reading the stream, passing it to `ZipArchive`, extracting the xml file and parsing the xml stream for the project information data:
 
 ```powershell
 $ pyrevit revits fileinfo Project1.rvt

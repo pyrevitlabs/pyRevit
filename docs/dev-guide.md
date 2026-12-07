@@ -258,7 +258,7 @@ The command prints the process id, clone, engine and launch directory, stays in 
 
 ## Debugging Code
 
-Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:
+Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:
 
 1. **Build the Project**: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:
 
