@@ -40,7 +40,7 @@ namespace pyRevitExtensionParser.Tests
                 .AddPushButton("Tool", "pass");
 
             var extension = ParseInstalledExtensions(new[] { builder.ExtensionPath }).First();
-            var tab = FindComponentRecursively(extension, tabName);
+            var tab = FindComponentRecursively(extension, tabName.Replace(" ", string.Empty));
             Assert.IsNotNull(tab, "Tab should be found");
             return tab!;
         }
@@ -88,6 +88,7 @@ namespace pyRevitExtensionParser.Tests
         {
             var tab = ParseTab("Mod ify");
 
+            Assert.AreEqual("Mod ify", tab.DisplayName);
             Assert.IsFalse(tab.IsNativeTab);
         }
 
