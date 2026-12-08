@@ -39,6 +39,27 @@ def _read_source(path):
         return None, None
 
 
+_LAYOUT_TOKENS = (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE)
+
+
+def _is_operator(token, *strings):
+    return token.type == tokenize.OP and token.string in strings
+
+
+def _previous_significant(tokens, index):
+    for position in range(index - 1, -1, -1):
+        if tokens[position].type not in _LAYOUT_TOKENS:
+            return tokens[position]
+    return None
+
+
+def _next_significant(tokens, index):
+    for position in range(index + 1, len(tokens)):
+        if tokens[position].type not in _LAYOUT_TOKENS:
+            return tokens[position]
+    return None
+
+
 def _find_incompatible_commas(source):
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -46,19 +67,22 @@ def _find_incompatible_commas(source):
         return []
 
     commas = []
-    for index in range(len(tokens) - 3):
-        unpacking, name, comma, following = tokens[index : index + 4]
-        if (
-            unpacking.type == tokenize.OP
-            and unpacking.string == "**"
+    for index in range(len(tokens) - 2):
+        unpacking, name, comma = tokens[index : index + 3]
+        if not (
+            _is_operator(unpacking, "**")
             and name.type == tokenize.NAME
-            and comma.type == tokenize.OP
-            and comma.string == ","
+            and _is_operator(comma, ",")
             and unpacking.start[0] == name.start[0] == comma.start[0]
-            and (
-                following.type in (tokenize.COMMENT, tokenize.NEWLINE, tokenize.NL)
-                or (following.type == tokenize.OP and following.string == ")")
-            )
+        ):
+            continue
+        before = _previous_significant(tokens, index)
+        after = _next_significant(tokens, index + 2)
+        if (
+            before is not None
+            and _is_operator(before, "(", ",")
+            and after is not None
+            and _is_operator(after, ")")
         ):
             commas.append((comma, name))
     return commas
