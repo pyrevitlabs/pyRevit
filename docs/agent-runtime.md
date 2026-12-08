@@ -258,8 +258,9 @@ function they mark.
 
 The **pyRevit Agent** panel is a dockable pane where the user decides when agents may work.
 Open it with **pyRevit → Agent Panel**. The button is hidden while the agent host is
-disabled. Revit shows the panel only while a document is open; while no document is open,
-the button asks you to open one first.
+disabled. Revit shows the panel only while a document is open, so the button is unavailable
+(greyed out) while no document is open; opening the panel another way, such as from pyRevit
+Search, shows a message asking you to open one first.
 
 - **Start** starts a session on the documents ticked under *Documents agents may work in*.
   The active document is ticked until you tick another. Documents with no window, such as a
