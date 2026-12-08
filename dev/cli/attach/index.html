@@ -10801,6 +10801,7 @@
 <li><code>--allusers</code>: attach for all users. The manifest is written to the all-users add-ins folder instead of <code>%APPDATA%\Autodesk\Revit\Addins</code>. See <a href="../../help/installation-issues/#where-revit-loads-add-ins-from">Where Revit loads add-ins from</a></li>
 <li><code>--attached</code>: This option is helpful when updating existing attachments e.g. specifying a new engine but keeping the same attachments as before</li>
 </ul>
+<p>A year whose Revit is not installed is attached anyway, with a warning that the attachment takes effect once that Revit is installed. A clone without binaries, such as one made with <code>--skip-bin</code>, is attached with a warning that names the missing engine file; <code>pyrevit clones update &lt;clone_name&gt;</code> downloads them.</p>
 <p>List all the attachments:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">attached</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -10818,8 +10819,9 @@
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">detach</span> <span class="p">(-</span><span class="n">-all</span> <span class="p">|</span> <span class="p">&lt;</span><span class="n">revit_year</span><span class="p">&gt;)</span> <span class="p">[-</span><span class="n">-log</span><span class="p">=&lt;</span><span class="n">log_file</span><span class="p">&gt;]</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">detach</span> <span class="p">-</span><span class="n">-all</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">detach</span> <span class="n">2019</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">detach</span> <span class="n">2026</span>
 </span></code></pre></div>
+<p>Detaching a year whose Revit is not installed also removes that year's add-ins folder when nothing else is left in it.</p>
 
 
 
