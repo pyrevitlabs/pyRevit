@@ -710,10 +710,13 @@ class ReportData:
                 w.writerow(headers)
                 w.writerow(self.to_list())
         else:
-            flag = any(
-                row[1] == self.metadata.date and row[2] == self.document_info.clean_name
-                for row in _read_csv_rows(export_file_path)
-            )
+            with io.open(export_file_path, "rb") as csv_file:
+                rows = reader((_decode_line(line) for line in csv_file), delimiter=",")
+                flag = any(
+                    row[1] == self.metadata.date
+                    and row[2] == self.document_info.clean_name
+                    for row in rows
+                )
             if not flag:
                 with io.open(
                     export_file_path, "a", encoding="utf-8", newline=""
@@ -722,17 +725,12 @@ class ReportData:
                     w.writerow(self.to_list())
 
 
-def _read_csv_rows(path):
-    """Read an Audit All CSV log one line at a time.
+def _decode_line(line):
+    """Decode one line of an Audit All CSV log.
 
     Exports before the file was opened as UTF-8 text wrote Latin-1 letters such as "ä" as
     single bytes on IronPython 2.7, so a line that is not valid UTF-8 is read as Latin-1.
     """
-    with io.open(path, "rb") as csv_file:
-        return list(reader([_decode_line(line) for line in csv_file], delimiter=","))
-
-
-def _decode_line(line):
     try:
         return line.decode("utf-8")
     except UnicodeDecodeError:
