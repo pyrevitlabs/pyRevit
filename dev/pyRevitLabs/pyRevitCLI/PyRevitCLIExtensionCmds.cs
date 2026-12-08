@@ -238,6 +238,13 @@ namespace pyRevitCLI {
                 PyRevitClone clone = null;
                 if (cloneName != null)
                     clone = TryResolveShippedClone(cloneName);
+                else if (!IsInstalledExtension(extName))
+                    clone = FindAttachedCloneShipping(extName)
+                            ?? throw new PyRevitException(string.Format(
+                                "Extension \"{0}\" is neither installed nor shipped with an attached clone. " +
+                                "To {1} an extension shipped with another clone, name the clone: " +
+                                "pyrevit extensions {1} <clone_name> {0}",
+                                extName, enable ? "enable" : "disable"));
 
                 if (enable) {
                     if (clone != null)
@@ -252,6 +259,33 @@ namespace pyRevitCLI {
                         PyRevitExtensions.DisableInstalledExtension(extName);
                 }
             }
+        }
+
+        private static bool IsInstalledExtension(string extName) {
+            try {
+                PyRevitExtensions.GetInstalledExtension(extName);
+                return true;
+            }
+            catch (PyRevitException) {
+                return false;
+            }
+        }
+
+        private static PyRevitClone FindAttachedCloneShipping(string extName) {
+            foreach (var attachment in PyRevitAttachments.GetAttachments()) {
+                var clone = attachment.Clone;
+                if (clone is null)
+                    continue;
+                try {
+                    clone.GetExtension(extName);
+                    return clone;
+                }
+                catch (Exception exception) {
+                    logger.Debug("Clone \"{0}\" attached to Revit {1} does not ship \"{2}\" | {3}",
+                                 clone.Name, attachment.Product.ProductYear, extName, exception.Message);
+                }
+            }
+            return null;
         }
 
         private static PyRevitClone TryResolveShippedClone(string cloneName) {

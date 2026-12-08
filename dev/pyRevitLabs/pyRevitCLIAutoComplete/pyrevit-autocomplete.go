@@ -6,28 +6,40 @@ func main() {
 	pyrevit := complete.Command{
 		Sub: complete.Commands{
 			"wiki": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"blog": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"docs": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"source": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"youtube": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"support": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"env": complete.Command{
 				Sub: complete.Commands{
