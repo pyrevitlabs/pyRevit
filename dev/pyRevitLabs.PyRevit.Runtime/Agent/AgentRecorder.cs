@@ -86,7 +86,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Whether a start the CLI or an agent asks for begins recording at once. Set from
         /// <c>[agent] recording_start</c> each time pyRevit loads, so editing the config while
-        /// Revit runs changes nothing until then.
+        /// Revit runs changes nothing until then. The exception is an administrator pin of
+        /// <c>user</c>, which applies on the next agent request (<see cref="AgentHost.ApplyAdminStartPins"/>).
         /// </summary>
         public static bool StartsAutomatically => Consent.StartMode == AgentRecordingStart.Auto;
 

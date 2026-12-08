@@ -129,6 +129,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void AnAdminPinMakesRecordingsStartInThePanelEvenDuringARun() {
+            consent.SetStartMode(AgentRecordingStart.Auto);
+            changes = 0;
+            runExecuting = true;
+
+            consent.TightenStartModeToUser();
+
+            Assert.Equal(AgentRecordingStart.User, consent.StartMode);
+            Assert.Equal(1, changes);
+        }
+
+        [Fact]
+        public void AnAdminPinOnAPanelStartChangesNothing() {
+            consent.TightenStartModeToUser();
+
+            Assert.Equal(AgentRecordingStart.User, consent.StartMode);
+            Assert.Equal(0, changes);
+        }
+
+        [Fact]
         public void RunCodeCanNotMakeRecordingsStartAutomaticallyButCanTightenThem() {
             runExecuting = true;
 

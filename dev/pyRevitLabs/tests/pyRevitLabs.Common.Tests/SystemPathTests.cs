@@ -40,6 +40,27 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(SystemPath.NormalizeToken(null), Is.EqualTo(string.Empty));
         }
 
+        /// <summary>
+        /// Regression for #4355: an entry stored in quotes is the same directory as the unquoted one for
+        /// ensure, remove and the duplicate report, and a quoted entry that is not removed keeps its quotes.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void QuotedEntryMatchesItsUnquotedDirectory() {
+            var quoted = "\"" + TestDir + "\\\"";
+            var path = @"C:\Windows;" + quoted + @";C:\Tools";
+
+            Assert.That(SystemPath.NormalizeToken(" " + quoted + " "), Is.EqualTo(TestDir));
+            Assert.That(SystemPath.NormalizeToken("\"\""), Is.EqualTo(string.Empty));
+            Assert.That(SystemPath.HasEntry(path, TestDir), Is.True);
+            Assert.That(SystemPath.AddEntry(path, TestDir), Is.EqualTo(path));
+            Assert.That(SystemPath.PrependEntry(quoted + @";C:\Tools", TestDir), Is.EqualTo(quoted + @";C:\Tools"));
+            Assert.That(SystemPath.CountEntry(path, TestDir), Is.EqualTo(1));
+            Assert.That(SystemPath.RemoveEntry(path, TestDir), Is.EqualTo(@"C:\Windows;C:\Tools"));
+            Assert.That(SystemPath.RemoveEntry(path, @"C:\Tools"), Is.EqualTo(@"C:\Windows;" + quoted));
+            Assert.That(SystemPath.GetDuplicateEntries(path + ";" + TestDir), Is.EqualTo(new[] { TestDir }));
+        }
+
         /// <summary>An entry is found regardless of case, a trailing separator or a trailing semicolon.</summary>
         [Test]
         public void HasEntryIgnoresCaseAndTrailingSeparator() {

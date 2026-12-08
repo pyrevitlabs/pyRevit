@@ -228,9 +228,11 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// </summary>
         /// <remarks>
         /// An isolated session (<paramref name="configRoot"/> set) gets its own config folder and ignores
-        /// the clone's config. A session that is not isolated, started from one that is, drops those
-        /// two overrides instead of inheriting its parent's folder. Every other inherited variable,
-        /// including a deliberately set agent folder, is left as it is.
+        /// the clone's config, but keeps the launcher's machine config folder, which a config folder
+        /// override alone would move into the session folder. A session that is not isolated, started
+        /// from one that is, drops the config folder and clone-config overrides instead of inheriting
+        /// its parent's folder. Every other inherited variable, including a deliberately set agent
+        /// folder, is left as it is.
         /// </remarks>
         internal static void ConfigureEnvironment(ProcessStartInfo startInfo, string manifestFile, int revitYear, string configRoot) {
             var environment = startInfo.EnvironmentVariables;
@@ -238,6 +240,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
             environment[PyRevitConsts.LaunchRevitYearEnvVar] = revitYear.ToString();
             if (configRoot != null) {
                 environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar] = PyRevitLabsConsts.AgentPath;
+                environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath);
                 environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = configRoot;
                 environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] = "1";
             }
