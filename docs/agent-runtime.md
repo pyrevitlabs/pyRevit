@@ -484,9 +484,18 @@ rebuild:
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and `list_skills` gives back a list cut short.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
-  front matter. The shipped skills are `revit-scripting` (the core contract for raw Revit API
-  scripts), `pyrevit-library`, `modeling`, `drawings`, `views`, `scheduling`, `family-editing`,
-  `family-geometry`, `revit-files` and `extension-authoring`.
+  front matter, and may hold more markdown files.
+
+The table lists the shipped skills by the people an agent works for. `revit-scripting`, the core
+contract for raw Revit API scripts, applies to every role.
+
+| Role | What the agent does for them | Shipped skills |
+|---|---|---|
+| Project user (modeller, drafter) | Queries and changes the project model: elements, views, sheets, tags, dimensions, schedules | `modeling`, `views`, `drawings`, `scheduling`, `revit-files` |
+| Content creator (family author) | Builds and edits the families project users place | `family-editing`, `family-geometry` |
+| Extension developer | Writes pyRevit buttons and extensions and tests them | `extension-authoring`, `pyrevit-library` |
+| BIM manager or coordinator | Checks models against office standards and reports across models; the [configuration](#configuration) is theirs to set | `scheduling`, `revit-files`, `pyrevit-library` |
+| pyRevit contributor | Changes pyRevit itself | No role-specific skill; see [Testing agent skills and library changes through MCP](#testing-agent-skills-and-library-changes-through-mcp) |
 
 Agents read a skill with `get_skill(name)`, and other markdown files in its folder with
 `get_skill(name, file)`. `list_skills` reports each skill's source and SHA-256 digest before
