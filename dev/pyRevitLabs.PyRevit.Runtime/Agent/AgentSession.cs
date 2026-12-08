@@ -290,6 +290,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Makes sessions start in the agent panel at once, for an administrator pin of
+        /// <c>user</c>. Never asks and is never refused, not even while an agent run executes,
+        /// because a pin may only tighten. Like going back to <see cref="AgentSessionStart.User"/>
+        /// in <see cref="SetStartMode"/>, it ends a session that started automatically; one the
+        /// user started carries on.
+        /// </summary>
+        /// <remarks>
+        /// Safe to call from any thread.
+        /// Important: <see cref="SetStartMode"/> updates the mode in force outside the lock, so a
+        /// tighten that races a reload can be lost. The host applies the pin again on every
+        /// request, so the next request restores it.
+        /// </remarks>
+        public void TightenStartModeToUser(DateTime nowUtc) {
+            lock (sync) {
+                startInForce.Tighten(AgentSessionStart.User);
+                if (startMode == AgentSessionStart.User)
+                    return;
+                startMode = AgentSessionStart.User;
+                if (startedAutomatically)
+                    EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
+            }
+            OnChanged();
+        }
+
+        /// <summary>
         /// Refuses a caller that doesn't present the user's grant, and raises
         /// <see cref="GrantRefused"/> for it. A tracker without a grant issuer refuses no one.
         /// </summary>
@@ -859,12 +884,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// The config policy is its only input until sessions get their own permission toggles.
     /// </remarks>
     internal static class AgentPermissions {
+        /// <param name="readOnlySetByAdministrator">
+        /// True when an administrator capped the policy at <c>readonly</c>, so the refusal names them.
+        /// </param>
         /// <exception cref="AgentException"><c>policy_readonly</c> for a modify run under <c>readonly</c>.</exception>
-        public static void CheckRun(AgentRunMode mode, AgentPolicy policy) {
+        public static void CheckRun(AgentRunMode mode, AgentPolicy policy, bool readOnlySetByAdministrator = false) {
             if (mode == AgentRunMode.Modify && policy == AgentPolicy.ReadOnly)
                 throw new AgentException(
                     "policy_readonly",
-                    "The pyRevit agent policy is 'readonly': modify runs are disabled. Use query or dry_run.");
+                    "The pyRevit agent policy is 'readonly'"
+                    + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty)
+                    + ": modify runs are disabled. Use query or dry_run.");
         }
     }
 }

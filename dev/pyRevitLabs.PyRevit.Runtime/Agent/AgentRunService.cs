@@ -84,6 +84,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return policy == PyRevitConsts.ConfigsAgentPolicyAuto ? AgentPolicy.Auto : AgentPolicy.Ask;
         }
 
+        /// <summary>
+        /// Whether an administrator capped the policy at <c>readonly</c>, so a refusal can say so.
+        /// </summary>
+        internal static bool ReadOnlySetByAdministrator() {
+            return PyRevitConfigs.GetAgentPolicyCeiling() == PyRevitConsts.ConfigsAgentPolicyReadOnly;
+        }
+
         private static readonly AgentPolicyInForce policyInForce = new AgentPolicyInForce();
 
         /// <summary>
@@ -263,10 +270,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ? policyInForce.Start(ReadPolicy(),
                     (inForce, configured) => AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured))
                 : policyInForce.Tighten(ReadPolicy());
-            if (request.Mode == AgentRunMode.Modify && policyAtStart == AgentPolicy.ReadOnly)
-                throw new AgentException(
-                    "policy_readonly",
-                    "The pyRevit agent policy is 'readonly': modify runs are disabled. Use query or dry_run.");
+            AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
             var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
                 (inForce, configured) => AgentApproval.ConfirmReckless(app.MainWindowHandle));
 
