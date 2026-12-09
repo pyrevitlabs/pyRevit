@@ -90,7 +90,7 @@ $ pyrevit env --json --redact
 
 ## The PATH entry of the CLI
 
-`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH`, in the order a new terminal finds them, so the first line is the one that runs in a terminal that received the current `PATH`. A terminal started by a process that began before a `PATH` change can still have the older value:
+`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH`, in the order a new terminal finds them, so the first line is the first `pyrevit.exe` that a terminal with the current `PATH` finds. In PowerShell, an alias or function named `pyrevit` runs before any executable, so it can run instead of that line. A terminal started by a process that began before a `PATH` change can still have the older value:
 
 ```powershell
 $ pyrevit env path which
@@ -108,11 +108,11 @@ User PATH entries:
     C:\Users\<user>\AppData\Local\Programs\pyRevit CLI\bin
 ```
 
-`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Master\bin` is removed by that text:
+`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Master\bin` is removed by that text, which PowerShell passes unchanged in single quotes (`'%APPDATA%\pyRevit-Master\bin'`). The second example removes an entry stored with the expanded path:
 
 ```powershell
 $ pyrevit env path ensure "$env:LOCALAPPDATA\Programs\pyRevit CLI\bin" --first
 $ pyrevit env path remove "$env:APPDATA\pyRevit-Master\bin"
 ```
 
-`--scope` is `user` (the default) or `machine`, for `list`, `ensure` and `remove`. `--first` makes the directory the first entry of that `PATH`, so it wins over the other entries of the same scope. A terminal opened after the change sees it.
+`--scope` is `user` (the default) or `machine`, for `list`, `ensure` and `remove`. `--first` makes the directory the first entry of that `PATH`, so it wins over the other entries of the same scope. A terminal that receives the updated environment sees the change.

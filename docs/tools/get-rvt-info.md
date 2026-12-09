@@ -1,6 +1,6 @@
 # Get RVT Info
 
-You can use this tool in pyRevit’s Project panel to read information about a Revit file (`rvt`, `rte`, `rfa`) without opening it. pyRevit looks up the build number stored in the file in its database, and names the exact version of Revit that saved the file. A build that is not in the database is shown with the Revit year and the build recorded in the file, with a note that it is not listed.
+You can use this tool in pyRevit’s Project panel to read information about a Revit file (`rvt`, `rte`, `rfa`) without opening it. pyRevit looks up the build number stored in the file in its database, and names the version of Revit that saved the file. Releases that share a build number in the database cannot be told apart, and the first of them is named. A build that is not in the database is shown with the Revit year and a note that it is not listed. The build number is shown only when the recorded build has the `yyyymmdd_hhmm` form.
 
 Here are the results for a project saved by Revit 2026.1:
 

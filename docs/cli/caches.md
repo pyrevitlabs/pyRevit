@@ -2,7 +2,7 @@
 
 The syntax of the commands on this page is in the command reference, under [`caches`](reference.md#caches).
 
-Cache files are stored under `%APPDATA%\pyRevit\<revit-year>`. You can clear all or specific Revit version caches:
+Cache files are stored under `%APPDATA%\pyRevit\<revit-year>`, or under the folder that `PYREVIT_PATH_OVERRIDE` names when it is set (see [Trying CLI commands without touching your own setup](../dev-guide.md#trying-cli-commands-without-touching-your-own-setup)). You can clear all or specific Revit version caches:
 
 ```powershell
 $ pyrevit caches clear --all    # clear all caches for all Revits

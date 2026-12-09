@@ -29,7 +29,7 @@ $ pyrevit revits killall 2026   # close all Revit 2026s
 
 #### File info
 
-`fileinfo` prints information about a Revit file without opening it in Revit. pyRevit looks up the build number stored in the file in its `pyrevit-hosts.json` database to name the exact Revit version that saved it:
+`fileinfo` prints information about a Revit file without opening it in Revit. pyRevit looks up the build number stored in the file in its `pyrevit-hosts.json` database to name the Revit version that saved it. Releases that share a build number in the database cannot be told apart, and the first of them is named:
 
 ```powershell
 $ pyrevit revits fileinfo "C:\Projects\Sample Project.rvt"

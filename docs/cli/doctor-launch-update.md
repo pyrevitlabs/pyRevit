@@ -37,7 +37,7 @@ $ pyrevit launch dev 342 2026 --isolated             # IronPython 3, with its ow
 $ pyrevit launch "C:\pyRevit\dev" default 2026 "C:\Models\Test.rvt"
 ```
 
-The command prints the session it started. With `--isolated`, `Config Root` is the session's own config folder: Revit runs with `PYREVIT_PATH_OVERRIDE` set to it, so settings changed in that session stay there. An elevated Revit of an all-users install reads and writes the machine-wide config in `%PROGRAMDATA%\pyRevit` instead, so an isolated session does not protect those settings (see the [configuration file](../teams/configuration-file.md)). `Agent Host` says whether the agent host is enabled in the config the session uses, and which config to change when it is not. Revit's own console messages can follow:
+The command prints the session it started. With `--isolated`, `Config Root` is the session's own config folder: Revit runs with `PYREVIT_PATH_OVERRIDE` set to it, so settings changed in that session stay there. An elevated Revit of an all-users install reads and writes the machine-wide config in `%PROGRAMDATA%\pyRevit` instead, and a machine-wide config with the Windows read-only attribute is used by every session, elevated or not, so an isolated session does not protect those settings (see the [configuration file](../teams/configuration-file.md)). `Agent Host` says whether the agent host is enabled in the config the session uses, and which config to change when it is not. Revit's own console messages can follow:
 
 ```text
 ==> Launched Revit
