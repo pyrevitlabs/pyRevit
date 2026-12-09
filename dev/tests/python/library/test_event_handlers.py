@@ -4,6 +4,7 @@ TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
 
+import ast
 import importlib.util
 import os
 import sys
@@ -43,6 +44,10 @@ def setUpModule():
 def tearDownModule():
     """Restore the modules replaced by :func:`setUpModule`."""
     _module_patcher.stop()
+
+
+def _fake_exception_message(ex):
+    return str(ex)
 
 
 class _ArrayList(list):
@@ -195,9 +200,11 @@ class _ApiContextQueue:
 class _Logger:
     def __init__(self):
         self.errors = []
+        self.exc_infos = []
 
-    def error(self, message, *args):
+    def error(self, message, *args, **kwargs):
         self.errors.append(message % args if args else message)
+        self.exc_infos.append(kwargs.get("exc_info"))
 
 
 class _EventHandlerFactory:
@@ -270,7 +277,9 @@ def load_events_module(
         compat=types.SimpleNamespace(IRONPY=False),
         PyRevitCPythonNotSupported=RuntimeError,
     )
-    coreutils = _module("pyrevit.coreutils")
+    coreutils = _module(
+        "pyrevit.coreutils", get_exception_message=_fake_exception_message
+    )
     envvars = _module(
         "pyrevit.coreutils.envvars",
         REGISTEREDEVENTHANDLERS_ENVVAR="PYREVIT_REGISTEREDEVENTHANDLERS",
@@ -301,6 +310,7 @@ def load_events_module(
         spec = importlib.util.spec_from_file_location(module_name, EVENTS_PATH)
         events = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(events)
+        events._exception_message = _fake_exception_message
     finally:
         for key, old_module in previous.items():
             if old_module is None:
@@ -633,6 +643,20 @@ class ExecuteInRevitContextTests(unittest.TestCase):
         self.queue.execute()
 
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
+        self.assertEqual([True], self.logger.exc_infos)
+
+
+class EventsImportEnvironmentTests(unittest.TestCase):
+    def test_module_level_coreutils_imports_stay_within_the_csharp_host_stubs(self):
+        with open(EVENTS_PATH, encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        imported = {
+            alias.name
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom) and node.module == "pyrevit.coreutils"
+            for alias in node.names
+        }
+        self.assertLessEqual(imported, {"envvars"})
 
 
 class AgentRunGuardTests(unittest.TestCase):

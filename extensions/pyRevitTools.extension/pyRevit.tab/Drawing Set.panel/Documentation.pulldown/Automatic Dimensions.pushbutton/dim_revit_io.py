@@ -15,6 +15,7 @@ Reference strategy for dimension anchoring, in priority order:
 """
 
 import dim_geometry
+from pyrevit.coreutils import get_exception_message
 
 from Autodesk.Revit.DB import (
     UV,
@@ -846,7 +847,10 @@ def core_face_reference(face_info, view, doc, cache, notes, frame=None):
             cache[key] = calibrate_core_indices(wall, view, doc, frame)
         except Exception as ex:
             cache[key] = None
-            notes.append("Wall {0}: core calibration raised {1}".format(wall.Id, ex))
+            notes.append(
+                "Wall %s: core calibration raised %s"
+                % (wall.Id, get_exception_message(ex))
+            )
         if cache[key] is None:
             notes.append(
                 "Wall {0}: no core reference found - finish face used".format(wall.Id)

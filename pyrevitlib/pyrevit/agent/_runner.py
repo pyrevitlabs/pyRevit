@@ -1523,7 +1523,7 @@ def _roll_back_open_transactions(namespace, tracked_transactions):
         except Exception as ex:
             unresolved.append(
                 "{} raised {}".format(
-                    _describe_transaction(transaction), _safe_text(ex)
+                    _describe_transaction(transaction), _exception_text(ex)
                 )
             )
             continue
@@ -2068,7 +2068,7 @@ def _describe_error(ex):
     its InnerException chain. The agent can only fix what it can read.
     """
     error_type = type(ex).__name__
-    message = _safe_text(ex)
+    message = _exception_text(ex)
     clr_exception = _clr_exception(ex)
     if clr_exception is None:
         return error_type, message
@@ -2076,9 +2076,12 @@ def _describe_error(ex):
     chain = []
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
-        chain.append(
-            "%s: %s" % (current.GetType().FullName, _safe_text(current.Message))
-        )
+        text = _safe_text(current.Message)
+        type_name = current.GetType().FullName
+        if text and text in message:
+            chain.append(type_name)
+        else:
+            chain.append("%s: %s" % (type_name, text or current.GetType().Name))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:
@@ -2144,6 +2147,23 @@ def _drop_runner_frames(summary, seen):
 
 
 _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
+
+
+def _exception_text(ex):
+    """Return the error text of ``ex`` without a .NET stack trace.
+
+    Uses ``pyrevit.coreutils.get_exception_message``, which appends the
+    InnerException chain. The import is lazy so this module stays loadable
+    without ``pyrevit.coreutils`` (the runner is exercised host-free with only
+    ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
+    ``_safe_text``.
+    """
+    try:
+        from pyrevit.coreutils import get_exception_message
+
+        return get_exception_message(ex)
+    except Exception:
+        return _safe_text(ex)
 
 
 def _safe_text(value):
