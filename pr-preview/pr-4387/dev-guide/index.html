@@ -1057,7 +1057,7 @@
   <span class="md-ellipsis">
     
   
-    ReNumber
+    Renumber
   
 
     
@@ -11722,7 +11722,7 @@
 </tr>
 <tr>
 <td><code>PYREVIT_PROGRAMDATA_PATH_OVERRIDE</code></td>
-<td><code>%PROGRAMDATA%\pyRevit</code>: the all-users config.</td>
+<td><code>%PROGRAMDATA%\pyRevit</code>: the all-users config and the all-users install marker. It follows <code>PYREVIT_PATH_OVERRIDE</code> unless set, as its <code>ProgramData</code> subfolder.</td>
 </tr>
 <tr>
 <td><code>PYREVIT_AGENT_DIR</code></td>
@@ -11734,10 +11734,7 @@
 </tr>
 </tbody>
 </table>
-<div class="admonition warning">
-<p class="admonition-title"><code>PYREVIT_PATH_OVERRIDE</code> alone does not isolate the clone registry</p>
-<p>The first non-elevated CLI call fills a fresh user folder from the all-users config, so <code>pyrevit clones</code> lists the clones registered there, and non-elevated commands edit only the copy. On an all-users install, an elevated command edits the all-users config directly. Set <code>PYREVIT_PROGRAMDATA_PATH_OVERRIDE</code> as well, especially before running elevated clone commands. <code>pyrevit launch --isolated</code> deliberately leaves it alone, because the launched Revit still loads the all-users config.</p>
-</div>
+<p><code>PYREVIT_PATH_OVERRIDE</code> therefore keeps a command away from your user and all-users configs: a fresh user folder starts empty instead of as a copy of your all-users config and the clones registered there. A config stored in the clone the command runs from still takes precedence over both folders, so set <code>PYREVIT_IGNORE_LOCAL_CONFIG=1</code> as well, as in the example above. Set <code>PYREVIT_PROGRAMDATA_PATH_OVERRIDE</code> to test against a prepared all-users config. <code>pyrevit launch --isolated</code> sets it to the launcher's all-users folder, because the launched Revit still loads the all-users config.</p>
 <p>These variables do not cover places the OS decides: the Revit add-in manifests that <code>attach</code> and <code>detach</code> write under <code>%APPDATA%\Autodesk\Revit\Addins</code> (and, with <code>--allusers</code>, under <code>%PROGRAMDATA%\Autodesk\Revit\Addins</code> through Revit 2026 or <code>%PROGRAMFILES%\Autodesk\Revit\Addins</code> from Revit 2027), and the <code>PATH</code> entries of <code>pyrevit env path</code>. Run those only against a Revit year you have no real attachment for, or not at all.</p>
 <h2 id="debugging-code">Debugging Code</h2>
 <p>Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:</p>

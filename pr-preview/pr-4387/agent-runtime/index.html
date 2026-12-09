@@ -1057,7 +1057,7 @@
   <span class="md-ellipsis">
     
   
-    ReNumber
+    Renumber
   
 
     
@@ -10407,6 +10407,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#admin-lock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Admin lock
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#run-document-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11342,6 +11353,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#admin-lock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Admin lock
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#run-document-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11871,12 +11893,12 @@ response, large result, captured images and exported files in plaintext under
 <tr>
 <td><code>[agent] session_start</code></td>
 <td><code>pyrevit configs agent sessionstart (user \| auto)</code></td>
-<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically. Also in pyRevit Settings.</td>
+<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically. Also in pyRevit Settings. An administrator can pin it (see <a href="#admin-lock">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] recording_start</code></td>
 <td><code>pyrevit configs agent recordingstart (user \| auto)</code></td>
-<td><code>user</code> (default): a <a href="#recorder">recording</a> starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. <code>auto</code>: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as <code>session_start</code>. Also in pyRevit Settings.</td>
+<td><code>user</code> (default): a <a href="#recorder">recording</a> starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. <code>auto</code>: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as <code>session_start</code>. Also in pyRevit Settings. An administrator can pin it (see <a href="#admin-lock">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] reckless</code></td>
@@ -11886,6 +11908,133 @@ response, large result, captured images and exported files in plaintext under
 </tbody>
 </table>
 <p>Run any of these commands without a value to print the current setting.</p>
+<h3 id="admin-lock">Admin lock</h3>
+<p>An administrator can pin agent settings for every user of a machine, for example to keep the
+host off because model data must not leave the company. Pins live in the <code>[agent.admin]</code> section
+of the machine-wide config, <code>%ProgramData%\pyRevit\pyRevit_config.ini</code>, and override the user's
+<code>[agent]</code> values.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pyrevit configs agent lock                          list the pinned settings
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pyrevit configs agent lock enabled (true | false)
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>pyrevit configs agent lock policy (readonly | ask | auto)
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>pyrevit configs agent lock engine (ironpython | cpython)
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>pyrevit configs agent lock skills (true | false)
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>pyrevit configs agent lock reckless (true | false)
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>pyrevit configs agent lock sessionstart (user | auto)
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>pyrevit configs agent lock recordingstart (user | auto)
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | sessionstart | recordingstart | --all)
+</span></code></pre></div>
+<p><code>lock</code> and <code>unlock</code> need an elevated prompt. <code>lock</code> also limits the machine config to
+Administrators and SYSTEM for writes, makes Administrators its owner, and leaves everyone else
+read access, so a standard user cannot remove a pin.</p>
+<table>
+<thead>
+<tr>
+<th>Pin</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>Fixed. <code>false</code> keeps the host off whatever the user chose, <code>true</code> keeps it on.</td>
+</tr>
+<tr>
+<td><code>policy</code></td>
+<td>A ceiling, not a fixed value. Users get the stricter of their own policy and the pin, so a pin of <code>ask</code> still lets a user choose <code>readonly</code>, but not <code>auto</code>.</td>
+</tr>
+<tr>
+<td><code>engine</code></td>
+<td>Fixed. Also the default for runs that don't name one, and a run that names the other engine is refused with <code>engine_locked</code>.</td>
+</tr>
+<tr>
+<td><code>user_skills</code></td>
+<td>Fixed. <code>false</code> stops the MCP server loading user-authored skills.</td>
+</tr>
+<tr>
+<td><code>reckless</code></td>
+<td>Fixed. <code>false</code> keeps every run under the runner's in-script checks, and a run already in reckless mode returns to them at the next run. <code>true</code> turns <a href="#reckless-mode">reckless mode</a> on for every user, who still has to confirm it in Revit before it applies.</td>
+</tr>
+<tr>
+<td><code>session_start</code></td>
+<td>Fixed. <code>user</code> keeps sessions starting in the agent panel; in a running Revit it applies on the next agent request, without a reload, and ends a session that started automatically. <code>auto</code> applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit.</td>
+</tr>
+<tr>
+<td><code>recording_start</code></td>
+<td>Fixed. <code>user</code> keeps recordings starting with the user's click in the agent panel; in a running Revit it applies on the next agent request, without a reload. <code>auto</code> applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit.</td>
+</tr>
+</tbody>
+</table>
+<p><code>tab_highlight</code> is cosmetic and can't be pinned. The pins are read from the machine config only, and
+the <code>[agent.admin]</code> section is not copied when that config seeds a new user's profile.
+<code>pyrevit configs seed</code> keeps the machine config's <code>[agent.admin]</code> section and never copies one from
+your own config; it refuses to replace a machine config it can't parse, so no pin in it is lost.</p>
+<p>What users see:</p>
+<ul>
+<li><code>pyrevit configs agent ...</code> and the Settings window show the effective value and that an
+  administrator set it. The Settings window disables the pinned controls (for a <code>policy</code> pin,
+  only the options above the ceiling) and skips them when saving.</li>
+<li>Changing a pinned setting fails with <code>"&lt;setting&gt;" is managed by your administrator</code>, from the
+  CLI, the Settings window and the <code>userconfig.agent_*</code> properties alike.</li>
+<li>A running Revit sees a new pin on the next agent request, with no reload. With <code>enabled</code> pinned
+  to <code>false</code> the host answers <code>ping</code>, with <code>disabled_by_admin: true</code> so <code>pyrevit agent status</code> and
+  the MCP <code>list_revit_instances</code> tool show it up front, and refuses everything else with
+  <code>disabled_by_admin</code>; it stops listening on the next pyRevit reload or Revit restart. A <code>policy</code>
+  pin that caps at <code>readonly</code> refuses modify runs with <code>policy_readonly</code>, naming the administrator.
+  <code>get_context</code> reports <code>agent.policy_managed</code>.</li>
+</ul>
+<p>Pins fail closed: an <code>enabled</code>, <code>user_skills</code> or <code>reckless</code> value that is not <code>true</code> or <code>false</code>
+reads as <code>false</code>, a <code>policy</code> that isn't one of the three values reads as <code>readonly</code>, an unknown
+<code>engine</code> reads as <code>ironpython</code>, and a <code>session_start</code> or <code>recording_start</code> that isn't <code>user</code> or
+<code>auto</code> reads as <code>user</code>. A key that is present but blank, such as <code>enabled =</code> left by an
+unset template variable in a hand-deployed file, counts as a pin with an invalid value, not as
+no pin. A machine config that exists but can't be read or parsed, for example because another
+process holds it open exclusively, locks everything in the same way (host off, policy <code>readonly</code>,
+no user skills, no reckless runs, sessions and recordings start in the agent panel) until it can be read again; a missing file pins nothing.</p>
+<p>Every config-named <code>.ini</code> in <code>%ProgramData%\pyRevit</code> is read, not only the one pyRevit would load,
+and the strictest value per key wins: <code>false</code> over <code>true</code>, the lower policy, <code>user</code> over <code>auto</code>, and
+<code>ironpython</code> when files disagree on the engine. Only a file owned by Administrators, SYSTEM or a
+service (such as TrustedInstaller) can loosen a setting. Standard users can usually create files
+in that folder, so any other file keeps only its tightening pins (<code>false</code> flags, a policy below
+<code>auto</code>, <code>user</code> start modes); its <code>true</code> flags, <code>auto</code> values and engine are ignored, with a
+warning that names the file. <code>lock</code> makes Administrators the owner of the file it writes; a file
+you deploy by hand should be owned by Administrators or SYSTEM too.
+An elevated write leaves Administrators owning the file it rewrites, so <code>lock</code>, <code>unlock</code> and
+<code>configs seed</code> first check who owned each file they change. When it wasn't Administrators or
+SYSTEM, they remove that file's <code>true</code> flags, <code>auto</code> values and engine in the same write and name
+them in a warning, instead of putting a value a standard user wrote in force. A file added next to
+the real one can therefore only tighten the lock, before and after an administrator edits it.
+<code>lock</code> and <code>unlock</code> update every file and then list the pins in force. <code>lock</code> refuses to touch a
+machine config it can't parse rather than rewrite it and lose its other settings, and
+<code>configs seed</code> refuses to seed from a config it can't parse.</p>
+<p>Only <code>[agent.admin]</code> counts. A plain <code>[agent]</code> section in the machine config is a seeded default
+that users copy and then change, not a lock, so existing seeded configs are not locked by this
+feature.</p>
+<p>To roll a lock out without running the CLI on every machine (Intune, GPO, a deployment script),
+put the <code>[agent.admin]</code> section in the machine config and set the file permissions as
+<code>lock</code> does:</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[agent.admin]</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="na">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">false</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">What the lock is not</p>
+<p>It controls the official pyRevit build. It is not a security boundary against an
+administrator, a modified pyRevit build, or another add-in that talks to Revit. It is only as
+strong as the permissions on <code>%ProgramData%\pyRevit</code>:</p>
+<ul>
+<li>A user who can only create files there can't loosen a pin, but can add a file that makes it
+  stricter or, with a file that doesn't parse, locks the agent off for everyone on the machine.</li>
+<li>A user who owns the folder, or holds delete or change-permissions rights on it, can delete or
+  rename the file and so remove the pin. <code>lock</code> checks the folder and prints a warning with an
+  <code>icacls</code> example when it finds this; it doesn't change the folder itself, because other tools
+  may rely on its permissions. The default <code>%ProgramData%</code> permissions don't allow it unless a
+  standard user created the folder.</li>
+</ul>
+<p>The lock is read from the OS ProgramData folder and ignores <code>PYREVIT_PROGRAMDATA_PATH_OVERRIDE</code>,
+which <code>pyrevit configs seed</code> and the normal config lookup do honor. A site that sets the override
+seeds one folder and locks another, so put the pins in the real <code>%ProgramData%\pyRevit</code>.
+A machine config carrying the read-only attribute (<code>pyrevit configs seed --lock</code>) is a separate,
+whole-config lock and works alongside the pins.</p>
+</div>
 <h3 id="run-document-tab">Run document tab</h3>
 <p>The document captured at the start of a run has an amber pyRevit accent tab with black text throughout execution and the Keep/Discard prompt.
 The tooltip reads <code>Agent: &lt;run title&gt;</code> during execution and <code>Agent: &lt;run title&gt; (awaiting approval)</code> during approval.
@@ -11929,7 +12078,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>get_context</code></td>
 <td>no</td>
-<td>Revit and pyRevit versions, agent policy (and <code>reckless: true</code> when <a href="#reckless-mode">reckless mode</a> is on), <code>scripting</code> (engine and Python version scripts run on), document, <code>open_documents</code>, active view, selection, levels. The document and each open document carry a <code>key</code> that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which <code>document.in_session</code> says</td>
+<td>Revit and pyRevit versions, agent policy and whether an administrator set it (and <code>reckless: true</code> when <a href="#reckless-mode">reckless mode</a> is on), <code>scripting</code> (engine and Python version scripts run on), document, <code>open_documents</code>, active view, selection, levels. The document and each open document carry a <code>key</code> that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which <code>document.in_session</code> says</td>
 </tr>
 <tr>
 <td><code>inspect_elements</code></td>
@@ -12052,13 +12201,13 @@ are listed by <code>list_automation</code> with a stable id, mode, effects, cont
 <code>run_automation</code> can call an operation when it is hand-wired in
 <code>dev/pyRevitLabs/pyRevitCLI/PyRevitAutomationOperations.cs</code>, or when its marker declares
 <code>inputs</code> on a module-level <code>query</code> or <code>pure</code> function that opens no transaction:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@automation</span><span class="o">.</span><span class="n">operation</span><span class="p">(</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"pyrevit.elements.name"</span><span class="p">,</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">PlainEnglish</span><span class="o">=</span><span class="s2">"Read an element name, including a view title on a sheet when requested."</span><span class="p">,</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">effects</span><span class="o">=</span><span class="p">(</span><span class="s2">"model.read"</span><span class="p">,),</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">inputs</span><span class="o">=</span><span class="p">(</span><span class="s2">"element: element"</span><span class="p">,</span> <span class="s2">"title_on_sheet: boolean?"</span><span class="p">),</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">)</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="n">title_on_sheet</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@automation</span><span class="o">.</span><span class="n">operation</span><span class="p">(</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s2">"pyrevit.elements.name"</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">PlainEnglish</span><span class="o">=</span><span class="s2">"Read an element name, including a view title on a sheet when requested."</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">effects</span><span class="o">=</span><span class="p">(</span><span class="s2">"model.read"</span><span class="p">,),</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">inputs</span><span class="o">=</span><span class="p">(</span><span class="s2">"element: element"</span><span class="p">,</span> <span class="s2">"title_on_sheet: boolean?"</span><span class="p">),</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="n">title_on_sheet</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 </span></code></pre></div>
 <p>Each input is <code>"&lt;name&gt;: &lt;type&gt;"</code>, with <code>?</code> for an optional one, and is passed as the keyword
 argument of the same name. Types are <code>string</code> (non-blank, at most 256 characters), <code>number</code>,
@@ -12239,10 +12388,46 @@ rebuild:</p>
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and <code>list_skills</code> gives back a list cut short.</li>
 <li>Each skill is a folder with a <code>SKILL.md</code> that starts with <code>name</code> and <code>description</code>
-  front matter. The shipped skills are <code>revit-scripting</code> (the core contract for raw Revit API
-  scripts), <code>pyrevit-library</code>, <code>modeling</code>, <code>drawings</code>, <code>views</code>, <code>scheduling</code>, <code>family-editing</code>,
-  <code>family-geometry</code>, <code>revit-files</code> and <code>extension-authoring</code>.</li>
+  front matter, and may hold more markdown files.</li>
 </ul>
+<p>The table lists the shipped skills by the people an agent works for. <code>revit-scripting</code>, the core
+contract for raw Revit API scripts, applies to every role.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What the agent does for them</th>
+<th>Shipped skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project user (modeller, drafter)</td>
+<td>Queries and changes the project model: elements, views, sheets, tags, dimensions, schedules</td>
+<td><code>modeling</code>, <code>views</code>, <code>drawings</code>, <code>scheduling</code>, <code>revit-files</code></td>
+</tr>
+<tr>
+<td>Content creator (family author)</td>
+<td>Builds and edits the families project users place</td>
+<td><code>family-editing</code>, <code>family-geometry</code></td>
+</tr>
+<tr>
+<td>Extension developer</td>
+<td>Writes pyRevit buttons and extensions and tests them</td>
+<td><code>extension-authoring</code>, <code>pyrevit-library</code></td>
+</tr>
+<tr>
+<td>BIM manager or coordinator</td>
+<td>Checks models against office standards and reports across models; the <a href="#configuration">configuration</a> is theirs to set</td>
+<td><code>scheduling</code>, <code>revit-files</code>, <code>pyrevit-library</code></td>
+</tr>
+<tr>
+<td>pyRevit contributor</td>
+<td>Changes pyRevit itself</td>
+<td>No role-specific skill; see <a href="#testing-agent-skills-and-library-changes-through-mcp">Testing agent skills and library changes through MCP</a></td>
+</tr>
+</tbody>
+</table>
 <p>Agents read a skill with <code>get_skill(name)</code>, and other markdown files in its folder with
 <code>get_skill(name, file)</code>. <code>list_skills</code> reports each skill's source and SHA-256 digest before
 the agent reads it. The server loads only shipped skills by default. Enable user skills with
@@ -12282,17 +12467,17 @@ active one, and is <code>None</code> otherwise. Assign <code>result</code> to re
 <p>Printed output is captured and returned too, up to its first 64 KB (<code>output_truncated: true</code>
 when there was more; the rest is dropped while the script prints). The cap counts every
 character ever written, so <code>truncate(0)</code> or <code>seek</code> does not make room for more.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">walls</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">FilteredElementCollector</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span><span class="o">.</span><span class="n">OfClass</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">Wall</span><span class="p">)</span><span class="o">.</span><span class="n">WhereElementIsNotElementType</span><span class="p">()</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">walls</span><span class="o">.</span><span class="n">GetElementCount</span><span class="p">()}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">walls</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">FilteredElementCollector</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span><span class="o">.</span><span class="n">OfClass</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">Wall</span><span class="p">)</span><span class="o">.</span><span class="n">WhereElementIsNotElementType</span><span class="p">()</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">walls</span><span class="o">.</span><span class="n">GetElementCount</span><span class="p">()}</span>
 </span></code></pre></div>
 <p>In <code>run_modify</code>, the script opens its own transactions:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">t</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"Set comments"</span><span class="p">)</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">t</span><span class="o">.</span><span class="n">Start</span><span class="p">()</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span> <span class="n">element_id</span> <span class="ow">in</span> <span class="n">uidoc</span><span class="o">.</span><span class="n">Selection</span><span class="o">.</span><span class="n">GetElementIds</span><span class="p">():</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">doc</span><span class="o">.</span><span class="n">GetElement</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span><span class="o">.</span><span class="n">get_Parameter</span><span class="p">(</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>        <span class="n">DB</span><span class="o">.</span><span class="n">BuiltInParameter</span><span class="o">.</span><span class="n">ALL_MODEL_INSTANCE_COMMENTS</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="p">)</span><span class="o">.</span><span class="n">Set</span><span class="p">(</span><span class="n">inputs</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">t</span><span class="o">.</span><span class="n">Commit</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">t</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">Transaction</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"Set comments"</span><span class="p">)</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">t</span><span class="o">.</span><span class="n">Start</span><span class="p">()</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">for</span> <span class="n">element_id</span> <span class="ow">in</span> <span class="n">uidoc</span><span class="o">.</span><span class="n">Selection</span><span class="o">.</span><span class="n">GetElementIds</span><span class="p">():</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">doc</span><span class="o">.</span><span class="n">GetElement</span><span class="p">(</span><span class="n">element_id</span><span class="p">)</span><span class="o">.</span><span class="n">get_Parameter</span><span class="p">(</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>        <span class="n">DB</span><span class="o">.</span><span class="n">BuiltInParameter</span><span class="o">.</span><span class="n">ALL_MODEL_INSTANCE_COMMENTS</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="p">)</span><span class="o">.</span><span class="n">Set</span><span class="p">(</span><span class="n">inputs</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">t</span><span class="o">.</span><span class="n">Commit</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Rules the host enforces:</p>
 <ul>
@@ -12518,9 +12703,9 @@ for speed. A script that loops or calls into Python many times can run many time
 on IronPython, where every traced line or checked loop header costs several microseconds.</p>
 <p>It is off by default. Turn it on or off with the CLI, or set <code>reckless = true</code> under
 <code>[agent]</code> in the pyRevit config:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w"> </span><span class="nb">enable</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w"> </span>disable
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w">          </span><span class="c1"># prints the current setting</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w"> </span><span class="nb">enable</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w"> </span>disable
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span>reckless<span class="w">          </span><span class="c1"># prints the current setting</span>
 </span></code></pre></div>
 <p>The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
@@ -12528,7 +12713,8 @@ you confirm it in a Revit prompt before the next run of any mode, so a script th
 the config doesn't make later runs reckless; No keeps it off until the setting is turned off
 and on again or Revit restarts. A script that rewrites the config doesn't turn it on for its own run. A reckless run's
 response, its <code>response.json</code> record and the compact MCP result carry <code>"reckless": true</code>,
-and <code>get_context</code> reports <code>agent.reckless: true</code> while it is in force.</p>
+and <code>get_context</code> reports <code>agent.reckless: true</code> while it is in force. An administrator can
+pin the setting for every user of the machine; see <a href="#admin-lock">Admin lock</a>.</p>
 <p>What a reckless run skips:</p>
 <ul>
 <li>The timeout. <code>timeout_s</code> is accepted but not enforced: no watchdog thread, no loop-header
@@ -12579,15 +12765,15 @@ their limit. The cap lives in the runner's trace function, so a script that remo
 recursion past about 750 calls can then still crash Revit.</p>
 <h3 id="which-python-runs-the-script">Which Python runs the script</h3>
 <p>Agents must not guess the language level. <code>get_context.scripting</code> reports it:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">"scripting"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">"default_engine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ironpython"</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">"default_python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.4.2"</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">"default_syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Python 3.4 syntax plus f-strings, ..."</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">"engines"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">"ironpython"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"available"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"implementation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"IronPython"</span><span class="p">,</span><span class="w"> </span><span class="nt">"python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.4.2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">"cpython"</span><span class="p">:</span><span class="w">    </span><span class="p">{</span><span class="nt">"available"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"implementation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CPython"</span><span class="p">,</span><span class="w">    </span><span class="nt">"python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.12.3"</span><span class="p">,</span><span class="w"> </span><span class="nt">"syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">}</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">"scripting"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">"default_engine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ironpython"</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">"default_python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.4.2"</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">"default_syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Python 3.4 syntax plus f-strings, ..."</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nt">"engines"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">"ironpython"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"available"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"implementation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"IronPython"</span><span class="p">,</span><span class="w"> </span><span class="nt">"python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.4.2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">"cpython"</span><span class="p">:</span><span class="w">    </span><span class="p">{</span><span class="nt">"available"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"implementation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CPython"</span><span class="p">,</span><span class="w">    </span><span class="nt">"python"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.12.3"</span><span class="p">,</span><span class="w"> </span><span class="nt">"syntax"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">}</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The IronPython entry follows the attached engine (IronPython 2.7.12 or 3.4.2). Scripts
 run on <code>default_engine</code> (the <code>[agent] engine</code> setting) unless a run passes <code>engine</code>. Every
@@ -12695,29 +12881,29 @@ it. A run that asks for an engine other than the default also starts cold.</p>
 <p><code>pyrevit run</code> and <code>pyrevit agent run</code> share the verb but not the mechanism: <code>run</code> launches its own Revit and never touches a session you have open, while <code>agent run</code> needs a Revit with the agent runtime enabled and acts on a model open in it. <code>pyrevit run</code> is documented under <a href="../extensions/#runner-commands">Runner commands</a>.</p>
 <p><code>pyrevit launch</code> is not a fourth way to run a script. It starts a Revit session on a clone and engine without changing the attachment (see <a href="#running-several-clones-side-by-side">Running several clones side by side</a>); <code>agent run</code> and <code>mcp</code> can then target that session by clone name with <code>--revit</code>.</p>
 <h3 id="cli">CLI</h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pyrevit agent status [--json]              running Revit sessions with the agent host
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pyrevit agent context [--revit=&lt;year|pid|clone&gt;]  get_context of a session
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;ViewType&gt;] [--mode=export|viewport|screen] [--width=&lt;pixels&gt;]
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>                  [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   PNG of a view, like capture_view
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   inspect_elements
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]  lookup_revit_api
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>pyrevit agent run &lt;script_file&gt; [--mode=query|dry_run|modify] [--engine=&lt;e&gt;]
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>                  [--title=&lt;t&gt;] [--inputs=&lt;json&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>                  [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;]
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>                  [--document=&lt;key&gt;]       in the document with that key
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>                                           (default: the active document)
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>pyrevit agent runs [--limit=&lt;n&gt;]           recent runs
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>pyrevit agent show &lt;run_id|req-id&gt;           request, script and response of a run, by run id or request id
-</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>pyrevit agent session (status | pause | end) [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>                                           ask the user to start a session; the CLI
-</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>                                           can't start or resume one
-</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
-</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
-</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
-</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>                                           entries that point at another pyRevit install
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pyrevit agent status [--json]              running Revit sessions with the agent host
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>pyrevit agent context [--revit=&lt;year|pid|clone&gt;]  get_context of a session
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;ViewType&gt;] [--mode=export|viewport|screen] [--width=&lt;pixels&gt;]
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>                  [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   PNG of a view, like capture_view
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   inspect_elements
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]  lookup_revit_api
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>pyrevit agent run &lt;script_file&gt; [--mode=query|dry_run|modify] [--engine=&lt;e&gt;]
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>                  [--title=&lt;t&gt;] [--inputs=&lt;json&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>                  [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;]
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>                  [--document=&lt;key&gt;]       in the document with that key
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>                                           (default: the active document)
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>pyrevit agent runs [--limit=&lt;n&gt;]           recent runs
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>pyrevit agent show &lt;run_id|req-id&gt;           request, script and response of a run, by run id or request id
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>pyrevit agent session (status | pause | end) [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>                                           ask the user to start a session; the CLI
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>                                           can't start or resume one
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>                                           entries that point at another pyRevit install
 </span></code></pre></div>
 <p><code>capture</code>, <code>inspect</code> and <code>lookup</code> are the CLI forms of the <code>capture_view</code>, <code>inspect_elements</code> and <code>lookup_revit_api</code> tools, for clients without MCP. <code>capture</code> takes the view the way the tool does (a name, sheet number or id; the active view without one; <code>3d</code> for a temporary 3D view; <code>--view-type=FloorPlan</code> and the like keep only views of that type when a name is shared, as <code>view_type</code> does) and prints the host's answer without the image data. The host keeps the PNG under <code>%APPDATA%\pyRevit\agent\captures</code>; <code>--out</code> writes it to a file of your choice as well, and <code>path</code> in the output then names that file. <code>inspect</code> takes up to 50 element ids of one document.</p>
 <p><code>run</code>, <code>context</code>, <code>capture</code> and <code>inspect</code> read or change the model, so they need an <a href="#sessions-and-the-agent-panel">agent session</a> like the MCP tools and are refused with <code>session_inactive</code> without one; <code>status</code>, <code>lookup</code>, <code>runs</code>, <code>show</code> and <code>session</code> are not. <code>run</code>, <code>capture</code> and <code>inspect</code> work in the active document unless <code>--document</code> names another by its key from <code>agent context</code>; <code>capture</code> still needs that document to be the active one. <code>--title</code> says what a <code>capture</code> or <code>inspect</code> is for in the agent panel, as it does for <code>run</code>.</p>
@@ -12737,15 +12923,15 @@ the first one is the one that runs. Update or uninstall that install.</p>
 <h3 id="mcp-server-does-not-connect-or-tools-are-missing">MCP server does not connect or tools are missing</h3>
 <p>Claude Code was observed not to list a server's tools after a <code>/mcp</code> reconnect when the server had failed at session start (see <a href="https://github.com/pyrevitlabs/pyRevit/issues/4018">issue 4018</a>). Restart the client session after a failed connect.</p>
 <p>Stale <code>pyrevit.exe</code> processes lock <code>bin\</code> and can block a rebuild. List them with their command lines:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">Get-CimInstance</span> <span class="n">Win32_Process</span> <span class="n">-Filter</span> <span class="s2">"Name='pyrevit.exe'"</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">ProcessId</span><span class="p">,</span><span class="n">CreationDate</span><span class="p">,</span><span class="n">CommandLine</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">Get-CimInstance</span> <span class="n">Win32_Process</span> <span class="n">-Filter</span> <span class="s2">"Name='pyrevit.exe'"</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">ProcessId</span><span class="p">,</span><span class="n">CreationDate</span><span class="p">,</span><span class="n">CommandLine</span>
 </span></code></pre></div>
 <p>If you have confirmed that no client is using an <code>mcp</code> process, stop it by its process ID (<code>Stop-Process -Id</code>). Before rebuilding a repository checkout, use <code>dev/scripts/Stop-McpServers.ps1</code> only if you want to stop all MCP servers running from that clone's <code>bin\</code> folder, including servers still in use (see <a href="#testing-agent-skills-and-library-changes-through-mcp">Testing agent skills and library changes through MCP</a>); the script lives under <code>dev/</code>, so it exists only in a checkout.</p>
 <p>Builds before 7.1.0 can leave <code>mcp</code> processes running after the client closes stdin. From 7.1.0 an idle server exits as soon as stdin closes; while tool calls are still running it waits for them at most 5 minutes, then cancels them and waits at most 10 more seconds before exiting.</p>
 <p>To check the handshake by hand from the repository root (<code>.\bin\pyrevit.exe</code> is relative to it), pipe an <code>initialize</code> request into the server and read the returned JSON line. A banner or a corrupt first frame shows up here:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'</span> <span class="p">|</span> <span class="p">.\</span><span class="n">bin</span><span class="p">\</span><span class="n">pyrevit</span><span class="p">.</span><span class="n">exe</span> <span class="n">mcp</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'</span> <span class="p">|</span> <span class="p">.\</span><span class="n">bin</span><span class="p">\</span><span class="n">pyrevit</span><span class="p">.</span><span class="n">exe</span> <span class="n">mcp</span>
 </span></code></pre></div>
 <p>To time the exchange, discard the output:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">Measure-Command</span> <span class="p">{</span> <span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'</span> <span class="p">|</span> <span class="p">.\</span><span class="n">bin</span><span class="p">\</span><span class="n">pyrevit</span><span class="p">.</span><span class="n">exe</span> <span class="n">mcp</span> <span class="p">|</span> <span class="nb">Out-Null</span> <span class="p">}</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">Measure-Command</span> <span class="p">{</span> <span class="s1">'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'</span> <span class="p">|</span> <span class="p">.\</span><span class="n">bin</span><span class="p">\</span><span class="n">pyrevit</span><span class="p">.</span><span class="n">exe</span> <span class="n">mcp</span> <span class="p">|</span> <span class="nb">Out-Null</span> <span class="p">}</span>
 </span></code></pre></div>
 <p><code>Measure-Command</code> measures start to exit, not time to the first line. On a healthy install it usually returns well under a second. Revit does not need to be running for the handshake or for local tools such as <code>list_skills</code>. Tools that need a live Revit session, such as <code>get_context</code>, fail with the error code <code>no_revit</code> when no agent host is running, with the message "No running Revit with the pyRevit agent host was found. Start Revit with '[agent] enabled = true' (pyrevit configs agent enable)."</p>
 <p><code>get_context.pyrevit.bin_stale: true</code> means the binaries were built from another commit than the clone; it is a rebuild hint, not a connection failure (see above).</p>
@@ -12798,12 +12984,12 @@ even while the session that made it is still open.</p>
 </div>
 <p>An agent only sees a bug through what the user says afterwards. The recorder records what happens in Revit between two
 explicit user actions, so the agent can read the sequence that led to a bug.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>start<span class="w"> </span><span class="o">[</span>--no-screenshots<span class="o">]</span><span class="w"> </span><span class="o">[</span>--screenshot-interval<span class="o">=</span><span class="m">5</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-screenshots<span class="o">=</span><span class="m">20</span><span class="o">]</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">                           </span><span class="o">[</span>--max-events<span class="o">=</span><span class="m">5000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-duration<span class="o">=</span><span class="m">1800</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--reason<span class="o">=</span>&lt;reason&gt;<span class="o">]</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">                           </span><span class="o">[</span>--revit<span class="o">=</span>&lt;year<span class="p">|</span>pid<span class="p">|</span>clone&gt;<span class="o">]</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>stop
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>status
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>recordings<span class="w"> </span><span class="o">[</span>--limit<span class="o">=</span>&lt;count&gt;<span class="o">]</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>start<span class="w"> </span><span class="o">[</span>--no-screenshots<span class="o">]</span><span class="w"> </span><span class="o">[</span>--screenshot-interval<span class="o">=</span><span class="m">5</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-screenshots<span class="o">=</span><span class="m">20</span><span class="o">]</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">                           </span><span class="o">[</span>--max-events<span class="o">=</span><span class="m">5000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-duration<span class="o">=</span><span class="m">1800</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--reason<span class="o">=</span>&lt;reason&gt;<span class="o">]</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">                           </span><span class="o">[</span>--revit<span class="o">=</span>&lt;year<span class="p">|</span>pid<span class="p">|</span>clone&gt;<span class="o">]</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>stop
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>status
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>recordings<span class="w"> </span><span class="o">[</span>--limit<span class="o">=</span>&lt;count&gt;<span class="o">]</span>
 </span></code></pre></div>
 <p>The options take numbers in these ranges: <code>--screenshot-interval</code> 0 to 3600 seconds (<code>0</code> allows a screenshot at every opportunity until <code>--max-screenshots</code> is reached), <code>--max-screenshots</code> 0 to 100 (<code>0</code> takes none), <code>--max-events</code> 1 to 20000 and <code>--max-duration</code> 1 to 14400 seconds. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.</p>
 <p>A recording shows an agent what the user did in every open document, so starting one takes the
@@ -12903,9 +13089,9 @@ the agent host enabled, because the CLI reaches Revit through the same pipe.</p>
   A page stops at about 200 KB: use <code>next_offset</code> to continue.</li>
 </ul>
 <h4 id="extension-trace-api">Extension trace API</h4>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">recorder</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">recorder</span><span class="o">.</span><span class="n">mark</span><span class="p">(</span><span class="s2">"my-extension"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"step"</span><span class="p">:</span> <span class="s2">"placed sheets"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">12</span><span class="p">})</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">recorder</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">recorder</span><span class="o">.</span><span class="n">mark</span><span class="p">(</span><span class="s2">"my-extension"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"step"</span><span class="p">:</span> <span class="s2">"placed sheets"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">12</span><span class="p">})</span>
 </span></code></pre></div>
 <p><code>recorder.mark(source, data)</code> adds a <code>mark</code> event with the JSON-serializable <code>data</code>. It does nothing
 and never raises when no recording is active (<code>recorder.is_recording()</code> tells which). Without
@@ -12928,10 +13114,10 @@ wrong:</p>
    A build started while either runs fails with "The process cannot access the file ... because it
    is being used by another process", for example on <code>pyRevitLabs.Language.dll</code> (Revit) or
    <code>Colorful.Console.dll</code> (a server). Servers of other client sessions count too.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
 </span></code></pre></div>
 <p><code>--trust-cert</code> is needed once per Windows user and again after the certificate is renewed (about
 a year after it was created, within 30 days of expiry): <code>local</code> refuses to start until the developer
@@ -12976,9 +13162,9 @@ of the automation operations on both engines.</p>
 attached to a year at a time, and rewriting it changes what the next Revit of that year loads.
 Parallel review or test sessions should not attach at all. <code>pyrevit launch</code> starts Revit with a
 manifest of its own and leaves the shared one alone:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span>default<span class="w"> </span><span class="m">2026</span><span class="w"> </span>--language<span class="o">=</span>ENU
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span><span class="m">342</span><span class="w"> </span><span class="m">2026</span><span class="w"> </span>--isolated
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span>default<span class="w"> </span><span class="m">2026</span><span class="w"> </span>&lt;model<span class="w"> </span>path&gt;
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span>default<span class="w"> </span><span class="m">2026</span><span class="w"> </span>--language<span class="o">=</span>ENU
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span><span class="m">342</span><span class="w"> </span><span class="m">2026</span><span class="w"> </span>--isolated
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>pyrevit<span class="w"> </span>launch<span class="w"> </span>&lt;clone<span class="w"> </span>name<span class="w"> </span>or<span class="w"> </span>path&gt;<span class="w"> </span>default<span class="w"> </span><span class="m">2026</span><span class="w"> </span>&lt;model<span class="w"> </span>path&gt;
 </span></code></pre></div>
 <p>Run it as a background process: it prints the process id, the clone, the engine and the launch
 directory, stays running while that Revit runs, and deletes its temporary files when Revit exits.
@@ -13029,26 +13215,26 @@ number is a process id or a year. When several sessions match, <code>ambiguous_r
 engine; pick one by clone name, or by process id when one clone runs in several sessions.</p>
 <h2 id="design">Design</h2>
 <h3 id="architecture">Architecture</h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a> Claude Code / Codex / Cursor / VS Code / OpenCode
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>            │  MCP over stdio
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>            ▼
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a> ┌──────────────────────────────┐   pyRevitCLI (net8, out of process)
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a> │ pyrevit mcp                  │   MCP protocol, tool schemas, instructions,
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a> │                              │   instance discovery, run records
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a> └──────────────┬───────────────┘
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>                │  named pipe  \\.\pipe\pyrevit-agent-&lt;pid&gt;-&lt;nonce&gt;  (current user only)
-</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>                ▼
-</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a> ┌──────────────────────────────┐   inside Revit (PyRevit.Runtime, Agent/)
-</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a> │ AgentHost                    │
-</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a> │  AgentSessions: session gate, AgentPanel: dockable pane + activity log
-</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a> │  AgentDispatcher ─► ExternalEvent
-</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a> │  AgentRunGuard: TransactionGroup, DocumentChanged diff,
-</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a> │                 save/sync/close blocking, dialog + failure capture
-</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a> │  approval + isolate preview, AgentScriptRunner, run records,
-</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a> │  AgentInspector, AgentApiLookup
-</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a> └──────────────┬───────────────┘
-</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>                ▼
-</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>     ScriptExecutor ─► IronPython / CPython ─► Revit API + pyrevitlib
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a> Claude Code / Codex / Cursor / VS Code / OpenCode
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>            │  MCP over stdio
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>            ▼
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a> ┌──────────────────────────────┐   pyRevitCLI (net8, out of process)
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a> │ pyrevit mcp                  │   MCP protocol, tool schemas, instructions,
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a> │                              │   instance discovery, run records
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a> └──────────────┬───────────────┘
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>                │  named pipe  \\.\pipe\pyrevit-agent-&lt;pid&gt;-&lt;nonce&gt;  (current user only)
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>                ▼
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a> ┌──────────────────────────────┐   inside Revit (PyRevit.Runtime, Agent/)
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a> │ AgentHost                    │
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a> │  AgentSessions: session gate, AgentPanel: dockable pane + activity log
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a> │  AgentDispatcher ─► ExternalEvent
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a> │  AgentRunGuard: TransactionGroup, DocumentChanged diff,
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a> │                 save/sync/close blocking, dialog + failure capture
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a> │  approval + isolate preview, AgentScriptRunner, run records,
+</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a> │  AgentInspector, AgentApiLookup
+</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a> └──────────────┬───────────────┘
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>                ▼
+</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>     ScriptExecutor ─► IronPython / CPython ─► Revit API + pyrevitlib
 </span></code></pre></div>
 <p>Why two processes:</p>
 <ul>
@@ -13189,7 +13375,7 @@ agent panel it answers with the recorder's status and <code>requested: true</cod
 <code>get_context</code> with <code>keep_changes</code> reports <code>since_last_call</code> without clearing it;
 <code>run_automation</code> uses it before its run. <code>run</code>, <code>inspect_elements</code>, <code>show</code> and <code>capture</code> take a
 <code>document</code> key and work in the active document without one. Errors
-carry a stable <code>data.type</code>, such as <code>revit_busy</code>, <code>no_active_document</code>, <code>policy_readonly</code>,
+carry a stable <code>data.type</code>, such as <code>revit_busy</code>, <code>no_active_document</code>, <code>policy_readonly</code>, <code>disabled_by_admin</code>, <code>agent_disabled</code>, <code>engine_locked</code>,
 <code>invalid_params</code> or one of the session refusals in
 <a href="#sessions-and-the-agent-panel">Sessions and the agent panel</a>. Only a line that isn't JSON is
 <code>parse_error</code> (-32700). A parameter of the wrong JSON type, or a <code>capture</code> width outside
@@ -13233,7 +13419,7 @@ the request id in <code>request.json</code> and <code>response.json</code> (<cod
 either way. Lookups work for the ids the CLI and MCP server generate (<code>req-</code> and twelve hex
 digits). A request another client sent under a different <code>id</code> is stored under that id, but
 <code>pyrevit agent show</code> and <code>get_run</code> only search for the generated form:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pyrevit agent show req-0123456789ab
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>pyrevit agent show req-0123456789ab
 </span></code></pre></div>
 <p>The MCP tool <code>get_run</code> accepts the same request ids. Errors from the MCP server carry
 <code>outcome</code>, <code>request_id</code> and, when the host recorded one, <code>run_id</code>. A request that is still
