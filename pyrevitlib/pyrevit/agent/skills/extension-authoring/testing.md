@@ -68,9 +68,10 @@ result = {"available": command.is_available(categories)}
 ## Engine differences
 
 Buttons run on the session's IronPython, which can be 2.7 or 3.4, unless CPython 3.12 is selected by a
-`#! python3` first line, by `engine: type` in the bundle file, or by `engine` in the extension's `extension.json`.
-The bundle's `engine: type` takes precedence over the first line, so it can also keep a `#! python3` script on
-IronPython. Code that runs fine in an agent run on one engine can fail on another:
+`#! python3` first line, by `type: cpython` under `engine:` in the bundle file, or by `"engine": "cpython"` in the
+extension's `extension.json`. The `type` under the bundle's `engine:` mapping takes precedence over the first line, so
+it can also keep a `#! python3` script on IronPython; a bare `engine: cpython` in a bundle is ignored.
+Code that runs fine in an agent run on one engine can fail on another:
 
 - **`json.dumps` on IronPython 2.7** raises on `long` values, such as `ElementId.Value`, and on any
   non-ASCII text, even plain accented letters. Wrap ids in `int()` and pass `ensure_ascii=False`.
