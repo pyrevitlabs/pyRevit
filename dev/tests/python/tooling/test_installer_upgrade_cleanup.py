@@ -7,6 +7,11 @@ loading. Each folder the installer copies recursively must therefore be listed
 in ``[InstallDelete]``, and nothing else may be: the clone root and its
 ``extensions`` folder can hold the user's own files.
 
+``[InstallDelete]`` also runs on a first install, and ``/DIR=`` can point that
+at a folder that already holds unrelated files. Every entry therefore carries
+``Check: IsUpgradeOfThisInstall``, which is true only when this AppId's
+uninstall key points at the install folder.
+
 A folder that a release stops shipping, such as a bundled extension that is
 dropped, keeps its ``[InstallDelete]`` entry so that upgrades from older
 releases still remove it, and goes into ``RETIRED_SHIPPED_DIRS``.
@@ -28,14 +33,25 @@ PYREVIT_INSTALLERS = ("pyrevit.iss", "pyrevit-admin.iss")
 RETIRED_SHIPPED_DIRS = frozenset()
 SECTION = re.compile(r"^\[(?P<name>[^\]]+)\]\s*$", re.MULTILINE)
 DEST_DIR = re.compile(r'DestDir:\s*"(?P<dir>[^"]+)"', re.IGNORECASE)
+UPGRADE_CHECK = "IsUpgradeOfThisInstall"
 DELETE_NAME = re.compile(
-    r'^Type:\s*filesandordirs;\s*Name:\s*"(?P<dir>[^"]+)"\s*$', re.IGNORECASE
+    r'^Type:\s*filesandordirs;\s*Name:\s*"(?P<dir>[^"]+)"\s*;\s*Check:\s*'
+    + UPGRADE_CHECK
+    + r"\s*$",
+    re.IGNORECASE,
+)
+CHECK_FUNCTION = re.compile(
+    r"^function\s+" + UPGRADE_CHECK + r"\s*:\s*Boolean;", re.IGNORECASE | re.MULTILINE
 )
 
 
-def _sections(script):
+def _read(script):
     with open(os.path.join(RELEASE_DIR, script), encoding="utf-8-sig") as handle:
-        text = handle.read()
+        return handle.read()
+
+
+def _sections(script):
+    text = _read(script)
     matches = list(SECTION.finditer(text))
     sections = {}
     for index, match in enumerate(matches):
@@ -83,7 +99,7 @@ class InstallDeleteTests(unittest.TestCase):
                     missing, "add these folders to [InstallDelete]: %s" % missing
                 )
 
-    def test_every_entry_deletes_one_whole_folder(self):
+    def test_every_entry_deletes_one_whole_folder_of_an_upgraded_install(self):
         for script in PYREVIT_INSTALLERS:
             with self.subTest(script=script):
                 unchecked = [
@@ -93,7 +109,16 @@ class InstallDeleteTests(unittest.TestCase):
                 ]
                 self.assertFalse(
                     unchecked,
-                    "[InstallDelete] entries this test cannot check: %s" % unchecked,
+                    "[InstallDelete] entries must be one whole folder with "
+                    "Check: %s: %s" % (UPGRADE_CHECK, unchecked),
+                )
+
+    def test_the_upgrade_check_is_defined(self):
+        for script in PYREVIT_INSTALLERS:
+            with self.subTest(script=script):
+                self.assertTrue(
+                    CHECK_FUNCTION.search(_read(script)),
+                    "%s must define function %s: Boolean" % (script, UPGRADE_CHECK),
                 )
 
     def test_only_shipped_folders_are_deleted(self):
