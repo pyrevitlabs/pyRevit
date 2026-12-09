@@ -419,6 +419,30 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupFlagsEarlierYearsOfAMemberMovedToABaseAsUnknown() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "StairsEditScope.IsPermitted" })));
+
+        Assert.Equal("2022-2027", lookup["member"].Value<string>("years"));
+        Assert.Equal("Autodesk.Revit.DB.EditScope", lookup["member"].Value<string>("declared_on"));
+        Assert.True(lookup["member"].Value<bool>("earlier_years_unknown"));
+        Assert.Contains("earlier years", lookup.Value<string>("note"));
+    }
+
+    [Fact]
+    public void TheVersionLookupFlagsEarlierYearsOnlyWhenTheBaseEntryStartsAfterTheRequestedType() {
+        var catalog = JObject.Parse(@"{""years"":[2024,2025,2026],""types"":{""A.Base"":{""kind"":""class"",""members"":{""Run"":{""kind"":""method"",""avail"":[[2025,2026]]}}},""A.Late"":{""kind"":""class"",""avail"":[[2025,2026]]}},""bases"":{""A.Child"":""A.Base"",""A.Late"":""A.Base""}}");
+
+        var added = PyRevitApiCatalog.Lookup("Child.Run", catalog);
+        var sameStart = PyRevitApiCatalog.Lookup("Late.Run", catalog);
+
+        Assert.Equal("2025-2026", added["member"].Value<string>("years"));
+        Assert.True(added["member"].Value<bool>("earlier_years_unknown"));
+        Assert.Equal("2025-2026", sameStart["member"].Value<string>("years"));
+        Assert.Null(sameStart["member"]["earlier_years_unknown"]);
+        Assert.Null(sameStart["note"]);
+    }
+
+    [Fact]
     public void TheVersionLookupDoesNotInheritConstructors() {
         var real = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "FamilyInstance..ctor" })));
         var catalog = JObject.Parse(@"{""years"":[2024,2025],""types"":{""A.Base"":{""kind"":""class"",""members"":{"".ctor"":{""kind"":""constructor"",""avail"":[[2025,2025]]},""Run"":{""kind"":""method"",""avail"":[[2025,2025]]}}}},""bases"":{""A.Child"":""A.Base""}}");

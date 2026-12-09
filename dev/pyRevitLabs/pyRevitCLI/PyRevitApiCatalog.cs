@@ -26,6 +26,7 @@ namespace pyRevitCLI {
         private const int MaxVersionedMembers = 100;
         private const int MaxBaseDepth = 32;
         private const string MissNote = "The catalog lists only types and members that differ between Revit years; a miss means unchanged or unknown, not nonexistent.";
+        private const string EarlierYearsUnknownNote = "The years come from the base type that declares the member. Before them the requested type may have declared the member itself: the catalog omits members whose availability did not change, so earlier years are unknown, not unsupported.";
 
         private static readonly object cacheLock = new object();
         private static JObject cached;
@@ -51,7 +52,10 @@ namespace pyRevitCLI {
         /// <param name="name">
         /// A type (<c>Wall</c>, <c>Autodesk.Revit.DB.Wall</c>) or a member (<c>ElementId.IntegerValue</c>).
         /// A member the type does not list itself is looked up on its base types; the result names the
-        /// declaring type in <c>declared_on</c> and limits the years to those of the requested type.
+        /// declaring type in <c>declared_on</c> and limits the years to those of the requested type. When
+        /// those years start after the requested type's first year, <c>earlier_years_unknown</c> is set:
+        /// the catalog cannot tell a member added to the base from one the type declared itself before
+        /// it moved to the base.
         /// Constructors (<c>Wall..ctor</c>) are not inherited and resolve only against the type itself.
         /// </param>
         public static JObject Lookup(string name) {
@@ -137,8 +141,14 @@ namespace pyRevitCLI {
                     var entry = (JProperty)((JObject)types[declaring]["members"]).Property(memberName);
                     var member = DescribeMember(entry, types[declaring]["avail"], years);
                     var declaredYears = YearsIn(entry.Value["avail"] ?? types[declaring]["avail"], years);
-                    member["years"] = FormatYears(declaredYears.Intersect(YearsIn(type["avail"], years)).ToList());
+                    var ownYears = YearsIn(type["avail"], years);
+                    var inheritedYears = declaredYears.Intersect(ownYears).ToList();
+                    member["years"] = FormatYears(inheritedYears);
                     member["declared_on"] = declaring;
+                    if (ownYears.Count > 0 && !inheritedYears.Contains(ownYears[0])) {
+                        member["earlier_years_unknown"] = true;
+                        result["note"] = EarlierYearsUnknownNote;
+                    }
                     result["member"] = member;
                     return result;
                 }
