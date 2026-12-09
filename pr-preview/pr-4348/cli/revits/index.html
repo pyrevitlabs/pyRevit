@@ -10873,7 +10873,7 @@
 <p><code>killall</code> ends the Revit processes without giving users a chance to save.</p>
 </div>
 <h4 id="file-info">File info</h4>
-<p><code>fileinfo</code> prints information about a Revit file without opening it in Revit. pyRevit looks up the build number stored in the file in its <code>pyrevit-hosts.json</code> database to name the exact Revit version that saved it:</p>
+<p><code>fileinfo</code> prints information about a Revit file without opening it in Revit. pyRevit looks up the build number stored in the file in its <code>pyrevit-hosts.json</code> database to name the Revit version that saved it. Releases that share a build number in the database cannot be told apart, and the first of them is named:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\Projects\Sample Project.rvt"</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">Created</span> <span class="k">in</span><span class="p">:</span> <span class="n">2026</span><span class="p">.</span><span class="n">1</span> <span class="n">Update</span> <span class="n">20250519_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">Workshared</span><span class="p">:</span> <span class="n">No</span>

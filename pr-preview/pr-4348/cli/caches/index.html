@@ -10855,7 +10855,7 @@
 
 <h1 id="caches">Caches</h1>
 <p>The syntax of the commands on this page is in the command reference, under <a href="../reference/#caches"><code>caches</code></a>.</p>
-<p>Cache files are stored under <code>%APPDATA%\pyRevit\&lt;revit-year&gt;</code>. You can clear all or specific Revit version caches:</p>
+<p>Cache files are stored under <code>%APPDATA%\pyRevit\&lt;revit-year&gt;</code>, or under the folder that <code>PYREVIT_PATH_OVERRIDE</code> names when it is set (see <a href="../../dev-guide/#trying-cli-commands-without-touching-your-own-setup">Trying CLI commands without touching your own setup</a>). You can clear all or specific Revit version caches:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">caches</span> <span class="nb">clear </span><span class="p">-</span><span class="n">-all</span>    <span class="c"># clear all caches for all Revits</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">caches</span> <span class="nb">clear </span><span class="n">2026</span>     <span class="c"># clear all caches for Revit 2026</span>
 </span></code></pre></div>
