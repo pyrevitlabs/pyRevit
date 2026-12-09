@@ -994,7 +994,7 @@ namespace pyRevitCLI {
                         + "view_ambiguous listing their ids; pass 'view_type' to narrow by type. mode 'viewport' renders an open view through Revit "
                         + "cropped to the region its window shows now: the user's zoom, pan and temporary isolate, without "
                         + "selection highlight, and unaffected by other windows; it fails with view_too_narrow when the window is "
-                        + "more than 4 times taller than wide. mode 'screen' captures the active view's window "
+                        + "more than 4 times taller than wide (activate the view and enlarge its window, or use mode 'export'). mode 'screen' captures the active view's window "
                         + "exactly as the user sees it, including selection and temporary isolate; it fails with view_not_active "
                         + "for any other view and with view_obscured when another application covers the view. view '3d' renders a temporary "
                         + "3D view of model categories only, framed by a section box around the whole model or around 'elements', "

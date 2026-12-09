@@ -29,7 +29,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// its window shows right now, so the image matches the user's zoom and pan without reading
     /// the screen. The crop happens in a transaction group that is always rolled back. It shows
     /// no selection highlight. It fails with <c>view_too_narrow</c> before touching the model when the
-    /// window shows a region more than 4 times taller than wide.</item>
+    /// window shows a region more than 4 times taller than wide; use <c>export</c> instead.</item>
     /// <item><c>screen</c> copies the active view's window from the screen: exactly what the user
     /// sees, including selection and temporary hide/isolate. It fails with <c>view_not_active</c>
     /// for any other view, and with <c>view_obscured</c> when another application's window covers

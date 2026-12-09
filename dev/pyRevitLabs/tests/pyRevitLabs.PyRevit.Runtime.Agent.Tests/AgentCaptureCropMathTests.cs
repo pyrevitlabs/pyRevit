@@ -91,9 +91,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void TheTooNarrowMessageNamesTheRatioAndTheLimit() {
             var message = AgentCapture.DescribeTooNarrowViewport(45, 1000);
-            Assert.Contains("22.2 times taller than wide", message);
-            Assert.Contains("limit 4", message);
-            Assert.Contains("Enlarge", message);
+            Assert.Contains("22.22 times taller than wide", message);
+            Assert.Contains("(limit 4)", message);
+            Assert.Contains("Activate the view and enlarge its window", message);
+            Assert.Contains("mode 'export'", message);
+            Assert.DoesNotContain("screen", message);
+        }
+
+        [Fact]
+        public void TheRatioIsShownWithTwoDecimalsSoJustOverTheLimitDoesNotReadAsTheLimit() {
+            Assert.Contains("4.01 times taller than wide", AgentCapture.DescribeTooNarrowViewport(253, 1014));
         }
 
         [Fact]
@@ -101,7 +108,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var previous = CultureInfo.CurrentCulture;
             CultureInfo.CurrentCulture = new CultureInfo("es-ES");
             try {
-                Assert.Contains("22.2 times", AgentCapture.DescribeTooNarrowViewport(45, 1000));
+                Assert.Contains("22.22 times", AgentCapture.DescribeTooNarrowViewport(45, 1000));
             }
             finally {
                 CultureInfo.CurrentCulture = previous;

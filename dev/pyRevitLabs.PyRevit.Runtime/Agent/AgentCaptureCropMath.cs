@@ -39,18 +39,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Explains why a viewport crop of this size can't be exported, or returns null when it can.
         /// Export fixes the image width, so a crop more than <c>4</c> times taller than wide (or
-        /// with no width or height) would give a very tall, blank image instead of an error.
+        /// with no width or height) makes the export slow, blocking Revit, and gives an unusably tall strip.
         /// </summary>
         internal static string DescribeTooNarrowViewport(double width, double height) {
             if (width > 0 && height > 0 && height / width <= MaxViewportAspect)
                 return null;
             if (width <= 0 || height <= 0)
-                return "The view window has no visible width or height to capture. Enlarge the view window, "
-                    + "or use mode 'export' or 'screen'.";
-            var ratio = (height / width).ToString("0.0", CultureInfo.InvariantCulture);
+                return "The view window has no visible width or height to capture. Activate the view and enlarge its window, "
+                    + "or use mode 'export'.";
+            var ratio = (height / width).ToString("0.00", CultureInfo.InvariantCulture);
             return $"The view window is too narrow to capture: its visible region is {ratio} times taller than wide "
-                + $"(limit {MaxViewportAspect.ToString(CultureInfo.InvariantCulture)}). Enlarge the view window, "
-                + "or use mode 'export' or 'screen'.";
+                + $"(limit {MaxViewportAspect.ToString(CultureInfo.InvariantCulture)}). Activate the view and enlarge its window, "
+                + "or use mode 'export'.";
         }
     }
 }
