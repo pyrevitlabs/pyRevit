@@ -38,10 +38,13 @@ from pyrevit.loader import sessionmgr
 
 element_id = get_elementid_from_value_func()
 script = os.path.normcase(os.path.normpath(inputs["script"]))
-command = [
+matches = [
     c for c in sessionmgr.find_all_commands(cache=False)
     if os.path.normcase(os.path.normpath(c.script or "")) == script
-][-1]
+]
+if not matches:
+    raise ValueError("No command found for " + inputs["script"])
+command = matches[-1]
 categories = DB.CategorySet()
 for value in inputs["ids"]:
     category = doc.GetElement(element_id(value)).Category
@@ -64,8 +67,9 @@ result = {"available": command.is_available(categories)}
 
 ## Engine differences
 
-Buttons run on the session's IronPython, which can be 2.7 or 3.4. Code that runs fine in an agent run on one
-engine can fail on the other:
+Buttons run on the session's IronPython, which can be 2.7 or 3.4, unless the script starts with `#! python3`
+or the bundle sets `engine: type` to CPython, which runs it on CPython 3.12. Code that runs fine in an agent run on one
+engine can fail on another:
 
 - **`json.dumps` on IronPython 2.7** raises on `long` values, such as `ElementId.Value`, and on any
   non-ASCII text, even plain accented letters. Wrap ids in `int()` and pass `ensure_ascii=False`.

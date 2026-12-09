@@ -219,6 +219,11 @@ enabled = false
     A machine config carrying the read-only attribute (`pyrevit configs seed --lock`) is a separate,
     whole-config lock and works alongside the pins.
 
+    Inside Revit, the machine config is read from the all-users folder that the CLI resolves too. With
+    only `PYREVIT_PATH_OVERRIDE` set, that is a `ProgramData` subfolder of the override, so a Revit
+    started that way skips the machine config and its read-only lock. Set
+    `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` to the real `%ProgramData%\pyRevit` to keep it.
+
 ### Run document tab
 
 The document captured at the start of a run has an amber pyRevit accent tab with black text throughout execution and the Keep/Discard prompt.
@@ -978,7 +983,7 @@ pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --ow
 `--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
 check runs when the request is parsed, not at import time. Only folders that report the
 reparse-point attribute (junctions, symlinks, mount points) are refused; cloud placeholder
-folders such as a OneDrive root are not detected. Give workspace modules unique names: the folder is last on
+folders such as a OneDrive root are not detected. An extension on a network share needs its module copied to a local folder before it can be used as a `workspace`. Give workspace modules unique names: the folder is last on
 `sys.path`, so a name a library module has resolves to the library.
 
 When its output is redirected to a pipe or file, the CLI writes UTF-8 without a BOM for every command. Readers must decode it as UTF-8; in PowerShell, set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` first, or a legacy code page shows non-ASCII text as mojibake. In Windows PowerShell 5.1, `>` is equivalent to `Out-File` with no parameters, which writes UTF-16LE, so to keep the CLI's UTF-8 bytes redirect in `cmd` (`cmd /c "pyrevit ... > out.json"`) or pipe to `Out-File -Encoding utf8`. Read a BOM-less UTF-8 file with `Get-Content -Encoding UTF8`, because Windows PowerShell 5.1 otherwise decodes it with the system's active (ANSI) code page, which `[Console]::OutputEncoding` does not change.
