@@ -31,13 +31,13 @@ namespace pyRevitExtensionParser.Tests
             return null;
         }
 
-        private ParsedComponent ParseTab(string tabName)
+        private ParsedComponent ParseTab(string tabName, string? bundleYaml = "native: true")
         {
             var builder = new TestExtensionBuilder(TestTempDir, "NativeTabExt");
-            builder.Create()
-                .AddTab(tabName)
-                .AddPanel("Selection")
-                .AddPushButton("Tool", "pass");
+            var tabBuilder = builder.Create().AddTab(tabName);
+            tabBuilder.AddPanel("Selection").AddPushButton("Tool", "pass");
+            if (bundleYaml != null)
+                TestExtensionBuilder.WriteBundleYaml(tabBuilder.TabPath, bundleYaml);
 
             var extension = ParseInstalledExtensions(new[] { builder.ExtensionPath }).First();
             var tab = FindComponentRecursively(extension, tabName.Replace(" ", string.Empty));
@@ -73,6 +73,19 @@ namespace pyRevitExtensionParser.Tests
             var tab = ParseTab("MyTab");
 
             Assert.IsFalse(tab.IsNativeTab);
+        }
+
+        [Test]
+        public void ModifyTab_WithoutNativeKey_IsNotNativeTab()
+        {
+            Assert.IsFalse(ParseTab("Modify", null).IsNativeTab);
+            Assert.IsFalse(ParseTab("Modify", "title: Custom").IsNativeTab);
+        }
+
+        [Test]
+        public void ModifyTab_WithNativeFalse_IsNotNativeTab()
+        {
+            Assert.IsFalse(ParseTab("Modify", "native: false").IsNativeTab);
         }
 
         [Test]

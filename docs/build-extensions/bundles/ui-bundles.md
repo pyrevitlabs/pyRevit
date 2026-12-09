@@ -53,7 +53,7 @@ extension: .tab
 can_contain: Only .panel bundles; all other bundles will be ignored
 ```
 
-A tab named `Modify.tab` is reserved: it extends the native Revit Modify tab instead of creating a new tab. See [Modify Tab](layout.md#modify-tab).
+A tab named `Modify.tab` with `native: true` in its `bundle.yaml` extends the native Revit Modify tab instead of creating a new tab. Without `native: true` it stays a regular pyRevit tab. See [Modify Tab](layout.md#modify-tab).
 
 ## Panel UI Bundle
 

@@ -102,7 +102,11 @@ layout:
 
 ## Modify Tab
 
-A tab bundle named `Modify.tab` does not create a ribbon tab. Its panels are added to the native Revit **Modify** tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.
+A tab bundle named `Modify.tab` can extend the native Revit **Modify** tab instead of creating a ribbon tab. This is opt-in: set `native: true` in `Modify.tab/bundle.yaml`. Without it, `Modify.tab` stays a regular pyRevit tab, so existing extensions with a `Modify.tab` folder are unaffected. Panels are then added to the native Modify tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.
+
+```yaml
+native: true
+```
 
 ```text
 MyExt.extension/
@@ -112,7 +116,7 @@ MyExt.extension/
       Tool.pushbutton/
 ```
 
-A panel on `Modify.tab` shows only while the contextual Modify tab is active, that is, while something is selected.
+A panel on `Modify.tab` shows only while the contextual Modify tab is active, that is, while something is selected. Panels also appear during placement commands, when Revit activates a contextual `Modify | Place ...` tab.
 
 ### Category Filter
 
@@ -124,7 +128,7 @@ categories:
   - Floors
 ```
 
-The inline form `categories: [Walls, Floors]` is equivalent. A panel without `categories` shows for any selection.
+The inline form `categories: [Walls, Floors]` is equivalent. A panel without `categories` shows for any selection. `OST_*` names are language-independent, so they work on localized Revit UIs, while plain names are matched against localized category names.
 
 ### Panel Placement
 
@@ -137,3 +141,6 @@ layout:
 
 !!! warning
     Modify tab panels rely on Autodesk ribbon internals (`AdWindows`) that can differ between Revit versions. When the native tab is not found, the panel is skipped and a warning is logged. No fallback tab is created.
+
+!!! note
+    Known limitation: `script.get_button()` and `script.get_all_buttons()` do not discover buttons hosted on the native Modify tab and return `None`.

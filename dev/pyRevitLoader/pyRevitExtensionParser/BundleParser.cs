@@ -198,6 +198,9 @@ namespace pyRevitExtensionParser
                 case "categories":
                     ParseCategories(valueNode, parsed);
                     return;
+                case "native":
+                    parsed.Native = ParseBool(valueNode);
+                    return;
                 case "members":
                     ParseMembers(valueNode, parsed);
                     return;

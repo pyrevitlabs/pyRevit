@@ -157,7 +157,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                         target.IsContextualTab,
                         target.Title,
                         categories,
-                        categories.Count == 0 ? null : CollectSelectedCategoryNames());
+                        target.IsContextualTab && categories.Count > 0 ? CollectSelectedCategoryNames() : null);
                     if (panel.IsVisible != visible)
                         panel.IsVisible = visible;
                 }

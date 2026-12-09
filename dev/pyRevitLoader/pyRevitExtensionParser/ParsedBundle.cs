@@ -608,6 +608,12 @@ namespace pyRevitExtensionParser
         public List<string> Categories { get; set; } = new List<string>();
 
         /// <summary>
+        /// Gets or sets whether a tab bundle named after a reserved native Revit tab, such as <c>Modify.tab</c>,
+        /// extends that native tab. Defaults to <c>false</c>, which keeps the folder a regular pyRevit tab.
+        /// </summary>
+        public bool Native { get; set; }
+
+        /// <summary>
         /// Gets or sets the list of members for ComboBox controls.
         /// </summary>
         /// <remarks>
