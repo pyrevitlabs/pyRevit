@@ -90,7 +90,7 @@ $ pyrevit env --json --redact
 
 ## The PATH entry of the CLI
 
-`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH`, in the order a new terminal finds them, so the first line is the first `pyrevit.exe` that a terminal with the current `PATH` finds. In PowerShell, an alias or function named `pyrevit` runs before any executable, so it can run instead of that line. A terminal started by a process that began before a `PATH` change can still have the older value:
+`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH` as stored in the registry, in the order a new terminal finds them, so the first line is the first `pyrevit.exe` that a terminal with the current `PATH` finds. In PowerShell, an alias or function named `pyrevit` runs before any executable, so it can run instead of that line, and a directory that a profile adds to `$env:PATH` can put another `pyrevit.exe` first. A terminal started by a process that began before a `PATH` change can still have the older value:
 
 ```powershell
 $ pyrevit env path which

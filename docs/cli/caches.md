@@ -24,4 +24,4 @@ $ pyrevit caches bim360 clear 2026     # clear all bim360 caches for Revit 2026
 
 !!! warning ""
 
-    Like `caches clear`, `caches bim360 clear` ends the running Revit processes of each year whose cache it deletes, without giving users a chance to save.
+    Like `caches clear`, `caches bim360 clear` ends the running Revit processes of each year whose cache it deletes, without giving users a chance to save. It ends only the processes of that year, so when several Revit years name the same cache folder, close every Revit that uses it before clearing.

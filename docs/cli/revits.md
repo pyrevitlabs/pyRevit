@@ -77,7 +77,7 @@ Project Information (Properties):
 	Project Status = Design Development
 ```
 
-The [Get RVT Info](../tools/get-rvt-info.md) button in the pyRevit tab shows the same information inside Revit.
+The [Get RVT Info](../tools/get-rvt-info.md) button in the pyRevit tab shows the same information inside Revit. Its file picker offers `.rvt`, `.rte` and `.rfa` files, so use the command for `.rft` files.
 
 You can also provide a directory path instead of a single file, and the cli tool will look for all Revit files in that directory and its subdirectories, and print the results. It looks for `.rvt` files, unless you name the types with `--rvt`, `--rte`, `--rfa` and `--rft`. Use the `--csv` option and provide a file path so all this info is exported to a data file instead. You can use this pyrevit cli feature to periodically collect version information about your Revit files.
 
