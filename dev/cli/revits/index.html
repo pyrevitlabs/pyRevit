@@ -2390,6 +2390,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Revit installs and file info
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -2406,6 +2424,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#file-info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File info
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -10722,6 +10770,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#file-info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File info
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -10789,92 +10856,85 @@
 
 
 <h1 id="revit-installs-and-file-info">Revit installs and file info</h1>
+<p>The syntax of the commands on this page is in the command reference, under <a href="../reference/#revits"><code>revits</code></a>.</p>
 <p>List installed or running Revits:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">pyrevit</span> <span class="n">revits</span> <span class="p">[-</span><span class="n">-installed</span><span class="p">]</span> <span class="p">[-</span><span class="n">-log</span><span class="p">=&lt;</span><span class="n">log_file</span><span class="p">&gt;]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="p">-</span><span class="n">-installed</span>        <span class="c"># list installed revits</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">&lt;</span><span class="n">Revit</span> <span class="n">product</span> <span class="n">name</span><span class="p">&gt;</span> <span class="p">|</span> <span class="n">Version</span><span class="p">:</span> <span class="p">&lt;</span><span class="n">version</span><span class="p">&gt;</span> <span class="p">|</span> <span class="n">Build</span><span class="p">:</span> <span class="p">&lt;</span><span class="n">build</span><span class="p">&gt;(&lt;</span><span class="n">target</span><span class="p">&gt;)</span> <span class="p">|</span> <span class="n">Language</span><span class="p">:</span> <span class="p">&lt;</span><span class="n">language</span> <span class="n">code</span><span class="p">&gt;</span> <span class="p">|</span> <span class="n">Path</span><span class="p">:</span> <span class="s2">"C:\Program Files\Autodesk\Revit &lt;year&gt;"</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="p">-</span><span class="n">-installed</span>        <span class="c"># list installed revits</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p">==&gt;</span> <span class="n">Installed</span> <span class="n">Revits</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">2026</span><span class="p">.</span><span class="n">1</span> <span class="n">Update</span> <span class="p">|</span> <span class="n">Version</span><span class="p">:</span> <span class="n">26</span><span class="p">.</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">35</span> <span class="p">|</span> <span class="n">Build</span><span class="p">:</span> <span class="n">20250519_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">)</span> <span class="p">|</span> <span class="n">Language</span><span class="p">:</span> <span class="n">1033</span> <span class="p">|</span> <span class="n">Path</span><span class="p">:</span> <span class="s2">"C:\Program Files\Autodesk\Revit 2026\"</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">2024</span><span class="p">.</span><span class="n">1</span><span class="p">.</span><span class="n">1</span> <span class="n">Update</span> <span class="p">|</span> <span class="n">Version</span><span class="p">:</span> <span class="n">24</span><span class="p">.</span><span class="n">1</span><span class="p">.</span><span class="n">10</span><span class="p">.</span><span class="n">25</span> <span class="p">|</span> <span class="n">Build</span><span class="p">:</span> <span class="n">20230830_0315</span><span class="p">(</span><span class="n">x64</span><span class="p">)</span> <span class="p">|</span> <span class="n">Language</span><span class="p">:</span> <span class="n">1033</span> <span class="p">|</span> <span class="n">Path</span><span class="p">:</span> <span class="s2">"C:\Program Files\Autodesk\Revit 2024\"</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span>                    <span class="c"># list running revits</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">==&gt;</span> <span class="n">Running</span> <span class="n">Revit</span> <span class="n">Instances</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">PID</span><span class="p">:</span> <span class="n">8924</span> <span class="p">|</span> <span class="n">2026</span><span class="p">.</span><span class="n">1</span> <span class="n">Update</span> <span class="p">|</span> <span class="n">Version</span><span class="p">:</span> <span class="n">26</span><span class="p">.</span><span class="n">1</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">35</span> <span class="p">|</span> <span class="n">Build</span><span class="p">:</span> <span class="n">20250519_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">)</span> <span class="p">|</span> <span class="n">Language</span><span class="p">:</span> <span class="n">1033</span> <span class="p">|</span> <span class="n">Path</span><span class="p">:</span> <span class="s2">"C:\Program Files\Autodesk\Revit 2026"</span>
 </span></code></pre></div>
+<p><code>pyrevit revits --supported</code> lists the Revit builds pyRevit knows, from its <code>pyrevit-hosts.json</code> database.</p>
 <p>Close all or specific running Revit:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">killall</span> <span class="p">[&lt;</span><span class="n">revit_year</span><span class="p">&gt;]</span> <span class="p">[-</span><span class="n">-log</span><span class="p">=&lt;</span><span class="n">log_file</span><span class="p">&gt;]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">killall</span> <span class="n">2026</span>   <span class="c"># close all Revit 2026s</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">killall</span> <span class="n">2026</span>   <span class="c"># close all Revit 2026s</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p><code>killall</code> ends the Revit processes without giving users a chance to save.</p>
 </div>
-<p>Generate a report from <code>RVT</code> or <code>RFA</code> file info:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="p">&lt;</span><span class="n">file_or_dir_path</span><span class="p">&gt;</span> <span class="p">[-</span><span class="n">-csv</span><span class="p">=&lt;</span><span class="n">output_file</span><span class="p">&gt;]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\model.rvt"</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">Created</span> <span class="k">in</span><span class="p">:</span> <span class="n">Autodesk</span> <span class="n">Revit</span> <span class="n">2018</span><span class="p">.</span><span class="n">3</span><span class="p">.</span><span class="n">1</span> <span class="p">(</span><span class="n">20180423_1000</span><span class="p">(</span><span class="n">x64</span><span class="p">))</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">Workshared</span><span class="p">:</span> <span class="n">Yes</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">Central</span> <span class="n">Model</span> <span class="n">Path</span><span class="p">:</span> <span class="p">\\</span><span class="n">central</span><span class="p">\</span><span class="n">path</span><span class="p">\</span><span class="n">Project3</span><span class="p">.</span><span class="n">rvt</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">Last</span> <span class="n">Saved</span> <span class="n">Path</span><span class="p">:</span> <span class="n">C</span><span class="p">:\</span><span class="n">Downloads</span><span class="p">\</span><span class="n">Project3</span><span class="p">.</span><span class="n">rvt</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">Document</span> <span class="n">Id</span><span class="p">:</span> <span class="n">bfb3db00-ca65</span><span class="p">-</span><span class="n">4c6a-aa64</span><span class="p">-</span><span class="n">329761e5d0ca</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">Open</span> <span class="n">Workset</span> <span class="n">Settings</span><span class="p">:</span> <span class="n">LastViewed</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">Document</span> <span class="n">Increment</span><span class="p">:</span> <span class="n">2</span>
+<h4 id="file-info">File info</h4>
+<p><code>fileinfo</code> prints information about a Revit file without opening it in Revit. pyRevit looks up the build number stored in the file in its <code>pyrevit-hosts.json</code> database to name the Revit version that saved it. Releases that share a build number in the database cannot be told apart, and the first of them is named:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\Projects\Sample Project.rvt"</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">Created</span> <span class="k">in</span><span class="p">:</span> <span class="n">2026</span><span class="p">.</span><span class="n">1</span> <span class="n">Update</span> <span class="n">20250519_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">Workshared</span><span class="p">:</span> <span class="n">No</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">Last</span> <span class="n">Saved</span> <span class="n">Path</span><span class="p">:</span> <span class="n">C</span><span class="p">:\</span><span class="n">Projects</span><span class="p">\</span><span class="n">Sample</span> <span class="n">Project</span><span class="p">.</span><span class="n">rvt</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">Document</span> <span class="n">Id</span><span class="p">:</span> <span class="n">8a5fb8d4-d599</span><span class="p">-</span><span class="n">4e49</span><span class="p">-</span><span class="n">8607</span><span class="p">-</span><span class="n">3b7f30506c57</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">Open</span> <span class="n">Workset</span> <span class="n">Settings</span><span class="p">:</span> <span class="n">LastViewed</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">Document</span> <span class="n">Increment</span><span class="p">:</span> <span class="n">1</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">Project</span> <span class="n">Information</span> <span class="p">(</span><span class="n">Properties</span><span class="p">):</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">Client</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Owner</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">Project</span> <span class="n">Address</span> <span class="p">=</span> <span class="n">Enter</span> <span class="n">address</span> <span class="n">here</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="n">Project</span> <span class="n">Issue</span> <span class="n">Date</span> <span class="p">=</span> <span class="n">Issue</span> <span class="n">Date</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">Project</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Project</span> <span class="n">Name</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">Project</span> <span class="n">Number</span> <span class="p">=</span> <span class="n">0001</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="n">Project</span> <span class="n">Status</span> <span class="p">=</span> <span class="n">Project</span> <span class="n">Status</span>
 </span></code></pre></div>
-<ul>
-<li><code>file_or_dir_path</code>: could be a file or directory</li>
-<li><code>--csv=</code>: Write output to specified CSV file</li>
-</ul>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\Models\Test BasicFileInfo.rvt"</span>
+<p>A build that is not in the database is printed as recorded in the file, such as <code>Created in: Autodesk Revit 2026 (build 20250103_1515(x64), not listed in pyrevit-hosts.json)</code>. The sample files and templates that come with Revit are often saved by such builds. A workshared model adds a <code>Central Model Path:</code> line, and a family adds its category:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Model is a Revit Family!
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Category Name: Generic Models
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Host Category Name:
 </span></code></pre></div>
-<p>The output is identical to the pyRevit gui tool:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Created in: Autodesk Revit 2019.2 (Update) (20181217_1515(x64))
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Workshared: No
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Last Saved Path: C:\Models\Test BasicFileInfo.rvt
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Document Id: f86eb316-c79a-419f-98ba-67031c6ab92b
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Open Workset Settings: LastViewed
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>Document Increment: 1
+<p>The project information comes from the <code>ProjectInformation</code> stream of the file, a zip archive with an XML file that pyRevit parses. Line breaks in a value are printed as <code>\r\n</code>:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\Program Files\Autodesk\Revit 2026\Samples\Snowdon Towers Sample Electrical.rvt"</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">Created</span> <span class="k">in</span><span class="p">:</span> <span class="n">Autodesk</span> <span class="n">Revit</span> <span class="n">2026</span> <span class="p">(</span><span class="n">build</span> <span class="n">20250103_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">),</span> <span class="n">not</span> <span class="n">listed</span> <span class="k">in</span> <span class="n">pyrevit-hosts</span><span class="p">.</span><span class="n">json</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">Workshared</span><span class="p">:</span> <span class="n">No</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">Last</span> <span class="n">Saved</span> <span class="n">Path</span><span class="p">:</span> <span class="n">C</span><span class="p">:\</span><span class="n">Program</span> <span class="n">Files</span><span class="p">\</span><span class="n">Autodesk</span><span class="p">\</span><span class="n">Revit</span> <span class="n">Preview</span> <span class="n">Release</span><span class="p">\</span><span class="n">Samples</span><span class="p">\</span><span class="n">Snowdon</span> <span class="n">Towers</span> <span class="n">Sample</span> <span class="n">Electrical</span><span class="p">.</span><span class="n">rvt</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">Document</span> <span class="n">Id</span><span class="p">:</span> <span class="n">6ec923be-fece</span><span class="p">-</span><span class="n">4309-ace9</span><span class="p">-</span><span class="n">8a14c4e05e4a</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">Open</span> <span class="n">Workset</span> <span class="n">Settings</span><span class="p">:</span> <span class="n">LastViewed</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">Document</span> <span class="n">Increment</span><span class="p">:</span> <span class="n">42</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">Project</span> <span class="n">Information</span> <span class="p">(</span><span class="n">Properties</span><span class="p">):</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">Building</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Snowdon</span> <span class="n">Towers</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">Client</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Autodesk</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">Organization</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Brownsville</span><span class="p">,</span> <span class="n">PA</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">Project</span> <span class="n">Address</span> <span class="p">=</span> <span class="n">43</span> <span class="n">Market</span> <span class="n">ST</span><span class="p">\</span><span class="n">r</span><span class="p">\</span><span class="n">nBrownsville</span><span class="p">,</span> <span class="n">PA</span> <span class="n">15417</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">Project</span> <span class="n">Issue</span> <span class="n">Date</span> <span class="p">=</span> <span class="n">6</span><span class="p">/</span><span class="n">1</span><span class="p">/</span><span class="n">2023</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">Project</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Snowdon</span> <span class="n">Towers</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">Project</span> <span class="n">Number</span> <span class="p">=</span> <span class="n">7765328</span><span class="p">-</span><span class="n">33-E</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">Project</span> <span class="n">Status</span> <span class="p">=</span> <span class="n">Design</span> <span class="n">Development</span>
 </span></code></pre></div>
-<p>You can also provide a directory path instead of a single file, and the cli tool will look for all Revit files in that subdirectory recursively and will print out the results. Use the <code>--csv</code> option and provide a file path so all this info is exported to a data file properly. You can use this pyrevit cli feature to periodically collect version information about your Revit files.</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"/Projects"</span> <span class="p">-</span><span class="n">-csv</span><span class="p">=</span><span class="s2">"~/Desktop/test.csv"</span>
+<p>The <a href="../../tools/get-rvt-info/">Get RVT Info</a> button in the pyRevit tab shows the same information inside Revit. Its file picker offers <code>.rvt</code>, <code>.rte</code> and <code>.rfa</code> files, so use the command for <code>.rft</code> files.</p>
+<p>You can also provide a directory path instead of a single file, and the cli tool will look for all Revit files in that directory and its subdirectories, and print the results. It looks for <code>.rvt</code> files, unless you name the types with <code>--rvt</code>, <code>--rte</code>, <code>--rfa</code> and <code>--rft</code>. Use the <code>--csv</code> option and provide a file path so all this info is exported to a data file instead. You can use this pyrevit cli feature to periodically collect version information about your Revit files.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="s2">"C:\Program Files\Autodesk\Revit 2026\Samples"</span> <span class="p">-</span><span class="n">-csv</span><span class="p">=</span><span class="s2">"C:\Reports\fileinfo.csv"</span>
 </span></code></pre></div>
-<p><img alt="" src="../../assets/cli/revits/csv-fileinfo.png" /></p>
-<p>The pyRevit CLI automates this process by reading the stream, passing it to <code>ZipArchive</code>, extracting the xml file and parsing the xml stream for the project information data:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="n">Project1</span><span class="p">.</span><span class="n">rvt</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">Created</span> <span class="k">in</span><span class="p">:</span> <span class="n">Autodesk</span> <span class="n">Revit</span> <span class="n">2019</span><span class="p">.</span><span class="n">2</span> <span class="p">(</span><span class="n">Update</span><span class="p">)</span> <span class="p">(</span><span class="n">20181217_1515</span><span class="p">(</span><span class="n">x64</span><span class="p">))</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">Workshared</span><span class="p">:</span> <span class="n">No</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">Last</span> <span class="n">Saved</span> <span class="n">Path</span><span class="p">:</span> <span class="n">C</span><span class="p">:\</span><span class="n">Models</span><span class="p">\</span><span class="n">Project1</span><span class="p">.</span><span class="n">rvt</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">Document</span> <span class="n">Id</span><span class="p">:</span> <span class="n">5cafc5e6</span><span class="p">-</span><span class="n">644c</span><span class="p">-</span><span class="n">40c6</span><span class="p">-</span><span class="n">9e6d-df04b4469fd5</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">Open</span> <span class="n">Workset</span> <span class="n">Settings</span><span class="p">:</span> <span class="n">LastViewed</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">Document</span> <span class="n">Increment</span><span class="p">:</span> <span class="n">1</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">Project</span> <span class="n">Information</span> <span class="p">(</span><span class="n">Properties</span><span class="p">):</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>        <span class="n">Building</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>        <span class="n">Client</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>        <span class="n">Custom</span> <span class="n">Project</span> <span class="k">Parameter</span> <span class="p">=</span> <span class="n">Custom</span> <span class="n">Value</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="n">Organization</span> <span class="n">Description</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>        <span class="n">Organization</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="n">Project</span> <span class="n">Address</span> <span class="p">=</span> <span class="n">Multiline</span> <span class="n">Value</span><span class="p">\</span><span class="n">r</span><span class="p">\</span><span class="n">nMultiline</span> <span class="n">Value</span><span class="p">\</span><span class="n">r</span><span class="p">\</span><span class="n">nMultiline</span> <span class="n">Value</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="n">Project</span> <span class="n">Issue</span> <span class="n">Date</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="n">Project</span> <span class="n">Name</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>        <span class="n">Project</span> <span class="n">Number</span> <span class="p">=</span> <span class="n">Value</span>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="n">Project</span> <span class="n">Status</span> <span class="p">=</span> <span class="n">Value</span>
+<p>The CSV file has one row per file:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>filepath,productname,buildnumber,isworkshared,centralmodelpath,lastsavedpath,uniqueid,projectinfo,error
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>"C:\Program Files\Autodesk\Revit 2026\Samples\Snowdon Towers Sample Electrical.rvt","Autodesk Revit 2026","20250103_1515","False","","C:\Program Files\Autodesk\Revit Preview Release\Samples\Snowdon Towers Sample Electrical.rvt","6ec923be-fece-4309-ace9-8a14c4e05e4a","{""Building Name"":""Snowdon Towers"",""Client Name"":""Autodesk"",""Organization Name"":""Brownsville, PA"",""Project Address"":""43 Market ST\r\nBrownsville, PA 15417"",""Project Issue Date"":""6/1/2023"",""Project Name"":""Snowdon Towers"",""Project Number"":""7765328-33-E"",""Project Status"":""Design Development""}",
 </span></code></pre></div>
-<p>As before, you can also export this data to csv. This process can be<br />
-used to automatically collect information about your revit files.</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">revits</span> <span class="n">fileinfo</span> <span class="n">Project1</span><span class="p">.</span><span class="n">rvt</span> <span class="p">-</span><span class="n">-csv</span><span class="p">=</span><span class="s2">"data.csv"</span>
+<p>The project information is written as a JSON object in the <code>projectinfo</code> field. When parsing the csv file in your own code, you can pass this value to a json loader from string (e.g. <code>json.loads</code> in python) and get the json data object as result:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nt">"Building Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Snowdon Towers"</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">"Client Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Autodesk"</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">"Organization Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Brownsville, PA"</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">"Project Address"</span><span class="p">:</span><span class="w"> </span><span class="s2">"43 Market ST\r\nBrownsville, PA 15417"</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">"Project Issue Date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"6/1/2023"</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">"Project Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Snowdon Towers"</span><span class="p">,</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nt">"Project Number"</span><span class="p">:</span><span class="w"> </span><span class="s2">"7765328-33-E"</span><span class="p">,</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="nt">"Project Status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Design Development"</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">}</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>"{""Building Name"":""Value"",""Client Name"":""Value"",""Custom Project Parameter"":""Custom Value"",""Organization Description"":""Value"",""Organization Name"":""Value"",""Project Address"":""Multiline Value\r\nMultiline Value\r\nMultiline Value"",""Project Issue Date"":""Value"",""Project Name"":""Value"",""Project Number"":""Value"",""Project Status"":""Value""}"
-</span></code></pre></div>
-<p>You can read this value from the csv file and convert into a JSON object for further analysis</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nt">"Building Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">"Client Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">"Custom Project Parameter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Custom Value"</span><span class="p">,</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">"Organization Description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">"Organization Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">"Project Address"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Multiline Value\r\nMultiline Value\r\nMultiline Value"</span><span class="p">,</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="nt">"Project Issue Date"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="nt">"Project Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">    </span><span class="nt">"Project Number"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span><span class="p">,</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">    </span><span class="nt">"Project Status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Value"</span>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="p">}</span>
-</span></code></pre></div>
-<p>The project information key:value output will be written as a json object under the <code>projectinfo</code> field. When parsing the csv file in your own code, you can pass this value to a json loader from string (e.g. <code>json.loads</code> in python) and get the json data object as result.</p>
+<p>A file in the directory that could not be read gets a row with only its path, and the reason in the <code>error</code> field.</p>
 
 
 
