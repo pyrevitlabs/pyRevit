@@ -11960,7 +11960,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 <tr>
 <td><code>lookup_pyrevit_api</code></td>
 <td>no</td>
-<td>Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the <a href="#library-calls-refused-or-adapted-during-a-run">reviewed unsafe list</a> carries <code>tier</code> (<code>deny</code>, <code>managed</code> or <code>warn</code>) and <code>warning</code>; a listed name outside the indexed paths returns <code>found: false</code> with <code>flags</code> holding the same fields. When the list cannot be read, the result carries <code>flags_unavailable</code> with the reason. A search drops filler words (<code>all</code>, <code>the</code>, <code>current</code>), matches plurals and common abbreviations (<code>walls</code>, <code>params</code>, <code>bbox</code>, <code>tx</code>), and when no symbol covers every word returns the closest partial matches; a miss lists at most five <code>near_matches</code> by name and signature. <code>limit</code> and <code>offset</code> page the result, which carries <code>total</code> and <code>next_offset</code>: a module listing returns 25 members by default (at most 100), a search 10 matches (at most 50). Works without Revit</td>
+<td>Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the <a href="#library-calls-refused-or-adapted-during-a-run">reviewed unsafe list</a> carries <code>tier</code> (<code>deny</code>, <code>managed</code> or <code>warn</code>) and <code>warning</code>; a listed name outside the indexed paths returns <code>found: false</code> with <code>flags</code> holding the same fields. When the list cannot be read, the result carries <code>flags_unavailable</code> with the reason. A search drops filler words (<code>all</code>, <code>the</code>, <code>current</code>), matches plurals and common abbreviations (<code>walls</code>, <code>params</code>, <code>bbox</code>, <code>tx</code>), and when no symbol covers every word returns the closest partial matches; a miss lists at most five <code>near_matches</code> by name and signature. <code>limit</code> and <code>offset</code> page the result, which carries <code>total</code> and <code>next_offset</code>: a module listing returns 25 members by default, a search 10 matches (both at most 100). Works without Revit</td>
 </tr>
 <tr>
 <td><code>list_automation</code></td>
@@ -12220,10 +12220,46 @@ rebuild:</p>
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and <code>list_skills</code> gives back a list cut short.</li>
 <li>Each skill is a folder with a <code>SKILL.md</code> that starts with <code>name</code> and <code>description</code>
-  front matter. The shipped skills are <code>revit-scripting</code> (the core contract for raw Revit API
-  scripts), <code>pyrevit-library</code>, <code>modeling</code>, <code>drawings</code>, <code>views</code>, <code>scheduling</code>, <code>family-editing</code>,
-  <code>family-geometry</code>, <code>revit-files</code> and <code>extension-authoring</code>.</li>
+  front matter, and may hold more markdown files.</li>
 </ul>
+<p>The table lists the shipped skills by the people an agent works for. <code>revit-scripting</code>, the core
+contract for raw Revit API scripts, applies to every role.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What the agent does for them</th>
+<th>Shipped skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project user (modeller, drafter)</td>
+<td>Queries and changes the project model: elements, views, sheets, tags, dimensions, schedules</td>
+<td><code>modeling</code>, <code>views</code>, <code>drawings</code>, <code>scheduling</code>, <code>revit-files</code></td>
+</tr>
+<tr>
+<td>Content creator (family author)</td>
+<td>Builds and edits the families project users place</td>
+<td><code>family-editing</code>, <code>family-geometry</code></td>
+</tr>
+<tr>
+<td>Extension developer</td>
+<td>Writes pyRevit buttons and extensions and tests them</td>
+<td><code>extension-authoring</code>, <code>pyrevit-library</code></td>
+</tr>
+<tr>
+<td>BIM manager or coordinator</td>
+<td>Checks models against office standards and reports across models; the <a href="#configuration">configuration</a> is theirs to set</td>
+<td><code>scheduling</code>, <code>revit-files</code>, <code>pyrevit-library</code></td>
+</tr>
+<tr>
+<td>pyRevit contributor</td>
+<td>Changes pyRevit itself</td>
+<td>No role-specific skill; see <a href="#testing-agent-skills-and-library-changes-through-mcp">Testing agent skills and library changes through MCP</a></td>
+</tr>
+</tbody>
+</table>
 <p>Agents read a skill with <code>get_skill(name)</code>, and other markdown files in its folder with
 <code>get_skill(name, file)</code>. <code>list_skills</code> reports each skill's source and SHA-256 digest before
 the agent reads it. The server loads only shipped skills by default. Enable user skills with
