@@ -1,10 +1,8 @@
 # Attach to Revit
 
-`pyrevit` can detect the exact installed Revit versions on your machine. You can use the commands below to attach any pyRevit clone to any or all installed Revits. Make sure to specify the clone to be attached and the desired engine version:
+`pyrevit` can detect the exact installed Revit versions on your machine. You can use the commands below to attach any pyRevit clone to any or all installed Revits. Specify the clone to attach and the engine. The syntax of the commands on this page is in the command reference, under [`attach`](reference.md#attach), [`attached`](reference.md#attached), [`switch`](reference.md#switch) and [`detach`](reference.md#detach).
 
 ```powershell
-pyrevit attach <clone_name> (default | <engine_version>) (<revit_year> | --installed | --attached) [--allusers] [--log=<log_file>]
-
 $ pyrevit attach dev default --installed    # attach `dev` clone to all installed Revits using the default engine
 $ pyrevit attach dev 342 --installed        # attach `dev` clone to all installed Revits using the IronPython 3.4.2 engine
 $ pyrevit attach dev default 2026           # attach `dev` clone to Revit 2026 using the default engine
@@ -22,7 +20,7 @@ List all the attachments:
 $ pyrevit attached
 
 ==> Attachments
-dev | Product: "<Revit product name>" | Engine: IPY2712PR (2712) | Path: "C:\pyRevit\dev"
+dev | Product: "2026.1 Update" | Engine: DEFAULT (2712) | Path: "C:\pyRevit\dev"
 ```
 
 An attachment for all users ends with `| AllUsers`.
@@ -30,8 +28,6 @@ An attachment for all users ends with `| AllUsers`.
 You can also switch between the attached clones using the switch command:
 
 ```powershell
-pyrevit switch <clone_name>
-
 $ pyrevit switch main
 ```
 
@@ -40,8 +36,6 @@ The switch command will detect all the existing attachments and will remap them 
 Detaching pyRevit from a specific Revit version or all installed:
 
 ```powershell
-pyrevit detach (--all | <revit_year>) [--log=<log_file>]
-
 $ pyrevit detach --all
 $ pyrevit detach 2026
 ```

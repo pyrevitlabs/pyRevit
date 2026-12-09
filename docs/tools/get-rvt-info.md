@@ -1,31 +1,23 @@
 # Get RVT Info
 
-You can use this tool in pyRevit’s Project panel to read information about any Revit file (`rvt`, `rte`, `rfa`, `rft`). One important step is that pyRevit will lookup the build number stored in this file info against its database and provides the exact version of Revit used to write the file:
+You can use this tool in pyRevit’s Project panel to read information about a Revit file (`rvt`, `rte`, `rfa`) without opening it. pyRevit looks up the build number stored in the file in its database, and names the version of Revit that saved the file. Releases that share a build number in the database cannot be told apart, and the first of them is named. A build that is not in the database is shown with the Revit year and a note that it is not listed. The build number is shown only when the recorded build has the `yyyymmdd_hhmm` form.
 
-![](../assets/tools/get-rvt-info/revit-9flloi4t6r.png)
-
-Here are the results for the example file:
+Here are the results for a project saved by Revit 2026.1:
 
 ```text
-Created in: 2019.2.2 Hotfix (20190808_0900(x64))
+Created in: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Path: "C:\Program Files\Autodesk\Revit 2026" (20250519_1515(x64))
 Workshared: No
-Last Saved Path: C:\Test Model.rte
-Document Id: 82c0623f-b95a-4ac7-b711-7eac7961a1cd
+Last Saved Path: C:\Projects\Sample Project.rvt
+Document Id: 8a5fb8d4-d599-4e49-8607-3b7f30506c57
 Open Workset Settings: LastViewed
-Document Increment: 582
-
+Document Increment: 1
 Project Information (Properties):
-  Building Name = <building name>
-  Client Name = <client name>
-  Organization Description = <org description>
-  Organization Name = <org name>
-  Project Address = <address>
-  Project Issue Date = <issue date>
-  Project Name = <project name>
-  Project Number = <project number>
-  Project Status = <status>
+	Client Name = Owner
+	Project Address = Enter address here
+	Project Issue Date = Issue Date
+	Project Name = Project Name
+	Project Number = 0001
+	Project Status = Project Status
 ```
 
-!!! tip ""
-
-    You can also hold CTRL while clicking on the tool to see all the DEBUG results which includes full extracted stream and binary data
+A workshared model adds a `Central Model Path:` line, and a family adds its category and host category. The [`pyrevit revits fileinfo`](../cli/revits.md#file-info) command reads the same information from the command line, and from the `.rvt` files of a folder, or the types you name with `--rvt`, `--rte`, `--rfa` and `--rft`.
