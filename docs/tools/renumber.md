@@ -4,7 +4,7 @@
 
 ![Picker with the element types Rooms, Spaces, Doors, Doors by Rooms, Walls, Windows, Parking, Levels and Grids](../assets/tools/renumber/pick-category.png)
 
-**Doors by Rooms** has its own prompts: you pick a door, and also a room when the door does not have exactly one room on its from or to side. The door is numbered from the room. The steps below describe the other element types.
+**Doors by Rooms** has its own prompts: you pick a door, and also a room when the door does not have exactly one room on its from or to side. The door is numbered from the room, and another door that holds that number moves to the next free number, whichever duplicate mode Shift-click selects. The steps below describe the other element types.
 
 1. Click **Renumber**, then choose the element type in the picker.
 2. Enter the number to start with.
