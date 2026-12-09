@@ -381,6 +381,55 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void TheVersionLookupWalksTheBasesOfATypeKnownOnlyAsABaseChainEntry() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "FamilyInstance.GetParameter" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.DB.FamilyInstance", lookup.Value<string>("type"));
+        Assert.Equal("2022-2027", lookup["member"].Value<string>("years"));
+        Assert.Equal("Autodesk.Revit.DB.Element", lookup["member"].Value<string>("declared_on"));
+    }
+
+    [Fact]
+    public void TheVersionLookupFindsAMemberDeclaredOnTheNearestBaseOfABaseChainOnlyType() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Room.Recenter" })));
+
+        Assert.Equal("Autodesk.Revit.DB.Architecture.Room", lookup.Value<string>("type"));
+        Assert.Equal("2026-2027", lookup["member"].Value<string>("years"));
+        Assert.Equal("Autodesk.Revit.DB.SpatialElement", lookup["member"].Value<string>("declared_on"));
+    }
+
+    [Fact]
+    public void TheVersionLookupReportsATypeKnownOnlyAsABaseChainEntryAsUnchangedInEveryYear() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "FamilyInstance" })));
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal("Autodesk.Revit.DB.FamilyInstance", lookup.Value<string>("type"));
+        Assert.Equal("class", lookup.Value<string>("kind"));
+        Assert.Equal("2021-2027", lookup.Value<string>("years"));
+        Assert.Empty(lookup["versioned_members"]);
+    }
+
+    [Fact]
+    public void TheVersionLookupReportsAShortNameSharedByBaseChainOnlyTypesAsAmbiguous() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "ApplicationEntryPoint" })));
+
+        Assert.True(lookup.Value<bool>("ambiguous"));
+        Assert.Contains("Autodesk.Revit.UI.Macros.ApplicationEntryPoint", lookup["matches"].Select(match => match.Value<string>()));
+    }
+
+    [Fact]
+    public void TheVersionLookupDoesNotInheritConstructors() {
+        var real = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "FamilyInstance..ctor" })));
+        var catalog = JObject.Parse(@"{""years"":[2024,2025],""types"":{""A.Base"":{""kind"":""class"",""members"":{"".ctor"":{""kind"":""constructor"",""avail"":[[2025,2025]]},""Run"":{""kind"":""method"",""avail"":[[2025,2025]]}}}},""bases"":{""A.Child"":""A.Base""}}");
+
+        Assert.True(real.Value<bool>("found"));
+        Assert.False(real.Value<bool>("changed"));
+        Assert.False(PyRevitApiCatalog.Lookup("Child..ctor", catalog).Value<bool>("changed"));
+        Assert.Equal("A.Base", PyRevitApiCatalog.Lookup("Child.Run", catalog)["member"].Value<string>("declared_on"));
+    }
+
+    [Fact]
     public void TheVersionLookupKeepsAMissWhenNoBaseDeclaresTheMember() {
         var lookup = Payload(Single(ToolCall(1, "lookup_revit_api_versions", new JObject { ["name"] = "Wall.ZzzNoSuchMember" })));
 

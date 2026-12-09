@@ -16,7 +16,9 @@ namespace pyRevitCLI {
     /// <c>pyrevitlib</c>, falling back to the pre-move <c>dev/checks/revit_api_catalog/catalog.json</c> of
     /// an older clone; without either the lookup fails with <c>catalog_unavailable</c>. The catalog
     /// records only the types and members whose availability or obsolescence differs between years, so
-    /// an entry absent from it is unchanged or unknown, never proof that the API does not exist.
+    /// an entry absent from it is unchanged or unknown, never proof that the API does not exist. A Revit
+    /// class named only in its <c>bases</c> map is unchanged and resolves as a class present in every
+    /// catalog year.
     /// </remarks>
     internal static class PyRevitApiCatalog {
         private const string ConstructorName = "ctor";
@@ -50,6 +52,7 @@ namespace pyRevitCLI {
         /// A type (<c>Wall</c>, <c>Autodesk.Revit.DB.Wall</c>) or a member (<c>ElementId.IntegerValue</c>).
         /// A member the type does not list itself is looked up on its base types; the result names the
         /// declaring type in <c>declared_on</c> and limits the years to those of the requested type.
+        /// Constructors (<c>Wall..ctor</c>) are not inherited and resolve only against the type itself.
         /// </param>
         public static JObject Lookup(string name) {
             if (string.IsNullOrWhiteSpace(name))
@@ -63,15 +66,19 @@ namespace pyRevitCLI {
             var bases = catalog["bases"] as JObject ?? new JObject();
             var years = catalog["years"].Select(year => year.Value<int>()).ToList();
 
-            var typeKeys = ResolveTypes(types, name);
+            var known = types.Properties().Select(property => property.Name)
+                .Concat(bases.Properties().SelectMany(property => new[] { property.Name, property.Value.Value<string>() }))
+                .Distinct().ToList();
+
+            var typeKeys = ResolveTypes(known, name);
             if (typeKeys.Count > 0)
                 return DescribeTypes(types, bases, typeKeys, years, null);
 
             var split = name.EndsWith(".." + ConstructorName, StringComparison.Ordinal) ? name.Length - ConstructorName.Length - 2 : name.LastIndexOf('.');
             if (split > 0) {
                 var memberName = name.Substring(split + 1);
-                typeKeys = ResolveTypes(types, name.Substring(0, split));
-                var declaring = typeKeys.Where(key => types[key]["members"] is JObject members && members.ContainsKey(memberName)).ToList();
+                typeKeys = ResolveTypes(known, name.Substring(0, split));
+                var declaring = typeKeys.Where(key => types[key]?["members"] is JObject members && members.ContainsKey(memberName)).ToList();
                 if (declaring.Count > 0)
                     typeKeys = declaring;
                 if (typeKeys.Count > 0)
@@ -81,16 +88,14 @@ namespace pyRevitCLI {
                 ["found"] = false,
                 ["name"] = name,
                 ["note"] = MissNote,
-                ["similar"] = new JArray(types.Properties().Select(property => property.Name)
-                    .Where(key => key.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0).Take(MaxMatches)),
+                ["similar"] = new JArray(known.Where(key => key.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0).Take(MaxMatches)),
             };
         }
 
-        private static List<string> ResolveTypes(JObject types, string name) {
-            if (types.ContainsKey(name))
+        private static List<string> ResolveTypes(List<string> known, string name) {
+            if (known.Contains(name))
                 return new List<string> { name };
-            return types.Properties().Select(property => property.Name)
-                .Where(key => key.EndsWith("." + name, StringComparison.Ordinal)).Take(MaxMatches + 1).ToList();
+            return known.Where(key => key.EndsWith("." + name, StringComparison.Ordinal)).Take(MaxMatches + 1).ToList();
         }
 
         private static JObject DescribeTypes(JObject types, JObject bases, List<string> keys, List<int> years, string memberName) {
@@ -103,7 +108,7 @@ namespace pyRevitCLI {
                 };
 
             var key = keys[0];
-            var type = (JObject)types[key];
+            var type = types[key] as JObject ?? new JObject { ["kind"] = "class" };
             var result = new JObject {
                 ["found"] = true,
                 ["type"] = key,
@@ -127,7 +132,7 @@ namespace pyRevitCLI {
 
             var matches = members.Properties().Where(property => property.Name == memberName).ToList();
             if (matches.Count == 0) {
-                var declaring = FindDeclaringBase(types, bases, key, memberName);
+                var declaring = memberName == "." + ConstructorName ? null : FindDeclaringBase(types, bases, key, memberName);
                 if (declaring != null) {
                     var entry = (JProperty)((JObject)types[declaring]["members"]).Property(memberName);
                     var member = DescribeMember(entry, types[declaring]["avail"], years);
