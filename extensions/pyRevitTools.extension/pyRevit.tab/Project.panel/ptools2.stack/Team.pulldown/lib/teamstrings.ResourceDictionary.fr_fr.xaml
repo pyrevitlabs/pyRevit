@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_workshared">Le modèle n'est pas en partage de projet.</sys:String>
+    <sys:String x:Key="none_owned_in_view">Aucun élément de la vue active ne vous appartient.</sys:String>
+    <sys:String x:Key="none_last_edited_in_view">Aucun élément de la vue active n'a été modifié en dernier par vous.</sys:String>
+    <sys:String x:Key="sheets_progress">Recherche dans les feuilles</sys:String>
+    <sys:String x:Key="sheets_title">Feuilles avec des éléments qui vous appartiennent</sys:String>
+    <sys:String x:Key="no_sheets_owned">Aucune feuille ne contient d'éléments propres à une vue qui vous appartiennent.</sys:String>
+    <sys:String x:Key="column_sheet_number">Numéro de feuille</sys:String>
+    <sys:String x:Key="column_sheet_name">Nom de feuille</sys:String>
+    <sys:String x:Key="column_sheet">Feuille</sys:String>
+    <sys:String x:Key="options_message">Que voulez-vous savoir ?</sys:String>
+    <sys:String x:Key="option_view_creator">Qui a créé la vue active ?</sys:String>
+    <sys:String x:Key="option_element_creator">Qui a créé l'élément sélectionné ?</sys:String>
+    <sys:String x:Key="option_keynotes">Qui a rechargé les notes d'identification en dernier ?</sys:String>
+    <sys:String x:Key="view_name">Vue : {}</sys:String>
+    <sys:String x:Key="view_id">ID : {}</sys:String>
+    <sys:String x:Key="history_creator">Créé par : {}</sys:String>
+    <sys:String x:Key="history_owner">Propriétaire actuel : {}</sys:String>
+    <sys:String x:Key="history_last_changed_by">Dernière modification par : {}</sys:String>
+    <sys:String x:Key="select_one_element">Sélectionnez exactement un élément.</sys:String>
+    <sys:String x:Key="no_keynote_file">Aucun fichier de notes d'identification n'est chargé dans le modèle.</sys:String>
+    <sys:String x:Key="keynotes_reloaded_by">La table des notes d'identification a été rechargée par : {}</sys:String>
+    <sys:String x:Key="keynotes_not_owned">Personne ne possède la table des notes d'identification. Vous pouvez la modifier et la recharger.</sys:String>
+    <sys:String x:Key="keynote_table_id">ID de la table des notes d'identification : {}</sys:String>
+</ResourceDictionary>

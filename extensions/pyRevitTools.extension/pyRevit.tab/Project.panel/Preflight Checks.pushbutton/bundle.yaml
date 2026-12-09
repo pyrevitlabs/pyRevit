@@ -21,47 +21,47 @@ title:
     Checks
 tooltip:
   en_us: |-
-    Run the configured built-in or custom preflight checks on the current model.
+    Choose a preflight check from pyRevit or an installed extension and run it on the active model. The check prints its report in the output window.
 
     Shift-click:
-    Choose the critical-warning checks and configure whether and where collected data is exported.
+    Pick the CSV file with the critical warnings that the Audit All check counts, and choose whether and where it exports the collected data.
   ko: |-
-    모델에서 기본 제공 또는 사용자 지정 사전 점검을 실행합니다.
+    pyRevit 또는 설치된 확장 패키지의 사전 점검을 하나 선택하여 활성 모델에서 실행합니다. 점검 보고서는 출력 창에 표시됩니다.
 
     Shift 키를 누르고 클릭:
-    중요 경고 검사 항목과 수집된 데이터의 내보내기 여부 및 위치를 설정합니다.
+    Audit All 점검이 집계하는 중요 경고가 담긴 CSV 파일을 선택하고, 수집한 데이터를 내보낼지와 내보낼 위치를 정합니다.
   fr_fr: |-
-    Lance les contrôles préalables intégrés ou personnalisés sur le modèle actuel.
+    Choisir une vérification préalable de pyRevit ou d'une extension installée et l'exécuter sur le modèle actif. La vérification affiche son rapport dans la fenêtre de sortie.
 
     Maj+clic :
-    Choisir les contrôles des avertissements critiques et configurer l'exportation des données collectées.
+    Choisir le fichier CSV des avertissements critiques que compte la vérification Audit All, et indiquer si et où elle exporte les données collectées.
   ru: |-
-    Запускает встроенные или пользовательские предварительные проверки текущей модели.
+    Выберите предварительную проверку pyRevit или установленного расширения и запустите её для активной модели. Проверка выводит отчёт в окно вывода.
 
     Shift + Щелчок:
-    Выбрать проверки критических предупреждений и настроить экспорт собранных данных.
+    Выберите CSV-файл с критическими предупреждениями, которые считает проверка Audit All, и укажите, экспортировать ли собранные данные и куда.
   chinese_s: |-
-    在当前模型上运行内置或自定义的预检。
+    选择 pyRevit 或已安装扩展中的一项预检，并在当前模型上运行。检查报告显示在输出窗口中。
 
     按住 Shift 键单击：
-    选择严重警告检查项，并配置是否以及导出到何处保存收集的数据。
+    选择 Audit All 检查所统计的严重警告 CSV 文件，并设置是否以及将收集的数据导出到何处。
   es_es: |-
-    Ejecuta comprobaciones previas integradas o personalizadas en el modelo actual.
+    Elegir una comprobación previa de pyRevit o de una extensión instalada y ejecutarla en el modelo activo. La comprobación muestra su informe en la ventana de salida.
 
     Mayús-clic:
-    Elegir las comprobaciones de advertencias críticas y configurar si se exportan los datos recopilados y dónde.
+    Elegir el archivo CSV con las advertencias críticas que cuenta la comprobación Audit All, y decidir si exporta los datos recopilados y dónde.
   de_de: |-
-    Führt integrierte oder benutzerdefinierte Vorabprüfungen für das aktuelle Modell aus.
+    Eine Vorabprüfung von pyRevit oder einer installierten Erweiterung auswählen und für das aktive Modell ausführen. Die Prüfung gibt ihren Bericht im Ausgabefenster aus.
 
     Bei gedrückter Umschalttaste klicken:
-    Prüfungen kritischer Warnungen auswählen und festlegen, ob und wohin die erfassten Daten exportiert werden.
+    Die CSV-Datei mit den kritischen Warnungen auswählen, die die Prüfung Audit All zählt, und festlegen, ob und wohin sie die gesammelten Daten exportiert.
   pt_br: |-
-    Executa verificações prévias integradas ou personalizadas no modelo atual.
+    Escolha uma verificação prévia do pyRevit ou de uma extensão instalada e execute-a no modelo ativo. A verificação mostra seu relatório na janela de saída.
 
     Clique mantendo a tecla Shift pressionada:
-    Escolher as verificações de avisos críticos e configurar se e para onde os dados coletados serão exportados.
+    Escolha o arquivo CSV com os avisos críticos que a verificação Audit All conta e defina se e para onde ela exporta os dados coletados.
 authors:
   - '{{author}}'
-help_url: https://docs.pyrevitlabs.io/build-extensions/extensions/checks/
+help_url: https://docs.pyrevitlabs.io/tools/preflight-checks/
 context:
   - doc-project

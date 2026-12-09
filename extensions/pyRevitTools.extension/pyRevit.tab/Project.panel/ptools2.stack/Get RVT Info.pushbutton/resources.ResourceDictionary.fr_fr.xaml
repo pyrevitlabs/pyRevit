@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="filter_revit_files">Fichiers Revit</sys:String>
+    <sys:String x:Key="filter_revit_model">Modèle Revit</sys:String>
+    <sys:String x:Key="filter_revit_template">Gabarit Revit</sys:String>
+    <sys:String x:Key="filter_revit_family">Famille Revit</sys:String>
+    <sys:String x:Key="read_failed">Le fichier n'a pas pu être lu comme fichier Revit.</sys:String>
+    <sys:String x:Key="table_file">Informations sur le fichier</sys:String>
+    <sys:String x:Key="table_project_info">Informations sur le projet</sys:String>
+    <sys:String x:Key="column_property">Propriété</sys:String>
+    <sys:String x:Key="column_value">Valeur</sys:String>
+    <sys:String x:Key="created_in">Créé avec</sys:String>
+    <sys:String x:Key="workshared">Partage de projet</sys:String>
+    <sys:String x:Key="central_model_path">Chemin du modèle central</sys:String>
+    <sys:String x:Key="last_saved_path">Dernier chemin d'enregistrement</sys:String>
+    <sys:String x:Key="document_id">ID du document</sys:String>
+    <sys:String x:Key="open_workset_settings">Ouverture des sous-projets</sys:String>
+    <sys:String x:Key="document_increment">Incrément du document</sys:String>
+    <sys:String x:Key="family_category">Catégorie de famille</sys:String>
+    <sys:String x:Key="host_category">Catégorie d'hôte</sys:String>
+    <sys:String x:Key="yes">Oui</sys:String>
+    <sys:String x:Key="no">Non</sys:String>
+</ResourceDictionary>
