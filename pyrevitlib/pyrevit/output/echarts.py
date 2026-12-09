@@ -1,10 +1,11 @@
 """Build ECharts charts and gauges for WebView2 output."""
 
 import json
+import math
 import random
 import re
 import uuid
-from numbers import Number
+from numbers import Integral, Number, Real
 from xml.sax.saxutils import escape
 
 from pyrevit.compat import safe_strtype
@@ -21,7 +22,6 @@ _RENDER = """
     const option = %s;
     const prepare = %s;
     const attach = %s;
-    const fallback = %s;
 
     function showFallback(container, error) {
         const message = document.createElement("p");
@@ -29,7 +29,7 @@ _RENDER = """
             (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
         container.replaceChildren(message);
         container.style.height = "auto";
-        const [rows, columns, title] = fallback;
+        const [rows, columns, title] = fallbackFromOption(option);
         if (!rows.length) return;
 
         const table = document.createElement("table");
@@ -49,49 +49,177 @@ _RENDER = """
         container.appendChild(table);
     }
 
-    const asList = value => Array.isArray(value) ? value : [value];
+    const asList = value => value == null ? [] : Array.isArray(value) ? value : [value];
 
-    function literalTooltipText(value) {
-        return String(value).replace(/\\{[a-zA-Z0-9_]+\\|[^}]*\\}/g,
-            token => "{pyrevitLiteral|" + token + "}");
+    function fallbackText(value) {
+        if (Array.isArray(value)) return value.map(fallbackText).join(", ");
+        if (value && typeof value === "object") return fallbackText(value.value);
+        return value == null ? "" : String(value);
     }
 
-    function defaultTextTooltip(params) {
-        const items = asList(params);
-        const first = items[0];
-        const axis = Array.isArray(params);
-        const series = asList(option.series);
-        const header = axis ? first?.axisValueLabel : series[first?.seriesIndex]?.name;
-        const rows = items.map(item => {
-            const spec = series[item.seriesIndex];
-            const label = axis ? spec?.name : item.name;
-            const values = asList(item.value);
-            if (spec?.type === "radar") {
+    function fallbackPoints(spec, datasets) {
+        const source = spec.data ?? datasets[spec.datasetIndex ?? 0]?.source;
+        return asList(source).map(point =>
+            point && typeof point === "object" && !Array.isArray(point)
+                ? asList(point.value)
+                : asList(point)
+        );
+    }
+
+    function fallbackFromOption(option) {
+        const title = option?.title?.text || "Chart data";
+        const series = asList(option?.series).filter(item => item && typeof item === "object");
+        const kind = series.find(item => item.type)?.type;
+        if (kind === "radar") {
+            const rows = [];
+            for (const spec of series) {
                 const radars = asList(option.radar);
                 const radar = spec.radarId == null
                     ? radars[spec.radarIndex || 0]
-                    : radars.find(radar => radar?.id === spec.radarId);
-                const scores = values.map((value, index) => {
-                    const axisName = radar?.indicator?.[index]?.name;
-                    return literalTooltipText(axisName ? axisName + ": " + value : value);
-                });
-                return [(item.marker || "") + literalTooltipText(label || ""), ...scores].join("\\n");
+                    : radars.find(item => item?.id === spec.radarId);
+                for (const profile of asList(spec.data)) {
+                    const values = asList(profile?.value ?? profile);
+                    values.forEach((value, index) => rows.push([
+                        fallbackText(profile?.name ?? spec.name),
+                        fallbackText(radar?.indicator?.[index]?.name),
+                        fallbackText(value)
+                    ]));
+                }
             }
-            const value = values.join(", ");
-            const row = label && label !== header ? label + ": " + value : value;
-            return (item.marker || "") + literalTooltipText(row);
-        });
-        return (header ? literalTooltipText(header) + "\\n" : "") + rows.join("\\n");
+            return [rows, ["Profile", "Axis", "Score"], title];
+        }
+        if (kind === "pie") {
+            const rows = [];
+            for (const spec of series) {
+                for (const item of asList(spec.data)) {
+                    rows.push([
+                        fallbackText(spec.name),
+                        fallbackText(item?.name),
+                        fallbackText(item?.value ?? item)
+                    ]);
+                }
+            }
+            return [rows, ["Series", "Category", "Value"], title];
+        }
+        if (kind === "gauge") {
+            const rows = [];
+            for (const spec of series) {
+                for (const item of asList(spec.data)) {
+                    rows.push([fallbackText(item?.name ?? spec.name), fallbackText(item?.value ?? item)]);
+                }
+            }
+            return [rows, ["Reading", "Value"], title];
+        }
+        if (kind === "bar3D" || kind === "scatter3D") {
+            const datasets = asList(option?.dataset);
+            const rows = [];
+            for (const spec of series) {
+                for (const values of fallbackPoints(spec, datasets)) {
+                    rows.push([
+                        fallbackText(spec.name),
+                        fallbackText(values[0]),
+                        fallbackText(values[1]),
+                        fallbackText(values[2])
+                    ]);
+                }
+            }
+            return [
+                rows,
+                [
+                    "Series",
+                    option?.xAxis3D?.name || "X",
+                    option?.yAxis3D?.name || "Y",
+                    option?.zAxis3D?.name || "Z"
+                ],
+                title
+            ];
+        }
+        if (kind === "scatter") {
+            const rows = [];
+            for (const spec of series) {
+                for (const values of fallbackPoints(spec, [])) {
+                    rows.push([
+                        fallbackText(spec.name),
+                        fallbackText(values[0]),
+                        fallbackText(values[1])
+                    ]);
+                }
+            }
+            return [
+                rows,
+                ["Series", option?.xAxis?.name || "X", option?.yAxis?.name || "Y"],
+                title
+            ];
+        }
+        if (kind === "heatmap") {
+            const rows = [];
+            for (const spec of series) {
+                for (const values of fallbackPoints(spec, [])) {
+                    rows.push([
+                        fallbackText(spec.name),
+                        fallbackText(values[0]),
+                        fallbackText(values[1])
+                    ]);
+                }
+            }
+            return [rows, ["Series", "Date", "Value"], title];
+        }
+        const categories = asList(asList(option?.xAxis)[0]?.data);
+        const rows = [];
+        for (const spec of series) {
+            asList(spec.data).forEach((value, index) => rows.push([
+                fallbackText(spec.name),
+                fallbackText(categories[index]),
+                fallbackText(value)
+            ]));
+        }
+        return [rows, ["Series", "Category", "Value"], title];
+    }
+
+    function literalTooltipText(value) {
+        return String(value).replace(/\\{/g, '{pyrevitLiteral|{}');
     }
 
     function configureTextTooltips(echarts, option, hasDeferredLabels) {
-        const containsClosingBrace = value => {
-            if (typeof value === "string") return value.includes("}");
+        const formatNumber = value =>
+            typeof value === "number" && Number.isFinite(value)
+                ? (echarts?.format?.addCommas?.(value) ?? String(value))
+                : (value == null ? "" : String(value));
+        const defaultTextTooltip = params => {
+            const items = asList(params);
+            const first = items[0];
+            const axis = Array.isArray(params);
+            const series = asList(option.series);
+            const header = axis ? first?.axisValueLabel : series[first?.seriesIndex]?.name;
+            const rows = items.map(item => {
+                const spec = series[item?.seriesIndex];
+                const label = axis ? spec?.name : item?.name;
+                const values = asList(item?.value);
+                if (spec?.type === "radar") {
+                    const radars = asList(option.radar);
+                    const radar = spec.radarId == null
+                        ? radars[spec.radarIndex || 0]
+                        : radars.find(radar => radar?.id === spec.radarId);
+                    const scores = values.map((value, index) => {
+                        const axisName = radar?.indicator?.[index]?.name;
+                        const text = formatNumber(value);
+                        return literalTooltipText(axisName ? axisName + ": " + text : text);
+                    });
+                    return [(item?.marker || "") + literalTooltipText(label || ""), ...scores].join("\\n");
+                }
+                const value = values.map(formatNumber).join(", ");
+                const row = label && label !== header ? label + ": " + value : value;
+                return (item?.marker || "") + literalTooltipText(row);
+            });
+            return (header ? literalTooltipText(header) + "\\n" : "") + rows.join("\\n");
+        };
+        const containsBraces = value => {
+            if (typeof value === "string") return value.includes("{") || value.includes("}");
             return value && typeof value === "object"
                 && Object.entries(value).some(([key, child]) =>
-                    !["tooltip", "title", "formatter"].includes(key) && containsClosingBrace(child));
+                    !["tooltip", "title", "formatter"].includes(key) && containsBraces(child));
         };
-        const needsLiteralDefault = hasDeferredLabels || containsClosingBrace(option);
+        const needsLiteralDefault = hasDeferredLabels || containsBraces(option);
         const normalize = (owner, useDefault) => {
             for (const tooltip of asList(owner?.tooltip)) {
                 if (!tooltip || typeof tooltip !== "object") continue;
@@ -131,10 +259,18 @@ _RENDER = """
                 library.integrity = %s;
                 library.crossOrigin = "anonymous";
                 library.src = %s;
+                const fail = message => {
+                    clearTimeout(library.timeout);
+                    reject(new Error(message));
+                };
                 library.onload = () => window.echarts
-                    ? resolve(window.echarts)
-                    : reject(new Error("ECharts did not initialize."));
-                library.onerror = () => reject(new Error("The verified ECharts script could not load."));
+                    ? (clearTimeout(library.timeout), resolve(window.echarts))
+                    : fail("ECharts did not initialize.");
+                library.onerror = () => fail("The verified ECharts script could not load.");
+                library.timeout = setTimeout(() => {
+                    library.remove();
+                    fail("The verified ECharts script timed out.");
+                }, 15000);
                 document.head.appendChild(library);
             });
             window.pyrevitEChartsReady.catch(() => { delete window.pyrevitEChartsReady; });
@@ -164,10 +300,55 @@ _RENDER = """
 """
 
 
+def _is_finite_real(value):
+    if isinstance(value, bool) or not isinstance(value, Real):
+        return False
+    if isinstance(value, Integral):
+        return True
+    numeric = float(value)
+    return not (math.isnan(numeric) or math.isinf(numeric))
+
+
+def _without_nonfinite(value):
+    if isinstance(value, dict):
+        return {key: _without_nonfinite(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_nonfinite(item) for item in value]
+    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+        return None
+    return value
+
+
+def _all_integers(values):
+    saw_number = False
+    for value in values:
+        if value is None:
+            continue
+        if not _is_finite_real(value):
+            return False
+        if not isinstance(value, Integral) and not float(value).is_integer():
+            return False
+        saw_number = True
+    return saw_number
+
+
+def _deep_merge(base, extra):
+    """Merge JSON objects so a partial ECharts override keeps the generated keys."""
+    if not isinstance(base, dict) or not isinstance(extra, dict):
+        return extra
+    merged = dict(base)
+    for key, value in extra.items():
+        if key in merged and isinstance(merged[key], dict) and isinstance(value, dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
 def _js_data(value):
-    return json.dumps(value, ensure_ascii=False, allow_nan=False).replace(
-        "<", "\\u003c"
-    )
+    return json.dumps(
+        _without_nonfinite(value), ensure_ascii=False, allow_nan=False
+    ).replace("<", "\\u003c")
 
 
 def _literal_table_text(value):
@@ -285,8 +466,24 @@ def _css_size(value):
     return "{}px".format(value) if isinstance(value, Number) else value
 
 
+def _point_coords(point, width):
+    if isinstance(point, dict):
+        point = point.get("value")
+    if point is None:
+        return [None] * width
+    if isinstance(point, (list, tuple)):
+        return [point[index] if index < len(point) else None for index in range(width)]
+    return [None] * (width - 1) + [point]
+
+
 class EChartsChart(object):
-    """Configure and render an ECharts chart in a pyRevit output window."""
+    """Configure and render an ECharts chart in a pyRevit output window.
+
+    Attributes:
+        data (EChartsData): Labels and datasets rendered by the chart.
+        extra (dict): JSON-only ECharts 5 overrides deep-merged by key; list
+            values such as ``series`` replace rather than merge.
+    """
 
     def __init__(
         self,
@@ -307,12 +504,12 @@ class EChartsChart(object):
         self._width = "100%"
         self._height = 320
         self._style = None
-        self._min = 0
-        self._max = 100
         self._value_format = "{value}"
         self._smooth = False
         self._area = False
         self._stack = None
+        self._min = None
+        self._max = None
         self.data = EChartsData()
         self.extra = {}
 
@@ -332,28 +529,39 @@ class EChartsChart(object):
         """Replace the default container sizing with inline CSS."""
         self._style = css
 
+    def _require(self, allowed, method):
+        if self._chart_type not in allowed:
+            names = ", ".join(allowed)
+            raise ValueError("{}() applies to {} charts.".format(method, names))
+
     def set_smooth(self, smooth=True):
         """Smooth line series using a boolean or a strength from 0 to 1."""
+        self._require(("line",), "set_smooth")
         self._smooth = smooth
 
     def set_area(self, enabled=True):
         """Fill the space below each line series."""
+        self._require(("line",), "set_area")
         self._area = enabled
 
     def set_stack(self, group="total"):
-        """Stack line series in a shared group. Use None to disable stacking."""
+        """Stack line or bar series in a shared group. Use None to disable stacking."""
+        self._require(("line", "bar"), "set_stack")
         self._stack = group
 
     def set_min(self, value):
         """Set the lower bound of the gauge or radar scale."""
+        self._require(("gauge", "radar", "customized_radar"), "set_min")
         self._min = value
 
     def set_max(self, value):
         """Set the upper bound of the gauge or radar scale."""
+        self._require(("gauge", "radar", "customized_radar"), "set_max")
         self._max = value
 
     def set_radar_grid(self, shape=None, rings=None, label_color=None, label_size=None):
         """Set radar grid shape, ring count, and axis label appearance."""
+        self._require(("radar", "customized_radar"), "set_radar_grid")
         if shape is not None:
             if shape not in ("circle", "polygon"):
                 raise ValueError("Radar grid shape must be 'circle' or 'polygon'.")
@@ -368,6 +576,7 @@ class EChartsChart(object):
 
     def set_radar_axis_scale(self, label, minimum=None, maximum=None):
         """Override the scale for one radar axis by its category label."""
+        self._require(("radar", "customized_radar"), "set_radar_axis_scale")
         scale = self._radar_scales.setdefault(label, {})
         if minimum is not None:
             scale["min"] = minimum
@@ -376,6 +585,7 @@ class EChartsChart(object):
 
     def set_value_format(self, formatter):
         """Set the gauge reading format, using {value} for the number."""
+        self._require(("gauge",), "set_value_format")
         self._value_format = formatter
 
     def randomize_colors(self):
@@ -438,6 +648,20 @@ class EChartsChart(object):
             "series": [series],
         }
 
+    def _radar_bounds(self):
+        scores = []
+        for dataset in self.data.datasets:
+            for value in dataset.data:
+                if _is_finite_real(value):
+                    scores.append(value)
+        data_min = min(scores) if scores else 0
+        data_max = max(scores) if scores else 100
+        lowest = self._min if self._min is not None else min(0, data_min)
+        highest = self._max if self._max is not None else data_max
+        if self._min is None and self._max is None and lowest == highest:
+            highest = lowest + 1
+        return lowest, highest
+
     def _validate_radar_layout(self):
         if self._radar_layout == "side_by_side" and len(self.data.datasets) > 2:
             raise ValueError(
@@ -446,9 +670,10 @@ class EChartsChart(object):
 
     def _radar_option(self):
         self._validate_radar_layout()
+        lowest, highest = self._radar_bounds()
         indicators = [
             dict(
-                {"name": label, "min": self._min, "max": self._max},
+                {"name": label, "min": lowest, "max": highest},
                 **self._radar_scales.get(label, {}),
             )
             for label in self.data.labels
@@ -518,8 +743,8 @@ class EChartsChart(object):
             "series": [
                 {
                     "type": "gauge",
-                    "min": self._min,
-                    "max": self._max,
+                    "min": 0 if self._min is None else self._min,
+                    "max": 100 if self._max is None else self._max,
                     "progress": {"show": True},
                     "detail": {
                         "valueAnimation": False,
@@ -535,7 +760,7 @@ class EChartsChart(object):
             option = self._gauge_option()
         elif self._chart_type in ("radar", "customized_radar"):
             option = self._radar_option()
-        elif self._chart_type in ("rounded_doughnut", "padded_pie"):
+        elif self._chart_type in ("pie", "rounded_doughnut", "padded_pie"):
             option = self._pie_option()
         else:
             series = []
@@ -553,14 +778,14 @@ class EChartsChart(object):
                     chart_series["areaStyle"] = {}
                 if self._chart_type == "line" and self._smooth:
                     chart_series["smooth"] = self._smooth
-                if self._chart_type == "line" and self._stack:
+                if self._chart_type in ("line", "bar") and self._stack:
                     chart_series["stack"] = self._stack
                 series.append(chart_series)
             option = {
                 "tooltip": {"trigger": "axis"},
                 "legend": {"bottom": 0} if len(series) > 1 else {"show": False},
                 "xAxis": {"type": "category", "data": self.data.labels},
-                "yAxis": {"type": "value", "minInterval": 1},
+                "yAxis": self._value_axis(),
                 "series": series,
             }
             if self._chart_type == "scatter":
@@ -583,8 +808,24 @@ class EChartsChart(object):
                 option["grid"] = {"bottom": 60}
         if self._title is not None:
             option["title"] = {"text": self._title}
-        option.update(self.extra)
-        return option
+        return _deep_merge(option, self.extra)
+
+    def _plotted_values(self):
+        values = []
+        for dataset in self.data.datasets:
+            for value in dataset.data:
+                if isinstance(value, dict):
+                    value = value.get("value")
+                if isinstance(value, (list, tuple)) and value:
+                    value = value[-1]
+                values.append(value)
+        return values
+
+    def _value_axis(self):
+        axis = {"type": "value"}
+        if _all_integers(self._plotted_values()):
+            axis["minInterval"] = 1
+        return axis
 
     def _fallback_data(self):
         rows = []
@@ -594,8 +835,8 @@ class EChartsChart(object):
             columns = ["Reading", "Value"]
         elif self._chart_type == "scatter":
             for dataset in self.data.datasets:
-                for x, y in dataset.data:
-                    rows.append([dataset.label, x, y])
+                for point in dataset.data:
+                    rows.append([dataset.label] + _point_coords(point, 2))
             columns = ["Series"] + list(self._axis_labels)
         elif self._chart_type in ("radar", "customized_radar"):
             self._validate_radar_layout()
@@ -605,7 +846,7 @@ class EChartsChart(object):
                 for label, score in zip(self.data.labels, dataset.data)
             ]
             columns = ["Profile", "Axis", "Score"]
-        elif self._chart_type in ("rounded_doughnut", "padded_pie"):
+        elif self._chart_type in ("pie", "rounded_doughnut", "padded_pie"):
             dataset = self._pie_dataset()
             if dataset is not None:
                 rows = [
@@ -653,15 +894,6 @@ class EChartsChart(object):
             )
         option = _js_data(option)
         prepare, attach = self._runtime_hooks()
-        rows, columns, title = self._fallback_data()
-        fallback = (
-            [
-                ["" if value is None else safe_strtype(value) for value in row]
-                for row in rows
-            ],
-            columns,
-            title,
-        )
         self._output.print_html(
             '<div id="{}" style="{}"></div>'.format(
                 chart_id, escape(style, {'"': "&quot;"})
@@ -674,7 +906,6 @@ class EChartsChart(object):
                 option,
                 prepare,
                 attach,
-                _js_data(fallback),
                 _js_data(_CDN_INTEGRITY),
                 _js_data(_CDN),
             ),

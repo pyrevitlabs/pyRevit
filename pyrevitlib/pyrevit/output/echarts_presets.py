@@ -1,9 +1,17 @@
 """Build additional ECharts presets using the shared output chart API."""
 
+import math
 from numbers import Real
 
 from pyrevit.compat import safe_strtype
-from pyrevit.output.echarts import EChartsChart, _js_data
+from pyrevit.output.echarts import (
+    EChartsChart,
+    _all_integers,
+    _deep_merge,
+    _is_finite_real,
+    _js_data,
+    _point_coords,
+)
 
 
 class EChartsCalendar(EChartsChart):
@@ -27,7 +35,7 @@ class EChartsCalendar(EChartsChart):
             value
             for dataset in self.data.datasets
             for _, value in dataset.data
-            if value is not None
+            if _is_finite_real(value)
         ]
         option = {
             "title": {"text": self._title},
@@ -53,14 +61,14 @@ class EChartsCalendar(EChartsChart):
             },
             "series": series,
         }
-        option.update(self.extra)
+        option = _deep_merge(option, self.extra)
         return option
 
     def _fallback_data(self):
         rows = [
-            [dataset.label, date, value]
+            [dataset.label] + _point_coords(entry, 2)
             for dataset in self.data.datasets
-            for date, value in dataset.data
+            for entry in dataset.data
         ]
         return rows, ["Series", "Date", "Value"], self._title or "Calendar data"
 
@@ -70,6 +78,8 @@ class EChartsGaugePreset(EChartsChart):
 
     def __init__(self, output, preset, color="#3569b8"):
         super(EChartsGaugePreset, self).__init__(output, "gauge")
+        if preset not in ("stage", "grade", "custom"):
+            raise ValueError("Gauge preset must be 'stage', 'grade', or 'custom'.")
         self._preset = preset
         self._color = color
         self._bands = None
@@ -174,7 +184,7 @@ class EChartsGaugePreset(EChartsChart):
                     ),
                 }
             )
-        option.update(self.extra)
+        option = _deep_merge(option, self.extra)
         return option
 
     def _runtime_hooks(self):
@@ -275,12 +285,20 @@ class EChartsRace(EChartsChart):
     """Animate data series over a shared sequence of time labels."""
 
     def __init__(self, output, kind, interval):
+        if kind not in ("line", "bar"):
+            raise ValueError("Race kind must be 'line' or 'bar'.")
         super(EChartsRace, self).__init__(output, kind)
         if not isinstance(interval, Real) or not 100 <= interval < float("inf"):
             raise ValueError(
                 "Race interval must be a finite number of at least 100 milliseconds."
             )
         self._interval = int(interval)
+
+    def set_stack(self, group="total"):
+        """Stack line race series in a shared group. Use None to disable stacking."""
+        if self._chart_type != "line":
+            raise ValueError("set_stack() applies to line charts and line races.")
+        self._stack = group
 
     def _validate_data(self):
         labels = self.data.labels
@@ -299,11 +317,9 @@ class EChartsRace(EChartsChart):
 
     def _option(self):
         self._validate_data()
-        overrides = dict(self.extra)
         if self._chart_type == "line":
             option = super(EChartsRace, self)._option()
             option["series"] = [dict(series) for series in option["series"]]
-            overrides.pop("series", None)
             for dataset, series in zip(self.data.datasets, option["series"]):
                 values = (
                     dataset._series_values()
@@ -323,30 +339,39 @@ class EChartsRace(EChartsChart):
                 value
                 for dataset in self.data.datasets
                 for value in dataset.data
-                if value is not None
+                if _is_finite_real(value)
             ]
             minimum = min(values)
             maximum = max(values)
-            axis = {
+            whole = _all_integers(values)
+
+            def padded(bound, higher):
+                scaled = bound * 1.05
+                if not whole:
+                    return scaled
+                return int(math.ceil(scaled)) if higher else int(math.floor(scaled))
+
+            option["yAxis"] = {
                 "type": "value",
-                "min": minimum * 1.05,
-                "max": 1 if maximum == minimum else maximum * 1.05,
+                "min": padded(minimum, False),
+                "max": 1 if maximum == minimum else padded(maximum, True),
             }
-            custom_axis = overrides.get("yAxis", {})
-            if isinstance(custom_axis, dict):
-                axis.update(custom_axis)
-                overrides["yAxis"] = axis
+            overrides = dict(self.extra)
+            overrides.pop("series", None)
         else:
             values = [
                 value
                 for dataset in self.data.datasets
                 for value in dataset.data
-                if value is not None
+                if _is_finite_real(value)
             ]
+            top_value = max([1] + values) * 1.15
+            if _all_integers([1] + values):
+                top_value = int(math.ceil(top_value))
             option = {
                 "title": {"text": self._title, "subtext": self.data.labels[0]},
                 "grid": {"left": 115, "right": 65, "top": 75, "bottom": 48},
-                "xAxis": {"type": "value", "max": max([1] + values) * 1.15},
+                "xAxis": {"type": "value", "max": top_value},
                 "yAxis": {
                     "type": "category",
                     "inverse": True,
@@ -365,6 +390,7 @@ class EChartsRace(EChartsChart):
                     }
                 ],
             }
+            overrides = self.extra
         option.update(
             {
                 "animationDuration": 0,
@@ -372,8 +398,7 @@ class EChartsRace(EChartsChart):
                 "animationEasingUpdate": "linear",
             }
         )
-        option.update(overrides)
-        return option
+        return _deep_merge(option, overrides)
 
     def _runtime_hooks(self):
         labels = None if self._chart_type == "line" else self.data.labels
@@ -394,6 +419,10 @@ class EChartsDrilldown(EChartsChart):
     def __init__(self, output):
         super(EChartsDrilldown, self).__init__(output, "bar")
 
+    def set_stack(self, group="total"):
+        """Reject stacking because drill-down plots a single parent dataset."""
+        raise ValueError("set_stack() does not apply to drill-down charts.")
+
     def _groups(self):
         if len(self.data.datasets) > 1:
             raise ValueError(
@@ -407,6 +436,9 @@ class EChartsDrilldown(EChartsChart):
             )
         ]
 
+    def _plotted_values(self):
+        return [value for group in self._groups() for _, value in group["rows"]]
+
     def _option(self):
         groups = self._groups()
         option = {
@@ -414,7 +446,7 @@ class EChartsDrilldown(EChartsChart):
             "grid": {"top": 80, "bottom": 55},
             "tooltip": {"trigger": "item"},
             "xAxis": {"type": "category", "data": [group["name"] for group in groups]},
-            "yAxis": {"type": "value", "minInterval": 1},
+            "yAxis": self._value_axis(),
             "series": [
                 {
                     "type": "bar",
@@ -423,7 +455,9 @@ class EChartsDrilldown(EChartsChart):
                     "data": [
                         {
                             "value": sum(
-                                value for _, value in group["rows"] if value is not None
+                                value
+                                for _, value in group["rows"]
+                                if _is_finite_real(value)
                             ),
                             "groupId": group["id"],
                         }
@@ -433,7 +467,7 @@ class EChartsDrilldown(EChartsChart):
             ],
             "animationDurationUpdate": 450,
         }
-        option.update(self.extra)
+        option = _deep_merge(option, self.extra)
         return option
 
     def _runtime_hooks(self):
@@ -472,7 +506,12 @@ async (echarts, option) => {
             library.integrity = %s;
             library.crossOrigin = "anonymous";
             library.src = %s;
+            const fail = message => {
+                clearTimeout(library.timeout);
+                reject(new Error(message));
+            };
             library.onload = () => {
+                clearTimeout(library.timeout);
                 const seriesReady = ["bar3D", "scatter3D"].every(type =>
                     echarts.SeriesModel.getClass("series", type, false) &&
                     echarts.ChartView.getClass(type)
@@ -481,10 +520,14 @@ async (echarts, option) => {
                     echarts.ComponentView.getClass("grid3D")) {
                     resolve();
                 } else {
-                    reject(new Error("ECharts-GL did not register the required 3D chart types."));
+                    fail("ECharts-GL did not register the required 3D chart types.");
                 }
             };
-            library.onerror = () => reject(new Error("The verified ECharts-GL script could not load."));
+            library.onerror = () => fail("The verified ECharts-GL script could not load.");
+            library.timeout = setTimeout(() => {
+                library.remove();
+                fail("The verified ECharts-GL script timed out.");
+            }, 15000);
             document.head.appendChild(library);
         });
         window.pyrevitEChartsGLReady.catch(() => { delete window.pyrevitEChartsGLReady; });
@@ -515,6 +558,8 @@ class EChartsGLChart(EChartsChart):
     """Build 3D plot options and load ECharts-GL only when needed."""
 
     def __init__(self, output, kind, axes=("X", "Y", "Z")):
+        if kind not in ("bar3D", "scatter3D"):
+            raise ValueError("3D chart kind must be 'bar3D' or 'scatter3D'.")
         super(EChartsGLChart, self).__init__(output, kind)
         self._axes = axes
 
@@ -568,7 +613,7 @@ class EChartsGLChart(EChartsChart):
                 }
                 for dataset in self.data.datasets
             ]
-        option.update(self.extra)
+        option = _deep_merge(option, self.extra)
         return option
 
     def _runtime_hooks(self):
@@ -580,9 +625,9 @@ class EChartsGLChart(EChartsChart):
 
     def _fallback_data(self):
         rows = [
-            [dataset.label, x, y, z]
+            [dataset.label] + _point_coords(point, 3)
             for dataset in self.data.datasets
-            for x, y, z in dataset.data
+            for point in dataset.data
         ]
         columns = ["Series"] + list(self._axes)
         return rows, columns, self._title or "3D chart data"

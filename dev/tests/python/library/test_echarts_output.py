@@ -136,10 +136,8 @@ class EChartsOutputTests(unittest.TestCase):
         chart.draw()
 
         initializer = self.output.inject_script.call_args.args[0]
-        self.assertEqual(initializer.count("1234567"), 20001)
-        self.assertEqual(
-            initializer.split("const fallback = ", 1)[0].count("1234567"), 10001
-        )
+        self.assertEqual(initializer.count("1234567"), 10001)
+        self.assertNotIn("const fallback = ", initializer)
 
     def test_line_race_fallback_skips_building_options_and_playback(self):
         """Print data straight to the fallback when WebView2 is unavailable."""
@@ -269,19 +267,21 @@ class EChartsOutputTests(unittest.TestCase):
         self.assertEqual(drill._option()["series"][0]["data"][0]["value"], 7)
         self.assertEqual(drill._fallback_data()[0][0], ["A", "Missing", None])
 
-    def test_chart_load_failure_embeds_literal_fallback_rows(self):
-        """Provide the underlying data for the browser error path."""
+    def test_chart_load_failure_builds_the_table_from_the_option(self):
+        """Keep fallback rows out of the page until the browser needs them."""
         chart = self.chart_module.EChartsChart(self.output, "bar")
         label = "<unassigned> A|B"
         chart.data.labels = [label]
         chart.data.new_dataset("Doors").data = [7]
         chart.draw()
         initializer = self.output.inject_script.call_args.args[0]
-        fallback = initializer.split("const fallback = ", 1)[1].split(";\n", 1)[0]
-        rows, columns, title = json.loads(fallback)
-        self.assertEqual(rows, [["Doors", label, "7"]])
-        self.assertEqual(columns, ["Series", "Category", "Value"])
-        self.assertEqual(title, "Chart data")
+        self.assertIn("function fallbackFromOption", initializer)
+        self.assertNotIn("const fallback = ", initializer)
+        option = json.loads(
+            initializer.split("const option = ", 1)[1].split(";\n", 1)[0]
+        )
+        self.assertEqual(option["xAxis"]["data"], [label])
+        self.assertEqual(option["series"][0]["data"], [7])
 
     def test_renderer_uses_text_tooltips_with_unmodified_chart_labels(self):
         """Keep model labels literal even when a tooltip requests HTML."""
@@ -334,6 +334,17 @@ class EChartsOutputTests(unittest.TestCase):
         bars.data.new_dataset("Doors").data = [("A", "B", 7)]
         bars.draw()
         fixtures["bar3D"] = self.output.inject_script.call_args.args[0]
+
+        scatter_js = self.chart_module.EChartsChart(self.output, "scatter")
+        scatter_js.data.new_dataset("Points").data = [(1, 2, 8), None]
+        scatter_js.draw()
+        fixtures["scatter"] = self.output.inject_script.call_args.args[0]
+
+        unterminated = self.chart_module.EChartsChart(self.output, "bar")
+        unterminated.data.labels = ["Phase 2"]
+        unterminated.data.new_dataset("Pipe {DN|50").data = [12000.5]
+        unterminated.draw()
+        fixtures["unterminated"] = self.output.inject_script.call_args.args[0]
         script = """
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
@@ -344,6 +355,7 @@ function element() {
         addEventListener(name, callback) {this[name] = callback;},
         appendChild(child) {this.children.push(child); return child;},
         replaceChildren(...children) {this.children = children;},
+        remove() {},
         createCaption() {return this.appendChild(element());},
         createTHead() {return this.appendChild(element());},
         createTBody() {return this.appendChild(element());},
@@ -364,19 +376,43 @@ async function run(kind, blocked = false) {
         setOption: value => updates.push(value),
         on: (name, query, callback) => {events[name] = callback;}
     };
-    const context = {document, window: {echarts: {init: () => chart},
+    const echarts = {init: () => chart};
+    const context = {document, window: {echarts,
         pyrevitEChartsGLReady: Promise.resolve()},
-        ResizeObserver: class {observe() {}}, console: {error() {}}};
+        ResizeObserver: class {observe() {}}, console: {error() {}},
+        setTimeout, clearTimeout};
     vm.runInNewContext(sources[kind], context);
     await new Promise(resolve => setImmediate(resolve));
     const option = updates[0];
-    if (blocked) {
+    if (blocked === "timeout") {
+        assert.match(root.children[0].textContent, /timed out/i);
+    } else if (blocked) {
         assert.match(root.children[0].textContent, /Could not render/);
-        const cells = root.children[1].children[2].children[0].children;
-        assert.deepEqual(cells.map(cell => cell.textContent), ["<b>Option A</b>", "{3D} Cost", "70"]);
+        if (kind === "bar3D") {
+            const headerCells = root.children[1].children[1].children[0].children;
+            assert.deepEqual(headerCells.map(cell => cell.textContent), ["Series", "X", "Y", "Z"]);
+            const rowCells = root.children[1].children[2].children[0].children;
+            assert.deepEqual(rowCells.map(cell => cell.textContent), ["Doors", "A", "B", "7"]);
+        } else if (kind === "scatter") {
+            const row0 = root.children[1].children[2].children[0].children;
+            const row1 = root.children[1].children[2].children[1].children;
+            assert.deepEqual(row0.map(cell => cell.textContent), ["Points", "1", "2"]);
+            assert.deepEqual(row1.map(cell => cell.textContent), ["Points", "", ""]);
+        } else {
+            const cells = root.children[1].children[2].children[0].children;
+            assert.deepEqual(cells.map(cell => cell.textContent), ["<b>Option A</b>", "{3D} Cost", "70"]);
+        }
     } else if (kind === "titleOnly") {
         assert.equal(option.tooltip.renderMode, "richText");
         assert.equal(option.tooltip.formatter, undefined);
+    } else if (kind === "unterminated") {
+        assert.equal(option.tooltip.renderMode, "richText");
+        assert.equal(typeof option.tooltip.formatter, "function");
+        const text = option.tooltip.formatter([{seriesIndex:0, axisValueLabel:"Phase 2", value:12000.5}]);
+        assert.equal(text, "Phase 2\\nPipe {pyrevitLiteral|{}DN|50: 12000.5");
+        context.window.echarts.format = {addCommas: v => "12,000.5"};
+        const formatted = option.tooltip.formatter([{seriesIndex:0, axisValueLabel:"Phase 2", value:12000.5}]);
+        assert.equal(formatted, "Phase 2\\nPipe {pyrevitLiteral|{}DN|50: 12,000.5");
     } else if (kind === "drilldown") {
         assert.equal(option.title, null);
         events.click({data:{groupId:"category-0"}});
@@ -384,7 +420,7 @@ async function run(kind, blocked = false) {
         assert.equal(detail.xAxis.data[0], "{tag|Door}");
         assert.equal(detail.title, undefined);
         const text = option.tooltip.formatter({seriesIndex:0, name:detail.xAxis.data[0], value:4});
-        assert.equal(text, "{pyrevitLiteral|{tag|Door}}: 4");
+        assert.equal(text, "{pyrevitLiteral|{}tag|Door}: 4");
         const back = root.children[0];
         assert.equal(back.hidden, false);
         back.click();
@@ -397,13 +433,58 @@ async function run(kind, blocked = false) {
         assert.equal(option.tooltip.renderMode, "richText");
         const text = option.tooltip.formatter({seriesIndex:0, name:"<b>Option A</b>", value:[70,90]});
         assert(text.includes("<b>Option A</b>"));
-        assert(text.includes("{3D} Cost: 70"));
+        assert(text.includes("{pyrevitLiteral|{}3D} Cost: 70"));
         assert(text.includes("Quality: 90"));
         assert(!text.includes("series 0"));
     }
 }
+async function runLateMountAndTimeout(source) {
+    let mounted = false;
+    let observerCallback;
+    let observerDisconnected = false;
+    const root = element();
+    const pendingTimeouts = [];
+    const chart = {setOption() {}, on() {}};
+    const document = {
+        body: {},
+        getElementById: () => mounted ? root : null,
+        createElement: element,
+        head: {appendChild() {}}
+    };
+    const context = {
+        document,
+        window: {echarts: {init: () => chart}},
+        ResizeObserver: class {observe() {}},
+        MutationObserver: class {
+            constructor(callback) {observerCallback = callback;}
+            observe() {}
+            disconnect() {observerDisconnected = true;}
+        },
+        console: {error() {}},
+        setTimeout: fn => {pendingTimeouts.push(fn); return pendingTimeouts.length;},
+        clearTimeout() {}
+    };
+    vm.runInNewContext(source, context);
+    assert.equal(pendingTimeouts.length, 0);
+    mounted = true;
+    observerCallback();
+    assert.equal(observerDisconnected, true);
+    assert.equal(pendingTimeouts.length, 1);
+    pendingTimeouts[0]();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(root.children[0].textContent, /timed out/i);
+    assert.equal(context.window.pyrevitEChartsReady, undefined);
+}
 Promise.all([
-    run("radar"), run("radar", true), run("titleOnly"), run("drilldown"), run("bar3D")
+    run("radar"),
+    run("radar", true),
+    run("titleOnly"),
+    run("unterminated"),
+    run("drilldown"),
+    run("bar3D"),
+    run("bar3D", true),
+    run("scatter", true),
+    runLateMountAndTimeout(sources.radar)
 ]).catch(error => {
     console.error(error);
     process.exitCode = 1;
@@ -434,3 +515,197 @@ Promise.all([
             )
             self.assertRegex(initializer, pattern)
         self.assertNotIn("Promise.resolve(window.echarts)", initializer)
+
+    def test_review_followups_for_scales_merges_and_invalid_setters(self):
+        """Lock the scale, merge, and validation fixes from the #4299 review."""
+        bar = self.chart_module.EChartsChart(self.output, "bar")
+        bar.data.labels = ["A"]
+        bar.data.new_dataset("Doors").data = [0.12]
+        self.assertNotIn("minInterval", bar._option()["yAxis"])
+        bar.data.datasets[0].data = [4]
+        self.assertEqual(bar._option()["yAxis"]["minInterval"], 1)
+        with self.assertRaises(ValueError):
+            bar.set_smooth()
+        bar.extra = {"xAxis": {"axisLabel": {"rotate": 45}}}
+        self.assertEqual(bar._option()["xAxis"]["data"], ["A"])
+        self.assertEqual(bar._option()["xAxis"]["axisLabel"]["rotate"], 45)
+
+        scatter = self.chart_module.EChartsChart(self.output, "scatter")
+        scatter.data.new_dataset("Points").data = [(1, 2, 8), None]
+        scatter.draw()
+        self.assertEqual(scatter._fallback_data()[0], [["Points", 1, 2], ["Points", None, None]])
+
+        radar = self.chart_module.EChartsChart(self.output, "radar")
+        radar.data.labels = ["Cost"]
+        radar.data.new_dataset("A").data = [1450]
+        self.assertEqual(radar._option()["radar"]["indicator"][0]["max"], 1450)
+
+        line = self.chart_module.EChartsChart(self.output, "line")
+        line.data.labels = ["A"]
+        line.data.new_dataset("Doors").data = [float("nan")]
+        line.draw()
+        option = json.loads(
+            self.output.inject_script.call_args.args[0].split("const option = ", 1)[1].split(";\n", 1)[0]
+        )
+        self.assertIsNone(option["series"][0]["data"][0])
+
+        pie = self.chart_module.EChartsChart(self.output, "pie")
+        self.assertEqual(pie._option()["series"][0]["radius"], "68%")
+        with self.assertRaises(ValueError):
+            self.presets.EChartsRace(self.output, "area", 1000)
+
+        bar.set_stack("total")
+        self.assertEqual(bar._option()["series"][0]["stack"], "total")
+        with self.assertRaises(ValueError):
+            bar.set_max(10)
+
+        drilldown = self.presets.EChartsDrilldown(self.output)
+        drilldown.data.new_dataset("Doors").data = [
+            ("A", [("Missing", float("nan")), ("B", 7)])
+        ]
+        self.assertEqual(drilldown._option()["series"][0]["data"][0]["value"], 7)
+        with self.assertRaises(ValueError):
+            drilldown.set_stack()
+
+        line_race = self.presets.EChartsRace(self.output, "line", 1000)
+        line_race.data.labels = ["First", "Second"]
+        line_race.data.new_dataset("Doors").data = [4, float("nan")]
+        line_race.extra = {"grid": {"top": 90}}
+        race_option = line_race._option()
+        self.assertIsInstance(race_option["yAxis"]["max"], int)
+        self.assertEqual(race_option["grid"]["left"], 56)
+        self.assertEqual(race_option["grid"]["top"], 90)
+
+        bar_race = self.presets.EChartsRace(self.output, "bar", 1000)
+        bar_race.data.labels = ["First", "Second"]
+        bar_race.data.new_dataset("Doors").data = [10, float("inf")]
+        self.assertIsInstance(bar_race._option()["xAxis"]["max"], int)
+        with self.assertRaises(ValueError):
+            bar_race.set_stack()
+
+        calendar = self.presets.EChartsCalendar(self.output, "2026")
+        calendar.data.new_dataset("Doors").data = [("2026-01-01", float("inf"))]
+        self.assertEqual(calendar._option()["visualMap"]["max"], 1)
+        self.assertEqual(
+            calendar._fallback_data()[0], [["Doors", "2026-01-01", float("inf")]]
+        )
+
+        gl = self.presets.EChartsGLChart(self.output, "scatter3D")
+        gl.data.new_dataset("Points").data = [(1, 2, 3, 4), None]
+        self.assertEqual(
+            gl._fallback_data()[0], [["Points", 1, 2, 3], ["Points", None, None, None]]
+        )
+
+        self.assertNotIn("isfinite", (_OUTPUT / "echarts.py").read_text(encoding="utf-8"))
+        self.assertNotIn(
+            "isfinite", (_OUTPUT / "echarts_presets.py").read_text(encoding="utf-8")
+        )
+
+    def test_eleven_factory_families_and_validation_on_output_window(self):
+        """Expose only the 11 agreed ECharts factories and reject invalid variants."""
+        output_init = _OUTPUT / "__init__.py"
+
+        def make_mod(name, **attrs):
+            mod = types.ModuleType(name)
+            mod.__dict__.update(attrs)
+            return mod
+
+        envvars = make_mod(
+            "pyrevit.coreutils.envvars",
+            OUTPUT_STYLESHEET_ENVVAR="x",
+            set_pyrevit_env_var=lambda *a: None,
+        )
+        charts = make_mod("pyrevit.coreutils.charts")
+        logger = make_mod("pyrevit.coreutils.logger", get_logger=lambda name: Mock())
+        coreutils = make_mod(
+            "pyrevit.coreutils", envvars=envvars, charts=charts, logger=logger
+        )
+        linkmaker = make_mod("pyrevit.output.linkmaker")
+        events = make_mod("pyrevit.revit.events")
+        output_pkg = make_mod(
+            "pyrevit.output",
+            linkmaker=linkmaker,
+            echarts=self.chart_module,
+            echarts_presets=self.presets,
+        )
+        modules = {
+            "pyrevit": make_mod(
+                "pyrevit",
+                HOST_APP=None,
+                EXEC_PARAMS=None,
+                DB=None,
+                framework=None,
+                coreutils=coreutils,
+            ),
+            "pyrevit.compat": make_mod(
+                "pyrevit.compat", IRONPY=False, PY3=True, safe_strtype=str
+            ),
+            "pyrevit.coreutils": coreutils,
+            "pyrevit.coreutils.envvars": envvars,
+            "pyrevit.coreutils.charts": charts,
+            "pyrevit.coreutils.logger": logger,
+            "pyrevit.runtime": make_mod("pyrevit.runtime"),
+            "pyrevit.runtime.types": make_mod(
+                "pyrevit.runtime.types", ScriptConsoleManager=None, ScriptOutput=None
+            ),
+            "pyrevit.userconfig": make_mod(
+                "pyrevit.userconfig",
+                user_config=types.SimpleNamespace(output_stylesheet=None),
+            ),
+            "pyrevit.output": output_pkg,
+            "pyrevit.output.linkmaker": linkmaker,
+            "pyrevit.output.echarts": self.chart_module,
+            "pyrevit.output.echarts_presets": self.presets,
+            "pyrevit.revit": make_mod("pyrevit.revit", events=events),
+            "pyrevit.revit.events": events,
+        }
+        with patch.dict(sys.modules, modules):
+            spec = importlib.util.spec_from_file_location(
+                "pyrevit_output_test", output_init
+            )
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            window = module.PyRevitOutputWindow.__new__(module.PyRevitOutputWindow)
+            factories = sorted(
+                name for name in dir(window) if name.startswith("make_echarts_")
+            )
+            self.assertEqual(
+                factories,
+                [
+                    "make_echarts_bar",
+                    "make_echarts_bar3d",
+                    "make_echarts_bar_drilldown",
+                    "make_echarts_calendar_heatmap",
+                    "make_echarts_gauge",
+                    "make_echarts_line",
+                    "make_echarts_pie",
+                    "make_echarts_race",
+                    "make_echarts_radar",
+                    "make_echarts_scatter",
+                    "make_echarts_scatter3d",
+                ],
+            )
+            self.assertEqual(window.make_echarts_pie("filled")._chart_type, "pie")
+            self.assertEqual(
+                window.make_echarts_pie("doughnut")._chart_type, "rounded_doughnut"
+            )
+            self.assertEqual(
+                window.make_echarts_pie("padded")._chart_type, "padded_pie"
+            )
+            self.assertEqual(window.make_echarts_radar("default")._chart_type, "radar")
+            self.assertEqual(
+                window.make_echarts_radar("customized", "side_by_side")._radar_layout,
+                "side_by_side",
+            )
+            self.assertEqual(window.make_echarts_gauge()._chart_type, "gauge")
+            self.assertEqual(window.make_echarts_gauge("stage")._preset, "stage")
+            self.assertEqual(window.make_echarts_race("line")._chart_type, "line")
+            for bad in (
+                lambda: window.make_echarts_pie("ring"),
+                lambda: window.make_echarts_radar("fancy"),
+                lambda: window.make_echarts_radar("default", "grid"),
+                lambda: window.make_echarts_gauge("dial"),
+                lambda: window.make_echarts_race("area"),
+            ):
+                with self.assertRaises(ValueError):
+                    bad()

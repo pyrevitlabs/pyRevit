@@ -13,7 +13,8 @@ series.data = [18, 12, 14, 6]
 series.set_color("#5470c6")
 chart.draw()
 
-chart = output.make_echarts_smoothed_line()
+chart = output.make_echarts_line()
+chart.set_smooth()
 chart.set_title("Open model issues by week (smoothed)")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
 series = chart.data.new_dataset("Open issues")
@@ -21,7 +22,8 @@ series.data = [18, 12, 14, 6]
 series.set_color("#5470c6")
 chart.draw()
 
-chart = output.make_echarts_area()
+chart = output.make_echarts_line()
+chart.set_area()
 chart.set_title("Open model issues by week (area)")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
 series = chart.data.new_dataset("Open issues")
@@ -29,7 +31,8 @@ series.data = [18, 12, 14, 6]
 series.set_color("#5470c6")
 chart.draw()
 
-chart = output.make_echarts_stacked_line()
+chart = output.make_echarts_line()
+chart.set_stack()
 chart.set_title("Open model issues by discipline")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
 
@@ -42,7 +45,9 @@ structure.data = [8, 5, 6, 2]
 structure.set_color("#d97706")
 chart.draw()
 
-chart = output.make_echarts_stacked_area()
+chart = output.make_echarts_line()
+chart.set_stack()
+chart.set_area()
 chart.set_title("Open model issues by discipline (area)")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
 
@@ -63,7 +68,7 @@ series.data = [12, 4, 7]
 series.set_color("#5470c6")
 chart.draw()
 
-chart = output.make_echarts_styled_bar()
+chart = output.make_echarts_bar()
 chart.set_title("Doors highlighted")
 chart.data.labels = ["Walls", "Doors", "Windows"]
 series = chart.data.new_dataset("Count")
@@ -72,14 +77,14 @@ series.set_color("#5470c6")
 series.set_item_style(1, color="#d97706", border_radius=[6, 6, 0, 0])
 chart.draw()
 
-chart = output.make_echarts_rounded_doughnut()
+chart = output.make_echarts_pie(style="doughnut")
 chart.set_title("Model issues by status")
 chart.data.labels = ["Open", "In review", "Resolved"]
 series = chart.data.new_dataset("Issues")
 series.data = [12, 7, 21]
 chart.draw()
 
-chart = output.make_echarts_padded_pie(pad_angle=5)
+chart = output.make_echarts_pie(style="padded", pad_angle=5)
 chart.set_title("Model issues by status (padded pie)")
 chart.data.labels = ["Open", "In review", "Resolved"]
 series = chart.data.new_dataset("Issues")
@@ -122,7 +127,7 @@ structure.data = [74, 88, 95, 67, 82]
 structure.set_color("#d97706")
 chart.draw()
 
-chart = output.make_echarts_customized_radar(layout="overlay")
+chart = output.make_echarts_radar(style="customized", layout="overlay")
 chart.set_title("Model-check profiles")
 chart.set_radar_grid(shape="polygon", rings=5, label_color="#334155", label_size=12)
 chart.data.labels = ["Naming", "Parameters", "Coordination", "Docs", "Warnings"]
@@ -169,27 +174,27 @@ reading.set_value(72)
 gauge.draw()
 
 
-gauge = output.make_echarts_stage_gauge()
+gauge = output.make_echarts_gauge(preset="stage")
 gauge.set_title("Coordination readiness by stage")
 gauge.set_bands([(0.4, "#e86971"), (0.75, "#e0ae48"), (1, "#5bbd9b")])
 gauge.set_value_format("{value}%")
 gauge.data.new_dataset("Readiness").set_value(68)
 gauge.draw()
 
-gauge = output.make_echarts_grade_gauge()
+gauge = output.make_echarts_gauge(preset="grade")
 gauge.set_title("Model quality grade")
 gauge.set_value_format("{value}/100")
 gauge.data.new_dataset("Grade B").set_value(73)
 gauge.draw()
 
-gauge = output.make_echarts_custom_gauge(color="#7c3aed")
+gauge = output.make_echarts_gauge(preset="custom", color="#7c3aed")
 gauge.set_title("Review progress")
 gauge.set_value_format("{value}%")
 gauge.data.new_dataset("Reviewed").set_value(81)
 gauge.draw()
 
 
-chart = output.make_echarts_line_race(interval=1000)
+chart = output.make_echarts_race("line", interval=1000)
 chart.set_title("Issue closures by week")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5"]
 chart.data.new_dataset("Architecture").data = [4, 9, 12, 20, 23]
@@ -206,7 +211,7 @@ counts.data = [
 ]
 chart.draw()
 
-chart = output.make_echarts_bar_race(interval=1000)
+chart = output.make_echarts_race("bar", interval=1000)
 chart.set_title("Review activity by discipline")
 chart.data.labels = ["Week 1", "Week 2", "Week 3", "Week 4"]
 chart.data.new_dataset("Architecture").data = [16, 24, 28, 42]
