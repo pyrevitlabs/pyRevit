@@ -566,15 +566,27 @@ Promise.all([
         self.assertEqual(drilldown._option()["series"][0]["data"][0]["value"], 7)
         with self.assertRaises(ValueError):
             drilldown.set_stack()
+        drilldown.data.new_dataset("Extra").data = []
+        with self.assertRaises(ValueError):
+            drilldown._option()
 
         line_race = self.presets.EChartsRace(self.output, "line", 1000)
         line_race.data.labels = ["First", "Second"]
         line_race.data.new_dataset("Doors").data = [4, float("nan")]
+        line_race.set_stack("total")
         line_race.extra = {"grid": {"top": 90}}
         race_option = line_race._option()
         self.assertIsInstance(race_option["yAxis"]["max"], int)
         self.assertEqual(race_option["grid"]["left"], 56)
         self.assertEqual(race_option["grid"]["top"], 90)
+        self.assertEqual(race_option["series"][0]["stack"], "total")
+        with self.assertRaises(ValueError):
+            self.presets.EChartsRace(self.output, "line", 50)
+        bad_race = self.presets.EChartsRace(self.output, "bar", 1000)
+        bad_race.data.labels = ["First", "Second"]
+        bad_race.data.new_dataset("Doors").data = [1]
+        with self.assertRaises(ValueError):
+            bad_race._option()
 
         bar_race = self.presets.EChartsRace(self.output, "bar", 1000)
         bar_race.data.labels = ["First", "Second"]
@@ -592,8 +604,60 @@ Promise.all([
 
         gl = self.presets.EChartsGLChart(self.output, "scatter3D")
         gl.data.new_dataset("Points").data = [(1, 2, 3, 4), None]
+        self.assertEqual(gl._option()["series"][0]["type"], "scatter3D")
         self.assertEqual(
             gl._fallback_data()[0], [["Points", 1, 2, 3], ["Points", None, None, None]]
+        )
+        with self.assertRaises(ValueError):
+            self.presets.EChartsGLChart(self.output, "mesh")
+
+        stage = self.presets.EChartsGaugePreset(self.output, "stage")
+        stage.set_title("Stage")
+        stage.data.new_dataset("Readiness").set_value(50)
+        self.assertEqual(stage._option()["title"]["text"], "Stage")
+        self.assertEqual(stage._runtime_hooks(), ("() => {}", "() => {}"))
+        grade = self.presets.EChartsGaugePreset(self.output, "grade")
+        self.assertEqual(grade._option()["series"][0]["startAngle"], 180)
+        self.assertIn("axisLabel.formatter", grade._runtime_hooks()[0])
+        with self.assertRaises(ValueError):
+            self.presets.EChartsGaugePreset(self.output, "dial")
+        with self.assertRaises(ValueError):
+            stage.set_bands([(0.5, "red")])
+
+        custom_radar = self.chart_module.EChartsChart(
+            self.output, "customized_radar", radar_layout="side_by_side"
+        )
+        custom_radar.set_min(0)
+        custom_radar.set_max(100)
+        custom_radar.set_radar_grid(
+            shape="circle", rings=4, label_color="#111", label_size=11
+        )
+        custom_radar.set_radar_axis_scale("Cost", minimum=10, maximum=90)
+        custom_radar.data.labels = ["Cost", "Quality"]
+        p1 = custom_radar.data.new_dataset("A")
+        p1.data = [40, 80]
+        p1.set_color(10, 20, 30, 0.8)
+        p1.set_fill("#123456", opacity=0.3)
+        p1.set_line("#123456", width=2, style="dashed", hover_width=4)
+        p1.set_marker("rect", size=6, border_color="#fff", border_width=1)
+        p1.set_score_labels("always")
+        p2 = custom_radar.data.new_dataset("B")
+        p2.data = [50, 70]
+        radar_opt = custom_radar._option()
+        self.assertEqual(len(radar_opt["radar"]), 2)
+        self.assertEqual(radar_opt["radar"][0]["indicator"][0]["min"], 10)
+
+        gauge = self.chart_module.EChartsChart(self.output, "gauge")
+        gauge.set_min(10)
+        gauge.set_max(90)
+        gauge.set_value_format("{value}%")
+        gauge.data.new_dataset("Done").set_value(45)
+        self.assertEqual(gauge._option()["series"][0]["detail"]["formatter"], "{value}%")
+
+        scatter_extra = self.chart_module.EChartsChart(self.output, "scatter")
+        scatter_extra.data.new_dataset("Pts").data = [{"value": [3, 4]}, 5]
+        self.assertEqual(
+            scatter_extra._fallback_data()[0], [["Pts", 3, 4], ["Pts", None, 5]]
         )
 
         self.assertNotIn("isfinite", (_OUTPUT / "echarts.py").read_text(encoding="utf-8"))
