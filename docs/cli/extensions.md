@@ -37,7 +37,7 @@ $ pyrevit extend ui MyExtension "https://www.github.com/my-extension.git" --dest
 
 !!! warning ""
 
-    **Deprecated in Github:**  If you are cloning your extension from a private repository, you can provide the `--username` and `--password` to the repo account as well.
+    **Username and password:** `--username` and `--password` work with git hosts that accept an account password. GitHub accepts a token instead, so use `--token` there.
 
 #### Managing Installed Extensions
 

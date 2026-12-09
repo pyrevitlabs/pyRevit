@@ -773,14 +773,7 @@ class BindingParityTests(unittest.TestCase):
             self.assertEqual("Ada Lovelace", window.name_tb.Text)
 
     def test_reactive_property_recovers_after_initial_getter_error(self):
-        """A Reactive getter that fails during binding can later provide its value.
-
-        IronPython 3.4 does not recover yet; see pyrevitlabs/pyRevit#4161.
-        """
-        if IRONPY and sys.version_info[0] == 3:
-            self.skipTest(
-                "IronPython 3 does not recover from an initial getter error (#4161)"
-            )
+        """A Reactive getter that fails during binding can later provide its value."""
 
         class Model(forms.Reactive):
             def __init__(self):
@@ -806,6 +799,78 @@ class BindingParityTests(unittest.TestCase):
             model.OnPropertyChanged("name")
             expression.UpdateTarget()
             self.assertEqual("recovered", window.name_tb.Text)
+
+    def test_two_way_text_to_int_property_matches_plain_attribute(self):
+        """A TwoWay TextBox writes the same type to an int property.
+
+        The plain attribute is the comparison. Guards the type reported for property descriptors during binding.
+        """
+
+        class Source(object):
+            def __init__(self):
+                self.plain = 1
+                self._computed = 1
+
+            @property
+            def computed(self):
+                return self._computed
+
+            @computed.setter
+            def computed(self, value):
+                self._computed = value
+
+        source = Source()
+        window = _XamlWindow(
+            '<StackPanel><TextBox x:Name="plain_tb" Text="{Binding plain, Mode=TwoWay}"/>'
+            '<TextBox x:Name="computed_tb" Text="{Binding computed, Mode=TwoWay}"/>'
+            "</StackPanel>"
+        )
+        window.DataContext = source
+        with _Shown(window):
+            for box in (window.plain_tb, window.computed_tb):
+                box.Text = "5"
+                box.GetBindingExpression(
+                    framework.Controls.TextBox.TextProperty
+                ).UpdateSource()
+        self.assertEqual(5, int(source.plain))
+        self.assertEqual(5, int(source._computed))
+        self.assertIs(type(source.plain), type(source._computed))
+
+    def test_two_way_checkbox_to_bool_property_matches_plain_attribute(self):
+        """A TwoWay CheckBox writes the same value and type to a bool property.
+
+        The plain attribute is the comparison.
+        """
+
+        class Source(object):
+            def __init__(self):
+                self.plain = False
+                self._computed = False
+
+            @property
+            def computed(self):
+                return self._computed
+
+            @computed.setter
+            def computed(self, value):
+                self._computed = value
+
+        source = Source()
+        window = _XamlWindow(
+            '<StackPanel><CheckBox x:Name="plain_cb" IsChecked="{Binding plain, Mode=TwoWay}"/>'
+            '<CheckBox x:Name="computed_cb" IsChecked="{Binding computed, Mode=TwoWay}"/>'
+            "</StackPanel>"
+        )
+        window.DataContext = source
+        with _Shown(window):
+            for box in (window.plain_cb, window.computed_cb):
+                box.IsChecked = True
+                box.GetBindingExpression(
+                    framework.Controls.Primitives.ToggleButton.IsCheckedProperty
+                ).UpdateSource()
+        self.assertTrue(source.plain)
+        self.assertTrue(source._computed)
+        self.assertIs(type(source.plain), type(source._computed))
 
     def test_namedtuple_items_in_template(self):
         """Fields of namedtuple items bind inside an item template.

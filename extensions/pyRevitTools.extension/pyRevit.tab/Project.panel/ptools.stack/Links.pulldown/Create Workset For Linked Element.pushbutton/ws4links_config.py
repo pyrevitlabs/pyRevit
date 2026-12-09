@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 from pyrevit import script, forms
-from pyrevit.userconfig import user_config
+from pyrevit.coreutils import applocales
 from ws4links_script import main
 from ws4links_translations import TRANSLATIONS_CONFIG
 
@@ -18,9 +18,7 @@ set_all = my_config.get_option("set_all", False)
 custom_prefix_for_rvt = my_config.get_option("custom_prefix_for_rvt", False)
 custom_prefix_for_dwg = my_config.get_option("custom_prefix_for_dwg", False)
 
-translations = TRANSLATIONS_CONFIG.get(
-    user_config.user_locale, TRANSLATIONS_CONFIG["en_us"]
-)  # type: dict[str, str | list]
+translations = applocales.get_locale_string(TRANSLATIONS_CONFIG)  # type: dict[str, str | list]
 
 opts = [
     MyOption(translations["Options.SetTypeWorkset.Text"], set_type_ws),

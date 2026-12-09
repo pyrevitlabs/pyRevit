@@ -310,6 +310,10 @@ class SettingsWindow(forms.WPFWindow):
 
         # output settings
         self.cur_stylesheet_tb.Text = output.get_stylesheet()
+        self.outputonrevitmonitor_cb.IsChecked = (
+            user_config.core.OutputOpenOnRevitMonitor
+        )
+        self.outputkeepontop_cb.IsChecked = user_config.core.OutputKeepOnTop
         # pyrevit gui settings
         self.loadtooltipex_cb.IsChecked = user_config.tooltip_debug_info
         self.showtabicons_cb.IsChecked = user_config.core.ShowTabIcons
@@ -445,6 +449,24 @@ class SettingsWindow(forms.WPFWindow):
     def _setup_agent(self):
         self._agent_enabled_at_open = PyRevit.PyRevitConfigs.GetAgentEnabled()
         self.agent_cb.IsChecked = self._agent_enabled_at_open
+        self._agent_session_start_at_open = (
+            PyRevit.PyRevitConfigs.GetAgentSessionStart()
+        )
+        self.agent_session_auto_rb.IsChecked = (
+            self._agent_session_start_at_open == "auto"
+        )
+        self.agent_session_user_rb.IsChecked = (
+            self._agent_session_start_at_open != "auto"
+        )
+        self._agent_recording_start_at_open = (
+            PyRevit.PyRevitConfigs.GetAgentRecordingStart()
+        )
+        self.agent_recording_auto_rb.IsChecked = (
+            self._agent_recording_start_at_open == "auto"
+        )
+        self.agent_recording_user_rb.IsChecked = (
+            self._agent_recording_start_at_open != "auto"
+        )
         self.agent_tab_highlight_cb.IsChecked = (
             PyRevit.PyRevitConfigs.GetAgentTabHighlight()
         )
@@ -1016,6 +1038,10 @@ class SettingsWindow(forms.WPFWindow):
             user_config.output_stylesheet = self.cur_stylesheet_tb.Text
         elif user_config.output_stylesheet != default_stylesheet:
             user_config.output_stylesheet = None
+        user_config.core.OutputOpenOnRevitMonitor = (
+            self.outputonrevitmonitor_cb.IsChecked
+        )
+        user_config.core.OutputKeepOnTop = self.outputkeepontop_cb.IsChecked
         # pyrevit gui settings
         if (
             self.loadtooltipex_cb.IsChecked != user_config.tooltip_debug_info
@@ -1068,12 +1094,20 @@ class SettingsWindow(forms.WPFWindow):
     def _save_agent(self):
         request_reload = False
         enabled = bool(self.agent_cb.IsChecked)
-        if enabled != self._agent_enabled_at_open:
+        session_start = "auto" if self.agent_session_auto_rb.IsChecked else "user"
+        recording_start = "auto" if self.agent_recording_auto_rb.IsChecked else "user"
+        start_changed = (
+            session_start != self._agent_session_start_at_open
+            or recording_start != self._agent_recording_start_at_open
+        )
+        if enabled != self._agent_enabled_at_open or (enabled and start_changed):
             request_reload = forms.alert(
                 self.get_locale_string("Agent.Changed"), yes=True, no=True
             )
 
         PyRevit.PyRevitConfigs.SetAgentEnabled(enabled)
+        PyRevit.PyRevitConfigs.SetAgentSessionStart(session_start)
+        PyRevit.PyRevitConfigs.SetAgentRecordingStart(recording_start)
         PyRevit.PyRevitConfigs.SetAgentTabHighlight(
             bool(self.agent_tab_highlight_cb.IsChecked)
         )

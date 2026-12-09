@@ -7,6 +7,6 @@
     <sys:String x:Key="save_transaction">Salvar memória de seleção como filtro de seleção</sys:String>
     <sys:String x:Key="save_done">{0} elementos salvos como filtro de seleção "{1}".</sys:String>
     <sys:String x:Key="save_failed">O Revit rejeitou a alteração, então nenhum filtro de seleção foi salvo.</sys:String>
-    <sys:String x:Key="purge_nothing">Não há arquivos de memória para remover.</sys:String>
-    <sys:String x:Key="purge_done">{0} arquivos de memória removidos:</sys:String>
+    <sys:String x:Key="purge_nothing">Não há arquivos de memória de seleção para remover.</sys:String>
+    <sys:String x:Key="purge_done">{0} arquivos de memória de seleção removidos:</sys:String>
 </ResourceDictionary>

@@ -113,7 +113,7 @@
     <system:String x:Key="ScopeBoxHasNoGeometry">The scope box has no geometry.</system:String>
     <system:String x:Key="NoCropBoxActive">No crop box active</system:String>
     <system:String x:Key="CropBoxDrivenByScopeBox">A scope box drives this crop box.</system:String>
-    <system:String x:Key="CropBoxHasCustomShape">The crop region has a custom shape.</system:String>
+    <system:String x:Key="CropBoxHasCustomShape">The crop region has a custom shape. Reset Crop in Revit removes it.</system:String>
     <system:String x:Key="BoxCreatedFormat">Box created from {0}</system:String>
     <system:String x:Key="UnsupportedViewType">Unsupported view type.</system:String>
     <system:String x:Key="Activated">activated</system:String>
@@ -187,7 +187,7 @@
     <system:String x:Key="PreviewSnappedTo">Snapped to {0}</system:String>
     <system:String x:Key="PreviewHelp">Drag the round handles to move a face; hold Alt to skip snapping. Drag the arrow above the box to rotate it. Drag to orbit, Shift-drag or right-drag to pan, scroll to zoom.</system:String>
     <system:String x:Key="PreviewBlockedScopeBox">A scope box drives this crop box, so it cannot be edited here.</system:String>
-    <system:String x:Key="PreviewBlockedCropShape">This crop region has a custom shape and cannot be edited here.</system:String>
+    <system:String x:Key="PreviewBlockedCropShape">This crop region has a custom shape and cannot be edited here. Reset Crop in Revit removes it.</system:String>
     <system:String x:Key="PreviewApplied">Box applied.</system:String>
     <system:String x:Key="PreviewFailed">Could not apply the box: {0}</system:String>
     <system:String x:Key="PreviewSize">Size:</system:String>

@@ -17,7 +17,7 @@ The list changes with the active view and the selection: the same dialog in a fl
 
 ![Paste State dialog](../assets/tools/copy-paste-state/paste-state-dialog.png)
 
-A copied property stays in memory until you copy it again, or until [Purge Memory Files](selection-memory.md#purging-all-memory-files) removes it. Some properties can be pasted into any project, others only into the project they were copied in.
+A copied property stays in memory until you copy it again. Some properties can be pasted into any project, others only into the project they were copied in.
 
 ## What can be copied
 
@@ -32,11 +32,11 @@ A copied property stays in memory until you copy it again, or until [Purge Memor
 
 !!! note "Pasting crops between 2D and 3D views"
 
-    Copy a crop from a 3D view to 3D views, and from any other view to other views. A crop shape copied from a 2D view does not replace the crop box of a 3D view, it only switches that crop box on or off, and a 3D crop box cannot be pasted into a 2D view. Revit also requires the copied crop shape to be parallel to the plane of the target view, so a plan crop cannot be pasted into a section.
+    Copy a crop from a 3D view to 3D views, and from any other view to other views. A crop shape copied from a 2D view must also be parallel to the plane of the target view, so a plan crop cannot be pasted into a section. A split crop also needs a target whose crop is not rotated against the copied one. Target views that do not fit are left unchanged, and a message lists them. The other target views still get the crop.
 
 !!! note "Split crop regions"
 
-    A split crop region has more than one boundary. Only the first boundary is copied, so the pasted crop can be smaller than the original. If the target view's crop region is already split, Revit keeps its split, and the result is not necessarily a single region.
+    A split crop region is copied with all its regions, and pasting splits the target the same way. Regions that you moved apart in the source view are pasted at their unmoved positions. A split that the target view already has is replaced by the copied crop.
 
 !!! note "Visibility Graphics and Filter Overrides follow the source view"
 
@@ -63,7 +63,7 @@ The position is measured from the title block, so the viewport lands in the same
 
 !!! tip "Shift-click"
 
-    Hold ++shift++ while clicking **Paste State ●** to choose the axis when you paste a viewport placement: **X**, **Y** or **XY**. With **X** or **Y** only that coordinate of the viewport is taken from the copied placement. The other coordinate stays where it is, except that the title block offset is added to it again: on a sheet whose title block sits at a nonzero position along the other axis, the viewport moves along that axis too. The other properties ignore ++shift++.
+    Hold ++shift++ while clicking **Paste State ●** to choose the axis when you paste a viewport placement: **X**, **Y** or **XY**. With **X** or **Y** only that coordinate of the viewport is taken from the copied placement, and the other coordinate stays where it is. The other properties ignore ++shift++.
 
 ### Filter overrides
 
@@ -71,7 +71,7 @@ The position is measured from the title block, so the viewport lands in the same
 
 ![Filter picker](../assets/tools/copy-paste-state/filter-picker.png)
 
-When you paste, you decide where the overrides go:
+When you paste, you decide where the overrides go. Closing this dialog pastes nothing.
 
 ![Where to paste the filters](../assets/tools/copy-paste-state/paste-filters-target.png)
 
