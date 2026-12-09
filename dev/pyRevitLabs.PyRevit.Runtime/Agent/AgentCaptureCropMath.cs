@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     internal static partial class AgentCapture {
@@ -17,6 +18,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private const double CropEdgeTolerance = 1e-4;
+        private const double MaxViewportAspect = 4;
 
         /// <summary>
         /// Whether an element rectangle overlaps the crop rectangle yet extends past at least one
@@ -34,8 +36,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 || elemMinY < cropMinY - CropEdgeTolerance || elemMaxY > cropMaxY + CropEdgeTolerance;
         }
 
-        private const double MaxViewportAspect = 4;
-
         /// <summary>
         /// Explains why a viewport crop of this size can't be exported, or returns null when it can.
         /// Export fixes the image width, so a crop more than <c>4</c> times taller than wide (or
@@ -44,9 +44,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         internal static string DescribeTooNarrowViewport(double width, double height) {
             if (width > 0 && height > 0 && height / width <= MaxViewportAspect)
                 return null;
-            var ratio = width > 0 ? $"{height / width:0.0}" : "unbounded";
-            return $"The view window is too narrow to capture: its visible region is {width:0.##} x {height:0.##} ft "
-                + $"(height/width {ratio}, the limit is {MaxViewportAspect}). Enlarge the view window, "
+            if (width <= 0 || height <= 0)
+                return "The view window has no visible width or height to capture. Enlarge the view window, "
+                    + "or use mode 'export' or 'screen'.";
+            var ratio = (height / width).ToString("0.0", CultureInfo.InvariantCulture);
+            return $"The view window is too narrow to capture: its visible region is {ratio} times taller than wide "
+                + $"(limit {MaxViewportAspect.ToString(CultureInfo.InvariantCulture)}). Enlarge the view window, "
                 + "or use mode 'export' or 'screen'.";
         }
     }
