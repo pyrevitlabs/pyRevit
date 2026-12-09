@@ -90,6 +90,7 @@ def _config():
             ("parameters", OrderedDict([("Width", width), ("Wärme 建筑", {})])),
             ("types", {"600 x 600": {"Width": 600, "ratio": 0.5}}),
             ("tags", ["a", ("b", 2)]),
+            ("levels", {1: "ground"}),
         ]
     )
 
@@ -115,20 +116,21 @@ class YamlDumpDictTests(unittest.TestCase):
         graph = self._dump(ironpython=False)
 
         self.assertIsInstance(graph, _Dictionary)
-        self.assertEqual(["parameters", "types", "tags"], list(graph))
+        self.assertEqual(["parameters", "types", "tags", "levels"], list(graph))
         self.assertEqual(["Width", "Wärme 建筑"], list(graph["parameters"]))
         self.assertIsInstance(graph["parameters"]["Width"], _Dictionary)
         self.assertIsInstance(graph["tags"], _List)
         self.assertIsInstance(graph["tags"][1], _List)
 
     def test_on_cpython_ints_become_int64_and_other_scalars_stay(self):
-        """Ints become Int64; booleans, None, floats and text are passed as they are."""
+        """Ints, as keys or values, become Int64; booleans, None, floats and text stay."""
         graph = self._dump(ironpython=False)
 
         width = graph["parameters"]["Width"]
         self.assertIs(type(width["default"]), _Int64)
         self.assertIs(type(graph["types"]["600 x 600"]["Width"]), _Int64)
         self.assertIs(type(graph["tags"][1][1]), _Int64)
+        self.assertEqual([_Int64], [type(key) for key in graph["levels"]])
         self.assertIs(width["instance"], True)
         self.assertIsNone(width["formula"])
         self.assertEqual(0.5, graph["types"]["600 x 600"]["ratio"])

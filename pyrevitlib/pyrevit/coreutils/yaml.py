@@ -36,12 +36,13 @@ def _convert_to_dotnet(value):
     """Convert Python dicts, lists and ints into .NET values YamlDotNet can serialize.
 
     IronPython hands its own dicts and lists to .NET as .NET collections. CPython does not:
-    a dict reaches YamlDotNet as a Python object, and an int as a reference to one.
+    a dict reaches YamlDotNet as a Python object, and an int as a reference to one,
+    as a key or as a value.
     """
     if isinstance(value, dict):
         mapping = Dictionary[System.Object, System.Object]()
         for key, item in value.items():
-            mapping[key] = _convert_to_dotnet(item)
+            mapping[_convert_to_dotnet(key)] = _convert_to_dotnet(item)
         return mapping
     if isinstance(value, (list, tuple)):
         sequence = List[System.Object]()
