@@ -11476,7 +11476,7 @@ Telemetry system is optional and is designed to be used internally inside your o
 </li>
 </ul>
 <h2 id="run-a-telemetry-server">Run a telemetry server</h2>
-<p>The telemetry server is a separate project: <a href="https://github.com/pyrevitlabs/telemetry-server">pyrevitlabs/telemetry-server</a>. It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It no longer ships inside the pyRevit installation.</p>
+<p>The telemetry server is a separate project: <a href="https://github.com/pyrevitlabs/telemetry-server">pyrevitlabs/telemetry-server</a>. It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It is not part of the pyRevit installation.</p>
 <p>Pick a machine that the pyRevit machines can reach, and start the server there with Docker and the database you want:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/pyrevitlabs/telemetry-server.git
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>telemetry-server
@@ -11514,7 +11514,7 @@ Telemetry system is optional and is designed to be used internally inside your o
 <p>Open <code>http://&lt;server&gt;:8080/api/v2/status</code> to check that the server is up before you point pyRevit at it.</p>
 <h2 id="configuring-pyrevit-telemetry">Configuring pyRevit Telemetry</h2>
 <h3 id="setting-server-paths">Setting Server Paths</h3>
-<p>Open pyRevit Settings and under the <strong><em>Telemetry</em></strong> section, turn on the <strong><em>Script Telemetry</em></strong> option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibilty. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.</p>
+<p>Open pyRevit Settings and under the <strong><em>Telemetry</em></strong> section, turn on the <strong><em>Script Telemetry</em></strong> option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibility. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.</p>
 <p>Add the url for the script telemetry data formatted as below, inside the server url box. The window shows the status of the server under the box, and the current telemetry file when saving telemetry to files is activated.</p>
 <p><code>http://your.domain:port/api/v2/scripts/</code></p>
 <ul>
