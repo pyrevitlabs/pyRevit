@@ -307,6 +307,15 @@ class GetExceptionMessageTests(unittest.TestCase):
         text = "failed\n   at lambda_method1(Closure, Object)\n   at Example.Run()"
         self.assertEqual(self.get_exception_message(ValueError(text)), "failed")
 
+    def test_dynamic_method_frames_with_spaces_or_suffix_are_stripped(self):
+        for frame in (
+            "at lambda_method(Closure )",
+            "at lambda_method(Closure , Object , String )",
+            "at lambda_method5445(Closure)",
+        ):
+            text = "failed\n   %s\n   at Example.Run()" % frame
+            self.assertEqual(self.get_exception_message(ValueError(text)), "failed")
+
     def test_root_message_survives_display_limit(self):
         ex = _chain(
             "Outer",
