@@ -118,9 +118,12 @@ namespace pyRevitCLI {
                         throw Invalid("must be an integer");
                     return;
                 case "element":
-                case "element_id":
                     if (!IsInt64(value))
                         throw Invalid("must be an element id");
+                    return;
+                case "element_id":
+                    if (!IsElementId(value))
+                        throw Invalid("must be a positive element id");
                     return;
                 case "elements":
                 case "element_ids":
@@ -145,8 +148,8 @@ namespace pyRevitCLI {
                 case "scalar":
                     if (value.Type == JTokenType.String)
                         CheckText(value);
-                    else if (value.Type != JTokenType.Boolean && !IsNumber(value))
-                        throw Invalid("must be a string, a finite number or a boolean");
+                    else if (value.Type == JTokenType.Boolean || !IsNumber(value))
+                        throw Invalid("must be a string or a finite number");
                     return;
                 default:
                     throw Invalid("has an unknown type");
@@ -285,7 +288,7 @@ namespace pyRevitCLI {
             "from pyrevit.agent import _operations\n"
             + "result = _operations.invoke(inputs['operation'], inputs['inputs'], doc, allow_modify=True)\n";
 
-        private static readonly string[] ModifyTransactions = { "none", "caller", "owner" };
+        private static readonly string[] ModifyTransactions = { "caller", "owner" };
 
         private const int MaxTitleLength = 80;
 

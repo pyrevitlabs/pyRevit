@@ -26,8 +26,8 @@ _TRANSACTIONS = ("none", "caller", "owner")
 #: Input types an operation can declare in ``inputs``. ``element`` is an
 #: element id number that the agent runtime resolves to the element in the
 #: active document, ``elements`` a list of them; ``element_id`` and
-#: ``element_ids`` stay ``DB.ElementId`` values. ``scalar`` is a string, number
-#: or boolean. ``point`` is ``[x, y]`` or ``[x, y, z]`` of numbers or length
+#: ``element_ids`` stay ``DB.ElementId`` values. ``scalar`` is a string or
+#: number. ``point`` is ``[x, y]`` or ``[x, y, z]`` of numbers or length
 #: strings such as ``"5m"``, ``points`` a list of them, ``strings`` a list of
 #: strings. ``enum:A|B`` accepts exactly one of the listed tokens.
 INPUT_TYPES = (
@@ -208,17 +208,17 @@ def _check_value(name, input_type, value):
         if not _is_integer(value) or not _INT64_MIN <= value <= _INT64_MAX:
             what = "an integer" if input_type == "integer" else "an element id"
             raise InputError("'inputs.{}' must be {}.".format(name, what))
+        if input_type == "element_id" and value <= 0:
+            raise InputError("'inputs.{}' must be a positive element id.".format(name))
     elif input_type == "number":
         if not _is_number(value):
             raise InputError("'inputs.{}' must be a finite number.".format(name))
     elif input_type == "scalar":
         if isinstance(value, string_types):
             _check_text(name, value)
-        elif not isinstance(value, bool) and not _is_number(value):
+        elif isinstance(value, bool) or not _is_number(value):
             raise InputError(
-                "'inputs.{}' must be a string, a finite number or a boolean.".format(
-                    name
-                )
+                "'inputs.{}' must be a string or a finite number.".format(name)
             )
     else:
         raise InputError("'inputs.{}' has an unknown type.".format(name))

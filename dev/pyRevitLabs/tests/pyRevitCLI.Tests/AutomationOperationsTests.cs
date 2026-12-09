@@ -86,18 +86,18 @@ public class AutomationOperationsTests {
     }
 
     /// <summary>
-    ///     The hand-wired unit parsers follow the <c>scalar</c> rule of marked operations since #3949: a boolean,
-    ///     refused before, is accepted, and an integer beyond Int64, accepted before, is refused.
+    ///     The hand-wired unit parsers follow the <c>scalar</c> rule of marked operations since #3949: a boolean
+    ///     and an integer beyond Int64 are refused.
     /// </summary>
     [Theory]
     [InlineData("pyrevit.units.parse-length")]
     [InlineData("pyrevit.units.parse-slope")]
     public void UnitParsersFollowTheScalarRuleOfMarkedOperations(string id) {
-        Assert.True(PyRevitAutomationOperations.Resolve(id, new JObject { ["value"] = true })["inputs"].Value<bool>("value"));
-
+        var boolean = Assert.Throws<AgentClientException>(() => PyRevitAutomationOperations.Resolve(id, new JObject { ["value"] = true }));
         var error = Assert.Throws<AgentClientException>(() => PyRevitAutomationOperations.Resolve(id, JObject.Parse("{\"value\": 99999999999999999999}")));
 
-        Assert.Equal("'inputs.value' must be a string, a finite number or a boolean.", error.Message);
+        Assert.Equal("'inputs.value' must be a string or a finite number.", boolean.Message);
+        Assert.Equal("'inputs.value' must be a string or a finite number.", error.Message);
     }
 
     /// <summary>
@@ -270,7 +270,7 @@ public class AutomationOperationsTests {
     public void OnlyModuleLevelModifyFunctionsWithInputsRunThroughRunModify() {
         Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "caller")));
         Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "owner")));
-        Assert.True(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify")));
+        Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "modify", transaction: "none")));
 
         Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked()));
         Assert.False(PyRevitAutomationOperations.IsMarkedModifyInvocable(Marked(mode: "pure")));
@@ -354,6 +354,8 @@ public class AutomationOperationsTests {
         yield return new object[] { One("element_ids", new JArray(JToken.Parse("9223372036854775808"))) };
         yield return new object[] { One("element_id", "42") };
         yield return new object[] { One("element_id", true) };
+        yield return new object[] { One("element_id", 0) };
+        yield return new object[] { One("element_id", -5) };
         yield return new object[] { One("point", new JArray(1)) };
         yield return new object[] { One("point", new JArray(1, 2, 3, 4)) };
         yield return new object[] { One("point", new JArray(1, true)) };
@@ -418,8 +420,9 @@ public class AutomationOperationsTests {
 
         Assert.Same(inputs, AutomationInput.Validate(Declared, inputs));
         AutomationInput.Validate(Declared, new JObject { ["name"] = new string('x', 256) });
-        foreach (var scalar in new JToken[] { 2, 2.5, true, "x" })
+        foreach (var scalar in new JToken[] { 2, 2.5, "x" })
             AutomationInput.Validate(Declared, new JObject { ["name"] = "a", ["value"] = scalar });
+        Assert.Throws<AgentClientException>(() => AutomationInput.Validate(Declared, new JObject { ["name"] = "a", ["value"] = true }));
     }
 
     public static IEnumerable<object[]> InvalidInputs() {

@@ -227,7 +227,7 @@ Each input is `"<name>: <type>"`, with `?` for an optional one, and is passed as
 argument of the same name. Types are:
 
 - `string` (non-blank, at most 256 characters), `number`, `integer`, `boolean` and `scalar`
-  (a string, number or boolean).
+  (a string or number; a boolean is rejected).
 - `element` (an element id, resolved to the element in the named document) and `elements`
   (a list of them).
 - `element_id` and `element_ids`: element ids passed as `DB.ElementId` values, not resolved.
@@ -1527,9 +1527,8 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
   `pyrevit.elements.by-category` keeps a JSON-schema `array` input and its own C# check, because
   no marker type describes a bounded list of category names. The unit parsers
   (`pyrevit.units.parse-length`, `pyrevit.units.parse-slope`) follow the `scalar` rule: a boolean
-  is accepted, as `parse_length` and `parse_slope` take it as the number 1 or 0, and an integer
-  beyond Int64 is refused. Their errors read like those of marked operations, for example
-  `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
+  is refused, as is an integer beyond Int64. Their errors read like those of marked operations,
+  for example `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
 - **Runner reload check in C#.** The few lines that drop a stale `pyrevit.agent._runner` before
   importing it are a string in `AgentScriptRunner`, because they decide whether the runner module
   itself is current; moved into a Python module, that module would need the same check.

@@ -21,6 +21,7 @@ import os.path as op
 import re
 
 import pyrevit_automation as automation
+from pyrevit_automation import MAX_LIST_ITEMS
 
 
 ALLOWED_PACKAGES = ("pyrevit.", "rpw.")
@@ -29,11 +30,8 @@ ALLOWED_PACKAGES = ("pyrevit.", "rpw.")
 INVOCABLE_MODES = ("query", "pure")
 """Modes ``run_automation`` may call; every other mode needs run_modify."""
 
-MODIFY_TRANSACTIONS = ("none", "caller", "owner")
+MODIFY_TRANSACTIONS = ("caller", "owner")
 """Transaction styles of the ``modify`` operations ``run_modify`` may call."""
-
-MAX_ITEMS = 200
-"""Items returned from a list result; ``total`` and ``truncated`` say the rest."""
 
 _MODULE_NAME = re.compile(r"^(?:pyrevit|rpw)(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 
@@ -178,15 +176,143 @@ def _is_sequence(value):
     )
 
 
+def _id_value(element_id):
+    for attribute in ("IntegerValue", "Value"):
+        value = getattr(element_id, attribute, None)
+        if value is not None:
+            return int(value)
+    return None
+
+
+def _text(value):
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) or isinstance(value, automation.string_types):
+        return value
+    return str(value)
+
+
+def _xyz(point):
+    for names in (("X", "Y", "Z"), ("x", "y", "z")):
+        if all(hasattr(point, name) for name in names):
+            return [float(getattr(point, name)) for name in names]
+    return None
+
+
+def _parameter_value(parameter):
+    if not parameter.HasValue:
+        return None
+    storage = str(parameter.StorageType)
+    if storage == "Integer":
+        return int(parameter.AsInteger())
+    if storage == "Double":
+        return float(parameter.AsDouble())
+    if storage == "String":
+        return parameter.AsString()
+    if storage == "ElementId":
+        return _id_value(parameter.AsElementId())
+    return None
+
+
+_PROJECT_INFO_FIELDS = (
+    ("name", ("name", "project_name", "Name")),
+    ("number", ("number", "Number")),
+    ("building_name", ("building_name", "BuildingName")),
+    ("client_name", ("client_name", "ClientName")),
+    ("address", ("address", "Address")),
+    ("author", ("author", "Author")),
+    ("issue_date", ("issue_date", "IssueDate")),
+    ("status", ("status", "Status")),
+    ("organization_name", ("organization_name", "OrganizationName")),
+    (
+        "organization_description",
+        ("organization_description", "OrganizationDescription"),
+    ),
+)
+
+
+def _is_project_info(value):
+    return type(value).__name__ == "ProjectInfo" or any(
+        hasattr(value, name)
+        for name in ("project_name", "BuildingName", "ClientName")
+    )
+
+
+def _project_info(value):
+    info = {}
+    for key, candidates in _PROJECT_INFO_FIELDS:
+        for attribute in candidates:
+            field = getattr(value, attribute, None)
+            if field is not None and not callable(field):
+                info[key] = _text(field)
+                break
+    return info
+
+
+def _plain(value):
+    """Convert Revit objects in an operation result to JSON-safe plain data.
+
+    Values that are already plain, and unknown objects, are returned unchanged;
+    dictionaries with non-string keys become lists of records.
+    """
+    if value is None or isinstance(value, (bool, int, float, automation.string_types)):
+        return value
+    if isinstance(value, dict):
+        if all(isinstance(key, automation.string_types) for key in value):
+            return dict((key, _plain(item)) for key, item in value.items())
+        records = []
+        for key, items in value.items():
+            direction = _xyz(key)
+            records.append(
+                {
+                    "direction": direction if direction is not None else str(key),
+                    "elements": _plain(items),
+                }
+            )
+        return records
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_plain(item) for item in value]
+    if all(hasattr(value, name) for name in ("Definition", "StorageType", "HasValue")):
+        return {
+            "name": value.Definition.Name,
+            "storage_type": str(value.StorageType),
+            "is_read_only": bool(value.IsReadOnly),
+            "has_value": bool(value.HasValue),
+            "value": _parameter_value(value),
+            "value_string": value.AsValueString() if value.HasValue else None,
+        }
+    if hasattr(value, "Min") and hasattr(value, "Max"):
+        return {"min": _xyz(value.Min), "max": _xyz(value.Max)}
+    type_name = type(value).__name__
+    if type_name == "Workset":
+        return {
+            "id": _id_value(value.Id),
+            "name": value.Name,
+            "kind": str(value.Kind),
+            "is_open": bool(value.IsOpen),
+            "is_editable": bool(value.IsEditable),
+            "owner": value.Owner,
+        }
+    if type_name == "Category":
+        return {
+            "id": _id_value(value.Id),
+            "name": value.Name,
+            "category_type": str(value.CategoryType),
+        }
+    if _is_project_info(value):
+        return _project_info(value)
+    return value
+
+
 def _bounded(value):
     if _is_sequence(value):
         items = list(value)
         return {
-            "value": items[:MAX_ITEMS],
+            "value": [_plain(item) for item in items[:MAX_LIST_ITEMS]],
             "total": len(items),
-            "truncated": len(items) > MAX_ITEMS,
+            "truncated": len(items) > MAX_LIST_ITEMS,
         }
-    return {"value": value}
+    return {"value": _plain(value)}
 
 
 def _argument(doc, input_type, value, name):
@@ -213,6 +339,19 @@ def _transaction(name, doc):
     return Transaction(name, doc=doc)
 
 
+def _run_in_transaction(function, kwargs, doc, name):
+    """Call ``function`` in a transaction and return its result only once Revit committed it.
+
+    Raises:
+        OperationError: when the transaction did not commit
+    """
+    with _transaction("pyRevit agent: " + name, doc) as txn:
+        result = function(**kwargs)
+    if not getattr(txn, "committed", True):
+        raise OperationError("Transaction for '{}' did not commit".format(name))
+    return result
+
+
 def invoke(operation, inputs, doc=None, allow_modify=False):
     """Validate the inputs and call one marked operation.
 
@@ -230,7 +369,7 @@ def invoke(operation, inputs, doc=None, allow_modify=False):
 
     Returns:
         (dict): ``{"value": ...}``; a list result keeps its first
-        :data:`MAX_ITEMS` items and adds ``total`` and ``truncated``
+        :data:`MAX_LIST_ITEMS` items and adds ``total`` and ``truncated``
 
     Raises:
         OperationError: when the operation is not invocable
@@ -263,6 +402,5 @@ def invoke(operation, inputs, doc=None, allow_modify=False):
         and doc is not None
         and not getattr(doc, "IsModifiable", False)
     ):
-        with _transaction("pyRevit agent: " + marker["id"], doc):
-            return _bounded(function(**arguments))
+        return _bounded(_run_in_transaction(function, arguments, doc, marker["id"]))
     return _bounded(function(**arguments))

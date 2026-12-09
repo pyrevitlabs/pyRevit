@@ -144,8 +144,9 @@ class AutomationInputTests(unittest.TestCase):
         }
         self.assertIs(inputs, automation.validate_inputs(self.SPECS, inputs))
         automation.validate_inputs(self.SPECS, {"name": "x" * 256})
-        for scalar in (2, 2.5, True, "x"):
+        for scalar in (2, 2.5, "x"):
             automation.validate_inputs(self.SPECS, {"name": "a", "value": scalar})
+        self.assertRejected({"name": "a", "value": True})
 
     def test_missing_unknown_and_null_inputs_are_rejected(self):
         self.assertRejected({})
@@ -239,6 +240,8 @@ class AutomationInputTests(unittest.TestCase):
             {"element_ids": [2**63]},
             {"element_id": "42"},
             {"element_id": True},
+            {"element_id": 0},
+            {"element_id": -5},
             {"point": [1]},
             {"point": [1, 2, 3, 4]},
             {"point": [1, True]},
@@ -417,6 +420,16 @@ class AutomationInvokeTests(unittest.TestCase):
             calls.append(("owned", doc.IsModifiable))
 
         @automation.operation(
+            "test.model.loose",
+            PlainEnglish="No transaction.",
+            mode="modify",
+            transaction="none",
+            inputs=(),
+        )
+        def loose():
+            calls.append(("loose",))
+
+        @automation.operation(
             "test.counts.things",
             PlainEnglish="Count.",
             inputs=(),
@@ -586,10 +599,10 @@ class AutomationInvokeTests(unittest.TestCase):
             allow_modify=True,
         )["value"]
 
-        self.assertEqual([(0, 0), ("5m", 2.5, 1)], result["points"])
-        self.assertEqual((1, "2ft"), result["start"])
-        self.assertEqual([("ElementId", 42), ("ElementId", 7)], result["ids"])
-        self.assertEqual(("ElementId", 9), result["id"])
+        self.assertEqual([[0, 0], ["5m", 2.5, 1]], result["points"])
+        self.assertEqual([1, "2ft"], result["start"])
+        self.assertEqual([["ElementId", 42], ["ElementId", 7]], result["ids"])
+        self.assertEqual(["ElementId", 9], result["id"])
         self.assertEqual(["door"], result["hosts"])
         self.assertEqual(["a", "b"], result["tags"])
         self.assertEqual("FloorType", result["kind"])
@@ -623,9 +636,122 @@ class AutomationInvokeTests(unittest.TestCase):
             ),
         )
 
+    def test_modify_with_no_transaction_is_not_invocable(self):
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke("loose", "test.model.loose", {}, self.doc, allow_modify=True)
+        self.assertEqual([], self.calls)
+        self.assertEqual(("caller", "owner"), self.operations.MODIFY_TRANSACTIONS)
+
+    def test_an_uncommitted_transaction_raises_instead_of_returning(self):
+        class _Uncommitted(_FakeTransaction):
+            committed = False
+
+        self.operations._transaction = lambda name, doc: _Uncommitted(
+            self.transactions, name, doc
+        )
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke(
+                "rename",
+                "test.elements.rename",
+                {"element": 42, "new_name": "W1"},
+                self.doc,
+                allow_modify=True,
+            )
+
+    def test_revit_objects_in_results_become_plain_json(self):
+        import json
+        import types
+
+        def point(x, y, z):
+            return types.SimpleNamespace(X=x, Y=y, Z=z)
+
+        box = types.SimpleNamespace(Min=point(0, 1, 2), Max=point(3, 4, 5))
+        self.assertEqual(
+            {"value": {"min": [0.0, 1.0, 2.0], "max": [3.0, 4.0, 5.0]}},
+            self.operations._bounded(box),
+        )
+        self.assertEqual({"value": None}, self.operations._bounded(None))
+
+        class ProjectInfo(object):
+            project_name = "Tower"
+            number = "42"
+            BuildingName = "A"
+
+        info = self.operations._bounded(ProjectInfo())
+        self.assertEqual(
+            {"value": {"name": "Tower", "number": "42", "building_name": "A"}}, info
+        )
+
+        parameter = types.SimpleNamespace(
+            Definition=types.SimpleNamespace(Name="Mark"),
+            StorageType="String",
+            HasValue=True,
+            IsReadOnly=False,
+            AsString=lambda: "M1",
+            AsValueString=lambda: "M1",
+        )
+        self.assertEqual(
+            {
+                "value": {
+                    "name": "Mark",
+                    "storage_type": "String",
+                    "is_read_only": False,
+                    "has_value": True,
+                    "value": "M1",
+                    "value_string": "M1",
+                }
+            },
+            self.operations._bounded(parameter),
+        )
+
+        class Workset(object):
+            Id = types.SimpleNamespace(IntegerValue=3)
+            Name = "Shared"
+            Kind = "UserWorkset"
+            IsOpen = True
+            IsEditable = False
+            Owner = "me"
+
+        class Category(object):
+            Id = types.SimpleNamespace(IntegerValue=-2000011)
+            Name = "Walls"
+            CategoryType = "Model"
+
+        self.assertEqual(
+            {
+                "id": 3,
+                "name": "Shared",
+                "kind": "UserWorkset",
+                "is_open": True,
+                "is_editable": False,
+                "owner": "me",
+            },
+            self.operations._bounded(Workset())["value"],
+        )
+        self.assertEqual(
+            {"id": -2000011, "name": "Walls", "category_type": "Model"},
+            self.operations._bounded(Category())["value"],
+        )
+
+        class XYZPoint(object):
+            x, y, z = 1, 0, 0
+
+        grouped = self.operations._bounded({XYZPoint(): [box]})
+        self.assertEqual(
+            [
+                {
+                    "direction": [1.0, 0.0, 0.0],
+                    "elements": [{"min": [0.0, 1.0, 2.0], "max": [3.0, 4.0, 5.0]}],
+                }
+            ],
+            grouped["value"],
+        )
+        for result in (box, info, parameter, Workset(), Category(), {XYZPoint(): [1]}):
+            json.dumps(self.operations._bounded(result))
+
     def test_list_results_are_bounded(self):
         result = self.invoke("list_items", "test.items.list", {"count": 250}, self.doc)
-        self.assertEqual(self.operations.MAX_ITEMS, len(result["value"]))
+        self.assertEqual(self.operations.MAX_LIST_ITEMS, len(result["value"]))
         self.assertEqual(250, result["total"])
         self.assertTrue(result["truncated"])
         small = self.invoke("list_items", "test.items.list", {"count": 1}, self.doc)
@@ -635,7 +761,7 @@ class AutomationInvokeTests(unittest.TestCase):
         result = self.invoke(
             "stream_items", "test.items.stream", {"count": 250}, self.doc
         )
-        self.assertEqual(list(range(self.operations.MAX_ITEMS)), result["value"])
+        self.assertEqual(list(range(self.operations.MAX_LIST_ITEMS)), result["value"])
         self.assertEqual(250, result["total"])
         self.assertTrue(result["truncated"])
 
