@@ -1,8 +1,8 @@
 # Install pyRevit
 
-!!! warning ""
+!!! note ""
 
-    If you have installed pyRevit previously, **uninstall** the previous version first.
+    If pyRevit is already installed, read [Update pyRevit](../installers.md#update-pyrevit) first.
 
 ## Download
 
@@ -15,7 +15,7 @@ There are two installers. `pyRevit_<version>_signed.exe` installs for the curren
 Close Revit, then run the installer and follow the steps:
 
 1. Accept the license.
-1. Choose the destination folder. The user installer proposes `%APPDATA%\pyRevit-Master`, the admin installer `Program Files\pyRevit-Master`.
+1. Choose the destination folder. The user installer proposes `%APPDATA%\pyRevit-Master`, the admin installer `Program Files\pyRevit-Master`. An update skips this step and uses the existing folder.
 1. Choose the components. **pyRevit Core Tools** is always installed. **pyRevit Extended Extensions**, **pyRevit Developer Extensions** and **pyRevit Tutorials Extension** are optional.
 1. Click **Install**.
 

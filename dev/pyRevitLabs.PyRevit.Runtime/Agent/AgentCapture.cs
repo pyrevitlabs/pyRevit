@@ -28,7 +28,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <item><c>viewport</c> renders an open view through the same export, cropped to the region
     /// its window shows right now, so the image matches the user's zoom and pan without reading
     /// the screen. The crop happens in a transaction group that is always rolled back. It shows
-    /// no selection highlight.</item>
+    /// no selection highlight. It fails with <c>view_too_narrow</c> before touching the model when the
+    /// window shows a region more than 4 times taller than wide; use <c>export</c> instead.</item>
     /// <item><c>screen</c> copies the active view's window from the screen: exactly what the user
     /// sees, including selection and temporary hide/isolate. It fails with <c>view_not_active</c>
     /// for any other view, and with <c>view_obscured</c> when another application's window covers
@@ -662,6 +663,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     $"View '{view.Name}' is not yours in this workshared model, so 'viewport' would crop a copy without its "
                     + "temporary hide/isolate; use mode 'screen' to capture it as shown.");
             var corners = uiView.GetZoomCorners();
+            var toCrop = view.CropBox.Transform.Inverse;
+            var low = toCrop.OfPoint(corners[0]);
+            var high = toCrop.OfPoint(corners[1]);
+            var tooNarrow = DescribeTooNarrowViewport(Math.Abs(high.X - low.X), Math.Abs(high.Y - low.Y));
+            if (tooNarrow != null)
+                throw new AgentException("view_too_narrow", tooNarrow);
             var annotationClipped = false;
             var path = AgentCaptureGroup.Run(doc, "pyRevit Agent crop to viewport", () => {
                 var target = ViewToEdit(doc, view);

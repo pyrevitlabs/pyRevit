@@ -245,17 +245,113 @@ class SafeDict(dict):
         return "{" + key + "}"
 
 
+_STACK_TRACE_LINE = re.compile(
+    r"^\s*at\s+(?:[^\s(]+\.[^\s(]+\(.*\)|[^\s(]+\(Closure\b.*\))", re.MULTILINE
+)
+_STACK_TRACE_END = "--- End of"
+_INNER_DEPTH_LIMIT = 8
+_INNER_MESSAGES_SHOWN = 3
+
+
+def _is_dotnet_exception(ex):
+    try:
+        return hasattr(ex, "GetType") and hasattr(type(ex), "Message")
+    except Exception:
+        return True
+
+
+def _dotnet_message(ex):
+    try:
+        message = safe_strtype(ex.Message or "")
+    except Exception:
+        message = ""
+    if message:
+        return message
+    try:
+        return ex.GetType().Name
+    except Exception:
+        return ""
+
+
+def _strip_stack_trace(text):
+    match = _STACK_TRACE_LINE.search(text)
+    end = text.find(_STACK_TRACE_END)
+    cuts = [m for m in (match.start() if match else -1, end) if m >= 0]
+    if not cuts:
+        return text
+    return text[: min(cuts)].rstrip()
+
+
+def _inner_messages(ex):
+    messages = []
+    seen = set([id(ex)])
+    keep_alive = [ex]
+    current = ex
+    for _ in range(_INNER_DEPTH_LIMIT):
+        try:
+            current = current.InnerException
+        except Exception:
+            break
+        if current is None or id(current) in seen:
+            break
+        seen.add(id(current))
+        keep_alive.append(current)
+        messages.append(_dotnet_message(current))
+    return messages
+
+
+def _with_inner_messages(message, dotnet_exception):
+    shown = []
+    text = message
+    for inner_message in reversed(_inner_messages(dotnet_exception)):
+        if len(shown) == _INNER_MESSAGES_SHOWN:
+            break
+        if inner_message and inner_message not in text:
+            shown.append(inner_message)
+            text = "%s | Inner: %s" % (text, inner_message)
+    for inner_message in reversed(shown):
+        message = "%s | Inner: %s" % (message, inner_message)
+    return message
+
+
 def get_exception_message(ex):
     """Return an exception's message without its .NET stack trace.
 
-    Under CPython (pythonnet) ``str()`` of a .NET exception is built from
-    ``Exception.ToString()`` and includes the stack trace. This helper does not
-    append inner exceptions, but keeps any inner error text already in
-    ``Message``. Non-.NET exceptions give ``str(ex)``.
+    For .NET exceptions (CPython/pythonnet, or a .NET exception caught by
+    IronPython) this returns ``Message`` only, since ``str()`` includes the
+    stack trace under pythonnet. The ``InnerException`` chain is followed up to
+    8 levels (cycles are cut) and the innermost three distinct messages are
+    appended as `` | Inner: <message>``; a message already contained in the
+    text so far is skipped (a substring heuristic, not an exact match).
+
+    An empty or null message, outer or inner, is replaced by the exception
+    type name, except that IronPython returns an empty string for a .NET
+    exception caught with ``except Exception``. Reading the message never
+    raises, whatever exception the ``Message`` access throws: it falls back to the type name, then to
+    ``safe_strtype(ex)``.
+
+    Python exceptions give ``str(ex)`` unchanged (custom ``__str__``, errno
+    tuples, integer ``KeyError`` keys). On IronPython every Python exception
+    also carries ``clsException``; it is used only to reach the .NET
+    ``InnerException`` chain to append, and to supply the .NET message when
+    ``str(ex)`` holds nothing but a .NET stack trace. A stack trace inside
+    ``str(ex)`` (``at Foo.Bar(...)`` lines or an ``--- End of stack trace``
+    marker) is cut off.
     """
-    if hasattr(ex, "Message") and hasattr(ex, "GetType"):
-        return safe_strtype(ex.Message or "")
-    return str(ex)
+    if _is_dotnet_exception(ex):
+        message = _dotnet_message(ex)
+        return _with_inner_messages(message, ex) or safe_strtype(ex)
+    text = str(ex)
+    message = _strip_stack_trace(text)
+    try:
+        clr_exception = ex.clsException
+    except Exception:
+        clr_exception = None
+    if clr_exception is None or not _is_dotnet_exception(clr_exception):
+        return message
+    if not message and text:
+        message = _dotnet_message(clr_exception)
+    return _with_inner_messages(message, clr_exception)
 
 
 def get_all_subclasses(parent_classes):

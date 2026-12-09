@@ -1,5 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Route dictionary."""
+"""Route dictionary.
+
+A route pattern can type a parameter as ``<type:name>``. The supported types
+are ``int``, ``float``, ``double`` (a finite float), ``bool`` (``true``, ``false``,
+``1`` or ``0``, in any case) and ``uuid``. A parameter with any other type
+name, or with none, receives the raw text of the request path.
+
+Important:
+    Values taken from a request path are parsed by the fixed parsers in this
+    module and are never evaluated as code. A value its type cannot parse
+    means the route does not match.
+"""
 
 # pylint: disable=import-error,invalid-name,broad-except
 import re
@@ -56,11 +67,36 @@ def _validate_pattern(route_pattern):
     return not param_keys.intersection(handler.RESERVED_VAR_NAMES)
 
 
+def _parse_float(val):
+    number = float(val)
+    if number != number or number in (float("inf"), float("-inf")):
+        raise ValueError("Not a finite number: %s" % val)
+    return number
+
+
+def _parse_bool(val):
+    lowered = val.lower()
+    if lowered in ("true", "1"):
+        return True
+    if lowered in ("false", "0"):
+        return False
+    raise ValueError("Not a boolean value: %s" % val)
+
+
+_VALUE_PARSERS = {
+    "int": int,
+    "float": _parse_float,
+    "double": _parse_float,
+    "bool": _parse_bool,
+    "uuid": uuid.UUID,
+}
+
+
 def _cast_value(cast, val):
-    if cast in ["int", "float", "double", "bool"]:
-        return eval("%s(%s)" % (cast, val))  # pylint: disable=eval-used
-    elif cast == "uuid":
-        return uuid.UUID(val)
+    parser = _VALUE_PARSERS.get(cast)
+    if parser is None:
+        return val
+    return parser(val)
 
 
 def route_match(route, path, method):

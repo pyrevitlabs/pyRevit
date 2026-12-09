@@ -51,6 +51,15 @@ public class LibraryIndexTests : IDisposable {
     }
 
     [Fact]
+    public void BlankLinesAndCommentsBetweenDecoratorAndDefKeepTheDecorator() {
+        var symbols = Parse(
+            "class Box(object):\n"
+            + "    @property\n\n    # note\n    def width(self):\n        \"\"\"The width.\"\"\"\n");
+
+        Assert.Equal("property", Named(symbols, "width").Kind);
+    }
+
+    [Fact]
     public void AMissingUnsafeListGivesNoFlagsAndAProblem() {
         var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(Path.Combine(root, "missing.json"), out var problem);
 
@@ -278,5 +287,342 @@ public class LibraryIndexTests : IDisposable {
         var fingerprint = PyRevitLibraryIndex.SourceFingerprint(new[] { present, Path.Combine(root, "gone.py") });
 
         Assert.Contains("gone.py", fingerprint);
+    }
+
+    [Fact]
+    public void AClassHeaderOverSeveralLinesKeepsItsBasesWithNestedParentheses() {
+        var symbols = Parse(
+            "class Wide(\n    namedtuple(\"Wide\", \"a b\"),\n    Mixin,\n):\n    \"\"\"Wide one.\"\"\"\n\n    def go(self, x):\n        pass\n");
+
+        var wide = Named(symbols, "Wide");
+        Assert.Equal("class", wide.Kind);
+        Assert.Equal(new[] { "namedtuple(\"Wide\", \"a b\")", "Mixin" }, wide.Bases);
+        Assert.Contains("Wide one.", wide.Doc);
+        var go = Named(symbols, "go");
+        Assert.Equal("Wide", go.Owner);
+        Assert.Equal("(x)", go.Signature);
+    }
+
+    [Fact]
+    public void ANestedClassAndItsMethodsAreOwnedByTheOuterChain() {
+        var symbols = Parse(
+            "class Collector(object):\n    def first(self):\n        pass\n\n"
+            + "    class Where(object):\n        \"\"\"Filter.\"\"\"\n\n        def run(self):\n            pass\n\n"
+            + "    def last(self):\n        pass\n\n"
+            + "def after():\n    pass\n");
+
+        var where = Named(symbols, "Where");
+        Assert.Equal("class", where.Kind);
+        Assert.Equal("Collector", where.Owner);
+        var run = Named(symbols, "run");
+        Assert.Equal("Collector.Where", run.Owner);
+        Assert.Equal("sample.Collector.Where.run", run.FullName);
+        Assert.Equal("Collector", Named(symbols, "last").Owner);
+        Assert.Null(Named(symbols, "after").Owner);
+    }
+
+    [Fact]
+    public void DefinitionsInsideDocstringsAreNotSymbols() {
+        var symbols = Parse(
+            "\"\"\"Module.\n\ndef fake_in_module():\n    pass\n\"\"\"\n\n"
+            + "def real():\n    \"\"\"Real one.\n\n    Example:\n        class Fake(object):\n            def inside(self):\n                pass\n\n        def fake_function():\n            pass\n    \"\"\"\n\n"
+            + "def next_one():\n    pass\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "fake_in_module" || symbol.Name == "Fake" || symbol.Name == "inside" || symbol.Name == "fake_function");
+        Assert.Contains("class Fake(object):", Named(symbols, "real").Doc);
+        Assert.Equal("function", Named(symbols, "next_one").Kind);
+    }
+
+    [Fact]
+    public void MethodsAndFunctionsUnderIfAndTryAreIndexed() {
+        var symbols = Parse(
+            "try:\n    import clr\n    def on_try():\n        def local_helper():\n            pass\n\nexcept ImportError:\n    def on_except():\n        pass\n\n"
+            + "if True:\n    def on_if():\n        pass\n\n"
+            + "class Box(object):\n    if True:\n        def gated(self):\n            pass\n    try:\n        def tried(self):\n            pass\n    except Exception:\n        pass\n\n"
+            + "    def plain(self):\n        def inner():\n            pass\n");
+
+        foreach (var name in new[] { "on_try", "on_except", "on_if" })
+            Assert.Null(Named(symbols, name).Owner);
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "local_helper" || symbol.Name == "inner");
+        foreach (var name in new[] { "gated", "tried", "plain" })
+            Assert.Equal("Box", Named(symbols, name).Owner);
+    }
+
+    [Fact]
+    public void ModuleLevelAssignmentsAreAttributesAndPrivateOnesAreNot() {
+        var symbols = Parse(
+            "LIMIT = 5\nSIZE: int = 3\n_hidden = 1\nCOMPARE = 1 == 1\n"
+            + "if True:\n    GATED = 1\nelse:\n    GATED = 2\n\n"
+            + "CONFIG = dict(\n    key=1,\n)\n\"\"\"The config.\"\"\"\n\n"
+            + "def f():\n    local = 1\n\nclass K(object):\n    member = 1\n");
+
+        foreach (var name in new[] { "LIMIT", "SIZE", "GATED", "CONFIG", "COMPARE" })
+            Assert.Equal("attribute", Named(symbols, name).Kind);
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "_hidden" || symbol.Name == "local" || symbol.Name == "member" || symbol.Name == "key");
+        Assert.Equal("The config.", Named(symbols, "CONFIG").Doc);
+        Assert.Equal("sample.LIMIT", Named(symbols, "LIMIT").FullName);
+    }
+
+    [Fact]
+    public void AnInstanceOfAPrivateClassExposesItsPublicMembersUnderTheAssignedName() {
+        var symbols = Parse(
+            "class _Host(object):\n    \"\"\"Wraps the host.\"\"\"\n\n    def __init__(self):\n        pass\n\n"
+            + "    @property\n    def version(self):\n        \"\"\"The version.\"\"\"\n\n"
+            + "    @version.setter\n    def version(self, value):\n        pass\n\n"
+            + "    def post(self, key):\n        pass\n\n    def _internal(self):\n        pass\n\n"
+            + "HOST = _Host()\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "_Host");
+        var host = Named(symbols, "HOST");
+        Assert.Equal("attribute", host.Kind);
+        Assert.Contains("Wraps the host.", host.Doc);
+        var version = Named(symbols, "version");
+        Assert.Equal("property", version.Kind);
+        Assert.Equal("HOST", version.Owner);
+        Assert.Equal("sample.HOST.version", version.FullName);
+        Assert.Equal("(key)", Named(symbols, "post").Signature);
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "_internal" || symbol.Name == "__init__");
+    }
+
+    [Fact]
+    public void SymbolsCarryTheirFileLineAndBases() {
+        var symbols = Parse("\n\nclass Box(Base, Mixin):\n    pass\n\ndef f():\n    pass\n");
+
+        var box = Named(symbols, "Box");
+        Assert.Equal("sample.py", box.File);
+        Assert.Equal(3, box.Line);
+        Assert.Equal(new[] { "Base", "Mixin" }, box.Bases);
+        Assert.Equal(6, Named(symbols, "f").Line);
+        Assert.Null(Named(symbols, "f").Bases);
+    }
+
+    [Theory]
+    [InlineData("pyrevit.script")]
+    [InlineData("pyrevit.interop.adc")]
+    [InlineData("pyrevit.coreutils")]
+    [InlineData("pyrevit")]
+    public void TheNewlyIndexedPathsAreFoundInTheIndex(string module) {
+        var lookup = PyRevitLibraryIndex.Lookup(module);
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Equal(module, lookup.Value<string>("module"));
+        Assert.NotEmpty(lookup["members"]);
+    }
+
+    [Fact]
+    public void HostAppAndItsMembersAreFoundThroughThePrivateHostClass() {
+        var lookup = PyRevitLibraryIndex.Lookup("HOST_APP");
+
+        Assert.True(lookup.Value<bool>("found"));
+        var match = Assert.Single(lookup["matches"]);
+        Assert.Equal("pyrevit.HOST_APP", match.Value<string>("name"));
+        Assert.Equal("attribute", match.Value<string>("kind"));
+        Assert.Equal("from pyrevit import HOST_APP", match.Value<string>("import"));
+        Assert.Equal("pyrevit/__init__.py", match.Value<string>("file"));
+        Assert.Contains(PyRevitLibraryIndex.Lookup("HOST_APP.version")["matches"], entry => entry.Value<string>("name") == "pyrevit.HOST_APP.version");
+    }
+
+    [Fact]
+    public void NestedClassesOfTheCollectorAreFoundByTheirOuterChain() {
+        var lookup = PyRevitLibraryIndex.Lookup("FilterClasses.WhereFilter");
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Contains(lookup["matches"], entry => entry.Value<string>("name") == "rpw.db.collector.FilterClasses.WhereFilter" && entry.Value<string>("kind") == "class");
+    }
+
+    [Theory]
+    [InlineData('\'')]
+    [InlineData('"')]
+    public void AStringContinuedWithABackslashDoesNotHideTheRestOfTheFile(char quote) {
+        var symbols = Parse(
+            "logger.error(" + quote + "a \\\n    b" + quote + ")\n\n"
+            + "x = " + quote + "a \\\n    b" + quote + "\n\n"
+            + "class After(object):\n    pass\n");
+
+        Assert.Equal("class", Named(symbols, "After").Kind);
+    }
+
+    [Theory]
+    [InlineData("(")]
+    [InlineData("[")]
+    public void AStringBracketInClassBasesDoesNotDropFollowingSymbols(string bracket) {
+        var symbols = Parse("class Box(make_base(\"" + bracket + "\")):\n    pass\n\ndef after():\n    pass\n");
+
+        Assert.Equal("class", Named(symbols, "Box").Kind);
+        Assert.Equal("function", Named(symbols, "after").Kind);
+    }
+
+    [Fact]
+    public void AStringBracketInClassBasesKeepsEveryBase() {
+        var symbols = Parse("class Box(make_base(\"[\"), Mixin):\n    pass\n");
+
+        Assert.Equal(new[] { "make_base(\"[\")", "Mixin" }, Named(symbols, "Box").Bases);
+    }
+
+    [Fact]
+    public void ACallOnAPrivateInstanceIsNotPublishedAsThePrivateSingleton() {
+        var symbols = Parse("class _Host(object):\n    def post(self):\n        pass\n\nVERSION = _Host().version\nSUM = _Host() + 1\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Owner == "VERSION" || symbol.Owner == "SUM" || symbol.Name == "post");
+    }
+
+    [Fact]
+    public void ParenthesisedReassignedAndForwardSingletonsProjectTheirMembers() {
+        var symbols = Parse(
+            "FORWARD = _Host()\n\n"
+            + "class _Host(object):\n    \"\"\"Host.\"\"\"\n\n    def post(self):\n        pass\n\n"
+            + "HOST = (_Host())\nX = None\nX = _Host()\n");
+
+        foreach (var name in new[] { "FORWARD", "HOST", "X" }) {
+            Assert.Equal("attribute", Named(symbols, name).Kind);
+            Assert.Contains(symbols, symbol => symbol.Owner == name && symbol.Name == "post");
+        }
+    }
+
+    [Fact]
+    public void AnEscapedQuoteBeforeAHashKeepsTheSingletonCall() {
+        var symbols = Parse("class _Host(object):\n    def post(self):\n        pass\n\nHOST = _Host(\"a\\\"#b\")\n");
+
+        Assert.Contains(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "post");
+    }
+
+    [Fact]
+    public void ARedefinedPrivateClassDoesNotChangeAnEarlierSingleton() {
+        var symbols = Parse(
+            "class _Host(object):\n    def old(self):\n        pass\n\nHOST = _Host()\n\n"
+            + "class _Host(object):\n    def fresh(self):\n        pass\n");
+
+        Assert.Contains(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "old");
+        Assert.DoesNotContain(symbols, symbol => symbol.Owner == "HOST" && symbol.Name == "fresh");
+    }
+
+    [Fact]
+    public void ReboundAliasProjectsOnlyTheLastPrivateClass() {
+        var symbols = Parse(
+            "class _A(object):\n    def post(self):\n        pass\n\n"
+            + "class _B(object):\n    def post(self):\n        pass\n\n"
+            + "X = _A()\nX = _B()\n");
+
+        Assert.Single(symbols, symbol => symbol.Owner == "X" && symbol.Name == "post");
+    }
+
+    [Fact]
+    public void ModuleTemporariesAreNotAttributesButConstantsAndChainedTargetsAre() {
+        var symbols = Parse("mlogger = get_logger(__name__)\nmatches = 1\nDEFAULT_SIZE = 3\nA = B = 1\n");
+
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "mlogger" || symbol.Name == "matches");
+        foreach (var name in new[] { "DEFAULT_SIZE", "A", "B" })
+            Assert.Equal("attribute", Named(symbols, name).Kind);
+    }
+
+    [Fact]
+    public void TheRealLibraryDoesNotIndexModuleTemporaries() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        Assert.DoesNotContain(symbols, symbol => symbol.FullName == "pyrevit.script.mlogger" || symbol.FullName == "pyrevit.matches");
+        RealSymbol("pyrevit.HOST_APP");
+        RealSymbol("pyrevit.EXEC_PARAMS");
+    }
+
+    [Theory]
+    [InlineData("pyrevit.script.set_envvar")]
+    [InlineData("pyrevit.coreutils.envvars.set_pyrevit_env_var")]
+    [InlineData("pyrevit.coreutils.credentials.delete_credential")]
+    [InlineData("pyrevit.script.remove_data_file")]
+    [InlineData("pyrevit.coreutils.open_folder_in_explorer")]
+    [InlineData("pyrevit.coreutils.show_entry_in_explorer")]
+    public void TheReviewedListFlagsTheStateChangingHelpers(string name) {
+        var path = Path.Combine(PyRevitLibraryIndex.LibraryRoot, "pyrevit", "agent", "unsafe_symbols.json");
+
+        var entries = PyRevitLibraryIndex.ReadUnsafeSymbols(path, out var problem);
+
+        Assert.Null(problem);
+        Assert.Contains(entries, entry => entry.Name == name && entry.Matches(name));
+        RealSymbol(name);
+    }
+
+    private static readonly string[] RealIndexedPaths = {
+        "pyrevit/__init__.py",
+        "pyrevit/script.py",
+        "pyrevit/interop",
+        "pyrevit/coreutils",
+        "pyrevit/revit",
+        "pyrevit/compat.py",
+        "rpw/db",
+        "rpw/ui/selection.py",
+        "rpw/utils/coerce.py",
+    };
+
+    private static readonly Lazy<(List<LibrarySymbol> Symbols, long ParseMilliseconds, int Modules)> RealLibrary = new(ParseRealLibrary);
+
+    private static (List<LibrarySymbol>, long, int) ParseRealLibrary() {
+        var repository = new DirectoryInfo(AppContext.BaseDirectory);
+        while (repository != null && !File.Exists(Path.Combine(repository.FullName, "pyRevitfile")))
+            repository = repository.Parent;
+        Assert.NotNull(repository);
+        var library = Path.Combine(repository.FullName, "pyrevitlib");
+        Assert.True(Directory.Exists(library), $"pyrevitlib is missing: {library}");
+
+        var files = new List<string>();
+        foreach (var relative in RealIndexedPaths) {
+            var path = Path.Combine(library, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(path))
+                files.Add(path);
+            else if (Directory.Exists(path))
+                files.AddRange(Directory.GetFiles(path, "*.py", SearchOption.AllDirectories));
+        }
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var symbols = files.SelectMany(file => PyRevitLibraryParser.ParseFile(library, file)).ToList();
+        stopwatch.Stop();
+        var modules = symbols.Count(symbol => symbol.Kind == "module");
+        Console.Error.WriteLine($"real pyrevitlib: {files.Count} files, {modules} modules, {symbols.Count} symbols, parsed in {stopwatch.ElapsedMilliseconds} ms");
+        return (symbols, stopwatch.ElapsedMilliseconds, modules);
+    }
+
+    private static LibrarySymbol RealSymbol(string fullName) =>
+        Assert.Single(RealLibrary.Value.Symbols, symbol => symbol.FullName == fullName);
+
+    [Fact]
+    public void TheRealLibraryIndexesHostAppAndItsPublicMembersButNotThePrivateHostClass() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        Assert.Equal("attribute", RealSymbol("pyrevit.HOST_APP").Kind);
+        RealSymbol("pyrevit.HOST_APP.version");
+        RealSymbol("pyrevit.HOST_APP.post_command");
+        Assert.DoesNotContain(symbols, symbol => symbol.Name == "_HostApplication" || symbol.Owner == "_HostApplication");
+    }
+
+    [Fact]
+    public void TheRealCollectorIndexesItsNestedFilterClasses() {
+        var nested = RealLibrary.Value.Symbols
+            .Where(symbol => symbol.Module == "rpw.db.collector" && symbol.Kind == "class" && symbol.Owner == "FilterClasses")
+            .ToList();
+
+        Assert.True(nested.Count >= 16, $"found {nested.Count} FilterClasses.* classes");
+        Assert.Contains(nested, symbol => symbol.Name == "WhereFilter");
+    }
+
+    [Fact]
+    public void TheRealTransactionModuleIndexesDynamoTransaction() {
+        Assert.Equal("class", RealSymbol("rpw.db.transaction.DynamoTransaction").Kind);
+    }
+
+    [Fact]
+    public void TheRealLibraryIndexesScriptInteropAndCoreutils() {
+        var symbols = RealLibrary.Value.Symbols;
+
+        RealSymbol("pyrevit.script.get_output");
+        RealSymbol("pyrevit.script.get_logger");
+        RealSymbol("pyrevit.coreutils.kill_tasks");
+        Assert.Contains(symbols, symbol => symbol.Kind == "module" && symbol.Module.StartsWith("pyrevit.interop.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheRealLibraryIsFarLargerThanTheOriginalIndex() {
+        var (symbols, _, modules) = RealLibrary.Value;
+
+        Assert.True(modules >= 100, $"found {modules} modules");
+        Assert.True(symbols.Count >= 2000, $"found {symbols.Count} symbols");
     }
 }
