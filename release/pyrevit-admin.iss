@@ -50,17 +50,17 @@ Name: "dev"; Description: "pyRevit Developer Extensions"; Types: custom
 Name: "learn"; Description: "pyRevit Tutorials Extension"; Types: custom
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\bin"
-Type: filesandordirs; Name: "{app}\pyrevitlib"
-Type: filesandordirs; Name: "{app}\site-packages"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitCore.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitTools.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitTags.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitTemplates.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitDevTools.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitDevHooks.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitTutor.extension"
-Type: filesandordirs; Name: "{app}\extensions\pyRevitBundlesCreatorExtension.extension"
+Type: filesandordirs; Name: "{app}\bin"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\pyrevitlib"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\site-packages"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitCore.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTools.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTags.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTemplates.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevTools.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevHooks.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTutor.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitBundlesCreatorExtension.extension"; Check: IsUpgradeOfThisInstall
 
 [Files]
 ; bin\
@@ -98,12 +98,20 @@ begin
   Result := RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location);
 end;
 
+function IsUpgradeOfThisInstall: Boolean;
+var
+  Location: String;
+begin
+  Result := RegQueryStringValue(HKA, UninstallKey, 'InstallLocation', Location)
+    and SameText(RemoveBackslash(Location), RemoveBackslash(ExpandConstant('{app}')));
+end;
+
 function OtherInstallModeMessage: String;
 var
   Location: String;
 begin
   Result := '';
-  if FindCurrentUserInstall(Location) then
+  if FindCurrentUserInstall(Location) and DirExists(Location) then
     Result := 'pyRevit is already installed for your user account only:' + #13#10 +
       '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
       'Update it with the per-user installer (pyRevit_<version>_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit for all users.';

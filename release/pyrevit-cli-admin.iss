@@ -45,7 +45,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\bin"
+Type: filesandordirs; Name: "{app}\bin"; Check: IsUpgradeOfThisInstall
 
 [Files]
 ; bin\
@@ -70,12 +70,20 @@ begin
   Result := RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location);
 end;
 
+function IsUpgradeOfThisInstall: Boolean;
+var
+  Location: String;
+begin
+  Result := RegQueryStringValue(HKA, UninstallKey, 'InstallLocation', Location)
+    and SameText(RemoveBackslash(Location), RemoveBackslash(ExpandConstant('{app}')));
+end;
+
 function OtherInstallModeMessage: String;
 var
   Location: String;
 begin
   Result := '';
-  if FindCurrentUserInstall(Location) then
+  if FindCurrentUserInstall(Location) and DirExists(Location) then
     Result := 'pyRevit CLI is already installed for your user account only:' + #13#10 +
       '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
       'Update it with the per-user installer (pyRevit_CLI_<version>_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit CLI for all users.';
