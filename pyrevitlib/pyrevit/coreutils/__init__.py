@@ -285,6 +285,7 @@ def _strip_stack_trace(text):
 def _inner_messages(ex):
     messages = []
     seen = set([id(ex)])
+    keep_alive = [ex]
     current = ex
     for _ in range(_INNER_DEPTH_LIMIT):
         try:
@@ -294,6 +295,7 @@ def _inner_messages(ex):
         if current is None or id(current) in seen:
             break
         seen.add(id(current))
+        keep_alive.append(current)
         messages.append(_dotnet_message(current))
     return messages
 
