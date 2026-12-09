@@ -13,9 +13,10 @@ context: zero-doc
 # Tool activates when at least one element is selected
 context: selection
 
-# Tool activates when all selected elements are of the given category, or categories
+# Tool activates when at least one selected element is of the given category
 context: <category>
 
+# Tool activates when every listed category is among the selected elements
 context:
   - <category>
   - <category>
@@ -25,21 +26,35 @@ The `selection` and `zero-doc` contexts are pretty easy to follow
 
 ### Select Element Category Context
 
-If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made using [BuiltInCategory](https://apidocs.co/apps/revit/2020/ba1c5b30-242f-5fdc-8ea9-ec3b61e6e722.htm). The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. `<category>` can also be any of the standard Revit element categories. You can use the **pyRevit → Spy → List Elements**, to list the standard category names.
+If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made using [BuiltInCategory](https://api.apidocs.co/resolve/revit/2025/?asset_id=T:Autodesk.Revit.DB.BuiltInCategory). The builtin category names are language-agnostic, so your tool would follow the correct context, no matter what Revit language is being used. `<category>` can also be any of the standard Revit element categories. You can use the **pyRevit → Spy → List Elements**, to list the standard category names.
 
 Here are a few examples:
 
 ```yaml
-# Tool activates when all selected elements are of the given category
+# Tool activates when at least one selected element is a door
 context: Doors
+
+# Tool activates when at least one selected element is a wall
 context: Walls
+
+# Tool activates when at least one selected element is a floor
 context: Floors
 
+# Same as Doors, independent of the Revit language
 context: OST_Doors
 
+# Tool activates when both a space tag and a space are selected
 context:
   - Space Tags
   - Spaces
+```
+
+A category context checks that the category is present in the selection. Other categories can be selected as well, so `context: OST_Walls` is active when a wall and a door are selected together. To require that the selection contains only the given category, use the `exact` condition from [Advanced Contexts](#advanced-contexts):
+
+```yaml
+context:
+  exact:
+    - OST_Walls
 ```
 
 ### Active Document Context

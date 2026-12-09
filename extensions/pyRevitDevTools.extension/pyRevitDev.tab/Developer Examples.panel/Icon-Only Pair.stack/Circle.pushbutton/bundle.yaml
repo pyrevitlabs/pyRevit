@@ -1,0 +1,3 @@
+title: Circle
+tooltip: Circle button of an icon-only stack. The title is not shown, so the tooltip names it.
+large_icon: true

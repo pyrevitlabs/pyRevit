@@ -408,11 +408,21 @@ class PyRevitOutputWindow(object):
         return self._runtime_output().unlock_size()
 
     def freeze(self):
-        """Freeze output content update."""
+        """Buffer new output until unfreeze while leaving visible content live.
+
+        The progress bar, elements injected into the page, and their listeners
+        stay in place. Printed output is held until :meth:`unfreeze`.
+        """
         return self._runtime_output().freeze()
 
     def unfreeze(self):
-        """Unfreeze output content update."""
+        """Append buffered output while preserving visible content and scroll position.
+
+        Output still sitting in the print stream is flushed into the release, so
+        a fast report is included instead of arriving afterwards and scrolling
+        the window. Content injected during the freeze stays, and it appears
+        before the released output.
+        """
         return self._runtime_output().unfreeze()
 
     def save_contents(self, dest_file):
@@ -1035,5 +1045,18 @@ def get_output():
 
     Retain the returned wrapper when it will be used by a deferred or modeless
     callback after the current command returns.
+
+    During an agent run it returns ``pyrevit.agent._output.RunOutput``
+    instead: printing writes plain text to ``sys.stdout``, window controls do
+    nothing, and no other attribute reaches the real output window.
     """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return PyRevitOutputWindow()
+
+    if agent.run_active():
+        from pyrevit.agent._output import RunOutput
+
+        return RunOutput()
     return PyRevitOutputWindow()

@@ -29,6 +29,16 @@
     <ItemGroup Condition="'$(IronPythonVersion)' == 'IPY342'">
         <PackageReference Include="IronPython" Version="3.4.2"/>
     </ItemGroup>
+    <PropertyGroup Condition="'$(IronPythonVersion)' == 'IPY342'">
+        <IronPythonDropInDir>$(MSBuildThisFileDirectory)..\..\..\libs\IronPython\IPY342\net8.0</IronPythonDropInDir>
+    </PropertyGroup>
+    <Target Name="UseIronPythonDropIn" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(IronPythonDropInDir)' != ''">
+        <ItemGroup>
+            <_IronPythonDropIn Include="$(IronPythonDropInDir)\IronPython.dll;$(IronPythonDropInDir)\Microsoft.Dynamic.dll"/>
+        </ItemGroup>
+        <Error Text="Missing IronPython drop-in assembly %(_IronPythonDropIn.Identity)." Condition="!Exists('%(_IronPythonDropIn.Identity)')"/>
+        <Copy SourceFiles="@(_IronPythonDropIn)" DestinationFolder="$(OutDir)"/>
+    </Target>
     <ItemGroup Condition="'$(IronPythonVersion)' != 'IPY342'">
         <Reference Include="IronPython" HintPath="$(PyRevitEnginesDir)\$(IronPythonVersion)\$(FormsAssemblyPrefix)IronPython.dll" Private="true"/>
         <Reference Include="IronPython.Modules" HintPath="$(PyRevitEnginesDir)\$(IronPythonVersion)\$(FormsAssemblyPrefix)IronPython.Modules.dll" Private="true"/>

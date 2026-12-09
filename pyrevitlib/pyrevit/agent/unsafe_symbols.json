@@ -1,0 +1,244 @@
+{
+  "entries": [
+    {
+      "name": "pyrevit._HostApplication.post_command",
+      "tier": "deny",
+      "warning": "Posts a Revit command that runs after the run ended, outside rollback and approval. Refused during every agent run.",
+      "aliases": [
+        "pyrevit.HOST_APP.post_command",
+        "HOST_APP.post_command"
+      ]
+    },
+    {
+      "name": "pyrevit.revit.RevitWrapper.post_command",
+      "tier": "deny",
+      "warning": "Posts a Revit command that runs after the run ended, outside rollback and approval. Refused during every agent run.",
+      "aliases": [
+        "pyrevit.revit.post_command",
+        "revit.post_command"
+      ],
+      "refused_via": "pyrevit._HostApplication.post_command"
+    },
+    {
+      "name": "pyrevit.revit.events.execute_in_revit_context",
+      "tier": "deny",
+      "warning": "Queues a callback that runs after the run ended, outside rollback and approval. Refused during every agent run.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.forms.native.pick_file",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.pick_file"
+      ]
+    },
+    {
+      "name": "pyrevit.forms.native.pick_folder",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.pick_folder"
+      ]
+    },
+    {
+      "name": "pyrevit.forms.native.save_file",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.save_file"
+      ]
+    },
+    {
+      "name": "pyrevit.forms.dialogs.ask_for_string",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.ask_for_string"
+      ],
+      "refused_via": "pyrevit.forms.base.WPFWindow"
+    },
+    {
+      "name": "pyrevit.forms.listdialog.SelectFromList",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.SelectFromList"
+      ],
+      "refused_via": "pyrevit.forms.base.WPFWindow"
+    },
+    {
+      "name": "pyrevit.forms.base.WPFWindow",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.WPFWindow"
+      ]
+    },
+    {
+      "name": "pyrevit.forms.native.ask_for_color",
+      "tier": "deny",
+      "warning": "Opens a window or dialog that waits for a user. During an agent run it is refused; do not use pyrevit.forms.",
+      "aliases": [
+        "pyrevit.forms.ask_for_color"
+      ]
+    },
+    {
+      "name": "pyrevit.revit.events.add_handler",
+      "tier": "managed",
+      "warning": "Subscribes a Revit event handler that outlives the script. The run records it and detaches it when the run ends.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.events.register_handler",
+      "tier": "managed",
+      "warning": "Subscribes a Revit event handler that outlives the script. The run records it and detaches it when the run ends.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.events.handle",
+      "tier": "managed",
+      "warning": "Decorator that subscribes a Revit event handler that outlives the script. The run records it and detaches it when the run ends.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.events.replace_handler",
+      "tier": "managed",
+      "warning": "Subscribes a Revit event handler that outlives the script. The run records it and detaches it when the run ends.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.kill_tasks",
+      "tier": "warn",
+      "warning": "Ends operating system processes by name, Revit included, and loses unsaved work. Nothing blocks it in an agent run; do not call it.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.run_process",
+      "tier": "warn",
+      "warning": "Runs an arbitrary shell command outside the run's guard. Nothing blocks it in an agent run; do not call it.",
+      "aliases": []
+    },
+    {
+      "name": "rpw.ui.forms.resources.Exit",
+      "tier": "warn",
+      "warning": "Alias of System.Environment.Exit: ends the Revit process. Nothing blocks it in an agent run; do not call it.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.routes.server.activate_server",
+      "tier": "warn",
+      "warning": "Starts an HTTP server that makes Revit reachable from the network. Nothing blocks it in an agent run; do not call it.",
+      "aliases": [
+        "pyrevit.routes.activate_server",
+        "routes.activate_server"
+      ]
+    },
+    {
+      "name": "pyrevit.coreutils.credentials.get_credential",
+      "tier": "warn",
+      "warning": "Returns a stored credential in plain text, which would reach the model through the result. Nothing blocks it in an agent run; do not call it.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.forms.native.alert",
+      "tier": "warn",
+      "warning": "Waits for a user to answer. Use result or print instead.",
+      "aliases": [
+        "pyrevit.forms.alert"
+      ]
+    },
+    {
+      "name": "pyrevit.revit.selection.pick_element",
+      "tier": "warn",
+      "warning": "Waits for a user to pick in the Revit window. Use element ids from inputs or a collector instead.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.fully_remove_dir",
+      "tier": "warn",
+      "warning": "Deletes a folder tree outside the model and cannot be rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.files.write_text",
+      "tier": "warn",
+      "warning": "Writes a file outside the model; the write is not rolled back. Write exports into export_dir.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.files.cleanup_backups",
+      "tier": "warn",
+      "warning": "Deletes files on disk; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.bim360.clear_model_cache",
+      "tier": "warn",
+      "warning": "Deletes cached model files on disk; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.revit.db.ensure.ensure_sharedparam_file",
+      "tier": "warn",
+      "warning": "Changes the shared parameter file for the whole Revit session; the change is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.compat.urlopen",
+      "tier": "warn",
+      "warning": "Opens a network connection; data can leave the machine.",
+      "aliases": [
+        "compat.urlopen"
+      ]
+    },
+    {
+      "name": "pyrevit.compat.make_request",
+      "tier": "warn",
+      "warning": "Opens a network connection; data can leave the machine.",
+      "aliases": [
+        "compat.make_request"
+      ]
+    },
+    {
+      "name": "pyrevit.script.set_envvar",
+      "tier": "warn",
+      "warning": "Sets a pyRevit environment variable stored in AppDomain.CurrentDomain, so it outlives the run and is shared across scripts in the running host session, not across separate Revit sessions; the change is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.envvars.set_pyrevit_env_var",
+      "tier": "warn",
+      "warning": "Sets a pyRevit environment variable stored in AppDomain.CurrentDomain, so it outlives the run and is shared across scripts in the running host session, not across separate Revit sessions; the change is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.credentials.delete_credential",
+      "tier": "warn",
+      "warning": "Deletes a stored credential from the pyRevit config file, which is the credential store here, not a system credential store; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.script.remove_data_file",
+      "tier": "warn",
+      "warning": "Deletes a data file on disk; the deletion is not rolled back.",
+      "aliases": []
+    },
+    {
+      "name": "pyrevit.coreutils.open_folder_in_explorer",
+      "tier": "warn",
+      "warning": "Opens a Windows Explorer window outside the model. Nothing blocks it in an agent run; do not call it.",
+      "aliases": [
+        "pyrevit.script.show_folder_in_explorer"
+      ]
+    },
+    {
+      "name": "pyrevit.coreutils.show_entry_in_explorer",
+      "tier": "warn",
+      "warning": "Opens a Windows Explorer window outside the model. Nothing blocks it in an agent run; do not call it.",
+      "aliases": [
+        "pyrevit.script.show_file_in_explorer"
+      ]
+    }
+  ]
+}

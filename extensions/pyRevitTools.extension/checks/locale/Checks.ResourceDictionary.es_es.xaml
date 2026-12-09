@@ -13,6 +13,7 @@
     <system:String x:Key="CheckName_AuditAll">Auditoría completa (incluyendo enlaces)</system:String>
     <system:String x:Key="CheckName_CADAudit">Auditoría CAD</system:String>
     <system:String x:Key="CheckName_NamingConvention">Convención de nomenclatura</system:String>
+    <system:String x:Key="CheckName_PerformanceAdviser">Asesor de rendimiento</system:String>
     
     <!-- Check Descriptions (Docstrings) -->
     <system:String x:Key="CheckDescription_GridsDataLister">Lista las cuadrículas, si están fijadas, en una caja de alcance o nombradas
@@ -140,6 +141,11 @@ Esta herramienta de control de calidad devuelve los siguientes datos:
       Característica: La salida permite navegar a los CAD encontrados</system:String>
     <system:String x:Key="CheckDescription_NamingConvention">Verifica si los nombres de tipos de familias se ajustan a una lista especificada,
 según lo definido por una lista de tipos de muros en Revit.</system:String>
+    <system:String x:Key="CheckDescription_PerformanceAdviser">Ejecuta las reglas de rendimiento de Revit
+Revit incluye estas reglas, pero no tiene ningún botón para ellas en la cinta. Esta comprobación ejecuta cada una en el modelo actual y, si lo desea, en sus vínculos cargados:
+    - Enumera los resultados de las reglas de familias, bocetos y modelo
+    - Cuenta los resultados de las reglas de vistas, los duplicados de advertencias de Revit y las familias y tipos no utilizados
+Los nombres de las reglas y los textos de los resultados proceden de Revit. El modelo no se modifica.</system:String>
     
     <!-- Common Output Strings -->
     <system:String x:Key="GridsDataLister">Lista de datos de cuadrículas</system:String>
@@ -289,4 +295,27 @@ según lo definido por una lista de tipos de muros en Revit.</system:String>
     <system:String x:Key="NamingConventionWrongName">Nombre incorrecto</system:String>
     <system:String x:Key="NamingConventionIncorrectlyNamed">Tipos de muro con nombre incorrecto encontrados:</system:String>
     <system:String x:Key="NamingConventionNoFileSelected">No se seleccionó ningún archivo JSON.</system:String>
+
+    <system:String x:Key="PerfAdviserTitle">Asesor de rendimiento: {}</system:String>
+    <system:String x:Key="PerfAdviserScopeMessage">¿Qué modelos se deben comprobar?</system:String>
+    <system:String x:Key="PerfAdviserScopeHost">Solo este modelo</system:String>
+    <system:String x:Key="PerfAdviserScopeLinks">Este modelo y los vínculos cargados</system:String>
+    <system:String x:Key="PerfAdviserLinkedModel">Modelo vinculado: {}</system:String>
+    <system:String x:Key="PerfAdviserColumnRule">Regla</system:String>
+    <system:String x:Key="PerfAdviserColumnFindings">Resultados</system:String>
+    <system:String x:Key="PerfAdviserColumnElements">Elementos</system:String>
+    <system:String x:Key="PerfAdviserColumnSeconds">Segundos</system:String>
+    <system:String x:Key="PerfAdviserColumnNote">Nota</system:String>
+    <system:String x:Key="PerfAdviserColumnFinding">Resultado</system:String>
+    <system:String x:Key="PerfAdviserColumnIds">ID de elementos</system:String>
+    <system:String x:Key="PerfAdviserSelect">Seleccionar</system:String>
+    <system:String x:Key="PerfAdviserNoteViews">Solo recuento. Estos ajustes de vista suelen ser intencionados.</system:String>
+    <system:String x:Key="PerfAdviserNoteWarnings">Solo recuento. Revit también los notifica como advertencias (Gestionar &gt; Advertencias).</system:String>
+    <system:String x:Key="PerfAdviserNoteUnused">Solo recuento. Revíselos con Limpiar no utilizados.</system:String>
+    <system:String x:Key="PerfAdviserRuleDisabled">No ejecutada: la regla está desactivada.</system:String>
+    <system:String x:Key="PerfAdviserRuleFailed">La regla ha fallado. Consulte el registro.</system:String>
+    <system:String x:Key="PerfAdviserNoFindings">Reglas sin resultados:</system:String>
+    <system:String x:Key="PerfAdviserShowingFirst">Se muestran los primeros {} de {} resultados.</system:String>
+    <system:String x:Key="PerfAdviserMoreElements">+{} más</system:String>
+    <system:String x:Key="PerfAdviserDuration">Duración de la comprobación: {} s</system:String>
 </ResourceDictionary>

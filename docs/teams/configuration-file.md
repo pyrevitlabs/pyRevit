@@ -50,12 +50,16 @@ minhostdrivefreespace = 0
 closeotheroutputs = false
 closeoutputmode = "currentcommand"
 outputstylesheet = "C:\\Standards\\pyRevit\\outputstyles.css"
+output_open_on_revit_monitor = false
+output_keep_on_top = false
 user_locale = "en_us"
 colorize_docs = false
 tooltip_debug_info = false
 ```
 
 `cpyengine` is the id of the CPython engine, see [Engines](../runtime/engines.md).
+
+`output_open_on_revit_monitor` centers each new output window on the monitor that holds the Revit window. `output_keep_on_top` opens each new output window on top of other windows, as if you had clicked **Keep On Top** in its title bar.
 
 The settings below control the availability of the **Update**, **Extension Manager** and **Settings** tools (UI buttons) in pyRevit. If set to `false` the tool will be removed from the UI and won’t be availabe to the user:
 
@@ -89,7 +93,7 @@ core_api = true
 port = 48884
 ```
 
-`host` is the address the server listens on. When it is empty or missing, the server listens on every network interface. The server does not authenticate callers, so only open it to the network on purpose.
+`host` is the address the server listens on. When it is missing, the server listens on `127.0.0.1` and only programs on the same machine can reach it. When it is empty, the server listens on every network interface. The server does not authenticate callers, so only open it to the network on purpose.
 
 ### Telemetry Configs
 

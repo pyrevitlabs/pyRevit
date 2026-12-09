@@ -22,13 +22,13 @@ from pyrevit.revit import ui
 | Open a view, zoom it | `ui.request_view_change`, `ui.zoom_to_elements` in `run_query` | none |
 | Create a view, or change its settings permanently | pyrevitlib view functions in `run_modify` | yes, under policy ask |
 
-Don't create a view only to look at something: `capture_view(view="3d", elements=[...], direction="southwest")` renders a temporary 3D view of model categories, framed on those elements, and leaves nothing behind.
+Don't create a view only to look at something: `capture_view(document=key, view="3d", elements=[...], direction="southwest", title="Look at the stair")` renders a temporary 3D view of model categories, framed on those elements, and leaves nothing behind.
 
 `capture_view` accepts a view name, a view id, or a sheet number such as `A101`. A plan with an active crop is exported framed on all its datums, so elevation markers and section lines outside the crop can shrink it; for a framed drawing, capture the sheet the view sits on.
 
 To judge detail-level-dependent content such as families, add `detail_level="fine"` (or `coarse`, `medium`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`); both apply to this capture only, also on a named view. When a name is shared (a floor plan and a ceiling plan, a view and a sheet), pass `view_type` such as `FloorPlan` or `CeilingPlan`. For a camera of your own, pass `eye=[x, y, z]` and `target=[x, y, z]` in feet. For a cut, pass `section={"origin": [x, y, z], "normal": [nx, ny, nz], "depth": d}`: a horizontal `normal` is the direction the section looks along, `[0, 0, -1]` gives a plan cut at the origin's height. All of these stay temporary; don't create a real view just to look.
 
-To see what you just showed the user, call `show_elements` and then `capture_view(mode="viewport")`: it renders the active view exactly as zoomed and panned, with the temporary isolate, without depending on the Revit window. Use `mode="screen"` only when you need the selection highlight, and expect `view_obscured` if another window covers Revit.
+To see what you just showed the user, call `show_elements` and then `capture_view(document=key, mode="viewport", title="Check what the user sees")`: it renders the active view exactly as zoomed and panned, with the temporary isolate, without depending on the Revit window. Use `mode="screen"` only when you need the selection highlight, and expect `view_obscured` if another window covers Revit. `viewport` fails with `view_too_narrow` when the window is more than 4 times taller than wide; activate the view and enlarge its window, or use `export`.
 
 ## Finding views
 
@@ -37,7 +37,7 @@ To see what you just showed the user, call `show_elements` and then `capture_vie
 
 ## Creating views
 
-Run these in `run_modify`, inside `with revit.Transaction("..."):`. Names are made unique automatically (`"Name (2)"`).
+Run these in `run_modify`, inside `with revit.Transaction("...", doc=doc):`, and pass `doc=doc` to each: without it they work in Revit's active document, which is not always the document the run names. Names are made unique automatically (`"Name (2)"`).
 
 - **Plan:** `create.create_plan_view(level="Level 1", view_name="L1 - Furniture", plan_type="floor")`. Plan types: floor, ceiling, structural.
 - **3D:** `create.create_model_3d_view(view_name="House 3D", direction="southeast", elements=None, model_only=True)`.
@@ -62,12 +62,12 @@ Run these in `run_modify`, inside `with revit.Transaction("..."):`. Names are ma
 
 - `ui.request_view_change(view)` asks Revit to make the view active **after the script finishes**. Zoom it in the next call. Don't set `revit.active_view` inside an agent run: every run is inside a transaction group, where changing the active view directly can fail.
 - `ui.zoom_to_elements(elements)` zooms the active view to elements; `ui.zoom_fit()` fits everything visible.
-- Or use `show_elements(ids, zoom=true)` on the active view.
+- Or use `show_elements(document=key, ids=ids, zoom=true, title="Show the new walls")` on the active view.
 
 ## Before you report done
 
 - [ ] Every new view has the name, type (`view.ViewType`) and level (`view.GenLevel`) that were asked for.
-- [ ] `capture_view(view="<its name>")` shows the content. An empty or tiny image means the crop or section box is wrong, or the view is on the wrong level.
+- [ ] `capture_view(document=key, view="<its name>", title="Check the new view")` shows the content. An empty or tiny image means the crop or section box is wrong, or the view is on the wrong level.
 - [ ] Counts you report (hidden categories, framed elements) come from the model, not from a loop wrapped in `try/except: pass`, which reports success when every call failed.
 
 ## Raw API, when pyrevitlib doesn't cover it

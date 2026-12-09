@@ -37,7 +37,7 @@ $ pyrevit extend ui MyExtension "https://www.github.com/my-extension.git" --dest
 
 !!! warning ""
 
-    **Deprecated in Github:**  If you are cloning your extension from a private repository, you can provide the `--username` and `--password` to the repo account as well.
+    **Username and password:** `--username` and `--password` work with git hosts that accept an account password. GitHub accepts a token instead, so use `--token` there.
 
 #### Managing Installed Extensions
 
@@ -85,7 +85,11 @@ Enable or Disable an extension in pyRevit config file:
 pyrevit extensions (enable | disable) <extension_name> [--log=<log_file>]
 
 $ pyrevit extensions enable pyApex
+$ pyrevit extensions disable pyRevitDevTools
+$ pyrevit extensions enable master pyRevitDevTools
 ```
+
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 

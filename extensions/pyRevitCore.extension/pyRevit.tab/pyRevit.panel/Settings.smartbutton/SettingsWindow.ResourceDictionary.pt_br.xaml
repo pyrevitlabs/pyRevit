@@ -317,6 +317,8 @@
     <system:String x:Key="UI-UX.ResetCss">Redefinir</system:String> 
     <system:Double x:Key="UI-UX.ResetCss.Width">50</system:Double>
     <system:String x:Key="UI-UX.ResetCssToolTip">Redefinir folha de estilo CSS para o padrão.</system:String>
+    <system:String x:Key="UI-UX.OutputOnRevitMonitor">Abrir janelas de saída no monitor onde está o Revit</system:String>
+    <system:String x:Key="UI-UX.OutputKeepOnTop">Manter as janelas de saída no topo</system:String>
     <system:String x:Key="UI-UX.AddToolDebug">Adicionar informações de depuração da ferramenta às dicas de ferramentas, por exemplo, nomes de classe e montagem</system:String>
 
     <system:String x:Key="Extensions.Title">Diretórios de extensão personalizados</system:String>
@@ -405,6 +407,12 @@
     <system:String x:Key="Agent.Description">Permite que agentes de programação MCP como Claude Code, Codex, Cursor, VS Code e OpenCode leiam e alterem o modelo aberto executando Python dentro do Revit. Os agentes se conectam por um pipe nomeado local que só o seu usuário do Windows pode abrir; ao contrário do servidor Routes, nada fica acessível pela rede. Por padrão, cada execução de um agente que altera o modelo precisa da sua aprovação no Revit. Isso protege contra erros do agente, não contra um script malicioso, então conecte apenas agentes confiáveis.</system:String>
     <system:String x:Key="Agent.Privacy">Tudo o que o agente lê (nomes de elementos, valores de parâmetros, resultados) é enviado ao provedor do modelo do agente.</system:String>
     <system:String x:Key="Agent.Check">Host de agentes (beta)</system:String>
+    <system:String x:Key="Agent.SessionStart">Sessões de agentes</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Iniciar no painel de agentes: você escolhe os documentos em que os agentes podem trabalhar (recomendado)</system:String>
+    <system:String x:Key="Agent.SessionStart.Auto">Iniciar automaticamente: a primeira solicitação de um agente inicia uma sessão em todos os documentos abertos</system:String>
+    <system:String x:Key="Agent.RecordingStart">Gravações</system:String>
+    <system:String x:Key="Agent.RecordingStart.User">Iniciar no painel de agentes: uma gravação solicitada pela CLI ou por um agente aguarda o seu clique (recomendado)</system:String>
+    <system:String x:Key="Agent.RecordingStart.Auto">Iniciar automaticamente: a CLI ou um agente grava o que acontece no Revit sem perguntar</system:String>
     <system:String x:Key="Agent.TabHighlight">Destacar a aba do documento durante a execução do agente</system:String>
     <system:String x:Key="Agent.Policy">Alterações no modelo</system:String>
     <system:String x:Key="Agent.Policy.Ask">Pedir minha aprovação no Revit antes de cada alteração</system:String>
@@ -417,6 +425,7 @@
     <system:String x:Key="Agent.Connect.Description">Registra o servidor MCP do pyRevit no cliente selecionado e ativa o host de agentes. Reinicie o cliente depois.</system:String>
     <system:String x:Key="Agent.Running">O host de agentes está escutando no pipe {}</system:String>
     <system:String x:Key="Agent.NotRunning">O host de agentes não está em execução</system:String>
+    <system:String x:Key="Agent.Managed">Algumas destas configurações são definidas pelo seu administrador e não podem ser alteradas.</system:String>
     <system:String x:Key="Agent.Changed">A configuração do host de agentes foi alterada. É necessário recarregar o pyRevit para que a alteração tenha efeito. Deseja recarregar agora?</system:String>
     <system:String x:Key="Agent.InstallDone">O servidor MCP do pyRevit foi registrado no {}. Reinicie-o para começar a usar as ferramentas do pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">Não foi possível registrar o servidor MCP do pyRevit no {}.</system:String>

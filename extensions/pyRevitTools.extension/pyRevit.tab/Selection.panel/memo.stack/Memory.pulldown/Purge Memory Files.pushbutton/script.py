@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Delete every pyRevit memory data file of this Revit version."""
+"""Delete the selection memory files of every document of this Revit version."""
 
 import os
 import os.path as op
 
 from pyrevit import forms, script
-from pyrevit.coreutils import appdata
 
 import selectionmemory
 
@@ -26,9 +25,7 @@ def remove_files(paths):
 
 
 def main():
-    memory_files = appdata.list_data_files(
-        ".{}".format(selectionmemory.DATA_FILE_EXTENSION)
-    )
+    memory_files = selectionmemory.all_memory_files()
     if not memory_files:
         forms.alert(selectionmemory.text("purge_nothing"), exitscript=True)
     removed = remove_files(memory_files)

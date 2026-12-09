@@ -94,7 +94,7 @@ CMD_AVAIL_TYPE_NAME_ZERODOC = coreutils.make_canonical_name(
     RUNTIME_NAMESPACE, "ScriptCommandZeroDocAvail"
 )
 
-CMD_AVAIL_NAME_POSTFIX = "-avail"
+CMD_AVAIL_NAME_POSTFIX = "_avail"
 
 SOURCE_FILE_EXT = ".cs"
 SOURCE_FILE_FILTER = r"(\.cs)"
