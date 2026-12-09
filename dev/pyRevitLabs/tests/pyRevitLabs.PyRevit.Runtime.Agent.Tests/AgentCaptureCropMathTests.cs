@@ -67,5 +67,32 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         public void ADegenerateCropNeverCrosses() {
             Assert.False(AgentCapture.CrossesCropEdgeXY(-1, -1, 1, 1, 0, 0, 0, 0));
         }
+
+        [Theory]
+        [InlineData(45, 1000)]
+        [InlineData(10, 41)]
+        [InlineData(0, 100)]
+        [InlineData(100, 0)]
+        [InlineData(0, 0)]
+        public void ATallOrDegenerateCropIsTooNarrow(double width, double height) {
+            Assert.NotNull(AgentCapture.DescribeTooNarrowViewport(width, height));
+        }
+
+        [Theory]
+        [InlineData(10, 40)]
+        [InlineData(1000, 45)]
+        [InlineData(1600, 900)]
+        public void AnAcceptableCropIsNotTooNarrow(double width, double height) {
+            Assert.Null(AgentCapture.DescribeTooNarrowViewport(width, height));
+        }
+
+        [Fact]
+        public void TheTooNarrowMessageNamesTheMeasuredSizeAndRatio() {
+            var message = AgentCapture.DescribeTooNarrowViewport(45, 1000);
+            Assert.Contains("45", message);
+            Assert.Contains("1000", message);
+            Assert.Contains("22.2", message);
+            Assert.Contains("Enlarge", message);
+        }
     }
 }

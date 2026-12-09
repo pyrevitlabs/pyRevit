@@ -33,5 +33,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return elemMinX < cropMinX - CropEdgeTolerance || elemMaxX > cropMaxX + CropEdgeTolerance
                 || elemMinY < cropMinY - CropEdgeTolerance || elemMaxY > cropMaxY + CropEdgeTolerance;
         }
+
+        private const double MaxViewportAspect = 4;
+
+        /// <summary>
+        /// Explains why a viewport crop of this size can't be exported, or returns null when it can.
+        /// Export fixes the image width, so a crop more than <c>4</c> times taller than wide (or
+        /// with no width or height) would give a very tall, blank image instead of an error.
+        /// </summary>
+        internal static string DescribeTooNarrowViewport(double width, double height) {
+            if (width > 0 && height > 0 && height / width <= MaxViewportAspect)
+                return null;
+            var ratio = width > 0 ? $"{height / width:0.0}" : "unbounded";
+            return $"The view window is too narrow to capture: its visible region is {width:0.##} x {height:0.##} ft "
+                + $"(height/width {ratio}, the limit is {MaxViewportAspect}). Enlarge the view window, "
+                + "or use mode 'export' or 'screen'.";
+        }
     }
 }
