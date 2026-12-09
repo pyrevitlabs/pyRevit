@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_title">Save the family configuration file</sys:String>
+    <sys:String x:Key="select_title">Select Parameters to Export</sys:String>
+    <sys:String x:Key="select_button">Export</sys:String>
+    <sys:String x:Key="ask_types">Do you want to export family types as well?</sys:String>
+    <sys:String x:Key="ask_defaults">Do you want to include the current parameter values as default? Otherwise the parameters will not include any value and their default value will be assigned by Revit at import.</sys:String>
+    <sys:String x:Key="duplicate_guid">A parameter with the same GUID already exists.</sys:String>
+    <sys:String x:Key="duplicate_guid_detail">Parameter {} will be ignored.</sys:String>
+    <sys:String x:Key="summary">Parameters exported: **{0}** ({1} shared). Values: {2}. File: {3}</sys:String>
+    <sys:String x:Key="summary_types">all family types ({})</sys:String>
+    <sys:String x:Key="summary_defaults">current values as defaults</sys:String>
+    <sys:String x:Key="summary_no_values">none</sys:String>
+</ResourceDictionary>
