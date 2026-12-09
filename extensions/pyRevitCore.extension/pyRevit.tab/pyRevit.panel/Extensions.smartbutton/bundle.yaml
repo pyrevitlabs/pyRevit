@@ -7,6 +7,7 @@ title:
   es_es: Extensiones
   de_de: Erweiterungen
   pt_br: Extensões
+  vi: Tiện ích mở rộng
 tooltip:
   en_us: Add or remove pyRevit extensions
   ko: pyRevit 확장 패키지를 추가하거나 제거합니다.
@@ -16,4 +17,5 @@ tooltip:
   es_es: Agrega o quita extensiones de pyRevit
   de_de: Erweiterungen hinzufügen oder entfernen
   pt_br: Adicionar ou remover extensões do pyRevit
+  vi: Thêm hoặc gỡ bỏ các tiện ích mở rộng của pyRevit
 context: zero-doc
