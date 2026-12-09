@@ -908,7 +908,7 @@ namespace pyRevitCLI {
                 new McpTool("lookup_revit_api_versions", readOnly: true, new[] { "name" },
                     () => ("Check in which Revit years (2021 onward) a Revit API type or member exists, when it became obsolete and what Autodesk says to use instead, "
                         + "e.g. 'ElementId.IntegerValue', 'DisplayUnitType', 'Wall'. A type returns the members that differ between years. Use it before writing code that must run on several Revit versions. "
-                        + "Works without Revit, from the repository's API catalog.",
+                        + "Works without Revit, from the API catalog that ships with pyRevit.",
                         new JObject {
                             ["name"] = new JObject { ["type"] = "string", ["description"] = "Type name or Type.Member." },
                         }),
