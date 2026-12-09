@@ -74,4 +74,31 @@ public class CliArgumentsTests {
         Assert.False(arguments["--help"].IsTrue);
         Assert.False(arguments["-h"].IsTrue);
     }
+
+    [Theory]
+    [InlineData("sessionstart", "user", "session_start", "user")]
+    [InlineData("sessionstart", "auto", "session_start", "auto")]
+    [InlineData("recordingstart", "user", "recording_start", "user")]
+    [InlineData("recordingstart", "auto", "recording_start", "auto")]
+    [InlineData("policy", "auto", "policy", "auto")]
+    [InlineData("skills", "false", "user_skills", "false")]
+    public void AgentLockResolvesTheKeyAndValue(string token, string value, string key, string expected) {
+        var (resolvedKey, resolvedValue) =
+            PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "lock", token, value));
+
+        Assert.Equal(key, resolvedKey);
+        Assert.Equal(expected, resolvedValue);
+    }
+
+    [Theory]
+    [InlineData("sessionstart", "session_start")]
+    [InlineData("recordingstart", "recording_start")]
+    public void AgentUnlockResolvesTheKey(string token, string key) {
+        Assert.Equal(key, PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "unlock", token)).Key);
+    }
+
+    [Fact]
+    public void AgentLockRefusesAStartValueOutsideUserAndAuto() {
+        Assert.ThrowsAny<DocoptBaseException>(() => Parse("configs", "agent", "lock", "sessionstart", "bogus"));
+    }
 }

@@ -394,6 +394,12 @@
     <system:String x:Key="Agent.Description">Permet aux agents de programmation MCP comme Claude Code, Codex, Cursor, VS Code et OpenCode de lire et de modifier le modèle ouvert en exécutant du Python dans Revit. Les agents se connectent par un canal nommé local que seul votre utilisateur Windows peut ouvrir ; contrairement au serveur de routes, rien n'est accessible depuis le réseau. Par défaut, chaque exécution d'un agent qui modifie le modèle nécessite votre approbation dans Revit. Cela protège des erreurs d'un agent, pas d'un script malveillant : ne connectez que des agents de confiance.</system:String>
     <system:String x:Key="Agent.Privacy">Tout ce que l'agent lit (noms d'éléments, valeurs de paramètres, résultats) est envoyé au fournisseur du modèle de l'agent.</system:String>
     <system:String x:Key="Agent.Check">Hôte d'agents (bêta)</system:String>
+    <system:String x:Key="Agent.SessionStart">Sessions d'agents</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Démarrer dans le panneau d'agents : vous choisissez les documents dans lesquels les agents peuvent travailler (recommandé)</system:String>
+    <system:String x:Key="Agent.SessionStart.Auto">Démarrer automatiquement : la première requête d'un agent démarre une session sur tous les documents ouverts</system:String>
+    <system:String x:Key="Agent.RecordingStart">Enregistrements</system:String>
+    <system:String x:Key="Agent.RecordingStart.User">Démarrer dans le panneau d'agents : un enregistrement demandé par la CLI ou un agent attend votre clic (recommandé)</system:String>
+    <system:String x:Key="Agent.RecordingStart.Auto">Démarrer automatiquement : la CLI ou un agent enregistre ce qui se passe dans Revit sans demander</system:String>
     <system:String x:Key="Agent.TabHighlight">Surligner l'onglet du document pendant l'exécution de l'agent</system:String>
     <system:String x:Key="Agent.Policy">Modifications du modèle</system:String>
     <system:String x:Key="Agent.Policy.Ask">Demander mon approbation dans Revit avant chaque modification</system:String>
@@ -406,6 +412,7 @@
     <system:String x:Key="Agent.Connect.Description">Enregistre le serveur MCP de pyRevit dans le client choisi et active l'hôte d'agents. Redémarrez ensuite le client.</system:String>
     <system:String x:Key="Agent.Running">L'hôte d'agents écoute sur le canal {}</system:String>
     <system:String x:Key="Agent.NotRunning">L'hôte d'agents n'est pas démarré</system:String>
+    <system:String x:Key="Agent.Managed">Certains de ces paramètres sont définis par votre administrateur et ne peuvent pas être modifiés.</system:String>
     <system:String x:Key="Agent.Changed">Le paramètre de l'hôte d'agents a changé. Le rechargement de pyRevit est nécessaire pour que ce changement prenne effet. Voulez-vous recharger maintenant ?</system:String>
     <system:String x:Key="Agent.InstallDone">Le serveur MCP de pyRevit a été enregistré dans {}. Redémarrez-le pour utiliser les outils pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">Impossible d'enregistrer le serveur MCP de pyRevit dans {}.</system:String>

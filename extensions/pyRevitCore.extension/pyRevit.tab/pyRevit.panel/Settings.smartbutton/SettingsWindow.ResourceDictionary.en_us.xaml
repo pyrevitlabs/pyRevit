@@ -407,6 +407,12 @@
     <system:String x:Key="Agent.Description">Lets MCP coding agents such as Claude Code, Codex, Cursor, VS Code and OpenCode read and change the open model by running Python inside Revit. Agents connect through a local named pipe that only your Windows user can open; unlike the Routes server, nothing is reachable over the network. By default, every agent run that changes the model needs your approval in Revit. This guards against an agent's mistakes, not against a hostile script, so only connect agents you trust.</system:String>
     <system:String x:Key="Agent.Privacy">Whatever the agent reads (element names, parameter values, results) is sent to the agent's model provider.</system:String>
     <system:String x:Key="Agent.Check">Agent Host (Beta)</system:String>
+    <system:String x:Key="Agent.SessionStart">Agent Sessions</system:String>
+    <system:String x:Key="Agent.SessionStart.User">Start in the Agent panel: you choose the documents agents may work in (recommended)</system:String>
+    <system:String x:Key="Agent.SessionStart.Auto">Start automatically: an agent's first request starts a session on every open document</system:String>
+    <system:String x:Key="Agent.RecordingStart">Recordings</system:String>
+    <system:String x:Key="Agent.RecordingStart.User">Start in the Agent panel: a recording the CLI or an agent asks for waits for your click (recommended)</system:String>
+    <system:String x:Key="Agent.RecordingStart.Auto">Start automatically: the CLI or an agent starts recording what happens in Revit without asking</system:String>
     <system:String x:Key="Agent.TabHighlight">Highlight the document tab during agent runs</system:String>
     <system:String x:Key="Agent.Policy">Model Changes</system:String>
     <system:String x:Key="Agent.Policy.Ask">Ask for my approval in Revit before every change</system:String>
@@ -419,6 +425,7 @@
     <system:String x:Key="Agent.Connect.Description">Registers the pyRevit MCP server with the selected client and enables the agent host. Restart the client afterwards.</system:String>
     <system:String x:Key="Agent.Running">Agent host is listening on pipe {}</system:String>
     <system:String x:Key="Agent.NotRunning">Agent host is not running</system:String>
+    <system:String x:Key="Agent.Managed">Some of these settings are set by your administrator and cannot be changed.</system:String>
     <system:String x:Key="Agent.Changed">Agent host setting has changed. Reloading pyRevit is required for this change to take effect. Do you want to reload now?</system:String>
     <system:String x:Key="Agent.InstallDone">Registered the pyRevit MCP server with {}. Restart it to start using pyRevit tools.</system:String>
     <system:String x:Key="Agent.InstallFailed">Could not register the pyRevit MCP server with {}.</system:String>
