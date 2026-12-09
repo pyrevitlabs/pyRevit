@@ -129,7 +129,7 @@ nav:
     - Selection Memory: tools/selection-memory.md
     - Copy State and Paste State: tools/copy-paste-state.md
     - Batch Sheet Maker: tools/batch-sheet-maker.md
-    - ReNumber: tools/renumber.md
+    - Renumber: tools/renumber.md
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md

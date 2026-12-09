@@ -4,7 +4,7 @@ pyRevit is a toolbar of ready-made tools for Revit and an environment for buildi
 
 | Role | You | Start with |
 | --- | --- | --- |
-| [Architect](#architect) | Produce drawings, sheets and schedules | Drawing Set tools |
+| [Architect](#architect) | Produce drawings, sheets and schedules | Drawing set tools |
 | [MEP and structural](#mep-and-structural) | Model building systems or structure | General tools and extensions |
 | [BIM manager](#bim-manager) | Keep models clean and standardised | Project tools |
 | [Power user](#power-user) | Automate your own clicks | Your first command |
@@ -16,7 +16,7 @@ You can belong to more than one role. Every role starts with [Install pyRevit](i
 
 ## Architect
 
-You produce plans, sheets, schedules and revisions, and want less repetitive clicking. The **Drawing Set** and **Modify** panels of the pyRevit tab are built for this.
+You produce plans, sheets, schedules and revisions, and want less repetitive clicking. The **Drawing set** and **Modify** panels of the pyRevit tab are built for this.
 
 Tools to know:
 
@@ -24,16 +24,16 @@ Tools to know:
 - [Print Sheets](../tools/print-sheets.md): print or export a set of sheets.
 - [Keynotes](../tools/keynotes.md): manage the keynote file and place keynotes.
 - [Patterns](../tools/patterns.md): create and rescale fill patterns with Make Pattern.
-- [ReNumber](../tools/renumber.md): number elements in the order you pick them.
+- [Renumber](../tools/renumber.md): number elements in the order you pick them.
 - [Overkill](../tools/overkill.md): delete lines that other lines cover.
-- [Section Box Navigator](../tools/section-box-navigator.md): adjust the section box of a 3D view.
-- **Revision** pulldown in the **Drawing Set** panel: create revised sheet sets, generate a revision report, and find revision clouds and sheets by revision.
+- [SectionBox Navigator](../tools/section-box-navigator.md): adjust the section box of a 3D view.
+- **Revision** pulldown in the **Drawing set** panel: create revised sheet sets, generate a revision report, and find revision clouds and sheets by revision.
 
 First steps:
 
 1. [Install pyRevit](install.md) and open a project.
-2. In the **Drawing Set** panel, open **Sheets**, then **Batch Sheet Maker**, and create a few placeholder sheets.
-3. Open **Print Sheets** in the **Drawing Set** panel to see how a set of sheets is printed.
+2. In the **Drawing set** panel, open **Sheets**, then **Batch Sheet Maker**, and create a few placeholder sheets.
+3. Open **Print Sheets** in the **Drawing set** panel to see how a set of sheets is printed.
 
 Next: [BIM manager](#bim-manager) for tools that check the model before issue.
 
@@ -44,7 +44,7 @@ pyRevit does not ship tools for a single discipline. The general tools work in a
 Tools to know:
 
 - **Selection** panel: pick and filter elements, and keep selections with [Selection Memory](../tools/selection-memory.md).
-- **Export Schedules To CSV** in the **Schedules** pulldown of the **Drawing Set** panel.
+- **Export Schedules To CSV** in the **Schedules** pulldown of the **Drawing set** panel.
 - [Wipe](../tools/wipe.md): remove unused or unwanted content from a model.
 - [Install extensions](install-extensions.md): add tools published by others, including extensions for MEP work.
 - [Build Extensions](../build-extensions/index.md): write the buttons your workflow needs.

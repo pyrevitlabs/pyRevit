@@ -1,14 +1,14 @@
-# ReNumber
+# Renumber
 
-**ReNumber** numbers elements in the order you click them. It is in the **Modify** panel of the pyRevit tab.
+**Renumber** numbers elements in the order you click them. It is in the **Modify** panel of the pyRevit tab.
 
 ![Picker with the element types Rooms, Spaces, Doors, Doors by Rooms, Walls, Windows, Parking, Levels and Grids](../assets/tools/renumber/pick-category.png)
 
-**Doors by Rooms** has its own prompts: you pick pairs of a door and a room, and the door is numbered from the room. The steps below describe the other element types.
+**Doors by Rooms** has its own prompts: you pick a door, and also a room when the door does not have exactly one room on its from or to side. The door is numbered from the room. The steps below describe the other element types.
 
-1. Click **ReNumber**, then choose the element type in the picker.
+1. Click **Renumber**, then choose the element type in the picker.
 2. Enter the number to start with.
-3. Click the elements in the order they should be numbered. The first click gets the start number, and each following click gets the next number.
+3. Click the elements in the order they should be numbered. The first click gets the start number, and each following click gets the next number. If another element already holds a number that is assigned, that element moves to the next free number, so elements you did not click can change number. Shift-click **Renumber** to choose Alert or Skip instead of this default.
 4. Press **Esc** to finish.
 
 ![The start number window with 11 entered](../assets/tools/renumber/start-number.png)

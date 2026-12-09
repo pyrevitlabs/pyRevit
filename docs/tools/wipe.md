@@ -8,7 +8,7 @@ The **Wipe** pulldown in the **Project** panel of the pyRevit tab holds tools th
 
 1. Click **Wipe**, then **Deep Purge**. The window lists the kinds of content with the number of items of each kind.
 2. Tick the kinds to check and click **Check for Unused**. A progress bar counts through the items. Checking takes time for a long list, so tick only the kinds you need.
-3. The next window lists the unused items. Use the **Type** list to show one kind, and tick the items to delete. Review the list before you purge: Deep Purge does not scan graphic overrides set on individual elements, so a pattern used only there can be listed as unused.
+3. The next window lists the unused items. Use the **Type** list to show one kind, and tick the items to delete. Review the list before you purge.
 4. Click **Purge Selected**. A prompt reports how many items were purged and offers another pass. The report opens in the output window.
 
 ![Deep Purge window with Line Patterns ticked](../assets/tools/wipe/deep-purge-kinds.png)

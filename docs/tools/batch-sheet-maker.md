@@ -1,6 +1,6 @@
 # Batch Sheet Maker
 
-**Batch Sheet Maker** creates many sheets or placeholder sheets from a typed list. It is in the **Sheets** pulldown of the **Drawing Set** panel of the pyRevit tab.
+**Batch Sheet Maker** creates many sheets or placeholder sheets from a typed list. It is in the **Sheets** pulldown of the **Drawing set** panel of the pyRevit tab.
 
 ![Batch Sheet Maker window with two sheet lines and a Drawn By value](../assets/tools/batch-sheet-maker/batch-sheet-maker-window.png)
 
