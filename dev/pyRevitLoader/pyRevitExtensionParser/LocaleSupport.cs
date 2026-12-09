@@ -59,6 +59,7 @@ namespace pyRevitExtensionParser
             new[] { "fa", "farsi", "persian" },
             new[] { "ar", "arabic" },
             new[] { "uk", "ukrainian" },
+            new[] { "vi", "vietnamese" },
         };
 
         private static readonly Dictionary<string, string[]> LocaleGroups =

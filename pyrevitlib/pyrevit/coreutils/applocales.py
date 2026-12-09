@@ -158,6 +158,13 @@ APP_LOCALES.append(
         lang_type="Ukrainian", locale_codes=["uk", "ukrainian"], lang_name="Українська"
     )
 )
+APP_LOCALES.append(
+    AppLocale(
+        lang_type="Vietnamese",
+        locale_codes=["vi", "vietnamese"],
+        lang_name="Tiếng Việt",
+    )
+)
 
 
 def get_applocale_by_local_code(locale_code):

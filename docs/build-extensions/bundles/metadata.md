@@ -82,6 +82,7 @@ Use the locale codes below for the various languages
 | فارسی / Farsi | farsi,persian,fa |
 | العربیه / Arabic | arabic,ar |
 | Українська / Ukrainian | ukrainian,uk |
+| Tiếng Việt / Vietnamese | vietnamese,vi |
 
 #### Context Directives
 
