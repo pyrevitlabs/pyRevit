@@ -10868,7 +10868,7 @@
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">caches</span> <span class="n">bim360</span> <span class="nb">clear </span><span class="n">2026</span>     <span class="c"># clear all bim360 caches for Revit 2026</span>
 </span></code></pre></div>
 <div class="admonition warning">
-<p>Like <code>caches clear</code>, <code>caches bim360 clear</code> ends the running Revit processes of each year whose cache it deletes, without giving users a chance to save.</p>
+<p>Like <code>caches clear</code>, <code>caches bim360 clear</code> ends the running Revit processes of each year whose cache it deletes, without giving users a chance to save. It ends only the processes of that year, so when several Revit years name the same cache folder, close every Revit that uses it before clearing.</p>
 </div>
 
 
