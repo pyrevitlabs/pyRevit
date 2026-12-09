@@ -11109,29 +11109,35 @@ See <a href="../metadata/">Bundle Metadata</a> for the other keys of the bundle 
 </span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pyRevit[beforeall:]</span>
 </span></code></pre></div>
 <h2 id="modify-tab">Modify Tab</h2>
-<p>A tab bundle named <code>Modify.tab</code> does not create a ribbon tab. Its panels are added to the native Revit <strong>Modify</strong> tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>MyExt.extension/
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  Modify.tab/
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    Selection.panel/
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>      bundle.yaml
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>      Tool.pushbutton/
+<p>A tab bundle named <code>Modify.tab</code> can extend the native Revit <strong>Modify</strong> tab instead of creating a ribbon tab. This is opt-in: set <code>native: true</code> in <code>Modify.tab/bundle.yaml</code>. Without it, <code>Modify.tab</code> stays a regular pyRevit tab, so existing extensions with a <code>Modify.tab</code> folder are unaffected. Panels are then added to the native Modify tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">native</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
-<p>A panel on <code>Modify.tab</code> shows only while the contextual Modify tab is active, that is, while something is selected.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>MyExt.extension/
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  Modify.tab/
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    Selection.panel/
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>      bundle.yaml
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>      Tool.pushbutton/
+</span></code></pre></div>
+<p>A panel on <code>Modify.tab</code> shows only while the contextual Modify tab is active, that is, while something is selected. Panels also appear during placement commands, when Revit activates a contextual <code>Modify | Place ...</code> tab.</p>
 <h3 id="category-filter">Category Filter</h3>
 <p>Add <code>categories</code> to the <code>bundle.yaml</code> of the panel to show it only for selections that contain those categories. Entries are matched case-insensitively, by category name or by <code>BuiltInCategory</code> name without the <code>OST_</code> prefix. When the selection yields no match, the suffix of the contextual tab title (<code>Walls</code> in <code>Modify | Walls</code>) is compared.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">categories</span><span class="p">:</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Walls</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Floors</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">categories</span><span class="p">:</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Walls</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Floors</span>
 </span></code></pre></div>
-<p>The inline form <code>categories: [Walls, Floors]</code> is equivalent. A panel without <code>categories</code> shows for any selection.</p>
+<p>The inline form <code>categories: [Walls, Floors]</code> is equivalent. A panel without <code>categories</code> shows for any selection. <code>OST_*</code> names are language-independent, so they work on localized Revit UIs, while plain names are matched against localized category names.</p>
 <h3 id="panel-placement">Panel Placement</h3>
 <p>Use the <code>[before:&lt;panel&gt;]</code> and <code>[after:&lt;panel&gt;]</code> layout directives in the <code>layout</code> of <code>Modify.tab</code> to place a panel relative to the native panels. The target is matched by panel Id or title, case-insensitively. A target that is not found places the panel at the end of the tab.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">layout</span><span class="p">:</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Selection[before:Properties]</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">layout</span><span class="p">:</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Selection[before:Properties]</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Modify tab panels rely on Autodesk ribbon internals (<code>AdWindows</code>) that can differ between Revit versions. When the native tab is not found, the panel is skipped and a warning is logged. No fallback tab is created.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Known limitation: <code>script.get_button()</code> and <code>script.get_all_buttons()</code> do not discover buttons hosted on the native Modify tab and return <code>None</code>.</p>
 </div>
 
 

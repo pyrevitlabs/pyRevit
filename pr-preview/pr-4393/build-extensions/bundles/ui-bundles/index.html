@@ -11200,7 +11200,7 @@ The other bundle types are on <a href="../command-bundles/">Command bundles</a> 
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>extension: .tab
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>can_contain: Only .panel bundles; all other bundles will be ignored
 </span></code></pre></div>
-<p>A tab named <code>Modify.tab</code> is reserved: it extends the native Revit Modify tab instead of creating a new tab. See <a href="../layout/#modify-tab">Modify Tab</a>.</p>
+<p>A tab named <code>Modify.tab</code> with <code>native: true</code> in its <code>bundle.yaml</code> extends the native Revit Modify tab instead of creating a new tab. Without <code>native: true</code> it stays a regular pyRevit tab. See <a href="../layout/#modify-tab">Modify Tab</a>.</p>
 <h2 id="panel-ui-bundle">Panel UI Bundle</h2>
 <p>This bundle creates a Panel in a Ribbon Tab with the bundle name.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>extension: .panel
