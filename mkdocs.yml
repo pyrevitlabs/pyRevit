@@ -127,6 +127,7 @@ nav:
     - Packages and Tags: tools/packages-and-tags.md
     - Selection Memory: tools/selection-memory.md
     - Copy State and Paste State: tools/copy-paste-state.md
+    - Load and Save Families: tools/load-and-save-families.md
   - Build Extensions:
     - build-extensions/index.md
     - How pyRevit works: build-extensions/how-pyrevit-works.md

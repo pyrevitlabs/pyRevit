@@ -1,76 +1,38 @@
 # -*- coding: utf-8 -*-
-"""Module to search for files in a directory"""
+"""Search a folder tree for files."""
 
-# pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
-import re
-import os
 import fnmatch
+import os
+import re
 
-from pyrevit import script, forms
+from pyrevit import script
 
 logger = script.get_logger()
 
 
 class FileFinder:
-    """
-    Handles the file search in a directory
+    """Collects the absolute paths of the files under a folder.
 
-    Attributes
-    ----------
-    directory : str
-        Path of the target directory
-    paths : set()
-        Holds absolute paths of search result
-
-    Methods
-    -------
-    search(str)
-        Searches in the target directory for the given glob pattern.
-        Adds absolute paths to self.paths.
-
-    exclude_by_pattern(str)
-        Filters self.paths by the given regex pattern.
+    Attributes:
+        directory (str): absolute path of the folder that is searched
+        paths (set[str]): absolute paths found so far
     """
 
     def __init__(self, directory):
-        """
-        Parameters
-        ----------
-        directory : str
-            Absolute path to target directory.
-        """
         self.directory = directory
         self.paths = set()
 
     def search(self, pattern):
-        """
-        Searches in the target directory for the given glob pattern.
-        Adds absolute paths to self.paths.
-
-        Parameters
-        ----------
-        pattern : str
-            Glob pattern
-        """
+        """Add every file under the folder and its subfolders that matches the glob pattern."""
         for root, _, files in os.walk(self.directory):
             for filename in fnmatch.filter(files, pattern):
                 path = os.path.join(root, filename)
                 logger.debug("Found file: {}".format(path))
                 self.paths.add(path)
-
-        if len(self.paths) == 0:
+        if not self.paths:
             logger.debug('No {} files in "{}" found.'.format(pattern, self.directory))
-            forms.alert('No {} files in "{}" found.'.format(pattern, self.directory))
-            script.exit()
 
     def exclude_by_pattern(self, pattern):
-        """
-        Filters self.paths by the given regex pattern.
-
-        Parameters
-        ----------
-        pattern : str
-            Regular expression pattern
-        """
+        """Drop the paths that match the regular expression."""
         exclude = re.compile(pattern).match
         self.paths = {path for path in self.paths if not exclude(path)}

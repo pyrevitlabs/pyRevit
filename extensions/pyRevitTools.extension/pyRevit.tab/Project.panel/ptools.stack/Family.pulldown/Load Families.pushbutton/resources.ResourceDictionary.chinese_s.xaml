@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">选择族的父文件夹</sys:String>
+    <sys:String x:Key="no_family_files">在“{}”中未找到族文件 (.rfa)。</sys:String>
+    <sys:String x:Key="select_families_title">选择族</sys:String>
+    <sys:String x:Key="select_families_button">加载族</sys:String>
+    <sys:String x:Key="existing_message">所选的 {1} 个族中已有 {0} 个已载入：</sys:String>
+    <sys:String x:Key="option_skip_existing">跳过</sys:String>
+    <sys:String x:Key="option_overwrite_existing">覆盖</sys:String>
+    <sys:String x:Key="loading_option_message">选择加载选项：</sys:String>
+    <sys:String x:Key="option_load_all">加载每个族的所有类型</sys:String>
+    <sys:String x:Key="option_load_selective">逐个族询问要加载的类型</sys:String>
+    <sys:String x:Key="progress_title">正在加载第 {value} 个族，共 {max_value} 个</sys:String>
+    <sys:String x:Key="load_types_button">加载类型</sys:String>
+    <sys:String x:Key="transaction">加载族 {}</sys:String>
+    <sys:String x:Key="heading_overwritten">已覆盖的族</sys:String>
+    <sys:String x:Key="heading_skipped">已载入并跳过的族</sys:String>
+    <sys:String x:Key="heading_failed">未加载的族</sys:String>
+    <sys:String x:Key="column_family">族</sys:String>
+    <sys:String x:Key="column_file">文件</sys:String>
+</ResourceDictionary>

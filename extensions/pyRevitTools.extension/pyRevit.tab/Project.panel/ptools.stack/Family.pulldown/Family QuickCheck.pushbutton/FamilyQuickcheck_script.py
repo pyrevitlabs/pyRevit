@@ -1,100 +1,123 @@
 # -*- coding: utf-8 -*-
 """Non-exhaustive check to detect corrupt Revit families.
 
+Every family is opened in the background: a family that fails to open, or
+opens with warnings, may be damaged.
+
 Copyright (c) 2017 Frederic Beaupere
 github.com/frederic-beaupere
 
 PR731 https://github.com/pyrevitlabs/pyRevit/pull/731
 """
 
-# pylint: disable=invalid-name,import-error,superfluous-parens,broad-except
-from pyrevit import revit, EXEC_PARAMS
-from pyrevit import forms
-from pyrevit import script
-
+from pyrevit import forms, script
+from pyrevit import EXEC_PARAMS
+from pyrevit import revit
+from pyrevit.coreutils import applocales, escape_for_output
 
 logger = script.get_logger()
 output = script.get_output()
 
-
-checked_families = 0
-count_exceptions = 0
-count_swallowed = 0
-count_families_with_warnings = 0
+RESOURCES = script.get_bundle_file("resources.xaml")
 
 
-all_families = revit.query.get_families(revit.doc, only_editable=True)
-editable_families = []
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
-if EXEC_PARAMS.config_mode:
-    family_dict = {}
-    for family in all_families:
-        if family.FamilyCategory:
-            family_dict["%s: %s" % (family.FamilyCategory.Name, family.Name)] = family
 
-    selected_families = forms.SelectFromList.show(
-        sorted(family_dict.keys()), title="Select Families to Check", multiselect=True
+def pick_families(families):
+    if not EXEC_PARAMS.config_mode:
+        return families
+    families_by_label = {
+        "{}: {}".format(family.FamilyCategory.Name, family.Name): family
+        for family in families
+        if family.FamilyCategory
+    }
+    picked = forms.SelectFromList.show(
+        sorted(families_by_label),
+        title=_t("select_title"),
+        button_name=_t("select_button"),
+        multiselect=True,
     )
-    if selected_families:
-        editable_families = [family_dict[x] for x in selected_families]
-else:
-    editable_families = [x for x in all_families if x.IsEditable]
-
-total_count = len(editable_families)
-
-output.reset_progress()
+    if not picked:
+        script.exit()
+    return [families_by_label[label] for label in picked]
 
 
-with revit.ErrorSwallower(log_errors=True) as swallower:
-    for fam in editable_families:
-        # get the family name
-        fam_name = revit.query.get_name(fam)
-        logger.debug("attempt to open family: %s", fam_name)
+def open_and_close(family, swallower):
+    """Open the family in the background and return the warnings Revit raised.
 
-        try:
-            # attempt to open family
-            fam_doc = revit.doc.EditFamily(fam)
-            # report swallowed warnings
-            swallowed_errors = swallower.get_swallowed_errors()
-            if swallowed_errors:
-                error_descs = "\n".join(
-                    [x.GetDescriptionText() for x in swallowed_errors]
-                )
-                logger.warning(":warning: %s\n%s", fam.Name, error_descs)
-                count_swallowed += len(swallowed_errors)
-                count_families_with_warnings += 1
-            else:
-                print(":white_heavy_check_mark: %s" % fam_name)
-            # close family
-            fam_doc.Close(False)
-            swallower.reset()
-        except Exception as ex:
-            # report exceptions occured when doing any of above
-            logger.error(":cross_mark: %s | error: %s", fam.Name, ex)
-            count_exceptions += 1
+    Raises:
+        Exception: Revit could not open or close the family.
+    """
+    family_doc = None
+    try:
+        family_doc = revit.doc.EditFamily(family)
+        return [
+            failure.GetDescriptionText() for failure in swallower.get_swallowed_errors()
+        ]
+    finally:
+        swallower.reset()
+        if family_doc is not None:
+            family_doc.Close(False)
 
-        # increment, update gui, and proceed
-        checked_families += 1
-        output.update_progress(checked_families, total_count)
-        output.set_title(
-            "Family QuickCheck (X{} !{})".format(count_exceptions, count_swallowed)
+
+def print_family_result(name, warnings):
+    if not warnings:
+        output.print_md(":white_heavy_check_mark: {}".format(name))
+        return
+    warning_lines = "\n".join(
+        "- {}".format(escape_for_output(warning)) for warning in warnings
+    )
+    output.print_md(":warning: **{}**\n\n{}".format(name, warning_lines))
+
+
+def print_summary(checked_count, error_count, warned_count, warning_count):
+    output.print_md("---")
+    output.print_md(_t("summary_checked").format(checked_count))
+    if error_count:
+        output.print_md(":cross_mark: " + _t("summary_errors").format(error_count))
+    if warned_count:
+        output.print_md(
+            ":warning: " + _t("summary_warnings").format(warned_count, warning_count)
         )
-        if output.is_closed_by_user:
-            script.exit()
+    if not (error_count or warning_count):
+        output.print_md(":white_heavy_check_mark: " + _t("summary_ok"))
 
 
-# report results
-print("\nChecked: {} families.".format(checked_families))
+def main():
+    families = pick_families(revit.query.get_families(revit.doc, only_editable=True))
+    if not families:
+        forms.alert(_t("no_families"), exitscript=True)
 
-if count_exceptions:
-    logger.warning("%s families seem to be corrupted", count_exceptions)
+    error_count = 0
+    warned_count = 0
+    warning_count = 0
+    output.reset_progress()
+    with revit.ErrorSwallower(log_errors=True) as swallower:
+        for checked_count, family in enumerate(families, 1):
+            name = escape_for_output(revit.query.get_name(family))
+            logger.debug("Opening family: %s", name)
+            try:
+                warnings = open_and_close(family, swallower)
+            except Exception as error:
+                output.print_md(
+                    ":cross_mark: **{}**: {}".format(
+                        name, escape_for_output(str(error))
+                    )
+                )
+                error_count += 1
+            else:
+                print_family_result(name, warnings)
+                if warnings:
+                    warned_count += 1
+                    warning_count += len(warnings)
+            output.update_progress(checked_count, len(families))
+            output.set_title(_t("window_title").format(error_count, warning_count))
+            if output.is_closed_by_user:
+                return
+    print_summary(len(families), error_count, warned_count, warning_count)
 
-if count_families_with_warnings and count_swallowed:
-    logger.warning(
-        "%s families have total of %s warnings",
-        count_families_with_warnings,
-        count_swallowed,
-    )
 
-if not (count_exceptions and count_swallowed):
-    logger.success("Finished. No errors found.")
+if __name__ == "__main__":
+    main()

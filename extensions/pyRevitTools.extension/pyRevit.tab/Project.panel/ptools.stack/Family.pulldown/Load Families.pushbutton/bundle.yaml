@@ -8,49 +8,17 @@ title:
   de_de: Familien laden
   pt_br: Carregar Famílias
 tooltip:
-  en_us: >-
-    This tool gives you the option to load multiple Families from a folder and its subfolders.
-
-    You can choose to load the Family with all its Types, or select Types for each Family.
-
-    If some of the selected Families are already in the project, you are asked whether to skip or overwrite them.
-  ko: >-
-    폴더와 하위 폴더에서 여러 패밀리를 로드하는 옵션을 제공합니다.
-
-    패밀리를 모든 타입과 함께 로드할지, 패밀리별로 로드할 타입을 선택할지 고를 수 있습니다.
-
-    선택한 패밀리가 프로젝트에 이미 있으면 건너뛸지 덮어쓸지 묻습니다.
-  fr_fr: >-
-    Cet outil vous donne la possibilité de charger plusieurs familles à partir d'un dossier et de ses sous-dossiers. 
-
-    Vous pouvez choisir de charger la famille avec tous ses types, ou sélectionner des types pour chaque famille.
-
-    Si certaines des familles sélectionnées sont déjà présentes dans le projet, il vous est demandé de les ignorer ou de les écraser.
-  ru: >-
-    Данный инструмент дает Вам возможность загружать несколько семейств из папки и ее подпапок.
-
-    Вы можете загрузить семейство со всеми его типами или выбрать типы для каждого семейства.
-
-    Если некоторые из выбранных семейств уже есть в проекте, будет предложено пропустить или перезаписать их.
-  chinese_s: "此工具为您提供从文件夹及其子文件夹加载多个族的选项。
-
-    您可以选择加载族及其所有类型，或为每个族单独选择要加载的类型。如果所选的某些族已存在于项目中，系统会询问是跳过还是覆盖它们。"
-  es_es: >-
-    Esta herramienta le da la opción de cargar múltiples Familias desde una carpeta y sus subcarpetas.
-
-    Puede elegir cargar la Familia con todos sus Tipos, o seleccionar Tipos para cada Familia.
-
-    Si algunas de las Familias seleccionadas ya están en el proyecto, se le pregunta si desea omitirlas o sobrescribirlas.
-  de_de: >-
-    Mit diesem Werkzeug können Sie mehrere Familien aus einem Ordner und seinen Unterordnern laden.
-
-    Sie können wählen, ob Sie die Familie mit allen Typen laden möchten oder die Typen für jede Familie auswählen möchten.
-
-    Wenn einige der ausgewählten Familien bereits im Projekt vorhanden sind, werden Sie gefragt, ob sie übersprungen oder überschrieben werden sollen.
-  pt_br: >-
-    Esta ferramenta oferece a opção de carregar várias Famílias de uma pasta e suas subpastas.
-    
-    Você pode escolher carregar a Família com todos os seus Tipos ou selecionar Tipos para cada Família.
-
-    Se algumas das Famílias selecionadas já estiverem no projeto, você será perguntado se deseja ignorá-las ou substituí-las.
+  en_us: Load several families from a folder and its subfolders into the active document. Pick the families from a list, then load each one with all its types or choose its types. Families that are already loaded are skipped or overwritten, as you choose; tables list the overwritten, skipped and failed ones.
+  ko: 폴더와 하위 폴더의 여러 패밀리를 활성 문서에 로드합니다. 목록에서 패밀리를 선택한 다음 각 패밀리를 모든 유형과 함께 로드하거나 유형을 선택합니다. 이미 로드된 패밀리는 선택에 따라 건너뛰거나 덮어쓰며, 덮어쓴 패밀리, 건너뛴 패밀리, 실패한 패밀리가 표로 표시됩니다.
+  fr_fr: Charger plusieurs familles d'un dossier et de ses sous-dossiers dans le document actif. Choisir les familles dans une liste, puis charger chacune avec tous ses types ou choisir ses types. Les familles déjà chargées sont ignorées ou écrasées, selon votre choix ; des tableaux listent celles écrasées, ignorées et en échec.
+  ru: Загрузить несколько семейств из папки и её подпапок в активный документ. Выберите семейства из списка, затем загрузите каждое со всеми типами или выберите типы. Уже загруженные семейства пропускаются или перезаписываются по вашему выбору; таблицы показывают перезаписанные, пропущенные и незагруженные семейства.
+  chinese_s: 将文件夹及其子文件夹中的多个族加载到活动文档中。从列表中选择族，然后加载每个族的所有类型或为其选择类型。已载入的族按您的选择跳过或覆盖；表格列出已覆盖、已跳过和失败的族。
+  es_es: Cargar varias familias de una carpeta y sus subcarpetas en el documento activo. Elija las familias de una lista y cargue cada una con todos sus tipos o elija sus tipos. Las familias ya cargadas se omiten o sobrescriben, según elija; unas tablas muestran las sobrescritas, omitidas y fallidas.
+  de_de: Mehrere Familien aus einem Ordner und seinen Unterordnern in das aktive Dokument laden. Die Familien aus einer Liste auswählen und jede mit allen Typen laden oder ihre Typen auswählen. Bereits geladene Familien werden nach Wahl übersprungen oder überschrieben; Tabellen listen die überschriebenen, übersprungenen und fehlgeschlagenen Familien.
+  pt_br: Carregar várias famílias de uma pasta e suas subpastas no documento ativo. Escolha as famílias em uma lista e carregue cada uma com todos os seus tipos ou escolha seus tipos. Famílias já carregadas são ignoradas ou substituídas, conforme sua escolha; tabelas listam as substituídas, ignoradas e com falha.
 author: Hikmet Deniz Kibar
+help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-families
+context:
+  any:
+    - doc-project
+    - doc-family

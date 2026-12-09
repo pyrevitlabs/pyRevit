@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_first">请确保模型已保存并同步。单击“确定”继续。</sys:String>
+    <sys:String x:Key="select_title">选择要清除的参数</sys:String>
+    <sys:String x:Key="select_button">清除</sys:String>
+    <sys:String x:Key="transaction">清除族参数</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。未更改任何参数。</sys:String>
+    <sys:String x:Key="report_title">已清除的族参数</sys:String>
+    <sys:String x:Key="column_parameter">参数</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="column_details">在当前类型中重置</sys:String>
+    <sys:String x:Key="result_deleted">已删除</sys:String>
+    <sys:String x:Key="result_builtin">内置参数，无法删除</sys:String>
+    <sys:String x:Key="result_not_deleted">Revit 拒绝删除</sys:String>
+    <sys:String x:Key="step_formula_cleared">已清除公式</sys:String>
+    <sys:String x:Key="step_value_zero">值设为 0</sys:String>
+    <sys:String x:Key="step_value_empty">值已清空</sys:String>
+    <sys:String x:Key="step_reset_failed">重置失败：{}</sys:String>
+</ResourceDictionary>
