@@ -3,7 +3,7 @@
 !!! warning ""
 
     pyRevit Routes is a **DRAFT** and is subject to change  
-        There is no authentication mechanism implemented yet
+        Routes has no authentication mechanism
 
 !!! warning ""
 
