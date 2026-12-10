@@ -386,6 +386,20 @@ editor.Text = "after"
 expression.UpdateSource()
 assert edited.message == "after"
 
+bag = {"message": "before"}
+bag_editor = Controls.TextBox()
+forms.set_data_context(bag_editor, bag)
+bag_editor.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("[message]")
+)
+bag_expression = bag_editor.GetBindingExpression(Controls.TextBox.TextProperty)
+bag_expression.UpdateTarget()
+assert bag_editor.Text == "before"
+bag_editor.Text = "after"
+bag_expression.UpdateSource()
+assert bag["message"] == "after"
+assert bag_editor.DataContext is bag
+
 xaml_namespaces = (
     'xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" '
     'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"'

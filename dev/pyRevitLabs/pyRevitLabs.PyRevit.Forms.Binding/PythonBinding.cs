@@ -19,8 +19,10 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
     /// become <see cref="int"/> or <see cref="long"/> as under IronPython) and the non-generic
     /// <c>IEnumerable</c>, <c>IList</c> and <c>ICollection</c> (iterables other than strings),
     /// plus, once <see cref="RegisterRoots"/> is called, reference types that a Python form's
-    /// native root satisfies. Python lists passed as <see cref="object"/> stay pythonnet
-    /// <see cref="PyObject"/>s.
+    /// native root satisfies. Python lists and dicts passed as <see cref="object"/> stay pythonnet
+    /// <see cref="PyObject"/>s; <see cref="ListSource"/> and <see cref="DictSource"/> convert them
+    /// explicitly for a binding target, a dict then binding its keys as <c>{Binding key}</c> and
+    /// <c>{Binding [key]}</c>.
     /// </para>
     /// <para>
     /// Important: every proxy member takes the GIL itself, because WPF reaches them on the UI
@@ -50,8 +52,6 @@ def classify(cls):
         return 4
     if issubclass(cls, (str, bytes, bytearray)):
         return 0
-    if issubclass(cls, dict):
-        return 3
     kinds = 0
     if _declares(cls, '__iter__') or _declares(cls, '__getitem__'):
         kinds |= 1
@@ -62,6 +62,10 @@ def classify(cls):
         elif not kinds & 1 and not issubclass(cls, _OPAQUE):
             kinds |= 2
     return kinds
+
+
+def is_dict(value):
+    return isinstance(value, dict)
 
 
 def is_live_sequence(value):
@@ -237,6 +241,13 @@ def names(value):
                 return root.IsNone() ? null : root.AsManagedObject(typeof(object));
         }
 
+        /// <summary>True for a dict or a dict subclass such as <c>OrderedDict</c> or <c>Counter</c>.</summary>
+        /// <remarks>Requires the GIL.</remarks>
+        internal static bool IsDict(PyObject value) {
+            using (var dict = helpers.InvokeMethod("is_dict", value))
+                return dict.IsTrue();
+        }
+
         internal static bool IsLiveSequence(PyObject value) {
             using (var live = helpers.InvokeMethod("is_live_sequence", value))
                 return live.IsTrue();
@@ -290,6 +301,22 @@ def names(value):
                 return PythonListProxy.For(items);
         }
 
+        /// <summary>
+        /// Returns the property bag WPF sees for the plain dict <paramref name="data"/>, for a CLR
+        /// <see cref="object"/> target such as <c>DataContext</c>, so <c>{Binding key}</c> and
+        /// <c>{Binding [key]}</c> read and write its string keys.
+        /// </summary>
+        /// <remarks>
+        /// Dicts are not converted automatically: a dict passed to any other CLR <see cref="object"/>
+        /// parameter stays a pythonnet <see cref="PyObject"/>, so CLR code that inspects it, such as
+        /// <c>PythonTableData.ToDictionary</c>, keeps working. The proxy goes back to Python as
+        /// <paramref name="data"/>.
+        /// </remarks>
+        public static PythonObjectProxy DictSource(PyObject data) {
+            using (Py.GIL())
+                return PythonObjectProxy.For(data);
+        }
+
         /// <summary>Returns the Python model behind a managed binding model, or null.</summary>
         /// <remarks>Requires the GIL.</remarks>
         internal static PyObject FindModel(object model) {
@@ -323,7 +350,7 @@ def names(value):
         internal static object ToClr(PyObject value) {
             if ((PyList.IsListType(value) || PyTuple.IsTupleType(value)) && !value.HasAttr("_fields"))
                 return PythonListProxy.For(value);
-            if (PyDict.IsDictType(value))
+            if (IsDict(value))
                 return PythonObjectProxy.For(value);
             if (IsPlainIterable(value))
                 return PythonListProxy.For(value);

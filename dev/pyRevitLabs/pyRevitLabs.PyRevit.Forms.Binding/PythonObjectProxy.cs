@@ -14,7 +14,7 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Properties are a dict's string keys, or otherwise namedtuple fields, instance attributes and class
+    /// Properties are a dict's string keys, also reachable as <c>{Binding [key]}</c> through the string indexer, or otherwise namedtuple fields, instance attributes and class
     /// <c>property</c>s; any other attribute, including ones served by <c>__getattr__</c>, is
     /// found when a binding path names it. Values are converted by type, so triggers, sorting
     /// and converters see CLR <see cref="bool"/>, <see cref="int"/>, <see cref="double"/> and
@@ -42,7 +42,7 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         private PythonObjectProxy(PyObject source) {
             this.source = source;
             handle = source.Handle;
-            isDict = PyDict.IsDictType(source);
+            isDict = PythonBinding.IsDict(source);
         }
 
         PyObject IPythonValue.Source => source;
@@ -83,20 +83,16 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             pruneAt = Math.Max(256, Live.Count * 2);
         }
 
-        /// <summary>
-        /// Reads or writes a dict key or attribute by name, so <c>{Binding [key]}</c> paths work as on
-        /// an IronPython dict.
-        /// </summary>
+        /// <summary>Reads or writes a dict key by name, so <c>{Binding [key]}</c> paths work.</summary>
         /// <remarks>
-        /// A missing name reads as null, as a missing property path does, and writes create the key
-        /// on a dict. Both calls take the GIL themselves, so WPF may use the indexer from any
-        /// dispatcher thread. A write also raises <c>Item[]</c> so other indexer bindings refresh.
+        /// Only dict proxies have keys: a non-dict proxy reads as null and ignores writes. A missing
+        /// key reads as null; a write creates the key and raises <c>Item[]</c>.
         /// </remarks>
         public object this[string name] {
-            get => GetAttribute(name);
+            get => isDict ? GetAttribute(name) : null;
             set {
-                SetAttribute(name, value);
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+                if (isDict)
+                    SetAttribute(name, value);
             }
         }
 
@@ -112,6 +108,10 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             using (Py.GIL()) {
                 PyObject python;
                 try {
+                    if (isDict && !HasKey(name)) {
+                        value = null;
+                        return false;
+                    }
                     python = isDict ? source.GetItem(name) : source.GetAttr(name);
                 }
                 catch (PythonException ex) {
@@ -124,6 +124,12 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                 value = PythonBinding.ToClr(python);
                 return true;
             }
+        }
+
+        private bool HasKey(string name) {
+            using (var key = new PyString(name))
+            using (var present = source.InvokeMethod("__contains__", key))
+                return present.IsTrue();
         }
 
         private static bool IsMissingAttribute(PythonException error) {
@@ -145,6 +151,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                 }
             }
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            if (isDict)
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         }
 
         /// <summary>Returns the Python <c>str()</c> of the object, which WPF shows by default.</summary>

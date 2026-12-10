@@ -104,6 +104,8 @@ def _is_root_property(controller_type, name):
 def _data_context_source(model):
     if isinstance(model, (list, tuple)) and not hasattr(model, "_fields"):
         return PythonBinding.ListSource(model)
+    if isinstance(model, dict):
+        return PythonBinding.DictSource(model)
     return binding_source(model)
 
 
@@ -319,7 +321,9 @@ def set_data_context(control, model):
     """Bind ``model`` to a form or a child control through a managed adapter.
 
     A Python list or tuple becomes a live list proxy, so ``{Binding Count}``
-    and indexed paths resolve as on an IronPython list.
+    and indexed paths resolve as on an IronPython list. A plain dict becomes a
+    property bag, so ``{Binding key}`` and ``{Binding [key]}`` read and write its
+    string keys.
     """
     if isinstance(control, _Root):
         control.DataContext = model

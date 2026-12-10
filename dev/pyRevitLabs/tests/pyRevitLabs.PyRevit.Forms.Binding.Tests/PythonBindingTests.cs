@@ -402,35 +402,147 @@ assert items[1]['name'] == 'edited'
 ");
     }
 
-    /// <summary>A dict used as a DataContext binds its keys by plain name and by <c>[key]</c>, reading and writing the dict.</summary>
+    private const string BagHelpers = @"
+from collections import OrderedDict, Counter, defaultdict
+from PyRevitLabs.PyRevit.Forms.Binding import PythonBinding
+
+
+def bag(data):
+    return PythonBinding.DictSource(data)
+
+
+def edit(data, path, text):
+    editor = Controls.TextBox()
+    editor.DataContext = bag(data)
+    editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding(path))
+    expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
+    expression.UpdateTarget()
+    editor.Text = text
+    expression.UpdateSource()
+";
+
+    /// <summary>A dict source binds its keys by plain name and by <c>[key]</c>, nested and in dict subclasses.</summary>
     [Fact]
-    public void DictDataContextBindsKeysByNameAndIndexer() {
-        Python(@"
+    public void DictKeysReadByNameAndIndexer() {
+        Python(BagHelpers + @"
 data = {'a': 'alpha', 'inner': {'b': 'beta'}, 'n': 3}
-assert read(data, 'a') == 'alpha'
-assert read(data, '[a]') == 'alpha'
-assert read(data, '[inner][b]') == 'beta'
-assert read(data, 'inner.b') == 'beta'
-assert read(data, '[n]') == '3'
-assert read(data, '[missing]') == '', repr(read(data, '[missing]'))
-assert read(data, 'missing') == '', repr(read(data, 'missing'))
-editor = Controls.TextBox()
-editor.DataContext = data
-editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[a]'))
-expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
-expression.UpdateTarget()
-assert editor.Text == 'alpha'
-editor.Text = 'edited'
-expression.UpdateSource()
+assert read(bag(data), 'a') == 'alpha'
+assert read(bag(data), '[a]') == 'alpha'
+assert read(bag(data), '[n]') == '3'
+assert read(bag(data), '[inner][b]') == 'beta'
+assert read(bag(data), 'inner.b') == 'beta'
+assert read(bag(OrderedDict(a='ordered')), '[a]') == 'ordered'
+assert read(bag(Counter('aab')), '[a]') == '2'
+");
+    }
+
+    /// <summary>A missing dict key reads as empty without an exception and is not inserted, even by a <c>defaultdict</c>.</summary>
+    [Fact]
+    public void MissingDictKeyReadsAsEmpty() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+assert read(bag(data), 'missing') == ''
+assert read(bag(data), '[missing]') == ''
+assert read(bag(data), '[missing][deeper]') == ''
+missing = defaultdict(list)
+assert read(bag(missing), '[x]') == ''
+assert read(bag(missing), 'x') == ''
+assert len(missing) == 0 and data == {'a': 'alpha'}
+");
+    }
+
+    /// <summary>Editing a <c>[key]</c> binding writes the dict, including a nested dict.</summary>
+    [Fact]
+    public void DictKeyEditsWriteBackThroughIndexer() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha', 'inner': {'b': 'beta'}}
+edit(data, '[a]', 'edited')
 assert data['a'] == 'edited'
-nested = Controls.TextBox()
-nested.DataContext = data
-nested.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[inner][b]'))
-nested_expression = nested.GetBindingExpression(Controls.TextBox.TextProperty)
-nested_expression.UpdateTarget()
-nested.Text = 'changed'
-nested_expression.UpdateSource()
+edit(data, '[inner][b]', 'changed')
 assert data['inner']['b'] == 'changed'
+edit(data, '[fresh]', 'created')
+assert data['fresh'] == 'created'
+");
+    }
+
+    /// <summary>Writing a key by plain name refreshes a <c>[key]</c> binding of the same key.</summary>
+    [Fact]
+    public void DictKeyWrittenByNameRefreshesIndexerBinding() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+source = bag(data)
+by_name = Controls.TextBox()
+by_name.DataContext = source
+by_name.SetBinding(Controls.TextBox.TextProperty, Data.Binding('a'))
+by_index = Controls.TextBox()
+by_index.DataContext = source
+by_index.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[a]'))
+assert by_index.Text == 'alpha'
+by_name.Text = 'edited'
+by_name.GetBindingExpression(Controls.TextBox.TextProperty).UpdateSource()
+assert data['a'] == 'edited'
+assert by_index.Text == 'edited', by_index.Text
+");
+    }
+
+    /// <summary>A dict source reads back as the same dict, and dicts passed as plain objects are not converted.</summary>
+    [Fact]
+    public void DictSourceReadsBackAsTheSameDictAndOtherDictsStayRaw() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+text = Controls.TextBlock()
+text.DataContext = bag(data)
+assert text.DataContext is data
+holder = System.Collections.ArrayList()
+holder.Add(data)
+assert holder[0] is data
+tag = Controls.TextBlock()
+tag.Tag = data
+assert tag.Tag is data
+");
+    }
+
+    /// <summary><c>DictSource</c> returns the property-bag proxy, not the raw Python object.</summary>
+    [Fact]
+    public void DictSourceReturnsAProxy() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec("data = {'a': 1}");
+                Assert.IsType<PythonObjectProxy>(PythonBinding.DictSource(scope.Get("data")));
+            }
+        });
+    }
+
+    /// <summary>A dict key named <c>Item</c> binds by name and by index despite the proxy's own indexer.</summary>
+    [Fact]
+    public void DictKeyNamedItemBinds() {
+        Python(BagHelpers + @"
+data = {'Item': 'x'}
+assert read(bag(data), 'Item') == 'x'
+assert read(bag(data), '[Item]') == 'x'
+");
+    }
+
+    /// <summary>Only dict sources have keys: another object's indexer paths read as empty.</summary>
+    [Fact]
+    public void ObjectSourceIndexerPathsReadAsEmpty() {
+        Python(@"
+item = Item('x', 1)
+assert read(item, 'name') == 'x'
+assert read(item, '[name]') == ''
+assert read(item, '[__class__]') == ''
+");
+    }
+
+    /// <summary>A <c>[key]</c> path works on a dict inside a list reached from an object source.</summary>
+    [Fact]
+    public void DictInListItemReadsByIndexer() {
+        Python(BagHelpers + @"
+wrapper = Item('wrapper', 0)
+wrapper.records = [{'name': 'first'}, {'name': 'second'}]
+assert read(wrapper, 'records[1][name]') == 'second'
+assert read(wrapper, 'records[0].name') == 'first'
 ");
     }
 
