@@ -11979,7 +11979,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 </tbody>
 </table>
 <p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> take
-<code>document</code>: a key from <code>get_context</code>, required while a document is open. Element ids are always read in that document, so ids
+<code>document</code>: a key from <code>get_context</code>. All of them require it, except <code>run_query</code> while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 <code>unknown_document</code>. A title or path is not a key and is refused the same way; when it
 names exactly one open document, the message gives that document's key. The CLI's <code>pyrevit agent run</code> takes <code>--document</code> and works in the active
