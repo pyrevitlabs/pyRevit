@@ -321,10 +321,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private void PostToPage(PendingScript script) {
-            if (!Dispatcher.CheckAccess()) {
-                Dispatcher.BeginInvoke(new Action(() => PostToPage(script)));
-                return;
-            }
             if (script.Record)
                 _history.Record(script.Script, script.StateKey);
             _renderer.PostScript(script.Script);
@@ -639,6 +635,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         internal void NavigateInWindow(string url) {
             if (string.IsNullOrEmpty(url))
                 return;
+            if (!Dispatcher.CheckAccess()) {
+                Dispatcher.Invoke(new Action(() => NavigateInWindow(url)), DispatcherPriority.Normal);
+                return;
+            }
             EnsureDocumentReadyBlocking();
             _renderer.Navigate(url);
             _history.Navigated(url);
@@ -681,6 +681,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// renderer interaction.
         /// </summary>
         public void SetupDefaultPage(string styleSheetFilePath = null) {
+            if (!Dispatcher.CheckAccess()) {
+                Dispatcher.Invoke(new Action(() => SetupDefaultPage(styleSheetFilePath)), DispatcherPriority.Normal);
+                return;
+            }
             _initialStyleSheetPath = styleSheetFilePath ?? GetStyleSheetFile();
             if (_documentStarted && _renderer.IsCoreReady) {
                 SyncFlushBlocking();
@@ -980,6 +984,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// A missing runtime displays buffered entries as plain text.
         /// </summary>
         private void FlushPendingEntries() {
+            if (!Dispatcher.CheckAccess()) {
+                Dispatcher.BeginInvoke(new Action(FlushPendingEntries));
+                return;
+            }
             _flushQueued = false;
 
             string payload;
@@ -1100,6 +1108,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
 
             EnsureDocumentReady();
+            if (!Dispatcher.CheckAccess()) {
+                Dispatcher.BeginInvoke(new Action(
+                    () => PostScriptWhenReady(javaScript, replacePending, stateKey, record)));
+                return;
+            }
             var pending = new PendingScript(javaScript, stateKey, record && !replacePending);
             lock (_pendingLock) {
                 if (!_renderer.IsDocumentReady) {
