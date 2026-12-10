@@ -564,6 +564,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../get-started/who-is-pyrevit-for/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who is pyRevit for
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../get-started/install/" class="md-nav__link">
         
   
@@ -974,6 +1002,146 @@
     
   
     Copy State and Paste State
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/batch-sheet-maker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Batch Sheet Maker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/renumber/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Renumber
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/overkill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overkill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/preflight-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preflight Checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe
   
 
     
@@ -11514,7 +11682,15 @@
 </tr>
 <tr>
 <td>Upgrade over the previous release, with a changed config and one third-party extension installed</td>
-<td>The config values and the extension are kept and load</td>
+<td>The config values and the extension are kept and load, and a bundle that the candidate removed or renamed is gone from the install folder</td>
+</tr>
+<tr>
+<td>Installer, for pyRevit and for the CLI, run with <code>/DIR=</code> into an existing folder that is not a pyRevit install and holds <code>bin\keep-me.txt</code></td>
+<td>The file is still there after the install</td>
+</tr>
+<tr>
+<td>Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI</td>
+<td>The installer stops with a message that names the existing install folder</td>
 </tr>
 <tr>
 <td>CLI installer, alone and next to a full install</td>
