@@ -277,6 +277,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/get-started/who-is-pyrevit-for/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/help/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -1205,6 +1209,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/batch-sheet-maker/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/tools/copy-paste-state/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -1217,6 +1225,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/overkill/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/tools/packages-and-tags/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -1225,7 +1237,15 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/preflight-checks/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/tools/print-sheets/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/renumber/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
@@ -1238,6 +1258,10 @@
     </url>
     <url>
          <loc>https://docs.pyrevitlabs.io/latest/tools/tab-coloring/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.pyrevitlabs.io/latest/tools/wipe/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
 </urlset>
