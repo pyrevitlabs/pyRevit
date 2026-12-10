@@ -1,0 +1,147 @@
+#if !NETFRAMEWORK
+using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.Loader;
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+using NUnit.Framework;
+
+using PyRevitLoader;
+
+namespace pyRevitAssemblyBuilder.Tests
+{
+    /// <summary>
+    /// Roslyn stays out of the host process default load context, so an add-in
+    /// that needs a newer Roslyn can still load it.
+    /// </summary>
+    [TestFixture]
+    [NonParallelizable]
+    [Category("HostFree")]
+    [Category("Unit")]
+    public class RoslynLoadContextTests
+    {
+        private const string StandInName = "Zz4097Isolated";
+
+        private sealed class StandInHost : AssemblyLoadContext
+        {
+            public StandInHost() : base("stand-in host", isCollectible: true)
+            {
+            }
+        }
+
+        private string _isolatedDirectory;
+
+        [SetUp]
+        public void CreateIsolatedDirectory()
+        {
+            _isolatedDirectory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_isolatedDirectory);
+            var compilation = CSharpCompilation.Create(
+                StandInName,
+                new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"4.11.0.0\")] public class Marker { }") },
+                new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            var result = compilation.Emit(Path.Combine(_isolatedDirectory, StandInName + ".dll"));
+            Assert.That(result.Success, Is.True);
+        }
+
+        [TearDown]
+        public void DeleteIsolatedDirectory()
+        {
+            try
+            {
+                Directory.Delete(_isolatedDirectory, recursive: true);
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private RoslynLoadContext InstallOn(AssemblyLoadContext host)
+        {
+            return RoslynLoadContext.Install(host, new[] { StandInName }, new[] { _isolatedDirectory });
+        }
+
+        [Test]
+        public void Install_ServesAnAssemblyTheHostCannotBindFromTheIsolatedContext()
+        {
+            var host = new StandInHost();
+            var context = InstallOn(host);
+
+            var assembly = host.LoadFromAssemblyName(new AssemblyName(StandInName) { Version = new Version(4, 11, 0, 0) });
+
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(context));
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly)!.Name, Is.EqualTo(RoslynLoadContext.ContextName));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_ServesARequestWithoutAVersion()
+        {
+            var host = new StandInHost();
+            var context = InstallOn(host);
+
+            Assert.That(context.Resolve(new AssemblyName(StandInName)), Is.Not.Null);
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_LeavesAHigherVersionRequestUnanswered()
+        {
+            var host = new StandInHost();
+            var context = InstallOn(host);
+
+            Assert.That(context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 12, 0, 0) }), Is.Null);
+            Assert.Throws<FileNotFoundException>(
+                () => host.LoadFromAssemblyName(new AssemblyName(StandInName) { Version = new Version(4, 12, 0, 0) }));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_LeavesOtherNamesUnanswered()
+        {
+            var host = new StandInHost();
+            var context = InstallOn(host);
+
+            Assert.That(context.Resolve(new AssemblyName("System.Collections.Immutable")), Is.Null);
+            Assert.That(context.Resolve(new AssemblyName("Microsoft.CodeAnalysis")), Is.Null);
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_AnswersNullWhenTheFileIsMissing()
+        {
+            var host = new StandInHost();
+            File.Delete(Path.Combine(_isolatedDirectory, StandInName + ".dll"));
+            var context = InstallOn(host);
+
+            Assert.That(context.Resolve(new AssemblyName(StandInName)), Is.Null);
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_ServesRoslynFromTheIsolatedContextAndNotFromDefault()
+        {
+            var context = RoslynLoadContext.Install(AppContext.BaseDirectory);
+
+            var assembly = context.LoadFromAssemblyName(new AssemblyName("Microsoft.CodeAnalysis"));
+
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(context));
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.Not.SameAs(AssemblyLoadContext.Default));
+        }
+
+        [Test]
+        public void Install_LeavesFrameworkAssembliesToTheDefaultContext()
+        {
+            var context = RoslynLoadContext.Install(AppContext.BaseDirectory);
+
+            var assembly = context.LoadFromAssemblyName(new AssemblyName("System.Collections.Immutable"));
+
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(AssemblyLoadContext.Default));
+        }
+    }
+}
+#endif

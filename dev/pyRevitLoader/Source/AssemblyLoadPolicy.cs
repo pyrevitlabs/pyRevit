@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace PyRevitLoader
@@ -39,6 +40,9 @@ namespace PyRevitLoader
 
         private const string RuntimeAssemblyPrefix = "pyRevitLabs.PyRevit.Runtime.";
 
+        private const string NoIsolatedLoadContextReason =
+            "The .NET Framework runtime has no isolated load context.";
+
         private static readonly string[] IsolatedAssemblyFileNames = {
             "Microsoft.Web.WebView2.Core.dll",
             "Microsoft.Web.WebView2.Wpf.dll",
@@ -47,11 +51,16 @@ namespace PyRevitLoader
             "WebView2Loader.dll",
         };
 
-        private static readonly string[] IsolatedRoslynFileNames = {
-            "Microsoft.CodeAnalysis.dll",
-            "Microsoft.CodeAnalysis.CSharp.dll",
-            "Microsoft.CodeAnalysis.VisualBasic.dll",
-        };
+        /// <summary>
+        /// Simple names of the Roslyn assemblies kept out of the default load
+        /// context. The single source for this policy and for
+        /// <c>RoslynLoadContext</c>.
+        /// </summary>
+        internal static readonly IReadOnlyList<string> RoslynAssemblyNames = Array.AsReadOnly(new[] {
+            "Microsoft.CodeAnalysis",
+            "Microsoft.CodeAnalysis.CSharp",
+            "Microsoft.CodeAnalysis.VisualBasic",
+        });
 
         /// <summary>
         /// Decides whether the loader must skip a file, for the runtime this
@@ -78,34 +87,38 @@ namespace PyRevitLoader
             if (name == null)
                 return AssemblyLoadDecision.Allow("The file has no name.");
 
-            foreach (var isolated in IsolatedAssemblyFileNames)
+            if (Matches(IsolatedAssemblyFileNames, name))
             {
-                if (!string.Equals(isolated, name, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 return isolatedOnNetCore
                     ? AssemblyLoadDecision.Reject(
                         "The WebView2 stack is loaded into an isolated load context. Loading it "
                         + "here would bind it against the WebView2 core the host process carries.")
                     : AssemblyLoadDecision.Allow(
-                        "The .NET Framework runtime has no isolated load context, so the renderer "
-                        + "runs in the host process.");
+                        NoIsolatedLoadContextReason + " The renderer runs in the host process.");
             }
 
-            foreach (var roslyn in IsolatedRoslynFileNames)
+            if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                && Matches(RoslynAssemblyNames, name.Substring(0, name.Length - 4)))
             {
-                if (!string.Equals(roslyn, name, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 return isolatedOnNetCore
                     ? AssemblyLoadDecision.Reject(
                         "Roslyn is loaded into an isolated load context. Loading it here would "
                         + "block add-ins that need a newer Roslyn.")
-                    : AssemblyLoadDecision.Allow(
-                        "The .NET Framework runtime has no isolated load context.");
+                    : AssemblyLoadDecision.Allow(NoIsolatedLoadContextReason);
             }
 
             return AssemblyLoadDecision.Allow("The file is not part of an isolated stack.");
+        }
+
+        private static bool Matches(IEnumerable<string> candidates, string name)
+        {
+            foreach (var candidate in candidates)
+            {
+                if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

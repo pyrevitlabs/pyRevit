@@ -23,9 +23,12 @@ namespace PyRevitRunner
         Result IExternalApplication.OnStartup(UIControlledApplication application)
         {
             var runtimeYear = GetReferencedRuntimeYear();
+            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
+#if !NETFRAMEWORK
+            RoslynLoadContext.Install(LoaderPath, commonFolder);
+#endif
             LoadAssembliesInFolder(LoaderPath, runtimeYear);
             // We need to also looad dlls from two folders up
-            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
             LoadAssembliesInFolder(commonFolder, runtimeYear);
             try
             {
