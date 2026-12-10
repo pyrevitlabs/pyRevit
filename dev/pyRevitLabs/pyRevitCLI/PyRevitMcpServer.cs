@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.PyRevit;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.NLog;
 using pyRevitLabs.NLog.Config;
@@ -29,6 +30,10 @@ namespace pyRevitCLI {
     /// session and every write goes through one lock.
     /// Implements the tools subset of MCP (initialize, ping, tools/list, tools/call) with
     /// newline-delimited JSON-RPC 2.0; no SDK dependency.
+    /// Two protocol eras are served concurrently on one process. A request whose <c>params._meta</c> carries the
+    /// 2026-07-28 protocol keys (see <see cref="McpProtocol"/>) is answered statelessly under the new rules, and may
+    /// use <c>server/discover</c> and the skills extension (see <see cref="SkillsExtension"/>); every other request
+    /// takes the legacy path, whose output is unchanged. No state survives between requests of either era.
     /// Malformed request fields receive JSON-RPC errors; notifications receive no response.
     /// Unexpected dispatch failures receive an internal error without ending the session.
     /// Tool arguments are checked against the tool's inputSchema before any request reaches
@@ -67,6 +72,7 @@ namespace pyRevitCLI {
         private readonly AsyncLocal<string> sentRequestId = new AsyncLocal<string>();
         private TextWriter output;
         private volatile string clientName;
+        private readonly AsyncLocal<string> callClientName = new AsyncLocal<string>();
 
         private PyRevitMcpServer(string defaultRevit) {
             this.defaultRevit = defaultRevit;
@@ -141,9 +147,16 @@ namespace pyRevitCLI {
                 }
 
                 var parameters = message["params"] as JObject ?? new JObject();
+                var modern = McpProtocol.IsModern(parameters);
+                if (modern && id.Type != JTokenType.Integer && id.Type != JTokenType.String) {
+                    Write(Error(null, -32600, "Invalid Request: a modern request needs a string or integer id."));
+                    continue;
+                }
                 try {
+                    if (modern)
+                        McpProtocol.Validate(parameters);
                     switch (method) {
-                        case "initialize":
+                        case "initialize" when !modern:
                             if ((parameters["protocolVersion"] as JValue)?.Value is not string) {
                                 Write(Error(id, -32602, "Invalid params: missing or invalid 'protocolVersion'; expected a string."));
                                 break;
@@ -151,10 +164,19 @@ namespace pyRevitCLI {
                             Write(Result(id, Initialize(parameters)));
                             break;
                         case "ping":
-                            Write(Result(id, new JObject()));
+                            Write(Result(id, Envelope(modern, new JObject())));
+                            break;
+                        case "server/discover" when modern:
+                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()), SkillNamesCacheScope())));
+                            break;
+                        case "skills/list" when modern:
+                        case "skills/get" when modern:
+                        case "resources/list" when modern:
+                        case "resources/read" when modern:
+                            Write(Result(id, HandleSkillsMethod(method, parameters)));
                             break;
                         case "tools/list":
-                            Write(Result(id, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }));
+                            Write(Result(id, Envelope(modern, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }, cacheable: true, SkillNamesCacheScope())));
                             break;
                         case "tools/call":
                             inFlight.RemoveAll(call => call.Task.IsCompleted);
@@ -163,7 +185,7 @@ namespace pyRevitCLI {
                             var tracked = pendingCalls.TryAdd(key, cancellation);
                             inFlight.Add((Task.Run(() => {
                                 try {
-                                    CallTool(id, parameters, cancellation);
+                                    CallTool(id, parameters, cancellation, modern);
                                 }
                                 finally {
                                     if (tracked)
@@ -175,6 +197,9 @@ namespace pyRevitCLI {
                             Write(Error(id, -32601, "Method not found"));
                             break;
                     }
+                }
+                catch (McpRequestException ex) {
+                    Write(Error(id, ex.Code, ex.Message, ex.Details));
                 }
                 catch (Exception) {
                     Write(Error(id, -32603, "Internal error"));
@@ -190,6 +215,28 @@ namespace pyRevitCLI {
                 return;
             var abandoned = inFlight.Where(call => !call.Task.IsCompleted).Select(call => call.Key);
             System.Console.Error.WriteLine("pyrevit mcp: exiting with calls still running (request ids: " + string.Join(", ", abandoned) + ")");
+        }
+
+        private static JObject Envelope(bool modern, JObject result, bool cacheable = false, string cacheScope = "public") {
+            return modern ? McpProtocol.Complete(result, cacheable, cacheScope) : result;
+        }
+
+        private static string SkillNamesCacheScope() {
+            return McpProtocol.SkillNamesCacheScope(PyRevitConfigs.GetAgentUserSkillsEnabled());
+        }
+
+        private static JObject HandleSkillsMethod(string method, JObject parameters) {
+            var skills = new SkillsExtension(PyRevitAgentSkills.ShippedSkillsDir);
+            switch (method) {
+                case "skills/list":
+                    return skills.List(parameters);
+                case "resources/list":
+                    return skills.ResourcesList(parameters);
+            }
+            var uri = (parameters["uri"] as JValue)?.Value as string;
+            if (uri == null)
+                throw new McpRequestException(McpProtocol.InvalidParams, "Invalid params: uri is required and must be a string.");
+            return method == "skills/get" ? skills.Get(uri) : skills.Read(uri);
         }
 
         /// <remarks>
@@ -233,10 +280,11 @@ namespace pyRevitCLI {
             }
         }
 
-        private void CallTool(JToken id, JObject parameters, CancellationTokenSource cancellation) {
+        private void CallTool(JToken id, JObject parameters, CancellationTokenSource cancellation, bool modern) {
             callCancellation.Value = cancellation.Token;
             Timer progress = null;
             sentRequestId.Value = null;
+            callClientName.Value = modern ? McpProtocol.ClientName(parameters) : clientName;
             try {
                 JObject result;
                 try {
@@ -285,7 +333,7 @@ namespace pyRevitCLI {
                 }
                 StopProgress(progress);
                 progress = null;
-                AnswerUnlessCancelled(cancellation, Result(id, result));
+                AnswerUnlessCancelled(cancellation, Result(id, Envelope(modern, result)));
             }
             finally {
                 StopProgress(progress);
@@ -402,6 +450,7 @@ namespace pyRevitCLI {
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
             var cancellation = callCancellation.Value;
+            WithClient(parameters);
             if (!exclusive) {
                 if (sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
@@ -423,7 +472,7 @@ namespace pyRevitCLI {
                     AgentOutcome.NotSent);
             }
             try {
-                var answer = PyRevitAgentClient.Call(instance, method, WithClient(parameters), cancellation, requestId: requestId);
+                var answer = PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
                 if (method == "run" || sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
                 return answer;
@@ -434,7 +483,7 @@ namespace pyRevitCLI {
         }
 
         private JObject WithClient(JObject parameters) {
-            var name = clientName;
+            var name = callClientName.Value;
             if (!string.IsNullOrWhiteSpace(name))
                 parameters["client"] = name;
             return parameters;
@@ -752,11 +801,14 @@ namespace pyRevitCLI {
             return new JObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
         }
 
-        private static JObject Error(JToken id, int code, string message) {
+        private static JObject Error(JToken id, int code, string message, JObject data = null) {
+            var error = new JObject { ["code"] = code, ["message"] = message };
+            if (data != null)
+                error["data"] = data;
             return new JObject {
                 ["jsonrpc"] = "2.0",
                 ["id"] = id,
-                ["error"] = new JObject { ["code"] = code, ["message"] = message },
+                ["error"] = error,
             };
         }
 
