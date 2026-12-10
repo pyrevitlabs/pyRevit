@@ -161,6 +161,10 @@ class IncompatibleCommaDetectionTests(unittest.TestCase):
         self.assertEqual(self._flagged_lines("return (a, *items,)\n"), [])
         self.assertEqual(self._flagged_lines("f([a, (*items,)])\n"), [])
 
+    def test_starred_tuple_after_a_statement_ending_in_a_bracket_is_not_flagged(self):
+        self.assertEqual(self._flagged_lines("items = [1]\n(*items,)\n"), [])
+        self.assertEqual(self._flagged_lines("f = g\n(*items,)\n"), [])
+
     def _fixed_bytes(self, source):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "m\u00f3dulo.py"

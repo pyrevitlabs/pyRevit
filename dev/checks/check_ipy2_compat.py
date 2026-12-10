@@ -40,7 +40,7 @@ def _read_source(path):
         return None, None
 
 
-_LAYOUT_TOKENS = (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE)
+_LAYOUT_TOKENS = (tokenize.COMMENT, tokenize.NL)
 
 
 def _is_operator(token, *strings):
