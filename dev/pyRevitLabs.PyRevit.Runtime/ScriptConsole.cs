@@ -188,7 +188,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private IScriptRenderer _renderer;
         private readonly OutputPageHistory _history = new OutputPageHistory();
         private DispatcherTimer _viewWatchTimer;
-        private string _navigatedUrl;
         private bool _replayHistory;
         private int _viewReplacements;
         private const int MaxViewReplacements = 3;
@@ -637,9 +636,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (string.IsNullOrEmpty(url))
                 return;
             EnsureDocumentReadyBlocking();
-            _history.Clear();
-            _navigatedUrl = url;
             _renderer.Navigate(url);
+            _history.Navigated(url);
         }
 
         /// <summary>
@@ -683,7 +681,6 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (_documentStarted && _renderer.IsCoreReady) {
                 SyncFlushBlocking();
                 _history.Clear();
-                _navigatedUrl = null;
                 _renderer.Navigate(WriteInitialPageFile());
             }
         }
@@ -765,7 +762,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (_documentStarted)
                 return null;
             _documentStarted = true;
-            return _navigatedUrl ?? WriteInitialPageFile();
+            return _history.PageUrl ?? WriteInitialPageFile();
         }
 
         private string WriteInitialPageFile() {
@@ -1269,21 +1266,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void WebView_NavigationStarting(object sender, RendererNavigationStartingEventArgs e) {
             var inputUrl = e.Uri ?? string.Empty;
-            if (inputUrl.StartsWith("about:", StringComparison.InvariantCultureIgnoreCase))
+            if (OutputPageHistory.LoadsInWindow(inputUrl))
                 return;
 
-            if (inputUrl.StartsWith("http") && !inputUrl.StartsWith("http://localhost")) {
+            if (inputUrl.StartsWith("http")) {
                 OpenUrlExternally(inputUrl);
-            }
-            else if (inputUrl.StartsWith("http://localhost")) {
-                return;
             }
             else if (inputUrl.StartsWith("revit")) {
                 e.Cancel = true;
                 ScriptConsoleUtils.ProcessUrl(_uiApp, inputUrl, this);
-                return;
-            }
-            else if (inputUrl.StartsWith("file")) {
                 return;
             }
 

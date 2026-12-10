@@ -38,6 +38,36 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
                 history.Snapshot());
         }
 
+        /// <summary>
+        /// A cancelled navigation leaves the page on screen, so its history must survive.
+        /// </summary>
+        [TestMethod]
+        [DataRow("https://example.com")]
+        [DataRow("http://example.com")]
+        [DataRow("revit://show?id=1")]
+        [DataRow("mailto:someone@example.com")]
+        public void Navigated_KeepsHistoryWhenTheNavigationIsCancelled(string url) {
+            var history = new OutputPageHistory();
+            history.Record("report");
+            history.Navigated(url);
+
+            CollectionAssert.AreEqual(new[] { "report" }, history.Snapshot());
+            Assert.IsNull(history.PageUrl);
+        }
+
+        [TestMethod]
+        [DataRow("file:///C:/page.html")]
+        [DataRow("http://localhost:8080/page")]
+        [DataRow("about:blank")]
+        public void Navigated_StartsOverOnAPageThatLoadsInTheWindow(string url) {
+            var history = new OutputPageHistory();
+            history.Record("report");
+            history.Navigated(url);
+
+            Assert.AreEqual(0, history.Snapshot().Length);
+            Assert.AreEqual(url, history.PageUrl);
+        }
+
         [TestMethod]
         public void Clear_ForgetsStatesAlongWithScripts() {
             var history = new OutputPageHistory();
