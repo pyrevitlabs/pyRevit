@@ -132,8 +132,10 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         }
 
         private bool HasKey(string name) {
+            using (var sample = new PyDict())
+            using (var dictType = sample.GetPythonType())
             using (var key = new PyString(name))
-            using (var present = source.InvokeMethod("__contains__", key))
+            using (var present = dictType.InvokeMethod("__contains__", source, key))
                 return present.IsTrue();
         }
 

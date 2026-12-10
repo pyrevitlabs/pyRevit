@@ -261,8 +261,9 @@ string keys (`PythonBinding.DictSource`). `{Binding key}` and `{Binding [key]}`
 read the key and, two-way, write it back; `{Binding [key]}` also creates a
 missing key. Nested dicts bind through `[outer][inner]` or `outer.inner`. A
 missing key binds as null and is not inserted, even in a `defaultdict`. A read
-is `key in dict` followed by `dict[key]`, so `__missing__` defaults (a
-`Counter`'s 0) and a subclass's virtual keys in `__getitem__` are not seen. Only
+checks the dict's own storage for the key before `dict[key]`, so `__missing__`
+defaults (a `Counter`'s 0) and a subclass's virtual keys, whether from
+`__contains__` or `__getitem__`, are not seen. Only
 dict proxies have keys; the indexer of any other proxy reads null. Dict
 subclasses (`OrderedDict`, `defaultdict`, `Counter`) are dicts for this purpose,
 including inside a list, a dict or an attribute; `UserDict` and other non-dict

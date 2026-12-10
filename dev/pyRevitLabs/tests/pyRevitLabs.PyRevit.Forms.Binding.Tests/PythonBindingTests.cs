@@ -451,6 +451,34 @@ assert len(missing) == 0 and data == {'a': 'alpha'}
 ");
     }
 
+    /// <summary>Overriding <c>__contains__</c>, <c>__getitem__</c> or <c>__missing__</c> neither exposes virtual keys nor inserts keys; stored keys still read.</summary>
+    [Fact]
+    public void DictSubclassOverridesDoNotExposeOrInsertKeys() {
+        Python(BagHelpers + @"
+class Claims(dict):
+    def __contains__(self, key):
+        return True
+
+    def __getitem__(self, key):
+        return 'virtual'
+
+
+class Defaulting(defaultdict):
+    def __contains__(self, key):
+        return True
+
+
+claims = Claims(stored='real')
+assert read(bag(claims), 'absent') == ''
+assert read(bag(claims), '[absent]') == ''
+assert 'absent' not in dict.keys(claims)
+defaulting = Defaulting(list)
+assert read(bag(defaulting), '[x]') == ''
+assert read(bag(defaulting), 'x') == ''
+assert len(dict.keys(defaulting)) == 0
+");
+    }
+
     /// <summary>Editing a <c>[key]</c> binding writes the dict, including a nested dict.</summary>
     [Fact]
     public void DictKeyEditsWriteBackThroughIndexer() {
