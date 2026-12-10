@@ -185,14 +185,21 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private bool _positionedBeforeFirstShow;
         private bool _centeringRequestedBeforeFirstShow;
 
-        private readonly IScriptRenderer _renderer;
+        private IScriptRenderer _renderer;
+        private readonly OutputPageHistory _history = new OutputPageHistory();
+        private DispatcherTimer _viewWatchTimer;
+        private string _navigatedUrl;
+        private bool _replayHistory;
+        private int _viewReplacements;
+        private const int MaxViewReplacements = 3;
+        private const string ProgressStateKey = "progress";
         private readonly object _pendingLock = new object();
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
         private bool _frozen;
         private bool _preserveScrollOnFlush;
-        private readonly LinkedList<string> _pendingScripts = new LinkedList<string>();
-        private LinkedListNode<string> _pendingInlineWaitNode;
+        private readonly LinkedList<PendingScript> _pendingScripts = new LinkedList<PendingScript>();
+        private LinkedListNode<PendingScript> _pendingInlineWaitNode;
         private volatile bool _flushQueued;
         private volatile bool _documentStarted;
         private volatile bool _outputLossReported;
@@ -258,12 +265,78 @@ namespace PyRevitLabs.PyRevit.Runtime {
             // setup unique id for this output window
             OutputUniqueId = Guid.NewGuid().ToString();
 
-            _renderer = ScriptRendererProvider.Create(Dispatcher.CurrentDispatcher);
+            CreateRenderer(Dispatcher.CurrentDispatcher);
+
+            InitializeComponent();
+        }
+
+        private void CreateRenderer(Dispatcher dispatcher) {
+            _renderer = ScriptRendererProvider.Create(dispatcher);
             _renderer.NavigationStartingRequested += WebView_NavigationStarting;
             _renderer.DocumentReady += WebView_DocumentReady;
             _renderer.MessageReceived += Renderer_MessageReceived;
+        }
 
-            InitializeComponent();
+        /// <summary>
+        /// Swaps a view that can no longer show its document for a new one and
+        /// replays the recorded page into it. State the page set by itself, or
+        /// through <see cref="RunJavaScript"/>, is not restored.
+        /// </summary>
+        /// <remarks>
+        /// Never blocks, so it is safe on the print path. Stops after
+        /// <see cref="MaxViewReplacements"/> replacements, so a page that takes its
+        /// view down cannot loop.
+        /// </remarks>
+        private void ReplaceLostView() {
+            if (_plainTextOutput != null || !_renderer.IsViewLost || _viewReplacements >= MaxViewReplacements)
+                return;
+            var grid = Content as Grid;
+            if (grid == null)
+                return;
+
+            _viewReplacements++;
+            ScriptRendererLog.Error(
+                "rebuilding the output view, attempt {0} of {1}", _viewReplacements, MaxViewReplacements);
+
+            var lost = _renderer;
+            lost.NavigationStartingRequested -= WebView_NavigationStarting;
+            lost.DocumentReady -= WebView_DocumentReady;
+            lost.MessageReceived -= Renderer_MessageReceived;
+            grid.Children.Remove(lost.Control);
+            lost.Dispose();
+
+            CreateRenderer(Dispatcher);
+            Grid.SetRow(_renderer.Control, grid.RowDefinitions.IndexOf(_rendererRow));
+            grid.Children.Add(_renderer.Control);
+            _documentStarted = false;
+            _replayHistory = true;
+            EnsureDocumentReady();
+        }
+
+        private void ReplayHistory() {
+            if (!_replayHistory || !_renderer.IsDocumentReady)
+                return;
+            _replayHistory = false;
+            foreach (var script in _history.Snapshot())
+                _renderer.PostScript(script);
+        }
+
+        private void PostToPage(PendingScript script) {
+            if (script.Record)
+                _history.Record(script.Script, script.StateKey);
+            _renderer.PostScript(script.Script);
+        }
+
+        private sealed class PendingScript {
+            internal PendingScript(string script, string stateKey = null, bool record = true) {
+                Script = script;
+                StateKey = stateKey;
+                Record = record;
+            }
+
+            internal string Script { get; }
+            internal string StateKey { get; }
+            internal bool Record { get; }
         }
 
         [System.Diagnostics.DebuggerNonUserCodeAttribute()]
@@ -564,6 +637,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (string.IsNullOrEmpty(url))
                 return;
             EnsureDocumentReadyBlocking();
+            _history.Clear();
+            _navigatedUrl = url;
             _renderer.Navigate(url);
         }
 
@@ -607,6 +682,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _initialStyleSheetPath = styleSheetFilePath ?? GetStyleSheetFile();
             if (_documentStarted && _renderer.IsCoreReady) {
                 SyncFlushBlocking();
+                _history.Clear();
+                _navigatedUrl = null;
                 _renderer.Navigate(WriteInitialPageFile());
             }
         }
@@ -635,6 +712,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 }
                 return;
             }
+            ReplaceLostView();
             // The WebView2 controller can only be created once the window has
             // been shown: the renderer's child HWND does not exist before.
             // Surface the window exactly like the first printed entry would.
@@ -687,7 +765,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (_documentStarted)
                 return null;
             _documentStarted = true;
-            return WriteInitialPageFile();
+            return _navigatedUrl ?? WriteInitialPageFile();
         }
 
         private string WriteInitialPageFile() {
@@ -760,7 +838,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         public void ScrollToBottom() {
-            PostScriptWhenReady("window.scrollTo(0, document.body.scrollHeight);");
+            PostScriptWhenReady("window.scrollTo(0, document.body.scrollHeight);", record: false);
         }
 
         /// <summary>
@@ -775,7 +853,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </remarks>
         public void ScrollToTop() {
             FlushPendingEntries();
-            PostScriptWhenReady("window.scrollTo(0, 0);");
+            PostScriptWhenReady("window.scrollTo(0, 0);", record: false);
         }
 
         internal void ForceRenderFrame() {
@@ -947,7 +1025,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
             }
 
-            _renderer.PostScript(ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll));
+            PostToPage(new PendingScript(
+                ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll)));
         }
 
         internal static string ToPlainText(string html) {
@@ -987,6 +1066,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private void WebView_DocumentReady(object sender, EventArgs e) {
+            ReplayHistory();
             FlushPendingEntries();
             FlushPendingScripts();
         }
@@ -1013,20 +1093,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
             FlushPendingScripts();
         }
 
-        private void PostScriptWhenReady(string javaScript, bool replacePending = false) {
+        private void PostScriptWhenReady(
+                string javaScript, bool replacePending = false, string stateKey = null, bool record = true) {
             if (string.IsNullOrEmpty(javaScript) || ClosedByUser)
                 return;
 
             EnsureDocumentReady();
+            var pending = new PendingScript(javaScript, stateKey, record && !replacePending);
             lock (_pendingLock) {
                 if (!_renderer.IsDocumentReady) {
                     if (replacePending) {
                         if (_pendingInlineWaitNode != null)
                             _pendingScripts.Remove(_pendingInlineWaitNode);
-                        _pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);
+                        _pendingInlineWaitNode = _pendingScripts.AddLast(pending);
                     }
                     else {
-                        _pendingScripts.AddLast(javaScript);
+                        _pendingScripts.AddLast(pending);
                     }
                     return;
                 }
@@ -1036,11 +1118,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 }
             }
 
-            _renderer.PostScript(javaScript);
+            PostToPage(pending);
         }
 
         private void FlushPendingScripts() {
-            string[] pendingScripts;
+            PendingScript[] pendingScripts;
             lock (_pendingLock) {
                 if (_pendingScripts.Count == 0 || ClosedByUser || !_renderer.IsDocumentReady)
                     return;
@@ -1050,7 +1132,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
 
             foreach (var pendingScript in pendingScripts)
-                _renderer.PostScript(pendingScript);
+                PostToPage(pendingScript);
         }
 
         /// <summary>
@@ -1221,9 +1303,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         public void SetElementVisibility(bool visibility, string elementId) {
-            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
-                ToJsString(elementId),
-                visibility ? "''" : "'none'"));
+            PostScriptWhenReady(
+                ScriptConsoleScripts.BuildSetElementDisplayJs(
+                    ToJsString(elementId),
+                    visibility ? "''" : "'none'"),
+                stateKey: "display:" + elementId);
         }
 
         public void SetProgressBarVisibility(bool visibility) {
@@ -1231,9 +1315,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // taskbar progress object
                 this.TaskbarItemInfo.ProgressState = visibility ? System.Windows.Shell.TaskbarItemProgressState.Normal : System.Windows.Shell.TaskbarItemProgressState.None;
 
-            PostScriptWhenReady(ScriptConsoleScripts.BuildSetElementDisplayJs(
-                ToJsString(ScriptConsoleConfigs.ProgressBlockId),
-                visibility ? "''" : "'none'"));
+            PostScriptWhenReady(
+                ScriptConsoleScripts.BuildSetElementDisplayJs(
+                    ToJsString(ScriptConsoleConfigs.ProgressBlockId),
+                    visibility ? "''" : "'none'"),
+                stateKey: "display:" + ScriptConsoleConfigs.ProgressBlockId);
         }
 
         public void SetActivityBarVisibility(bool visibility) {
@@ -1300,7 +1386,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
             SetProgressBarVisibility(true);
 
             var widthStyleProperty = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}%", Math.Max(0, Math.Min(100, (curValue / maxValue) * 100)));
-            PostScriptWhenReady(ScriptConsoleScripts.BuildUpdateProgressJs(ToJsString(widthStyleProperty)));
+            PostScriptWhenReady(
+                ScriptConsoleScripts.BuildUpdateProgressJs(ToJsString(widthStyleProperty)),
+                stateKey: ProgressStateKey);
         }
 
         public void UpdateInlineWaitAnimation(bool state = true) {
@@ -1367,6 +1455,21 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var outputWindow = (ScriptConsole)sender;
             ScriptConsoleManager.AppendToOutputWindowList(this);
             ApplyCloseOthersConfig();
+            WatchView();
+        }
+
+        private void WatchView() {
+            _viewWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _viewWatchTimer.Tick += (sender, e) => {
+                try {
+                    if (IsVisible)
+                        ReplaceLostView();
+                }
+                catch (Exception ex) {
+                    ScriptRendererLog.Error("could not rebuild the output view. {0}", ex);
+                }
+            };
+            _viewWatchTimer.Start();
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e) {
@@ -1381,6 +1484,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void Window_Closed(object sender, System.EventArgs e) {
             var outputWindow = (ScriptConsole)sender;
+
+            outputWindow._viewWatchTimer?.Stop();
+            outputWindow._history.Clear();
 
             var grid = (Grid)outputWindow.Content;
             grid.Children.Remove(outputWindow._renderer.Control);
@@ -1438,7 +1544,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         internal void PostRendererScript(string javaScript) {
-            PostScriptWhenReady(javaScript);
+            PostScriptWhenReady(javaScript, record: false);
         }
 
         internal void CopyRendererSelection() {
@@ -1593,11 +1699,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private void PrintButton_Click(object sender, RoutedEventArgs e) {
+            EnsureDocumentReadyBlocking();
             _renderer.ShowPrintUi();
         }
 
         private void CopyButton_Click(object sender, RoutedEventArgs e) {
-            SyncFlushBlocking();
+            EnsureDocumentReadyBlocking();
             var text = _plainTextOutput?.Text ?? DecodeJsonString(_renderer.EvalScript("document.body.innerText"));
             Clipboard.SetText(text ?? string.Empty);
             var notif = new ToolTip() { Content = "Copied to Clipboard" };

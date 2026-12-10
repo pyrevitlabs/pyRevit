@@ -123,16 +123,16 @@ public class ScriptConsoleSourceTests {
 
         var declaration = Source.IndexOf("public void ScrollToTop()", StringComparison.Ordinal);
         var end = Source.IndexOf("\n        }", declaration, StringComparison.Ordinal);
-        Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\");", Source[declaration..end]);
+        Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\", record: false);", Source[declaration..end]);
     }
 
     /// <summary>Wait frames coalesce in chronological order and clear when animation stops before document ready.</summary>
     [Fact]
     public void InlineWait_KeepsOnlyTheLatestFrameUntilDocumentReady() {
-        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(string javaScript, bool replacePending = false)");
+        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(");
         Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
-        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);"));
-        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(javaScript);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(pending);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(pending);"));
         var wait = CSharpSource.MemberBody(Source, "public void UpdateInlineWait()");
         Assert.Contains("replacePending: true", wait);
         var animation = CSharpSource.MemberBody(Source, "public void UpdateInlineWaitAnimation(bool state = true)");

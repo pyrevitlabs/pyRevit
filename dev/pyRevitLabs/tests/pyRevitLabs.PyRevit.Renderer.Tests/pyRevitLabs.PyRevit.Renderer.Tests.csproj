@@ -67,6 +67,7 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\UnavailableScriptRenderer.cs" Link="Sources\UnavailableScriptRenderer.cs" />
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\IsolatedRendererLayout.cs" Link="Sources\IsolatedRendererLayout.cs" />
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\ScriptConsoleScripts.cs" Link="Sources\ScriptConsoleScripts.cs" />
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\OutputPageHistory.cs" Link="Sources\OutputPageHistory.cs" />
     </ItemGroup>
 
     <!-- The loader cannot be loaded outside a Revit host either, so the load
