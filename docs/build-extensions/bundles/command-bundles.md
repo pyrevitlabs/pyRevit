@@ -85,12 +85,7 @@ Push-Button bundles can contain a DynamoBIM `*.dyn` file as their main script. p
 
 **DynamoBIM Engine Configs**
 
-pyRevit closes the Dynamo model after the run, so the next run loads it again. The model stays open only if [Rocket mode](../extensions/rocket-mode.md) is on and the extension is compatible with it. To close it in that case too, set this in your bundle file:
-
-```yaml
-engine:
-  clean: true
-```
+A normal click keeps the Dynamo model loaded for the next run. The `clean` engine option and [Rocket mode](../extensions/rocket-mode.md) do not change that.
 
 If Dynamo **Automation** mode is on, the Dynamo runtime remains in memory for faster execution. This causes issues with Dynamo definitions that create windows to get or report information. Since the definition is initialized once in **Automation** mode, its windows open only on the first execution. For Dynamo scripts with windows, the `automate` engine option must be `false`, which is the default.
 
