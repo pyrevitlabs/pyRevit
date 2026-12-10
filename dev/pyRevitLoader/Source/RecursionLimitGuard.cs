@@ -13,11 +13,15 @@ namespace PyRevitLoader
     /// the native stack and ends Revit with no managed exception. <see cref="Install"/> replaces the engine's
     /// <c>sys.setrecursionlimit</c> so a request above the maximum is applied as the maximum and one warning
     /// goes to the engine's error stream; <c>sys.getrecursionlimit</c> then reports the applied value.
-    /// Invariant: <see cref="MaxRecursionLimit"/> equals the <c>RecursionLimit</c> engine flag the runtime
-    /// creates its engines with, and is never below the agent runner's traced-run limit.
+    /// Invariant: <see cref="MaxRecursionLimit"/> is the <c>RecursionLimit</c> engine option the runtime and
+    /// the interactive shell create their engines with.
     /// Note: the engine's own <c>RecursionLimit</c> option is not routed through the replaced function, so
-    /// engine creation is unaffected. The warning is once per <see cref="Reset"/>, which the runtime calls
-    /// before each script run so a cached engine warns once per run.
+    /// engine creation is unaffected. The warning is shown once per <see cref="Reset"/>: the runtime resets
+    /// before each script run, while engines created by <c>ScriptExecutor.CreateEngine</c> are never
+    /// reset, so the warning shows once per engine (once per run where each run creates its engine), on the
+    /// engine's error stream, which not every host shows.
+    /// Note: the replacement is a delegate, so it has no <c>__name__</c> or <c>__doc__</c> and does not bind
+    /// keyword arguments. A script that calls <c>reload(sys)</c> or creates its own engine is not guarded.
     /// </remarks>
     public sealed class RecursionLimitGuard
     {

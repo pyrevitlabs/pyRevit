@@ -990,7 +990,8 @@ fixes for this:
 
 The fixes have not been released upstream, so other hosts running IronPython still crash.
 
-A script cannot raise the limit past 1000 either. A higher limit lets handler-dense recursion overflow the stack and close Revit without an error, so `sys.setrecursionlimit(n)` applies at most 1000 in pyRevit's IronPython engines, prints one warning to the output per script run when it caps a request, and `sys.getrecursionlimit()` reports the applied value. Lower values pass through unchanged.
+A script cannot raise the limit past 1000 either; see
+[Recursion limit](build-extensions/scripting/ironpython.md#recursion-limit).
 
 A trace function makes every IronPython frame larger. While the runner traces a script (it
 uses a `workspace`, compiles code at run time, or reaches `Start` other than by a direct

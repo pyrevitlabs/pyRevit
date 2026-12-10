@@ -12,7 +12,8 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
     /// <summary>
     /// A script cannot raise <c>sys.setrecursionlimit</c> past <see cref="RecursionLimitGuard.MaxRecursionLimit"/>:
     /// a higher limit lets deep handler-dense recursion overflow Revit's 1 MB UI-thread stack. The tests
-    /// assert the applied limit and never recurse beyond it, so a regression cannot crash the test host.
+    /// assert the applied limit and run no recursion, so a regression cannot crash the test host. They run
+    /// on the IronPython 3.4.2 engine only.
     /// </summary>
     [TestFixture]
     [Category("HostFree")]
@@ -65,24 +66,45 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
-        public void DeepRecursionAfterACappedRequest_RaisesACatchableError() {
-            var outcome = Run(
-                "import sys\n"
-                + "sys.setrecursionlimit(20000)\n"
-                + "def f(n):\n"
-                + "    if n == 0:\n"
-                + "        raise ValueError\n"
-                + "    try:\n"
-                + "        f(n - 1)\n"
-                + "    except ValueError:\n"
-                + "        raise\n"
-                + "try:\n"
-                + "    f(1200)\n"
-                + "    result = 'no error'\n"
-                + "except RuntimeError:\n"
-                + "    result = 'runtime error'");
+        public void SetRecursionLimit_ImportedWithFromSys_IsCapped() {
+            var applied = Run("from sys import setrecursionlimit, getrecursionlimit\nsetrecursionlimit(20000)\nresult = getrecursionlimit()");
 
-            Assert.That(outcome, Is.EqualTo("runtime error"));
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
+        }
+
+        [Test]
+        public void SetRecursionLimit_ReachedThroughDunderImport_IsCapped() {
+            var applied = Run("s = __import__('sys')\ns.setrecursionlimit(20000)\nresult = s.getrecursionlimit()");
+
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
+        }
+
+        [Test]
+        public void SetRecursionLimit_Negative_RaisesLikeTheOriginal() {
+            var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(-5)\n    result = 'no error'\nexcept ValueError:\n    result = 'value error'");
+
+            Assert.That(outcome, Is.EqualTo("value error"));
+            Assert.That(Warnings(), Is.Empty);
+        }
+
+        [Test]
+        public void SetRecursionLimit_Float_RaisesTypeErrorLikeTheOriginal() {
+            var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(5.5)\n    result = 'no error'\nexcept TypeError:\n    result = 'type error'");
+
+            Assert.That(outcome, Is.EqualTo("type error"));
+        }
+
+        [Test]
+        public void SetRecursionLimit_OnAnEngineCreatedWithoutTheFlag_IsCapped() {
+            _engine.Runtime.Shutdown();
+            _engine = Python.CreateEngine();
+            _errors = new MemoryStream();
+            _engine.Runtime.IO.SetErrorOutput(_errors, new UTF8Encoding(false));
+            RecursionLimitGuard.Install(_engine);
+
+            var applied = Run("import sys\nsys.setrecursionlimit(20000)\nresult = sys.getrecursionlimit()");
+
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
         }
 
         private T Run<T>(string source) {
