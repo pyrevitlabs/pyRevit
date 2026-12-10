@@ -50,7 +50,6 @@
 - [Extension Manager](https://docs.pyrevitlabs.io/dev/reference/pyrevit/extensions/extensionmgr/): Manage and cache UI and Library extensions effectively.
 - [pyRevit Git Utilities](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/git/): LibGit2Sharp wrapper for pyRevit's Git utilities and functions.
 - [Revit DB Object Wrappers](https://docs.pyrevitlabs.io/dev/reference/pyrevit/revit/db/): Explore Revit DB object wrappers and their functionalities.
-- [pyRevit Bundle Type Maker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/bundletypemaker/): Create compiled types for pyRevit bundles and commands.
 - [pyRevit Project Information](https://docs.pyrevitlabs.io/dev/reference/pyrevit/versionmgr/about/): Utility module providing information about the pyRevit project.
 - [Preflight Test Case](https://docs.pyrevitlabs.io/dev/reference/pyrevit/preflight/case/): Base class for preflight tests with setup and teardown methods.
 - [YamlDotNet Wrapper](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/yaml/): Wrapper for YamlDotNet to load and save YAML files.
@@ -58,11 +57,9 @@
 - [Bounding Box File Operations](https://docs.pyrevitlabs.io/dev/reference/pyrevit/interop/bbx/): Read and write bounding box files with pyRevit.
 - [Toast Notification Module](https://docs.pyrevitlabs.io/dev/reference/pyrevit/forms/toaster/): Module for sending toast notifications on Windows 10.
 - [PyRevit System Diagnostics](https://docs.pyrevitlabs.io/dev/reference/pyrevit/loader/systemdiag/): Session diagnostics for verifying pyRevit system requirements.
-- [Invoke Type Maker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/invoketypemaker/): Prepare and compile invoke script types for pyRevit.
 - [RGB Color Constants](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/colors/): Provides RGB color constants and a color dictionary.
 - [pyRevit Updater](https://docs.pyrevitlabs.io/dev/reference/pyrevit/versionmgr/updater/): Manage updates for pyRevit and its extensions effectively.
 - [Extension Binary Caching](https://docs.pyrevitlabs.io/dev/reference/pyrevit/extensions/cacher_bin/): Module for managing extension binary caching in PyRevit.
-- [Python Type Maker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/pythontypemaker/): Prepare and compile Python script types for pyRevit.
 - [Markdown to HTML](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/markdown/): Python Markdown library for converting Markdown to HTML.
 - [pyRevit Hooks Management](https://docs.pyrevitlabs.io/dev/reference/pyrevit/loader/hooks/): Manage hooks for pyRevit extensions and scripts.
 - [HTML Card Generation](https://docs.pyrevitlabs.io/dev/reference/pyrevit/output/cards/): Functions to create HTML cards for pyRevit output.
@@ -79,8 +76,6 @@
 - [Revit Output Linkmaker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/output/linkmaker/): Create output window helper links for Revit elements.
 - [Revit Unit Conversion](https://docs.pyrevitlabs.io/dev/reference/pyrevit/revit/units/): Utilities for unit conversion in Revit projects.
 - [Revit File Management](https://docs.pyrevitlabs.io/dev/reference/pyrevit/revit/files/): Functions for managing Revit files and their encoding.
-- [Script Type Preparation](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/typemaker/): Prepare and compile script types for pyRevit commands.
-- [URL Type Maker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/urltypemaker/): Create and compile URL script types for pyRevit.
 - [MathNet Module](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/mathnet/): MathNet module for numerical computations in pyRevit.
 - [pyRevit Core Logger](https://docs.pyrevitlabs.io/dev/reference/pyrevit/coreutils/logger/): Comprehensive logging utilities for pyRevit's core functionality.
 - [Excel File Interop](https://docs.pyrevitlabs.io/dev/reference/pyrevit/interop/xl/): Read and write Excel files using pyRevit interop functions.
@@ -100,7 +95,6 @@
 - [Telemetry Records Overview](https://docs.pyrevitlabs.io/dev/reference/pyrevit/telemetry/record/): Base class for telemetry records in pyRevit documentation.
 - [pyRevit Session Manager](https://docs.pyrevitlabs.io/dev/reference/pyrevit/loader/sessionmgr/): Manage pyRevit session loading and extension orchestration.
 - [Server Management API](https://docs.pyrevitlabs.io/dev/reference/pyrevit/routes/api/): API for managing server status and related functions.
-- [Python Script Type Maker](https://docs.pyrevitlabs.io/dev/reference/pyrevit/runtime/dynamotypemaker/): Create and compile Python script types for pyRevit.
 - [Revit Event Handlers](https://docs.pyrevitlabs.io/dev/reference/pyrevit/revit/events/): Manage Revit event handlers with various functions and classes.
 - [pyRevit Extensions Parser](https://docs.pyrevitlabs.io/dev/reference/pyrevit/extensions/parser/): Module for parsing extensions in pyRevit framework.
 - [STL File Handling](https://docs.pyrevitlabs.io/dev/reference/pyrevit/interop/stl/): Learn to read and write STL files in Python.

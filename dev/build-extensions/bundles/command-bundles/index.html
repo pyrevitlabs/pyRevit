@@ -2091,6 +2091,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../extensions/rocket-mode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rocket mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../custom_extension/" class="md-nav__link">
         
   
@@ -8456,146 +8484,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/bundletypemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    bundletypemaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/dynamotypemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    dynamotypemaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/invoketypemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    invoketypemaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/pythontypemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    pythontypemaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/typemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    typemaker
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/runtime/types/" class="md-nav__link">
         
   
@@ -8604,34 +8492,6 @@
     
   
     types
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/pyrevit/runtime/urltypemaker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    urltypemaker
   
 
     
@@ -11291,11 +11151,12 @@ The other bundle types are on <a href="../ui-bundles/">UI bundles</a> and <a hre
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># highlight as new</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">highlight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">new</span>
 </span></code></pre></div>
-<p><img alt="" src="../../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png" /></p>
+<p><img alt="Button tooltip highlighted as new" src="../../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png" /></p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># highlight as updated</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">highlight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">updated</span>
 </span></code></pre></div>
-<p><img alt="" src="../../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png" /></p>
+<p><img alt="Button tooltip highlighted as updated" src="../../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png" /></p>
+<p>The screenshots are from an earlier release.</p>
 <h2 id="push-button-bundle">Push-Button Bundle</h2>
 <p>Push Button bundles include a script that is executed fresh, every time the user clicks on the button. They are the most used bundle in pyRevit.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>extension: .pushbutton
@@ -11318,52 +11179,48 @@ The other bundle types are on <a href="../ui-bundles/">UI bundles</a> and <a hre
 </span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    - bin/                # can include a bin/ directory that hosts binaries required by the bundle code
 </span></code></pre></div>
 <h3 id="ironpython-scripts">IronPython Scripts</h3>
-<p>Push-Button bundles can contain a IronPython  <code>*.py</code> file as their main script. pyRevit will run the script with the active IronPython engine.</p>
-<p>See <a href="../../scripting/ironpython/">Anatomy of IronPython Scripts</a>  for more detail on IronPython scripts.</p>
+<p>Push-Button bundles can contain an IronPython <code>*.py</code> file as their main script. pyRevit will run the script with the active IronPython engine.</p>
+<p>See <a href="../../scripting/ironpython/">Anatomy of IronPython Scripts</a> for more detail on IronPython scripts, including the <a href="../../scripting/ironpython/#engine-options">engine options</a>.</p>
 <p>See <a href="../../../get-started/configure/">Configure pyRevit</a> for more information about setting the active IronPython engine version.</p>
 <h3 id="cpython-scripts">CPython Scripts</h3>
-<p>Push-Button bundles can contain a CPython  <code>*.py</code> file as their main script. pyRevit runs the script with the active CPython engine when its first line is <code>python3</code>. An <code>engine: type</code> set in the bundle file takes precedence over that line.</p>
-<p>See <a href="../../scripting/cpython/">Anatomy of CPython Scripts</a>  for more detail on CPython scripts.</p>
+<p>Push-Button bundles can contain a CPython <code>*.py</code> file as their main script. pyRevit runs the script with the active CPython engine when its first line is <code>python3</code>. An <code>engine: type</code> set in the bundle file takes precedence over that line.</p>
+<p>See <a href="../../scripting/cpython/">Anatomy of CPython Scripts</a> for more detail on CPython scripts.</p>
 <p>See <a href="../../../get-started/configure/">Configure pyRevit</a> for more information about setting the active CPython engine version.</p>
 <h3 id="c-vbnet-scripts">C#, VB.NET Scripts</h3>
-<p>Push-Button bundles can contain a C#  <code>*.cs</code> , or a VB.NET <code>*.vb</code> file as their main script. pyRevit will compile and run the script.</p>
-<p>See <a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a>  for more detail on .NET scripts.</p>
+<p>Push-Button bundles can contain a C# <code>*.cs</code>, or a VB.NET <code>*.vb</code> file as their main script. pyRevit will compile and run the script.</p>
+<p>See <a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a> for more detail on .NET scripts.</p>
 <h3 id="dynamobim-scripts">DynamoBIM Scripts</h3>
-<p>Push-Button bundles can contain a DynamoBIM <code>*.dyn</code> file as their main script. pyRevit will launch the installed DynamoBIM on the host Revit and asks to run the bundle script.</p>
+<p>Push-Button bundles can contain a DynamoBIM <code>*.dyn</code> file as their main script. pyRevit launches the installed DynamoBIM on the host Revit and asks it to run the bundle script.</p>
 <p><strong>DynamoBIM Engine Configs</strong></p>
-<p>Dynamo has an option to shutdown the executor after running the dynamo script. This means that scripts take longer to run since it has to load dynamo first (and if dynamo needs to check for updates or do other startup tasks that is also added to the script execution time)</p>
-<p>You can specify whether to use a clean dynamo engine or keep it in memory for the next executions. Set the option below in your bundle file.</p>
+<p>A normal click keeps the Dynamo model loaded for the next run. The <code>clean</code> engine option and <a href="../../extensions/rocket-mode/">Rocket mode</a> do not change that.</p>
+<p>If Dynamo <strong>Automation</strong> mode is on, the Dynamo runtime remains in memory for faster execution. This causes issues with Dynamo definitions that create windows to get or report information. Since the definition is initialized once in <strong>Automation</strong> mode, its windows open only on the first execution. For Dynamo scripts with windows, the <code>automate</code> engine option must be <code>false</code>, which is the default.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">engine</span><span class="p">:</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">clean</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span></code></pre></div>
-<p>Similarly, the Dynamo <strong>Automation</strong> mode. If Dynamo <strong>Automation</strong> is on, dynamo runtime will remain in memory for faster execution. This however causes issues with Dynamo definitions that create windows and GUI to get/report information from/to the user. Since the dynamo definition is initialized once in <strong>Automation</strong> mode, the GUIs only pop up once on the first execution and will not be opened after. For dynamo scripts containing GUI, the <code>automate</code> engine option must be <code>false</code></p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">engine</span><span class="p">:</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">automate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">automate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </span></code></pre></div>
 <p>You can also set the other <a href="https://github.com/DynamoDS/DynamoRevit/blob/3aa28a7e1ba560aebb4a060de0f36beb6975c105/src/DynamoRevit/DynamoRevit.cs#L118">Dynamo Journal Keys</a> in the bundle yaml file</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">engine</span><span class="p">:</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">dynamo_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">dynamo_path_check_existing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Boolean</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">dynamo_force_manual_run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Boolean</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">dynamo_model_nodes_info</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">engine</span><span class="p">:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">dynamo_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">dynamo_path_check_existing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Boolean</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">dynamo_force_manual_run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Boolean</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">dynamo_model_nodes_info</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">String</span>
 </span></code></pre></div>
 <h3 id="grasshopper-scripts">Grasshopper Scripts</h3>
-<p>Push-Button bundles can contain a Grasshopper <code>*.gh</code> file as their main script. pyRevit will launch the installed <a href="https://www.rhino3d.com/inside/revit/">Rhino.Inside.Revit</a> on the host Revit and asks to run the bundle script.</p>
+<p>Push-Button bundles can contain a Grasshopper <code>*.gh</code> file as their main script. pyRevit launches the installed <a href="https://www.rhino3d.com/inside/revit/">Rhino.Inside.Revit</a> on the host Revit and asks it to run the bundle script.</p>
 <h2 id="content-button-bundle">Content-Button Bundle</h2>
 <p>Content Bundles carry contents for Revit, and help with reducing modeling errors by making it easy to place specific contents inside Revit models. This bundle places a Revit family file <code>.rfa</code> inside the active Revit document.</p>
 <p>Set the family in the bundle file. The path can be absolute or relative to the bundle folder:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">"..\\A.rfa"</span><span class="w">                              </span><span class="c1"># family placed when the button is clicked</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">content_alt</span><span class="p">:</span><span class="w"> </span><span class="s">"C:\\Standards\\Families\\B.rfa"</span><span class="w">       </span><span class="c1"># optional family placed on SHIFT+Click</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="s">"..\\A.rfa"</span><span class="w">                              </span><span class="c1"># family placed when the button is clicked</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">content_alt</span><span class="p">:</span><span class="w"> </span><span class="s">"C:\\Standards\\Families\\B.rfa"</span><span class="w">       </span><span class="c1"># optional family placed on SHIFT+Click</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>extension: .content
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>requires:
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    - bundle.yaml         # with the content key, or a family file named by convention (see below)
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>optional:
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    - icon.png            # for Revit UI icons
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    - icon.dark.png       # for Dark Theme Revit UI
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    - tooltip.png         # for Revit UI button tooltip image
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    - tooltip.mp4         # for Revit UI button tooltip video
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>extension: .content
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>requires:
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    - bundle.yaml         # with the content key, or a family file named by convention (see below)
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>optional:
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    - icon.png            # for Revit UI icons
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    - icon.dark.png       # for Dark Theme Revit UI
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    - tooltip.png         # for Revit UI button tooltip image
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    - tooltip.mp4         # for Revit UI button tooltip video
 </span></code></pre></div>
 <p>When the bundle file has no <code>content</code> key, pyRevit looks for the family inside the bundle folder, in this order:</p>
 <ol>
@@ -11377,17 +11234,17 @@ The other bundle types are on <a href="../ui-bundles/">UI bundles</a> and <a hre
 </div>
 <h2 id="url-button-bundle">URL-Button Bundle</h2>
 <p>URL Bundles open the URL link specified in the bundle file, in the default browser. They are great for creating intranet shortcut buttons.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>extension: .urlbutton
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>requires:
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    - bundle.yaml         # includes bundle metadata e.g. tooltip message
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>optional:
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    - icon.png            # for Revit UI icons
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    - tooltip.png         # for Revit UI button tooltip image
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    - tooltip.mp4         # for Revit UI button tooltip video
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>extension: .urlbutton
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>requires:
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    - bundle.yaml         # includes bundle metadata e.g. tooltip message
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>optional:
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    - icon.png            # for Revit UI icons
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    - tooltip.png         # for Revit UI button tooltip image
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    - tooltip.mp4         # for Revit UI button tooltip video
 </span></code></pre></div>
 <p>URL buttons need to provide the target URL in the bundle file</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">hyperlink</span><span class="p">:</span><span class="w"> </span><span class="s">"https://www.youtube.com/pyrevit"</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">hyperlink</span><span class="p">:</span><span class="w"> </span><span class="s">"https://www.youtube.com/pyrevit"</span>
 </span></code></pre></div>
 
 

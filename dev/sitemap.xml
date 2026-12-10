@@ -133,6 +133,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/rocket-mode/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://docs.pyrevitlabs.io/latest/build-extensions/extensions/startup-script/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -961,31 +965,7 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/bundletypemaker/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/dynamotypemaker/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/invoketypemaker/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/pythontypemaker/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/typemaker/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
          <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/types/</loc>
-         <lastmod>2026-12-10</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.pyrevitlabs.io/latest/reference/pyrevit/runtime/urltypemaker/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
