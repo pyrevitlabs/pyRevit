@@ -68,7 +68,18 @@ Changes made to an imported module, such as replacing one of its functions, also
 
 ### Modules with the same name
 
-The commands of an extension share their imported modules. If two bundle folders each contain a `helpers.py`, the button that runs first decides which one both buttons get. Give modules unique names, or put shared code in one module in the [extension `lib/` folder](structure.md).
+Python remembers an imported module by its name. In a reused engine, `import helpers` returns the `helpers` module that another button already imported, even if this button has its own `helpers.py` next to its script. Give modules unique names, or put shared code in one module in the [extension `lib/` folder](structure.md).
+
+To list the `.py` files that share a name, apart from button scripts, `config.py` and `__init__.py`, run this in PowerShell from the extension folder:
+
+```powershell
+Get-ChildItem -Recurse -Filter *.py |
+  Where-Object Name -notmatch '(script|^config|^__init__)\.py$' |
+  Group-Object Name | Where-Object Count -gt 1 |
+  ForEach-Object { $_.Group.FullName }
+```
+
+It compares file names only. Files in packages with different names do not clash, and two packages with the same name clash even if their files differ.
 
 ### Full-frame engines
 
