@@ -11330,10 +11330,13 @@ more, pyRevit prints one warning to the output that names the requested and the 
 <code>sys.getrecursionlimit()</code> returns the applied limit. Lower values are applied as requested.
 Recursion past the limit raises <code>RuntimeError</code> (<code>RecursionError</code> on IronPython 3), which the script
 can catch.</p>
-<p>The warning is shown once per run. In the engines that pyRevit creates for smart buttons, combo
-boxes and checkboxes, and in <code>pyrevit run</code>, it goes to the engine's error stream, which not every
-host shows. These engines have no limit until a script sets one. An engine that a script creates
-itself, or <code>reload(sys)</code>, is not capped.</p>
+<p>The warning is shown once per script run. It goes to the engine's error stream, which not every
+host shows. Keyword calls such as <code>sys.setrecursionlimit(limit=500)</code> work. An engine that a script
+creates itself, or <code>reload(sys)</code>, is not capped.</p>
+<p>The engines that pyRevit creates for smart buttons, combo boxes and checkboxes have no limit until a
+script sets one. The engines of other scripts and of <code>pyrevit run</code> start at 1000.</p>
+<p>In an <a href="../../../agent-runtime/#deep-recursion-on-ironpython">agent run</a> that traces the script, the
+limit is held at 500: a script that asks for a limit above 500 gets 500 at its next function call.</p>
 <h2 id="shipped-packages">Shipped Packages</h2>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/tree/develop/site-packages">Packages listed here</a> are shipped with pyRevit by default for convenience</p>
 
