@@ -270,7 +270,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         break;
 
                     case ScriptEngineType.CPython:
-                        ExecuteManagedScript<CPythonEngine>(ref runtime);
+                        if (ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython))
+                            RefuseNestedCPython(ref runtime);
+                        else
+                            ExecuteManagedScript<CPythonEngine>(ref runtime);
                         break;
 
                     case ScriptEngineType.CSharp:
@@ -380,6 +383,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return true;
             TaskDialog.Show(PyRevitLabsConsts.ProductName, "Can not find target file. Maybe deleted?");
             return false;
+        }
+
+        /// <summary>
+        /// Fails a CPython command requested while another CPython command is still running,
+        /// without touching the engine, and reports why in the command's output window.
+        /// </summary>
+        /// <remarks>
+        /// Why: CPython has one interpreter per process, and re-attaching to it from inside a
+        /// running CPython script crashes Revit. IronPython commands can still start CPython ones.
+        /// </remarks>
+        private static void RefuseNestedCPython(ref ScriptRuntime runtime) {
+            var message = "A CPython command can't start another CPython command. Run it from IronPython or from the ribbon.";
+            logger.Error(message);
+            runtime.TraceMessage = message;
+            runtime.ExecutionResult = ScriptExecutorResultCodes.NotSupportedFeatureException;
+            runtime.OutputStream.WriteError(message, ScriptEngineType.CPython);
         }
 
         private static void ExecuteManagedScript<T>(ref ScriptRuntime runtime) where T : ScriptEngine, new() {

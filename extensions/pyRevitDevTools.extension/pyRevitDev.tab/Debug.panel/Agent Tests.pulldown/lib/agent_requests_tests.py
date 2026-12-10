@@ -63,6 +63,21 @@ class ContextTests(TestCase):
             harness.run("result = 1", engine="cpython")
         self.assertEqual("nested_cpython", raised.exception.code)
 
+    @skipUnless(
+        harness.CPYTHON_HOST, "only a CPython command can nest a CPython command"
+    )
+    def test_cpython_command_started_from_a_cpython_command_fails_cleanly(self):
+        """A CPython command started from a CPython command fails instead of crashing Revit."""
+        from pyrevit.loader import sessionmgr
+        from pyrevit import UI
+
+        command = sessionmgr.find_pyrevitcmd(
+            "pyrevitdevtools_pyrevitdev_debug_enginetests_testcpythonengine"
+        )
+        self.assertIsNotNone(command)
+        result = sessionmgr.execute_command_cls(command)
+        self.assertNotEqual(UI.Result.Succeeded, result)
+
     def test_unknown_method_is_rejected(self):
         """An unknown method comes back as method_not_found."""
         with self.assertRaises(AgentRequestError) as raised:

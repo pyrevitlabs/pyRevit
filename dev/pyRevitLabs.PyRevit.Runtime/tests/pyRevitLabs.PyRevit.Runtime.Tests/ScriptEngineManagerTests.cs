@@ -46,6 +46,34 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void ACPythonStartIsRefusedWhileACPythonEngineIsActive() {
+            ScriptEngineManager.EnterEngine(ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "A.extension"));
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.True);
+        }
+
+        [Test]
+        public void ACPythonStartIsAllowedWhenNoEngineIsActive() {
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
+        public void ACPythonStartIsAllowedWhenOnlyIronPythonEnginesAreActive() {
+            ScriptEngineManager.EnterEngine(ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.IronPython, "A.extension"));
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
+        public void ACPythonStartIsAllowedWhenTheCPythonEngineIsCachedButIdle() {
+            var typeId = ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "A.extension");
+            ScriptEngineManager.EnterEngine(typeId);
+            ScriptEngineManager.ExitEngine(typeId);
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
         public void RepeatedExecutionOfACommandReusesTheCachedEngine() {
             var first = GetEngine();
             var second = GetEngine();

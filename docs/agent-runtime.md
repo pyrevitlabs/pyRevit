@@ -719,6 +719,10 @@ Rules the host enforces:
 - A query that changes the model fails with `query_modified_model` and is rolled back.
 - A run started from inside another run (through `AgentHost.HandleRequest`) is refused with
   `nested_run`, or with `nested_cpython` when a CPython run is started from a CPython script.
+  A CPython command also can't start another CPython command (for example through
+  `sessionmgr.execute_command`): the second command fails with a "can't start another CPython
+  command" message in its output window and Revit keeps running. Start it from IronPython or from the
+  ribbon instead.
 - `run_modify` requires a document: the script's `doc`. It may also change the session's other
   documents. The approval prompt lists each changed document, isolates the changes in a view
   only when the run's document is the active one, and one answer keeps or discards them all.
