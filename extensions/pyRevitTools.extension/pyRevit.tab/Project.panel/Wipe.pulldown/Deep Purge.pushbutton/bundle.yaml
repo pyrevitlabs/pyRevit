@@ -12,6 +12,8 @@ tooltip:
     Find line styles, line patterns, fill patterns and shared parameters that nothing in the model uses, then delete the ones you pick.
 
     Each item is test-deleted and rolled back first. Only items whose removal changes nothing else are offered. Patterns used only by graphic overrides of individual elements may not be detected, so review the list before purging.
+
+    In a workshared model, Revit can leave the items it tests checked out to you. The tool warns before checking; synchronize with central and relinquish your elements afterwards.
   ko: |-
     모델에서 사용되지 않는 선 스타일, 선 패턴, 채우기 패턴, 공유 매개변수를 찾은 뒤 선택한 항목을 삭제합니다.
 

@@ -819,5 +819,60 @@ class PurgeTests(unittest.TestCase):
         self.assertEqual(self.probe.purge(doc, [candidate]), ([candidate], []))
 
 
+class ConfirmWorksharedCheckTests(unittest.TestCase):
+    """Check the warning shown before a check in a workshared model."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the probe once with the pyrevit and Revit stubs."""
+        cls.probe = _load_probe()
+
+    def _confirm(self, doc, answer=True):
+        calls = []
+
+        def ask(message, sub_msg):
+            calls.append((message, sub_msg))
+            return answer
+
+        return self.probe.confirm_workshared_check(doc, 7, ask), calls
+
+    def test_workshared_asks_with_candidate_count(self):
+        """Show the count and the sync advice, and continue on confirm."""
+        proceed, calls = self._confirm(types.SimpleNamespace(IsWorkshared=True))
+        self.assertTrue(proceed)
+        self.assertEqual(len(calls), 1)
+        text = " ".join(calls[0])
+        self.assertIn("7", text)
+        self.assertIn("checked out", text)
+        self.assertIn("Synchronize", text)
+
+    def test_workshared_cancel_stops(self):
+        """Stop when the user declines."""
+        proceed, calls = self._confirm(
+            types.SimpleNamespace(IsWorkshared=True), answer=False
+        )
+        self.assertFalse(proceed)
+        self.assertEqual(len(calls), 1)
+
+    def test_non_workshared_is_silent(self):
+        """Continue without a dialog when the model is not workshared."""
+        proceed, calls = self._confirm(types.SimpleNamespace(IsWorkshared=False))
+        self.assertTrue(proceed)
+        self.assertEqual(calls, [])
+
+    def test_missing_or_failing_flag_is_non_workshared(self):
+        """Treat an unreadable IsWorkshared as non-workshared."""
+
+        class _Raising(object):
+            @property
+            def IsWorkshared(self):
+                raise RuntimeError("document closed")
+
+        for doc in (types.SimpleNamespace(), _Raising()):
+            proceed, calls = self._confirm(doc)
+            self.assertTrue(proceed)
+            self.assertEqual(calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()

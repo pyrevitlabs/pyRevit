@@ -50,6 +50,16 @@ def _pick_kinds(candidates_by_kind):
     return picked or []
 
 
+def _confirm_check(doc, candidates):
+    return purge_probe.confirm_workshared_check(
+        doc,
+        len(candidates),
+        lambda message, sub_msg: forms.alert(
+            message, sub_msg=sub_msg, yes=True, no=True
+        ),
+    )
+
+
 def _check_for_unused(doc, candidates):
     with forms.ProgressBar(
         title="Checking {value} of {max_value}", cancellable=True
@@ -144,6 +154,9 @@ def main():
         script.exit()
 
     candidates = _flatten(x for x in candidates_by_kind if x[0] in kinds)
+    if not _confirm_check(doc, candidates):
+        script.exit()
+
     total_purged = 0
     while True:
         unused, cancelled = _check_for_unused(doc, candidates)

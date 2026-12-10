@@ -431,6 +431,47 @@ def find_unused(doc, candidates, progress_bar=None):
     return unused
 
 
+def _is_workshared(doc):
+    try:
+        return bool(doc.IsWorkshared)
+    except Exception:  # pylint: disable=broad-except
+        return False
+
+
+def confirm_workshared_check(doc, candidate_count, ask):
+    """Warn about ownership side effects before checking a workshared model.
+
+    Args:
+        doc (DB.Document): document about to be checked.
+        candidate_count (int): number of items the check will test.
+        ask (callable): `ask(message, sub_msg)` shows the warning and returns
+            True to continue.
+
+    Returns:
+        (bool): True when the check may run. Always True without a dialog
+        for a non-workshared document, or one whose `IsWorkshared` cannot
+        be read.
+
+    Note:
+        Revit does not release the ownership a rolled-back trial deletion
+        takes, and `WorksharingUtils.RelinquishOwnership` cannot be limited
+        to the tested elements, so the check only warns.
+    """
+    if not _is_workshared(doc):
+        return True
+    return bool(
+        ask(
+            "Checking {} item{} can check them out.".format(
+                candidate_count, "" if candidate_count == 1 else "s"
+            ),
+            "Each item is deleted and rolled back. In a workshared model "
+            "Revit can leave the items it tests checked out to you, and "
+            "does not release them on rollback. Synchronize with central "
+            "and relinquish your elements afterwards. Continue?",
+        )
+    )
+
+
 ROLLED_BACK = "Revit rolled back the purge"
 
 
