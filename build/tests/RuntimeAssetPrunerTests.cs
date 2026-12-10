@@ -62,6 +62,17 @@ public sealed class RuntimeAssetPrunerTests
         Assert.IsTrue(Directory.Exists(Path.Combine(_root, "engines")));
     }
 
+    [TestMethod]
+    public void Removes_a_runtime_folder_that_nests_another_runtimes_folder()
+    {
+        var nested = Add("runtimes", "linux-x64", "native", "runtimes", "osx-arm64", "native", "libgit2.dylib");
+
+        RuntimeAssetPruner.RemoveNonWindows(_root);
+
+        Assert.IsFalse(File.Exists(nested));
+        Assert.IsFalse(Directory.Exists(Path.Combine(_root, "runtimes")));
+    }
+
     private string Add(params string[] parts)
     {
         var path = Path.Combine([_root, .. parts]);

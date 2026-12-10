@@ -13,7 +13,7 @@ public static class RuntimeAssetPruner
     public static IReadOnlyList<string> RemoveNonWindows(string root)
     {
         var removed = new List<string>();
-        foreach (var runtimes in Directory.GetDirectories(root, "runtimes", SearchOption.AllDirectories))
+        foreach (var runtimes in Directory.GetDirectories(root, "runtimes", SearchOption.AllDirectories).Where(Directory.Exists))
         {
             foreach (var runtime in Directory.GetDirectories(runtimes).Where(IsForeign))
             {
