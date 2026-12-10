@@ -691,7 +691,7 @@ public partial class McpServerTests {
 
         Assert.Equal("automation_not_exposed", Payload(response).Value<string>("error"));
         Assert.Contains("run_modify", Payload(response).Value<string>("message"));
-        Assert.Equal(17, tools.Count);
+        Assert.Equal(18, tools.Count);
         Assert.Empty(host.Requests);
     }
 
