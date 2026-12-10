@@ -11037,7 +11037,14 @@
 <p>Lists, dictionaries, caches and flags in a module keep their content from earlier runs. Reset them at the start of a run, or keep them in the script. A cache of elements or element ids has to tell documents apart.</p>
 <p>Changes made to an imported module, such as replacing one of its functions, also stay for the other buttons.</p>
 <h3 id="modules-with-the-same-name">Modules with the same name</h3>
-<p>The commands of an extension share their imported modules. If two bundle folders each contain a <code>helpers.py</code>, the button that runs first decides which one both buttons get. Give modules unique names, or put shared code in one module in the <a href="../structure/">extension <code>lib/</code> folder</a>.</p>
+<p>Python remembers an imported module by its name. In a reused engine, <code>import helpers</code> returns the <code>helpers</code> module that another button already imported, even if this button has its own <code>helpers.py</code> next to its script. Give modules unique names, or put shared code in one module in the <a href="../structure/">extension <code>lib/</code> folder</a>.</p>
+<p>To list the <code>.py</code> files that share a name, apart from button scripts, <code>config.py</code> and <code>__init__.py</code>, run this in PowerShell from the extension folder:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">Get-ChildItem</span> <span class="n">-Recurse</span> <span class="n">-Filter</span> <span class="p">*.</span><span class="n">py</span> <span class="p">|</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  <span class="nb">Where-Object</span> <span class="n">Name</span> <span class="o">-notmatch</span> <span class="s1">'(script|^config|^__init__)\.py$'</span> <span class="p">|</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  <span class="nb">Group-Object</span> <span class="n">Name</span> <span class="p">|</span> <span class="nb">Where-Object</span> <span class="n">Count</span> <span class="o">-gt</span> <span class="n">1</span> <span class="p">|</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="nv">$_</span><span class="p">.</span><span class="n">Group</span><span class="p">.</span><span class="n">FullName</span> <span class="p">}</span>
+</span></code></pre></div>
+<p>It compares file names only. Files in packages with different names do not clash, and two packages with the same name clash even if their files differ.</p>
 <h3 id="full-frame-engines">Full-frame engines</h3>
 <p>An engine gets full frames when it is created, so a <a href="../../scripting/ironpython/#engine-options">full-frame</a> button in a compatible extension also has to ask for a clean engine.</p>
 <h3 id="startup-and-hook-scripts">Startup and hook scripts</h3>
