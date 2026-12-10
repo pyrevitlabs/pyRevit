@@ -30,10 +30,15 @@ namespace PyRevitLoader
     /// brings its own newer Roslyn an assembly it cannot use. Leaving the
     /// request unanswered lets that add-in's own resolution take over.
     ///
-    /// Important: pyRevit always serves its own copies, whatever the default
-    /// context holds, because Roslyn minor versions are not backward
-    /// compatible and a newer copy is not a substitute for the one pyRevit
-    /// compiles against. This isolates pyRevit's Roslyn from an add-in that
+    /// Invariant: when the host context already holds an assembly of the same
+    /// name and exactly the same version as pyRevit's file, that assembly is
+    /// returned instead of a second copy. It has the same identity and API, and
+    /// a private copy would split Roslyn types between pyRevitLabs.Common,
+    /// which binds in the host, and the assemblies served from here.
+    ///
+    /// Important: any other version the host holds, older or newer, is never
+    /// substituted for pyRevit's copy, because Roslyn minor versions are not
+    /// backward compatible. This isolates pyRevit's Roslyn from an add-in that
     /// loads a newer Roslyn after pyRevit. The default context only asks this
     /// context when it cannot bind Roslyn itself, so when an add-in's newer
     /// Roslyn is already in the default context, pyRevitLabs.Common and the
@@ -61,6 +66,7 @@ namespace PyRevitLoader
         private static readonly object InstallLock = new object();
         private static RoslynLoadContext _installed;
 
+        private readonly AssemblyLoadContext _host;
         private readonly IReadOnlyList<string> _isolatedNames;
         private readonly string[] _assemblyDirectories;
         private readonly ConcurrentDictionary<string, Version> _shippedVersions =
@@ -68,9 +74,13 @@ namespace PyRevitLoader
         private readonly ConcurrentDictionary<string, bool> _servedNames =
             new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
-        private RoslynLoadContext(IReadOnlyList<string> isolatedNames, string[] assemblyDirectories)
+        private RoslynLoadContext(
+            AssemblyLoadContext host,
+            IReadOnlyList<string> isolatedNames,
+            string[] assemblyDirectories)
             : base(ContextName, isCollectible: false)
         {
+            _host = host;
             _isolatedNames = isolatedNames;
             _assemblyDirectories = assemblyDirectories;
         }
@@ -104,7 +114,7 @@ namespace PyRevitLoader
             IReadOnlyList<string> isolatedNames,
             string[] assemblyDirectories)
         {
-            var context = new RoslynLoadContext(isolatedNames, assemblyDirectories);
+            var context = new RoslynLoadContext(host, isolatedNames, assemblyDirectories);
             host.Resolving += (_, name) => context.Resolve(name);
             return context;
         }
@@ -131,6 +141,12 @@ namespace PyRevitLoader
                     var shipped = _shippedVersions.GetOrAdd(path, p => AssemblyName.GetAssemblyName(p).Version);
                     if (assemblyName.Version != null && assemblyName.Version > shipped)
                         return null;
+
+                    var hostAssembly = _host.Assemblies.FirstOrDefault(a =>
+                        string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase)
+                        && a.GetName().Version == shipped);
+                    if (hostAssembly != null)
+                        return hostAssembly;
 
                     var assembly = LoadFromAssemblyPath(path);
                     if (_servedNames.TryAdd(name, true))
