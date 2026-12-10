@@ -50,6 +50,7 @@ Type: filesandordirs; Name: "{app}\bin"; Check: IsUpgradeOfThisInstall
 [Files]
 ; bin\
 Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "..\bin\runtimes\*"; DestDir: "{app}\bin\runtimes"; Flags: ignoreversion recursesubdirs
 
 [Run]
 Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden; Check: not IsAdmin
