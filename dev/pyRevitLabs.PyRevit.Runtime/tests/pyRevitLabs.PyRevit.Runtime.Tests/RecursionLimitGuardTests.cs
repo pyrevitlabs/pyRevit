@@ -80,6 +80,29 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void SetRecursionLimit_KeywordCallBelowTheMaximum_PassesThrough() {
+            var applied = Run("import sys\nsys.setrecursionlimit(limit=500)\nresult = sys.getrecursionlimit()");
+
+            Assert.That(applied, Is.EqualTo(500));
+        }
+
+        [Test]
+        public void SetRecursionLimit_KeywordCallAboveTheMaximum_IsCapped() {
+            var applied = Run("import sys\nsys.setrecursionlimit(limit=20000)\nresult = sys.getrecursionlimit()");
+
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
+        }
+
+        [Test]
+        public void Reset_ByEngine_AllowsTheNextWarning() {
+            Run("import sys\nsys.setrecursionlimit(20000)\nresult = 0");
+            RecursionLimitGuard.Reset(_engine);
+            Run("import sys\nsys.setrecursionlimit(20000)\nresult = 0");
+
+            Assert.That(Warnings(), Has.Length.EqualTo(2));
+        }
+
+        [Test]
         public void SetRecursionLimit_Negative_RaisesLikeTheOriginal() {
             var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(-5)\n    result = 'no error'\nexcept ValueError:\n    result = 'value error'");
 

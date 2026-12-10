@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Microsoft.Scripting.Hosting;
 using IronPython.Hosting;
 
@@ -16,16 +17,24 @@ namespace PyRevitLoader
     /// Invariant: <see cref="MaxRecursionLimit"/> is the <c>RecursionLimit</c> engine option the runtime and
     /// the interactive shell create their engines with.
     /// Note: the engine's own <c>RecursionLimit</c> option is not routed through the replaced function, so
-    /// engine creation is unaffected. The warning is shown once per <see cref="Reset"/>: the runtime resets
-    /// before each script run, while engines created by <c>ScriptExecutor.CreateEngine</c> are never
-    /// reset, so the warning shows once per engine (once per run where each run creates its engine), on the
-    /// engine's error stream, which not every host shows.
-    /// Note: the replacement is a delegate, so it has no <c>__name__</c> or <c>__doc__</c> and does not bind
-    /// keyword arguments. A script that calls <c>reload(sys)</c> or creates its own engine is not guarded.
+    /// engine creation is unaffected. The warning is shown once per <see cref="Reset()"/>: the runtime and the
+    /// smart button, combo box and checkbox executors reset before each script run. It goes to the engine's
+    /// error stream, which not every host shows.
+    /// Note: the replacement is a delegate, so it has no <c>__name__</c> or <c>__doc__</c>; keyword calls bind
+    /// through its <c>limit</c> parameter. A script that calls <c>reload(sys)</c> or creates its own engine is
+    /// not guarded.
     /// </remarks>
     public sealed class RecursionLimitGuard
     {
         public const int MaxRecursionLimit = 1000;
+
+        private static readonly ConditionalWeakTable<ScriptEngine, RecursionLimitGuard> Guards =
+            new ConditionalWeakTable<ScriptEngine, RecursionLimitGuard>();
+
+        /// <summary>
+        /// Shape of the replacement function; the parameter is named <c>limit</c> so keyword calls bind.
+        /// </summary>
+        public delegate void SetRecursionLimitHandler(int limit);
 
         private readonly ScriptEngine _engine;
         private readonly object _setRecursionLimit;
@@ -44,7 +53,9 @@ namespace PyRevitLoader
         {
             var sys = engine.GetSysModule();
             var guard = new RecursionLimitGuard(engine, sys.GetVariable("setrecursionlimit"));
-            sys.SetVariable("setrecursionlimit", new Action<int>(guard.SetRecursionLimit));
+            sys.SetVariable("setrecursionlimit", new SetRecursionLimitHandler(guard.SetRecursionLimit));
+            Guards.Remove(engine);
+            Guards.Add(engine, guard);
             return guard;
         }
 
@@ -54,6 +65,15 @@ namespace PyRevitLoader
         public void Reset()
         {
             _warned = false;
+        }
+
+        /// <summary>
+        /// Calls <see cref="Reset()"/> on the guard installed in <paramref name="engine"/>, if any.
+        /// </summary>
+        public static void Reset(ScriptEngine engine)
+        {
+            if (Guards.TryGetValue(engine, out var guard))
+                guard.Reset();
         }
 
         private void SetRecursionLimit(int requested)

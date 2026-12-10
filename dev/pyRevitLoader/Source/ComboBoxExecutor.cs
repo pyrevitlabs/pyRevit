@@ -164,6 +164,7 @@ namespace PyRevitLoader
                 EnsureEngineInitialized();
 
                 // Create a fresh scope for this script (but reuse engine)
+                RecursionLimitGuard.Reset(_engine);
                 var scope = _scriptExecutor.SetupEnvironment(_engine);
 
                 // Re-apply stdout/stderr redirect after SetupEnvironment

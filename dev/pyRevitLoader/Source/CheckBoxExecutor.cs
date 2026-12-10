@@ -128,6 +128,7 @@ namespace PyRevitLoader
             try
             {
                 EnsureEngineInitialized();
+                RecursionLimitGuard.Reset(_engine);
                 var scope = _scriptExecutor.SetupEnvironment(_engine);
                 RedirectOutput();
                 SetupSearchPathsForComponent(context.directory, additionalSearchPaths);
