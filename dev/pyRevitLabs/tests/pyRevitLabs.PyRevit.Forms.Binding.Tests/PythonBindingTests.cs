@@ -485,7 +485,7 @@ assert by_index.Text == 'edited', by_index.Text
 ");
     }
 
-    /// <summary>A dict source reads back as the same dict, and dicts passed as plain objects are not converted.</summary>
+    /// <summary>A dict source reads back as the same dict; dicts passed as plain objects are not converted.</summary>
     [Fact]
     public void DictSourceReadsBackAsTheSameDictAndOtherDictsStayRaw() {
         Python(BagHelpers + @"
@@ -493,12 +493,31 @@ data = {'a': 'alpha'}
 text = Controls.TextBlock()
 text.DataContext = bag(data)
 assert text.DataContext is data
-holder = System.Collections.ArrayList()
-holder.Add(data)
-assert holder[0] is data
 tag = Controls.TextBlock()
 tag.Tag = data
 assert tag.Tag is data
+");
+        host.Run(() => {
+            ArrayList holder;
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + "data = {'a': 1}\nholder = System.Collections.ArrayList()\nholder.Add(data)\nassert holder[0] is data\n");
+                holder = (ArrayList)scope.Get("holder").AsManagedObject(typeof(ArrayList))!;
+            }
+            Assert.IsNotType<PythonObjectProxy>(holder[0]);
+            Assert.IsAssignableFrom<PyObject>(holder[0]);
+        });
+    }
+
+    /// <summary>Dict subclasses inside a list bind their keys by name, as plain dicts do.</summary>
+    [Fact]
+    public void DictSubclassInListBindsItsKeys() {
+        Python(BagHelpers + @"
+wrapper = Item('wrapper', 0)
+wrapper.records = [OrderedDict(name='ordered'), defaultdict(str, name='default'), Counter(name=3)]
+assert read(wrapper, 'records[0].name') == 'ordered'
+assert read(wrapper, 'records[1][name]') == 'default'
+assert read(wrapper, 'records[2].name') == '3'
 ");
     }
 

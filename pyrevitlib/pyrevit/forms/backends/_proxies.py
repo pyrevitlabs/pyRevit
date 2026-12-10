@@ -14,8 +14,8 @@ Warning:
     first script runs, so they apply to every CPython script's conversions to
     ``object``, ``IEnumerable``, ``IList`` and ``ICollection`` whether or not
     ``pyrevit.forms`` was imported. Python ints passed as ``object`` become
-    ``Int32``/``Int64``; Python lists passed as ``object`` are left to
-    pythonnet. The codec registration on import is an idempotent fallback.
+    ``Int32``/``Int64``; Python lists and dicts passed as ``object`` are left to
+    pythonnet, so use ``forms.set_data_context`` for a dict on a child control. The codec registration on import is an idempotent fallback.
 """
 
 import clr

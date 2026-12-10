@@ -14,7 +14,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Properties are a dict's string keys, also reachable as <c>{Binding [key]}</c> through the string indexer, or otherwise namedtuple fields, instance attributes and class
+    /// Properties are a dict's string keys, also reachable as <c>{Binding [key]}</c> through the
+    /// string indexer, or otherwise namedtuple fields, instance attributes and class
     /// <c>property</c>s; any other attribute, including ones served by <c>__getattr__</c>, is
     /// found when a binding path names it. Values are converted by type, so triggers, sorting
     /// and converters see CLR <see cref="bool"/>, <see cref="int"/>, <see cref="double"/> and
@@ -39,10 +40,10 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         private readonly bool isDict;
         private bool? hashable;
 
-        private PythonObjectProxy(PyObject source) {
+        private PythonObjectProxy(PyObject source, bool isDict) {
             this.source = source;
             handle = source.Handle;
-            isDict = PythonBinding.IsDict(source);
+            this.isDict = isDict;
         }
 
         PyObject IPythonValue.Source => source;
@@ -56,15 +57,19 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         public event PropertyChangedEventHandler PropertyChanged;
 
         /// <summary>Returns the live proxy for <paramref name="source"/>, creating it if needed.</summary>
-        /// <remarks>Requires the GIL. Takes ownership of <paramref name="source"/>.</remarks>
+        /// <remarks>
+        /// Requires the GIL. Takes ownership of <paramref name="source"/>. Invariant: no Python code runs
+        /// under the registry lock, which another GIL holder may be waiting for.
+        /// </remarks>
         internal static PythonObjectProxy For(PyObject source) {
+            var isDict = PythonBinding.IsDict(source);
             lock (Live) {
                 var key = source.Handle;
                 if (Live.TryGetValue(key, out var weak) && weak.TryGetTarget(out var existing)) {
                     source.Dispose();
                     return existing;
                 }
-                var proxy = new PythonObjectProxy(source);
+                var proxy = new PythonObjectProxy(source, isDict);
                 Live[key] = new WeakReference<PythonObjectProxy>(proxy);
                 if (Live.Count >= pruneAt)
                     Prune();

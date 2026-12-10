@@ -258,15 +258,21 @@ runs a getter once and a generator binds whole; later reads such as
 `UpdateTarget` call the getter again.
 `set_data_context` also turns a plain `dict` into a `PythonObjectProxy` over its
 string keys (`PythonBinding.DictSource`). `{Binding key}` and `{Binding [key]}`
-read the key and, two-way, write it back, and `{Binding [key]}` also creates a
-missing key; nested
-dicts bind through `[outer][inner]` or `outer.inner`. A missing key binds as null
-and is not inserted, even in a `defaultdict`. Only dict proxies have keys; the
-indexer of any other proxy reads null. A dict reaching WPF any other way, such
-as `Tag` or a raw `DataContext` assignment, is not converted: it stays a
-pythonnet object, so CLR code that receives a dict as `object`, such as
-`output.inject_script(..., attribs={...})`, keeps working. Non-string keys are not
-bound, and a dict assigned to `ItemsSource` lists its keys as before.
+read the key and, two-way, write it back; `{Binding [key]}` also creates a
+missing key. Nested dicts bind through `[outer][inner]` or `outer.inner`. A
+missing key binds as null and is not inserted, even in a `defaultdict`. A read
+is `key in dict` followed by `dict[key]`, so `__missing__` defaults (a
+`Counter`'s 0) and a subclass's virtual keys in `__getitem__` are not seen. Only
+dict proxies have keys; the indexer of any other proxy reads null. Dict
+subclasses (`OrderedDict`, `defaultdict`, `Counter`) are dicts for this purpose,
+including inside a list, a dict or an attribute, where they used to bind as a
+list of their keys; `UserDict` and other non-dict mappings are unchanged. A dict
+reaching WPF any other way is not converted and stays a pythonnet object: a
+`Tag`, or a dict assigned straight to a child control's `DataContext`, where
+`{Binding [key]}` is unsafe, as for lists, so use `set_data_context` there. CLR
+code that receives a dict as `object`, such as
+`output.inject_script(..., attribs={...})`, keeps working. Non-string keys are
+not bound, and a dict assigned to `ItemsSource` lists its keys as before.
 `set_data_context` turns a Python list into a live list proxy, so
 `{Binding Count}` resolves and WPF can hash the context. A Reactive model assigned to
 `object` gets its `BindingModel` adapter, and a Python `int` becomes a CLR

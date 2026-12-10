@@ -64,10 +64,6 @@ def classify(cls):
     return kinds
 
 
-def is_dict(value):
-    return isinstance(value, dict)
-
-
 def is_live_sequence(value):
     return isinstance(value, (list, tuple, range)) or (
         hasattr(type(value), '__len__') and hasattr(type(value), '__getitem__')
@@ -242,10 +238,11 @@ def names(value):
         }
 
         /// <summary>True for a dict or a dict subclass such as <c>OrderedDict</c> or <c>Counter</c>.</summary>
-        /// <remarks>Requires the GIL.</remarks>
+        /// <remarks>Requires the GIL. Runs no Python code, so it is safe under a lock.</remarks>
         internal static bool IsDict(PyObject value) {
-            using (var dict = helpers.InvokeMethod("is_dict", value))
-                return dict.IsTrue();
+            using (var sample = new PyDict())
+            using (var dictType = sample.GetPythonType())
+                return value.IsInstance(dictType);
         }
 
         internal static bool IsLiveSequence(PyObject value) {
