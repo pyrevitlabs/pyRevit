@@ -92,6 +92,9 @@ Usage:
 	pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
 	pyrevit agent record <action> [--no-screenshots] [--screenshot-interval=<seconds>] [--max-screenshots=<count>] [--max-events=<count>] [--max-duration=<seconds>] [--reason=<reason>] [--revit=<year|pid|clone>]
 	pyrevit agent recordings [--limit=<count>]
+	pyrevit agent skills install [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [--log=<log_file>]
+	pyrevit agent skills status [--json] [--scope=<scope>] [--target=<targets>] [--path=<folder>]
+	pyrevit agent skills uninstall [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force]
 	pyrevit mcp (-h | --help)
 	pyrevit mcp [--revit=<year|pid|clone>]
 	pyrevit mcp install (claude | codex | cursor | vscode | opencode) [--project] [--log=<log_file>]

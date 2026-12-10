@@ -63,6 +63,7 @@ if (modes.Ci)
     builder.Services.AddModule<StageBinAssetsModule>();
     builder.Services.AddModule<BuildAutocompModule>();
     builder.Services.AddModule<VerifyLibGit2Module>();
+    builder.Services.AddModule<PruneRuntimeAssetsModule>();
     builder.Services.AddModule<StageReleaseMetadataModule>();
     builder.Services.AddModule<WriteCiBinManifestModule>();
     builder.Services.AddModule<BinCompleteModule>();

@@ -16,6 +16,7 @@ namespace Build.Modules;
 [DependsOn<BuildShellModule>]
 [DependsOn<BuildRunnersModule>]
 [DependsOn<VerifyLibGit2Module>]
+[DependsOn<PruneRuntimeAssetsModule>]
 public sealed class BinCompleteModule : Module
 {
     protected override Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken) =>

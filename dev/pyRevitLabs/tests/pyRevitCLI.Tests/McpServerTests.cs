@@ -588,7 +588,8 @@ public partial class McpServerTests : IDisposable {
         var tools = ((JArray)Single(Request(1, "tools/list"))["result"]["tools"]).Cast<JObject>().ToDictionary(tool => tool.Value<string>("name"));
 
         Assert.Equal(new[] { "script", "title" }, tools["run_query"]["inputSchema"]["required"].Select(token => token.Value<string>()));
-        Assert.Equal(new[] { "script", "title", "document" }, tools["run_modify"]["inputSchema"]["required"].Select(token => token.Value<string>()));
+        Assert.Equal(new[] { "document" }, tools["run_modify"]["inputSchema"]["required"].Select(token => token.Value<string>()));
+        Assert.Equal("string", tools["run_modify"]["inputSchema"]["properties"]["operation"].Value<string>("type"));
         Assert.Equal(new[] { "run_id" }, tools["get_run"]["inputSchema"]["required"].Select(token => token.Value<string>()));
         Assert.Equal(new[] { "ids", "title", "document" }, tools["inspect_elements"]["inputSchema"]["required"].Select(token => token.Value<string>()));
         Assert.Equal(new[] { "title", "document" }, tools["show_elements"]["inputSchema"]["required"].Select(token => token.Value<string>()));
