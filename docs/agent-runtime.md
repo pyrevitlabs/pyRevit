@@ -267,8 +267,8 @@ names exactly one open document, the message gives that document's key. The CLI'
 document without it.
 
 While no document is open, `run_query` also runs without `document`: the script's `doc` and
-`uidoc` are `None` and the run's decision is `no_document`, so it can open the first model with
-`OpenAndActivateDocument`. This needs `[agent] session_start` set to `auto`, because a session
+`uidoc` are `None`, so it can open the first model with `OpenAndActivateDocument`, and the
+decision of a run that succeeds is `no_document`. This needs `[agent] session_start` set to `auto`, because a session
 started in the [agent panel](#sessions-and-the-agent-panel) needs a document. While a document is open, a
 `run_query` without `document` is refused with `invalid_params`.
 
