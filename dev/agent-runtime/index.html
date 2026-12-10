@@ -10486,6 +10486,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#skills-over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills over MCP
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11443,6 +11454,17 @@
     <span class="md-ellipsis">
       
         Installing the skills as files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skills-over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skills over MCP
       
     </span>
   </a>
@@ -12593,6 +12615,62 @@ committed to git and checked out with other line endings is not reported as <cod
 <p>Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
 policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions are unchanged and remain the
 fallback for every client.</p>
+<h4 id="skills-over-mcp">Skills over MCP</h4>
+<p><code>pyrevit mcp</code> speaks two protocol revisions on one process, chosen per request:</p>
+<ul>
+<li><strong>2025-06-18</strong> (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends <code>initialize</code> gets exactly the
+  stateful behavior and output of earlier releases.</li>
+<li><strong>2026-07-28</strong>: a request whose <code>params._meta</code> carries <code>io.modelcontextprotocol/protocolVersion</code> and
+  <code>io.modelcontextprotocol/clientCapabilities</code> is answered statelessly; there is no handshake. A client probes
+  with <code>server/discover</code> and falls back to <code>initialize</code> when that fails. <code>supportedVersions</code> is exactly
+  <code>["2026-07-28"]</code>; another requested version gets error -32022 with the supported list (the echoed <code>requested</code> value is cut to 256 characters), and a missing <code>_meta</code>
+  key gets -32602. Results carry <code>resultType: "complete"</code>, and <code>server/discover</code>, <code>tools/list</code>, <code>resources/list</code>,
+  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code> and <code>tools/list</code>, which list skill names and are <code>private</code> once user skills are enabled).
+  A request may carry the optional <code>io.modelcontextprotocol/clientInfo</code> in <code>_meta</code>; its <code>name</code> is sent to Revit with
+  that request's calls, so the agent panel can show the client, and is never remembered for later requests.
+  Progress and <code>notifications/cancelled</code> work as before. <code>ping</code> still answers; <code>subscriptions/listen</code> and
+  <code>resources/templates/list</code> are not implemented.</li>
+</ul>
+<p>To a 2026-07-28 client the server always declares the Skills extension <code>io.modelcontextprotocol/skills</code> and
+<code>resources</code> in <code>server/discover</code>; it does not wait for the client to advertise it. It serves <code>skills/list</code>,
+<code>skills/get</code>, <code>resources/list</code> and <code>resources/read</code> on <code>skill://&lt;name&gt;/...</code> URIs:</p>
+<ul>
+<li>Only the skills shipped with pyRevit are served. User skills (<code>%APPDATA%\pyRevit\agent\skills</code>) are never
+  listed and a URI for one is refused with -32602.</li>
+<li>A skill is <code>skill://&lt;name&gt;/SKILL.md</code>; its <code>frontmatter</code> is its <code>SKILL.md</code> front matter, and <code>resources</code> is the
+  complete manifest (<code>SKILL.md</code> and every other markdown file, each once). The front matter must be flat
+  <code>key: value</code> scalar lines (no indentation, lists, comments, block or flow values, repeated keys) with <code>name</code>
+  and a non-empty <code>description</code>. A value is either a plain scalar that starts with no YAML indicator (tags,
+  anchors, aliases, <code>%</code>, <code>@</code>, backtick and the like) and holds no <code>#</code> comment or <code>:</code>, or a single- or
+  double-quoted scalar without escapes, doubled quotes or embedded quotes. What is served then equals what a
+  YAML parser reads; anything richer is not translated, the skill is skipped instead.</li>
+<li><code>digest</code> is <code>sha256:</code> plus the lowercase hex SHA-256 of the file's raw bytes and <code>size</code> is its byte length.
+  <code>resources/read</code> returns the text decoded from those same bytes, so a client can verify both.
+  Claude Code binds its approval of a skill to these digests, so a pyRevit upgrade that changes a skill asks
+  again.</li>
+<li>Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
+  standard error (standard output carries only the protocol), when its folder name differs from its <code>name</code>,
+  its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
+  anything other than listed markdown files (links, other file types). A stray file such as <code>.DS_Store</code>,
+  <code>Thumbs.db</code>, <code>desktop.ini</code> or a <code>__pycache__</code> folder inside a shipped skill therefore makes the extension skip
+  that skill, because its manifest must be complete; <code>list_skills</code> and <code>get_skill</code> keep serving it. There is one
+  page of results; a non-empty <code>cursor</code> is refused.
+  <code>resources/directory/read</code> is not offered (<code>directoryRead</code> stays false).</li>
+<li>The tools <code>list_skills</code> and <code>get_skill</code> and the server <code>instructions</code> are unchanged and remain the fallback for
+  every client, including those that only speak the older revisions. The <code>instructions</code> (in <code>initialize</code> and in
+  <code>server/discover</code>) list every skill by name, with the description for shipped skills only; the name of a user
+  skill appears there when user skills are enabled, its description never. The extension itself never serves
+  user skills.</li>
+<li>A request without the modern <code>_meta</code> keys is a legacy request by design: <code>server/discover</code> and the skills
+  methods without them answer -32601, and a client that probes with <code>_meta</code>, as the specification requires,
+  works. Every modern success result carries the server name and version in <code>_meta</code>.</li>
+<li>In the modern era <code>tools/call</code> for an unknown tool or a missing tool name is still answered as a tool result with
+  <code>isError</code> (the legacy shape, plus the modern envelope) or the usual -32602, not as a new kind of protocol error,
+  and a modern <code>ping</code> is answered although the revision removed it (harmless). A modern request needs a string or
+  integer id: a null or fractional id is refused with -32600.</li>
+<li>Each answer is built fresh from the shipped folder when it is made, but skills answers carry <code>ttlMs</code> 300000,
+  so a client may cache them for up to five minutes.</li>
+</ul>
 <h3 id="navigation-links">Navigation links</h3>
 <p><code>inspect_elements</code> returns an element <code>link</code> with a destination, document reference (its
 <code>key</code>, title and path) and element ids. Pass that object to <code>navigate_revit_link</code> to select,
