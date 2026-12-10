@@ -12209,8 +12209,8 @@ from one document can't reach another. A key for a closed document is refused wi
 names exactly one open document, the message gives that document's key. The CLI's <code>pyrevit agent run</code> takes <code>--document</code> and works in the active
 document without it.</p>
 <p>While no document is open, <code>run_query</code> also runs without <code>document</code>: the script's <code>doc</code> and
-<code>uidoc</code> are <code>None</code> and the run's decision is <code>no_document</code>, so it can open the first model with
-<code>OpenAndActivateDocument</code>. This needs <code>[agent] session_start</code> set to <code>auto</code>, because a session
+<code>uidoc</code> are <code>None</code>, so it can open the first model with <code>OpenAndActivateDocument</code>, and the
+decision of a run that succeeds is <code>no_document</code>. This needs <code>[agent] session_start</code> set to <code>auto</code>, because a session
 started in the <a href="#sessions-and-the-agent-panel">agent panel</a> needs a document. While a document is open, a
 <code>run_query</code> without <code>document</code> is refused with <code>invalid_params</code>.</p>
 <p>Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
