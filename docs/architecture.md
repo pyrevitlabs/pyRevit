@@ -84,6 +84,8 @@ The C# loader requires Revit 2021 or newer, so `release/pyrevit-hosts.json` carr
 
     Only one IronPython runtime engine can be attached at a time; switching it (Settings UI or `pyrevit attach`) rewrites the `.addin` manifest to the matching `pyRevitLoader.dll` build. CPython selection is separate and doesn't touch the manifest. Manifests can also go stale from clone switches or mixed attachments — `pyrevit attach`/`switch` fixes them by recreating the manifest.
 
+On .NET (Revit 2025 and newer) the loader keeps Roslyn out of the default load context. Revit does not isolate add-ins, so a Roslyn version that pyRevit placed in the default context would stop any add-in that needs a newer one from starting. `RoslynLoadContext` serves `Microsoft.CodeAnalysis`, `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.VisualBasic` from a private load context, and the default context hands requests for them over through its `Resolving` event. `AssemblyLoadPolicy` skips those files when the loader preloads the assemblies of `bin/netcore`. When another add-in has already loaded a Roslyn version that satisfies pyRevit's reference, pyRevit binds to that one. .NET Framework (Revit 2021-2024) keeps loading Roslyn into the host process.
+
 ### Session loading
 
 `PyRevitLoaderApplication.OnStartup` calls `SessionManagerService.LoadSession`, which:

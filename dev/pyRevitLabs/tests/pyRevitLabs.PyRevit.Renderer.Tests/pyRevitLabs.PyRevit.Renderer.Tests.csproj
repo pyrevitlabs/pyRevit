@@ -21,6 +21,7 @@
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
         <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />
         <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
         <PackageReference Include="Microsoft.Web.WebView2" Version="$(PyRevitWebView2Version)"
                           GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
     </ItemGroup>
@@ -74,6 +75,7 @@
          policy it applies is asserted against its source. -->
     <ItemGroup>
         <Compile Include="..\..\..\pyRevitLoader\Source\AssemblyLoadPolicy.cs" Link="Sources\AssemblyLoadPolicy.cs" />
+        <Compile Include="..\..\..\pyRevitLoader\Source\RoslynLoadContext.cs" Link="Sources\RoslynLoadContext.cs" />
         <None Include="..\..\..\pyRevitLoader\Source\PyRevitLoaderApplication.cs"
               Link="Sources\PyRevitLoaderApplication.cs"
               CopyToOutputDirectory="PreserveNewest" />

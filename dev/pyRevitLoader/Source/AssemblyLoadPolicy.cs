@@ -18,14 +18,18 @@ namespace PyRevitLoader
     /// runtime has no isolated load context, and the renderer runs in the host
     /// process.
     ///
+    /// Roslyn follows the same rule: the default load context of a .NET host
+    /// keeps whichever Roslyn version it sees first, which blocks add-ins that
+    /// need a newer one. <c>RoslynLoadContext</c> serves it instead.
+    ///
     /// Independently of the runtime, callers that name a runtime year skip the
     /// pyRevit runtimes of every other Revit year.
     /// </summary>
     public static class AssemblyLoadPolicy
     {
         /// <summary>
-        /// True when the WebView2 stack is deployed to an isolated folder and
-        /// loaded into an isolated load context.
+        /// True when the WebView2 stack and Roslyn are loaded into isolated load
+        /// contexts.
         /// </summary>
 #if NETFRAMEWORK
         public const bool IsolatedOnNetCore = false;
@@ -41,6 +45,12 @@ namespace PyRevitLoader
             "Microsoft.Web.WebView2.WinForms.dll",
             "pyRevitLabs.PyRevit.WebView2.dll",
             "WebView2Loader.dll",
+        };
+
+        private static readonly string[] IsolatedRoslynFileNames = {
+            "Microsoft.CodeAnalysis.dll",
+            "Microsoft.CodeAnalysis.CSharp.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.dll",
         };
 
         /// <summary>
@@ -82,7 +92,20 @@ namespace PyRevitLoader
                         + "runs in the host process.");
             }
 
-            return AssemblyLoadDecision.Allow("The file is not part of the isolated WebView2 stack.");
+            foreach (var roslyn in IsolatedRoslynFileNames)
+            {
+                if (!string.Equals(roslyn, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                return isolatedOnNetCore
+                    ? AssemblyLoadDecision.Reject(
+                        "Roslyn is loaded into an isolated load context. Loading it here would "
+                        + "block add-ins that need a newer Roslyn.")
+                    : AssemblyLoadDecision.Allow(
+                        "The .NET Framework runtime has no isolated load context.");
+            }
+
+            return AssemblyLoadDecision.Allow("The file is not part of an isolated stack.");
         }
 
         /// <summary>
