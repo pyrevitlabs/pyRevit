@@ -11084,7 +11084,7 @@ file the same way on every interpreter, and <code>match</code> statements only p
 from 3.10.</p>
 <p>The build runs it as part of <code>dotnet run -- ci</code> (<code>CheckRevitApiCompatModule</code>),
 after version stamping, so a local build gates on it too and CI needs no extra
-step. The module also fails when <code>catalog.json</code> does not cover exactly the
+step. The module also fails when <code>revit_api_catalog.json</code> does not cover exactly the
 Revit years <code>dev/Directory.Build.targets</code> builds for. Its tests live in
 <code>dev/tests/python/tooling/test_check_revit_api_compat.py</code>, which CI runs with the
 other standalone suites.</p>
@@ -11266,9 +11266,10 @@ code and message, not line numbers. After fixing some, run:</p>
 <p>Don't add entries by hand. A new finding needs a fix or a justified
 suppression.</p>
 <h2 id="the-api-catalog">The API catalog</h2>
-<p>The checker reads two files in <code>dev/checks/revit_api_catalog/</code>:</p>
+<p>The checker reads two files: <code>pyrevitlib/pyrevit/agent/revit_api_catalog.json</code> (which ships with
+pyrevitlib) and <code>dev/checks/revit_api_catalog/overrides.json</code>:</p>
 <ul>
-<li><code>catalog.json</code> is <strong>generated</strong>. It holds facts read from Autodesk's own
+<li><code>revit_api_catalog.json</code> is <strong>generated</strong>. It holds facts read from Autodesk's own
   assemblies. For every Revit year from 2021, the earliest and the newest
   <code>Nice3point.Revit.Api.RevitAPI</code>/<code>RevitAPIUI</code> NuGet packages are diffed:</li>
 <li>the years each public type and member exists, inherited members included
@@ -11304,7 +11305,7 @@ new Revit release (or an update that deprecates API) ships:</p>
 <p>It downloads about 100 MB of packages (cached under the system temp dir,
 <code>--cache-dir</code> to change) and takes a few minutes. <code>dnfile</code> is deliberately
 not in the Pipfile because only this step needs it. Review the
-<code>catalog.json</code> diff like code. <code>ShippedCatalogTests</code> pins the known breaks, so
+<code>revit_api_catalog.json</code> diff like code. <code>ShippedCatalogTests</code> pins the known breaks, so
 a surprising change there fails loudly.</p>
 <h3 id="verifying-in-revit">Verifying in Revit</h3>
 <p>The DevTools button <strong>Unit Tests &gt; Revit API Catalog Tests</strong>
@@ -11313,10 +11314,13 @@ leaves it out because it resolves hundreds of types) checks, inside the running 
 type and member exists exactly when the catalog says it does. <code>partial</code>
 years are not checked, because the answer depends on the installed update.
 Failures name the running update (e.g. <code>Revit 2024.2</code>). Run it in each Revit
-version you have after regenerating. It needs a clone, because installers
-don't ship <code>dev/</code>.</p>
+version you have after regenerating. It reads the catalog from pyrevitlib, so an
+install with the DevTools component can run it.</p>
 <h2 id="limits">Limits</h2>
 <ul>
+<li>The catalog lists only types and members whose availability or obsolescence differs
+  between years (2021 onward). A name absent from it is unchanged or unknown, not proof
+  that it exists.</li>
 <li>There is no type inference. An ambiguous bare attribute is skipped rather
   than guessed, so some real breaks on shared names go unreported (e.g.
   <code>rev.NumberType</code> is only a warning).</li>

@@ -11357,14 +11357,14 @@ is <code>key in dict</code> followed by <code>dict[key]</code>, so <code>__missi
 <code>Counter</code>'s 0) and a subclass's virtual keys in <code>__getitem__</code> are not seen. Only
 dict proxies have keys; the indexer of any other proxy reads null. Dict
 subclasses (<code>OrderedDict</code>, <code>defaultdict</code>, <code>Counter</code>) are dicts for this purpose,
-including inside a list, a dict or an attribute, where they used to bind as a
-list of their keys; <code>UserDict</code> and other non-dict mappings are unchanged. A dict
+including inside a list, a dict or an attribute; <code>UserDict</code> and other non-dict
+mappings are not. A dict
 reaching WPF any other way is not converted and stays a pythonnet object: a
 <code>Tag</code>, or a dict assigned straight to a child control's <code>DataContext</code>, where
 <code>{Binding [key]}</code> is unsafe, as for lists, so use <code>set_data_context</code> there. CLR
 code that receives a dict as <code>object</code>, such as
 <code>output.inject_script(..., attribs={...})</code>, keeps working. Non-string keys are
-not bound, and a dict assigned to <code>ItemsSource</code> lists its keys as before.
+not bound, and a dict assigned to <code>ItemsSource</code> lists its keys.
 <code>set_data_context</code> turns a Python list into a live list proxy, so
 <code>{Binding Count}</code> resolves and WPF can hash the context. A Reactive model assigned to
 <code>object</code> gets its <code>BindingModel</code> adapter, and a Python <code>int</code> becomes a CLR
