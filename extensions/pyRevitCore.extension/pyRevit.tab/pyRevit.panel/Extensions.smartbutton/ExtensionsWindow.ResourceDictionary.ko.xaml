@@ -4,9 +4,9 @@
     xmlns:v="clr-namespace:System;assembly=mscorlib">
     <v:String x:Key="Window.Title">pyRevit 확장 관리자</v:String>
     <v:String x:Key="ExtensionList.TextBlock">등록된 확장 패키지 목록:</v:String>
-    <v:String x:Key="ExtensionInfo.DevelopedByLink">개발자: </v:String>
-    <v:String x:Key="ExtensionInfo.InstallPathLink">설치 경로: </v:String>
-    <v:String x:Key="ExtensionInfo.RepositoryLink">저장소: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.DevelopedByLink">개발자: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.InstallPathLink">설치 경로: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.RepositoryLink">저장소: </v:String>
     <v:String x:Key="ExtensionSettings.PrivateRepositoryCheck">비공개 Git 저장소 (계정 자격 증명 필요)</v:String>
     <v:String x:Key="ExtensionSettings.GroupName">확장 패키지 설정:</v:String>
     <v:String x:Key="ExtensionSettings.Username">사용자 이름: </v:String>

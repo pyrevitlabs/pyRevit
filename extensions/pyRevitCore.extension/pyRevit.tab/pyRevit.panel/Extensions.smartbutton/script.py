@@ -581,7 +581,7 @@ class ExtensionsWindow(forms.WPFWindow):
 
     def _update_ext_info_from_git_fields(self):
         """Update extension details panel from Git information fields when in add-new mode."""
-        if self.custom_git_url_tb.IsReadOnly:
+        if self.selected_pkg:
             return
         name = ""
         if getattr(self, "custom_ext_name_tb", None):
