@@ -11299,7 +11299,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit (-h | --help)
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit (-V | --version)
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit --usage
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pyrevit (wiki | blog | docs | source | youtube | support)
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pyrevit (wiki | blog | docs | source | youtube | support) [(-h | --help)]
 </span></code></pre></div>
 <h2 id="env"><code>env</code></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit env [--json] [--redact] [(-h | --help)] [--log=&lt;log_file&gt;]
@@ -11408,16 +11408,16 @@
 <h2 id="agent"><code>agent</code></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pyrevit agent (-h | --help)
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pyrevit agent status [--json]
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>pyrevit agent context [--revit=&lt;revit_year&gt;]
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;view_type&gt;] [--mode=&lt;capture_mode&gt;] [--width=&lt;pixels&gt;] [--out=&lt;png_file&gt;] [--revit=&lt;revit_year&gt;] [--document=&lt;document_key&gt;] [--title=&lt;request_title&gt;]
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;revit_year&gt;] [--document=&lt;document_key&gt;] [--title=&lt;request_title&gt;]
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;revit_year&gt;]
-</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>pyrevit agent run &lt;script_file&gt; [--mode=&lt;run_mode&gt;] [--engine=&lt;engine_name&gt;] [--title=&lt;run_title&gt;] [--inputs=&lt;inputs_json&gt;] [--revit=&lt;revit_year&gt;] [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;] [--document=&lt;document_key&gt;]
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>pyrevit agent context [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;view_type&gt;] [--mode=&lt;capture_mode&gt;] [--width=&lt;pixels&gt;] [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;] [--document=&lt;document_key&gt;] [--title=&lt;request_title&gt;]
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;] [--document=&lt;document_key&gt;] [--title=&lt;request_title&gt;]
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>pyrevit agent run &lt;script_file&gt; [--mode=&lt;run_mode&gt;] [--engine=&lt;engine_name&gt;] [--title=&lt;run_title&gt;] [--inputs=&lt;inputs_json&gt;] [--revit=&lt;year|pid|clone&gt;] [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;] [--document=&lt;document_key&gt;]
 </span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>pyrevit agent runs [--limit=&lt;count&gt;]
 </span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>pyrevit agent show &lt;run_id&gt;
-</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>pyrevit agent session (status | pause | end) [--revit=&lt;revit_year&gt;]
-</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;revit_year&gt;]
-</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>pyrevit agent record &lt;action&gt; [--no-screenshots] [--screenshot-interval=&lt;seconds&gt;] [--max-screenshots=&lt;count&gt;] [--max-events=&lt;count&gt;] [--max-duration=&lt;seconds&gt;] [--reason=&lt;reason&gt;] [--revit=&lt;revit_year&gt;]
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>pyrevit agent session (status | pause | end) [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>pyrevit agent record &lt;action&gt; [--no-screenshots] [--screenshot-interval=&lt;seconds&gt;] [--max-screenshots=&lt;count&gt;] [--max-events=&lt;count&gt;] [--max-duration=&lt;seconds&gt;] [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
 </span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>pyrevit agent recordings [--limit=&lt;count&gt;]
 </span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>pyrevit agent skills install [--scope=&lt;scope&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [--prefix] [--log=&lt;log_file&gt;]
 </span><span id="__span-15-15"><a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>pyrevit agent skills status [--json] [--scope=&lt;scope&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;]
@@ -11425,7 +11425,7 @@
 </span></code></pre></div>
 <h2 id="mcp"><code>mcp</code></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pyrevit mcp (-h | --help)
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pyrevit mcp [--revit=&lt;revit_year&gt;]
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>pyrevit mcp install (claude | codex | cursor | vscode | opencode) [--project] [--log=&lt;log_file&gt;]
 </span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>pyrevit mcp uninstall (claude | codex | cursor | vscode | opencode) [--project] [--log=&lt;log_file&gt;]
 </span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>pyrevit mcp uninstall --all [--owned] [--log=&lt;log_file&gt;]
@@ -11464,20 +11464,29 @@
 </span><span id="__span-19-23"><a id="__codelineno-19-23" name="__codelineno-19-23" href="#__codelineno-19-23"></a>pyrevit configs agent sessionstart [(user | auto)] [--log=&lt;log_file&gt;]
 </span><span id="__span-19-24"><a id="__codelineno-19-24" name="__codelineno-19-24" href="#__codelineno-19-24"></a>pyrevit configs agent recordingstart [(user | auto)] [--log=&lt;log_file&gt;]
 </span><span id="__span-19-25"><a id="__codelineno-19-25" name="__codelineno-19-25" href="#__codelineno-19-25"></a>pyrevit configs agent reckless [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-26"><a id="__codelineno-19-26" name="__codelineno-19-26" href="#__codelineno-19-26"></a>pyrevit configs telemetry [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-27"><a id="__codelineno-19-27" name="__codelineno-19-27" href="#__codelineno-19-27"></a>pyrevit configs telemetry utc [(yes | no)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-28"><a id="__codelineno-19-28" name="__codelineno-19-28" href="#__codelineno-19-28"></a>pyrevit configs telemetry (file | server) [&lt;dest_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-29"><a id="__codelineno-19-29" name="__codelineno-19-29" href="#__codelineno-19-29"></a>pyrevit configs telemetry hooks [(yes | no)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-30"><a id="__codelineno-19-30" name="__codelineno-19-30" href="#__codelineno-19-30"></a>pyrevit configs apptelemetry [(-h | --help)]
-</span><span id="__span-19-31"><a id="__codelineno-19-31" name="__codelineno-19-31" href="#__codelineno-19-31"></a>pyrevit configs apptelemetry [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-32"><a id="__codelineno-19-32" name="__codelineno-19-32" href="#__codelineno-19-32"></a>pyrevit configs apptelemetry flags [&lt;flags&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-33"><a id="__codelineno-19-33" name="__codelineno-19-33" href="#__codelineno-19-33"></a>pyrevit configs apptelemetry server [&lt;server_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-34"><a id="__codelineno-19-34" name="__codelineno-19-34" href="#__codelineno-19-34"></a>pyrevit configs outputcss [&lt;css_path&gt;] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-35"><a id="__codelineno-19-35" name="__codelineno-19-35" href="#__codelineno-19-35"></a>pyrevit configs seed [--lock] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-36"><a id="__codelineno-19-36" name="__codelineno-19-36" href="#__codelineno-19-36"></a>pyrevit configs seedshippeddefaults [--log=&lt;log_file&gt;]
-</span><span id="__span-19-37"><a id="__codelineno-19-37" name="__codelineno-19-37" href="#__codelineno-19-37"></a>pyrevit configs reset [&lt;section&gt;] [--dryrun] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-38"><a id="__codelineno-19-38" name="__codelineno-19-38" href="#__codelineno-19-38"></a>pyrevit configs &lt;option_path&gt; [(enable | disable)] [--log=&lt;log_file&gt;]
-</span><span id="__span-19-39"><a id="__codelineno-19-39" name="__codelineno-19-39" href="#__codelineno-19-39"></a>pyrevit configs &lt;option_path&gt; [&lt;option_value&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-26"><a id="__codelineno-19-26" name="__codelineno-19-26" href="#__codelineno-19-26"></a>pyrevit configs agent lock [--log=&lt;log_file&gt;]
+</span><span id="__span-19-27"><a id="__codelineno-19-27" name="__codelineno-19-27" href="#__codelineno-19-27"></a>pyrevit configs agent lock enabled (true | false) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-28"><a id="__codelineno-19-28" name="__codelineno-19-28" href="#__codelineno-19-28"></a>pyrevit configs agent lock policy (readonly | ask | auto) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-29"><a id="__codelineno-19-29" name="__codelineno-19-29" href="#__codelineno-19-29"></a>pyrevit configs agent lock engine (ironpython | cpython) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-30"><a id="__codelineno-19-30" name="__codelineno-19-30" href="#__codelineno-19-30"></a>pyrevit configs agent lock skills (true | false) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-31"><a id="__codelineno-19-31" name="__codelineno-19-31" href="#__codelineno-19-31"></a>pyrevit configs agent lock reckless (true | false) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-32"><a id="__codelineno-19-32" name="__codelineno-19-32" href="#__codelineno-19-32"></a>pyrevit configs agent lock sessionstart (user | auto) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-33"><a id="__codelineno-19-33" name="__codelineno-19-33" href="#__codelineno-19-33"></a>pyrevit configs agent lock recordingstart (user | auto) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-34"><a id="__codelineno-19-34" name="__codelineno-19-34" href="#__codelineno-19-34"></a>pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | sessionstart | recordingstart | --all) [--log=&lt;log_file&gt;]
+</span><span id="__span-19-35"><a id="__codelineno-19-35" name="__codelineno-19-35" href="#__codelineno-19-35"></a>pyrevit configs telemetry [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-36"><a id="__codelineno-19-36" name="__codelineno-19-36" href="#__codelineno-19-36"></a>pyrevit configs telemetry utc [(yes | no)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-37"><a id="__codelineno-19-37" name="__codelineno-19-37" href="#__codelineno-19-37"></a>pyrevit configs telemetry (file | server) [&lt;dest_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-38"><a id="__codelineno-19-38" name="__codelineno-19-38" href="#__codelineno-19-38"></a>pyrevit configs telemetry hooks [(yes | no)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-39"><a id="__codelineno-19-39" name="__codelineno-19-39" href="#__codelineno-19-39"></a>pyrevit configs apptelemetry [(-h | --help)]
+</span><span id="__span-19-40"><a id="__codelineno-19-40" name="__codelineno-19-40" href="#__codelineno-19-40"></a>pyrevit configs apptelemetry [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-41"><a id="__codelineno-19-41" name="__codelineno-19-41" href="#__codelineno-19-41"></a>pyrevit configs apptelemetry flags [&lt;flags&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-42"><a id="__codelineno-19-42" name="__codelineno-19-42" href="#__codelineno-19-42"></a>pyrevit configs apptelemetry server [&lt;server_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-43"><a id="__codelineno-19-43" name="__codelineno-19-43" href="#__codelineno-19-43"></a>pyrevit configs outputcss [&lt;css_path&gt;] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-44"><a id="__codelineno-19-44" name="__codelineno-19-44" href="#__codelineno-19-44"></a>pyrevit configs seed [--lock] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-45"><a id="__codelineno-19-45" name="__codelineno-19-45" href="#__codelineno-19-45"></a>pyrevit configs seedshippeddefaults [--log=&lt;log_file&gt;]
+</span><span id="__span-19-46"><a id="__codelineno-19-46" name="__codelineno-19-46" href="#__codelineno-19-46"></a>pyrevit configs reset [&lt;section&gt;] [--dryrun] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-47"><a id="__codelineno-19-47" name="__codelineno-19-47" href="#__codelineno-19-47"></a>pyrevit configs &lt;option_path&gt; [(enable | disable)] [--log=&lt;log_file&gt;]
+</span><span id="__span-19-48"><a id="__codelineno-19-48" name="__codelineno-19-48" href="#__codelineno-19-48"></a>pyrevit configs &lt;option_path&gt; [&lt;option_value&gt;] [--log=&lt;log_file&gt;]
 </span></code></pre></div>
 <h2 id="doctor"><code>doctor</code></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>pyrevit doctor (-h | --help)

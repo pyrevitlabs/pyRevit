@@ -10787,30 +10787,23 @@
 
 
 <h1 id="get-rvt-info">Get RVT Info</h1>
-<p>You can use this tool in pyRevit’s Project panel to read information about any Revit file (<code>rvt</code>, <code>rte</code>, <code>rfa</code>, <code>rft</code>). One important step is that pyRevit will lookup the build number stored in this file info against its database and provides the exact version of Revit used to write the file:</p>
-<p><img alt="" src="../../assets/tools/get-rvt-info/revit-9flloi4t6r.png" /></p>
-<p>Here are the results for the example file:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Created in: 2019.2.2 Hotfix (20190808_0900(x64))
+<p>You can use this tool in pyRevit’s Project panel to read information about a Revit file (<code>rvt</code>, <code>rte</code>, <code>rfa</code>) without opening it. pyRevit looks up the build number stored in the file in its database, and names the version of Revit that saved the file. Releases that share a build number in the database cannot be told apart, and the first of them is named. A build that is not in the database is shown with the Revit year and a note that it is not listed. The build number is shown only when the recorded build has the <code>yyyymmdd_hhmm</code> form.</p>
+<p>Here are the results for a project saved by Revit 2026.1:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Created in: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Path: "C:\Program Files\Autodesk\Revit 2026" (20250519_1515(x64))
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Workshared: No
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Last Saved Path: C:\Test Model.rte
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Document Id: 82c0623f-b95a-4ac7-b711-7eac7961a1cd
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Last Saved Path: C:\Projects\Sample Project.rvt
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Document Id: 8a5fb8d4-d599-4e49-8607-3b7f30506c57
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Open Workset Settings: LastViewed
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Document Increment: 582
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>Project Information (Properties):
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  Building Name = &lt;building name&gt;
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>  Client Name = &lt;client name&gt;
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  Organization Description = &lt;org description&gt;
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>  Organization Name = &lt;org name&gt;
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>  Project Address = &lt;address&gt;
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>  Project Issue Date = &lt;issue date&gt;
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>  Project Name = &lt;project name&gt;
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>  Project Number = &lt;project number&gt;
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>  Project Status = &lt;status&gt;
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Document Increment: 1
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Project Information (Properties):
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    Client Name = Owner
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    Project Address = Enter address here
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    Project Issue Date = Issue Date
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    Project Name = Project Name
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    Project Number = 0001
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    Project Status = Project Status
 </span></code></pre></div>
-<div class="admonition tip">
-<p>You can also hold CTRL while clicking on the tool to see all the DEBUG results which includes full extracted stream and binary data</p>
-</div>
+<p>A workshared model adds a <code>Central Model Path:</code> line, and a family adds its category and host category. The <a href="../../cli/revits/#file-info"><code>pyrevit revits fileinfo</code></a> command reads the same information from the command line, and from the <code>.rvt</code> files of a folder, or the types you name with <code>--rvt</code>, <code>--rte</code>, <code>--rfa</code> and <code>--rft</code>.</p>
 
 
 
