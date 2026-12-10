@@ -26,13 +26,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         [Trait("Purpose", "Regression")]
         public void NoDocumentIsAcceptedWhileNoneIsOpen() {
-            Assert.True(AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, () => false));
+            Assert.True(AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, AgentRunMode.Query, () => false));
         }
 
         [Fact]
         public void NoDocumentIsRefusedWhileOneIsOpen() {
             var refused = Assert.Throws<AgentException>(
-                () => AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, () => true));
+                () => AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, AgentRunMode.Query, () => true));
 
             Assert.Equal("invalid_params", refused.Code);
             Assert.Contains("'document' is required", refused.Message);
@@ -40,7 +40,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void ADocumentKeyIsNotNoDocumentAndNeedsNoLookAtTheOpenDocuments() {
-            Assert.False(AgentDocumentBinding.IsNoDocument("doc-1", () => throw new InvalidOperationException()));
+            Assert.False(AgentDocumentBinding.IsNoDocument("doc-1", AgentRunMode.Query, () => throw new InvalidOperationException()));
+        }
+
+        [Theory]
+        [InlineData("modify")]
+        [InlineData("dry_run")]
+        [InlineData(null)]
+        public void OnlyAQueryRunCanNameNoDocument(string mode) {
+            var runMode = mode == null ? (AgentRunMode?)null : mode == "modify" ? AgentRunMode.Modify : AgentRunMode.DryRun;
+
+            Assert.False(AgentDocumentBinding.IsNoDocument(
+                AgentDocumentBinding.NoDocumentKey, runMode, () => throw new InvalidOperationException()));
         }
 
         [Fact]

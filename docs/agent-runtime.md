@@ -260,7 +260,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `run_automation` | never | Run an invocable operation by id with a JSON input object, in the `document` it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source |
 
 `run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` take
-`document`: a key from `get_context`, required while a document is open. Element ids are always read in that document, so ids
+`document`: a key from `get_context`. All of them require it, except `run_query` while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 `unknown_document`. A title or path is not a key and is refused the same way; when it
 names exactly one open document, the message gives that document's key. The CLI's `pyrevit agent run` takes `--document` and works in the active
