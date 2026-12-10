@@ -167,7 +167,7 @@ Run `pipenv run check-py3 <path>` for what it can see (see [Linters](#what-the-l
 | IronPython 2.7 | A non-ASCII character in the source without a `# -*- coding: utf-8 -*-` line is a `SyntaxError` and the button does not load. CPython and IronPython 3 read source as UTF-8 and do not need the line | No |
 | IronPython 2.7 | `io.open(path, encoding="utf-16")` silently returns an empty string instead of the file's text. Check what a read returned, or read bytes and decode them | No |
 | IronPython 2.7 | `str` is bytes and `unicode` is text; `"é"` and `u"é"` are different types, and mixing them raises `UnicodeDecodeError` once a non-ASCII name arrives. `unicode` itself does not exist in Python 3, so use `six.text_type` for code that runs on every engine | Partly: `check-py3` flags the name `unicode` |
-| IronPython 2.7 | `**kwargs,` with a trailing comma in a signature or call does not parse | Yes: `check_ipy2_compat.py`, run by a pre-commit hook on `pyrevitlib/` only |
+| IronPython 2.7 | A trailing comma after `*args` or `**kwargs` in a signature does not parse | Yes: `check_ipy2_compat.py`, run by a pre-commit hook on `pyrevitlib/` only |
 | IronPython 3.4.2 | `print` in a session without a console fails with `unknown encoding: codepage___0`. Write to `script.get_output()` or a logger | No |
 | IronPython 3.4.2 | A script that leaves a Python worker thread running when it returns can end with `engine_error` and no traceback. Join every thread before the script ends | No |
 | CPython 3.12 | `open()` without `encoding=` uses the Windows ANSI code page (usually cp1252), not UTF-8. Always pass `encoding="utf-8"` | No |
@@ -248,7 +248,7 @@ Some API changes alter behaviour instead of removing a member: `ElementId` moved
 | Linter | Catches | Does not catch |
 |---|---|---|
 | `pipenv run check-py3 <path>` | Python 2 only names, iterators and modules, CLR APIs that behave differently on CPython (see [`dev/checks/README.md`](https://github.com/pyrevitlabs/pyRevit/blob/develop/dev/checks/README.md)) | Integer division, a missing coding line, file encodings, units, locale |
-| `python dev/checks/check_ipy2_compat.py <file.py>` | `**kwargs,` | Everything else that IronPython 2.7 cannot parse |
+| `python dev/checks/check_ipy2_compat.py <file.py>` | `*args,` and `**kwargs,` | Everything else that IronPython 2.7 cannot parse |
 | `pipenv run check-revit-api` | Revit API members that do not exist on every year the code runs on | What a changed member returns, units, locale, document state |
 
 Units, locale, document state, the view and selection, the environment and the failure paths need a person or a live test; no linter reaches them.
