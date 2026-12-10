@@ -88,7 +88,7 @@ The [startup scripts](startup-script.md) of all compatible extensions share one 
 
 ## Keep one button on a clean engine
 
-A compatible extension can have a button that needs a new engine for every run. Turn on the [clean engine option](../scripting/ironpython.md#engine-options) for it. The new engine replaces the cached one of the extension, so the other buttons continue on it and see the modules this button imported.
+A compatible extension can have a button that needs a new engine for every run. Turn on the [clean engine option](../scripting/ironpython.md#engine-options) for it. When the user clicks it, the new engine replaces the cached one of the extension, so the other buttons continue on it and see the modules this button imported.
 
 ## Test before you declare
 
