@@ -189,9 +189,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly OutputPageHistory _history = new OutputPageHistory();
         private DispatcherTimer _viewWatchTimer;
         private bool _replayHistory;
+        private bool _replacingView;
         private int _viewReplacements;
         private const int MaxViewReplacements = 3;
         private const string ProgressStateKey = "progress";
+        private const string TruncatedHistoryNotice =
+            "<p><em>Earlier output was too large to restore and is not shown.</em></p>";
+        private const string AbandonedViewNotice =
+            "The output view was lost repeatedly and could not be restored.\n"
+            + "Run the command again to see the earlier output. "
+            + "Output printed from now on is shown as plain text.\n\n";
         private readonly object _pendingLock = new object();
         private readonly StringBuilder _pendingHtml = new StringBuilder();
         private readonly StringBuilder _frozenPendingHtml = new StringBuilder();
@@ -284,15 +291,34 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <remarks>
         /// Never blocks, so it is safe on the print path. Stops after
         /// <see cref="MaxViewReplacements"/> replacements, so a page that takes its
-        /// view down cannot loop.
+        /// view down cannot loop; the window then falls back to plain text.
+        ///
+        /// Invariant: not re-entrant. Writing a log record to an output window
+        /// pumps the dispatcher, so a queued flush can arrive here while the view
+        /// is being replaced; it must neither replace the view again nor take the
+        /// buffered entries.
         /// </remarks>
         private void ReplaceLostView() {
-            if (_plainTextOutput != null || !_renderer.IsViewLost || _viewReplacements >= MaxViewReplacements)
+            if (_replacingView || _plainTextOutput != null)
                 return;
-            var grid = Content as Grid;
-            if (grid == null)
-                return;
+            _replacingView = true;
+            try {
+                var grid = Content as Grid;
+                if (grid == null || !_renderer.IsViewLost)
+                    return;
 
+                if (_viewReplacements >= MaxViewReplacements)
+                    AbandonView(grid);
+                else
+                    RebuildView(grid);
+            }
+            finally {
+                _replacingView = false;
+            }
+            QueueFlush();
+        }
+
+        private void RebuildView(Grid grid) {
             _viewReplacements++;
             ScriptRendererLog.Error(
                 "rebuilding the output view, attempt {0} of {1}", _viewReplacements, MaxViewReplacements);
@@ -312,30 +338,60 @@ namespace PyRevitLabs.PyRevit.Runtime {
             EnsureDocumentReady();
         }
 
+        private void AbandonView(Grid grid) {
+            ScriptRendererLog.Error(
+                "giving up on the output view after {0} rebuilds", _viewReplacements);
+            _viewWatchTimer?.Stop();
+            _history.Clear();
+            ShowPlainTextOutput(grid, AbandonedViewNotice);
+        }
+
+        private void ShowPlainTextOutput(Grid grid, string notice) {
+            _plainTextOutput = new System.Windows.Controls.TextBox {
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Margin = new Thickness(12),
+                Text = notice
+            };
+            Grid.SetRow(_plainTextOutput, grid.RowDefinitions.IndexOf(_rendererRow));
+            _renderer.Control.Visibility = Visibility.Collapsed;
+            grid.Children.Add(_plainTextOutput);
+        }
+
         private void ReplayHistory() {
             if (!_replayHistory || !_renderer.IsDocumentReady)
                 return;
             _replayHistory = false;
+            if (_history.IsTruncated)
+                _renderer.PostScript(ScriptConsoleScripts.BuildInsertEntriesJs(
+                    ToJsString(TruncatedHistoryNotice), preserveScroll: false));
             foreach (var script in _history.Snapshot())
                 _renderer.PostScript(script);
         }
 
         private void PostToPage(PendingScript script) {
-            if (script.Record)
+            if (script.IsOutput)
+                _history.RecordOutput(script.Script);
+            else if (script.Record)
                 _history.Record(script.Script, script.StateKey);
             _renderer.PostScript(script.Script);
         }
 
         private sealed class PendingScript {
-            internal PendingScript(string script, string stateKey = null, bool record = true) {
+            internal PendingScript(
+                    string script, string stateKey = null, bool record = true, bool isOutput = false) {
                 Script = script;
                 StateKey = stateKey;
                 Record = record;
+                IsOutput = isOutput;
             }
 
             internal string Script { get; }
             internal string StateKey { get; }
             internal bool Record { get; }
+            internal bool IsOutput { get; }
         }
 
         [System.Diagnostics.DebuggerNonUserCodeAttribute()]
@@ -734,17 +790,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 var grid = Content as Grid;
                 if (grid == null)
                     return;
-                _plainTextOutput = new System.Windows.Controls.TextBox {
-                    IsReadOnly = true,
-                    AcceptsReturn = true,
-                    TextWrapping = TextWrapping.Wrap,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Margin = new Thickness(12),
-                    Text = BuildPlainTextFallbackNotice()
-                };
-                Grid.SetRow(_plainTextOutput, grid.RowDefinitions.IndexOf(_rendererRow));
-                _renderer.Control.Visibility = Visibility.Collapsed;
-                grid.Children.Add(_plainTextOutput);
+                ShowPlainTextOutput(grid, BuildPlainTextFallbackNotice());
             }
         }
 
@@ -981,7 +1027,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// Content arriving before the document is ready stays buffered until
         /// <see cref="IScriptRenderer.DocumentReady"/>; re-queueing instead would
         /// spin the dispatcher for as long as the core takes to come up.
-        /// A missing runtime displays buffered entries as plain text.
+        /// A missing runtime or an abandoned view displays buffered entries as plain text.
         /// </summary>
         private void FlushPendingEntries() {
             if (!Dispatcher.CheckAccess()) {
@@ -989,6 +1035,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 return;
             }
             _flushQueued = false;
+            if (_replacingView)
+                return;
 
             string payload;
             bool preserveScroll;
@@ -1004,7 +1052,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             EnsureDocumentReady();
 
-            if (_renderer.Failure != RendererFailure.None) {
+            if (_renderer.Failure != RendererFailure.None || _plainTextOutput != null) {
                 var plainText = ToPlainText(payload);
                 if (plainText.Length == 0)
                     return;
@@ -1035,7 +1083,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
 
             PostToPage(new PendingScript(
-                ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll)));
+                ScriptConsoleScripts.BuildInsertEntriesJs(ToJsString(payload), preserveScroll),
+                isOutput: true));
         }
 
         internal static string ToPlainText(string html) {

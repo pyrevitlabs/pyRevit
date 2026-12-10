@@ -9,7 +9,7 @@ namespace PyRevitLabs.PyRevit.Runtime.CPython.Tests;
 [Trait("Environment", "HostFree")]
 [Trait("Level", "Integration")]
 public class ScriptConsoleSourceTests {
-    private const string FallbackGate = "if (_renderer.Failure != RendererFailure.None)";
+    private const string FallbackGate = "if (_renderer.Failure != RendererFailure.None || _plainTextOutput != null)";
 
     private static readonly string Source = File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptConsole.cs"));
@@ -152,6 +152,22 @@ public class ScriptConsoleSourceTests {
         var guard = body.IndexOf("!_renderer.IsDocumentReady", StringComparison.Ordinal);
         var drain = body.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
         Assert.True(guard >= 0 && drain > guard);
+    }
+
+    /// <summary>
+    /// Logging a lost view can run a queued flush from inside the replacement, which must not
+    /// replace the view a second time or drain the buffer into the one being dropped.
+    /// </summary>
+    [Fact]
+    public void ReplaceLostView_IsNotReentrant() {
+        var replace = CSharpSource.MemberBody(Source, "private void ReplaceLostView()");
+        var guard = replace.IndexOf("_replacingView = true;", StringComparison.Ordinal);
+        var probe = replace.IndexOf("_renderer.IsViewLost", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && probe > guard);
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
+        var skip = flush.IndexOf("if (_replacingView)", StringComparison.Ordinal);
+        var drain = flush.IndexOf("_pendingHtml.Clear();", StringComparison.Ordinal);
+        Assert.True(skip >= 0 && drain > skip);
     }
 
     /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>

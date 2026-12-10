@@ -614,8 +614,9 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is COMException) {
                 RecordViewLoss(string.Format(
-                    "{0} (host window {1}). {2}",
+                    "{0} 0x{1:X8} (host window {2}). {3}",
                     ex.GetType().Name,
+                    (ex.InnerException ?? ex).HResult,
                     _control.Handle == IntPtr.Zero ? "destroyed" : "alive",
                     ex.Message));
             }

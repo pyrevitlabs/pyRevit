@@ -70,6 +70,46 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
             Assert.AreEqual(url, history.PageUrl);
         }
 
+        /// <summary>Only printed output is dropped: the page cannot do without its setup.</summary>
+        [TestMethod]
+        public void RecordOutput_DropsTheOldestOutputBeyondTheCapacity() {
+            var history = new OutputPageHistory(outputCapacity: 8);
+            history.Record("page setup script");
+            history.RecordOutput("aaaa");
+            history.RecordOutput("bbbb");
+            Assert.IsFalse(history.IsTruncated);
+
+            history.RecordOutput("cccc");
+
+            CollectionAssert.AreEqual(new[] { "page setup script", "bbbb", "cccc" }, history.Snapshot());
+            Assert.IsTrue(history.IsTruncated);
+        }
+
+        /// <summary>The latest print is what the user is looking at, however large.</summary>
+        [TestMethod]
+        public void RecordOutput_KeepsTheNewestOutputLargerThanTheCapacity() {
+            var history = new OutputPageHistory(outputCapacity: 4);
+            history.RecordOutput("aaaa");
+            history.RecordOutput("a long table");
+
+            CollectionAssert.AreEqual(new[] { "a long table" }, history.Snapshot());
+        }
+
+        /// <summary>A new page starts with the whole capacity and nothing missing.</summary>
+        [TestMethod]
+        public void Clear_ResetsTheCapacityAndTruncation() {
+            var history = new OutputPageHistory(outputCapacity: 8);
+            history.RecordOutput("aaaaaaaa");
+            history.RecordOutput("bbbbbbbb");
+            history.Clear();
+            Assert.IsFalse(history.IsTruncated);
+
+            history.RecordOutput("cccc");
+            history.RecordOutput("dddd");
+
+            CollectionAssert.AreEqual(new[] { "cccc", "dddd" }, history.Snapshot());
+        }
+
         /// <summary>A state remembered across a clear would drop the script creating its element.</summary>
         [TestMethod]
         public void Clear_ForgetsStatesAlongWithScripts() {
