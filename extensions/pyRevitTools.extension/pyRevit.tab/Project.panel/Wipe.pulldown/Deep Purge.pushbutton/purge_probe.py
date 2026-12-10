@@ -431,45 +431,18 @@ def find_unused(doc, candidates, progress_bar=None):
     return unused
 
 
-def _is_workshared(doc):
-    try:
-        return bool(doc.IsWorkshared)
-    except Exception:  # pylint: disable=broad-except
-        return False
+def is_workshared(doc):
+    """Return whether the document is workshared.
 
-
-def confirm_workshared_check(doc, candidate_count, ask):
-    """Warn about ownership side effects before checking a workshared model.
-
-    Args:
-        doc (DB.Document): document about to be checked.
-        candidate_count (int): number of items the check will test.
-        ask (callable): `ask(message, sub_msg)` shows the warning and returns
-            True to continue.
-
-    Returns:
-        (bool): True when the check may run. Always True without a dialog
-        for a non-workshared document, or one whose `IsWorkshared` cannot
-        be read.
+    A document without a readable `IsWorkshared` counts as not workshared.
 
     Note:
-        Revit does not release the ownership a rolled-back trial deletion
-        takes, and `WorksharingUtils.RelinquishOwnership` cannot be limited
-        to the tested elements, so the check only warns.
+        Revit takes ownership of an element when a trial deletion commits and
+        does not release it on rollback. `WorksharingUtils.RelinquishOwnership`
+        cannot be limited to the tested elements, so Deep Purge warns about
+        workshared models instead of relinquishing.
     """
-    if not _is_workshared(doc):
-        return True
-    return bool(
-        ask(
-            "Checking {} item{} can check them out.".format(
-                candidate_count, "" if candidate_count == 1 else "s"
-            ),
-            "Each item is deleted and rolled back. In a workshared model "
-            "Revit can leave the items it tests checked out to you, and "
-            "does not release them on rollback. Synchronize with central "
-            "and relinquish your elements afterwards. Continue?",
-        )
-    )
+    return bool(getattr(doc, "IsWorkshared", False))
 
 
 ROLLED_BACK = "Revit rolled back the purge"

@@ -24,9 +24,9 @@ The recording checks only **Line Patterns** and skips ahead while the check runs
 
 ![Report of the purged line patterns](../assets/tools/wipe/deep-purge-report.png)
 
-The prompt offers another pass because removing a line style can leave a line pattern unused.
+In a workshared model, a prompt asks you to confirm before the check starts, because Revit keeps the items it tests checked out to you, even if you close the model without saving or cancel the check. This applies to every pass. Afterwards, synchronize with Central, then relinquish all.
 
-In a workshared model, a prompt appears before the check starts. The check deletes and rolls back each item, and Revit can leave the items it tests checked out to you without releasing them on rollback. Click **Yes** to continue or **No** to leave the model untouched. After the check, synchronize with central and relinquish your elements so other users can edit them.
+The prompt offers another pass because removing a line style can leave a line pattern unused.
 
 Each purge pass is one undo step named **Deep Purge**. After several passes, undo each pass to restore everything.
 
