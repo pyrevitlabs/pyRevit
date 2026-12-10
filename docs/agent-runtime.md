@@ -252,11 +252,11 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `navigate_revit_link` | no | Select, zoom to, isolate or temporarily hide the elements of a `link` returned by `inspect_elements` (see [Navigation links](#navigation-links)) |
 | `capture_view` | no | PNG of a view of the `document` it names, for visual checks. `export` renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); `viewport` renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction, and fails with `view_too_narrow` when the window shows a region more than 4 times taller than wide, before changing anything (activate the view and enlarge its window, or use `export`); `screen` captures the active view window as the user sees it (selection, temporary isolate) and fails with `view_not_active` for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and `screen` fails with `view_obscured` when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view `3d` renders a temporary 3D view of model categories only, framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`, which is rolled back. `eye` and `target` (feet) switch it to a perspective camera without a section box; `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model; ids in `elements` that don't exist are listed in `missing_ids`, also on an error. `detail_level` (`coarse`, `medium`, `fine`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`) apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; `viewport` refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers (pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; not valid with `active` or `3d`), except in `screen` mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`; the field is absent otherwise. Saved under `%APPDATA%\pyRevit\agent\captures`. |
 | `run_query` | never | Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on `sys.path` is moved last for the run and put back afterwards); they are re-imported fresh every run. `timeout_s` (default 300) stops a script that runs too long. |
-| `run_modify` | after approval | Run a changing script against the `document` it names. `dry_run=true` previews the change set and rolls back |
+| `run_modify` | after approval | Run a changing script against the `document` it names, or a reviewed modify operation by `operation` id with its `inputs` (exactly one of `script` and `operation`). `dry_run=true` previews the change set and rolls back |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [recording](#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
 | `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the [reviewed unsafe list](#library-calls-refused-or-adapted-during-a-run) carries `tier` (`deny`, `managed` or `warn`) and `warning`; a listed name outside the indexed paths returns `found: false` with `flags` holding the same fields. When the list cannot be read, the result carries `flags_unavailable` with the reason. Works without Revit |
-| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
+| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable`, `run_modify_operation` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object, in the `document` it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source |
 
 `run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` require
@@ -340,11 +340,35 @@ def get_name(element, title_on_sheet=False):
 ```
 
 Each input is `"<name>: <type>"`, with `?` for an optional one, and is passed as the keyword
-argument of the same name. Types are `string` (non-blank, at most 256 characters), `number`,
-`integer`, `boolean`, `element` (an element id, resolved in the named document) and `scalar`
-(a string, number or boolean). `inputs=()` declares an operation that takes no inputs. A
-function with a `doc` parameter gets the named document. List results keep their first 200
-items and add `total` and `truncated`.
+argument of the same name. Types are:
+
+- `string` (non-blank, at most 256 characters), `number`, `integer`, `boolean` and `scalar`
+  (a string or number; a boolean is rejected).
+- `element` (an element id, resolved to the element in the named document) and `elements`
+  (a list of them).
+- `element_id` and `element_ids`: element ids passed as `DB.ElementId` values, not resolved.
+- `point` (`[x, y]` or `[x, y, z]`, each a number or a length string such as `"5m"`),
+  passed as a tuple, and `points` (a list of points).
+- `strings` (a list of strings).
+- `enum:A|B|...` (exactly one of the listed tokens), such as
+  `"type_class: enum:WallType|FloorType"`.
+
+Every list input takes 1 to 200 items, and list ids must be positive. `inputs=()` declares an
+operation that takes no inputs. A function with a `doc` parameter gets the named document.
+List results keep their first 200 items and add `total` and `truncated`.
+
+A module-level `modify` operation with `inputs` is not run by `run_automation`; `list_automation`
+marks it `run_modify_operation: true`, and `run_modify` runs it with `operation` set to its id
+and `inputs` set to its inputs:
+
+```json
+{"document": "doc-1", "operation": "pyrevit.walls.create",
+ "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
+```
+
+The run takes the same approval prompt, agent policy, `dry_run` and single undo entry as a
+modify script. `title` defaults to the operation's summary, and `workspace` is not used. An
+operation marked `transaction="caller"` runs inside a transaction named after its id.
 
 The CLI validates the inputs, then sends a fixed script that calls
 `pyrevit.agent._operations.invoke`; the operation's module and function travel in the run's
@@ -1699,9 +1723,8 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
   `pyrevit.elements.by-category` keeps a JSON-schema `array` input and its own C# check, because
   no marker type describes a bounded list of category names. The unit parsers
   (`pyrevit.units.parse-length`, `pyrevit.units.parse-slope`) follow the `scalar` rule: a boolean
-  is accepted, as `parse_length` and `parse_slope` take it as the number 1 or 0, and an integer
-  beyond Int64 is refused. Their errors read like those of marked operations, for example
-  `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
+  is refused, as is an integer beyond Int64. Their errors read like those of marked operations,
+  for example `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
 - **Runner reload check in C#.** The few lines that drop a stale `pyrevit.agent._runner` before
   importing it are a string in `AgentScriptRunner`, because they decide whether the runner module
   itself is current; moved into a Python module, that module would need the same check.

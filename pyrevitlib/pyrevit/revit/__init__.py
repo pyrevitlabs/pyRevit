@@ -22,8 +22,9 @@ from pyrevit.revit.db import create
 from pyrevit.revit.db import update
 from pyrevit.revit.db import ensure
 from pyrevit.revit.db import delete
+from pyrevit.revit.db import count
 
-_perfmark("pyrevit.revit:after db.query/select/create/update/ensure/delete")
+_perfmark("pyrevit.revit:after db.query/select/create/update/ensure/delete/count")
 from pyrevit.revit.db.transaction import *
 
 _perfmark("pyrevit.revit:after db.transaction *")
