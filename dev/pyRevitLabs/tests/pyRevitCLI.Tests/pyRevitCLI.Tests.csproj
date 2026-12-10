@@ -53,6 +53,7 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRecordingReader.cs" Link="Sources\AgentRecordingReader.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPipeName.cs" Link="Sources\AgentPipeName.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitLibraryIndex.cs" Link="Sources\PyRevitLibraryIndex.cs"/>
+        <Compile Include="..\..\pyRevitCLI\PyRevitApiCatalog.cs" Link="Sources\PyRevitApiCatalog.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitLibraryParser.cs" Link="Sources\PyRevitLibraryParser.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitAutomationOperations.cs" Link="Sources\PyRevitAutomationOperations.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLIArguments.cs" Link="Sources\PyRevitCLIArguments.cs"/>
