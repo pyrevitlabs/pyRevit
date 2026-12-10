@@ -24,11 +24,27 @@ namespace PyRevitLoader
     /// System.Reflection.Metadata, falls back to the default context so type
     /// identity with the host is kept.
     ///
+    /// Invariant: this context never holds a second copy of a Roslyn assembly
+    /// that the host context already holds at a version that satisfies the
+    /// request. Roslyn assemblies share types, so a private core next to the
+    /// host's core splits type identity and a pyRevit Roslyn assembly loaded
+    /// here, such as VisualBasic, resolves its own core through this context
+    /// and would otherwise get that private copy. The host's assembly is
+    /// returned instead. When the host holds only an older version, all three
+    /// assemblies are served from this context, so they stay consistent with
+    /// each other.
+    ///
     /// Invariant: a request for a higher version than the one pyRevit ships is
     /// never answered. The runtime accepts whatever a Resolving handler
     /// returns, so answering with the older copy would hand an add-in that
     /// brings its own newer Roslyn an assembly it cannot use. Leaving the
     /// request unanswered lets that add-in's own resolution take over.
+    ///
+    /// Important: pyRevit's own Roslyn is loaded while the session builds its
+    /// command assemblies, which happens during Revit startup, so it is
+    /// already served from this context when later add-ins start. Revit's
+    /// journal can still list a version conflict warning for an add-in that
+    /// ships a newer Roslyn; the add-in starts.
     ///
     /// Important: the default context only asks this context for Roslyn when it
     /// cannot bind it itself. An add-in that already brought a Roslyn into the
@@ -48,6 +64,7 @@ namespace PyRevitLoader
         private static readonly object InstallLock = new object();
         private static RoslynLoadContext _installed;
 
+        private readonly AssemblyLoadContext _host;
         private readonly IReadOnlyList<string> _isolatedNames;
         private readonly string[] _assemblyDirectories;
         private readonly ConcurrentDictionary<string, Version> _shippedVersions =
@@ -55,9 +72,13 @@ namespace PyRevitLoader
         private readonly ConcurrentDictionary<string, bool> _servedNames =
             new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
-        private RoslynLoadContext(IReadOnlyList<string> isolatedNames, string[] assemblyDirectories)
+        private RoslynLoadContext(
+            AssemblyLoadContext host,
+            IReadOnlyList<string> isolatedNames,
+            string[] assemblyDirectories)
             : base(ContextName, isCollectible: false)
         {
+            _host = host;
             _isolatedNames = isolatedNames;
             _assemblyDirectories = assemblyDirectories;
         }
@@ -91,7 +112,7 @@ namespace PyRevitLoader
             IReadOnlyList<string> isolatedNames,
             string[] assemblyDirectories)
         {
-            var context = new RoslynLoadContext(isolatedNames, assemblyDirectories);
+            var context = new RoslynLoadContext(host, isolatedNames, assemblyDirectories);
             host.Resolving += (_, name) => context.Resolve(name);
             return context;
         }
@@ -106,6 +127,10 @@ namespace PyRevitLoader
             var name = assemblyName == null ? null : assemblyName.Name;
             if (string.IsNullOrEmpty(name) || !_isolatedNames.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
                 return null;
+
+            var hostAssembly = FindInHost(assemblyName);
+            if (hostAssembly != null)
+                return hostAssembly;
 
             try
             {
@@ -137,6 +162,16 @@ namespace PyRevitLoader
             }
 
             return null;
+        }
+
+        private Assembly FindInHost(AssemblyName requested)
+        {
+            return _host.Assemblies.FirstOrDefault(a =>
+            {
+                var loaded = a.GetName();
+                return string.Equals(loaded.Name, requested.Name, StringComparison.OrdinalIgnoreCase)
+                    && (requested.Version == null || loaded.Version >= requested.Version);
+            });
         }
     }
 }

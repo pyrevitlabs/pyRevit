@@ -37,15 +37,21 @@ namespace pyRevitAssemblyBuilder.Tests
         [SetUp]
         public void CreateIsolatedDirectory()
         {
-            _isolatedDirectory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(_isolatedDirectory);
+            _isolatedDirectory = CompileStandIn("4.11.0.0");
+        }
+
+        private static string CompileStandIn(string version)
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
             var compilation = CSharpCompilation.Create(
                 StandInName,
-                new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"4.11.0.0\")] public class Marker { }") },
+                new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"" + version + "\")] public class Marker { }") },
                 new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-            var result = compilation.Emit(Path.Combine(_isolatedDirectory, StandInName + ".dll"));
+            var result = compilation.Emit(Path.Combine(directory, StandInName + ".dll"));
             Assert.That(result.Success, Is.True);
+            return directory;
         }
 
         [TearDown]
@@ -101,6 +107,44 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
+        public void Install_ReturnsTheHostAssemblyWhenItSatisfiesTheRequest()
+        {
+            var host = new StandInHost();
+            var hostAssembly = host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.12.0.0"), StandInName + ".dll"));
+            var context = InstallOn(host);
+
+            var resolved = context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 11, 0, 0) });
+
+            Assert.That(resolved, Is.SameAs(hostAssembly));
+            Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(host));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_ServesItsOwnCopyWhenTheHostHoldsOnlyAnOlderVersion()
+        {
+            var host = new StandInHost();
+            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.10.0.0"), StandInName + ".dll"));
+            var context = InstallOn(host);
+
+            var resolved = context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 11, 0, 0) });
+
+            Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(context));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_LeavesARequestAboveBothTheHostAndTheShippedVersionUnanswered()
+        {
+            var host = new StandInHost();
+            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.12.0.0"), StandInName + ".dll"));
+            var context = InstallOn(host);
+
+            Assert.That(context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 13, 0, 0) }), Is.Null);
+            host.Unload();
+        }
+
+        [Test]
         public void Install_LeavesOtherNamesUnanswered()
         {
             var host = new StandInHost();
@@ -123,14 +167,13 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
-        public void Install_ServesRoslynFromTheIsolatedContextAndNotFromDefault()
+        public void Install_BindsToTheRoslynTheDefaultContextAlreadyHolds()
         {
             var context = RoslynLoadContext.Install(AppContext.BaseDirectory);
 
             var assembly = context.LoadFromAssemblyName(new AssemblyName("Microsoft.CodeAnalysis"));
 
-            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(context));
-            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.Not.SameAs(AssemblyLoadContext.Default));
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(AssemblyLoadContext.Default));
         }
 
         [Test]
