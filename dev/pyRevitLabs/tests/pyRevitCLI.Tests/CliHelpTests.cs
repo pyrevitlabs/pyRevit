@@ -10,7 +10,23 @@ namespace pyRevitCLI.Tests;
 public class CliHelpTests {
     /// <summary>Help must work without a configured clone, network, or Revit installation.</summary>
     [Fact]
-    public async Task HelpExitsSuccessfullyAndDescribesCommands() {
+    public Task HelpExitsSuccessfullyAndDescribesCommands() => AssertHelpPrinted("--help");
+
+    /// <summary>
+    ///     Regression for #4355: the commands that open a link print the main help for <c>--help</c> instead of
+    ///     failing to parse it, and open nothing.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("wiki")]
+    [InlineData("blog")]
+    [InlineData("docs")]
+    [InlineData("source")]
+    [InlineData("youtube")]
+    [InlineData("support")]
+    public Task LinkCommandHelpExitsSuccessfully(string command) => AssertHelpPrinted(command, "--help");
+
+    private static async Task AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))
             root = root.Parent;
@@ -28,7 +44,8 @@ public class CliHelpTests {
                 WorkingDirectory = temporary,
             };
             start.ArgumentList.Add(cliPath);
-            start.ArgumentList.Add("--help");
+            foreach (var argument in arguments)
+                start.ArgumentList.Add(argument);
             start.Environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = Path.Combine(temporary, "user");
             start.Environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = Path.Combine(temporary, "machine");
             using var process = Process.Start(start)!;

@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.PyRevit;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.NLog;
 using pyRevitLabs.NLog.Config;
@@ -29,6 +30,10 @@ namespace pyRevitCLI {
     /// session and every write goes through one lock.
     /// Implements the tools subset of MCP (initialize, ping, tools/list, tools/call) with
     /// newline-delimited JSON-RPC 2.0; no SDK dependency.
+    /// Two protocol eras are served concurrently on one process. A request whose <c>params._meta</c> carries the
+    /// 2026-07-28 protocol keys (see <see cref="McpProtocol"/>) is answered statelessly under the new rules, and may
+    /// use <c>server/discover</c> and the skills extension (see <see cref="SkillsExtension"/>); every other request
+    /// takes the legacy path, whose output is unchanged. No state survives between requests of either era.
     /// Malformed request fields receive JSON-RPC errors; notifications receive no response.
     /// Unexpected dispatch failures receive an internal error without ending the session.
     /// Tool arguments are checked against the tool's inputSchema before any request reaches
@@ -67,6 +72,7 @@ namespace pyRevitCLI {
         private readonly AsyncLocal<string> sentRequestId = new AsyncLocal<string>();
         private TextWriter output;
         private volatile string clientName;
+        private readonly AsyncLocal<string> callClientName = new AsyncLocal<string>();
 
         private PyRevitMcpServer(string defaultRevit) {
             this.defaultRevit = defaultRevit;
@@ -141,9 +147,16 @@ namespace pyRevitCLI {
                 }
 
                 var parameters = message["params"] as JObject ?? new JObject();
+                var modern = McpProtocol.IsModern(parameters);
+                if (modern && id.Type != JTokenType.Integer && id.Type != JTokenType.String) {
+                    Write(Error(null, -32600, "Invalid Request: a modern request needs a string or integer id."));
+                    continue;
+                }
                 try {
+                    if (modern)
+                        McpProtocol.Validate(parameters);
                     switch (method) {
-                        case "initialize":
+                        case "initialize" when !modern:
                             if ((parameters["protocolVersion"] as JValue)?.Value is not string) {
                                 Write(Error(id, -32602, "Invalid params: missing or invalid 'protocolVersion'; expected a string."));
                                 break;
@@ -151,10 +164,19 @@ namespace pyRevitCLI {
                             Write(Result(id, Initialize(parameters)));
                             break;
                         case "ping":
-                            Write(Result(id, new JObject()));
+                            Write(Result(id, Envelope(modern, new JObject())));
+                            break;
+                        case "server/discover" when modern:
+                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()), SkillNamesCacheScope())));
+                            break;
+                        case "skills/list" when modern:
+                        case "skills/get" when modern:
+                        case "resources/list" when modern:
+                        case "resources/read" when modern:
+                            Write(Result(id, HandleSkillsMethod(method, parameters)));
                             break;
                         case "tools/list":
-                            Write(Result(id, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }));
+                            Write(Result(id, Envelope(modern, new JObject { ["tools"] = new JArray(tools.Select(tool => tool.Describe())) }, cacheable: true, SkillNamesCacheScope())));
                             break;
                         case "tools/call":
                             inFlight.RemoveAll(call => call.Task.IsCompleted);
@@ -163,7 +185,7 @@ namespace pyRevitCLI {
                             var tracked = pendingCalls.TryAdd(key, cancellation);
                             inFlight.Add((Task.Run(() => {
                                 try {
-                                    CallTool(id, parameters, cancellation);
+                                    CallTool(id, parameters, cancellation, modern);
                                 }
                                 finally {
                                     if (tracked)
@@ -175,6 +197,9 @@ namespace pyRevitCLI {
                             Write(Error(id, -32601, "Method not found"));
                             break;
                     }
+                }
+                catch (McpRequestException ex) {
+                    Write(Error(id, ex.Code, ex.Message, ex.Details));
                 }
                 catch (Exception) {
                     Write(Error(id, -32603, "Internal error"));
@@ -190,6 +215,28 @@ namespace pyRevitCLI {
                 return;
             var abandoned = inFlight.Where(call => !call.Task.IsCompleted).Select(call => call.Key);
             System.Console.Error.WriteLine("pyrevit mcp: exiting with calls still running (request ids: " + string.Join(", ", abandoned) + ")");
+        }
+
+        private static JObject Envelope(bool modern, JObject result, bool cacheable = false, string cacheScope = "public") {
+            return modern ? McpProtocol.Complete(result, cacheable, cacheScope) : result;
+        }
+
+        private static string SkillNamesCacheScope() {
+            return McpProtocol.SkillNamesCacheScope(PyRevitConfigs.GetAgentUserSkillsEnabled());
+        }
+
+        private static JObject HandleSkillsMethod(string method, JObject parameters) {
+            var skills = new SkillsExtension(PyRevitAgentSkills.ShippedSkillsDir);
+            switch (method) {
+                case "skills/list":
+                    return skills.List(parameters);
+                case "resources/list":
+                    return skills.ResourcesList(parameters);
+            }
+            var uri = (parameters["uri"] as JValue)?.Value as string;
+            if (uri == null)
+                throw new McpRequestException(McpProtocol.InvalidParams, "Invalid params: uri is required and must be a string.");
+            return method == "skills/get" ? skills.Get(uri) : skills.Read(uri);
         }
 
         /// <remarks>
@@ -233,10 +280,11 @@ namespace pyRevitCLI {
             }
         }
 
-        private void CallTool(JToken id, JObject parameters, CancellationTokenSource cancellation) {
+        private void CallTool(JToken id, JObject parameters, CancellationTokenSource cancellation, bool modern) {
             callCancellation.Value = cancellation.Token;
             Timer progress = null;
             sentRequestId.Value = null;
+            callClientName.Value = modern ? McpProtocol.ClientName(parameters) : clientName;
             try {
                 JObject result;
                 try {
@@ -285,7 +333,7 @@ namespace pyRevitCLI {
                 }
                 StopProgress(progress);
                 progress = null;
-                AnswerUnlessCancelled(cancellation, Result(id, result));
+                AnswerUnlessCancelled(cancellation, Result(id, Envelope(modern, result)));
             }
             finally {
                 StopProgress(progress);
@@ -374,6 +422,7 @@ namespace pyRevitCLI {
             try {
                 var pong = PyRevitAgentClient.Ping(instance, WithClient(new JObject()));
                 entry["responding"] = true;
+                entry["disabled_by_admin"] = pong?.Value<bool?>("disabled_by_admin") ?? false;
                 if (pong?["session"] is JObject session)
                     entry["session"] = session;
             }
@@ -401,6 +450,7 @@ namespace pyRevitCLI {
             var instance = PyRevitAgentClient.Resolve(string.IsNullOrWhiteSpace(requested) ? defaultRevit : requested);
             var requestId = PyRevitAgentClient.NewRequestId();
             var cancellation = callCancellation.Value;
+            WithClient(parameters);
             if (!exclusive) {
                 if (sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
@@ -422,7 +472,7 @@ namespace pyRevitCLI {
                     AgentOutcome.NotSent);
             }
             try {
-                var answer = PyRevitAgentClient.Call(instance, method, WithClient(parameters), cancellation, requestId: requestId);
+                var answer = PyRevitAgentClient.Call(instance, method, parameters, cancellation, requestId: requestId);
                 if (method == "run" || sentRequestId.Value == null)
                     sentRequestId.Value = requestId;
                 return answer;
@@ -433,7 +483,7 @@ namespace pyRevitCLI {
         }
 
         private JObject WithClient(JObject parameters) {
-            var name = clientName;
+            var name = callClientName.Value;
             if (!string.IsNullOrWhiteSpace(name))
                 parameters["client"] = name;
             return parameters;
@@ -442,6 +492,39 @@ namespace pyRevitCLI {
         private JToken RunScript(JObject arguments, string mode) {
             return ResolveMissingApiName(arguments, PyRevitMcpRunResults.Compact(
                 (JObject)CallRevit(arguments, "run", RunParameters(arguments, mode))));
+        }
+
+        /// <summary>
+        /// Runs a script, or a marked modify operation named by <c>operation</c>, as a modify or
+        /// dry run.
+        /// </summary>
+        /// <remarks>
+        /// An operation runs the fixed <see cref="PyRevitAutomationOperations.MarkedModifyOperationSource"/>
+        /// through the same <c>run</c> request as a script, so approval, policy and the single undo
+        /// entry apply unchanged. Its title defaults to the operation's summary and it takes no
+        /// <c>workspace</c>.
+        /// </remarks>
+        /// <exception cref="AgentClientException">
+        /// <c>invalid_params</c> unless exactly one of <c>script</c> and <c>operation</c> is given.
+        /// </exception>
+        private JToken RunModify(JObject arguments) {
+            var mode = (arguments.Value<bool?>("dry_run") ?? false) ? "dry_run" : "modify";
+            var operationId = Text(arguments, "operation");
+            var hasScript = !string.IsNullOrWhiteSpace(arguments.Value<string>("script"));
+            if (string.IsNullOrEmpty(operationId) == !hasScript)
+                throw new AgentClientException("invalid_params",
+                    "Pass exactly one of 'script' (Python source) or 'operation' (a run_modify_operation id from list_automation).");
+            if (hasScript)
+                return RunScript(arguments, mode);
+
+            var operation = PyRevitAutomationOperations.ResolveModify(operationId, arguments["inputs"] ?? new JObject());
+            var call = (JObject)arguments.DeepClone();
+            call["script"] = operation["source"];
+            call["inputs"] = operation["inputs"];
+            call.Remove("workspace");
+            if (string.IsNullOrEmpty(Text(call, "title")))
+                call["title"] = operation["title"];
+            return RunScript(call, mode);
         }
 
         private JToken LookupRevitApi(JObject arguments) {
@@ -718,11 +801,14 @@ namespace pyRevitCLI {
             return new JObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
         }
 
-        private static JObject Error(JToken id, int code, string message) {
+        private static JObject Error(JToken id, int code, string message, JObject data = null) {
+            var error = new JObject { ["code"] = code, ["message"] = message };
+            if (data != null)
+                error["data"] = data;
             return new JObject {
                 ["jsonrpc"] = "2.0",
                 ["id"] = id,
-                ["error"] = new JObject { ["code"] = code, ["message"] = message },
+                ["error"] = error,
             };
         }
 
@@ -783,7 +869,7 @@ namespace pyRevitCLI {
             return new JObject {
                 ["type"] = "string",
                 ["enum"] = new JArray("ironpython", "cpython"),
-                ["description"] = "Script engine. Defaults to get_context.scripting.default_engine; see scripting.engines for each engine's Python version and syntax limits.",
+                ["description"] = "Script engine. Defaults to get_context.scripting.default_engine; see scripting.engines for each engine's Python version and syntax limits. An administrator can lock the engine, and a run that names another one is refused with engine_locked.",
             };
         }
 
@@ -797,10 +883,10 @@ namespace pyRevitCLI {
             };
         }
 
-        private static JObject InputsProperty() {
+        private static JObject InputsProperty(string description = null) {
             return new JObject {
                 ["type"] = "object",
-                ["description"] = "Values exposed to the script as the `inputs` dict.",
+                ["description"] = description ?? "Values exposed to the script as the `inputs` dict.",
             };
         }
 
@@ -916,7 +1002,9 @@ namespace pyRevitCLI {
 
                 new McpTool("list_automation", readOnly: true, new string[0],
                     () => ("List the reviewed pyRevit and rpw automation APIs by stable identifier. An entry with invocable true runs through run_automation, "
-                        + "taking the inputs it lists (element = an element id). Results are paginated and work without Revit.",
+                        + "taking the inputs it lists (element = an element id resolved to the element, elements = a list of them, element_id and element_ids = ids kept as ElementId, "
+                        + "point = [x, y] or [x, y, z] of numbers or length strings, points = a list of points, strings = a list of strings, enum:A|B = one of the listed values). "
+                        + "An entry with run_modify_operation true changes the model: call run_modify with operation set to its id and those inputs. Results are paginated and work without Revit.",
                         new JObject {
                             ["offset"] = new JObject { ["type"] = "integer", ["minimum"] = 0, ["description"] = "Zero-based result offset." },
                             ["limit"] = new JObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 50, ["description"] = "Results to return, default 25." },
@@ -1001,7 +1089,8 @@ namespace pyRevitCLI {
                         + "through Revit and works for any view by name or id; a name shared by several views fails with "
                         + "view_ambiguous listing their ids; pass 'view_type' to narrow by type. mode 'viewport' renders an open view through Revit "
                         + "cropped to the region its window shows now: the user's zoom, pan and temporary isolate, without "
-                        + "selection highlight, and unaffected by other windows. mode 'screen' captures the active view's window "
+                        + "selection highlight, and unaffected by other windows; it fails with view_too_narrow when the window is "
+                        + "more than 4 times taller than wide (activate the view and enlarge its window, or use mode 'export'). mode 'screen' captures the active view's window "
                         + "exactly as the user sees it, including selection and temporary isolate; it fails with view_not_active "
                         + "for any other view and with view_obscured when another application covers the view. view '3d' renders a temporary "
                         + "3D view of model categories only, framed by a section box around the whole model or around 'elements', "
@@ -1101,21 +1190,22 @@ namespace pyRevitCLI {
                         }),
                     arguments => RunScript(arguments, "query"), openWorld: true),
 
-                new McpTool("run_modify", readOnly: false, new[] { "script", "title", "document" },
-                    () => ("Run a Python script that changes the model. With dry_run=true the change set is returned and everything is rolled back. Otherwise, under agent policy 'ask', Revit shows the user an approval prompt with the changed elements isolated; under policy 'auto' the change is committed directly. Kept changes become one undo entry named 'Agent: <title>'. Status 'rejected' means the user discarded the changes.",
+                new McpTool("run_modify", readOnly: false, new[] { "document" },
+                    () => ("Run a Python script that changes the model, or a reviewed modify operation (run_modify_operation in list_automation) named by operation with its inputs; pass exactly one of script or operation. With dry_run=true the change set is returned and everything is rolled back. Otherwise, under agent policy 'ask', Revit shows the user an approval prompt with the changed elements isolated; under policy 'auto' the change is committed directly. Kept changes become one undo entry named 'Agent: <title>'. Status 'rejected' means the user discarded the changes.",
                         new JObject {
-                            ["script"] = new JObject { ["type"] = "string", ["description"] = "Python source. Open transactions with DB.Transaction; assign `result` to return data." },
+                            ["script"] = new JObject { ["type"] = "string", ["description"] = "Python source. Open transactions with DB.Transaction; assign `result` to return data. Required unless operation is given." },
+                            ["operation"] = new JObject { ["type"] = "string", ["description"] = "Id of a marked modify operation from list_automation (run_modify_operation true), such as pyrevit.walls.create. Runs a fixed script that calls it with inputs; not allowed together with script." },
                             ["document"] = DocumentProperty("Key of the document to change, from get_context; the script's `doc`. The run may also change the session's other documents; changing a document outside the session fails it."),
-                            ["title"] = TitleProperty("What the change does, in a few words. The user sees it in Revit's agent panel and approval prompt, and it becomes the undo name."),
+                            ["title"] = TitleProperty("What the change does, in a few words. The user sees it in Revit's agent panel and approval prompt, and it becomes the undo name. Required with script; defaults to the operation's summary."),
                             ["reason"] = ReasonProperty(),
                             ["dry_run"] = new JObject { ["type"] = "boolean", ["description"] = "Preview only: run, report the change set, roll back." },
-                            ["inputs"] = InputsProperty(),
+                            ["inputs"] = InputsProperty("Inputs object: the script's `inputs`, or the operation's inputs as listed by list_automation."),
                             ["engine"] = EngineProperty(),
                             ["timeout_s"] = TimeoutProperty(),
                             ["workspace"] = WorkspaceProperty(),
                             ["revit"] = RevitProperty(),
                         }),
-                    arguments => RunScript(arguments, (arguments.Value<bool?>("dry_run") ?? false) ? "dry_run" : "modify"), openWorld: true),
+                    RunModify, openWorld: true),
 
                 new McpTool("get_run", readOnly: true, new[] { "run_id" },
                     () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).",

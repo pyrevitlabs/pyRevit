@@ -15,6 +15,26 @@ Install pyRevit with one of the **pyRevit** installers. It already contains the 
 
 The **pyRevit CLI** installers are for administrators who deploy and configure pyRevit themselves with `pyrevit clones` and `pyrevit attach`, for example in a deployment script. They install `pyrevit.exe` and nothing else: no pyRevit clone and no extensions.
 
+## Update pyRevit
+
+Close Revit and run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
+
+Before it copies the new release, and only when the install folder holds an install made by the same installer, it deletes the folders it ships: `bin`, `pyrevitlib`, `site-packages` and the bundled `pyRevit*.extension` folders under `extensions`. A tool that the new release removed or renamed is gone after the update. Everything else in the install folder stays, such as your own extensions next to the bundled ones in `extensions`. Changes you made inside the folders the installer ships are lost. The [configuration file](teams/configuration-file.md) and the extensions installed with the **Extensions** tool or `pyrevit extend` are outside the install folder by default and stay too.
+
+The pyRevit CLI `.exe` installers update their own install folder the same way: they delete its `bin` folder before they copy the new release. The `.msi` replaces only the files it installed; other files in its `bin` folder stay.
+
+The all-users CLI `.exe` and the `.msi` both install to `Program Files\pyRevit CLI`. Keep using the package type you installed: uninstalling one of them removes files the other still needs. To switch between the `.exe` and the `.msi`, uninstall the existing pyRevit CLI first.
+
+### Switch between per user and all users
+
+The per-user installer stops when pyRevit is installed for all users, and the all-users installer stops when pyRevit is installed for your user account. Its message names the existing install folder. A silent install (`/VERYSILENT`) stops without a message: with exit code 1, or with exit code 3 when a last check, just before it copies files, finds the other install. To switch, uninstall the existing install in **Settings > Apps > Installed apps**, then run the other installer. An entry in **Installed apps** whose install folder no longer exists does not stop the installer. The pyRevit CLI `.exe` installers do the same for an installed pyRevit CLI. They do not detect a CLI installed with the `.msi`, and the `.msi` does not check for a per-user CLI.
+
+The all-users installer only sees the per-user install of the account that approves its elevation prompt. A deployment tool that runs it under another account does not stop at a user's per-user install.
+
+!!! warning "Installs of pyRevit 5.3 and older"
+
+    Their installers registered every release as a separate program, which this installer does not detect. Uninstall such a release before installing this one. Otherwise Windows lists both, and uninstalling the old one later can remove files of this one.
+
 ## What the CLI installers do to an existing setup
 
 This is by design. Installing, and uninstalling, the CLI starts from a clean slate by running:

@@ -16,6 +16,7 @@ from pyrevit.compat import get_elementid_value_func
     mode="modify",
     effects=("model.write",),
     transaction="caller",
+    inputs=("element: element", "new_name: string"),
 )
 def set_name(element, new_name):
     element.Name = new_name

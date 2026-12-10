@@ -4,9 +4,10 @@
 
 import re
 
-from pyrevit import DB
+from pyrevit import DB, DOCS
+from pyrevit import automation
 from pyrevit.compat import get_elementid_value_func
-import pyrevit.revit.db.query as q
+from pyrevit.revit.db import query as q
 
 # fmt: off
 _COPY_SUFFIXES = {
@@ -73,12 +74,12 @@ def count_unbounded_rooms(rooms):
     return sum(1 for room in rooms if room.Area == 0)
 
 
-def count_analytical_model_activated(document):
+def count_analytical_model_activated(doc=None):
     """
     Returns the number of activated analytical models in the document.
 
     Args:
-    document (Document): A Revit document.
+    doc (Document, optional): A Revit document, defaults to the active one.
 
     Returns:
     int: The number of elements with the analytical model activated in the document.
@@ -89,7 +90,7 @@ def count_analytical_model_activated(document):
     rule = DB.FilterIntegerRule(provider, evaluator, 1)
     elem_param_filter = DB.ElementParameterFilter(rule)
     return (
-        DB.FilteredElementCollector(document)
+        DB.FilteredElementCollector(doc or DOCS.doc)
         .WherePasses(elem_param_filter)
         .GetElementCount()
     )
@@ -167,17 +168,23 @@ def count_unused_filters_in_views(view_list, filters):
     return unused_view_filters_count
 
 
-def count_linked_dwg_files(document):
+@automation.operation(
+    "pyrevit.counts.linked-dwg",
+    PlainEnglish="Count the linked DWG files in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
+def count_linked_dwg_files(doc=None):
     """
     Returns the number of linked DWG files in the document.
 
     Args:
-        document (DB.Document): The Revit document to search for linked DWG files.
+        doc (DB.Document, optional): The Revit document to search for linked DWG files, defaults to the active one.
 
     Returns:
         int: The number of linked DWG files in the document.
     """
-    dwg_collector = q.get_elements_by_class(DB.ImportInstance, doc=document)
+    dwg_collector = q.get_elements_by_class(DB.ImportInstance, doc=doc or DOCS.doc)
     if not dwg_collector:
         return 0
     dwg_imported = 0
@@ -187,17 +194,25 @@ def count_linked_dwg_files(document):
     return len(dwg_collector) - dwg_imported
 
 
-def count_in_place_families(document):
+@automation.operation(
+    "pyrevit.counts.in-place-families",
+    PlainEnglish="Count the in-place family instances in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
+def count_in_place_families(doc=None):
     """
     This function collects all the in-place families in the given document and returns their count.
 
     Args:
-    - document: The Revit document to search for in-place families in.
+    - doc: The Revit document to search for in-place families in, defaults to the active one.
 
     Returns:
     - int: The count of in-place families.
     """
-    familyinstance_collector = q.get_elements_by_class(DB.FamilyInstance, doc=document)
+    familyinstance_collector = q.get_elements_by_class(
+        DB.FamilyInstance, doc=doc or DOCS.doc
+    )
     in_place_family_count = sum(
         1
         for x in familyinstance_collector
@@ -206,17 +221,23 @@ def count_in_place_families(document):
     return in_place_family_count
 
 
-def count_total_families(document):
+@automation.operation(
+    "pyrevit.counts.families",
+    PlainEnglish="Count the unique editable family names in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
+def count_total_families(doc=None):
     """
     Counts the total number of unique family names in the given Revit document.
 
     Args:
-        document: The Revit document to count families from.
+        doc: The Revit document to count families from, defaults to the active one.
 
     Returns:
         int: The total number of unique family names in the document.
     """
-    families_collection = q.get_families(document, only_editable=True)
+    families_collection = q.get_families(doc or DOCS.doc, only_editable=True)
     unique_families = []
     for fam in families_collection:
         if fam.Name not in unique_families:
@@ -338,30 +359,42 @@ def count_dimension_overrides(dimensions):
     return dim_overrides_count
 
 
-def count_revision_clouds(document):
+@automation.operation(
+    "pyrevit.counts.revision-clouds",
+    PlainEnglish="Count the revision clouds in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
+def count_revision_clouds(doc=None):
     """
     Returns the number of revision clouds in the given document.
 
     Args:
-        document (DB.Document): The document to search for revision clouds in. Defaults to the active document.
+        doc (DB.Document, optional): The document to search for revision clouds in. Defaults to the active document.
 
     Returns:
         int: The number of revision clouds in the document.
     """
     return (
-        DB.FilteredElementCollector(document)
+        DB.FilteredElementCollector(doc or DOCS.doc)
         .OfCategory(DB.BuiltInCategory.OST_RevisionClouds)
         .WhereElementIsNotElementType()
         .GetElementCount()
     )
 
 
-def count_groups(doc):
+@automation.operation(
+    "pyrevit.counts.groups",
+    PlainEnglish="Count model and detail group instances and types, excluding array members.",
+    effects=("model.read",),
+    inputs=(),
+)
+def count_groups(doc=None):
     """
     Counts the instances and types of model and detail groups in a Revit document, excluding array members.
 
     Args:
-        doc (DB.Document): The Revit document to process.
+        doc (DB.Document, optional): The Revit document to process, defaults to the active one.
 
     Returns:
         tuple: A tuple containing four integers:
@@ -370,6 +403,7 @@ def count_groups(doc):
             - detail_group_instances_count (int): The count of detail group instances.
             - detail_group_types_count (int): The count of detail group types.
     """
+    doc = doc or DOCS.doc
     arrays_members_collector = (
         DB.FilteredElementCollector(doc)
         .OfCategory(DB.BuiltInCategory.OST_IOSArrays)

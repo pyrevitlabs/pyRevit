@@ -387,6 +387,7 @@ namespace pyRevitCLI {
                             { "session",                "Show (status), request, pause or end the agent session; only Revit can start one" },
                             { "record",                 "Start, stop or check a recording of what happens in Revit; the user confirms a start in Revit" },
                             { "recordings",             "List recent recordings" },
+                            { "skills",                 "Install, check or remove the shipped agent skills in the skill folders of other coding agents" },
                         },
                         options: new Dictionary<string, string>() {
                             { "--json",                 "Print status as json" },
@@ -400,10 +401,10 @@ namespace pyRevitCLI {
                             { "<api_name>",             "Revit API type or member, e.g. Wall, Wall.Create, ElementId.Value" },
                             { "<script_file>",          "Python script to run" },
                             { "--mode=<run_mode>",      "query (default), dry_run or modify" },
-                            { "--engine=<engine_name>", "ironpython or cpython (default: configured agent engine)" },
+                            { "--engine=<engine_name>", "ironpython or cpython (default: configured agent engine; refused if an administrator locked another)" },
                             { "--title=<run_title>",    "Run title; used as the undo name for modify runs" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as `inputs`" },
-                            { "--revit=<revit_year>",   "Target Revit year, process id or clone name when several are running" },
+                            { "--revit=<year|pid|clone>", "Target Revit year, process id or clone name when several are running" },
                             { "--timeout=<seconds>",    "Stop the script after this many seconds (default 300, max 3600)" },
                             { "--workspace=<folder>",   "Folder of your own modules to put on sys.path for the run" },
                             { "--document=<document_key>", "Document to run, capture or inspect in: a key from 'agent context' (default: the active document)" },
@@ -417,6 +418,11 @@ namespace pyRevitCLI {
                             { "--max-screenshots=<count>", "Most screenshots in one recording, 0 to 100 (default 20)" },
                             { "--max-events=<count>",   "Most events in one recording, 1 to 20000 (default 5000)" },
                             { "--max-duration=<seconds>", "Stop the recording after this long, 1 to 14400 (default 1800)" },
+                            { "--scope=<scope>",        "project (default) or user, for 'agent skills'" },
+                            { "--target=<targets>",     "Comma-separated agents (default), antigravity, claude, copilot, opencode, for 'agent skills'" },
+                            { "--path=<folder>",        "Project folder for the project scope (default: current folder); never the skills folder itself" },
+                            { "--force",                "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write" },
+                            { "--prefix",               "Install a skill whose name is taken by another folder as pyrevit-<name>" },
                         });
 
                 case PyRevitCLICommandType.Mcp:
@@ -429,7 +435,7 @@ namespace pyRevitCLI {
                             { "uninstall",              "Remove 'pyrevit mcp' from an MCP client" },
                         },
                         options: new Dictionary<string, string>() {
-                            { "--revit=<revit_year>",   "Default target Revit year, process id or clone name for the server" },
+                            { "--revit=<year|pid|clone>", "Default target Revit year, process id or clone name for the server" },
                             { "claude | codex",         "Claude Code, OpenAI Codex (configured through their CLIs)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
@@ -444,7 +450,7 @@ namespace pyRevitCLI {
                         header: "Manage pyRevit configurations",
                         mgmtCommands: new Dictionary<string, string>() {
                             { "routes",                 "Routes configurations" },
-                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, session and recording start, reckless runs)" },
+                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, session and recording start, reckless runs, admin lock)" },
                             { "telemetry",              "Script Telemetry configurations" },
                             { "apptelemetry",           "Application Telemetry configurations" },
                         },

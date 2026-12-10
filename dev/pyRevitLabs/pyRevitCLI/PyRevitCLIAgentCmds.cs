@@ -44,6 +44,10 @@ namespace pyRevitCLI {
                 PyRevitConfigs.GetAgentUserSkillsEnabled() ? "enabled" : "disabled",
                 PyRevitConfigs.GetAgentReckless() ? ", reckless runs: on" : string.Empty));
 
+            var managed = LockableKeys.Where(PyRevitConfigs.IsAgentKeyManaged).ToList();
+            if (managed.Count > 0)
+                Console.WriteLine("Set by your administrator: " + string.Join(", ", managed));
+
             if (instances.Count == 0) {
                 Console.WriteLine("No running Revit with the agent host.");
                 return;
@@ -64,8 +68,11 @@ namespace pyRevitCLI {
         internal static string StatusLine(AgentInstance instance) {
             string state;
             try {
-                instance.Refresh(PyRevitAgentClient.Ping(instance, identity: true));
-                state = "responding";
+                var ping = PyRevitAgentClient.Ping(instance, identity: true);
+                instance.Refresh(ping);
+                state = ping?.Value<bool?>("disabled_by_admin") == true
+                    ? "responding, but disabled by your administrator"
+                    : "responding";
             }
             catch (AgentClientException ex) when (ex.Code == "revit_busy" && PyRevitAgentClient.PipeExists(instance.Pipe)) {
                 state = "busy";
@@ -399,6 +406,51 @@ namespace pyRevitCLI {
             }
         }
 
+        private static readonly string[] LockableKeys = {
+            PyRevitConsts.ConfigsAgentEnabledKey,
+            PyRevitConsts.ConfigsAgentPolicyKey,
+            PyRevitConsts.ConfigsAgentEngineKey,
+            PyRevitConsts.ConfigsAgentUserSkillsEnabledKey,
+            PyRevitConsts.ConfigsAgentRecklessKey,
+            PyRevitConsts.ConfigsAgentSessionStartKey,
+            PyRevitConsts.ConfigsAgentRecordingStartKey,
+        };
+
+        /// <summary>
+        /// The agent setting and value named on a <c>pyrevit configs agent lock</c> or
+        /// <c>unlock</c> command line. Either is null when the command names none.
+        /// </summary>
+        public static (string Key, string Value) ResolveLockArguments(IDictionary<string, DocoptNet.ValueObject> arguments) {
+            var key =
+                arguments["enabled"].IsTrue ? PyRevitConsts.ConfigsAgentEnabledKey
+                : arguments["policy"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyKey
+                : arguments["engine"].IsTrue ? PyRevitConsts.ConfigsAgentEngineKey
+                : arguments["skills"].IsTrue ? PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
+                : arguments["reckless"].IsTrue ? PyRevitConsts.ConfigsAgentRecklessKey
+                : arguments["sessionstart"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartKey
+                : arguments["recordingstart"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartKey
+                : null;
+            var value =
+                arguments["true"].IsTrue ? "true"
+                : arguments["false"].IsTrue ? "false"
+                : arguments["readonly"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyReadOnly
+                : arguments["ask"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAsk
+                : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyAuto
+                : arguments["user"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartUser
+                : arguments["ironpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineIronPython
+                : arguments["cpython"].IsTrue ? PyRevitConsts.ConfigsAgentEngineCPython
+                : null;
+            return (key, value);
+        }
+
+        private static string ManagedNote(string key) {
+            if (!PyRevitConfigs.IsAgentKeyManaged(key))
+                return string.Empty;
+            return key == PyRevitConsts.ConfigsAgentPolicyKey
+                ? " (administrator ceiling: " + PyRevitConfigs.GetAgentPolicyCeiling() + ")"
+                : " (set by your administrator)";
+        }
+
         public static void ConfigureEnabled(bool? enable) {
             if (enable.HasValue) {
                 PyRevitConfigs.SetAgentEnabled(enable.Value);
@@ -407,21 +459,25 @@ namespace pyRevitCLI {
                     : "Agent host disabled. Running Revit sessions refuse agent requests from now on.");
             }
             else
-                Console.WriteLine("Agent host is {0}", PyRevitConfigs.GetAgentEnabled() ? "Enabled" : "Disabled");
+                Console.WriteLine("Agent host is {0}{1}",
+                    PyRevitConfigs.GetAgentEnabled() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentEnabledKey));
         }
 
         public static void ConfigurePolicy(string policy) {
             if (policy != null)
                 PyRevitConfigs.SetAgentPolicy(policy);
             else
-                Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy());
+                Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentPolicyKey));
         }
 
         public static void ConfigureEngine(string engine) {
             if (engine != null)
                 PyRevitConfigs.SetAgentEngine(engine);
             else
-                Console.WriteLine("Agent default engine: " + PyRevitConfigs.GetAgentEngine());
+                Console.WriteLine("Agent default engine: " + PyRevitConfigs.GetAgentEngine()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentEngineKey));
         }
 
         public static void ConfigureUserSkills(bool? enable) {
@@ -430,7 +486,97 @@ namespace pyRevitCLI {
                 Console.WriteLine("Agent user skills {0}.", enable.Value ? "enabled" : "disabled");
             }
             else
-                Console.WriteLine("Agent user skills are {0}", PyRevitConfigs.GetAgentUserSkillsEnabled() ? "Enabled" : "Disabled");
+                Console.WriteLine("Agent user skills are {0}{1}",
+                    PyRevitConfigs.GetAgentUserSkillsEnabled() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentUserSkillsEnabledKey));
+        }
+
+        /// <summary>
+        /// <c>pyrevit configs agent lock</c>: lists the pinned settings, or pins one for every user
+        /// and then lists the pins in force, which shows the administrator what the merge of every
+        /// machine config file decided.
+        /// </summary>
+        /// <param name="key">The setting to pin, or null to list the current pins.</param>
+        /// <exception cref="PyRevitException">
+        /// A value is missing or invalid, or the process is not elevated.
+        /// </exception>
+        public static void ConfigureLock(string key, string value) {
+            if (key == null) {
+                PrintLocks();
+                return;
+            }
+
+            if (value == null)
+                throw new PyRevitException($"Give the value to lock \"{key}\" to.");
+
+            RequireElevation();
+            PyRevitConfigs.LockAgentKey(key, value, restrictAccess: true);
+            Console.WriteLine(LockedMessage(key, value));
+            PrintLocksInForce();
+        }
+
+        private static void PrintLocksInForce() {
+            Console.WriteLine();
+            Console.WriteLine("Agent locks in force now:");
+            PrintLocks();
+        }
+
+        /// <summary>
+        /// What <c>lock</c> reports once <paramref name="key"/> is pinned to <paramref name="value"/>.
+        /// </summary>
+        /// <remarks>
+        /// A start mode pinned to <c>auto</c> is the one pin a running Revit doesn't pick up on the
+        /// next request: it applies on the next pyRevit load, after the user confirms it.
+        /// </remarks>
+        public static string LockedMessage(string key, string value) {
+            var startKey = key == PyRevitConsts.ConfigsAgentSessionStartKey
+                || key == PyRevitConsts.ConfigsAgentRecordingStartKey;
+            if (startKey && string.Equals(value, PyRevitConsts.ConfigsAgentSessionStartAuto, StringComparison.OrdinalIgnoreCase))
+                return $"Locked agent setting \"{key}\" for all users. Running Revit sessions apply it on the next pyRevit reload, once the user confirms it in Revit.";
+            return $"Locked agent setting \"{key}\" for all users. Running Revit sessions pick it up on the next agent request.";
+        }
+
+        /// <summary>
+        /// <c>pyrevit configs agent unlock</c>: removes the pin on one setting, or on all of them,
+        /// then lists the pins still in force.
+        /// </summary>
+        /// <exception cref="PyRevitException">The process is not elevated.</exception>
+        public static void ConfigureUnlock(string key, bool all) {
+            RequireElevation();
+            if (all)
+                PyRevitConfigs.UnlockAllAgentKeys();
+            else
+                PyRevitConfigs.UnlockAgentKey(key);
+            Console.WriteLine(all ? "Unlocked every agent setting." : $"Unlocked agent setting \"{key}\".");
+            PrintLocksInForce();
+        }
+
+        private static void PrintLocks() {
+            var pinned = false;
+            foreach (var key in LockableKeys) {
+                if (PyRevitConfigs.GetAgentPin(key) == null)
+                    continue;
+                pinned = true;
+                Console.WriteLine("{0} = {1}{2}", key, PyRevitConfigs.GetAgentPin(key),
+                    key == PyRevitConsts.ConfigsAgentPolicyKey ? " (ceiling)" : string.Empty);
+            }
+            if (pinned)
+                WarnAboutFolderPermissions();
+            else
+                Console.WriteLine("No agent settings are locked.");
+        }
+
+        private static void WarnAboutFolderPermissions() {
+            var risk = PyRevitConfigs.GetAdminConfigFolderRisk();
+            if (risk != null)
+                Console.WriteLine("Warning: " + risk);
+        }
+
+        private static void RequireElevation() {
+            if (!PyRevitInstallScope.IsElevatedProcess())
+                throw new PyRevitException(
+                    "Locking agent settings changes the machine-wide config and needs an elevated "
+                    + "(administrator) command prompt.");
         }
 
         /// <summary>
@@ -445,7 +591,8 @@ namespace pyRevitCLI {
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
-                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart());
+                Console.WriteLine("Agent sessions start: " + PyRevitConfigs.GetAgentSessionStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentSessionStartKey));
         }
 
         /// <summary>
@@ -460,7 +607,8 @@ namespace pyRevitCLI {
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else
-                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart());
+                Console.WriteLine("Recordings start: " + PyRevitConfigs.GetAgentRecordingStart()
+                    + ManagedNote(PyRevitConsts.ConfigsAgentRecordingStartKey));
         }
 
         /// <summary>
@@ -475,7 +623,174 @@ namespace pyRevitCLI {
                     : "Reckless agent runs disabled. Applies to the next run.");
             }
             else
-                Console.WriteLine("Reckless agent runs are {0}", PyRevitConfigs.GetAgentReckless() ? "Enabled" : "Disabled");
+                Console.WriteLine("Reckless agent runs are {0}{1}",
+                    PyRevitConfigs.GetAgentReckless() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentRecklessKey));
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent skills install</c>: copies the shipped skills into the skill folders of the
+        /// chosen targets and prints what was installed, refreshed or skipped.
+        /// </summary>
+        /// <remarks>
+        /// Writes below the project folder (<paramref name="path"/> or the current folder) or the user
+        /// profile, never anywhere else; see <see cref="PyRevitAgentSkillInstaller"/>.
+        /// </remarks>
+        /// <exception cref="PyRevitException">An argument is invalid, or a skill could not be installed.</exception>
+        public static void InstallSkills(string scope, string targets, string path, bool force, bool prefix) {
+            var context = SkillsContext(scope, targets, path);
+            var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions { Force = force, Prefix = prefix });
+            report.Warnings.AddRange(PyRevitAgentSkillInstaller.UserSkillWarnings(UserSkillsToCheck()));
+            PrintSkillsReport(report);
+            ThrowOnFailures(report);
+            foreach (var line in SkillsAdvice(context, report))
+                PrintSkillLine(line);
+        }
+
+        /// <summary>
+        /// The follow-up hints after an install: Claude Code reads another folder, and the Antigravity CLI needs a reload.
+        /// Empty when nothing was installed or updated.
+        /// </summary>
+        internal static List<string> SkillsAdvice(SkillContext context, SkillsReport report) {
+            var advice = new List<string>();
+            if (!report.Actions.Any(action => action.State == SkillState.Installed || action.State == SkillState.Updated))
+                return advice;
+            if (!context.Includes("claude"))
+                advice.Add("Claude Code reads .claude/skills (add --target=claude).");
+            if (context.Includes("antigravity") || (context.Scope == SkillScope.Project && context.Includes("agents")))
+                advice.Add("The Antigravity CLI needs '/skills reload' after an install.");
+            return advice;
+        }
+
+        /// <summary>
+        /// The install command that refreshes exactly what a status run inspected.
+        /// </summary>
+        internal static string RefreshCommand(string scope, string targets, string path) {
+            var canonicalTargets = string.Join(",", SkillTargets.ParseTargets(targets));
+            return $"pyrevit agent skills install --scope={QuoteForShell(scope.Trim().ToLowerInvariant())} --target={QuoteForShell(canonicalTargets)}"
+                + (path == null ? string.Empty : $" --path={QuoteForShell(path)}");
+        }
+
+        /// <summary>
+        /// Quotes a command line value the way Windows argument parsing reads it back: backslashes before a quote
+        /// (embedded or closing) are doubled and embedded quotes are escaped.
+        /// </summary>
+        private static string QuoteForShell(string value) {
+            if (!value.Any(character => char.IsWhiteSpace(character) || "\"'&|<>^%()$;`!".IndexOf(character) >= 0))
+                return value;
+            var quoted = new System.Text.StringBuilder("\"");
+            var backslashes = 0;
+            foreach (var character in value) {
+                if (character == '\\') {
+                    backslashes++;
+                    continue;
+                }
+                quoted.Append('\\', character == '"' ? backslashes * 2 + 1 : backslashes);
+                quoted.Append(character);
+                backslashes = 0;
+            }
+            return quoted.Append('\\', backslashes * 2).Append('"').ToString();
+        }
+
+        /// <summary>
+        /// The punctuation, besides letters, digits and the ASCII space, that is inert inside double quotes in
+        /// cmd.exe, PowerShell and POSIX shells. Quotes of any kind, substitution, variable and history characters,
+        /// dashes and other whitespace are deliberately absent.
+        /// </summary>
+        private const string InertPunctuation = " _.,:\\/()&;+-=@#";
+
+        private static bool IsPasteSafe(string value) {
+            return value.All(character => char.IsLetterOrDigit(character) || InertPunctuation.IndexOf(character) >= 0);
+        }
+
+        /// <summary>
+        /// The warning printed when installed skills are stale. It carries the exact refresh command only when no
+        /// argument of it changes under console sanitizing and every value is made only of letters, digits and
+        /// <see cref="InertPunctuation"/>; otherwise it asks the user to repeat the original options, because a
+        /// sanitized path would select a different folder and an interpreted one could run something.
+        /// </summary>
+        internal static string StaleWarning(string scope, string targets, string path) {
+            var prefix = "Warning: some installed skills are stale. ";
+            var command = RefreshCommand(scope, targets, path);
+            var values = new[] { scope.Trim(), string.Join(",", SkillTargets.ParseTargets(targets)), path ?? string.Empty };
+            if (SkillFiles.Printable(command) == command && values.All(IsPasteSafe))
+                return $"{prefix}Run '{command}' to refresh them.";
+            var safeScope = SkillFiles.Printable(scope.Trim().ToLowerInvariant());
+            var safeTargets = SkillFiles.Printable(string.Join(",", SkillTargets.ParseTargets(targets)));
+            return $"{prefix}Repeat your original 'pyrevit agent skills install' options (scope {safeScope}, target {safeTargets}) to refresh them; the --path contains characters that cannot be shown or that a shell would interpret.";
+        }
+
+        private static void PrintSkillLine(string line) {
+            Console.WriteLine(SkillFiles.Printable(line));
+        }
+
+        /// <summary>
+        /// The <c>status --json</c> text; every string is stripped of control and bidi characters like the text output.
+        /// </summary>
+        internal static string SkillsJson(SkillsReport report) {
+            return new JObject {
+                ["skills"] = new JArray(report.Actions.Select(action => new JObject {
+                    ["target"] = SkillFiles.Printable(action.Target),
+                    ["skill"] = SkillFiles.Printable(action.Skill),
+                    ["state"] = action.State.Label(),
+                    ["folder"] = SkillFiles.Printable(action.Folder),
+                })),
+                ["warnings"] = new JArray(report.Warnings.Select(SkillFiles.Printable)),
+            }.ToString(Formatting.Indented);
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent skills status</c>: prints whether each shipped skill is current, stale, edited,
+        /// missing or blocked by a folder pyRevit did not write. A stale copy is a warning, not an error.
+        /// </summary>
+        public static void PrintSkillsStatus(string scope, string targets, string path, bool json) {
+            var report = PyRevitAgentSkillInstaller.Status(SkillsContext(scope, targets, path));
+            report.Warnings.AddRange(PyRevitAgentSkillInstaller.UserSkillWarnings(UserSkillsToCheck()));
+            if (json) {
+                Console.WriteLine(SkillsJson(report));
+                return;
+            }
+            PrintSkillsReport(report);
+            if (report.Actions.Any(action => action.State == SkillState.Stale))
+                PrintSkillLine(StaleWarning(scope, targets, path));
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent skills uninstall</c>: removes the pyRevit-owned skill folders of the chosen targets.
+        /// An edited copy is kept unless <paramref name="force"/>.
+        /// </summary>
+        public static void UninstallSkills(string scope, string targets, string path, bool force) {
+            var context = SkillContext.CreateForUninstall(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
+            var report = PyRevitAgentSkillInstaller.Uninstall(context, force);
+            PrintSkillsReport(report);
+            ThrowOnFailures(report);
+            if (!report.Actions.Any(action => action.State == SkillState.Removed))
+                PrintSkillLine("No pyRevit skills removed.");
+        }
+
+        private static void PrintSkillsReport(SkillsReport report) {
+            foreach (var action in report.Actions)
+                PrintSkillLine($"{action.State.Label(),-9} {action.Skill} ({action.Target}: {action.Folder})");
+            foreach (var warning in report.Warnings)
+                PrintSkillLine("Warning: " + warning);
+        }
+
+        private static void ThrowOnFailures(SkillsReport report) {
+            var failed = report.Actions.Count(action => action.State == SkillState.Failed);
+            if (failed > 0)
+                throw new PyRevitException($"{failed} skill(s) failed, see the warnings above.");
+        }
+
+        private static SkillContext SkillsContext(string scope, string targets, string path) {
+            return SkillContext.Create(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
+        }
+
+        private static string UserProfile() {
+            return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        }
+
+        private static string UserSkillsToCheck() {
+            return PyRevitConfigs.GetAgentUserSkillsEnabled() ? PyRevitAgentSkills.UserSkillsDir : null;
         }
 
         /// <summary>
@@ -494,6 +809,8 @@ namespace pyRevitCLI {
             Console.WriteLine($"Registered MCP server \"{McpServerName}\" ({command} mcp) with {client}.");
             if (PyRevitConfigs.GetAgentEnabled())
                 Console.WriteLine("Agent host remains enabled. Reload pyRevit or restart Revit, then restart the MCP client.");
+            else if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey))
+                Console.WriteLine("The agent host is disabled by your administrator, so the MCP server will not reach Revit.");
             else
                 Console.WriteLine("Enable the agent host with 'pyrevit configs agent enable', reload pyRevit or restart Revit, then restart the MCP client.");
         }

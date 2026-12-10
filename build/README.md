@@ -55,7 +55,7 @@ Debug configuration:
 dotnet run -c Debug -- ci
 ```
 
-Outputs land under `bin/` (`netfx/`, `netcore/`, engines, CLI, doctor, autocomplete, etc.). LibGit2 native DLL verification runs at the end of `ci`.
+Outputs land under `bin/` (`netfx/`, `netcore/`, engines, CLI, doctor, autocomplete, etc.). LibGit2 native DLL verification runs at the end of `ci`. Native binaries for non-Windows platforms are removed from the `runtimes\` folders under `bin/`. The autocomplete app builds with the Go module versions pinned in its `go.mod`; update them in their own commits.
 
 `Channel=none` (the default) is valid for unsigned local builds and fork PR validation. The pipeline seeds `bin/pyrevit-products.json` from [`release/pyrevit-products.json`](../release/pyrevit-products.json) before building labs.
 

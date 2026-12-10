@@ -3,7 +3,7 @@
 !!! warning ""
 
     pyRevit Routes is a **DRAFT** and is subject to change  
-        There is no authentication mechanism implemented yet
+        Routes has no authentication mechanism
 
 !!! warning ""
 
@@ -43,8 +43,10 @@ Note that the extension does not include anything else other than the `startup.p
 Now let's open the `startup.py` and import the `routes` module. This module provides the functionality we need to define the API:
 
 ```python
-# first import the routes module and the Revit DB namespace
+# first import the routes module, the Revit DB namespace
+# and the element id helper that works on every Revit version
 from pyrevit import DB, routes
+from pyrevit.compat import get_elementid_value_func
 ```
 
 Then we need to define a new API...
@@ -116,7 +118,8 @@ def get_doors(doc):
               .ToElements()
 
     # let's grab the integer ids of the door instances
-    doors_data = [x.Id.IntegerValue for x in doors]
+    get_elementid_value = get_elementid_value_func()
+    doors_data = [get_elementid_value(x.Id) for x in doors]
 ```
 
 and now we can use the `routes` module again to prepare a reponse:
@@ -129,7 +132,8 @@ def get_doors(doc):
               .OfCategory(DB.BuiltInCategory.OST_Doors)\
               .WhereElementIsNotElementType()\
               .ToElements()
-    doors_data = [x.Id.IntegerValue for x in doors]
+    get_elementid_value = get_elementid_value_func()
+    doors_data = [get_elementid_value(x.Id) for x in doors]
 
     # create response and return
     return routes.make_response(data=doors_data)
@@ -149,20 +153,28 @@ The default port for the server is set to `48884` . The first instance of Revit 
 
 Now Restart Revit. This time Revit will run the `startup.py` in your extension and will attemp to start the Routes Server.
 
-Your operating system might ask you if you want to allow the Routes server (now running inside Revit) to open a connection to the outside and start listening on the predefined port number.
-
-![](../assets/teams/routes/rundll32-tesqasrlsr.png)
-
-Now that your Revit is fully loaded, and the pyRevit Routes server is also running and authorized to listed on the port, we can test our API endpoint:
+Now that your Revit is fully loaded, and the pyRevit Routes server is also running, we can test our API endpoint:
 
 - First open a model that contains a few doors so our API endpoint has some data to return
-- Then go to a different machine on your network, open a browser and type this path in the address bar. Replace the `<machine-ip>` with the IP address of your machine that is running the Revit instance. You can see that in the **Example** provided under the Routes server status message in pyRevit settings
+- Then open a browser on the same machine and type this path in the address bar:
 
-    **`http://<machine-ip>:48884/my-api/doors/`**
+    **`http://127.0.0.1:48884/my-api/doors/`**
 
 You should be able to see a list of door Ids returned as a JSON list object
 
 ![](../assets/teams/routes/screen-shot-2020-04-18-at-10-26-51.png)
+
+### Serving Other Machines
+
+The Routes server listens on `127.0.0.1` by default, so only programs on the machine running Revit can reach it. To serve other machines, set `host` in the `[routes]` section of the [configuration file](configuration-file.md#routes-configs) to the IP address of that machine, or to an empty value to listen on every network interface, and restart Revit. Other machines can then call `http://<machine-ip>:48884/my-api/doors/`. With `host` set to an IP address, the server listens on that address only, so use it on the machine running Revit as well; `127.0.0.1` keeps working only with an empty `host`.
+
+!!! warning ""
+
+    The Routes server does not authenticate callers. Anyone who can reach its port can call every endpoint it serves, and endpoints that take `uiapp`, `uidoc` or `doc` run in Revit's API context.
+
+Your operating system might ask you if you want to allow the Routes server (now running inside Revit) to open a connection to the outside and start listening on the predefined port number.
+
+![](../assets/teams/routes/rundll32-tesqasrlsr.png)
 
 ## Advanced Routing
 
@@ -282,7 +294,7 @@ The Routes server will provide information about any exceptions that occur when 
 ```json
 {
     "exception": {
-        "source": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
+        "source": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
         "message": "ZeroDivisionError: Attempted to divide by zero.\n  File \"...\""
     }
 }
@@ -351,9 +363,9 @@ Get the status of Routes Server
 
 ```json
 {
-    "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
+    "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
     "username": "jdoe",
-    "session_id": "07ba444f-0494-4c63-ba25-512b099c756e"
+    "session_id": "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2"
 }
 ```
 
@@ -364,18 +376,18 @@ Get all the other running instances of Routes server
 ```json
 [
     {
-        "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
-        "process_id": 8964,
-        "server_host": "",
+        "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
+        "process_id": 17692,
+        "server_host": "127.0.0.1",
         "server_port": 48884,
-        "version": "2019"
+        "version": "2026"
     },
     {
-        "host": "Autodesk Revit 2021.0 build: 21.0.0.383",
-        "process_id": 612,
-        "server_host": "",
+        "host": "Autodesk Revit 2024.1.10 build: 20230830_0315(x64)",
+        "process_id": 17332,
+        "server_host": "127.0.0.1",
         "server_port": 48885,
-        "version": "2021"
+        "version": "2024"
     }
 ]
 ```
@@ -387,11 +399,11 @@ Get all the running instances of Routes server on a specific Revit year
 ```json
 [
     {
-        "host": "Autodesk Revit 2019.2 build: 20190808_0900(x64)",
-        "process_id": 8964,
-        "server_host": "",
+        "host": "Autodesk Revit 2026.1 build: 20250519_1515(x64)",
+        "process_id": 17692,
+        "server_host": "127.0.0.1",
         "server_port": 48884,
-        "version": "2019"
+        "version": "2026"
     }
 ]
 ```

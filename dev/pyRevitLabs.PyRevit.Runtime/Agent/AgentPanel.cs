@@ -68,11 +68,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Shows the agent panel. Must run in a Revit API context, such as a pyRevit command.
         /// </summary>
+        /// <remarks>
+        /// While no document is open, for example on Revit's Home screen, Revit has no pane window
+        /// to show, so it tells the user to open a document instead.
+        /// </remarks>
         public static void Show(UIApplication uiApp) {
             if (uiApp == null)
                 throw new ArgumentNullException(nameof(uiApp));
             if (!DockablePane.PaneIsRegistered(PaneId)) {
                 TaskDialog.Show(Title, "The agent panel becomes available after Revit restarts.");
+                return;
+            }
+            if (!DockablePane.PaneExists(PaneId)) {
+                TaskDialog.Show(Title, "The agent panel becomes available once a document is open.");
                 return;
             }
             NoteDocuments(uiApp);

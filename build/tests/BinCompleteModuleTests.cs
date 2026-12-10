@@ -14,6 +14,7 @@ public sealed class BinCompleteModuleTests
     [DataRow(typeof(BuildShellModule))]
     [DataRow(typeof(BuildRunnersModule))]
     [DataRow(typeof(VerifyLibGit2Module))]
+    [DataRow(typeof(PruneRuntimeAssetsModule))]
     public void BinCompleteModule_waits_for_every_bin_writer(Type writer)
     {
         CollectionAssert.Contains(DependenciesOf(typeof(BinCompleteModule)), writer);

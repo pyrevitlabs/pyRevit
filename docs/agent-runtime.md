@@ -102,11 +102,127 @@ or `codex` command line tools, so those two entries stay; run `pyrevit mcp unins
 | `[agent] enabled` | `pyrevit configs agent (enable \| disable)` | Starts the in-Revit host on the next pyRevit load. Default `false`. Disabling also refuses every later request with `agent_disabled` at once. The host never starts in a Revit running as administrator. |
 | `[agent] policy` | `pyrevit configs agent policy (readonly \| ask \| auto)` | `readonly`: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. `ask` (default): each modify run needs approval in Revit. `auto`: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts. |
 | `[agent] engine` | `pyrevit configs agent engine (ironpython \| cpython)` | Engine for runs that don't name one. Default `ironpython` (the attached IronPython). |
-| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, `auto` applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps `user` until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies `auto`. Going back to `user` ends a session that started automatically. Also in pyRevit Settings. |
-| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as `session_start`. Also in pyRevit Settings. |
+| `[agent] session_start` | `pyrevit configs agent sessionstart (user \| auto)` | `user` (default): model requests need a session the user starts in the agent panel. `auto`: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's **Pause** stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, `auto` applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps `user` until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies `auto`. Going back to `user` ends a session that started automatically. Also in pyRevit Settings. An administrator can pin it (see [Admin lock](#admin-lock)). |
+| `[agent] recording_start` | `pyrevit configs agent recordingstart (user \| auto)` | `user` (default): a [recording](#recorder) starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. `auto`: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as `session_start`. Also in pyRevit Settings. An administrator can pin it (see [Admin lock](#admin-lock)). |
 | `[agent] reckless` | `pyrevit configs agent reckless (enable \| disable)` | Default `false`. `true` runs scripts without the runner's in-script checks: no timeout and no transaction tracking. Turning it on needs your confirmation in Revit, like a looser policy. See [Reckless mode](#reckless-mode) for the risks. |
 
 Run any of these commands without a value to print the current setting.
+
+### Admin lock
+
+An administrator can pin agent settings for every user of a machine, for example to keep the
+host off because model data must not leave the company. Pins live in the `[agent.admin]` section
+of the machine-wide config, `%ProgramData%\pyRevit\pyRevit_config.ini`, and override the user's
+`[agent]` values.
+
+```text
+pyrevit configs agent lock                          list the pinned settings
+pyrevit configs agent lock enabled (true | false)
+pyrevit configs agent lock policy (readonly | ask | auto)
+pyrevit configs agent lock engine (ironpython | cpython)
+pyrevit configs agent lock skills (true | false)
+pyrevit configs agent lock reckless (true | false)
+pyrevit configs agent lock sessionstart (user | auto)
+pyrevit configs agent lock recordingstart (user | auto)
+pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | sessionstart | recordingstart | --all)
+```
+
+`lock` and `unlock` need an elevated prompt. `lock` also limits the machine config to
+Administrators and SYSTEM for writes, makes Administrators its owner, and leaves everyone else
+read access, so a standard user cannot remove a pin.
+
+| Pin | Effect |
+|---|---|
+| `enabled` | Fixed. `false` keeps the host off whatever the user chose, `true` keeps it on. |
+| `policy` | A ceiling, not a fixed value. Users get the stricter of their own policy and the pin, so a pin of `ask` still lets a user choose `readonly`, but not `auto`. |
+| `engine` | Fixed. Also the default for runs that don't name one, and a run that names the other engine is refused with `engine_locked`. |
+| `user_skills` | Fixed. `false` stops the MCP server loading user-authored skills. |
+| `reckless` | Fixed. `false` keeps every run under the runner's in-script checks, and a run already in reckless mode returns to them at the next run. `true` turns [reckless mode](#reckless-mode) on for every user, who still has to confirm it in Revit before it applies. |
+| `session_start` | Fixed. `user` keeps sessions starting in the agent panel; in a running Revit it applies on the next agent request, without a reload, and ends a session that started automatically. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
+| `recording_start` | Fixed. `user` keeps recordings starting with the user's click in the agent panel; in a running Revit it applies on the next agent request, without a reload. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
+
+`tab_highlight` is cosmetic and can't be pinned. The pins are read from the machine config only, and
+the `[agent.admin]` section is not copied when that config seeds a new user's profile.
+`pyrevit configs seed` keeps the machine config's `[agent.admin]` section and never copies one from
+your own config; it refuses to replace a machine config it can't parse, so no pin in it is lost.
+
+What users see:
+
+- `pyrevit configs agent ...` and the Settings window show the effective value and that an
+  administrator set it. The Settings window disables the pinned controls (for a `policy` pin,
+  only the options above the ceiling) and skips them when saving.
+- Changing a pinned setting fails with `"<setting>" is managed by your administrator`, from the
+  CLI, the Settings window and the `userconfig.agent_*` properties alike.
+- A running Revit sees a new pin on the next agent request, with no reload. With `enabled` pinned
+  to `false` the host answers `ping`, with `disabled_by_admin: true` so `pyrevit agent status` and
+  the MCP `list_revit_instances` tool show it up front, and refuses everything else with
+  `disabled_by_admin`; it stops listening on the next pyRevit reload or Revit restart. A `policy`
+  pin that caps at `readonly` refuses modify runs with `policy_readonly`, naming the administrator.
+  `get_context` reports `agent.policy_managed`.
+
+Pins fail closed: an `enabled`, `user_skills` or `reckless` value that is not `true` or `false`
+reads as `false`, a `policy` that isn't one of the three values reads as `readonly`, an unknown
+`engine` reads as `ironpython`, and a `session_start` or `recording_start` that isn't `user` or
+`auto` reads as `user`. A key that is present but blank, such as `enabled =` left by an
+unset template variable in a hand-deployed file, counts as a pin with an invalid value, not as
+no pin. A machine config that exists but can't be read or parsed, for example because another
+process holds it open exclusively, locks everything in the same way (host off, policy `readonly`,
+no user skills, no reckless runs, sessions and recordings start in the agent panel) until it can be read again; a missing file pins nothing.
+
+Every config-named `.ini` in `%ProgramData%\pyRevit` is read, not only the one pyRevit would load,
+and the strictest value per key wins: `false` over `true`, the lower policy, `user` over `auto`, and
+`ironpython` when files disagree on the engine. Only a file owned by Administrators, SYSTEM or a
+service (such as TrustedInstaller) can loosen a setting. Standard users can usually create files
+in that folder, so any other file keeps only its tightening pins (`false` flags, a policy below
+`auto`, `user` start modes); its `true` flags, `auto` values and engine are ignored, with a
+warning that names the file. `lock` makes Administrators the owner of the file it writes; a file
+you deploy by hand should be owned by Administrators or SYSTEM too.
+An elevated write leaves Administrators owning the file it rewrites, so `lock`, `unlock` and
+`configs seed` first check who owned each file they change. When it wasn't Administrators or
+SYSTEM, they remove that file's `true` flags, `auto` values and engine in the same write and name
+them in a warning, instead of putting a value a standard user wrote in force. A file added next to
+the real one can therefore only tighten the lock, before and after an administrator edits it.
+`lock` and `unlock` update every file and then list the pins in force. `lock` refuses to touch a
+machine config it can't parse rather than rewrite it and lose its other settings, and
+`configs seed` refuses to seed from a config it can't parse.
+
+Only `[agent.admin]` counts. A plain `[agent]` section in the machine config is a seeded default
+that users copy and then change, not a lock, so existing seeded configs are not locked by this
+feature.
+
+To roll a lock out without running the CLI on every machine (Intune, GPO, a deployment script),
+put the `[agent.admin]` section in the machine config and set the file permissions as
+`lock` does:
+
+```ini
+[agent.admin]
+enabled = false
+```
+
+!!! warning "What the lock is not"
+
+    It controls the official pyRevit build. It is not a security boundary against an
+    administrator, a modified pyRevit build, or another add-in that talks to Revit. It is only as
+    strong as the permissions on `%ProgramData%\pyRevit`:
+
+    - A user who can only create files there can't loosen a pin, but can add a file that makes it
+      stricter or, with a file that doesn't parse, locks the agent off for everyone on the machine.
+    - A user who owns the folder, or holds delete or change-permissions rights on it, can delete or
+      rename the file and so remove the pin. `lock` checks the folder and prints a warning with an
+      `icacls` example when it finds this; it doesn't change the folder itself, because other tools
+      may rely on its permissions. The default `%ProgramData%` permissions don't allow it unless a
+      standard user created the folder.
+
+    The lock is read from the OS ProgramData folder and ignores `PYREVIT_PROGRAMDATA_PATH_OVERRIDE`,
+    which `pyrevit configs seed` and the normal config lookup do honor. A site that sets the override
+    seeds one folder and locks another, so put the pins in the real `%ProgramData%\pyRevit`.
+    A machine config carrying the read-only attribute (`pyrevit configs seed --lock`) is a separate,
+    whole-config lock and works alongside the pins.
+
+    Inside Revit, the machine config is read from the all-users folder that the CLI resolves too. With
+    only `PYREVIT_PATH_OVERRIDE` set, that is a `ProgramData` subfolder of the override, so a Revit
+    started that way skips the machine config and its read-only lock. Set
+    `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` to the real `%ProgramData%\pyRevit` to keep it.
 
 ### Run document tab
 
@@ -129,19 +245,19 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `list_skills` | no | The available skills with their source and SHA-256 digest (see [Skills](#skills)) |
 | `list_revit_instances` | no | Running Revit sessions with the agent host, each one's agent session state, and `busy` when it is serving another call |
 | `request_session` | no | Ask the user to start an agent session. The agent panel opens with the `reason` (at most 300 characters), at most once a minute. Only the user can start the session |
-| `get_context` | no | Revit and pyRevit versions, agent policy (and `reckless: true` when [reckless mode](#reckless-mode) is on), `scripting` (engine and Python version scripts run on), document, `open_documents`, active view, selection, levels. The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which `document.in_session` says |
+| `get_context` | no | Revit and pyRevit versions, agent policy and whether an administrator set it (and `reckless: true` when [reckless mode](#reckless-mode) is on), `scripting` (engine and Python version scripts run on), document, `open_documents`, active view, selection, levels. The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which `document.in_session` says |
 | `inspect_elements` | no | Class, category, type, level, location, bounding box and parameters of up to 50 elements of the `document` it names, active or not; a repeated id is described once |
 | `lookup_revit_api` | no | Signatures of a Revit API type or member (`name`, up to 256 characters), reflected from the running Revit. Also its namespace and Python import line, and a `creation` list: static factories and the `doc.Create.New…` methods that return the type. A missing member returns `found: false` with the closest names, including matching values of other enums. Takes `name`, or `query` as an alias to match `lookup_pyrevit_api` |
 | `show_elements` | no | Select, zoom to, or temporarily isolate / hide elements (by id or category) in the active view, or reset the temporary mode. The `document` it names must be the active one. Up to 20000 integer ids and 100 distinct categories (a repeated category counts once), and the categories may match at most 20000 elements (`too_many_elements` otherwise); an id with no element is listed in `missing_ids`. No approval prompt. If Revit can't zoom, the response has `zoomed: false` and a `zoom_failed` error instead of a dialog blocking Revit. `isolate` and `hide` leave out ids the active view doesn't show and list them in `not_in_view_ids`; `select` lists them there too but still selects them, so `zoom` can open a view that shows them; while a temporary isolate is on, the elements it hides count as not shown, so `reset` before isolating others. `view` is the view acted on; when zooming makes Revit open another view, `active_view` names it. |
 | `navigate_revit_link` | no | Select, zoom to, isolate or temporarily hide the elements of a `link` returned by `inspect_elements` (see [Navigation links](#navigation-links)) |
-| `capture_view` | no | PNG of a view of the `document` it names, for visual checks. `export` renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); `viewport` renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction; `screen` captures the active view window as the user sees it (selection, temporary isolate) and fails with `view_not_active` for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and `screen` fails with `view_obscured` when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view `3d` renders a temporary 3D view of model categories only, framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`, which is rolled back. `eye` and `target` (feet) switch it to a perspective camera without a section box; `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model; ids in `elements` that don't exist are listed in `missing_ids`, also on an error. `detail_level` (`coarse`, `medium`, `fine`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`) apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; `viewport` refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers (pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; not valid with `active` or `3d`), except in `screen` mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`; the field is absent otherwise. Saved under `%APPDATA%\pyRevit\agent\captures`. |
+| `capture_view` | no | PNG of a view of the `document` it names, for visual checks. `export` renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); `viewport` renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction, and fails with `view_too_narrow` when the window shows a region more than 4 times taller than wide, before changing anything (activate the view and enlarge its window, or use `export`); `screen` captures the active view window as the user sees it (selection, temporary isolate) and fails with `view_not_active` for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and `screen` fails with `view_obscured` when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view `3d` renders a temporary 3D view of model categories only, framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`, which is rolled back. `eye` and `target` (feet) switch it to a perspective camera without a section box; `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model; ids in `elements` that don't exist are listed in `missing_ids`, also on an error. `detail_level` (`coarse`, `medium`, `fine`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`) apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; `viewport` refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers (pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; not valid with `active` or `3d`), except in `screen` mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`; the field is absent otherwise. Saved under `%APPDATA%\pyRevit\agent\captures`. |
 | `run_query` | never | Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on `sys.path` is moved last for the run and put back afterwards); they are re-imported fresh every run. `timeout_s` (default 300) stops a script that runs too long. |
-| `run_modify` | after approval | Run a changing script against the `document` it names. `dry_run=true` previews the change set and rolls back |
+| `run_modify` | after approval | Run a changing script against the `document` it names, or a reviewed modify operation by `operation` id with its `inputs` (exactly one of `script` and `operation`). `dry_run=true` previews the change set and rolls back |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [recording](#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
 | `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the [reviewed unsafe list](#library-calls-refused-or-adapted-during-a-run) carries `tier` (`deny`, `managed` or `warn`) and `warning`; a listed name outside the indexed paths returns `found: false` with `flags` holding the same fields. When the list cannot be read, the result carries `flags_unavailable` with the reason. Works without Revit |
 | `lookup_revit_api_versions` | no | The Revit years (2021 onward) a Revit API type or member exists in, its obsolete-since year and Autodesk's replacement hint, read from `pyrevitlib/pyrevit/agent/revit_api_catalog.json`, which ships with pyrevitlib (an older clone's `dev/checks/revit_api_catalog/catalog.json` is the fallback). A type lists up to 100 of its members that differ between years; `truncated: true` means more were left out, so look the member up by `type.member`. A member the type does not list itself is looked up on its base types: the result reports the years the declaring base lists, limited to the requested type's years, and names the base in `declared_on`. When those years start after the requested type's first year, `earlier_years_unknown: true` and a `note` say the earlier years are unknown, not unsupported: the catalog omits members whose availability did not change, so a member the type declared itself before it moved to the base (`StairsEditScope.IsPermitted`, on `EditScope` since 2022) looks the same as one added to the base. Constructors (`Type..ctor`) are not inherited, so they are never looked up on a base. A Revit class the catalog names only as a base or derived class (such as `FamilyInstance` or `Room`) is unchanged: it resolves as a class present in every catalog year, with no members of its own. A known type with a member that neither it nor its bases list returns `found: true` and `changed: false` (the member is unchanged or unknown, not proof it is absent); an unknown type returns `found: false`. Takes `name`. Works without Revit; fails with `catalog_unavailable` when neither file exists |
-| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
+| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable`, `run_modify_operation` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object, in the `document` it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source |
 
 `run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` require
@@ -225,11 +341,35 @@ def get_name(element, title_on_sheet=False):
 ```
 
 Each input is `"<name>: <type>"`, with `?` for an optional one, and is passed as the keyword
-argument of the same name. Types are `string` (non-blank, at most 256 characters), `number`,
-`integer`, `boolean`, `element` (an element id, resolved in the named document) and `scalar`
-(a string, number or boolean). `inputs=()` declares an operation that takes no inputs. A
-function with a `doc` parameter gets the named document. List results keep their first 200
-items and add `total` and `truncated`.
+argument of the same name. Types are:
+
+- `string` (non-blank, at most 256 characters), `number`, `integer`, `boolean` and `scalar`
+  (a string or number; a boolean is rejected).
+- `element` (an element id, resolved to the element in the named document) and `elements`
+  (a list of them).
+- `element_id` and `element_ids`: element ids passed as `DB.ElementId` values, not resolved.
+- `point` (`[x, y]` or `[x, y, z]`, each a number or a length string such as `"5m"`),
+  passed as a tuple, and `points` (a list of points).
+- `strings` (a list of strings).
+- `enum:A|B|...` (exactly one of the listed tokens), such as
+  `"type_class: enum:WallType|FloorType"`.
+
+Every list input takes 1 to 200 items, and list ids must be positive. `inputs=()` declares an
+operation that takes no inputs. A function with a `doc` parameter gets the named document.
+List results keep their first 200 items and add `total` and `truncated`.
+
+A module-level `modify` operation with `inputs` is not run by `run_automation`; `list_automation`
+marks it `run_modify_operation: true`, and `run_modify` runs it with `operation` set to its id
+and `inputs` set to its inputs:
+
+```json
+{"document": "doc-1", "operation": "pyrevit.walls.create",
+ "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
+```
+
+The run takes the same approval prompt, agent policy, `dry_run` and single undo entry as a
+modify script. `title` defaults to the operation's summary, and `workspace` is not used. An
+operation marked `transaction="caller"` runs inside a transaction named after its id.
 
 The CLI validates the inputs, then sends a fixed script that calls
 `pyrevit.agent._operations.invoke`; the operation's module and function travel in the run's
@@ -259,7 +399,8 @@ function they mark.
 
 The **pyRevit Agent** panel is a dockable pane where the user decides when agents may work.
 Open it with **pyRevit → Agent Panel**. The button is hidden while the agent host is
-disabled.
+disabled. Revit shows the panel only while a document is open, so the button is unavailable until you
+open one.
 
 - **Start** starts a session on the documents ticked under *Documents agents may work in*.
   The active document is ticked until you tick another. Documents with no window, such as a
@@ -374,9 +515,18 @@ rebuild:
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and `list_skills` gives back a list cut short.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
-  front matter. The shipped skills are `revit-scripting` (the core contract for raw Revit API
-  scripts), `pyrevit-library`, `modeling`, `drawings`, `views`, `scheduling`, `family-editing`,
-  `family-geometry`, `revit-files` and `extension-authoring`.
+  front matter, and may hold more markdown files.
+
+The table lists the shipped skills by the people an agent works for. `revit-scripting`, the core
+contract for raw Revit API scripts, applies to every role.
+
+| Role | What the agent does for them | Shipped skills |
+|---|---|---|
+| Project user (modeller, drafter) | Queries and changes the project model: elements, views, sheets, tags, dimensions, schedules | `modeling`, `views`, `drawings`, `scheduling`, `revit-files` |
+| Content creator (family author) | Builds and edits the families project users place | `family-editing`, `family-geometry` |
+| Extension developer | Writes pyRevit buttons and extensions and tests them | `extension-authoring`, `pyrevit-library` |
+| BIM manager or coordinator | Checks models against office standards and reports across models; the [configuration](#configuration) is theirs to set | `scheduling`, `revit-files`, `pyrevit-library` |
+| pyRevit contributor | Changes pyRevit itself | No role-specific skill; see [Testing agent skills and library changes through MCP](#testing-agent-skills-and-library-changes-through-mcp) |
 
 Agents read a skill with `get_skill(name)`, and other markdown files in its folder with
 `get_skill(name, file)`. `list_skills` reports each skill's source and SHA-256 digest before
@@ -385,6 +535,132 @@ the agent reads it. The server loads only shipped skills by default. Enable user
 Those folders are trusted-account guidance, not organizational policy: a same-name user skill
 is ignored, and user guidance cannot replace shipped safety instructions or host enforcement.
 Names, descriptions, files and paths are bounded and validated; reparse-point paths are ignored.
+
+#### Installing the skills as files
+
+Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills))
+can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
+
+```
+pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix]
+pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>]
+pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force]
+```
+
+`--scope=project` (default) writes below `--path`, the project root (default: the current folder),
+and never into the skills folder itself. `--scope=user` writes into the user profile and cannot be
+combined with `--path`, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+`USERPROFILE` or `HOME` overrides are ignored and a user-scope run always targets the real profile.
+`--target` takes a comma-separated list; the default is `agents`.
+
+| Target | Project folder | User folder | Read by |
+|---|---|---|---|
+| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions) |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | [Antigravity](https://antigravity.google/docs/skills) |
+| `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
+
+Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
+`INSTRUCTIONS.md` are never copied. Each copy gets a `.pyrevit-skill.json` file that records
+that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
+against the folder content, not proof of origin: a folder counts as pyRevit-owned only while the record names
+that very folder (a copied folder with a copied record is treated as your own), its markdown files match the
+recorded digest and it holds nothing else. Digests ignore line endings (CRLF and CR count as LF), so a copy
+committed to git and checked out with other line endings is not reported as `edited`.
+
+- `install` is idempotent: a current copy is left alone and a stale pyRevit-owned copy is refreshed.
+  `current` means the folder content equals what the installer would write for the shipped skill, whatever the
+  record claims; a folder that differs only from the shipped skill reads `stale` and is refreshed. A refresh
+  re-checks the copy after moving it aside and keeps it (reported as `edited`) if it changed in between, which
+  narrows but does not remove the window for an edit made at the same moment.
+- A folder with the skill's name that is not pyRevit-owned (no valid marker, a plain file, or a link) is never
+  overwritten, replaced or deleted. The skill is skipped with a warning, or installed as `pyrevit-<name>` with
+  `--prefix`; the folder and the `name` line of the copied `SKILL.md` change together.
+- An owned copy that was edited, or that holds extra files (notes, scripts, images), is reported as `edited`
+  and kept. `--force` replaces it on `install` and removes it on `uninstall`, after a warning that names
+  the extra files, which are deleted with it.
+- `status` reports `current`, `stale`, `edited`, `missing`, `foreign` or `failed` per skill and target, and warns
+  once per client (for example "OpenCode reads 10 skills from 2 folders") when it would read the same
+  pyRevit-owned skills from several folders. It always exits 0, even for a stale
+  copy; use `--json` to script against the states.
+- `uninstall` removes only owned folders named like a shipped skill (a marked folder with another name is kept
+  with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run. A folder is first
+  renamed to a `.pyrevit-tmp-*` name and then deleted, so a locked file never leaves a half-removed skill that
+  reads `foreign`: the name is free, the warning names the leftover, and a later `install` or `uninstall` removes it. Read-only files and folders do not count as locked: the read-only attribute is cleared before the delete.
+- A skill or skills folder that cannot be handled (a locked file, a link on the way to the folder) is reported as
+  `failed` and the run goes on with the other skills and targets; `install` and `uninstall` then exit with an
+  error and the old copy stays. Two commands never work in the same skills folder at once, and leftovers of an
+  interrupted run are cleaned only when they are older than ten minutes and still match their record.
+- OneDrive and other cloud placeholders are reparse points, so they are treated as links: a skill folder that is
+  a placeholder is `foreign`, and an installed `.md` file that is one keeps the skill `edited`, which `--force`
+  turns into `failed` rather than following the link.
+- The command refuses links (junctions, symlinks) on the way to a skills folder, and skill files over 128 KiB.
+- Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
+  and may shorten or drop longer ones; `install` and `status` warn about longer ones.
+- The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
+  `--target=claude`.
+
+Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
+policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the
+fallback for every client.
+
+#### Skills over MCP
+
+`pyrevit mcp` speaks two protocol revisions on one process, chosen per request:
+
+- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets exactly the
+  stateful behavior and output of earlier releases.
+- **2026-07-28**: a request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` and
+  `io.modelcontextprotocol/clientCapabilities` is answered statelessly; there is no handshake. A client probes
+  with `server/discover` and falls back to `initialize` when that fails. `supportedVersions` is exactly
+  `["2026-07-28"]`; another requested version gets error -32022 with the supported list (the echoed `requested` value is cut to 256 characters), and a missing `_meta`
+  key gets -32602. Results carry `resultType: "complete"`, and `server/discover`, `tools/list`, `resources/list`,
+  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover` and `tools/list`, which list skill names and are `private` once user skills are enabled).
+  A request may carry the optional `io.modelcontextprotocol/clientInfo` in `_meta`; its `name` is sent to Revit with
+  that request's calls, so the agent panel can show the client, and is never remembered for later requests.
+  Progress and `notifications/cancelled` work as before. `ping` still answers; `subscriptions/listen` and
+  `resources/templates/list` are not implemented.
+
+To a 2026-07-28 client the server always declares the Skills extension `io.modelcontextprotocol/skills` and
+`resources` in `server/discover`; it does not wait for the client to advertise it. It serves `skills/list`,
+`skills/get`, `resources/list` and `resources/read` on `skill://<name>/...` URIs:
+
+- Only the skills shipped with pyRevit are served. User skills (`%APPDATA%\pyRevit\agent\skills`) are never
+  listed and a URI for one is refused with -32602.
+- A skill is `skill://<name>/SKILL.md`; its `frontmatter` is its `SKILL.md` front matter, and `resources` is the
+  complete manifest (`SKILL.md` and every other markdown file, each once). The front matter must be flat
+  `key: value` scalar lines (no indentation, lists, comments, block or flow values, repeated keys) with `name`
+  and a non-empty `description`. A value is either a plain scalar that starts with no YAML indicator (tags,
+  anchors, aliases, `%`, `@`, backtick and the like) and holds no ` #` comment or `: `, or a single- or
+  double-quoted scalar without escapes, doubled quotes or embedded quotes. What is served then equals what a
+  YAML parser reads; anything richer is not translated, the skill is skipped instead.
+- `digest` is `sha256:` plus the lowercase hex SHA-256 of the file's raw bytes and `size` is its byte length.
+  `resources/read` returns the text decoded from those same bytes, so a client can verify both.
+  Claude Code binds its approval of a skill to these digests, so a pyRevit upgrade that changes a skill asks
+  again.
+- Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
+  standard error (standard output carries only the protocol), when its folder name differs from its `name`,
+  its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
+  anything other than listed markdown files (links, other file types). A stray file such as `.DS_Store`,
+  `Thumbs.db`, `desktop.ini` or a `__pycache__` folder inside a shipped skill therefore makes the extension skip
+  that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
+  page of results; a non-empty `cursor` is refused.
+  `resources/directory/read` is not offered (`directoryRead` stays false).
+- The tools `list_skills` and `get_skill` and the server `instructions` are unchanged and remain the fallback for
+  every client, including those that only speak the older revisions. The `instructions` (in `initialize` and in
+  `server/discover`) list every skill by name, with the description for shipped skills only; the name of a user
+  skill appears there when user skills are enabled, its description never. The extension itself never serves
+  user skills.
+- A request without the modern `_meta` keys is a legacy request by design: `server/discover` and the skills
+  methods without them answer -32601, and a client that probes with `_meta`, as the specification requires,
+  works. Every modern success result carries the server name and version in `_meta`.
+- In the modern era `tools/call` for an unknown tool or a missing tool name is still answered as a tool result with
+  `isError` (the legacy shape, plus the modern envelope) or the usual -32602, not as a new kind of protocol error,
+  and a modern `ping` is answered although the revision removed it (harmless). A modern request needs a string or
+  integer id: a null or fractional id is refused with -32600.
+- Each answer is built fresh from the shipped folder when it is made, but skills answers carry `ttlMs` 300000,
+  so a client may cache them for up to five minutes.
 
 ### Navigation links
 
@@ -669,7 +945,8 @@ you confirm it in a Revit prompt before the next run of any mode, so a script th
 the config doesn't make later runs reckless; No keeps it off until the setting is turned off
 and on again or Revit restarts. A script that rewrites the config doesn't turn it on for its own run. A reckless run's
 response, its `response.json` record and the compact MCP result carry `"reckless": true`,
-and `get_context` reports `agent.reckless: true` while it is in force.
+and `get_context` reports `agent.reckless: true` while it is in force. An administrator can
+pin the setting for every user of the machine; see [Admin lock](#admin-lock).
 
 What a reckless run skips:
 
@@ -858,7 +1135,7 @@ pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --ow
 `--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
 check runs when the request is parsed, not at import time. Only folders that report the
 reparse-point attribute (junctions, symlinks, mount points) are refused; cloud placeholder
-folders such as a OneDrive root are not detected. Give workspace modules unique names: the folder is last on
+folders such as a OneDrive root are not detected. An extension on a network share needs its module copied to a local folder before it can be used as a `workspace`. Give workspace modules unique names: the folder is last on
 `sys.path`, so a name a library module has resolves to the library.
 
 When its output is redirected to a pipe or file, the CLI writes UTF-8 without a BOM for every command. Readers must decode it as UTF-8; in PowerShell, set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` first, or a legacy code page shows non-ASCII text as mojibake. In Windows PowerShell 5.1, `>` is equivalent to `Out-File` with no parameters, which writes UTF-16LE, so to keep the CLI's UTF-8 bytes redirect in `cmd` (`cmd /c "pyrevit ... > out.json"`) or pipe to `Out-File -Encoding utf8`. Read a BOM-less UTF-8 file with `Get-Content -Encoding UTF8`, because Windows PowerShell 5.1 otherwise decodes it with the system's active (ANSI) code page, which `[Console]::OutputEncoding` does not change.
@@ -1288,7 +1565,7 @@ agent panel it answers with the recorder's status and `requested: true` instead 
 `get_context` with `keep_changes` reports `since_last_call` without clearing it;
 `run_automation` uses it before its run. `run`, `inspect_elements`, `show` and `capture` take a
 `document` key and work in the active document without one. Errors
-carry a stable `data.type`, such as `revit_busy`, `no_active_document`, `policy_readonly`,
+carry a stable `data.type`, such as `revit_busy`, `no_active_document`, `policy_readonly`, `disabled_by_admin`, `agent_disabled`, `engine_locked`,
 `invalid_params` or one of the session refusals in
 [Sessions and the agent panel](#sessions-and-the-agent-panel). Only a line that isn't JSON is
 `parse_error` (-32700). A parameter of the wrong JSON type, or a `capture` width outside
@@ -1504,9 +1781,8 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
   `pyrevit.elements.by-category` keeps a JSON-schema `array` input and its own C# check, because
   no marker type describes a bounded list of category names. The unit parsers
   (`pyrevit.units.parse-length`, `pyrevit.units.parse-slope`) follow the `scalar` rule: a boolean
-  is accepted, as `parse_length` and `parse_slope` take it as the number 1 or 0, and an integer
-  beyond Int64 is refused. Their errors read like those of marked operations, for example
-  `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
+  is refused, as is an integer beyond Int64. Their errors read like those of marked operations,
+  for example `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
 - **Runner reload check in C#.** The few lines that drop a stale `pyrevit.agent._runner` before
   importing it are a string in `AgentScriptRunner`, because they decide whether the runner module
   itself is current; moved into a Python module, that module would need the same check.

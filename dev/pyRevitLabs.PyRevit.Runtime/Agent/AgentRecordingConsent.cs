@@ -126,6 +126,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Makes recordings start in the agent panel at once, for an administrator pin of
+        /// <c>user</c>. Never asks and is never refused, not even while an agent run executes,
+        /// because a pin may only tighten.
+        /// </summary>
+        /// <remarks>
+        /// Safe to call from any thread.
+        /// Important: <see cref="SetStartMode"/> updates the mode in force outside the lock, so a
+        /// tighten that races a reload can be lost. The host applies the pin again on every
+        /// request, so the next request restores it.
+        /// </remarks>
+        public void TightenStartModeToUser() {
+            lock (sync) {
+                startInForce.Tighten(AgentRecordingStart.User);
+                if (startMode == AgentRecordingStart.User)
+                    return;
+                startMode = AgentRecordingStart.User;
+            }
+            Changed?.Invoke();
+        }
+
+        /// <summary>
         /// Refuses a start unless recordings start automatically or the caller presents the
         /// user's grant, and raises <see cref="StartRefused"/> for it. A consent without a grant
         /// issuer refuses no one.

@@ -27,6 +27,10 @@ FUNCTIONS = (
 )
 
 
+def _fake_exception_message(ex):
+    return str(ex)
+
+
 class _PythonnetList(object):
     """``List[T]`` as pythonnet exposes it: no conversion from a Python list."""
 
@@ -156,6 +160,9 @@ def _load_functions(copied, **globals_):
             "pyrevit.framework", to_clr_list=_to_clr_list, List=_PythonnetList
         ),
         "pyrevit.revit": revit,
+        "pyrevit.coreutils": _module(
+            "pyrevit.coreutils", get_exception_message=_fake_exception_message
+        ),
     }
     namespace = {
         "List": _PythonnetList,

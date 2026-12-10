@@ -1,11 +1,10 @@
 # Extensions
 
+The syntax of the commands on this page is in the command reference, under [`extend`](reference.md#extend) and [`extensions`](reference.md#extensions).
+
 #### Finding Extensions
 
 ```powershell
-pyrevit extensions search <search_pattern>
-pyrevit extensions (info | help | open) <extension_name>
-
 $ pyrevit extensions search apex    # search for an extension with apex in name
 $ pyrevit extensions info apex      # get info on extension with apex in name
 ```
@@ -15,19 +14,15 @@ $ pyrevit extensions info apex      # get info on extension with apex in name
 #### Installing Extensions
 
 ```powershell
-pyrevit extend <extension_name> [--dest=<dest_path>] [--branch=<branch_name>] [--log=<log_file>]
-
 $ pyrevit extend pyApex --dest="C:\pyRevit\Extensions"     # install pyApex extension
 ```
 
-- `--dest`: This is optional. If not provided, pyRevit attempts to install extension at the defautl third-party extension folder (usually `%appdata%/pyRevit/Extensions`). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.
-- `--branch`: Optional. Specific branch of the extension repo to be installed. Defaults to `master` branch if not provided.
+- `--dest`: This is optional. If not provided, pyRevit attempts to install extension at the default third-party extension folder (usually `%appdata%/pyRevit/Extensions`). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.
+- `--branch`: Optional. Specific branch of the extension repo to be installed. Without it, the default branch of the repository is installed.
 
-To installing your own extensions, you’ll need to specify what type if extension you’re installing (ui or lib) and provide the url:
+To install your own extensions, you’ll need to specify what type of extension you’re installing (ui or lib) and provide the url:
 
 ```powershell
-pyrevit extend (ui | lib) <extension_name> <repo_url> [--dest=<dest_path>] [--branch=<branch_name>] [--log=<log_file>] [(--username=<username> --password=<password> | --token=<auth_token>)] [--persist-credentials]
-
 $ pyrevit extend ui MyExtension "https://www.github.com/my-extension.git" --dest="C:\pyRevit\Extensions"
 ```
 
@@ -44,23 +39,21 @@ $ pyrevit extend ui MyExtension "https://www.github.com/my-extension.git" --dest
 List all installed extensions:
 
 ```powershell
-pyrevit extensions
+$ pyrevit extensions
+
+==> Installed Extensions
+pyApex | Type: Unknown | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
 ```
 
 Delete an extension completely using:
 
 ```powershell
-pyrevit extensions delete <extension_name> [--log=<log_file>]
-
 $ pyrevit extensions delete pyApex
 ```
 
 Set origin url on an extension using:
 
 ```powershell
-pyrevit extensions origin <extension_name> --reset [--log=<log_file>]
-pyrevit extensions origin <extension_name> [<origin_url>] [--log=<log_file>]
-
 $ # changing origin remote url for `pyApex` extension
 $ pyrevit extensions origin pyApex https://www.git.com/repo.git  
 
@@ -71,10 +64,6 @@ $ pyrevit extensions origin pyApex --reset
 Add, remove extension search paths for all your existing extensions:
 
 ```powershell
-pyrevit extensions paths
-pyrevit extensions paths forget --all [--log=<log_file>]
-pyrevit extensions paths (add | forget) <extensions_path> [--log=<log_file>]
-
 $ pyrevit extensions paths add "C:\pyRevit\MyExtensions"    # add a search path
 $ pyrevit extensions paths forget --all         # forget all search paths
 ```
@@ -82,16 +71,16 @@ $ pyrevit extensions paths forget --all         # forget all search paths
 Enable or Disable an extension in pyRevit config file:
 
 ```powershell
-pyrevit extensions (enable | disable) <extension_name> [--log=<log_file>]
-
 $ pyrevit extensions enable pyApex
+$ pyrevit extensions disable pyRevitDevTools
+$ pyrevit extensions enable master pyRevitDevTools
 ```
+
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 
 ```powershell
-pyrevit extensions (info | help | open) <extension_name>
-
 $ pyrevit extensions info apex      # get info on extension with apex in name
 $ pyrevit extensions help apex      # open help page
 $ pyrevit extensions open apex      # open path in file explorer
@@ -102,8 +91,6 @@ $ pyrevit extensions open apex      # open path in file explorer
 #### Updating Extensions
 
 ```powershell
-pyrevit extensions update (--all | <extension_name>) [--log=<log_file>]
-
 $ pyrevit extensions update --all       # update all installed extension
 $ pyrevit extensions update pyApex      # update pyApex extension
 ```
@@ -113,10 +100,6 @@ $ pyrevit extensions update pyApex      # update pyApex extension
 `pyrevit` can lookup in other places when searching for extensions. This means that you can define a `json` file with all your private extensions and add the path to the `pyrevit` sources. Your extensions will show up in search results from then on and can be installed by their name:
 
 ```powershell
-pyrevit extensions sources
-pyrevit extensions sources forget --all [--log=<log_file>]
-pyrevit extensions sources (add | forget) <source_json_or_url> [--log=<log_file>]
-
 $ pyrevit extensions sources add "https://www.github.com/me/extensions.json"
 ```
 

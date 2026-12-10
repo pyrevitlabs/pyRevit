@@ -27,6 +27,7 @@ import os
 import uuid
 
 from pyrevit import DB, HOST_APP, forms, revit, script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import IRONPY, get_elementid_from_value_func
 from pyrevit.framework import List
 from pyrevit.output.bridge import PageBridge
@@ -347,7 +348,7 @@ class DiagnosisSession(object):
             error = None
         except Exception as ex:
             logger.debug("Diagnosis failed: %s", ex)
-            findings, error = [], str(ex)
+            findings, error = [], get_exception_message(ex)
         entries = []
         for finding in findings:
             entry = {
@@ -555,7 +556,7 @@ class DiagnosisSession(object):
         try:
             fixes.apply(self._uidoc(), view, element, fix)
         except fixes.FixError as ex:
-            self._reply(request_id, False, str(ex))
+            self._reply(request_id, False, get_exception_message(ex))
             return
         self._push_views()
         self._reply(request_id, True, description["label"])
@@ -623,7 +624,7 @@ class DiagnosisSession(object):
                 try:
                     fixes.apply(uidoc, view, element, fix)
                 except Exception as ex:
-                    errors.append(str(ex))
+                    errors.append(get_exception_message(ex))
         finally:
             if group.HasStarted() and not group.HasEnded():
                 group.Assimilate()
@@ -959,7 +960,9 @@ def _try_describe_fix(view, fix):
         return fixes.describe(view, fix), None
     except Exception as ex:
         logger.debug("Cannot describe fix: %s", ex)
-        return None, t("fix_describe_failed", "Could not describe fix: {}").format(ex)
+        return None, t("fix_describe_failed", "Could not describe fix: {}").format(
+            get_exception_message(ex)
+        )
 
 
 def _close_previews(ghost, reveal):

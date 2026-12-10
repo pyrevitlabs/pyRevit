@@ -47,14 +47,20 @@ namespace pyRevitLabs.Common {
 
         /// <summary>
         /// Canonicalizes a directory token for comparison purposes by trimming surrounding
-        /// whitespace and any trailing separator.
+        /// whitespace, one pair of surrounding double quotes and any trailing separator.
         /// </summary>
         /// <param name="entry">The directory token to normalize.</param>
         /// <returns>The comparable form of the token.</returns>
+        /// <remarks>
+        /// Only comparisons use this form: a quoted entry already stored in <c>PATH</c> is matched
+        /// by its unquoted directory but kept as it was written.
+        /// </remarks>
         public static string NormalizeToken(string entry) {
             if (string.IsNullOrEmpty(entry))
                 return string.Empty;
             var normalized = entry.Trim();
+            if (normalized.Length >= 2 && normalized[0] == '"' && normalized[normalized.Length - 1] == '"')
+                normalized = normalized.Substring(1, normalized.Length - 2).Trim();
             while (normalized.Length > 3 && normalized[normalized.Length - 1] == '\\')
                 normalized = normalized.Substring(0, normalized.Length - 1);
             return normalized;
