@@ -9,6 +9,7 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     [TestCategory("Unit")]
     [TestCategory("Regression")]
     public class OutputPageHistoryTests {
+        /// <summary>Repeated output is real output, so equal scripts are all kept.</summary>
         [TestMethod]
         public void Snapshot_KeepsScriptsInRecordingOrder() {
             var history = new OutputPageHistory();
@@ -55,6 +56,7 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
             Assert.IsNull(history.PageUrl);
         }
 
+        /// <summary>Output printed into the page that was left must not follow to the new one.</summary>
         [TestMethod]
         [DataRow("file:///C:/page.html")]
         [DataRow("http://localhost:8080/page")]
@@ -68,6 +70,7 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
             Assert.AreEqual(url, history.PageUrl);
         }
 
+        /// <summary>A state remembered across a clear would drop the script creating its element.</summary>
         [TestMethod]
         public void Clear_ForgetsStatesAlongWithScripts() {
             var history = new OutputPageHistory();

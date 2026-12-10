@@ -321,6 +321,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private void PostToPage(PendingScript script) {
+            if (!Dispatcher.CheckAccess()) {
+                Dispatcher.BeginInvoke(new Action(() => PostToPage(script)));
+                return;
+            }
             if (script.Record)
                 _history.Record(script.Script, script.StateKey);
             _renderer.PostScript(script.Script);
