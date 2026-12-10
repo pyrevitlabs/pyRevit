@@ -83,9 +83,9 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         [Test]
         public void IsEngineTypeActive_IsFalseWhenTheCPythonEngineIsCachedButIdle() {
             var typeId = ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "A.extension");
-            ScriptEngineManager.EnterEngine(typeId);
-            ScriptEngineManager.ExitEngine(typeId);
+            ScriptEngineManager.EngineDict[typeId] = new RecordingEngine();
 
+            Assert.That(ScriptEngineManager.ActiveEngineDict, Is.Empty);
             Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
         }
 
