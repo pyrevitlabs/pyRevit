@@ -107,7 +107,7 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
-        public void Install_ReturnsTheHostAssemblyWhenItSatisfiesTheRequest()
+        public void Install_ServesItsOwnCopyEvenWhenTheHostHoldsANewerVersion()
         {
             var host = new StandInHost();
             var hostAssembly = host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.12.0.0"), StandInName + ".dll"));
@@ -115,32 +115,9 @@ namespace pyRevitAssemblyBuilder.Tests
 
             var resolved = context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 11, 0, 0) });
 
-            Assert.That(resolved, Is.SameAs(hostAssembly));
-            Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(host));
-            host.Unload();
-        }
-
-        [Test]
-        public void Install_ServesItsOwnCopyWhenTheHostHoldsOnlyAnOlderVersion()
-        {
-            var host = new StandInHost();
-            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.10.0.0"), StandInName + ".dll"));
-            var context = InstallOn(host);
-
-            var resolved = context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 11, 0, 0) });
-
+            Assert.That(resolved, Is.Not.SameAs(hostAssembly));
             Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(context));
-            host.Unload();
-        }
-
-        [Test]
-        public void Install_LeavesARequestAboveBothTheHostAndTheShippedVersionUnanswered()
-        {
-            var host = new StandInHost();
-            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.12.0.0"), StandInName + ".dll"));
-            var context = InstallOn(host);
-
-            Assert.That(context.Resolve(new AssemblyName(StandInName) { Version = new Version(4, 13, 0, 0) }), Is.Null);
+            Assert.That(resolved.GetName().Version, Is.EqualTo(new Version(4, 11, 0, 0)));
             host.Unload();
         }
 
@@ -167,13 +144,14 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
-        public void Install_BindsToTheRoslynTheDefaultContextAlreadyHolds()
+        public void Install_ServesRoslynFromTheIsolatedContextAndNotFromDefault()
         {
             var context = RoslynLoadContext.Install(AppContext.BaseDirectory);
 
             var assembly = context.LoadFromAssemblyName(new AssemblyName("Microsoft.CodeAnalysis"));
 
-            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(AssemblyLoadContext.Default));
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.SameAs(context));
+            Assert.That(AssemblyLoadContext.GetLoadContext(assembly), Is.Not.SameAs(AssemblyLoadContext.Default));
         }
 
         [Test]
