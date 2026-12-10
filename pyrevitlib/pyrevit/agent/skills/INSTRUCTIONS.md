@@ -9,7 +9,7 @@ Start every task like this:
 
 Scripts run in-process with the Windows user's permissions. The model guard is not an operating-system sandbox. Keep queries focused, avoid unbounded work, and return only the data needed for the task.
 
-Every tool that reads, shows or changes the model takes a `document`: the key of the document to work in, from `get_context`. Element ids belong to that document. In a script, `doc` is that document, and `uidoc` is set only when it is the active one. `show_elements` and `capture_view` need it to be active.
+Every tool that reads, shows or changes the model takes a `document`: the key of the document to work in, from `get_context`. Element ids belong to that document. In a script, `doc` is that document, and `uidoc` is set only when it is the active one. `show_elements` and `capture_view` need it to be active. While `get_context` lists no open document, `run_query` runs without one, with `doc` and `uidoc` set to `None`.
 
 `run_modify` works in the document it names and may also change the session's other documents, one undo entry in each; changing a document outside the session fails the run. Use a dry run first, then submit a focused modify run for approval. Documents a committed or unchanged modify run opens or creates stay open in the session, with their keys in `opened_documents`; they close without saving when the session ends. While a run is active the host blocks save, save-as and synchronize, and cancels `Document.Export` and `Document.ExportImage` targets outside the run's `export_dir`. Other APIs that write files, such as `ViewSchedule.Export`, are not checked: point them at `export_dir` yourself, never at the user's folders.
 

@@ -1,3 +1,5 @@
+using System;
+
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     [Trait("Environment", "HostFree")]
     [Trait("Level", "Unit")]
@@ -18,6 +20,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("  ")]
         public void ABlankValueMatchesNothing(string requested) {
             Assert.False(AgentDocumentBinding.Matches(requested, "second", Path));
+        }
+
+        /// <summary>A query that names no document runs only while Revit has none open (#4386).</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void NoDocumentIsAcceptedWhileNoneIsOpen() {
+            Assert.True(AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, () => false));
+        }
+
+        [Fact]
+        public void NoDocumentIsRefusedWhileOneIsOpen() {
+            var refused = Assert.Throws<AgentException>(
+                () => AgentDocumentBinding.IsNoDocument(AgentDocumentBinding.NoDocumentKey, () => true));
+
+            Assert.Equal("invalid_params", refused.Code);
+            Assert.Contains("'document' is required", refused.Message);
+        }
+
+        [Fact]
+        public void ADocumentKeyIsNotNoDocumentAndNeedsNoLookAtTheOpenDocuments() {
+            Assert.False(AgentDocumentBinding.IsNoDocument("doc-1", () => throw new InvalidOperationException()));
         }
 
         [Fact]

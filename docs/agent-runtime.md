@@ -259,12 +259,18 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object, in the `document` it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source |
 
-`run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` require
-`document`: a key from `get_context`. Element ids are always read in that document, so ids
+`run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` take
+`document`: a key from `get_context`, required while a document is open. Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 `unknown_document`. A title or path is not a key and is refused the same way; when it
 names exactly one open document, the message gives that document's key. The CLI's `pyrevit agent run` takes `--document` and works in the active
 document without it.
+
+While no document is open, `run_query` also runs without `document`: the script's `doc` and
+`uidoc` are `None` and the run's decision is `no_document`, so it can open the first model with
+`OpenAndActivateDocument`. This needs `[agent] session_start` set to `auto`, because a session
+started in the [agent panel](#sessions-and-the-agent-panel) needs a document. While a document is open, a
+`run_query` without `document` is refused with `invalid_params`.
 
 Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
 reports them in `dialogs`, so a dialog can't leave the call hanging.

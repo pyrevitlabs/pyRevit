@@ -429,12 +429,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// The document a request names by key, or the active document when it names none, as a
-        /// request from the CLI may.
+        /// request from the CLI may. Null for <see cref="AgentDocumentBinding.NoDocumentKey"/>.
         /// </summary>
-        /// <exception cref="AgentException"><c>unknown_document</c> when no open document has the key.</exception>
+        /// <exception cref="AgentException">
+        /// <c>unknown_document</c> when no open document has the key; <c>invalid_params</c> for
+        /// <see cref="AgentDocumentBinding.NoDocumentKey"/> while a document is open.
+        /// </exception>
         private static Document ResolveDocument(Autodesk.Revit.UI.UIApplication app, string key) {
             if (key == null)
                 return app.ActiveUIDocument?.Document;
+            if (AgentDocumentBinding.IsNoDocument(key, () => app.Application.Documents.Cast<Document>().Any(open => !open.IsLinked)))
+                return null;
             return AgentDocuments.Keys.Find(key) ?? throw UnknownDocument(app, key);
         }
 
