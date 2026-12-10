@@ -11616,7 +11616,7 @@
 </tr>
 <tr>
 <td>IronPython 2.7</td>
-<td><code>**kwargs,</code> with a trailing comma in a signature or call does not parse</td>
+<td>A trailing comma after <code>*args</code> or <code>**kwargs</code> in a signature does not parse</td>
 <td>Yes: <code>check_ipy2_compat.py</code>, run by a pre-commit hook on <code>pyrevitlib/</code> only</td>
 </tr>
 <tr>
@@ -11881,7 +11881,7 @@
 </tr>
 <tr>
 <td><code>python dev/checks/check_ipy2_compat.py &lt;file.py&gt;</code></td>
-<td><code>**kwargs,</code></td>
+<td><code>*args,</code> and <code>**kwargs,</code></td>
 <td>Everything else that IronPython 2.7 cannot parse</td>
 </tr>
 <tr>
