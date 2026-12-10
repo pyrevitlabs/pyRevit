@@ -50,6 +50,8 @@ def classify(cls):
         return 4
     if issubclass(cls, (str, bytes, bytearray)):
         return 0
+    if issubclass(cls, dict):
+        return 3
     kinds = 0
     if _declares(cls, '__iter__') or _declares(cls, '__getitem__'):
         kinds |= 1

@@ -83,6 +83,23 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             pruneAt = Math.Max(256, Live.Count * 2);
         }
 
+        /// <summary>
+        /// Reads or writes a dict key or attribute by name, so <c>{Binding [key]}</c> paths work as on
+        /// an IronPython dict.
+        /// </summary>
+        /// <remarks>
+        /// A missing name reads as null, as a missing property path does, and writes create the key
+        /// on a dict. Both calls take the GIL themselves, so WPF may use the indexer from any
+        /// dispatcher thread. A write also raises <c>Item[]</c> so other indexer bindings refresh.
+        /// </remarks>
+        public object this[string name] {
+            get => GetAttribute(name);
+            set {
+                SetAttribute(name, value);
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+            }
+        }
+
         internal object GetAttribute(string name) {
             return TryGetAttribute(name, out var value) ? value : null;
         }

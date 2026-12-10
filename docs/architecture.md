@@ -256,6 +256,11 @@ so an `int` binds to a `double` target such as `ProgressBar.Maximum`. The proxy
 reuses the value read for that type as the binding's first value, so a binding
 runs a getter once and a generator binds whole; later reads such as
 `UpdateTarget` call the getter again.
+A plain `dict` assigned to `object`, such as `DataContext`, becomes a
+`PythonObjectProxy` over its string keys. `{Binding key}` and `{Binding [key]}`
+read the key and, two-way, write it back to the dict, and nested dicts bind
+through `[outer][inner]` or `outer.inner`. A missing key binds as null without
+raising; non-string keys, and a dict as `ItemsSource`, are not supported.
 `set_data_context` turns a Python list into a live list proxy, so
 `{Binding Count}` resolves and WPF can hash the context. A Reactive model assigned to
 `object` gets its `BindingModel` adapter, and a Python `int` becomes a CLR
@@ -269,7 +274,7 @@ Python list; unhashable ones and list proxies compare by identity. Proxies take
 the GIL on each access.
 The codecs are process-wide and claim only those four CLR
 targets, plus reference types a form's native root satisfies; Python lists
-passed as `object`, dicts and other builtins stay pythonnet objects. The bundled
+passed as `object`, other builtins and non-dict mappings stay pythonnet objects. The bundled
 pythonnet also converts any Python value assigned to a `bool` or `bool?`
 property, field or delegate return by truthiness, and does so for a method
 argument when no overload accepts it otherwise, so `args.Handled = re.match(...)`

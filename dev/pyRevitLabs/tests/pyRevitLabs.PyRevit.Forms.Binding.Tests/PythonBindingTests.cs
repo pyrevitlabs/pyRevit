@@ -402,6 +402,38 @@ assert items[1]['name'] == 'edited'
 ");
     }
 
+    /// <summary>A dict used as a DataContext binds its keys by plain name and by <c>[key]</c>, reading and writing the dict.</summary>
+    [Fact]
+    public void DictDataContextBindsKeysByNameAndIndexer() {
+        Python(@"
+data = {'a': 'alpha', 'inner': {'b': 'beta'}, 'n': 3}
+assert read(data, 'a') == 'alpha'
+assert read(data, '[a]') == 'alpha'
+assert read(data, '[inner][b]') == 'beta'
+assert read(data, 'inner.b') == 'beta'
+assert read(data, '[n]') == '3'
+assert read(data, '[missing]') == '', repr(read(data, '[missing]'))
+assert read(data, 'missing') == '', repr(read(data, 'missing'))
+editor = Controls.TextBox()
+editor.DataContext = data
+editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[a]'))
+expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
+expression.UpdateTarget()
+assert editor.Text == 'alpha'
+editor.Text = 'edited'
+expression.UpdateSource()
+assert data['a'] == 'edited'
+nested = Controls.TextBox()
+nested.DataContext = data
+nested.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[inner][b]'))
+nested_expression = nested.GetBindingExpression(Controls.TextBox.TextProperty)
+nested_expression.UpdateTarget()
+nested.Text = 'changed'
+nested_expression.UpdateSource()
+assert data['inner']['b'] == 'changed'
+");
+    }
+
     /// <summary>Sets and generators are copied into a source; tuples bind read-only.</summary>
     [Fact]
     public void NonSequenceIterablesAreCopiedAndTuplesAreReadOnly() {
