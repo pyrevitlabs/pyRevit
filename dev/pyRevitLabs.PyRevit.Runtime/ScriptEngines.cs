@@ -1,3 +1,5 @@
+using System;
+
 using pyRevitLabs.Common;
 
 namespace PyRevitLabs.PyRevit.Runtime {
@@ -51,6 +53,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         public static string BuildTypeId(string sessionId, ScriptEngineType engineType, string extensionScope) {
             return string.Join(":", sessionId, engineType.ToString(), extensionScope);
+        }
+
+        /// <summary>
+        /// The engine type encoded in a <see cref="BuildTypeId"/> result, or
+        /// <see cref="ScriptEngineType.Unknown"/> when the id does not carry one.
+        /// </summary>
+        public static ScriptEngineType ParseEngineType(string typeId) {
+            var parts = (typeId ?? string.Empty).Split(':');
+            ScriptEngineType engineType;
+            return parts.Length > 1 && Enum.TryParse(parts[1], out engineType) ? engineType : ScriptEngineType.Unknown;
         }
 
         public virtual void Start(ref ScriptRuntime runtime) { }

@@ -134,9 +134,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// use this to refuse that case, so it must stay the single definition of "active".
         /// </remarks>
         public static bool IsEngineTypeActive(ScriptEngineType engineType) {
-            var typeName = engineType.ToString();
             return ActiveEngineDict.Any(entry =>
-                entry.Value > 0 && entry.Key.Split(':').ElementAtOrDefault(1) == typeName);
+                entry.Value > 0 && ScriptEngine.ParseEngineType(entry.Key) == engineType);
         }
 
         /// <summary>

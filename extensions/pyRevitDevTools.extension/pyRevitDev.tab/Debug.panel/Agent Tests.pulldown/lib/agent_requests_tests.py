@@ -9,6 +9,8 @@ from unittest import skipUnless
 
 import agent_harness as harness
 from agent_harness import AgentRequestError, TestCase, request
+from pyrevit import UI
+from pyrevit.loader import sessionmgr
 
 PNG_SIGNATURE = b"\x89PNG"
 
@@ -68,15 +70,12 @@ class ContextTests(TestCase):
     )
     def test_cpython_command_started_from_a_cpython_command_fails_cleanly(self):
         """A CPython command started from a CPython command fails instead of crashing Revit."""
-        from pyrevit.loader import sessionmgr
-        from pyrevit import UI
-
         command = sessionmgr.find_pyrevitcmd(
             "pyrevitdevtools_pyrevitdev_debug_enginetests_testcpythonengine"
         )
         self.assertIsNotNone(command)
         result = sessionmgr.execute_command_cls(command)
-        self.assertNotEqual(UI.Result.Succeeded, result)
+        self.assertEqual(UI.Result.Cancelled, result)
 
     def test_unknown_method_is_rejected(self):
         """An unknown method comes back as method_not_found."""

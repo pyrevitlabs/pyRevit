@@ -270,10 +270,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         break;
 
                     case ScriptEngineType.CPython:
-                        if (ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython))
-                            RefuseNestedCPython(ref runtime);
-                        else
-                            ExecuteManagedScript<CPythonEngine>(ref runtime);
+                        ExecuteManagedScript<CPythonEngine>(ref runtime);
                         break;
 
                     case ScriptEngineType.CSharp:
@@ -386,22 +383,29 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>
-        /// Fails a CPython command requested while another CPython command is still running,
-        /// without touching the engine, and reports why in the command's output window.
+        /// Fails a CPython script requested while a CPython script is still running, without
+        /// touching the engine, and reports why in the script's output window.
         /// </summary>
         /// <remarks>
         /// Why: CPython has one interpreter per process, and re-attaching to it from inside a
-        /// running CPython script crashes Revit. IronPython commands can still start CPython ones.
+        /// running CPython script crashes Revit. This covers every caller of the executor, such as
+        /// commands started through sessionmgr, event hooks and startup scripts run by a reload.
+        /// IronPython scripts can still start CPython ones. Callers map the failure code to
+        /// Result.Cancelled, so Revit shows no error dialog.
         /// </remarks>
-        private static void RefuseNestedCPython(ref ScriptRuntime runtime) {
-            var message = "A CPython command can't start another CPython command. Run it from IronPython or from the ribbon.";
-            logger.Error(message);
+        private static void ReportNestedCPythonRefusal(ref ScriptRuntime runtime) {
+            var message = "A CPython script can't start another CPython script while it is running. Use IronPython, or start it once the running script has finished.";
             runtime.TraceMessage = message;
             runtime.ExecutionResult = ScriptExecutorResultCodes.NotSupportedFeatureException;
             runtime.OutputStream.WriteError(message, ScriptEngineType.CPython);
         }
 
         private static void ExecuteManagedScript<T>(ref ScriptRuntime runtime) where T : ScriptEngine, new() {
+            if (typeof(T) == typeof(CPythonEngine) && ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython)) {
+                ReportNestedCPythonRefusal(ref runtime);
+                return;
+            }
+
             // 1: ----------------------------------------------------------------------------------------------------
             // get new engine manager (EngineManager manages document-specific engines)
             // and ask for an engine (EngineManager return either new engine or an already active one)
