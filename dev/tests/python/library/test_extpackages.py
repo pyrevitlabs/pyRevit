@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 PYREVIT_ROOT = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit")
 
@@ -67,6 +69,7 @@ def _load_extpackages():
         get_ext_types=lambda: [ui_extension, lib_extension],
     )
     extensions.JSON_FILE_FORMAT = ".json"
+    extensions.EXT_MANIFEST_FILE = "extension.json"
     pyrevit.extensions = extensions
     userconfig = types.ModuleType("pyrevit.userconfig")
     userconfig.user_config = None
@@ -88,6 +91,61 @@ def _load_extpackages():
             os.path.join(PYREVIT_ROOT, "extensions", "extpackages.py"),
         )
     return extpackages, configparser
+
+
+@pytest.mark.regression
+class RocketModeDeclarationTests(unittest.TestCase):
+    """Issue #4421: only the installed extension.json declares Rocket mode."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load production modules with only host dependencies replaced."""
+        cls.extpackages, _ = _load_extpackages()
+
+    def _declared(self, manifest, catalog_value="True"):
+        package = self.extpackages.ExtensionPackage(
+            {
+                "name": "Example",
+                "url": "https://example.com/example.git",
+                "rocket_mode_compatible": catalog_value,
+            }
+        )
+        with tempfile.TemporaryDirectory() as root:
+            if manifest is not None:
+                directory = os.path.join(root, "Example.extension")
+                os.makedirs(directory)
+                with open(
+                    os.path.join(directory, "extension.json"), "w", encoding="utf-8-sig"
+                ) as handle:
+                    handle.write(manifest)
+            user_config = types.SimpleNamespace(
+                get_thirdparty_ext_root_dirs=lambda: [root]
+            )
+            with patch.object(self.extpackages, "user_config", user_config):
+                return package.rocket_mode_compatible
+
+    def test_installed_manifest_value_wins_over_catalog(self):
+        """A catalog entry can not declare what the installed extension does not."""
+        self.assertIs(True, self._declared('{"rocket_mode_compatible": "True"}'))
+        self.assertIs(True, self._declared('{"rocket_mode_compatible": true}'))
+        self.assertIs(False, self._declared('{"rocket_mode_compatible": "False"}'))
+        self.assertIs(False, self._declared("{}"))
+        self.assertIs(False, self._declared("not json"))
+
+    def test_package_that_is_not_installed_has_no_value(self):
+        """The catalog is not a source for an extension that is not on disk."""
+        self.assertIsNone(self._declared(None))
+
+    def test_catalog_does_not_declare_rocket_mode(self):
+        """A second declaration in the catalog would drift from extension.json."""
+        catalog_path = os.path.join(
+            PYREVIT_ROOT, os.pardir, os.pardir, "extensions", "extensions.json"
+        )
+        with open(catalog_path, encoding="utf-8") as handle:
+            entries = json.load(handle)["extensions"]
+        self.assertEqual(
+            [], [x["name"] for x in entries if "rocket_mode_compatible" in x]
+        )
 
 
 class ExtensionPackageLoadStateTests(unittest.TestCase):

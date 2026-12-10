@@ -21,14 +21,16 @@ You can provide highlighting directives inside the command bundle metadata. Revi
 highlight: new
 ```
 
-![](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png)
+![Button tooltip highlighted as new](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png)
 
 ```yaml
 # highlight as updated
 highlight: updated
 ```
 
-![](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png)
+![Button tooltip highlighted as updated](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png)
+
+The screenshots are from an earlier release.
 
 ## Push-Button Bundle
 
@@ -57,42 +59,40 @@ optional:
 
 ### IronPython Scripts
 
-Push-Button bundles can contain a IronPython  `*.py` file as their main script. pyRevit will run the script with the active IronPython engine.
+Push-Button bundles can contain an IronPython `*.py` file as their main script. pyRevit will run the script with the active IronPython engine.
 
-See [Anatomy of IronPython Scripts](../scripting/ironpython.md)  for more detail on IronPython scripts.
+See [Anatomy of IronPython Scripts](../scripting/ironpython.md) for more detail on IronPython scripts, including the [engine options](../scripting/ironpython.md#engine-options).
 
 See [Configure pyRevit](../../get-started/configure.md) for more information about setting the active IronPython engine version.
 
 ### CPython Scripts
 
-Push-Button bundles can contain a CPython  `*.py` file as their main script. pyRevit runs the script with the active CPython engine when its first line is `#! python3`. An `engine: type` set in the bundle file takes precedence over that line.
+Push-Button bundles can contain a CPython `*.py` file as their main script. pyRevit runs the script with the active CPython engine when its first line is `#! python3`. An `engine: type` set in the bundle file takes precedence over that line.
 
-See [Anatomy of CPython Scripts](../scripting/cpython.md)  for more detail on CPython scripts.
+See [Anatomy of CPython Scripts](../scripting/cpython.md) for more detail on CPython scripts.
 
 See [Configure pyRevit](../../get-started/configure.md) for more information about setting the active CPython engine version.
 
 ### C#, VB.NET Scripts
 
-Push-Button bundles can contain a C#  `*.cs` , or a VB.NET `*.vb` file as their main script. pyRevit will compile and run the script.
+Push-Button bundles can contain a C# `*.cs`, or a VB.NET `*.vb` file as their main script. pyRevit will compile and run the script.
 
-See [Anatomy of .NET (C#, VB) Scripts](../scripting/dotnet.md)  for more detail on .NET scripts.
+See [Anatomy of .NET (C#, VB) Scripts](../scripting/dotnet.md) for more detail on .NET scripts.
 
 ### DynamoBIM Scripts
 
-Push-Button bundles can contain a DynamoBIM `*.dyn` file as their main script. pyRevit will launch the installed DynamoBIM on the host Revit and asks to run the bundle script.
+Push-Button bundles can contain a DynamoBIM `*.dyn` file as their main script. pyRevit launches the installed DynamoBIM on the host Revit and asks it to run the bundle script.
 
 **DynamoBIM Engine Configs**
 
-Dynamo has an option to shutdown the executor after running the dynamo script. This means that scripts take longer to run since it has to load dynamo first (and if dynamo needs to check for updates or do other startup tasks that is also added to the script execution time)
-
-You can specify whether to use a clean dynamo engine or keep it in memory for the next executions. Set the option below in your bundle file.
+pyRevit closes the Dynamo model after the run, so the next run loads it again. The model stays open only if [Rocket mode](../extensions/rocket-mode.md) is on and the extension is compatible with it. To close it in that case too, set this in your bundle file:
 
 ```yaml
 engine:
-  clean: false
+  clean: true
 ```
 
-Similarly, the Dynamo **Automation** mode. If Dynamo **Automation** is on, dynamo runtime will remain in memory for faster execution. This however causes issues with Dynamo definitions that create windows and GUI to get/report information from/to the user. Since the dynamo definition is initialized once in **Automation** mode, the GUIs only pop up once on the first execution and will not be opened after. For dynamo scripts containing GUI, the `automate` engine option must be `false`
+If Dynamo **Automation** mode is on, the Dynamo runtime remains in memory for faster execution. This causes issues with Dynamo definitions that create windows to get or report information. Since the definition is initialized once in **Automation** mode, its windows open only on the first execution. For Dynamo scripts with windows, the `automate` engine option must be `false`, which is the default.
 
 ```yaml
 engine:
@@ -111,7 +111,7 @@ engine:
 
 ### Grasshopper Scripts
 
-Push-Button bundles can contain a Grasshopper `*.gh` file as their main script. pyRevit will launch the installed [Rhino.Inside.Revit](https://www.rhino3d.com/inside/revit/) on the host Revit and asks to run the bundle script.
+Push-Button bundles can contain a Grasshopper `*.gh` file as their main script. pyRevit launches the installed [Rhino.Inside.Revit](https://www.rhino3d.com/inside/revit/) on the host Revit and asks it to run the bundle script.
 
 ## Content-Button Bundle
 

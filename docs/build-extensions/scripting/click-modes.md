@@ -59,7 +59,7 @@ namespace MyPyRevitDotNetCommands
 
       public Result Execute(ExternalCommandData revit, ref string message, ElementSet elements)
       {
-         // check the value of ConfigMode in you code
+         // check the value of ConfigMode in your code
          if (execParams.ConfigMode)
              DoTaskA();
          else
@@ -85,7 +85,7 @@ Public Class TestDebugMode
                             ByRef message As String, _
                             ByVal elements As ElementSet) As Autodesk.Revit.UI.Result
                                 Implements IExternalCommand.Execute
-        ' check the value of ConfigMode in you code
+        ' check the value of ConfigMode in your code
         If execParams.ConfigMode Then
             DoTaskA()
         Else
@@ -99,7 +99,7 @@ End Class
 
 #### DynamoBIM and Grasshopper Scripts
 
-SHIFT-Click on a button that contains DynamoBIM, or Grasshopper scripts, will run the config script if it exists. This will provide a method to include a second scripts inside the same bundle as alternative function of the tool.
+SHIFT-Click on a button that contains DynamoBIM, or Grasshopper scripts, will run the config script if it exists. This will provide a method to include a second script inside the same bundle as alternative function of the tool.
 
 !!! warning ""
 
@@ -121,7 +121,7 @@ if EXEC_PARAMS.debug_mode:
 else:
     do_task_B()
 
-# older scripts check the value of builtin __forceddebugmode__directly
+# older scripts check the value of builtin __forceddebugmode__ directly
 # but the above method is preferred
 if __forceddebugmode__:
     do_task_A()
@@ -148,7 +148,7 @@ namespace MyPyRevitDotNetCommands
 
       public Result Execute(ExternalCommandData revit, ref string message, ElementSet elements)
       {
-         // check the value of DebugMode in you code
+         // check the value of DebugMode in your code
          if (execParams.DebugMode)
              DoTaskA();
          else
@@ -173,7 +173,7 @@ Public Class TestDebugMode
                             ByRef message As String, _
                             ByVal elements As ElementSet) As Autodesk.Revit.UI.Result
                                 Implements IExternalCommand.Execute
-        ' check the value of DebugMode in you code
+        ' check the value of DebugMode in your code
         If execParams.DebugMode Then
                 DoTaskA()
         Else
@@ -207,11 +207,11 @@ ALT-SHIFT-Clicking on a button will show the associated config script file in Wi
 
 ## CTRL-ALT-SHIFT-Click: Reload Engine
 
-If you are using pyRevit Rocket mode, this keyboard combination will force pyRevit to discard the cached engine for this command and use a new fresh engine. If you are developing scripts for pyRevit and using external modules, you’ll need to use this keyboard combination after changes to the imported module source codes. Since the modules are already imported in the cached engine, you would need a new fresh engine to reload the modules.
+If you are using pyRevit Rocket mode, this keyboard combination forces pyRevit to discard the cached engine of this command's extension and use a new one. If you are developing scripts for pyRevit and using external modules, you’ll need to use this keyboard combination after changes to the imported module source codes. Since the modules are already imported in the cached engine, you would need a new fresh engine to reload the modules.
 
 #### IronPython Scripts
 
-Cleans up all the cached engines for a fresh start.
+Replaces the cached engine of the button's extension with a new one.
 
 #### CPython Scripts
 
@@ -219,7 +219,7 @@ The CPython interpreter stays alive for the whole Revit session, so imported mod
 
 #### .NET Scripts
 
-Cleans up all the cached compiled assemblies for a fresh start.
+Compiles the script again instead of using the cached assembly.
 
 #### DynamoBIM and Grasshopper Scripts
 

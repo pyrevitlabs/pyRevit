@@ -150,6 +150,7 @@ nav:
       - Startup script: build-extensions/extensions/startup-script.md
       - Hooks: build-extensions/extensions/hooks.md
       - Checks: build-extensions/extensions/checks.md
+      - Rocket mode: build-extensions/extensions/rocket-mode.md
       - Share your extension: custom_extension.md
     - Scripting:
       - IronPython scripts: build-extensions/scripting/ironpython.md
