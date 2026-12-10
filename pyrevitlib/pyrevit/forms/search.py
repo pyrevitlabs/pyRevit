@@ -18,6 +18,11 @@ from . import _backend
 class SearchPrompt(WPFWindow):
     """Standard prompt for pyRevit search.
 
+    Typed text matches targets and switches regardless of its case, so entries
+    of `switches` must be lower-case. Words that continue the name of the
+    matched target are part of it; the words after them are the arguments and
+    keep the case as typed. Autocomplete keeps switches and arguments.
+
     Args:
         search_db (list): list of possible search targets
         width (int): width of search prompt window
@@ -85,9 +90,8 @@ class SearchPrompt(WPFWindow):
         for switch in self.search_term_switches:
             switch_dict[switch] = True
         arguments = self.search_term_args
-        # remove first arg which is command name
-        if len(arguments) >= 1:
-            arguments = arguments[1:]
+        name_length = self._count_name_words(response, arguments) if response else 1
+        arguments = arguments[name_length:]
 
         self.response = response, arguments, switch_dict
 
@@ -113,11 +117,11 @@ class SearchPrompt(WPFWindow):
 
     @property
     def search_term_switches(self):
-        """Find matching switches in search term."""
+        """Lower-cased switches found in the search input, ignoring their case."""
         switches = set()
         for stpart in self.search_input_parts:
             if stpart.lower() in self._switches:
-                switches.add(stpart)
+                switches.add(stpart.lower())
         return switches
 
     @property
@@ -145,10 +149,54 @@ class SearchPrompt(WPFWindow):
         # it (dict.keys() is a non-subscriptable view on Python 3)
         return list(OrderedDict.fromkeys(self._search_results))
 
+    @staticmethod
+    def _count_name_words(name, words):
+        """Count the leading words that make up `name`, in any order.
+
+        The first word always counts, because it may match inside a word of the
+        name. Later words must each start a word of the name not yet taken.
+        """
+        free = name.lower().split()
+        for count, word in enumerate(words):
+            typed = word.lower()
+            part = next((x for x in free if x.startswith(typed)), None)
+            if part is None and count == 0:
+                part = next((x for x in free if typed in x), None)
+            if part is None:
+                return max(count, 1)
+            free.remove(part)
+        return len(words)
+
+    @classmethod
+    def _rank_name(cls, name, words):
+        """Sort key: most typed words first, then names starting with them."""
+        count = cls._count_name_words(name, words)
+        typed = " ".join(words[:count]).lower()
+        return -count, not name.lower().startswith(typed)
+
+    def _complete_input(self, name):
+        """Search input with the typed command name replaced by `name`."""
+        switches = self.search_term_switches
+        name_length = self._count_name_words(name, self.search_term_args)
+        completed = []
+        position = 0
+        for part in self.search_input_parts:
+            if part.lower() in switches:
+                completed.append(part)
+                continue
+            if position == 0:
+                completed.append(name)
+            elif position >= name_length:
+                completed.append(part)
+            position += 1
+        return " ".join(completed)
+
     def update_results_display(self, fill_match=False):
         """Update search prompt results based on current input text."""
         self.directmatch_tb.Text = ""
         self.wordsmatch_tb.Text = ""
+        self.hide_element(self.tooltip_tb)
+        self._search_res = None
 
         results = self.search_matches
         res_cout = len(results)
@@ -181,7 +229,9 @@ class SearchPrompt(WPFWindow):
             cur_res = results[self._result_index]
             mlogger.debug("current result: %s", cur_res)
             if fill_match:
-                self.search_input = cur_res
+                self.search_input = self._complete_input(cur_res)
+                self.set_search_results([cur_res])
+                return self.update_results_display()
             else:
                 if cur_res.lower().startswith(input_term):
                     self.directmatch_tb.Text = (
@@ -195,8 +245,6 @@ class SearchPrompt(WPFWindow):
             if tooltip:
                 self.tooltip_tb.Text = tooltip
                 self.show_element(self.tooltip_tb)
-            else:
-                self.hide_element(self.tooltip_tb)
             self._search_res = cur_res
             return True
         return False
@@ -242,10 +290,12 @@ class SearchPrompt(WPFWindow):
 
     def search_txt_changed(self, sender, args):  # pylint: disable=W0613
         """Handle text changed event."""
-        input_term = self.search_term_main
+        input_term = self.search_term_main.lower()
         dmresults = self.find_direct_match(input_term)
         wordresults = self.find_word_match(input_term)
         self.set_search_results(dmresults, wordresults)
+        words = self.search_term_args
+        self._search_results.sort(key=lambda name: self._rank_name(name, words))
         self.update_results_display()
 
     def handle_kb_key(self, sender, args):  # pylint: disable=W0613
