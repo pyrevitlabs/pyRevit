@@ -151,6 +151,20 @@ class SearchPromptTests(unittest.TestCase):
                 self.assertEqual("Align Views", matched)
                 self.assertEqual([], arguments)
 
+    def test_overlapping_word_starts_stay_part_of_the_name(self):
+        name = "Select All Clouds Of Specific Revision"
+        self.window._search_db_keys = ["Select", name]
+        for typed, expected in (
+            ("s select", []),
+            ("s select FooBar", ["FooBar"]),
+            ("s s select", ["select"]),
+        ):
+            with self.subTest(typed=typed):
+                self._type(typed)
+                matched, arguments, _ = self._accept()
+                self.assertEqual(name, matched)
+                self.assertEqual(expected, arguments)
+
     def test_name_in_typed_order_wins_over_extra_words(self):
         self.window._search_db_keys = ["Restore All Grids", "Restore Grids"]
         for typed in ("restore grids", "restore grids FooBar"):

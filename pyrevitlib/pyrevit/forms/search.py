@@ -154,17 +154,29 @@ class SearchPrompt(WPFWindow):
         """Count the leading words that make up `name`, in any order.
 
         The first word always counts, because it may match inside a word of the
-        name. Later words must each start a word of the name not yet taken.
+        name. Later words must each start their own word of the name; earlier
+        words move to another word they start when that frees one.
         """
-        free = name.lower().split()
-        for count, word in enumerate(words):
-            typed = word.lower()
-            part = next((x for x in free if x.startswith(typed)), None)
-            if part is None and count == 0:
-                part = next((x for x in free if typed in x), None)
-            if part is None:
-                return max(count, 1)
-            free.remove(part)
+        parts = name.lower().split()
+        owners = {}
+
+        def claim(position, visited):
+            typed = words[position].lower()
+            found = [i for i, part in enumerate(parts) if part.startswith(typed)]
+            if not found and position == 0:
+                found = [i for i, part in enumerate(parts) if typed in part]
+            for index in found:
+                if index in visited:
+                    continue
+                visited.add(index)
+                if index not in owners or claim(owners[index], visited):
+                    owners[index] = position
+                    return True
+            return False
+
+        for position in range(len(words)):
+            if not claim(position, set()):
+                return max(position, 1)
         return len(words)
 
     @classmethod
