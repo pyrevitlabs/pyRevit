@@ -135,6 +135,28 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void SetRecursionLimit_WhenEveryWarningWriteFails_StillCapsWithoutRaising() {
+            _engine.Runtime.IO.SetErrorOutput(new ThrowingStream(), new UTF8Encoding(false));
+            var broken = "import sys\nclass Broken:\n    def write(self, value):\n        raise LookupError('broken')\n";
+
+            var applied = Run(broken + "sys.stderr = Broken()\nsys.setrecursionlimit(20000)\nresult = sys.getrecursionlimit()");
+            _guard.Reset();
+            var written = Run<string>(
+                "import sys\n"
+                + "class Sink:\n"
+                + "    text = ''\n"
+                + "    def write(self, value):\n"
+                + "        self.text += value\n"
+                + "sink = Sink()\n"
+                + "sys.stderr = sink\n"
+                + "sys.setrecursionlimit(20000)\n"
+                + "result = sink.text");
+
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
+            Assert.That(written, Does.Contain("20000"));
+        }
+
+        [Test]
         public void SetRecursionLimit_Negative_RaisesLikeTheOriginal() {
             var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(-5)\n    result = 'no error'\nexcept ValueError:\n    result = 'value error'");
 
@@ -174,6 +196,12 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             _engine.Runtime.IO.ErrorWriter.Flush();
             return Encoding.UTF8.GetString(_errors.ToArray())
                 .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private sealed class ThrowingStream : MemoryStream {
+            public override void Write(byte[] buffer, int offset, int count) => throw new IOException("log failed");
+
+            public override void Flush() => throw new IOException("log failed");
         }
     }
 }

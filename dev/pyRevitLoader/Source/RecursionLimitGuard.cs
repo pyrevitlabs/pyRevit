@@ -88,9 +88,16 @@ namespace PyRevitLoader
             }
             catch (Exception)
             {
-                var errors = _engine.Runtime.IO.ErrorWriter;
-                errors.WriteLine(message);
-                errors.Flush();
+                try
+                {
+                    var errors = _engine.Runtime.IO.ErrorWriter;
+                    errors.WriteLine(message);
+                    errors.Flush();
+                }
+                catch (Exception)
+                {
+                    return;
+                }
             }
         }
 
