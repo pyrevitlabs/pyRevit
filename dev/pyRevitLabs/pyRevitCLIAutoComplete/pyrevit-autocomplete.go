@@ -683,6 +683,13 @@ func main() {
 									"--project": complete.PredictNothing,
 								},
 							},
+							"chatgpt": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
 							"cursor": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
@@ -720,6 +727,13 @@ func main() {
 								},
 							},
 							"codex": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"chatgpt": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,

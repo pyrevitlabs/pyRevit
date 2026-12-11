@@ -31,7 +31,7 @@ runtime is independent of the Routes server and doesn't need it enabled.
 
     ```shell
     pyrevit mcp install claude        # Claude Code, user scope
-    pyrevit mcp install codex         # OpenAI Codex
+    pyrevit mcp install codex         # OpenAI Codex (alias: chatgpt)
     pyrevit mcp install cursor        # Cursor (~/.cursor/mcp.json)
     pyrevit mcp install vscode        # VS Code (user mcp.json)
     pyrevit mcp install opencode      # OpenCode (~/.config/opencode/opencode.json[c])
@@ -39,8 +39,31 @@ runtime is independent of the Routes server and doesn't need it enabled.
 
     Add `--project` to register for the current directory instead (Claude Code:
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
-    `opencode.json[c]`). Codex only supports user-level servers. A JSON config file that
+    `opencode.json[c]`). Codex only supports user-level servers.
+    A JSON config file that
     contains comments is never rewritten; the command prints the entry to add by hand.
+
+    The ChatGPT desktop app and Codex share one MCP configuration, `~/.codex/config.toml`,
+    so `pyrevit mcp install chatgpt` is another name for `pyrevit mcp install codex`. When the
+    `codex` command line tool can't be found, the command writes the `[mcp_servers.pyrevit]`
+    table into that file itself, creating it if needed. Only that table is replaced; other
+    tables, comments outside that table and the `[mcp_servers.pyrevit.tools.*]` sub-tables are kept;
+    comments inside the replaced table are not. The table sets
+    `tool_timeout_sec = 3600`, Codex's tool timeout, which defaults to 60 seconds. A run can take
+    up to `timeout_s` (at most 3600 seconds), and the approval prompt in Revit is answered
+    outside that budget, so a run that waits for approval can exceed 3600 seconds in total. When
+    that happens Codex stops waiting and reports a timeout, while the run may still finish in Revit.
+    It doesn't set
+    `default_tools_approval_mode`; that choice stays with you. Restart the app or Codex afterwards.
+    `pyrevit mcp uninstall codex` (or `chatgpt`) removes that table and its
+    `[mcp_servers.pyrevit.*]` sub-tables; `install` keeps the `tools.*` sub-tables.
+    A definition of `pyrevit` written as a dotted key or inline table under `[mcp_servers]` is
+    refused; replace that existing definition with a `[mcp_servers.pyrevit]` table by hand, since
+    adding a second table would make the TOML invalid with a duplicate key. A `config.toml` that
+    isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
+    because adding the table by hand doesn't fix the encoding. The
+    first edit saves the original file as `config.toml.pyrevit.bak` next to it, and later edits
+    keep that first backup.
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the
     project. The check runs when the command starts and walks every folder above the target, so a
@@ -1133,7 +1156,7 @@ pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
                                            ask the user to start a session; the CLI
                                            can't start or resume one
 pyrevit mcp [--revit=<year|pid|clone>]     the MCP server (stdio); started by MCP clients
-pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
 pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
                                            entries that point at another pyRevit install
 ```
