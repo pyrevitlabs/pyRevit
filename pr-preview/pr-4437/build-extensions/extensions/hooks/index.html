@@ -11521,6 +11521,7 @@ See <a href="../../scripting/dotnet/">Anatomy of .NET (C#, VB) Scripts</a>  for 
 <p>The CPython hook script is identical to IronPython. Just start the first line with the CPython identifier.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="ch">#! python3</span>
 </span></code></pre></div>
+<p>A CPython hook doesn't run while another CPython script is running. For example, a <code>doc-changed</code> hook fired by a transaction commit inside a CPython command is skipped, and a warning is written to the log instead of opening an output window.</p>
 <h2 id="net-hook-scripts">.NET Hook Scripts</h2>
 <div class="admonition warning">
 <p>For .NET scripts, pyRevit will look for a method with the correct event handler signature for that specific event type. If a correct method is not provided, nothing will happen.</p>
