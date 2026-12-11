@@ -51,6 +51,7 @@ namespace pyRevitCLI {
     /// </remarks>
     internal sealed class PyRevitMcpServer {
         private const string LatestProtocolVersion = "2025-06-18";
+        private const string NoDocumentKey = "none";
         private static readonly string[] SupportedProtocolVersions = {
             "2025-06-18", "2025-03-26", "2024-11-05",
         };
@@ -559,11 +560,15 @@ namespace pyRevitCLI {
             if (string.IsNullOrWhiteSpace(script))
                 throw new AgentClientException("invalid_params", "'script' is required.");
 
-            var parameters = WithDocument(arguments, WithTitle(arguments, new JObject {
+            var parameters = WithTitle(arguments, new JObject {
                 ["script"] = script,
                 ["mode"] = mode,
                 ["inputs"] = arguments["inputs"] ?? new JObject(),
-            }));
+            });
+            if (mode == "query")
+                parameters["document"] = DocumentKey(arguments) ?? NoDocumentKey;
+            else
+                WithDocument(arguments, parameters);
             if (arguments["engine"] != null)
                 parameters["engine"] = arguments["engine"];
             if (arguments["workspace"] != null)
@@ -1175,11 +1180,12 @@ namespace pyRevitCLI {
                         ["section"] = arguments["section"],
                     })))),
 
-                new McpTool("run_query", readOnly: false, new[] { "script", "title", "document" },
+                new McpTool("run_query", readOnly: false, new[] { "script", "title" },
                     () => ("Run a read-only Python script in Revit and return `result`, printed output, and any error with traceback. Model changes made during the run are rolled back and must not be made. A document the script creates, such as from `NewFamilyDocument` or `EditFamily`, is outside that rollback: it is reported in `changes.other_documents` with a `scope` instead of `rolled_back` and does not fail the run. A document opened from a file, such as with `OpenDocumentFile`, must not be modified: doing so fails the run with `other_document_modified`. The script itself runs with full access to Revit and the machine; the guard only covers what happens while it runs.",
                         new JObject {
                             ["script"] = new JObject { ["type"] = "string", ["description"] = "Python source. Assign `result` to return data." },
-                            ["document"] = DocumentProperty("Key of the document to run in, from get_context; the script's `doc`. `uidoc` is set only when it is the active document."),
+                            ["document"] = DocumentProperty("Key of the document to run in, from get_context; the script's `doc`. `uidoc` is set only when it is the active document. "
+                                + "Required while a document is open. Leave it out only when get_context lists none, for example to open the first model; `doc` and `uidoc` are then None."),
                             ["title"] = TitleProperty(),
                             ["reason"] = ReasonProperty(),
                             ["inputs"] = InputsProperty(),

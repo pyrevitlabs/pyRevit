@@ -12,7 +12,7 @@ public partial class McpServerTests {
     [Fact]
     public void ModelToolsRefuseAMissingDocumentWithoutReachingRevit() {
         var calls = new[] {
-            ToolCall(1, "run_query", new JObject { ["script"] = "x = 1", ["title"] = "Read" }),
+            ToolCall(1, "run_modify", new JObject { ["script"] = "x = 1", ["title"] = "Preview", ["dry_run"] = true }),
             ToolCall(2, "run_modify", new JObject { ["script"] = "x = 1", ["title"] = "Change", ["document"] = "  " }),
             ToolCall(3, "inspect_elements", new JObject { ["ids"] = new JArray(1), ["title"] = "Inspect" }),
             ToolCall(4, "show_elements", new JObject { ["ids"] = new JArray(1), ["title"] = "Show" }),
@@ -25,6 +25,20 @@ public partial class McpServerTests {
             Assert.Contains("document", payload.Value<string>("message"));
         }
         Assert.Empty(host.Requests);
+    }
+
+    /// <summary>A query that names no document reaches Revit, which runs it only while none is open (#4386).</summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("{\"script\":\"x = 1\",\"title\":\"Open\"}")]
+    [InlineData("{\"script\":\"x = 1\",\"title\":\"Open\",\"document\":\"  \"}")]
+    public void AQueryThatNamesNoDocumentAsksRevitForNone(string arguments) {
+        host.Handler = request => RunResponse(request);
+
+        var response = Single(ToolCall(1, "run_query", JObject.Parse(arguments)));
+
+        Assert.False(IsError(response));
+        Assert.Equal("none", Assert.Single(host.RequestsFor("run"))["params"].Value<string>("document"));
     }
 
     [Fact]

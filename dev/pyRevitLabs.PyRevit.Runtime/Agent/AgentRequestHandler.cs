@@ -344,7 +344,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
-                    var target = namesDocument ? ResolveDocument(app, documentKey) : null;
+                    var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
                     AgentSessions.CheckOnDequeue(app, target);
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
@@ -427,12 +427,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// The document a request names by key, or the active document when it names none, as a
-        /// request from the CLI may.
+        /// request from the CLI may. Null for a query run that names
+        /// <see cref="AgentDocumentBinding.NoDocumentKey"/>.
         /// </summary>
-        /// <exception cref="AgentException"><c>unknown_document</c> when no open document has the key.</exception>
-        private static Document ResolveDocument(Autodesk.Revit.UI.UIApplication app, string key) {
+        /// <exception cref="AgentException">
+        /// <c>unknown_document</c> when no open document has the key; <c>invalid_params</c> for a
+        /// query run that names <see cref="AgentDocumentBinding.NoDocumentKey"/> while a document is
+        /// open.
+        /// </exception>
+        private static Document ResolveDocument(Autodesk.Revit.UI.UIApplication app, string key, AgentRunMode? runMode) {
             if (key == null)
                 return app.ActiveUIDocument?.Document;
+            if (AgentDocumentBinding.IsNoDocument(key, runMode, () => app.Application.Documents.Cast<Document>().Any(open => !open.IsLinked)))
+                return null;
             return AgentDocuments.Keys.Find(key) ?? throw UnknownDocument(app, key);
         }
 
