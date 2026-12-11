@@ -310,8 +310,10 @@ def _read_xaml_strings(filepath):
     """Return the ``x:Key`` to text map of a resource dictionary file.
 
     The file is parsed once and reused until its modification time changes.
-    A file that cannot be read or parsed yields an empty map, cached the same
-    way, so a broken dictionary is not parsed again on every lookup.
+    A malformed file yields an empty map, cached the same way, so a broken
+    dictionary is not parsed again on every lookup. A file that cannot be
+    read, or is missing, yields an empty map that is not cached, so the next
+    lookup tries again.
     """
     try:
         stamp = os.path.getmtime(filepath)
@@ -324,6 +326,8 @@ def _read_xaml_strings(filepath):
     try:
         for elem in ET.parse(filepath).getroot().iter(_XAML_STRING_TAG):
             strings.setdefault(elem.get(_XAML_KEY_ATTRIBUTE), elem.text)
+    except (IOError, OSError):
+        return {}
     except Exception:
         strings = {}
     _xaml_strings[filepath] = (stamp, strings)

@@ -312,6 +312,21 @@ class XamlStringCacheTests(unittest.TestCase):
             "neu", self.applocales.get_locale_string_from_xaml(self.base, "A")
         )
 
+    def test_unreadable_file_is_retried_on_the_next_lookup(self):
+        self._write_dictionary("ui.ResourceDictionary.de_de.xaml", {"A": "a"})
+        parse = self.applocales.ET.parse
+        failing = mock.patch.object(
+            self.applocales.ET, "parse", side_effect=OSError(24, "too many open files")
+        )
+        with failing:
+            self.assertEqual(
+                "A", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+        with mock.patch.object(self.applocales.ET, "parse", side_effect=parse):
+            self.assertEqual(
+                "a", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+
     def test_broken_dictionary_returns_the_key_and_is_parsed_once(self):
         (self.folder / "ui.ResourceDictionary.de_de.xaml").write_text(
             "<oops", encoding="utf-8"
