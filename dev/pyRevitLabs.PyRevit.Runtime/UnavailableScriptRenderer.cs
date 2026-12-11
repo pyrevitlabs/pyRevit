@@ -47,6 +47,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
             get { return false; }
         }
 
+        public bool IsViewLost {
+            get { return false; }
+        }
+
         public bool IsCoreReady {
             get { return false; }
         }

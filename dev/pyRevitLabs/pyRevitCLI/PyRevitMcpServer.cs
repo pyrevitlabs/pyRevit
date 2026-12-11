@@ -996,6 +996,15 @@ namespace pyRevitCLI {
                         }),
                     arguments => PyRevitLibraryIndex.Lookup(arguments.Value<string>("query"))),
 
+                new McpTool("lookup_revit_api_versions", readOnly: true, new[] { "name" },
+                    () => ("Check in which Revit years (2021 onward) a Revit API type or member exists, when it became obsolete and what Autodesk says to use instead, "
+                        + "e.g. 'ElementId.IntegerValue', 'DisplayUnitType', 'Wall'. A type returns the members that differ between years. Use it before writing code that must run on several Revit versions. "
+                        + "Works without Revit, from the API catalog that ships with pyRevit.",
+                        new JObject {
+                            ["name"] = new JObject { ["type"] = "string", ["description"] = "Type name or Type.Member." },
+                        }),
+                    arguments => PyRevitApiCatalog.Lookup(arguments.Value<string>("name"))),
+
                 new McpTool("list_automation", readOnly: true, new string[0],
                     () => ("List the reviewed pyRevit and rpw automation APIs by stable identifier. An entry with invocable true runs through run_automation, "
                         + "taking the inputs it lists (element = an element id resolved to the element, elements = a list of them, element_id and element_ids = ids kept as ElementId, "

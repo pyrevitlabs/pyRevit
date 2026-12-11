@@ -11,7 +11,7 @@ namespace pyRevitCLI.Tests;
 [Trait("Level", "Integration")]
 public partial class McpServerTests : IDisposable {
     private static readonly string[] ReadOnlyTools = {
-        "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api", "list_automation",
+"list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api", "lookup_revit_api_versions", "list_automation",
         "run_automation", "lookup_revit_api", "get_run", "get_recording",
     };
 
@@ -323,6 +323,7 @@ public partial class McpServerTests : IDisposable {
     [InlineData("get_skill", "{\"name\":{}}")]
     [InlineData("get_skill", "{\"name\":\"revit-scripting\",\"file\":{}}")]
     [InlineData("lookup_pyrevit_api", "{\"query\":{}}")]
+    [InlineData("lookup_revit_api_versions", "{\"name\":{}}")]
     public void WrongTypedStringArgumentsReturnInvalidParamsWithoutClrDetails(string tool, string arguments) {
         var responses = Serve(ToolCall(1, tool, JObject.Parse(arguments)), Request(2, "ping"));
 
@@ -564,8 +565,8 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal(
             new[] {
                 "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api",
-                "list_automation", "run_automation", "lookup_revit_api", "show_elements", "navigate_revit_link", "capture_view", "run_query",
-                "run_modify", "get_run", "get_recording",
+                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "show_elements", "navigate_revit_link",
+                "capture_view", "run_query", "run_modify", "get_run", "get_recording",
             },
             tools.Select(tool => tool.Value<string>("name")));
         foreach (var tool in tools) {

@@ -1,7 +1,7 @@
 """Regenerate the Revit API change catalog used by check_revit_api_compat.py.
 
 This is an on-demand maintenance step, never part of a normal lint run: the
-linter reads the committed ``revit_api_catalog/catalog.json`` and works
+linter reads the committed ``pyrevitlib/pyrevit/agent/revit_api_catalog.json`` and works
 offline. Rerun this when a new Revit release (or a point release that
 deprecates API) ships, then commit the regenerated catalog:
 
@@ -50,7 +50,13 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CATALOG_PATH = Path(__file__).resolve().parent / "revit_api_catalog" / "catalog.json"
+CATALOG_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "pyrevitlib"
+    / "pyrevit"
+    / "agent"
+    / "revit_api_catalog.json"
+)
 SCHEMA_VERSION = 1
 FIRST_YEAR = 2021
 NUGET_INDEX = "https://api.nuget.org/v3-flatcontainer/{id}/index.json"

@@ -2,7 +2,7 @@
 """Revit-hosted check that the Revit API change catalog matches the live API.
 
 The static linter ``dev/checks/check_revit_api_compat.py`` trusts
-``dev/checks/revit_api_catalog/catalog.json``, which is generated offline
+``pyrevitlib/pyrevit/agent/revit_api_catalog.json``, which is generated offline
 from each Revit year's RevitAPI/RevitAPIUI assemblies. Running this suite in
 a given Revit confirms that every cataloged type and member exists exactly
 when the catalog says it does for that year, catching extraction mistakes and
@@ -16,8 +16,7 @@ hundreds of types against whichever Revit build is installed.
 Note:
     Years that only some update releases have an entry in (``partial``) are
     not checked, since the result depends on which update is installed.
-    Skips when the catalog is absent (installed builds ship without ``dev/``)
-    or when the running Revit year is outside the cataloged years.
+    Skips when the catalog is absent or when the running Revit year is outside the cataloged years.
 """
 
 TEST_ENVIRONMENT = "Revit"
@@ -32,7 +31,7 @@ import unittest
 from pyrevit import HOME_DIR, HOST_APP
 
 CATALOG_PATH = os.path.join(
-    HOME_DIR, "dev", "checks", "revit_api_catalog", "catalog.json"
+    HOME_DIR, "pyrevitlib", "pyrevit", "agent", "revit_api_catalog.json"
 )
 MAX_REPORTED = 40
 REVIT_NAMESPACES = ("Autodesk.Revit.DB", "Autodesk.Revit.UI")

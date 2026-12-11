@@ -10,6 +10,6 @@ Owner: repository tooling maintainers. These are executable validators; their te
 | `check_revit_api_compat.py` | `pipenv run check-revit-api` | Revit API version compatibility lint; the build runs it against the committed baseline |
 | `build_revit_api_catalog.py` | `python dev/checks/build_revit_api_catalog.py` (needs `dnfile`) | On-demand catalog regeneration when a Revit release ships |
 
-`revit_api_catalog/` holds the data the Revit API lint reads: `catalog.json` (generated from the RevitAPI/RevitAPIUI assemblies by `build_revit_api_catalog.py`), `overrides.json` (hand-edited helpers, fix wording and tiers, merged at run time) and `baseline.json` (frozen existing findings, refreshed with `--update-baseline`).
+The Revit API lint reads `pyrevitlib/pyrevit/agent/revit_api_catalog.json` (generated from the RevitAPI/RevitAPIUI assemblies by `build_revit_api_catalog.py`; it ships with pyrevitlib for the `lookup_revit_api_versions` MCP tool) and, from `revit_api_catalog/`, `overrides.json` (hand-edited helpers, fix wording and tiers, merged at run time) and `baseline.json` (frozen existing findings, refreshed with `--update-baseline`).
 
 Checks belong here; test discovery and coverage policy belong in `dev/tests/`. `dev/scripts/` holds developer utilities that are neither checks nor tests, such as `Stop-McpServers.ps1` and `forms_usage.py`.

@@ -29,8 +29,8 @@ Settings for the extension as a bundle, such as its layout, go in a `bundle.yaml
 | Key | Meaning |
 |---|---|
 | `type` | `extension` for a UI extension, `lib` for a library extension |
-| `name`, `description`, `author`, `author_profile`, `url`, `website`, `image` | Shown in the Extensions manager |
-| `rocket_mode_compatible` | Whether the extension can run in Rocket mode |
+| `name`, `description`, `author`, `author_profile`, `url`, `website`, `image` | Shown in the Extension Manager |
+| `rocket_mode_compatible` | Whether the extension can run in [Rocket mode](rocket-mode.md) |
 | `default_enabled` | Whether the extension is enabled when it is first found |
 | `engine` | Python engine for the whole extension, for example `"cpython"` |
 | `templates` | Values the child bundles can use in their metadata, see below |
