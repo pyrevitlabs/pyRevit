@@ -11348,24 +11348,6 @@ so an <code>int</code> binds to a <code>double</code> target such as <code>Progr
 reuses the value read for that type as the binding's first value, so a binding
 runs a getter once and a generator binds whole; later reads such as
 <code>UpdateTarget</code> call the getter again.
-<code>set_data_context</code> also turns a plain <code>dict</code> into a <code>PythonObjectProxy</code> over its
-string keys (<code>PythonBinding.DictSource</code>). <code>{Binding key}</code> and <code>{Binding [key]}</code>
-read the key and, two-way, write it back; <code>{Binding [key]}</code> also creates a
-missing key. Nested dicts bind through <code>[outer][inner]</code> or <code>outer.inner</code>. A
-missing key binds as null and is not inserted, even in a <code>defaultdict</code>. A read
-checks the dict's own storage for the key before <code>dict[key]</code>, so <code>__missing__</code>
-defaults (a <code>Counter</code>'s 0) and a subclass's virtual keys, whether from
-<code>__contains__</code> or <code>__getitem__</code>, are not seen. Only
-dict proxies have keys; the indexer of any other proxy reads null. Dict
-subclasses (<code>OrderedDict</code>, <code>defaultdict</code>, <code>Counter</code>) are dicts for this purpose,
-including inside a list, a dict or an attribute; <code>UserDict</code> and other non-dict
-mappings are not. A dict
-reaching WPF any other way is not converted and stays a pythonnet object: a
-<code>Tag</code>, or a dict assigned straight to a child control's <code>DataContext</code>, where
-<code>{Binding [key]}</code> is unsafe, as for lists, so use <code>set_data_context</code> there. CLR
-code that receives a dict as <code>object</code>, such as
-<code>output.inject_script(..., attribs={...})</code>, keeps working. Non-string keys are
-not bound, and a dict assigned to <code>ItemsSource</code> lists its keys.
 <code>set_data_context</code> turns a Python list into a live list proxy, so
 <code>{Binding Count}</code> resolves and WPF can hash the context. A Reactive model assigned to
 <code>object</code> gets its <code>BindingModel</code> adapter, and a Python <code>int</code> becomes a CLR
@@ -11377,6 +11359,24 @@ adapter, goes back to Python as the original object: <code>ItemsSource</code>,
 <code>hash()</code>, so an equal object assigned to <code>SelectedItem</code> selects its item in a
 Python list; unhashable ones and list proxies compare by identity. Proxies take
 the GIL on each access.
+<code>set_data_context</code> also turns a plain <code>dict</code>, or a dict subclass such as
+<code>OrderedDict</code>, into a <code>PythonObjectProxy</code> over its string keys
+(<code>PythonBinding.DictSource</code>). <code>{Binding key}</code> and <code>{Binding [key]}</code> read the key
+and, two-way, write it back; <code>{Binding [key]}</code> also creates a missing key.
+Nested plain dicts bind through <code>[outer][inner]</code> or <code>outer.inner</code>. A missing key
+binds as null and is not inserted, even in a <code>defaultdict</code>. A read checks the
+dict's own storage for the key before <code>dict[key]</code>, so <code>__missing__</code> defaults (a
+<code>Counter</code>'s 0) and a subclass's virtual keys, whether from <code>__contains__</code> or
+<code>__getitem__</code>, are not seen. Only dict proxies have keys; the indexer of any
+other proxy reads null. A dict subclass reached through a path, such as an
+attribute or a list item, is an iterable like any other: <code>{Binding od}</code> lists
+its keys and <code>{Binding od.Count}</code> counts them. A dict reaching WPF any other way
+is not converted and stays a pythonnet object, where <code>{Binding [key]}</code> is unsafe:
+a <code>Tag</code>, a dict assigned straight to a child control's <code>DataContext</code> (use
+<code>set_data_context</code>), a dict held by a <code>Reactive</code> model attribute, and a dict added
+to an <code>ObservableCollection</code>. CLR code that receives a dict as <code>object</code>, such as
+<code>output.inject_script(..., attribs={...})</code>, keeps working. Non-string keys are
+not bound, and a dict assigned to <code>ItemsSource</code> lists its keys.
 The codecs are process-wide and claim only those four CLR
 targets, plus reference types a form's native root satisfies; Python lists
 passed as <code>object</code>, dicts and other builtins stay pythonnet objects. The bundled
