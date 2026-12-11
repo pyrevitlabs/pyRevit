@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -45,6 +46,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private volatile bool _everNavigated;
         private volatile bool _lastNavigationCompleted = true;
         private bool _disposed;
+        private string _viewLossReason;
 
         /// <summary>
         /// Creates the renderer.
@@ -91,6 +93,15 @@ namespace PyRevitLabs.PyRevit.WebView2 {
 
         /// <inheritdoc />
         public bool IsCoreReady { get { return _coreReady; } }
+
+        /// <inheritdoc />
+        public bool IsViewLost {
+            get {
+                if (_disposed || !_coreReady)
+                    return false;
+                return _viewLossReason != null || InvokeOnUi(ProbeView) != null;
+            }
+        }
 
         /// <inheritdoc />
         public void EnsureReady(Func<string> firstNavigationProvider) {
@@ -154,9 +165,19 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             if (_disposed || javaScript == null)
                 return;
             if (_dispatcher.CheckAccess())
-                _control?.CoreWebView2?.ExecuteScriptAsync(javaScript);
+                Submit(javaScript);
             else
-                _dispatcher.BeginInvoke(new Action(() => _control?.CoreWebView2?.ExecuteScriptAsync(javaScript)));
+                _dispatcher.BeginInvoke(new Action(() => Submit(javaScript)));
+        }
+
+        private void Submit(string javaScript) {
+            try {
+                _control?.CoreWebView2?.ExecuteScriptAsync(javaScript);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException) {
+                if (!_disposed)
+                    ProbeView();
+            }
         }
 
         /// <inheritdoc />
@@ -205,17 +226,27 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             _readyTcs.TrySetResult(false);
             try {
                 InvokeOnUi(() => {
-                    var core = _control.CoreWebView2;
-                    if (core != null) {
-                        core.NavigationStarting -= OnNavigationStarting;
-                        core.NavigationCompleted -= OnNavigationCompleted;
-                        core.WebMessageReceived -= OnWebMessageReceived;
-                        core.ContextMenuRequested -= OnContextMenuRequested;
-                    }
+                    DetachCoreEvents();
                     _control.Dispose();
                 });
             }
             catch {
+            }
+        }
+
+        /// <summary>A lost view throws here, which must not keep its control from being disposed.</summary>
+        private void DetachCoreEvents() {
+            try {
+                var core = _control.CoreWebView2;
+                if (core == null)
+                    return;
+                core.NavigationStarting -= OnNavigationStarting;
+                core.NavigationCompleted -= OnNavigationCompleted;
+                core.WebMessageReceived -= OnWebMessageReceived;
+                core.ContextMenuRequested -= OnContextMenuRequested;
+                core.ProcessFailed -= OnProcessFailed;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException) {
             }
         }
 
@@ -357,6 +388,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 _control.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
                 _control.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
                 _control.CoreWebView2.ContextMenuRequested += OnContextMenuRequested;
+                _control.CoreWebView2.ProcessFailed += OnProcessFailed;
                 _control.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 _control.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 _control.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
@@ -560,6 +592,42 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             _navigationTcs = null;
             tcs?.TrySetResult(e.IsSuccess);
             RaiseDocumentReady();
+        }
+
+        private void OnProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e) {
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited
+                    || e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+                RecordViewLoss(e.ProcessFailedKind.ToString());
+        }
+
+        /// <summary>
+        /// A closed controller and a destroyed host window raise no event, so
+        /// they are only found by calling into the browser.
+        /// </summary>
+        private string ProbeView() {
+            try {
+                var core = _control.CoreWebView2;
+                if (core == null)
+                    RecordViewLoss("the control has no browser");
+                else
+                    GC.KeepAlive(core.BrowserProcessId);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException) {
+                RecordViewLoss(string.Format(
+                    "{0} 0x{1:X8} (host window {2}). {3}",
+                    ex.GetType().Name,
+                    (ex.InnerException ?? ex).HResult,
+                    _control.Handle == IntPtr.Zero ? "destroyed" : "alive",
+                    ex.Message));
+            }
+            return _viewLossReason;
+        }
+
+        private void RecordViewLoss(string reason) {
+            if (_viewLossReason != null)
+                return;
+            _viewLossReason = reason;
+            ScriptRendererLog.Error("the output view was lost: {0}", reason);
         }
 
         private void OnWebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e) {

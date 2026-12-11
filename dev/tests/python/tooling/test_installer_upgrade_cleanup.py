@@ -4,7 +4,8 @@ Since 6.0 the installers keep one AppId, so a new release installs over the
 previous one in place. Inno Setup only overwrites files, so a bundle or binary
 that the new release removed or renamed stayed in the install folder and kept
 loading. Each folder the installer copies into must therefore be listed in
-``[InstallDelete]``, and nothing else may be. ``USER_CONTENT_DIRS`` are the
+``[InstallDelete]``, or lie inside a listed one, and nothing the installer does
+not copy into may be listed. ``USER_CONTENT_DIRS`` are the
 exception: the clone root and its ``extensions`` folder can hold the user's own
 files, so they are never deleted.
 
@@ -77,6 +78,10 @@ def _shipped_dirs(sections):
     return dest_dirs
 
 
+def _is_covered(folder, deleted):
+    return any(folder == root or folder.startswith(root + "\\") for root in deleted)
+
+
 def _install_delete_entries(sections):
     return [
         line.strip()
@@ -102,7 +107,12 @@ class InstallDeleteTests(unittest.TestCase):
         for script in INSTALLERS:
             with self.subTest(script=script):
                 sections = _sections(script)
-                missing = _shipped_dirs(sections) - _deleted_dirs(sections)
+                deleted = _deleted_dirs(sections)
+                missing = {
+                    folder
+                    for folder in _shipped_dirs(sections)
+                    if not _is_covered(folder, deleted)
+                }
                 self.assertFalse(
                     missing, "add these folders to [InstallDelete]: %s" % missing
                 )

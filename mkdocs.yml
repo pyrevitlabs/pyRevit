@@ -112,6 +112,7 @@ nav:
   - Home: README.md
   - Get Started:
     - get-started/index.md
+    - Who is pyRevit for: get-started/who-is-pyrevit-for.md
     - Install pyRevit: get-started/install.md
     - Configure pyRevit: get-started/configure.md
     - Install extensions: get-started/install-extensions.md
@@ -127,6 +128,11 @@ nav:
     - Packages and Tags: tools/packages-and-tags.md
     - Selection Memory: tools/selection-memory.md
     - Copy State and Paste State: tools/copy-paste-state.md
+    - Batch Sheet Maker: tools/batch-sheet-maker.md
+    - Renumber: tools/renumber.md
+    - Overkill: tools/overkill.md
+    - Preflight Checks: tools/preflight-checks.md
+    - Wipe: tools/wipe.md
   - Build Extensions:
     - build-extensions/index.md
     - How pyRevit works: build-extensions/how-pyrevit-works.md
@@ -150,6 +156,7 @@ nav:
       - Startup script: build-extensions/extensions/startup-script.md
       - Hooks: build-extensions/extensions/hooks.md
       - Checks: build-extensions/extensions/checks.md
+      - Rocket mode: build-extensions/extensions/rocket-mode.md
       - Share your extension: custom_extension.md
     - Scripting:
       - IronPython scripts: build-extensions/scripting/ironpython.md

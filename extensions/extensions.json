@@ -3,7 +3,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
             "name": "PyRevitPlus",
             "description": "Extensions for PyRevit",
             "author": "Gui Talarico",
@@ -16,7 +15,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "PyRevitMEP",
             "description": "MEP extension for PyRevit",
             "author": "Cyril Waechter",
@@ -29,7 +27,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyApex",
             "description": "Apex Project BIM Utils",
             "author": "Aleksey Melnikov",
@@ -42,7 +39,6 @@
         {
             "builtin": "False",
             "type": "lib",
-            "rocket_mode_compatible": "True",
             "name": "Revitron",
             "description": "A Revit API wrapper",
             "author": "Marc Anton Dahmen",
@@ -55,7 +51,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Revitron UI",
             "description": "The Revitron UI extension for pyRevit",
             "author": "Marc Anton Dahmen",
@@ -70,7 +65,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyStructure",
             "description": "Extension for Revit Structure",
             "author": "Shahabaz Sha",
@@ -83,7 +77,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "MEPDesign",
             "description": "Extensions for Revit MEP",
             "author": "Andr\u00e9 Rodrigues da Silva",
@@ -96,7 +89,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyTiBa",
             "description": "pdf/dwg_export with user specified filename, Excel import",
             "author": "Tillmann Baumeister",
@@ -109,7 +101,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "EF-Tools",
             "description": "Set of custom tools.",
             "author": "Erik Frits",
@@ -122,7 +113,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyChilizer",
             "description": "A collection of tools for Revit.",
             "author": "Archilizer",
@@ -135,7 +125,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pySSG",
             "description": "IronPython Scripts for Autodesk Revit.",
             "author": "Kyle Bruxvoort",
@@ -152,7 +141,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyArchitect",
             "description": "pyRevit extension for Architectural and Interior design",
             "author": "Roman Golev",
@@ -165,7 +153,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Pam Building Design+",
             "description": "Collection of tools for public health engineering",
             "author": "Pam Building UK",
@@ -178,7 +165,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "pyRevit-Autosave",
             "description": "Automatically save documents at periodic intervals",
             "author": "Alex D'Aversa",
@@ -191,7 +177,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "true",
             "name": "pyByggstyrning",
             "description": "Tools for model based construction.",
             "author": "Jonatan Jacobsson",
@@ -204,7 +189,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "true",
             "name": "Quickly",
             "description": "Quick Custom Tools for Design and BIM Cooordination",
             "author": "Tay Othman",
@@ -217,7 +201,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "true",
             "name": "mcp-server-for-revit-python",
             "description": "MCP to allow for interaction between Revit, pyRevit and Claude MCP protocol. Uses the pyRevit routes module to handle the communication.",
             "author": "Juan D. Rodriguez / Jean-Marc Couffin",
@@ -230,7 +213,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
             "name": "Revitesse",
             "description": "A set of useful tools for eliminating redundancy.",
             "author": "Ramy Maher",
@@ -243,7 +225,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "true",
             "name": "CostEstimates",
             "description": "Automate quantity takeoffs and cost estimation inside Autodesk Revit with pyRevit.",
             "author": "Wachama J. Swana",
@@ -256,7 +237,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "T3LabLite",
             "description": "Set of tools for Revit.",
             "author": "Tran Tien Thanh",
@@ -269,7 +249,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Wood-Framing",
             "description": "Wood framing automation for Autodesk Revit - walls, floors, ceilings, roofs",
             "author": "Roi Hason @ Swich Design",
@@ -282,7 +261,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "P13",
             "description": "BIM automation tools and extensions for Revit.",
             "author": "Permpong Taweekul",
@@ -294,7 +272,6 @@
         },
         {
             "builtin": "False",
-            "rocket_mode_compatible": "False",
             "type": "extension",
             "name": "Seed43",
             "description": "Free Tools for automating repetitive Revit workflows, no subscriptions, no paywalls.",
@@ -308,7 +285,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "BMT",
             "description": "BMT - free productivity tools for Revit by Biminent.",
             "author": "Viktor Kuzev",
@@ -321,7 +297,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Blendit",
             "description": "One-click Revit to Blender rendering. Sends the active 3D view to Blender and renders it through a curated pipeline: photoreal, clay and shadow-study modes plus NPR line/pen/sketch/cel/hatch, an interactive review session, SVG/PDF vector export, and procedural volumetric clouds. Blender runs as a separate process; the pipeline ships inside the extension. Free, MIT-licensed.",
             "author": "lewismconte",
@@ -334,7 +309,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Sendit",
             "description": "Drawing-production tools for Revit. Sheet Manager gives you an editable sheet grid with bulk renumber and rename, find and replace, batch create from CSV, a revision manager, sheet sets, and PDF/CSV export with filename templating. View Manager does the same for views: bulk rename, apply templates, set scale, detail level and discipline, flag views not placed on a sheet, plus a template editor that can export and import view templates as JSON for office-standard reuse. Issue Manager exports issued sheets as PDFs into a dated folder with matching DWGs, maintains a running issue register CSV, and creates a Drawing Issue Register schedule in Revit. Sync Sprint turns waiting on Synchronize with Central into shortcut practice. Themed to Revit's dark and light UI (Revit 2024+). Free, MIT-licensed.",
             "author": "lewismconte",
@@ -347,7 +321,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "True",
             "name": "Groundit",
             "description": "Import real-world site context into Revit. Draw a box on a map in your browser and get it back as a linked site model: a toposolid from real elevation data, building masses at OpenStreetMap heights with courtyards as openings, and roads as surfaces at real carriageway width draped on the terrain. Update Site re-downloads a linked site and reloads it in place, keeping its position and view overrides. No API keys, no accounts and no GIS software - elevation comes from the AWS Terrain Tiles open dataset and vectors from OpenStreetMap. Free, MIT-licensed.",
             "author": "lewismconte",
@@ -360,7 +333,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
             "name": "NdevTools",
             "description": "NdevTools is a pyRevit extension for Autodesk Revit featuring automated detailing, structural wall tracing, sheet and view management, crop region matching, and viewport positioning.",
             "author": "Nataraj Devaraj",
@@ -373,7 +345,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
             "name": "XYZ",
             "description": "MEP tools for Revit: tags, schematics, plenum families, ESKD sketches, schedules, sheet export (Russian and English UI)",
             "author": "Budzhak",
@@ -386,7 +357,6 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
             "name": "Emperor",
             "description": "Free toolkit for MEP and HVAC engineers: grille align, diffuser array, smart insulation, smart tag, view, link and room/space managers, Excel to drafting view, PDF/DWG exporter and a Claude connector",
             "author": "Yahya Morcy",

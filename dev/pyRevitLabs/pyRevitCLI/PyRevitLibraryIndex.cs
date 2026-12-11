@@ -251,6 +251,8 @@ namespace pyRevitCLI {
                 ["transaction"] = symbol.Automation.Transaction,
                 ["invocable"] = PyRevitAutomationOperations.IsInvocable(symbol),
             };
+            if (PyRevitAutomationOperations.IsMarkedModifyInvocable(symbol))
+                automation["run_modify_operation"] = true;
             var inputs = PyRevitAutomationOperations.InputsOf(symbol);
             if (inputs != null)
                 automation["inputs"] = inputs;

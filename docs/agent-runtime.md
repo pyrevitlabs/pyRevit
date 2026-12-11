@@ -252,11 +252,12 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 | `navigate_revit_link` | no | Select, zoom to, isolate or temporarily hide the elements of a `link` returned by `inspect_elements` (see [Navigation links](#navigation-links)) |
 | `capture_view` | no | PNG of a view of the `document` it names, for visual checks. `export` renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); `viewport` renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction, and fails with `view_too_narrow` when the window shows a region more than 4 times taller than wide, before changing anything (activate the view and enlarge its window, or use `export`); `screen` captures the active view window as the user sees it (selection, temporary isolate) and fails with `view_not_active` for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and `screen` fails with `view_obscured` when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view `3d` renders a temporary 3D view of model categories only, framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`, which is rolled back. `eye` and `target` (feet) switch it to a perspective camera without a section box; `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model; ids in `elements` that don't exist are listed in `missing_ids`, also on an error. `detail_level` (`coarse`, `medium`, `fine`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`) apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; `viewport` refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers (pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; not valid with `active` or `3d`), except in `screen` mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`; the field is absent otherwise. Saved under `%APPDATA%\pyRevit\agent\captures`. |
 | `run_query` | never | Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on `sys.path` is moved last for the run and put back afterwards); they are re-imported fresh every run. `timeout_s` (default 300) stops a script that runs too long. |
-| `run_modify` | after approval | Run a changing script against the `document` it names. `dry_run=true` previews the change set and rolls back |
+| `run_modify` | after approval | Run a changing script against the `document` it names, or a reviewed modify operation by `operation` id with its `inputs` (exactly one of `script` and `operation`). `dry_run=true` previews the change set and rolls back |
 | `get_run` | no | A recorded run: response, script, and pages of a large result |
 | `get_recording` | no | A [recording](#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. Works without Revit |
 | `lookup_pyrevit_api` | no | Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the [reviewed unsafe list](#library-calls-refused-or-adapted-during-a-run) carries `tier` (`deny`, `managed` or `warn`) and `warning`; a listed name outside the indexed paths returns `found: false` with `flags` holding the same fields. When the list cannot be read, the result carries `flags_unavailable` with the reason. Works without Revit |
-| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable` and the `inputs` each takes. Works without Revit |
+| `lookup_revit_api_versions` | no | The Revit years (2021 onward) a Revit API type or member exists in, its obsolete-since year and Autodesk's replacement hint, read from `pyrevitlib/pyrevit/agent/revit_api_catalog.json`, which ships with pyrevitlib (an older clone's `dev/checks/revit_api_catalog/catalog.json` is the fallback). A type lists up to 100 of its members that differ between years; `truncated: true` means more were left out, so look the member up by `type.member`. A member the type does not list itself is looked up on its base types: the result reports the years the declaring base lists, limited to the requested type's years, and names the base in `declared_on`. When those years start after the requested type's first year, `earlier_years_unknown: true` and a `note` say the earlier years are unknown, not unsupported: the catalog omits members whose availability did not change, so a member the type declared itself before it moved to the base (`StairsEditScope.IsPermitted`, on `EditScope` since 2022) looks the same as one added to the base. Constructors (`Type..ctor`) are not inherited, so they are never looked up on a base. A Revit class the catalog names only as a base or derived class (such as `FamilyInstance` or `Room`) is unchanged: it resolves as a class present in every catalog year, with no members of its own. A known type with a member that neither it nor its bases list returns `found: true` and `changed: false` (the member is unchanged or unknown, not proof it is absent); an unknown type returns `found: false`. Takes `name`. Works without Revit; fails with `catalog_unavailable` when neither file exists |
+| `list_automation` | no | The marked pyrevitlib and rpw operations (see [Automation operations](#automation-operations)), with `invocable`, `run_modify_operation` and the `inputs` each takes. Works without Revit |
 | `run_automation` | never | Run an invocable operation by id with a JSON input object, in the `document` it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source |
 
 `run_query`, `run_modify`, `inspect_elements`, `show_elements` and `capture_view` require
@@ -340,11 +341,35 @@ def get_name(element, title_on_sheet=False):
 ```
 
 Each input is `"<name>: <type>"`, with `?` for an optional one, and is passed as the keyword
-argument of the same name. Types are `string` (non-blank, at most 256 characters), `number`,
-`integer`, `boolean`, `element` (an element id, resolved in the named document) and `scalar`
-(a string, number or boolean). `inputs=()` declares an operation that takes no inputs. A
-function with a `doc` parameter gets the named document. List results keep their first 200
-items and add `total` and `truncated`.
+argument of the same name. Types are:
+
+- `string` (non-blank, at most 256 characters), `number`, `integer`, `boolean` and `scalar`
+  (a string or number; a boolean is rejected).
+- `element` (an element id, resolved to the element in the named document) and `elements`
+  (a list of them).
+- `element_id` and `element_ids`: element ids passed as `DB.ElementId` values, not resolved.
+- `point` (`[x, y]` or `[x, y, z]`, each a number or a length string such as `"5m"`),
+  passed as a tuple, and `points` (a list of points).
+- `strings` (a list of strings).
+- `enum:A|B|...` (exactly one of the listed tokens), such as
+  `"type_class: enum:WallType|FloorType"`.
+
+Every list input takes 1 to 200 items, and list ids must be positive. `inputs=()` declares an
+operation that takes no inputs. A function with a `doc` parameter gets the named document.
+List results keep their first 200 items and add `total` and `truncated`.
+
+A module-level `modify` operation with `inputs` is not run by `run_automation`; `list_automation`
+marks it `run_modify_operation: true`, and `run_modify` runs it with `operation` set to its id
+and `inputs` set to its inputs:
+
+```json
+{"document": "doc-1", "operation": "pyrevit.walls.create",
+ "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
+```
+
+The run takes the same approval prompt, agent policy, `dry_run` and single undo entry as a
+modify script. `title` defaults to the operation's summary, and `workspace` is not used. An
+operation marked `transaction="caller"` runs inside a transaction named after its id.
 
 The CLI validates the inputs, then sends a fixed script that calls
 `pyrevit.agent._operations.invoke`; the operation's module and function travel in the run's
@@ -510,6 +535,132 @@ the agent reads it. The server loads only shipped skills by default. Enable user
 Those folders are trusted-account guidance, not organizational policy: a same-name user skill
 is ignored, and user guidance cannot replace shipped safety instructions or host enforcement.
 Names, descriptions, files and paths are bounded and validated; reparse-point paths are ignored.
+
+#### Installing the skills as files
+
+Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills))
+can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
+
+```
+pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix]
+pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>]
+pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force]
+```
+
+`--scope=project` (default) writes below `--path`, the project root (default: the current folder),
+and never into the skills folder itself. `--scope=user` writes into the user profile and cannot be
+combined with `--path`, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+`USERPROFILE` or `HOME` overrides are ignored and a user-scope run always targets the real profile.
+`--target` takes a comma-separated list; the default is `agents`.
+
+| Target | Project folder | User folder | Read by |
+|---|---|---|---|
+| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions) |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | [Antigravity](https://antigravity.google/docs/skills) |
+| `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
+
+Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
+`INSTRUCTIONS.md` are never copied. Each copy gets a `.pyrevit-skill.json` file that records
+that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
+against the folder content, not proof of origin: a folder counts as pyRevit-owned only while the record names
+that very folder (a copied folder with a copied record is treated as your own), its markdown files match the
+recorded digest and it holds nothing else. Digests ignore line endings (CRLF and CR count as LF), so a copy
+committed to git and checked out with other line endings is not reported as `edited`.
+
+- `install` is idempotent: a current copy is left alone and a stale pyRevit-owned copy is refreshed.
+  `current` means the folder content equals what the installer would write for the shipped skill, whatever the
+  record claims; a folder that differs only from the shipped skill reads `stale` and is refreshed. A refresh
+  re-checks the copy after moving it aside and keeps it (reported as `edited`) if it changed in between, which
+  narrows but does not remove the window for an edit made at the same moment.
+- A folder with the skill's name that is not pyRevit-owned (no valid marker, a plain file, or a link) is never
+  overwritten, replaced or deleted. The skill is skipped with a warning, or installed as `pyrevit-<name>` with
+  `--prefix`; the folder and the `name` line of the copied `SKILL.md` change together.
+- An owned copy that was edited, or that holds extra files (notes, scripts, images), is reported as `edited`
+  and kept. `--force` replaces it on `install` and removes it on `uninstall`, after a warning that names
+  the extra files, which are deleted with it.
+- `status` reports `current`, `stale`, `edited`, `missing`, `foreign` or `failed` per skill and target, and warns
+  once per client (for example "OpenCode reads 10 skills from 2 folders") when it would read the same
+  pyRevit-owned skills from several folders. It always exits 0, even for a stale
+  copy; use `--json` to script against the states.
+- `uninstall` removes only owned folders named like a shipped skill (a marked folder with another name is kept
+  with a warning unless `--force`), and leftover `.pyrevit-tmp-*` folders of an interrupted run. A folder is first
+  renamed to a `.pyrevit-tmp-*` name and then deleted, so a locked file never leaves a half-removed skill that
+  reads `foreign`: the name is free, the warning names the leftover, and a later `install` or `uninstall` removes it. Read-only files and folders do not count as locked: the read-only attribute is cleared before the delete.
+- A skill or skills folder that cannot be handled (a locked file, a link on the way to the folder) is reported as
+  `failed` and the run goes on with the other skills and targets; `install` and `uninstall` then exit with an
+  error and the old copy stays. Two commands never work in the same skills folder at once, and leftovers of an
+  interrupted run are cleaned only when they are older than ten minutes and still match their record.
+- OneDrive and other cloud placeholders are reparse points, so they are treated as links: a skill folder that is
+  a placeholder is `foreign`, and an installed `.md` file that is one keeps the skill `edited`, which `--force`
+  turns into `failed` rather than following the link.
+- The command refuses links (junctions, symlinks) on the way to a skills folder, and skill files over 128 KiB.
+- Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
+  and may shorten or drop longer ones; `install` and `status` warn about longer ones.
+- The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
+  `--target=claude`.
+
+Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
+policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the
+fallback for every client.
+
+#### Skills over MCP
+
+`pyrevit mcp` speaks two protocol revisions on one process, chosen per request:
+
+- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets exactly the
+  stateful behavior and output of earlier releases.
+- **2026-07-28**: a request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` and
+  `io.modelcontextprotocol/clientCapabilities` is answered statelessly; there is no handshake. A client probes
+  with `server/discover` and falls back to `initialize` when that fails. `supportedVersions` is exactly
+  `["2026-07-28"]`; another requested version gets error -32022 with the supported list (the echoed `requested` value is cut to 256 characters), and a missing `_meta`
+  key gets -32602. Results carry `resultType: "complete"`, and `server/discover`, `tools/list`, `resources/list`,
+  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover` and `tools/list`, which list skill names and are `private` once user skills are enabled).
+  A request may carry the optional `io.modelcontextprotocol/clientInfo` in `_meta`; its `name` is sent to Revit with
+  that request's calls, so the agent panel can show the client, and is never remembered for later requests.
+  Progress and `notifications/cancelled` work as before. `ping` still answers; `subscriptions/listen` and
+  `resources/templates/list` are not implemented.
+
+To a 2026-07-28 client the server always declares the Skills extension `io.modelcontextprotocol/skills` and
+`resources` in `server/discover`; it does not wait for the client to advertise it. It serves `skills/list`,
+`skills/get`, `resources/list` and `resources/read` on `skill://<name>/...` URIs:
+
+- Only the skills shipped with pyRevit are served. User skills (`%APPDATA%\pyRevit\agent\skills`) are never
+  listed and a URI for one is refused with -32602.
+- A skill is `skill://<name>/SKILL.md`; its `frontmatter` is its `SKILL.md` front matter, and `resources` is the
+  complete manifest (`SKILL.md` and every other markdown file, each once). The front matter must be flat
+  `key: value` scalar lines (no indentation, lists, comments, block or flow values, repeated keys) with `name`
+  and a non-empty `description`. A value is either a plain scalar that starts with no YAML indicator (tags,
+  anchors, aliases, `%`, `@`, backtick and the like) and holds no ` #` comment or `: `, or a single- or
+  double-quoted scalar without escapes, doubled quotes or embedded quotes. What is served then equals what a
+  YAML parser reads; anything richer is not translated, the skill is skipped instead.
+- `digest` is `sha256:` plus the lowercase hex SHA-256 of the file's raw bytes and `size` is its byte length.
+  `resources/read` returns the text decoded from those same bytes, so a client can verify both.
+  Claude Code binds its approval of a skill to these digests, so a pyRevit upgrade that changes a skill asks
+  again.
+- Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
+  standard error (standard output carries only the protocol), when its folder name differs from its `name`,
+  its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
+  anything other than listed markdown files (links, other file types). A stray file such as `.DS_Store`,
+  `Thumbs.db`, `desktop.ini` or a `__pycache__` folder inside a shipped skill therefore makes the extension skip
+  that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
+  page of results; a non-empty `cursor` is refused.
+  `resources/directory/read` is not offered (`directoryRead` stays false).
+- The tools `list_skills` and `get_skill` and the server `instructions` are unchanged and remain the fallback for
+  every client, including those that only speak the older revisions. The `instructions` (in `initialize` and in
+  `server/discover`) list every skill by name, with the description for shipped skills only; the name of a user
+  skill appears there when user skills are enabled, its description never. The extension itself never serves
+  user skills.
+- A request without the modern `_meta` keys is a legacy request by design: `server/discover` and the skills
+  methods without them answer -32601, and a client that probes with `_meta`, as the specification requires,
+  works. Every modern success result carries the server name and version in `_meta`.
+- In the modern era `tools/call` for an unknown tool or a missing tool name is still answered as a tool result with
+  `isError` (the legacy shape, plus the modern envelope) or the usual -32602, not as a new kind of protocol error,
+  and a modern `ping` is answered although the revision removed it (harmless). A modern request needs a string or
+  integer id: a null or fractional id is refused with -32600.
+- Each answer is built fresh from the shipped folder when it is made, but skills answers carry `ttlMs` 300000,
+  so a client may cache them for up to five minutes.
 
 ### Navigation links
 
@@ -1630,9 +1781,8 @@ Choices made on purpose, with the reason, so they aren't reopened as bugs:
   `pyrevit.elements.by-category` keeps a JSON-schema `array` input and its own C# check, because
   no marker type describes a bounded list of category names. The unit parsers
   (`pyrevit.units.parse-length`, `pyrevit.units.parse-slope`) follow the `scalar` rule: a boolean
-  is accepted, as `parse_length` and `parse_slope` take it as the number 1 or 0, and an integer
-  beyond Int64 is refused. Their errors read like those of marked operations, for example
-  `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
+  is refused, as is an integer beyond Int64. Their errors read like those of marked operations,
+  for example `'inputs.value' is required.` and `'inputs' accepts only value (got extra).`
 - **Runner reload check in C#.** The few lines that drop a stale `pyrevit.agent._runner` before
   importing it are a string in `AgentScriptRunner`, because they decide whether the runner module
   itself is current; moved into a Python module, that module would need the same check.
