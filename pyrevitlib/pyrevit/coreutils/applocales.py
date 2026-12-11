@@ -11,6 +11,10 @@ from pyrevit.userconfig import user_config
 
 
 DEFAULT_LANG_DIR = "LTR"
+_XAML_STRING_TAG = "{clr-namespace:System;assembly=mscorlib}String"
+_XAML_KEY_ATTRIBUTE = "{http://schemas.microsoft.com/winfx/2006/xaml}Key"
+
+_xaml_strings = {}
 
 
 class AppLocale(object):
@@ -302,6 +306,30 @@ def get_locale_string(string_dict):
             return string_dict[locale_code]
 
 
+def _read_xaml_strings(filepath):
+    """Return the ``x:Key`` to text map of a resource dictionary file.
+
+    The file is parsed once and reused until its modification time changes.
+    A file that cannot be read or parsed yields an empty map, cached the same
+    way, so a broken dictionary is not parsed again on every lookup.
+    """
+    try:
+        stamp = os.path.getmtime(filepath)
+    except OSError:
+        return {}
+    cached = _xaml_strings.get(filepath)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    strings = {}
+    try:
+        for elem in ET.parse(filepath).getroot().iter(_XAML_STRING_TAG):
+            strings.setdefault(elem.get(_XAML_KEY_ATTRIBUTE), elem.text)
+    except Exception:
+        strings = {}
+    _xaml_strings[filepath] = (stamp, strings)
+    return strings
+
+
 def get_locale_string_from_xaml(xaml_base_path, key):
     """Get a localized string from a XAML resource dictionary file.
 
@@ -309,6 +337,11 @@ def get_locale_string_from_xaml(xaml_base_path, key):
     the ``.xaml`` extension with ``.ResourceDictionary.{locale}.xaml``.
     Tries all locale codes of the current locale, then falls back to the
     default (English) locale. Returns ``key`` unchanged when no match is found.
+
+    Note:
+        Each resource dictionary is parsed once per process and kept in memory
+        until the file's modification time changes, so repeated lookups cost a
+        file stat and a dictionary access.
 
     Args:
         xaml_base_path (str): Path to the base XAML file, e.g. from
@@ -326,26 +359,13 @@ def get_locale_string_from_xaml(xaml_base_path, key):
         title = applocales.get_locale_string_from_xaml(xaml, "WindowTitle")
         ```
     """
-
-    def _read_key(filepath):
-        try:
-            root = ET.parse(filepath).getroot()
-            x_ns = "http://schemas.microsoft.com/winfx/2006/xaml"
-            sys_ns = "clr-namespace:System;assembly=mscorlib"
-            for elem in root.iter("{%s}String" % sys_ns):
-                if elem.get("{%s}Key" % x_ns) == key:
-                    return elem.text
-        except Exception:
-            pass
-        return None
-
     base = os.path.splitext(xaml_base_path)[0]
     locale = get_current_applocale()
 
     for code in locale.locale_codes:
         path = "{}.ResourceDictionary.{}.xaml".format(base, code)
         if os.path.isfile(path):
-            result = _read_key(path)
+            result = _read_xaml_strings(path).get(key)
             if result is not None:
                 return result
             break  # right locale file found but key missing — fall to English
@@ -354,7 +374,7 @@ def get_locale_string_from_xaml(xaml_base_path, key):
         for code in DEFAULT_LOCALE.locale_codes:
             path = "{}.ResourceDictionary.{}.xaml".format(base, code)
             if os.path.isfile(path):
-                result = _read_key(path)
+                result = _read_xaml_strings(path).get(key)
                 if result is not None:
                     return result
                 break
