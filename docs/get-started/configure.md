@@ -86,7 +86,7 @@ Sets where pyRevit sends script and application telemetry. Both are off by defau
 
 ## Supported Revit Versions
 
-Select the installed Revit versions pyRevit is attached to. pyRevit loads in the versions that are checked.
+Select the installed Revit versions pyRevit is attached to. pyRevit loads in the versions that are checked. Versions attached to another clone or to all users are shown disabled and are not changed by saving; use [`pyrevit attach`](../cli/attach.md) to change them.
 
 ![Supported Revit Versions section](../assets/get-started/configure/settings-supported-revit-versions.png)
 

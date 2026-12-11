@@ -101,14 +101,18 @@ def addinfile_checkbox_state(is_all_users, clone_path, running_clone_path):
 def plan_addinfile_calls(running_year, checkboxes):
     """Return the ("attach" | "detach", year) calls that saving must make.
 
-    The running year is always attached first. Disabled checkboxes are never
+    The running year is attached once, first, whatever its checkbox. Disabled checkboxes are never
     planned: they hold years that belong to another clone or to all users.
     """
     calls = [("attach", int(running_year))]
     for checkbox in checkboxes:
-        if checkbox.IsEnabled:
-            action = "attach" if checkbox.IsChecked else "detach"
-            calls.append((action, int(checkbox.Version)))
+        if not checkbox.IsEnabled:
+            continue
+        year = int(checkbox.Version)
+        if not checkbox.IsChecked:
+            calls.append(("detach", year))
+        elif year != int(running_year):
+            calls.append(("attach", year))
     return calls
 
 
@@ -626,7 +630,8 @@ class SettingsWindow(forms.WPFWindow):
         }
 
         running = user_config.get_current_attachment()
-        running_clone_path = running.Clone.ClonePath if running else ""
+        running_clone = running.Clone if running else None
+        running_clone_path = running_clone.ClonePath if running_clone else ""
 
         for checkbox in self.supported_revit_versions_CB:
             # checkbox.IsEnabled and checkbox.IsChecked are False by default

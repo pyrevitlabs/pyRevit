@@ -38,6 +38,23 @@ def _load():
     )
 
 
+def _load_setup_addinfiles(namespace):
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8-sig"))
+    window = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "SettingsWindow"
+    )
+    method = next(
+        node
+        for node in window.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_setup_addinfiles"
+    )
+    module = ast.Module(body=[method], type_ignores=[])
+    exec(compile(module, str(SCRIPT), "exec"), namespace)
+    return namespace["_setup_addinfiles"]
+
+
 def _box(settings, year, checked, enabled):
     return settings.RevitVersionCB(year, is_checked=checked, is_enabled=enabled)
 
@@ -71,6 +88,50 @@ class AddinfileCheckboxStateTests(unittest.TestCase):
         state = self.settings.addinfile_checkbox_state(True, OTHER, RUNNING)
         self.assertEqual(state, (True, False))
 
+    def test_unresolvable_running_clone_disables_every_year(self):
+        """An empty running clone path matches no attached clone."""
+        state = self.settings.addinfile_checkbox_state(False, None, "")
+        self.assertEqual(state, (False, False))
+
+    def test_setup_survives_running_attachment_without_clone(self):
+        """The window still opens when the running attachment has no clone."""
+        settings = self.settings
+        all_users = object()
+        attachment = SimpleNamespace(
+            Product=SimpleNamespace(ProductYear=2026),
+            Clone=None,
+            AttachmentType=object(),
+        )
+        product = SimpleNamespace(
+            ProductYear=2026, Name="Revit", BuildNumber="1", BuildTarget="x64"
+        )
+        namespace = {
+            "addinfile_checkbox_state": settings.addinfile_checkbox_state,
+            "op": os.path,
+            "HOST_APP": SimpleNamespace(version="2026"),
+            "user_config": SimpleNamespace(
+                get_current_attachment=lambda: SimpleNamespace(Clone=None)
+            ),
+            "TargetApps": SimpleNamespace(
+                Revit=SimpleNamespace(
+                    RevitProduct=SimpleNamespace(
+                        ListInstalledProducts=lambda: [product]
+                    )
+                )
+            ),
+            "PyRevit": SimpleNamespace(
+                PyRevitAttachments=SimpleNamespace(GetAttachments=lambda: [attachment]),
+                PyRevitAttachmentType=SimpleNamespace(AllUsers=all_users),
+            ),
+        }
+        box = settings.RevitVersionCB("2026")
+        window = SimpleNamespace(
+            supported_revit_versions_CB=[box],
+            get_locale_string=lambda key: " <{}>".format(key),
+        )
+        _load_setup_addinfiles(namespace)(window)
+        self.assertEqual((box.IsChecked, box.IsEnabled), (False, False))
+
 
 class PlanAddinfileCallsTests(unittest.TestCase):
     """Which Attach and Detach calls saving makes."""
@@ -93,7 +154,7 @@ class PlanAddinfileCallsTests(unittest.TestCase):
         ]
         self.assertEqual(
             self._plan(boxes),
-            [("attach", 2026), ("attach", 2026), ("attach", 2024)],
+            [("attach", 2026), ("attach", 2024)],
         )
 
     def test_other_clone_and_all_users_years_are_never_touched(self):
