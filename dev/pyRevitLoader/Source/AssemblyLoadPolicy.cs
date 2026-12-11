@@ -67,8 +67,8 @@ namespace PyRevitLoader
         /// </summary>
         /// <param name="fileName">The file the loader is about to load.</param>
         /// <param name="isolatedOnNetCore">
-        /// True when the WebView2 stack is loaded into an isolated load
-        /// context and must stay out of the host process.
+        /// True when the WebView2 stack and Roslyn are loaded into isolated
+        /// load contexts and must stay out of the host process.
         /// </param>
         public static AssemblyLoadDecision ShouldSkip(string fileName, bool isolatedOnNetCore)
         {

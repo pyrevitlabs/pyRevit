@@ -1,6 +1,8 @@
 #if !NETFRAMEWORK
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
 
@@ -42,16 +44,30 @@ namespace pyRevitAssemblyBuilder.Tests
 
         private static string CompileStandIn(string version, string assemblyName = StandInName)
         {
+            var directory = NewDirectory();
+            Compile(directory, assemblyName, version, "public class Marker { }");
+            return directory;
+        }
+
+        private static string NewDirectory()
+        {
             var directory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
+            return directory;
+        }
+
+        private static void Compile(string directory, string assemblyName, string version, string source, string referencePath = null)
+        {
+            var references = new List<MetadataReference> { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) };
+            if (referencePath != null)
+                references.Add(MetadataReference.CreateFromFile(referencePath));
             var compilation = CSharpCompilation.Create(
                 assemblyName,
-                new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"" + version + "\")] public class Marker { }") },
-                new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+                new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"" + version + "\")] " + source) },
+                references,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
             var result = compilation.Emit(Path.Combine(directory, assemblyName + ".dll"));
             Assert.That(result.Success, Is.True);
-            return directory;
         }
 
         [TearDown]
@@ -195,6 +211,35 @@ namespace pyRevitAssemblyBuilder.Tests
             Assert.That(
                 RoslynLoadContext.Install(AppContext.BaseDirectory),
                 Is.SameAs(RoslynLoadContext.Install("elsewhere")));
+        }
+
+        [Test]
+        public void BindAll_ResolvesEveryAssemblyBeforeANewerOneReachesTheHost()
+        {
+            var directory = NewDirectory();
+            Compile(directory, "Zz4097Core", "4.11.0.0", "public class CoreType { }");
+            Compile(directory, "Zz4097Dependent", "4.11.0.0", "public static class Dependent { public static object Make() { return new CoreType(); } }", Path.Combine(directory, "Zz4097Core.dll"));
+            var host = new StandInHost();
+            var context = RoslynLoadContext.Install(host, new[] { "Zz4097Core", "Zz4097Dependent" }, new[] { directory });
+
+            context.BindAll();
+            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.12.0.0", "Zz4097Core"), "Zz4097Core.dll"));
+
+            var core = context.Assemblies.Single(a => a.GetName().Name == "Zz4097Core");
+            var dependent = context.Assemblies.Single(a => a.GetName().Name == "Zz4097Dependent");
+            Assert.That(core.GetName().Version, Is.EqualTo(new Version(4, 11, 0, 0)));
+            Assert.That(dependent.GetType("Dependent")!.GetMethod("Make")!.Invoke(null, null)!.GetType().Assembly, Is.SameAs(core));
+            host.Unload();
+        }
+
+        [Test]
+        public void BindAll_DoesNotThrowWhenAnAssemblyIsMissing()
+        {
+            var host = new StandInHost();
+            var context = RoslynLoadContext.Install(host, new[] { StandInName }, new[] { NewDirectory() });
+
+            Assert.DoesNotThrow(() => context.BindAll());
+            host.Unload();
         }
 
         [Test]

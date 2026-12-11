@@ -48,10 +48,15 @@ namespace PyRevitLoader
     /// because the Visual Basic assembly served from this context needs the
     /// pyRevit core. An older Roslyn in the default context does not conflict.
     ///
-    /// Important: pyRevit loads its Roslyn while the session builds its
-    /// command assemblies during Revit startup. Revit's journal can still list
-    /// a version conflict warning for an add-in that ships a newer Roslyn; the
-    /// add-in starts.
+    /// Invariant: <see cref="Install(string[])"/> binds all three assemblies
+    /// through the default context before returning, whether or not the
+    /// session builds anything at startup. Without it, a startup served from
+    /// the command assembly cache leaves the core unbound, and an add-in that
+    /// loads a newer core afterwards makes the default context bind the
+    /// requests of pyRevitLabs.Common to that core while the isolated
+    /// CSharp and Visual Basic assemblies keep the pyRevit core. Revit's
+    /// journal can still list a version conflict warning for an add-in that
+    /// ships a newer Roslyn; the add-in starts.
     ///
     /// Important: the Resolving handler runs on the default context, so it
     /// never throws. A failure is traced and answered with null, which lets the
@@ -88,8 +93,9 @@ namespace PyRevitLoader
         }
 
         /// <summary>
-        /// Creates the process-wide context on first call and makes the
-        /// default load context resolve Roslyn through it.
+        /// Creates the process-wide context on first call, makes the default
+        /// load context resolve Roslyn through it and binds every Roslyn
+        /// assembly pyRevit ships.
         /// </summary>
         /// <param name="assemblyDirectories">
         /// Folders searched in order for the Roslyn assemblies. Only the first
@@ -101,7 +107,12 @@ namespace PyRevitLoader
                 ref _installed,
                 ref _installInitialized,
                 ref _installLock,
-                () => Install(Default, RoslynAssemblyNames.All, assemblyDirectories));
+                () =>
+                {
+                    var context = Install(Default, RoslynAssemblyNames.All, assemblyDirectories);
+                    context.BindAll();
+                    return context;
+                });
         }
 
         internal static RoslynLoadContext Install(
@@ -119,6 +130,43 @@ namespace PyRevitLoader
             return Resolve(assemblyName);
         }
 
+        /// <summary>
+        /// Binds every Roslyn assembly pyRevit ships through the host context
+        /// at the shipped version, so all of them are resolved before an
+        /// add-in can place a different version of any of them in the host.
+        /// A failure is traced and never thrown.
+        /// </summary>
+        internal void BindAll()
+        {
+            _isolatedNames.ToList().ForEach(Bind);
+        }
+
+        private void Bind(string name)
+        {
+            try
+            {
+                var version = ShippedVersion(FindShippedFile(name));
+                _host.LoadFromAssemblyName(new AssemblyName(name) { Version = version });
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine($"Failed to bind '{name}' for the '{ContextName}' load context: {ex.Message}");
+            }
+        }
+
+        private string FindShippedFile(string name)
+        {
+            return _assemblyDirectories
+                .Where(directory => !string.IsNullOrEmpty(directory))
+                .Select(directory => Path.Combine(directory, name + ".dll"))
+                .FirstOrDefault(File.Exists);
+        }
+
+        private Version ShippedVersion(string path)
+        {
+            return _shippedVersions.GetOrAdd(path, p => AssemblyName.GetAssemblyName(p).Version);
+        }
+
         internal Assembly Resolve(AssemblyName assemblyName)
         {
             var name = assemblyName.Name;
@@ -127,10 +175,7 @@ namespace PyRevitLoader
 
             try
             {
-                var path = _assemblyDirectories
-                    .Where(directory => !string.IsNullOrEmpty(directory))
-                    .Select(directory => Path.Combine(directory, name + ".dll"))
-                    .FirstOrDefault(File.Exists);
+                var path = FindShippedFile(name);
                 if (path == null)
                 {
                     Trace.WriteLine(
@@ -139,7 +184,7 @@ namespace PyRevitLoader
                     return null;
                 }
 
-                var shipped = _shippedVersions.GetOrAdd(path, p => AssemblyName.GetAssemblyName(p).Version);
+                var shipped = ShippedVersion(path);
                 if (assemblyName.Version != null && assemblyName.Version > shipped)
                     return null;
 
