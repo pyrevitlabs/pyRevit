@@ -349,6 +349,7 @@ namespace PyRevitLoader
         {
             try
             {
+                RecursionLimitGuard.Reset(_engine);
                 RedirectOutput();
                 using (_isolation?.Enter(bundle))
                 {

@@ -250,6 +250,7 @@ namespace PyRevitLoader
                             try
                             {
                                 // Restore stdout in case session cleanup set it to None
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {
@@ -279,6 +280,7 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {
@@ -308,6 +310,7 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {

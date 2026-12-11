@@ -186,8 +186,9 @@ more, pyRevit prints one warning to the output that names the requested and the 
 Recursion past the limit raises `RuntimeError` (`RecursionError` on IronPython 3), which the script
 can catch.
 
-The warning is shown once per script run. It goes to the engine's error stream, which not every
-host shows. Keyword calls such as `sys.setrecursionlimit(limit=500)` work. An engine that a script
+The warning is written to the script's `sys.stderr` and shown once per script run, and once per
+change handler call in checkboxes and combo boxes. The Python Shell shows it once per shell session.
+A host that does not show a script's `sys.stderr` does not show the warning. Keyword calls such as `sys.setrecursionlimit(limit=500)` work. An engine that a script
 creates itself, or `reload(sys)`, is not capped.
 
 The engines that pyRevit creates for smart buttons, combo boxes and checkboxes have no limit until a

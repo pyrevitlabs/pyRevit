@@ -13,13 +13,16 @@ namespace PyRevitLoader
     /// <see cref="MaxRecursionLimit"/>, deep recursion through frames that hold exception handlers overflows
     /// the native stack and ends Revit with no managed exception. <see cref="Install"/> replaces the engine's
     /// <c>sys.setrecursionlimit</c> so a request above the maximum is applied as the maximum and one warning
-    /// goes to the engine's error stream; <c>sys.getrecursionlimit</c> then reports the applied value.
+    /// goes to the script's <c>sys.stderr</c>, or to the engine's error stream when writing there fails, so
+    /// <c>setrecursionlimit</c> never raises because of the warning; <c>sys.getrecursionlimit</c> then reports
+    /// the applied value.
     /// Invariant: <see cref="MaxRecursionLimit"/> is the <c>RecursionLimit</c> engine option the runtime and
     /// the interactive shell create their engines with.
     /// Note: the engine's own <c>RecursionLimit</c> option is not routed through the replaced function, so
     /// engine creation is unaffected. The warning is shown once per <see cref="Reset()"/>: the runtime and the
-    /// smart button, combo box and checkbox executors reset before each script run. It goes to the engine's
-    /// error stream, which not every host shows.
+    /// smart button, combo box and checkbox executors reset before each script run and before each change
+    /// handler; the interactive shell never resets, so it warns once per shell session. Hosts that do not
+    /// show the script's <c>sys.stderr</c> do not show the warning.
     /// Note: the replacement is a delegate, so it has no <c>__name__</c> or <c>__doc__</c>; keyword calls bind
     /// through its <c>limit</c> parameter. A script that calls <c>reload(sys)</c> or creates its own engine is
     /// not guarded.
@@ -72,8 +75,23 @@ namespace PyRevitLoader
         /// </summary>
         public static void Reset(ScriptEngine engine)
         {
-            if (Guards.TryGetValue(engine, out var guard))
+            if (engine != null && Guards.TryGetValue(engine, out var guard))
                 guard.Reset();
+        }
+
+        private void WriteWarning(string message)
+        {
+            try
+            {
+                var stderr = _engine.GetSysModule().GetVariable("stderr");
+                _engine.Operations.InvokeMember(stderr, "write", message + "\n");
+            }
+            catch (Exception)
+            {
+                var errors = _engine.Runtime.IO.ErrorWriter;
+                errors.WriteLine(message);
+                errors.Flush();
+            }
         }
 
         private void SetRecursionLimit(int requested)
@@ -84,11 +102,10 @@ namespace PyRevitLoader
                 return;
 
             _warned = true;
-            var errors = _engine.Runtime.IO.ErrorWriter;
-            errors.WriteLine(
+            var message = string.Format(
                 "Warning: sys.setrecursionlimit({0}) was capped to {1}. Deeper recursion overflows Revit's "
                 + "1 MB UI-thread stack and closes Revit without an error.", requested, applied);
-            errors.Flush();
+            WriteWarning(message);
         }
     }
 }

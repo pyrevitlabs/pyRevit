@@ -103,6 +103,38 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void SetRecursionLimit_AboveTheMaximum_WritesTheWarningToSysStderr() {
+            var written = Run<string>(
+                "import sys\n"
+                + "class Sink:\n"
+                + "    text = ''\n"
+                + "    def write(self, value):\n"
+                + "        self.text += value\n"
+                + "sink = Sink()\n"
+                + "sys.stderr = sink\n"
+                + "sys.setrecursionlimit(20000)\n"
+                + "result = sink.text");
+
+            Assert.That(written, Does.Contain("20000").And.Contain("1000"));
+            Assert.That(Warnings(), Is.Empty);
+        }
+
+        [Test]
+        public void SetRecursionLimit_AboveTheMaximumWithAFailingStderr_StillCapsAndWarns() {
+            var applied = Run(
+                "import sys\n"
+                + "class Broken:\n"
+                + "    def write(self, value):\n"
+                + "        raise LookupError('unknown encoding: codepage___0')\n"
+                + "sys.stderr = Broken()\n"
+                + "sys.setrecursionlimit(20000)\n"
+                + "result = sys.getrecursionlimit()");
+
+            Assert.That(applied, Is.EqualTo(RecursionLimitGuard.MaxRecursionLimit));
+            Assert.That(Warnings(), Has.Length.EqualTo(1));
+        }
+
+        [Test]
         public void SetRecursionLimit_Negative_RaisesLikeTheOriginal() {
             var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(-5)\n    result = 'no error'\nexcept ValueError:\n    result = 'value error'");
 
@@ -111,7 +143,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
-        public void SetRecursionLimit_Float_RaisesTypeErrorLikeTheOriginal() {
+        public void SetRecursionLimit_FloatOnIronPython3_RaisesTypeErrorLikeTheOriginal() {
             var outcome = Run("import sys\ntry:\n    sys.setrecursionlimit(5.5)\n    result = 'no error'\nexcept TypeError:\n    result = 'type error'");
 
             Assert.That(outcome, Is.EqualTo("type error"));
