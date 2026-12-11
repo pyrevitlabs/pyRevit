@@ -74,7 +74,7 @@ class ContextTests(TestCase):
             "pyrevitdevtools_pyrevitdev_debug_enginetests_testcpythonengine"
         )
         self.assertIsNotNone(command)
-        result, _message = sessionmgr.execute_command_cls(command)
+        result, _message = sessionmgr.execute_command_cls(command, exec_from_ui=False)
         self.assertEqual(UI.Result.Cancelled, result)
 
     def test_unknown_method_is_rejected(self):

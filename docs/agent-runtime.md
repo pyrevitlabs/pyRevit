@@ -720,9 +720,13 @@ Rules the host enforces:
 - A run started from inside another run (through `AgentHost.HandleRequest`) is refused with
   `nested_run`, or with `nested_cpython` when a CPython run is started from a CPython script.
   A CPython script also can't start another CPython script while it runs, whether through
-  `sessionmgr.execute_command`, an event hook or a reload's startup scripts: the second script fails
-  with a "can't start another CPython script" message in its output window, Revit shows no dialog and
-  keeps running. Use IronPython, or start it once the running script has finished.
+  `sessionmgr.execute_command`, a CPython event hook fired by the running script or a reload's
+  startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script
+  started on behalf of the user gets a message in its output window; a hook or startup script gets
+  a logged warning only. The refusal protects the running script's `sys.stdout`, `sys.argv` and
+  `sys.path` from being replaced by the nested one, so such hooks are skipped. A reload started from
+  a CPython command skips every CPython startup script while the command still returns `Succeeded`.
+  Use IronPython, or start the script once the running one has finished.
 - `run_modify` requires a document: the script's `doc`. It may also change the session's other
   documents. The approval prompt lists each changed document, isolates the changes in a view
   only when the run's document is the active one, and one answer keeps or discards them all.
