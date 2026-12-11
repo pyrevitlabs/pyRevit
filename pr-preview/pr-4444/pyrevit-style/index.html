@@ -11389,7 +11389,7 @@
 <p>A script runs on IronPython 2.7 (the default), on IronPython 3.4 in a session attached to it, or on CPython 3.12. The user's setup picks the engine, not the author, so code that only works on the engine it was tested on breaks on the others.</p>
 <ul>
 <li><strong>Baseline: IronPython 2.7 and Python 3 at once.</strong> Use <code>"...{}".format(x)</code>, not f-strings. No <code>print x</code>, <code>iteritems()</code>, <code>xrange</code>, <code>basestring</code>, <code>unicode</code>. <code>six</code> ships in <code>site-packages/</code> and imports on every engine (<code>six.iteritems(d)</code>, <code>six.string_types</code>) where the two syntaxes differ.</li>
-<li><strong>Pin an engine only when the script needs it.</strong> A script that needs Python 3 syntax or a C-based package starts with a <code>python3</code> line, or sets <code>engine.type</code> in its <code>bundle.yaml</code>. Only a pinned script uses f-strings and other Python 3 syntax. <a href="../extensions/#script-engines">Script engines</a> gives the order in which the engine is chosen, and <a href="../build-extensions/scripting/cpython/">CPython scripts</a> lists what differs there.</li>
+<li><strong>Pin an engine only when the script needs it.</strong> A script that needs Python 3 syntax or a C-based package starts with a <code>python3</code> line, or sets <code>engine.type: cpython</code> in its <code>bundle.yaml</code>. <code>engine.type: ironpython</code> pins IronPython, which can be 2.7 and then rejects Python 3 syntax. Only a pinned script uses f-strings and other Python 3 syntax. <a href="../extensions/#script-engines">Script engines</a> gives the order in which the engine is chosen, and <a href="../build-extensions/scripting/cpython/">CPython scripts</a> lists what differs there.</li>
 <li><strong>Engine traps.</strong> Source encoding, integer division, file encodings and similar traps that differ per engine are listed in <a href="../testing/#known-traps-per-engine">Known traps per engine</a>.</li>
 <li><strong>Check the code.</strong> <code>pipenv run check-py3 &lt;path&gt;</code> reports what a linter can see. The docstring at the top of <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/dev/checks/check_py3_compat.py"><code>check_py3_compat.py</code></a> lists every rule, and <a href="../testing/#what-the-linters-catch">What the linters catch</a> says what it misses.</li>
 </ul>
@@ -11489,8 +11489,8 @@
 <td><code>CLR-NAMED-INDEXER</code></td>
 </tr>
 <tr>
-<td><code>pickle.dump(data, file)</code> for a file another engine may read, or a pickled .NET enum</td>
-<td><code>pickle.dump(data, file, protocol=2)</code> of plain Python values</td>
+<td><code>pickle.dump(data, file)</code> for a file another engine may read, a pickled .NET enum, or text held as a Python 2 byte <code>str</code></td>
+<td><code>pickle.dump(data, file, protocol=2)</code> of plain Python values, with text as <code>unicode</code> (<code>six.text_type</code>): CPython's default <code>pickle.load</code> decodes a Python 2 byte <code>str</code> as ASCII and raises <code>UnicodeDecodeError</code> on non-ASCII bytes</td>
 <td>None</td>
 </tr>
 <tr>
@@ -11516,7 +11516,7 @@
 <tr>
 <td>A Python class that implements a Revit interface, without <code>__namespace__</code></td>
 <td>Set <code>__namespace__</code> on the class, see <a href="../build-extensions/scripting/cpython/#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet">CPython scripts</a></td>
-<td><code>CLR-NAMESPACE</code></td>
+<td><code>CLR-NAMESPACE</code>, which accepts only a string literal</td>
 </tr>
 <tr>
 <td>Returning, indexing or storing <code>dict.keys()</code>, <code>.values()</code>, <code>.items()</code>, <code>map()</code>, <code>filter()</code> or <code>zip()</code></td>
