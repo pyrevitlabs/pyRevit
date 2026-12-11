@@ -20,7 +20,7 @@ namespace pyRevitAssemblyBuilder.Tests
     [TestFixture]
     [NonParallelizable]
     [Category("HostFree")]
-    [Category("Unit")]
+    [Category("Integration")]
     public class RoslynLoadContextTests
     {
         private const string StandInName = "Zz4097Isolated";
@@ -170,6 +170,7 @@ namespace pyRevitAssemblyBuilder.Tests
             var first = context.Resolve(new AssemblyName(StandInName));
             var second = context.Resolve(new AssemblyName(StandInName));
 
+            Assert.That(first, Is.Not.Null);
             Assert.That(second, Is.SameAs(first));
             host.Unload();
         }
