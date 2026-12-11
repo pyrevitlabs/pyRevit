@@ -74,6 +74,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
             UseNewEngine = ExecEngineConfigs.clean || runtime.ScriptRuntimeConfigs.RefreshEngine;
         }
 
+        /// <summary>
+        /// Prepares the interpreter for one script run: registers conversions, then points
+        /// <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c> at this run.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: the <c>Setup*</c> calls run inside <c>Py.GIL()</c>. pythonnet releases the GIL
+        /// around .NET calls, so a start reached from a CPython script's callback (a hook, an
+        /// <c>Idling</c> handler, a nested command) would otherwise touch <c>sys</c> without it and
+        /// crash Revit. Nothing that can block runs while it is held.
+        /// </remarks>
         public override void Start(ref ScriptRuntime runtime) {
             // if this is the first run
             if (!RecoveredFromCache) {
@@ -116,10 +126,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             RegisterPythonConversions();
 
-            SetupStreams(ref runtime);
-            SetupCaching(ref runtime);
-            SetupSearchPaths(ref runtime);
-            SetupArguments(ref runtime);
+            using (Py.GIL()) {
+                SetupStreams(ref runtime);
+                SetupCaching(ref runtime);
+                SetupSearchPaths(ref runtime);
+                SetupArguments(ref runtime);
+            }
         }
 
         /// <summary>

@@ -129,9 +129,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// Engines cached but idle do not count.
         /// </summary>
         /// <remarks>
-        /// Why: CPython has one interpreter per process, and starting a second CPython engine inside a
-        /// running CPython script crashes Revit. <see cref="ScriptExecutor"/> and the agent host both
-        /// use this to refuse that case, so it must stay the single definition of "active".
+        /// Why: CPython has one interpreter per process, and a second CPython script started inside a
+        /// running one would overwrite its <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c>.
+        /// <see cref="ScriptExecutor"/> and the agent host both use this to refuse that case, so it
+        /// must stay the single definition of "active".
         /// </remarks>
         public static bool IsEngineTypeActive(ScriptEngineType engineType) {
             return ActiveEngineDict.Any(entry =>
