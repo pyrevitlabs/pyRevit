@@ -197,7 +197,7 @@ These work on IronPython and break or differ on CPython, or the other way round.
 | `pickle.dump(data, file)` for a file another engine may read, or a pickled .NET enum | `pickle.dump(data, file, protocol=2)` of plain Python values | None |
 | rpw `FlexForm` | `pyrevit.forms` (`SelectFromList`, `CommandSwitchWindow`, ...) | None |
 | A Python subclass of a WPF `UserControl` loaded with `wpf.LoadComponent`, or a hand-written `INotifyPropertyChanged` | `forms.WPFWindow` or `forms.WPFPanel` loading XAML with a `Window` or `Page` root, and `forms.Reactive` for bound models | None |
-| `.Owner = self` or `WindowInteropHelper(self)` in a form: under CPython `self` is not the native window | Nothing: `forms.WPFWindow` sets the Revit window as owner | `FORM-NATIVE` |
+| `child.Owner = self` or `WindowInteropHelper(self)` in a form: under CPython `self` is not the native window | Pass `owner=self` to the `pyrevit.forms` dialog that opens as a child. A form's own owner is the Revit window, which `forms.WPFWindow` sets | `FORM-NATIVE` |
 | `clr.Reference` out-parameters in a script | The wrappers, such as `geom.intersect_curves` and `create.load_family` | `CLR-REF` |
 | A Python class that implements a Revit interface, without `__namespace__` | Set `__namespace__` on the class, see [CPython scripts](build-extensions/scripting/cpython.md#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet) | `CLR-NAMESPACE` |
 | Returning, indexing or storing `dict.keys()`, `.values()`, `.items()`, `map()`, `filter()` or `zip()` | Wrap it in `list(...)` | `PY3-VIEW` |
