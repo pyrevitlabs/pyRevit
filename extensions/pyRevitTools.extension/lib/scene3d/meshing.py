@@ -125,7 +125,13 @@ class MeshBuilder(object):
         self._require(self._native.AddPolyline(points))
 
     def add_box(self, bbox):
-        """Add an axis-aligned ``DB.BoundingBoxXYZ`` as 12 triangles and 12 edges."""
+        """Add an axis-aligned ``DB.BoundingBoxXYZ`` as 12 triangles and 12 edges.
+
+        Checks the box's whole cost, ``BOX_POINT_COUNT`` points, before adding
+        anything.
+        """
+        if self.point_count + BOX_POINT_COUNT > self.budget:
+            raise BudgetExceeded()
         corners = box_corners(bbox.Min, bbox.Max)
         base = self.vertex_count
         for corner in corners:

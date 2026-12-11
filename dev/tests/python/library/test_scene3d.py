@@ -222,6 +222,8 @@ class MeshingTests(unittest.TestCase):
             builder.add_box(
                 types.SimpleNamespace(Min=Point(0, 0, 0), Max=Point(1, 1, 1))
             )
+        self.assertEqual(builder.point_count, 0)
+        self.assertFalse(builder.has_triangles or builder.has_edges)
 
     def test_box_corner_order_matches_the_edge_table(self):
         m = self.meshing
