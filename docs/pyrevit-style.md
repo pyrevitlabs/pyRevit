@@ -11,7 +11,6 @@ Scope:
 ## The shape of a button script
 
 ```python
-# -*- coding: utf-8 -*-
 """Lists all sheets revised under any revision."""
 
 from pyrevit import forms, script
@@ -38,9 +37,9 @@ for sheet in sorted(revised_sheets, key=lambda sheet: sheet.SheetNumber):
 ## Imports
 
 ```python
-from pyrevit import forms, script  # helpers
-from pyrevit import HOST_APP  # constants
-from pyrevit import revit, DB, UI  # wrappers
+from pyrevit import forms, script
+from pyrevit import HOST_APP
+from pyrevit import revit, DB, UI
 from pyrevit.revit import query, create, update
 from pyrevit.compat import get_elementid_value_func
 ```
@@ -48,7 +47,8 @@ from pyrevit.compat import get_elementid_value_func
 - `DB` and `UI` come from `pyrevit`, never `import Autodesk.Revit.DB` or `clr.AddReference("RevitAPI")`.
 - Standard library first, then `pyrevit`, then bundle-local modules, separated by blank lines.
 - .NET types come from `pyrevit.framework`, not from `System` directly: `from pyrevit.framework import List, Dictionary, ObservableCollection, Forms, Drawing, Media, Path, File`. The module already loads the right assemblies for the running Revit (.NET Framework vs .NET 8/10) and engine, so the import works everywhere instead of only where you tested it. It re-exports the common `System`, `System.Collections.Generic`, `System.IO`, `System.Windows` and `System.Windows.Forms` types. Check there before writing `from System... import`, e.g. `from pyrevit.framework import List` instead of `from System.Collections.Generic import List`.
-- Within the `pyrevit` imports, group by role on separate lines: `helpers` (what the script uses to talk to the user), `constants` (host and environment facts), `wrappers` (what it uses to talk to Revit). Reading the block tells you at a glance what a script touches, and keeps `from pyrevit import ...` from turning into one long unsorted line.
+- Build a .NET `List[T]` from a Python iterable with `to_clr_list(T, iterable)` from `pyrevit.framework`, not `List[T](iterable)`. The constructor call relies on IronPython's collection coercion and raises `TypeError` under CPython. `to_clr_list` fills the list with `Add` and behaves the same on every engine.
+- Within the `pyrevit` imports, group by role on separate lines: the helpers that talk to the user (`forms`, `script`), then the host and environment constants (`HOST_APP`), then the wrappers that talk to Revit (`revit`, `DB`, `UI`).
 
 ## Use the library before writing raw API
 
@@ -149,20 +149,20 @@ tooltip: |-
 - If the title has translations, add the dot to each one.
 - Describe each additional mode as its own label-and-line pair after the previous one, separated by a blank line.
 
-## Python compatibility
+## Writing for several engines
 
-Scripts run on IronPython 2.7 by default, and can also run on CPython 3 and IronPython 3.4.
+A script runs on IronPython 2.7 (the default), on IronPython 3.4 in a session attached to it, or on CPython 3.12. The user's setup picks the engine, not the author, so code that only works on the engine it was tested on breaks on the others.
 
-- Use `"...{}".format(x)`. f-strings only in scripts that start with a `#! python3` shebang.
-- No `print x`, `iteritems()`, `xrange`, `basestring`, `unicode`.
-- `six` ships bundled in `site-packages/` and can be imported on every engine (`import six`, `six.iteritems(d)`, `six.string_types`) when you need code that runs on both Python 2 and 3.
-- Run `pipenv run check-py3 <path>` to catch portability issues.
+- **Baseline: IronPython 2.7 and Python 3 at once.** Use `"...{}".format(x)`, not f-strings. No `print x`, `iteritems()`, `xrange`, `basestring`, `unicode`. `six` ships in `site-packages/` and imports on every engine (`six.iteritems(d)`, `six.string_types`) where the two syntaxes differ.
+- **Pin an engine only when the script needs it.** A script that needs Python 3 syntax or a C-based package starts with a `#! python3` line, or sets `engine.type: cpython` in its `bundle.yaml`. `engine.type: ironpython` pins IronPython, which can be 2.7 and then rejects Python 3 syntax. Only a pinned script uses f-strings and other Python 3 syntax. [Script engines](extensions.md#script-engines) gives the order in which the engine is chosen, and [CPython scripts](build-extensions/scripting/cpython.md) lists what differs there.
+- **Engine traps.** Source encoding, integer division, file encodings and similar traps that differ per engine are listed in [Known traps per engine](testing.md#known-traps-per-engine).
+- **Check the code.** `pipenv run check-py3 <path>` reports what a linter can see. The docstring at the top of [`check_py3_compat.py`](https://github.com/pyrevitlabs/pyRevit/blob/develop/dev/checks/check_py3_compat.py) lists every rule, and [What the linters catch](testing.md#what-the-linters-catch) says what it misses.
 
 ## Style rules
 
 Conventions from [AGENTS.md](https://github.com/pyrevitlabs/pyRevit/blob/develop/AGENTS.md). Only `ruff format` is automated; the rest is checked in review:
 
-- **No inline comments.** Make the code self-explanatory with names and small functions. Exceptions: tooling pragmas (`# noqa`, `# type: ignore`), `TODO` / `FIXME` with an owner and ticket, and the group labels on `pyrevit` imports (see [Imports](#imports)).
+- **No inline comments.** Make the code self-explanatory with names and small functions. Exceptions: tooling pragmas (`# noqa`, `# type: ignore`) and `TODO` / `FIXME` with an owner and ticket.
 - **Docstrings on public symbols of importable library code only**, Google style, and only where they add what the code can't say: purpose, contract, side effects, exceptions, invariants. Don't restate the signature. Scripts and bundle-local helpers are exempt; the exact scope is in [AGENTS.md](https://github.com/pyrevitlabs/pyRevit/blob/develop/AGENTS.md#language-rules).
 - `ruff format` formats Python on commit. Run `pipenv run ruff check --fix <path>` before finishing.
 - Names: `snake_case` functions and variables, `PascalCase` classes, `UPPER_CASE` constants. Revit API members keep their original `PascalCase`.
@@ -176,7 +176,7 @@ Conventions from [AGENTS.md](https://github.com/pyrevitlabs/pyRevit/blob/develop
 | `__revit__.ActiveUIDocument.Document` | `revit.doc` |
 | `t = Transaction(doc, "x"); t.Start() ... t.Commit()` | `with revit.Transaction("x"):` |
 | `System.Windows.Forms.MessageBox.Show` | `forms.alert` |
-| `from System.Collections.Generic import List` | `from pyrevit.framework import List` |
+| `from System.Collections.Generic import List` | `from pyrevit.framework import List`, or `to_clr_list` to build one |
 | Hand-rolled collector to find a level/view/type by name | `query.find_level`, `query.find_view`, `query.find_type` |
 | `element.Id.IntegerValue` | `get_elementid_value_func()(element.Id)` |
 | `if revit_version == "2022": ...` string compares | `HOST_APP.is_newer_than(2021)` |
@@ -184,9 +184,29 @@ Conventions from [AGENTS.md](https://github.com/pyrevitlabs/pyRevit/blob/develop
 | `import traceback` + `logger.error(traceback.format_exc())` | `logger.exception("What failed")` |
 | One 1500-line `script.py` | Small functions, a `main()`, and helper modules next to `script.py` |
 
+### Differences between engines
+
+These work on IronPython and break or differ on CPython, or the other way round. The last column names the `check-py3` rule that reports the pattern; `None` means only a run on the engine finds it.
+
+| Don't | Do | Linter |
+|---|---|---|
+| `List[DB.ElementId](python_list)` | `to_clr_list(DB.ElementId, python_list)` from `pyrevit.framework` | `CLR-LIST` |
+| `Element.Name.GetValue(element)` and `.SetValue(...)`, which only exist on IronPython | `query.get_name(element)` and `element.Name = new_name` | None |
+| `str(ex)` of a .NET exception in an alert or a log, which includes the stack trace on CPython | `coreutils.get_exception_message(ex)` | None |
+| `element.Parameter[...]`, `element.Geometry[options]` | `element.get_Parameter(...)`, `element.get_Geometry(options)` | `CLR-NAMED-INDEXER` |
+| `pickle.dump(data, file)` for a file another engine may read, a pickled .NET enum, or text held as a Python 2 byte `str` | `pickle.dump(data, file, protocol=2)` of plain Python values, with text as `unicode` (`six.text_type`): CPython's default `pickle.load` decodes a Python 2 byte `str` as ASCII and raises `UnicodeDecodeError` on non-ASCII bytes | None |
+| rpw `FlexForm` | `pyrevit.forms` (`SelectFromList`, `CommandSwitchWindow`, ...) | None |
+| A Python subclass of a WPF `UserControl` loaded with `wpf.LoadComponent`, or a hand-written `INotifyPropertyChanged` | `forms.WPFWindow` or `forms.WPFPanel` loading XAML with a `Window` or `Page` root, and `forms.Reactive` for bound models | None |
+| `child.Owner = self` or `WindowInteropHelper(self)` in a form: under CPython `self` is not the native window | Pass `owner=self` to the `pyrevit.forms` dialog that opens as a child. A form's own owner is the Revit window, which `forms.WPFWindow` sets | `FORM-NATIVE` |
+| `clr.Reference` out-parameters in a script | The wrappers, such as `geom.intersect_curves` and `create.load_family` | `CLR-REF` |
+| A Python class that implements a Revit interface, without `__namespace__` | Set `__namespace__` on the class, see [CPython scripts](build-extensions/scripting/cpython.md#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet) | `CLR-NAMESPACE`, which accepts only a string literal |
+| Returning, indexing or storing `dict.keys()`, `.values()`, `.items()`, `map()`, `filter()` or `zip()` | Wrap it in `list(...)` | `PY3-VIEW` |
+| `str(value)` of a float in text the user reads | `"%.12g" % value`: IronPython 2.7 rounds to 12 digits and Python 3 does not | None |
+| A non-ASCII literal in text the user reads | Check the text on every engine; IronPython 2.7 needs the source encoding line, see [Known traps per engine](testing.md#known-traps-per-engine) | None |
+
 ## For AI agents
 
 - Look a function up before writing it: search `pyrevitlib/pyrevit/revit/db/{query,create,update}.py`, or use the MCP `lookup_pyrevit_api` tool.
-- Scripts you run through the MCP runtime (`run_query`, `run_modify`) follow the agent skills, which override this guide where they differ, for example no `pyrevit.forms` there. See [Agent runtime](agent-runtime.md).
+- Scripts you run through the MCP runtime (`run_query`, `run_modify`) follow the agent skills, which override this guide where they differ, for example no `pyrevit.forms` there. The language level of such a run comes from `get_context.scripting`, not from the baseline in [Writing for several engines](#writing-for-several-engines): f-strings are fine on IronPython 3.4 and CPython. See [Agent runtime](agent-runtime.md#which-python-runs-the-script).
 - Match the surrounding file's style over this guide when they conflict, and keep pre-existing comments.
 - Before finishing: `pipenv run ruff check --fix <path>`, `pipenv run check-py3 <path>`, `python dev/checks/check_revit_api_compat.py <path>` (see [Revit API compatibility lint](revit-api-compat.md)), and test the button in Revit with a dev clone (see [Developer guide](dev-guide.md)).
