@@ -83,6 +83,35 @@ class RevitVersionCB:
         self.IsEnabled = is_enabled  # Whether the checkbox is enabled
 
 
+def addinfile_checkbox_state(is_all_users, clone_path, running_clone_path):
+    """Return the (is_checked, is_enabled) state for an attached Revit year.
+
+    Only years attached to the running clone are editable. Years attached to
+    another clone or for all users stay disabled so that saving never rewrites
+    or detaches them.
+    """
+    if is_all_users:
+        return True, False
+    same_clone = bool(clone_path) and op.normcase(
+        op.normpath(clone_path)
+    ) == op.normcase(op.normpath(running_clone_path))
+    return same_clone, same_clone
+
+
+def plan_addinfile_calls(running_year, checkboxes):
+    """Return the ("attach" | "detach", year) calls that saving must make.
+
+    The running year is always attached first. Disabled checkboxes are never
+    planned: they hold years that belong to another clone or to all users.
+    """
+    calls = [("attach", int(running_year))]
+    for checkbox in checkboxes:
+        if checkbox.IsEnabled:
+            action = "attach" if checkbox.IsChecked else "detach"
+            calls.append((action, int(checkbox.Version)))
+    return calls
+
+
 _AGENT_POLICY_RANK = {"readonly": 0, "ask": 1, "auto": 2}
 
 
@@ -596,6 +625,9 @@ class SettingsWindow(forms.WPFWindow):
             for x in PyRevit.PyRevitAttachments.GetAttachments()
         }
 
+        running = user_config.get_current_attachment()
+        running_clone_path = running.Clone.ClonePath if running else ""
+
         for checkbox in self.supported_revit_versions_CB:
             # checkbox.IsEnabled and checkbox.IsChecked are False by default
             if checkbox.Version not in installed_revits:
@@ -613,15 +645,24 @@ class SettingsWindow(forms.WPFWindow):
                     "RevitAttachment.NotAttached"
                 )
                 continue
-            checkbox.IsChecked = True
+            attached = attachments[checkbox.Version]
+            attached_clone = attached.Clone
+            is_all_users = (
+                attached.AttachmentType == PyRevit.PyRevitAttachmentType.AllUsers
+            )
+            checkbox.IsChecked, checkbox.IsEnabled = addinfile_checkbox_state(
+                is_all_users,
+                attached_clone.ClonePath if attached_clone else None,
+                running_clone_path,
+            )
             if checkbox.Version == HOST_APP.version:
                 checkbox.Content += self.get_locale_string("RevitAttachment.Current")
-            if (
-                attachments[checkbox.Version].AttachmentType
-                == PyRevit.PyRevitAttachmentType.AllUsers
-            ):
+            if is_all_users:
                 checkbox.Content += self.get_locale_string("RevitAttachment.AllUsers")
-                checkbox.IsEnabled = False
+            elif not checkbox.IsEnabled:
+                checkbox.Content += " <{}>".format(
+                    attached_clone.Name if attached_clone else "?"
+                )
 
     def is_same_version_as_running(self, version):
         return str(version) == EXEC_PARAMS.engine_ver
@@ -646,22 +687,15 @@ class SettingsWindow(forms.WPFWindow):
                 if not self.is_same_version_as_running(new_engine):
                     forms.alert(self.get_locale_string("Engines.WasChanged"))
                 # configure the engine on this version
-                PyRevit.PyRevitAttachments.Attach(
-                    int(HOST_APP.version), attachment.Clone, new_engine, False
-                )
-
-                # now setup the attachments for other versions
-                for checkbox in self.supported_revit_versions_CB:
-                    if checkbox.IsEnabled:
-                        if checkbox.IsChecked:
-                            PyRevit.PyRevitAttachments.Attach(
-                                int(checkbox.Version),
-                                attachment.Clone,
-                                new_engine,
-                                False,
-                            )
-                        else:
-                            PyRevit.PyRevitAttachments.Detach(int(checkbox.Version))
+                for action, year in plan_addinfile_calls(
+                    HOST_APP.version, self.supported_revit_versions_CB
+                ):
+                    if action == "attach":
+                        PyRevit.PyRevitAttachments.Attach(
+                            year, attachment.Clone, new_engine, False
+                        )
+                    else:
+                        PyRevit.PyRevitAttachments.Detach(year)
         else:
             logger.error("Error determining current attached clone.")
 
