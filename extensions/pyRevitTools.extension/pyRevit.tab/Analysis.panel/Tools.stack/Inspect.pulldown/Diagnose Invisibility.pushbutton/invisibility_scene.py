@@ -14,8 +14,6 @@ Invariant:
 from pyrevit import DB
 from scene3d.meshing import (
     BOX_EDGES,
-    FloatArray,
-    IntArray,
     box_corners,
     element_bbox,
     flat,
@@ -279,9 +277,9 @@ def build_scene(view, element_states, label_for):
                 "label": label_for(element),
                 "visible": visible,
                 "approx": approx,
-                "positions": FloatArray(builder.positions),
-                "indices": IntArray(builder.indices),
-                "edges": FloatArray(builder.edges),
+                "positions": builder.positions_array(),
+                "indices": builder.indices_array(),
+                "edges": builder.edges_array(),
             }
         )
 

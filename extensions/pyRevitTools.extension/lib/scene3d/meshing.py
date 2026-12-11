@@ -13,6 +13,7 @@ import json
 import re
 
 from pyrevit import DB
+from scene3d.native import NativeMeshBuilder
 
 BOX_POINT_COUNT = 8 + 2 * 12
 COARSE_LEVEL_OF_DETAIL = 0.1
@@ -41,8 +42,21 @@ class IntArray(object):
         self.values = values
 
 
+class PackedArray(object):
+    """Marker for an array the native builder already packed as base64."""
+
+    __slots__ = ("text",)
+
+    def __init__(self, text):
+        self.text = text
+
+
 class MeshBuilder(object):
     """Accumulates triangles and edge segments in scene-relative coordinates.
+
+    Wraps the compiled ``PyRevitTools.Scene3d.MeshBuilder`` (``scene3d.native``),
+    which does the per-vertex work and keeps the buffers as Float32 and Uint32
+    arrays, so no coordinate is ever held as a Python object.
 
     Args:
         origin (DB.XYZ): scene origin subtracted from every point.
@@ -52,44 +66,51 @@ class MeshBuilder(object):
 
     Invariant:
         ``budget`` caps ``point_count``, which counts mesh vertices and edge
-        endpoints alike, so curve-heavy elements cannot bypass the limits.
+        endpoints alike, so curve-heavy elements cannot bypass the limits. An
+        ``add_*`` call that would exceed it raises :class:`BudgetExceeded` and
+        adds nothing.
     """
 
     def __init__(self, origin, budget, transform=None):
-        self.origin = origin
         self.budget = budget
-        self.transform = transform
-        self.positions = []
-        self.indices = []
-        self.edges = []
+        self._native = NativeMeshBuilder(origin, budget, transform)
 
     @property
     def vertex_count(self):
         """Number of mesh vertices added so far."""
-        return len(self.positions) // 3
+        return self._native.VertexCount
 
     @property
     def point_count(self):
         """Mesh vertices plus edge endpoints, the quantity the budget limits."""
-        return self.vertex_count + len(self.edges) // 3
+        return self._native.PointCount
 
-    def _reserve(self, count):
-        if self.point_count + count > self.budget:
+    @property
+    def has_triangles(self):
+        """True once at least one triangle was added."""
+        return self._native.HasTriangles
+
+    @property
+    def has_edges(self):
+        """True once at least one edge segment was added."""
+        return self._native.HasEdges
+
+    def positions_array(self):
+        """Return the vertex positions as a :class:`PackedArray` of Float32."""
+        return PackedArray(self._native.PackPositions())
+
+    def indices_array(self):
+        """Return the triangle indices as a :class:`PackedArray` of Uint32."""
+        return PackedArray(self._native.PackIndices())
+
+    def edges_array(self):
+        """Return the edge endpoints as a :class:`PackedArray` of Float32."""
+        return PackedArray(self._native.PackEdges())
+
+    @staticmethod
+    def _require(fits):
+        if not fits:
             raise BudgetExceeded()
-
-    def _relative(self, point):
-        if self.transform is not None:
-            point = self.transform.OfPoint(point)
-        return (
-            point.X - self.origin.X,
-            point.Y - self.origin.Y,
-            point.Z - self.origin.Z,
-        )
-
-    def _push_vertex(self, point):
-        self._reserve(1)
-        self.positions.extend(self._relative(point))
-        return self.vertex_count - 1
 
     def add_mesh(self, mesh):
         """Add a ``DB.Mesh`` (vertices and triangles).
@@ -97,47 +118,22 @@ class MeshBuilder(object):
         Reserves the whole mesh against the budget before reading any vertex,
         so an oversized mesh is refused without being converted.
         """
-        vertices = mesh.Vertices
-        base = self.vertex_count
-        self._reserve(vertices.Count)
-        origin = self.origin
-        ox, oy, oz = origin.X, origin.Y, origin.Z
-        transform = self.transform
-        extend = self.positions.extend
-        for vertex in vertices:
-            if transform is not None:
-                vertex = transform.OfPoint(vertex)
-            extend((vertex.X - ox, vertex.Y - oy, vertex.Z - oz))
-        extend_indices = self.indices.extend
-        get_triangle = mesh.get_Triangle
-        for index in range(mesh.NumTriangles):
-            triangle = get_triangle(index)
-            extend_indices(
-                (
-                    base + triangle.get_Index(0),
-                    base + triangle.get_Index(1),
-                    base + triangle.get_Index(2),
-                )
-            )
+        self._require(self._native.AddMesh(mesh))
 
     def add_polyline(self, points):
-        """Add consecutive points as edge segments."""
-        points = list(points)
-        self._reserve(2 * max(len(points) - 1, 0))
-        for start, end in zip(points, points[1:]):
-            self.edges.extend(self._relative(start))
-            self.edges.extend(self._relative(end))
+        """Add consecutive points, an ``IList[DB.XYZ]``, as edge segments."""
+        self._require(self._native.AddPolyline(points))
 
     def add_box(self, bbox):
         """Add an axis-aligned ``DB.BoundingBoxXYZ`` as 12 triangles and 12 edges."""
         corners = box_corners(bbox.Min, bbox.Max)
         base = self.vertex_count
         for corner in corners:
-            self._push_vertex(corner)
+            self._require(self._native.AddVertex(corner))
         for a, b, c in BOX_TRIANGLES:
-            self.indices.extend((base + a, base + b, base + c))
+            self._native.AddTriangle(base + a, base + b, base + c)
         for a, b in BOX_EDGES:
-            self.add_polyline((corners[a], corners[b]))
+            self._require(self._native.AddSegment(corners[a], corners[b]))
 
 
 BOX_TRIANGLES = (
@@ -276,7 +272,7 @@ def _has_geometry(element, detail_level):
             walk_geometry(geometry, probe, edges=True)
     except Exception:
         return True
-    return bool(probe.indices or probe.edges)
+    return probe.has_triangles or probe.has_edges
 
 
 def _tessellate_coarse(element, origin, budget, edges, transform):
@@ -348,13 +344,13 @@ def tessellate_element(
                     retried = _tessellate_coarse(
                         element, origin, budget, edges, transform
                     )
-                    drawn = retried.indices or (edges and retried.edges)
+                    drawn = retried.has_triangles or (edges and retried.has_edges)
                     if drawn:
                         builder = retried
                         approx = False
                 except Exception:
                     approx = True
-    nothing_drawn = not builder.indices and not builder.edges
+    nothing_drawn = not builder.has_triangles and not builder.has_edges
     if approx or (nothing_drawn and box_when_empty):
         builder = MeshBuilder(origin, BOX_POINT_COUNT, transform)
         builder.add_box(bbox)
@@ -389,7 +385,9 @@ def scene_to_json(scene):
     """Serialize a scene with large arrays packed as base64 binary.
 
     Float arrays become little-endian Float32 and index arrays Uint32, each
-    base64-encoded into a string that the page decodes into typed arrays.
+    base64-encoded into a string that the page decodes into typed arrays. A
+    :class:`PackedArray` from :class:`MeshBuilder` is already in that form and
+    is spliced as it is.
     Formatting hundreds of thousands of numbers as JSON text takes over a
     minute on IronPython, and even ``json.dumps`` escaping megabytes of base64
     takes seconds, so packed strings are spliced into the encoded skeleton by
@@ -403,6 +401,9 @@ def scene_to_json(scene):
     packed = []
 
     def pack(value):
+        if isinstance(value, PackedArray):
+            packed.append(value.text)
+            return "@@PACKED{}@@".format(len(packed) - 1)
         if isinstance(value, (FloatArray, IntArray)):
             typecode = "f" if isinstance(value, FloatArray) else "I"
             text = base64.b64encode(_array_bytes(typecode, value.values))
