@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Threading;
 using PyRevitLabs.PyRevit.Forms.Binding;
 using Python.Runtime;
 using Xunit;
@@ -510,8 +511,9 @@ class Watched(dict):
                 else {
                     context = PythonBinding.DictSource(scope.Get("model"));
                 }
+                PythonObjectProxy? inner = null;
                 if (watch is not null) {
-                    var inner = (PythonObjectProxy)((PythonObjectProxy)context).GetAttribute(watch);
+                    inner = (PythonObjectProxy)((PythonObjectProxy)context).GetAttribute(watch);
                     inner.PropertyChanged += (_, _) => {
                         if (++notifications > 40)
                             throw new InvalidOperationException("notification storm");
@@ -525,11 +527,15 @@ class Watched(dict):
                 window.Show();
                 try {
                     window.UpdateLayout();
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
                     selector.SelectedIndex = 1;
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
                     scope.Exec(watch is null ? expectation + "\nassert 0 < Watched.writes < 10, Watched.writes\n" : expectation);
                 }
                 finally {
                     window.Close();
+                    GC.KeepAlive(inner);
+                    GC.KeepAlive(context);
                 }
             }
         });
@@ -561,13 +567,32 @@ class Watched(dict):
     public void ComboBoxSelectionOfIntDictAndNestedValuesRoundTrips() {
         AssertSelectionRoundTrips("model = Watched(options=[1, 2, 3], choice=1)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == 2");
         AssertSelectionRoundTrips("model = Watched(options=[{'n': 1}, {'n': 2}], choice=None)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == {'n': 2}");
-        AssertSelectionRoundTrips("model = {'inner': {'options': ['x', 'y'], 'choice': 'x'}}", () => new ComboBox(), "[inner][options]", "[inner][choice]", "assert model['inner']['choice'] == 'y'", watch: "inner");
+        AssertSelectionRoundTrips("model = {'inner': {'options': ['x', 'y'], 'choice': 'x'}}", () => new ComboBox(), "[inner][options]", "[inner][choice]", "assert model['inner']['choice'] == 'y', model", watch: "inner");
     }
 
     /// <summary>A dict held as an attribute of a plain object round-trips a selection too.</summary>
     [Fact]
     public void ComboBoxSelectionOnDictAttributeOfObjectRoundTrips() {
-        AssertSelectionRoundTrips("model = Item('holder', 0)\nmodel.data = {'options': ['x', 'y', 'z'], 'choice': 'x'}", () => new ComboBox(), "data[options]", "data[choice]", "assert model.data['choice'] == 'y'", viaObject: true, watch: "data");
+        AssertSelectionRoundTrips("model = Item('holder', 0)\nmodel.data = {'options': ['x', 'y', 'z'], 'choice': 'x'}", () => new ComboBox(), "data[options]", "data[choice]", "assert model.data['choice'] == 'y', model.data", viaObject: true, watch: "data");
+    }
+
+    /// <summary>A missing key by plain name finds no property, so FallbackValue applies; by indexer it reads null, so TargetNullValue applies.</summary>
+    [Fact]
+    public void MissingDictKeyAppliesFallbackByNameAndNullValueByIndexer() {
+        Python(BagHelpers + @"
+def show(path, **options):
+    text = Controls.TextBlock()
+    text.DataContext = bag({'a': 'x'})
+    binding = Data.Binding(path)
+    for name, value in options.items():
+        setattr(binding, name, value)
+    text.SetBinding(Controls.TextBlock.TextProperty, binding).UpdateTarget()
+    return text.Text
+
+assert show('missing', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show('[missing]', FallbackValue='fallback', TargetNullValue='null') == 'null'
+assert show('[missing]', FallbackValue='fallback') == ''
+");
     }
 
     /// <summary>Editing a <c>[key]</c> binding writes the dict, including a nested dict.</summary>
@@ -694,6 +719,51 @@ editor.Text = 'edited'
 expression.UpdateSource()
 assert holder.Item == 'edited'
 ");
+    }
+
+    /// <summary>The indexer's CLR name is not a binding path: a dict without that key reads empty, and a later dict with that key binds it.</summary>
+    [Fact]
+    public void IndexerClrNameIsNotABindingPath() {
+        Python(BagHelpers + @"
+assert read(bag({'a': 'x'}), 'DictKeys') == ''
+assert read(bag({'DictKeys': 'real'}), 'DictKeys') == 'real'
+assert read(bag({'DictKeys': 'real'}), '[DictKeys]') == 'real'
+assert read(Item('plain', 1), 'DictKeys') == ''
+");
+    }
+
+    /// <summary>A listener that rewrites the value during its notification still lets earlier listeners see the final value, and unchanged rewrites do not notify again.</summary>
+    [Fact]
+    public void ReentrantWriteDuringNotificationDeliversTheFinalValue() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec("data = {'a': 'start'}");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                var seenByFirst = new List<string?>();
+                var normalized = false;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a")
+                        seenByFirst.Add((string?)proxy.GetAttribute("a"));
+                };
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a" && !normalized) {
+                        normalized = true;
+                        proxy["a"] = "normalized";
+                    }
+                };
+                proxy["a"] = "first";
+                Assert.Equal("normalized", seenByFirst.Last());
+                Assert.InRange(seenByFirst.Count, 2, 4);
+                var before = seenByFirst.Count;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a")
+                        proxy["a"] = "normalized";
+                };
+                proxy["a"] = "normalized";
+                Assert.True(seenByFirst.Count - before <= 2);
+            }
+        });
     }
 
     /// <summary>Only dict sources have keys: another object's indexer paths read as empty.</summary>

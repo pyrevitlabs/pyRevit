@@ -269,22 +269,28 @@ Python list; unhashable ones and list proxies compare by identity. Proxies take
 the GIL on each access.
 `set_data_context` also turns a plain `dict`, or a dict subclass such as
 `OrderedDict`, into a `PythonObjectProxy` over its string keys
-(`PythonBinding.DictSource`). `{Binding key}` and `{Binding [key]}` read the key
-and, two-way, write it back; `{Binding [key]}` also creates a missing key.
-Nested plain dicts bind through `[outer][inner]` or `outer.inner`. A missing key
-binds as null and is not inserted, even in a `defaultdict`. A read checks the
-dict's own storage for the key before `dict[key]`, so `__missing__` defaults (a
-`Counter`'s 0) and a subclass's virtual keys, whether from `__contains__` or
-`__getitem__`, are not seen. Only dict proxies have keys; the indexer of any
-other proxy reads null. A dict subclass reached through a path, such as an
-attribute or a list item, is an iterable like any other: `{Binding od}` lists
-its keys and `{Binding od.Count}` counts them. A dict reaching WPF any other way
-is not converted and stays a pythonnet object, where `{Binding [key]}` is unsafe:
-a `Tag`, a dict assigned straight to a child control's `DataContext` (use
-`set_data_context`), a dict held by a `Reactive` model attribute, and a dict added
-to an `ObservableCollection`. CLR code that receives a dict as `object`, such as
-`output.inject_script(..., attribs={...})`, keeps working. Non-string keys are
-not bound, and a dict assigned to `ItemsSource` lists its keys.
+(`PythonBinding.DictSource`). A class deriving from both `dict` and `Reactive`
+takes the `Reactive` route instead: it gets a `BindingModel` whose instance
+attributes bind, and its dictionary keys are not copied into that model.
+`{Binding key}` and `{Binding [key]}` read the key and, two-way, write it back;
+`{Binding [key]}` also creates a missing key. Nested plain dicts bind through
+`[outer][inner]` or `outer.inner`. A missing key is not inserted, even in a
+`defaultdict`. `{Binding [key]}` reads a missing key as null, so
+`TargetNullValue` applies; `{Binding key}` and `outer.inner` find no property, so
+WPF uses `FallbackValue`, or the target property's default when none is set. A
+read checks the dict's own storage for the key before `dict[key]`, so
+`__missing__` defaults (a `Counter`'s 0) and a subclass's virtual keys, whether
+from `__contains__` or `__getitem__`, are not seen. Only dict proxies have keys;
+the indexer of any other proxy reads null. A dict subclass reached through a
+path, such as an attribute or a list item, is an iterable like any other:
+`{Binding od}` lists its keys and `{Binding od.Count}` counts them. A dict
+reaching WPF any other way is not converted and stays a pythonnet object, where
+`{Binding [key]}` is unsafe: a `Tag`, a dict assigned straight to a child
+control's `DataContext` (use `set_data_context`), a dict held by a `Reactive`
+model attribute, and a dict added to an `ObservableCollection`. CLR code that
+receives a dict as `object`, such as `output.inject_script(..., attribs={...})`,
+keeps working. Non-string keys are not bound, and a dict assigned to
+`ItemsSource` lists its keys.
 The codecs are process-wide and claim only those four CLR
 targets, plus reference types a form's native root satisfies; Python lists
 passed as `object`, dicts and other builtins stay pythonnet objects. The bundled

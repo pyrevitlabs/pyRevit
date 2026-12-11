@@ -36,11 +36,15 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             new Dictionary<IntPtr, WeakReference<PythonObjectProxy>>();
         private static int pruneAt = 256;
 
+        internal const string IndexerClrName = "DictKeys";
+
         private readonly PyObject source;
         private readonly IntPtr handle;
         private readonly bool isDict;
         private bool? hashable;
+        private const int MaxNotifyRounds = 4;
         private readonly HashSet<string> notifying = new HashSet<string>();
+        private readonly HashSet<string> changedWhileNotifying = new HashSet<string>();
 
         private PythonObjectProxy(PyObject source, bool isDict) {
             this.source = source;
@@ -95,7 +99,7 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         /// Only dict proxies have keys: a non-dict proxy reads as null and ignores writes. A missing
         /// key reads as null; a write creates the key and raises <c>Item[]</c>.
         /// </remarks>
-        [IndexerName("DictKeys")]
+        [IndexerName(IndexerClrName)]
         public object this[string name] {
             get => isDict ? GetAttribute(name) : null;
             set {
@@ -147,28 +151,55 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             return type == "AttributeError" || type == "KeyError";
         }
 
+        /// <summary>Writes an attribute or key and notifies its listeners.</summary>
+        /// <remarks>
+        /// Invariant: a write made while the same name is being notified does not start a nested
+        /// notification, which would loop between a selection control and its items binding. When
+        /// such a write changed the value, the outer call notifies once more after its listeners
+        /// have run, at most <c>MaxNotifyRounds</c> times in total.
+        /// </remarks>
         internal void SetAttribute(string name, object value) {
+            var reentrant = notifying.Contains(name);
             using (Py.GIL()) {
                 var python = PythonBinding.ToPython(value);
                 try {
+                    var changed = !reentrant || Differs(name, python);
                     if (isDict)
                         source.SetItem(name, python);
                     else
                         source.SetAttr(name, python);
+                    if (reentrant && changed)
+                        changedWhileNotifying.Add(name);
                 }
                 finally {
                     PythonBinding.Release(value, python);
                 }
             }
-            if (!notifying.Add(name))
+            if (reentrant)
                 return;
+            notifying.Add(name);
             try {
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-                if (isDict)
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+                for (var round = 0; round < MaxNotifyRounds; round++) {
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+                    if (isDict)
+                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+                    if (!changedWhileNotifying.Remove(name))
+                        break;
+                }
             }
             finally {
                 notifying.Remove(name);
+                changedWhileNotifying.Remove(name);
+            }
+        }
+
+        private bool Differs(string name, PyObject next) {
+            try {
+                using (var current = isDict ? source.GetItem(name) : source.GetAttr(name))
+                    return !current.Equals(next);
+            }
+            catch (PythonException) {
+                return true;
             }
         }
 
@@ -325,8 +356,13 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
 
         public override PropertyDescriptor Find(string name, bool ignoreCase) {
             var found = base.Find(name, ignoreCase);
-            if (found != null || string.IsNullOrEmpty(name) || !owner.TryGetAttribute(name, out var value))
+            if (found != null || string.IsNullOrEmpty(name))
                 return found;
+            if (!owner.TryGetAttribute(name, out var value)) {
+                if (name != PythonObjectProxy.IndexerClrName)
+                    return null;
+                value = null;
+            }
             found = new PythonPropertyDescriptor(owner, name, value);
             Add(found);
             return found;
