@@ -11021,6 +11021,7 @@ Source <a href="https://stackoverflow.com/a/50462691">Implement a C# Interface i
 <h2 id="differences-from-ironpython">Differences from IronPython</h2>
 <ul>
 <li><strong>One interpreter per Revit session.</strong> The interpreter starts with the first CPython command and stays up until Revit closes. Reloading pyRevit does not restart it, so modules already in <code>sys.modules</code> survive a reload, also with <code>engine: clean</code>.</li>
+<li><strong>One CPython script at a time.</strong> A CPython script can't start another CPython script while it runs, for example with <code>sessionmgr.execute_command</code>. The second script is refused with a message in its output window and the first keeps running. Start it from an IronPython script, or once the first has finished. A CPython event hook fired by a running CPython script is skipped too, see <a href="../../extensions/hooks/#cpython">hooks</a>.</li>
 <li><strong>No named indexers.</strong> pythonnet does not support <code>element.Parameter[...]</code> or <code>element.Geometry[options]</code>. Call <code>element.get_Parameter(...)</code> and <code>element.get_Geometry(options)</code>.</li>
 <li><strong>Interface-typed values.</strong> A property typed as an interface returns the interface, not the concrete class. Read the object's <code>__implementation__</code> attribute to get the concrete object.</li>
 <li><strong>Module search paths.</strong> The engine adds every folder in the <code>PYTHONPATH</code> environment variable to <code>sys.path</code>.</li>

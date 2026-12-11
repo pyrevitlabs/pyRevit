@@ -11717,15 +11717,37 @@ runtime is independent of the Routes server and doesn't need it enabled.</p>
 <p><strong>Register the MCP server with your client.</strong> The registration command does not change
    whether the host is enabled.</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>claude<span class="w">        </span><span class="c1"># Claude Code, user scope</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex (alias: chatgpt)</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>cursor<span class="w">        </span><span class="c1"># Cursor (~/.cursor/mcp.json)</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>vscode<span class="w">        </span><span class="c1"># VS Code (user mcp.json)</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>opencode<span class="w">      </span><span class="c1"># OpenCode (~/.config/opencode/opencode.json[c])</span>
 </span></code></pre></div>
 <p>Add <code>--project</code> to register for the current directory instead (Claude Code:
 <code>.mcp.json</code>, Cursor: <code>.cursor/mcp.json</code>, VS Code: <code>.vscode/mcp.json</code>, OpenCode:
-<code>opencode.json[c]</code>). Codex only supports user-level servers. A JSON config file that
-contains comments is never rewritten; the command prints the entry to add by hand.
+<code>opencode.json[c]</code>). Codex only supports user-level servers.
+A JSON config file that
+contains comments is never rewritten; the command prints the entry to add by hand.</p>
+<p>The ChatGPT desktop app and Codex share one MCP configuration, <code>~/.codex/config.toml</code>,
+so <code>pyrevit mcp install chatgpt</code> is another name for <code>pyrevit mcp install codex</code>. When the
+<code>codex</code> command line tool can't be found, the command writes the <code>[mcp_servers.pyrevit]</code>
+table into that file itself, creating it if needed. Only that table is replaced; other
+tables, comments outside that table and the <code>[mcp_servers.pyrevit.tools.*]</code> sub-tables are kept;
+comments inside the replaced table are not. The table sets
+<code>tool_timeout_sec = 3600</code>, Codex's tool timeout, which defaults to 60 seconds. A run can take
+up to <code>timeout_s</code> (at most 3600 seconds), and the approval prompt in Revit is answered
+outside that budget, so a run that waits for approval can exceed 3600 seconds in total. When
+that happens Codex stops waiting and reports a timeout, while the run may still finish in Revit.
+It doesn't set
+<code>default_tools_approval_mode</code>; that choice stays with you. Restart the app or Codex afterwards.
+<code>pyrevit mcp uninstall codex</code> (or <code>chatgpt</code>) removes that table and its
+<code>[mcp_servers.pyrevit.*]</code> sub-tables; <code>install</code> keeps the <code>tools.*</code> sub-tables.
+A definition of <code>pyrevit</code> written as a dotted key or inline table under <code>[mcp_servers]</code> is
+refused; replace that existing definition with a <code>[mcp_servers.pyrevit]</code> table by hand, since
+adding a second table would make the TOML invalid with a duplicate key. A <code>config.toml</code> that
+isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
+because adding the table by hand doesn't fix the encoding. The
+first edit saves the original file as <code>config.toml.pyrevit.bak</code> next to it, and later edits
+keep that first backup.
 A project install is refused when the current folder or the client's config folder is a
 link or junction, or the config file itself is a link, so the file isn't written outside the
 project. The check runs when the command starts and walks every folder above the target, so a
@@ -12067,12 +12089,17 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 </tr>
 </tbody>
 </table>
-<p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> require
-<code>document</code>: a key from <code>get_context</code>. Element ids are always read in that document, so ids
+<p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> take
+<code>document</code>: a key from <code>get_context</code>. All of them require it, except <code>run_query</code> while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 <code>unknown_document</code>. A title or path is not a key and is refused the same way; when it
 names exactly one open document, the message gives that document's key. The CLI's <code>pyrevit agent run</code> takes <code>--document</code> and works in the active
 document without it.</p>
+<p>While no document is open, <code>run_query</code> also runs without <code>document</code>: the script's <code>doc</code> and
+<code>uidoc</code> are <code>None</code>, so it can open the first model with <code>OpenAndActivateDocument</code>, and the
+decision of a run that succeeds is <code>no_document</code>. This needs <code>[agent] session_start</code> set to <code>auto</code>, because a session
+started in the <a href="#sessions-and-the-agent-panel">agent panel</a> needs a document. While a document is open, a
+<code>run_query</code> without <code>document</code> is refused with <code>invalid_params</code>.</p>
 <p>Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
 reports them in <code>dialogs</code>, so a dialog can't leave the call hanging.</p>
 <p>Tools that read, show or change the model (<code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>,
@@ -12582,7 +12609,15 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
 <ul>
 <li>A query that changes the model fails with <code>query_modified_model</code> and is rolled back.</li>
 <li>A run started from inside another run (through <code>AgentHost.HandleRequest</code>) is refused with
-  <code>nested_run</code>, or with <code>nested_cpython</code> when a CPython run is started from a CPython script.</li>
+  <code>nested_run</code>, or with <code>nested_cpython</code> when a CPython run is started from a CPython script.
+  A CPython script also can't start another CPython script while it runs, whether through
+  <code>sessionmgr.execute_command</code>, a CPython event hook fired by the running script or a reload's
+  startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script
+  started on behalf of the user gets a message in its output window; a hook or startup script gets
+  a logged warning only. The refusal protects the running script's <code>sys.stdout</code>, <code>sys.argv</code> and
+  <code>sys.path</code> from being replaced by the nested one, so such hooks are skipped. A reload started from
+  a CPython command skips every CPython startup script while the command still returns <code>Succeeded</code>.
+  Use IronPython, or start the script once the running one has finished.</li>
 <li><code>run_modify</code> requires a document: the script's <code>doc</code>. It may also change the session's other
   documents. The approval prompt lists each changed document, isolates the changes in a view
   only when the run's document is the active one, and one answer keeps or discards them all.
@@ -12853,6 +12888,8 @@ fixes for this:</p>
   sources.</li>
 </ul>
 <p>The fixes have not been released upstream, so other hosts running IronPython still crash.</p>
+<p>A script cannot raise the limit past 1000 either; see
+<a href="../build-extensions/scripting/ironpython/#recursion-limit">Recursion limit</a>.</p>
 <p>A trace function makes every IronPython frame larger. While the runner traces a script (it
 uses a <code>workspace</code>, compiles code at run time, or reaches <code>Start</code> other than by a direct
 call; see <a href="#script-contract">Script contract</a>), an IronPython run's recursion limit is 500
@@ -13000,7 +13037,7 @@ it. A run that asks for an engine other than the default also starts cold.</p>
 </span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>                                           ask the user to start a session; the CLI
 </span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>                                           can't start or resume one
 </span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
-</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
 </span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
 </span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>                                           entries that point at another pyRevit install
 </span></code></pre></div>
