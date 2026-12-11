@@ -151,5 +151,77 @@ namespace pyRevitAssemblyBuilder.Tests
         {
             Assert.That(NativeTabPanelNaming.ComputeInsertIndex(new List<(string, string)>(), "X", null), Is.EqualTo(0));
         }
+
+        private static readonly string[] NativePanels = { "Modify", "Properties", "Clipboard" };
+
+        private static List<string> Place(params (string Name, string? Before, string? After)[] panels)
+        {
+            var ordered = NativeTabPanelNaming.OrderByDirectiveTargets(
+                panels,
+                p => new[] { p.Name },
+                p => p.Before ?? p.After);
+
+            var layout = new List<(string Id, string Title)>();
+            foreach (var n in NativePanels)
+                layout.Add((n, n));
+
+            foreach (var panel in ordered)
+            {
+                var index = NativeTabPanelNaming.ComputeInsertIndex(layout, panel.Before, panel.After);
+                layout.Insert(index, (panel.Name, panel.Name));
+            }
+
+            return layout.ConvertAll(p => p.Id);
+        }
+
+        [Test]
+        public void Chain_BeforeSiblingThatIsBeforeNative_ListedFirst()
+        {
+            Assert.That(
+                Place(("A", "B", null), ("B", "Properties", null)),
+                Is.EqualTo(new[] { "Modify", "A", "B", "Properties", "Clipboard" }));
+        }
+
+        [Test]
+        public void Chain_AfterSiblingThatIsBeforeNative()
+        {
+            Assert.That(
+                Place(("A", null, "B"), ("B", "Properties", null)),
+                Is.EqualTo(new[] { "Modify", "B", "A", "Properties", "Clipboard" }));
+        }
+
+        [Test]
+        public void Chain_ThreeSteps_AnyDeclarationOrder()
+        {
+            var expected = new[] { "Modify", "A", "B", "C", "Properties", "Clipboard" };
+
+            Assert.That(Place(("A", "B", null), ("B", "C", null), ("C", "Properties", null)), Is.EqualTo(expected));
+            Assert.That(Place(("C", "Properties", null), ("B", "C", null), ("A", "B", null)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Chain_EndingInAfterNative()
+        {
+            Assert.That(
+                Place(("A", "B", null), ("B", "C", null), ("C", null, "Modify")),
+                Is.EqualTo(new[] { "Modify", "A", "B", "C", "Properties", "Clipboard" }));
+        }
+
+        [Test]
+        public void Chain_Cycle_PlacesBothPanelsWithoutThrowing()
+        {
+            var layout = Place(("A", "B", null), ("B", "A", null));
+
+            Assert.That(layout, Has.Count.EqualTo(5));
+            Assert.That(layout, Is.SupersetOf(new[] { "A", "B" }));
+        }
+
+        [Test]
+        public void IsRegularPanelId_DistinguishesApiPanelsFromNative()
+        {
+            Assert.That(NativeTabPanelNaming.IsRegularPanelId("CustomCtrl_%Modify%Tools"), Is.True);
+            Assert.That(NativeTabPanelNaming.IsRegularPanelId("pyrev_ext_selection"), Is.False);
+            Assert.That(NativeTabPanelNaming.IsRegularPanelId(null), Is.False);
+        }
     }
 }

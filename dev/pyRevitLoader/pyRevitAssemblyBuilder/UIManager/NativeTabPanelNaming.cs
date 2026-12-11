@@ -61,6 +61,71 @@ namespace pyRevitAssemblyBuilder.UIManager
             return afterIndex >= 0 ? afterIndex + 1 : count;
         }
 
+        /// <summary>
+        /// Returns true when a ribbon panel id was produced by the Revit API for a regular pyRevit panel
+        /// (<c>CustomCtrl_%tab%name</c>), as opposed to a native Revit panel.
+        /// </summary>
+        public static bool IsRegularPanelId(string? panelId)
+        {
+            return !string.IsNullOrEmpty(panelId) && panelId!.IndexOf('%') >= 0;
+        }
+
+        /// <summary>
+        /// Orders panels so every panel is placed after the sibling its <c>before:</c> or <c>after:</c>
+        /// directive targets, which lets chained directives resolve regardless of declaration order.
+        /// </summary>
+        /// <param name="items">Panels in declaration order.</param>
+        /// <param name="keys">Names (name, title, id) a directive may use to reference the panel.</param>
+        /// <param name="target">The directive target of the panel, or null.</param>
+        /// <returns>The panels with targets first. Panels whose target is not a sibling keep their relative
+        /// order; a cycle is broken at the first panel reached, so no panel is dropped.</returns>
+        public static List<T> OrderByDirectiveTargets<T>(
+            IReadOnlyList<T> items,
+            Func<T, IEnumerable<string>> keys,
+            Func<T, string?> target)
+        {
+            var result = new List<T>(items.Count);
+            var state = new int[items.Count];
+
+            int FindSibling(int from, string? wanted)
+            {
+                if (string.IsNullOrWhiteSpace(wanted))
+                    return -1;
+
+                var name = wanted!.Trim();
+                for (var i = 0; i < items.Count; i++)
+                {
+                    if (i == from)
+                        continue;
+                    foreach (var key in keys(items[i]))
+                    {
+                        if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
+                            return i;
+                    }
+                }
+
+                return -1;
+            }
+
+            void Visit(int index)
+            {
+                if (state[index] != 0)
+                    return;
+
+                state[index] = 1;
+                var sibling = FindSibling(index, target(items[index]));
+                if (sibling >= 0)
+                    Visit(sibling);
+                state[index] = 2;
+                result.Add(items[index]);
+            }
+
+            for (var i = 0; i < items.Count; i++)
+                Visit(i);
+
+            return result;
+        }
+
         private static int IndexOf(IReadOnlyList<(string Id, string Title)> panels, string? target)
         {
             if (string.IsNullOrWhiteSpace(target))

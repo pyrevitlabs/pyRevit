@@ -143,4 +143,4 @@ layout:
     Modify tab panels rely on Autodesk ribbon internals (`AdWindows`) that can differ between Revit versions. When the native tab is not found, the panel is skipped and a warning is logged. No fallback tab is created.
 
 !!! note
-    Known limitation: `script.get_button()` and `script.get_all_buttons()` do not discover buttons hosted on the native Modify tab and return `None`.
+    Known limitation: `script.get_button()` and `script.get_all_buttons()` do not discover buttons hosted on the native Modify tab. `script.get_button()` returns `None` and `script.get_all_buttons()` returns `[]`.

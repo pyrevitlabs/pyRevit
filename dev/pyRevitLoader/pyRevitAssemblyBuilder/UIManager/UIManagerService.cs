@@ -334,11 +334,25 @@ namespace pyRevitAssemblyBuilder.UIManager
         {
             var extensionName = _currentExtension?.Name ?? string.Empty;
 
-            foreach (var panelComponent in tabComponent.Children ?? Enumerable.Empty<ParsedComponent>())
-            {
-                if (panelComponent == null || panelComponent.Type != CommandComponentType.Panel || !IsComponentSupported(panelComponent))
-                    continue;
+            var panels = (tabComponent.Children ?? Enumerable.Empty<ParsedComponent>())
+                .Where(p => p != null && p.Type == CommandComponentType.Panel && IsComponentSupported(p))
+                .ToList();
 
+            var ordered = NativeTabPanelNaming.OrderByDirectiveTargets(
+                panels,
+                p => new[]
+                {
+                    p.DisplayName,
+                    ExtensionParser.GetComponentTitle(p),
+                    NativeTabPanelNaming.BuildPanelId(extensionName, p.DisplayName)
+                },
+                p => tabComponent.LayoutDirectives != null
+                    && tabComponent.LayoutDirectives.TryGetValue(p.DisplayName, out var directive)
+                    ? directive?.Target
+                    : null);
+
+            foreach (var panelComponent in ordered)
+            {
                 _nativeTabPanelBuilder.BuildPanel(
                     tabComponent,
                     panelComponent,

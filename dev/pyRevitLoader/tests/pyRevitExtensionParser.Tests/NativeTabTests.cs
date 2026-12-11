@@ -79,7 +79,15 @@ namespace pyRevitExtensionParser.Tests
         public void ModifyTab_WithoutNativeKey_IsNotNativeTab()
         {
             Assert.IsFalse(ParseTab("Modify", null).IsNativeTab);
-            Assert.IsFalse(ParseTab("Modify", "title: Custom").IsNativeTab);
+        }
+
+        [Test]
+        public void ModifyTab_WithTitleOnlyBundle_IsNotNativeTab()
+        {
+            var tab = ParseTab("Modify", "title: Custom");
+
+            Assert.IsFalse(tab.IsNativeTab);
+            Assert.AreEqual("Custom", tab.Title);
         }
 
         [Test]
