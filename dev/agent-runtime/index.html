@@ -12855,6 +12855,8 @@ fixes for this:</p>
   sources.</li>
 </ul>
 <p>The fixes have not been released upstream, so other hosts running IronPython still crash.</p>
+<p>A script cannot raise the limit past 1000 either; see
+<a href="../build-extensions/scripting/ironpython/#recursion-limit">Recursion limit</a>.</p>
 <p>A trace function makes every IronPython frame larger. While the runner traces a script (it
 uses a <code>workspace</code>, compiles code at run time, or reaches <code>Start</code> other than by a direct
 call; see <a href="#script-contract">Script contract</a>), an IronPython run's recursion limit is 500

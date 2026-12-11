@@ -2228,6 +2228,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#recursion-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recursion limit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#shipped-packages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11073,6 +11084,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#recursion-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recursion limit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#shipped-packages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11301,6 +11323,23 @@
 <p><strong>Full-frame engine.</strong> An engine without full frames uses less memory. In it, <code>sys._getframe(0).f_locals</code> inside a function returns the variables of the module, not those of the function. An engine gets full frames when it is created. In a compatible extension, set <code>clean: true</code> together with <code>full_frame: true</code>, or the button can run on an engine that another button created without them.</p>
 <p><strong>Persistent engine.</strong> pyRevit clears the global variables of a script after each run, unless this option is on. The option does not make pyRevit reuse the engine for the next click.</p>
 <p>To run a button once on a new engine, <a href="../click-modes/#ctrl-alt-shift-click-reload-engine">Ctrl-Alt-Shift-click</a> it.</p>
+<h2 id="recursion-limit">Recursion limit</h2>
+<p>Scripts run on Revit's main thread, whose 1 MB stack cannot be enlarged. Deep recursion through
+functions that catch exceptions overflows that stack when the recursion limit is high, and Revit
+closes without an error message. pyRevit therefore caps the limit a script can set.</p>
+<p><code>sys.setrecursionlimit(n)</code> applies at most 1000, the limit of the engine. When a script asks for
+more, pyRevit prints one warning to the output that names the requested and the applied limit, and
+<code>sys.getrecursionlimit()</code> returns the applied limit. Lower values are applied as requested.
+Recursion past the limit raises <code>RuntimeError</code> (<code>RecursionError</code> on IronPython 3), which the script
+can catch.</p>
+<p>The warning is written to the script's <code>sys.stderr</code> and shown once per script run, and once per
+change handler call in checkboxes and combo boxes. The Python Shell shows it once per shell session.
+A host that does not show a script's <code>sys.stderr</code> does not show the warning. Keyword calls such as <code>sys.setrecursionlimit(limit=500)</code> work. An engine that a script
+creates itself, or <code>reload(sys)</code>, is not capped.</p>
+<p>The engines that pyRevit creates for smart buttons, combo boxes and checkboxes have no limit until a
+script sets one. The engines of other scripts and of <code>pyrevit run</code> start at 1000.</p>
+<p>In an <a href="../../../agent-runtime/#deep-recursion-on-ironpython">agent run</a> that traces the script, the
+limit is held at 500: a script that asks for a limit above 500 gets 500 at its next function call.</p>
 <h2 id="shipped-packages">Shipped Packages</h2>
 <p><a href="https://github.com/pyrevitlabs/pyRevit/tree/develop/site-packages">Packages listed here</a> are shipped with pyRevit by default for convenience</p>
 
