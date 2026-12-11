@@ -1,10 +1,12 @@
-"""Check the Settings window's Revit attachment decisions without Revit."""
+"""Host-free regression tests for #4359: Settings must not re-attach other clones."""
 
 import ast
 import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+
+import pytest
 
 
 TEST_ENVIRONMENT = "HostFree"
@@ -59,6 +61,7 @@ def _box(settings, year, checked, enabled):
     return settings.RevitVersionCB(year, is_checked=checked, is_enabled=enabled)
 
 
+@pytest.mark.regression
 class AddinfileCheckboxStateTests(unittest.TestCase):
     """Which years the window ticks and enables."""
 
@@ -133,6 +136,7 @@ class AddinfileCheckboxStateTests(unittest.TestCase):
         self.assertEqual((box.IsChecked, box.IsEnabled), (False, False))
 
 
+@pytest.mark.regression
 class PlanAddinfileCallsTests(unittest.TestCase):
     """Which Attach and Detach calls saving makes."""
 
