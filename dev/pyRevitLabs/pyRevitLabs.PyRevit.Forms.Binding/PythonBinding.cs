@@ -347,7 +347,7 @@ def names(value):
         internal static object ToClr(PyObject value) {
             if ((PyList.IsListType(value) || PyTuple.IsTupleType(value)) && !value.HasAttr("_fields"))
                 return PythonListProxy.For(value);
-            if (IsDict(value))
+            if (PyDict.IsDictType(value))
                 return PythonObjectProxy.For(value);
             if (IsPlainIterable(value))
                 return PythonListProxy.For(value);

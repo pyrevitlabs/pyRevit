@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows.Threading;
 using Python.Runtime;
@@ -39,6 +40,7 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         private readonly IntPtr handle;
         private readonly bool isDict;
         private bool? hashable;
+        private readonly HashSet<string> notifying = new HashSet<string>();
 
         private PythonObjectProxy(PyObject source, bool isDict) {
             this.source = source;
@@ -93,6 +95,7 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         /// Only dict proxies have keys: a non-dict proxy reads as null and ignores writes. A missing
         /// key reads as null; a write creates the key and raises <c>Item[]</c>.
         /// </remarks>
+        [IndexerName("DictKeys")]
         public object this[string name] {
             get => isDict ? GetAttribute(name) : null;
             set {
@@ -157,9 +160,16 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                     PythonBinding.Release(value, python);
                 }
             }
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-            if (isDict)
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+            if (!notifying.Add(name))
+                return;
+            try {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+                if (isDict)
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+            }
+            finally {
+                notifying.Remove(name);
+            }
         }
 
         /// <summary>Returns the Python <c>str()</c> of the object, which WPF shows by default.</summary>

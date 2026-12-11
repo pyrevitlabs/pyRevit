@@ -104,7 +104,7 @@ def _is_root_property(controller_type, name):
 def _data_context_source(model):
     if isinstance(model, (list, tuple)) and not hasattr(model, "_fields"):
         return PythonBinding.ListSource(model)
-    if isinstance(model, dict):
+    if isinstance(model, dict) and not isinstance(model, Reactive):
         return PythonBinding.DictSource(model)
     return binding_source(model)
 

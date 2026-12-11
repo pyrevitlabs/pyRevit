@@ -399,7 +399,6 @@ bag_editor.Text = "after"
 bag_expression.UpdateSource()
 assert bag["message"] == "after"
 assert bag_editor.DataContext is bag
-import collections
 
 
 class BagWindow(forms.WPFWindow):
@@ -430,7 +429,25 @@ root_expression.UpdateSource()
 assert root_bag["message"] == "changed"
 assert bag_window.DataContext is root_bag
 
-items_bag = {"rows": [collections.OrderedDict(name="listed")]}
+
+class TitledBag(dict, forms.Reactive):
+    """Derive from both dict and Reactive: the Reactive adapter wins."""
+
+    def __init__(self):
+        dict.__init__(self, message="from dict")
+        self.title = "from model"
+
+
+titled = TitledBag()
+titled_editor = Controls.TextBox()
+forms.set_data_context(titled_editor, titled)
+titled_editor.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("title")
+)
+titled_editor.GetBindingExpression(Controls.TextBox.TextProperty).UpdateTarget()
+assert titled_editor.Text == "from model"
+
+items_bag = {"rows": [{"name": "listed"}]}
 items_editor = Controls.TextBox()
 forms.set_data_context(items_editor, items_bag)
 items_editor.SetBinding(

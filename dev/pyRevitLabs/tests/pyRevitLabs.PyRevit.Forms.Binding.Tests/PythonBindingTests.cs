@@ -1,5 +1,9 @@
 using System.Collections;
 using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using PyRevitLabs.PyRevit.Forms.Binding;
 using Python.Runtime;
 using Xunit;
@@ -479,6 +483,93 @@ assert len(dict.keys(defaulting)) == 0
 ");
     }
 
+    private const string WatchedHelper = @"
+class Watched(dict):
+    writes = 0
+
+    def __setitem__(self, key, value):
+        Watched.writes += 1
+        if Watched.writes > 40:
+            raise AssertionError('notification storm')
+        dict.__setitem__(self, key, value)
+
+";
+
+    private void AssertSelectionRoundTrips(string setup, Func<Selector> make, string optionsPath, string selectedPath, string expectation, bool viaObject = false, string? watch = null) {
+        var notifications = 0;
+        host.Run(() => {
+            object context;
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + WatchedHelper + setup);
+                if (viaObject) {
+                    scope.Exec("holder = System.Collections.ArrayList()\nholder.Add(model)\n");
+                    var holder = (ArrayList)scope.Get("holder").AsManagedObject(typeof(ArrayList))!;
+                    context = holder[0]!;
+                }
+                else {
+                    context = PythonBinding.DictSource(scope.Get("model"));
+                }
+                if (watch is not null) {
+                    var inner = (PythonObjectProxy)((PythonObjectProxy)context).GetAttribute(watch);
+                    inner.PropertyChanged += (_, _) => {
+                        if (++notifications > 40)
+                            throw new InvalidOperationException("notification storm");
+                    };
+                }
+                var selector = make();
+                selector.DataContext = context;
+                selector.SetBinding(ItemsControl.ItemsSourceProperty, new System.Windows.Data.Binding(optionsPath));
+                selector.SetBinding(Selector.SelectedItemProperty, new System.Windows.Data.Binding(selectedPath));
+                var window = new Window { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Content = selector };
+                window.Show();
+                try {
+                    window.UpdateLayout();
+                    selector.SelectedIndex = 1;
+                    scope.Exec(watch is null ? expectation + "\nassert 0 < Watched.writes < 10, Watched.writes\n" : expectation);
+                }
+                finally {
+                    window.Close();
+                }
+            }
+        });
+        Assert.True(watch is null || notifications is > 0 and < 20, $"notifications: {notifications}");
+    }
+
+    /// <summary>A combo box over <c>[options]</c> and <c>[choice]</c> takes a selection made from code without a notification loop.</summary>
+    [Fact]
+    public void ComboBoxSelectionThroughIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>A list box does the same.</summary>
+    [Fact]
+    public void ListBoxSelectionThroughIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ListBox(), "[options]", "[choice]", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>A plain-name selection binding over an indexer items binding does too.</summary>
+    [Fact]
+    public void ComboBoxSelectionMixingNameAndIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "[options]", "choice", "assert model['choice'] == 'y'");
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "options", "[choice]", "assert model['choice'] == 'y'");
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "options", "choice", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>Integer, dict and nested values round-trip through the selection.</summary>
+    [Fact]
+    public void ComboBoxSelectionOfIntDictAndNestedValuesRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=[1, 2, 3], choice=1)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == 2");
+        AssertSelectionRoundTrips("model = Watched(options=[{'n': 1}, {'n': 2}], choice=None)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == {'n': 2}");
+        AssertSelectionRoundTrips("model = {'inner': {'options': ['x', 'y'], 'choice': 'x'}}", () => new ComboBox(), "[inner][options]", "[inner][choice]", "assert model['inner']['choice'] == 'y'", watch: "inner");
+    }
+
+    /// <summary>A dict held as an attribute of a plain object round-trips a selection too.</summary>
+    [Fact]
+    public void ComboBoxSelectionOnDictAttributeOfObjectRoundTrips() {
+        AssertSelectionRoundTrips("model = Item('holder', 0)\nmodel.data = {'options': ['x', 'y', 'z'], 'choice': 'x'}", () => new ComboBox(), "data[options]", "data[choice]", "assert model.data['choice'] == 'y'", viaObject: true, watch: "data");
+    }
+
     /// <summary>Editing a <c>[key]</c> binding writes the dict, including a nested dict.</summary>
     [Fact]
     public void DictKeyEditsWriteBackThroughIndexer() {
@@ -537,15 +628,23 @@ assert tag.Tag is data
         });
     }
 
-    /// <summary>Dict subclasses inside a list bind their keys by name, as plain dicts do.</summary>
+    /// <summary>A dict subclass reached through a path lists its keys as an items source; a plain dict reached the same way is a key bag.</summary>
     [Fact]
-    public void DictSubclassInListBindsItsKeys() {
+    public void DictSubclassReachedThroughPathListsItsKeys() {
         Python(BagHelpers + @"
 wrapper = Item('wrapper', 0)
-wrapper.records = [OrderedDict(name='ordered'), defaultdict(str, name='default'), Counter(name=3)]
-assert read(wrapper, 'records[0].name') == 'ordered'
-assert read(wrapper, 'records[1][name]') == 'default'
-assert read(wrapper, 'records[2].name') == '3'
+wrapper.od = OrderedDict([('a', 1), ('b', 2)])
+wrapper.dd = defaultdict(int, c=3)
+wrapper.plain = {'k': 'v'}
+assert read(wrapper, 'od.Count') == '2'
+assert read(wrapper, 'dd.Count') == '1'
+assert read(wrapper, 'plain.k') == 'v'
+box = Controls.ListBox()
+box.DataContext = wrapper
+box.SetBinding(Controls.ListBox.ItemsSourceProperty, Data.Binding('od'))
+assert [str(entry) for entry in box.Items] == ['a', 'b']
+box.SetBinding(Controls.ListBox.ItemsSourceProperty, Data.Binding('dd'))
+assert [str(entry) for entry in box.Items] == ['c']
 ");
     }
 
@@ -568,6 +667,32 @@ assert read(wrapper, 'records[2].name') == '3'
 data = {'Item': 'x'}
 assert read(bag(data), 'Item') == 'x'
 assert read(bag(data), '[Item]') == 'x'
+");
+    }
+
+    /// <summary>Binding a name <c>Item</c> never trips over the proxy's indexer, before or after indexer bindings, on dicts and objects.</summary>
+    [Fact]
+    public void ItemNamedTwoWayBindingsWorkAfterIndexerAndMissingItemBindings() {
+        Python(BagHelpers + @"
+missing = Item('plain', 1)
+assert read(missing, 'Item') == ''
+assert read(bag({'a': 'x'}), '[a]') == 'x'
+data = {'Item': 'x'}
+edit(data, 'Item', 'y')
+assert data['Item'] == 'y'
+edit(data, '[Item]', 'z')
+assert data['Item'] == 'z'
+holder = Item('holder', 1)
+holder.Item = 'attr'
+editor = Controls.TextBox()
+editor.DataContext = holder
+editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding('Item'))
+expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
+expression.UpdateTarget()
+assert editor.Text == 'attr'
+editor.Text = 'edited'
+expression.UpdateSource()
+assert holder.Item == 'edited'
 ");
     }
 
