@@ -11719,15 +11719,37 @@ runtime is independent of the Routes server and doesn't need it enabled.</p>
 <p><strong>Register the MCP server with your client.</strong> The registration command does not change
    whether the host is enabled.</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>claude<span class="w">        </span><span class="c1"># Claude Code, user scope</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex (alias: chatgpt)</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>cursor<span class="w">        </span><span class="c1"># Cursor (~/.cursor/mcp.json)</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>vscode<span class="w">        </span><span class="c1"># VS Code (user mcp.json)</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>opencode<span class="w">      </span><span class="c1"># OpenCode (~/.config/opencode/opencode.json[c])</span>
 </span></code></pre></div>
 <p>Add <code>--project</code> to register for the current directory instead (Claude Code:
 <code>.mcp.json</code>, Cursor: <code>.cursor/mcp.json</code>, VS Code: <code>.vscode/mcp.json</code>, OpenCode:
-<code>opencode.json[c]</code>). Codex only supports user-level servers. A JSON config file that
-contains comments is never rewritten; the command prints the entry to add by hand.
+<code>opencode.json[c]</code>). Codex only supports user-level servers.
+A JSON config file that
+contains comments is never rewritten; the command prints the entry to add by hand.</p>
+<p>The ChatGPT desktop app and Codex share one MCP configuration, <code>~/.codex/config.toml</code>,
+so <code>pyrevit mcp install chatgpt</code> is another name for <code>pyrevit mcp install codex</code>. When the
+<code>codex</code> command line tool can't be found, the command writes the <code>[mcp_servers.pyrevit]</code>
+table into that file itself, creating it if needed. Only that table is replaced; other
+tables, comments outside that table and the <code>[mcp_servers.pyrevit.tools.*]</code> sub-tables are kept;
+comments inside the replaced table are not. The table sets
+<code>tool_timeout_sec = 3600</code>, Codex's tool timeout, which defaults to 60 seconds. A run can take
+up to <code>timeout_s</code> (at most 3600 seconds), and the approval prompt in Revit is answered
+outside that budget, so a run that waits for approval can exceed 3600 seconds in total. When
+that happens Codex stops waiting and reports a timeout, while the run may still finish in Revit.
+It doesn't set
+<code>default_tools_approval_mode</code>; that choice stays with you. Restart the app or Codex afterwards.
+<code>pyrevit mcp uninstall codex</code> (or <code>chatgpt</code>) removes that table and its
+<code>[mcp_servers.pyrevit.*]</code> sub-tables; <code>install</code> keeps the <code>tools.*</code> sub-tables.
+A definition of <code>pyrevit</code> written as a dotted key or inline table under <code>[mcp_servers]</code> is
+refused; replace that existing definition with a <code>[mcp_servers.pyrevit]</code> table by hand, since
+adding a second table would make the TOML invalid with a duplicate key. A <code>config.toml</code> that
+isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
+because adding the table by hand doesn't fix the encoding. The
+first edit saves the original file as <code>config.toml.pyrevit.bak</code> next to it, and later edits
+keep that first backup.
 A project install is refused when the current folder or the client's config folder is a
 link or junction, or the config file itself is a link, so the file isn't written outside the
 project. The check runs when the command starts and walks every folder above the target, so a
@@ -13012,7 +13034,7 @@ it. A run that asks for an engine other than the default also starts cold.</p>
 </span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>                                           ask the user to start a session; the CLI
 </span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>                                           can't start or resume one
 </span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
-</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>pyrevit mcp (install | uninstall) (claude | codex | cursor | vscode | opencode) [--project]
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
 </span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
 </span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>                                           entries that point at another pyRevit install
 </span></code></pre></div>
