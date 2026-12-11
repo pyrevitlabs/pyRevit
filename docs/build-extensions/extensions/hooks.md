@@ -147,6 +147,8 @@ The CPython hook script is identical to IronPython. Just start the first line wi
 #! python3
 ```
 
+A CPython hook doesn't run while another CPython script is running. For example, a `doc-changed` hook fired by a transaction commit inside a CPython command is skipped, and a warning is written to the log instead of opening an output window.
+
 ## .NET Hook Scripts
 
 !!! warning ""

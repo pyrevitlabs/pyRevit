@@ -215,9 +215,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static void RefuseNestedCPython(AgentRunRequest request) {
             if (request.Engine != AgentEngine.CPython || AgentHost.InlineApplication == null)
                 return;
-            var cpythonRunning = ScriptEngineManager.ActiveEngineDict
-                .Any(entry => entry.Value > 0 && entry.Key.Split(':').ElementAtOrDefault(1) == ScriptEngineType.CPython.ToString());
-            if (cpythonRunning)
+            if (ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython))
                 throw new AgentException(
                     "nested_cpython",
                     "A CPython agent run can't start from inside a CPython script. Use engine 'ironpython', or call from an IronPython command.");

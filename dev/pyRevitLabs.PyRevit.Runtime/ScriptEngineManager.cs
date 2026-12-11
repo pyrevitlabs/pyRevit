@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 
 using pyRevitLabs.NLog;
@@ -121,6 +122,21 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return engineTypeId != null
                 && ActiveEngineDict.TryGetValue(engineTypeId, out depth)
                 && depth > 0;
+        }
+
+        /// <summary>
+        /// Whether any engine of the given type, in any session or extension scope, is mid-execution.
+        /// Engines cached but idle do not count.
+        /// </summary>
+        /// <remarks>
+        /// Why: CPython has one interpreter per process, and a second CPython script started inside a
+        /// running one would overwrite its <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c>.
+        /// <see cref="ScriptExecutor"/> and the agent host both use this to refuse that case, so it
+        /// must stay the single definition of "active".
+        /// </remarks>
+        public static bool IsEngineTypeActive(ScriptEngineType engineType) {
+            return ActiveEngineDict.Any(entry =>
+                entry.Value > 0 && ScriptEngine.ParseEngineType(entry.Key) == engineType);
         }
 
         /// <summary>

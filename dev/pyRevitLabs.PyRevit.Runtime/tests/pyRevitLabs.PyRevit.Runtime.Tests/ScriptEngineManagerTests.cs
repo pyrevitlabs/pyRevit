@@ -46,6 +46,50 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        public void IsEngineTypeActive_IsTrueWhileACPythonEngineIsActive() {
+            ScriptEngineManager.EnterEngine(ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "A.extension"));
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.True);
+        }
+
+        [Test]
+        public void IsEngineTypeActive_CountsACPythonEngineOfAnotherScopeOrTheSessionEngine() {
+            ScriptEngineManager.EnterEngine(ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "__pyrevit_session__"));
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.True);
+        }
+
+        [Test]
+        public void ParseEngineType_ReadsTheTypeBackFromABuiltId() {
+            var typeId = ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, @"C:\ext\A.extension");
+
+            Assert.That(ScriptEngine.ParseEngineType(typeId), Is.EqualTo(ScriptEngineType.CPython));
+            Assert.That(ScriptEngine.ParseEngineType("garbage"), Is.EqualTo(ScriptEngineType.Unknown));
+            Assert.That(ScriptEngine.ParseEngineType(null), Is.EqualTo(ScriptEngineType.Unknown));
+        }
+
+        [Test]
+        public void IsEngineTypeActive_IsFalseWhenNoEngineIsActive() {
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
+        public void IsEngineTypeActive_IsFalseWhenOnlyIronPythonEnginesAreActive() {
+            ScriptEngineManager.EnterEngine(ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.IronPython, "A.extension"));
+
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
+        public void IsEngineTypeActive_IsFalseWhenTheCPythonEngineIsCachedButIdle() {
+            var typeId = ScriptEngine.BuildTypeId(_sessionId, ScriptEngineType.CPython, "A.extension");
+            ScriptEngineManager.EngineDict[typeId] = new RecordingEngine();
+
+            Assert.That(ScriptEngineManager.ActiveEngineDict, Is.Empty);
+            Assert.That(ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython), Is.False);
+        }
+
+        [Test]
         public void RepeatedExecutionOfACommandReusesTheCachedEngine() {
             var first = GetEngine();
             var second = GetEngine();
