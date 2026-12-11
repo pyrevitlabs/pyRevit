@@ -12582,7 +12582,15 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
 <ul>
 <li>A query that changes the model fails with <code>query_modified_model</code> and is rolled back.</li>
 <li>A run started from inside another run (through <code>AgentHost.HandleRequest</code>) is refused with
-  <code>nested_run</code>, or with <code>nested_cpython</code> when a CPython run is started from a CPython script.</li>
+  <code>nested_run</code>, or with <code>nested_cpython</code> when a CPython run is started from a CPython script.
+  A CPython script also can't start another CPython script while it runs, whether through
+  <code>sessionmgr.execute_command</code>, a CPython event hook fired by the running script or a reload's
+  startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script
+  started on behalf of the user gets a message in its output window; a hook or startup script gets
+  a logged warning only. The refusal protects the running script's <code>sys.stdout</code>, <code>sys.argv</code> and
+  <code>sys.path</code> from being replaced by the nested one, so such hooks are skipped. A reload started from
+  a CPython command skips every CPython startup script while the command still returns <code>Succeeded</code>.
+  Use IronPython, or start the script once the running one has finished.</li>
 <li><code>run_modify</code> requires a document: the script's <code>doc</code>. It may also change the session's other
   documents. The approval prompt lists each changed document, isolates the changes in a view
   only when the run's document is the active one, and one answer keeps or discards them all.
@@ -12853,6 +12861,8 @@ fixes for this:</p>
   sources.</li>
 </ul>
 <p>The fixes have not been released upstream, so other hosts running IronPython still crash.</p>
+<p>A script cannot raise the limit past 1000 either; see
+<a href="../build-extensions/scripting/ironpython/#recursion-limit">Recursion limit</a>.</p>
 <p>A trace function makes every IronPython frame larger. While the runner traces a script (it
 uses a <code>workspace</code>, compiles code at run time, or reaches <code>Start</code> other than by a direct
 call; see <a href="#script-contract">Script contract</a>), an IronPython run's recursion limit is 500
