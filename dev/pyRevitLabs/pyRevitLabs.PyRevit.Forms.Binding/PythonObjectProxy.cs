@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Windows;
 using System.Windows.Threading;
 using Python.Runtime;
 using Dispatcher = System.Windows.Threading.Dispatcher;
@@ -195,8 +196,12 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
 
         private bool Differs(string name, PyObject next) {
             try {
+                if (isDict && !HasKey(name))
+                    return true;
                 using (var current = isDict ? source.GetItem(name) : source.GetAttr(name))
-                    return !current.Equals(next);
+                using (var currentType = current.GetPythonType())
+                using (var nextType = next.GetPythonType())
+                    return !currentType.Equals(nextType) || !current.Equals(next);
             }
             catch (PythonException) {
                 return true;
@@ -361,7 +366,9 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             if (!owner.TryGetAttribute(name, out var value)) {
                 if (name != PythonObjectProxy.IndexerClrName)
                     return null;
-                value = null;
+                found = new PythonPropertyDescriptor(owner, name, true);
+                Add(found);
+                return found;
             }
             found = new PythonPropertyDescriptor(owner, name, value);
             Add(found);
@@ -374,9 +381,14 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         private Type propertyType;
         private object pending;
         private bool hasPending;
+        private readonly bool unsetWhenMissing;
 
         internal PythonPropertyDescriptor(PythonObjectProxy owner, string name) : base(name, null) {
             this.owner = owner;
+        }
+
+        internal PythonPropertyDescriptor(PythonObjectProxy owner, string name, bool unsetWhenMissing) : this(owner, name) {
+            this.unsetWhenMissing = unsetWhenMissing;
         }
 
         internal PythonPropertyDescriptor(PythonObjectProxy owner, string name, object value) : this(owner, name) {
@@ -419,6 +431,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                 Release();
                 return held;
             }
+            if (unsetWhenMissing && component is PythonObjectProxy bag && !bag.TryGetAttribute(Name, out var present))
+                return DependencyProperty.UnsetValue;
             var value = (component as PythonObjectProxy)?.GetAttribute(Name);
             if (propertyType == null && ReferenceEquals(component, owner))
                 propertyType = TypeOf(value);

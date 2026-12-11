@@ -766,6 +766,78 @@ assert read(Item('plain', 1), 'DictKeys') == ''
         });
     }
 
+    /// <summary>The indexer's CLR name, absent as a key, falls back like any missing plain-name key.</summary>
+    [Fact]
+    public void MissingIndexerClrNameAppliesFallbackValue() {
+        Python(BagHelpers + @"
+def show(source, path, **options):
+    text = Controls.TextBlock()
+    text.DataContext = source
+    binding = Data.Binding(path)
+    for name, value in options.items():
+        setattr(binding, name, value)
+    text.SetBinding(Controls.TextBlock.TextProperty, binding).UpdateTarget()
+    return text.Text
+
+assert show(bag({'a': 'x'}), 'DictKeys', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show(Item('plain', 1), 'DictKeys', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show(bag({'DictKeys': 'real'}), 'DictKeys', FallbackValue='fallback') == 'real'
+");
+    }
+
+    /// <summary>A reentrant write that changes the Python type notifies again; the same type and value does not; a missing key is not read.</summary>
+    [Fact]
+    public void ReentrantWriteChangeDetectionComparesTypesAndSkipsMissingKeys() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + @"
+calls = []
+data = defaultdict(lambda: calls.append('factory') or 'made')
+data['a'] = 'start'
+");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                void AssertFinal(object first, object second, object expected, bool notifiesAgain) {
+                    var seen = new List<object?>();
+                    var rewritten = false;
+                    PropertyChangedEventHandler recorder = (_, e) => {
+                        if (e.PropertyName == "a")
+                            seen.Add(proxy.GetAttribute("a"));
+                    };
+                    PropertyChangedEventHandler rewriter = (_, e) => {
+                        if (e.PropertyName == "a" && !rewritten) {
+                            rewritten = true;
+                            proxy["a"] = second;
+                        }
+                    };
+                    proxy.PropertyChanged += recorder;
+                    proxy.PropertyChanged += rewriter;
+                    proxy["a"] = first;
+                    proxy.PropertyChanged -= recorder;
+                    proxy.PropertyChanged -= rewriter;
+                    Assert.Equal(expected, seen.Last());
+                    Assert.Equal(notifiesAgain ? 2 : 1, seen.Count);
+                }
+                AssertFinal(1, true, true, true);
+                AssertFinal(true, 1, 1, true);
+                AssertFinal(1, 1.0, 1.0, true);
+                AssertFinal("y", "y", "y", false);
+
+                scope.Exec("calls.clear()\ndel data['a']");
+                var deleted = false;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a" && !deleted) {
+                        deleted = true;
+                        scope.Exec("del data['a']");
+                        proxy["a"] = "again";
+                    }
+                };
+                proxy["a"] = "first";
+                scope.Exec("assert calls == [], calls");
+            }
+        });
+    }
+
     /// <summary>Only dict sources have keys: another object's indexer paths read as empty.</summary>
     [Fact]
     public void ObjectSourceIndexerPathsReadAsEmpty() {
