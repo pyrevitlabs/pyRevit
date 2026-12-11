@@ -12091,12 +12091,17 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 </tr>
 </tbody>
 </table>
-<p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> require
-<code>document</code>: a key from <code>get_context</code>. Element ids are always read in that document, so ids
+<p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> take
+<code>document</code>: a key from <code>get_context</code>. All of them require it, except <code>run_query</code> while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
 <code>unknown_document</code>. A title or path is not a key and is refused the same way; when it
 names exactly one open document, the message gives that document's key. The CLI's <code>pyrevit agent run</code> takes <code>--document</code> and works in the active
 document without it.</p>
+<p>While no document is open, <code>run_query</code> also runs without <code>document</code>: the script's <code>doc</code> and
+<code>uidoc</code> are <code>None</code>, so it can open the first model with <code>OpenAndActivateDocument</code>, and the
+decision of a run that succeeds is <code>no_document</code>. This needs <code>[agent] session_start</code> set to <code>auto</code>, because a session
+started in the <a href="#sessions-and-the-agent-panel">agent panel</a> needs a document. While a document is open, a
+<code>run_query</code> without <code>document</code> is refused with <code>invalid_params</code>.</p>
 <p>Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
 reports them in <code>dialogs</code>, so a dialog can't leave the call hanging.</p>
 <p>Tools that read, show or change the model (<code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>,
