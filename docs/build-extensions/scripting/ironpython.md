@@ -174,6 +174,29 @@ An option is on if the bundle file or the script turns it on.
 
 To run a button once on a new engine, [Ctrl-Alt-Shift-click](click-modes.md#ctrl-alt-shift-click-reload-engine) it.
 
+## Recursion limit
+
+Scripts run on Revit's main thread, whose 1 MB stack cannot be enlarged. Deep recursion through
+functions that catch exceptions overflows that stack when the recursion limit is high, and Revit
+closes without an error message. pyRevit therefore caps the limit a script can set.
+
+`sys.setrecursionlimit(n)` applies at most 1000, the limit of the engine. When a script asks for
+more, pyRevit prints one warning to the output that names the requested and the applied limit, and
+`sys.getrecursionlimit()` returns the applied limit. Lower values are applied as requested.
+Recursion past the limit raises `RuntimeError` (`RecursionError` on IronPython 3), which the script
+can catch.
+
+The warning is written to the script's `sys.stderr` and shown once per script run, and once per
+change handler call in checkboxes and combo boxes. The Python Shell shows it once per shell session.
+A host that does not show a script's `sys.stderr` does not show the warning. Keyword calls such as `sys.setrecursionlimit(limit=500)` work. An engine that a script
+creates itself, or `reload(sys)`, is not capped.
+
+The engines that pyRevit creates for smart buttons, combo boxes and checkboxes have no limit until a
+script sets one. The engines of other scripts and of `pyrevit run` start at 1000.
+
+In an [agent run](../../agent-runtime.md#deep-recursion-on-ironpython) that traces the script, the
+limit is held at 500: a script that asks for a limit above 500 gets 500 at its next function call.
+
 ## Shipped Packages
 
 [Packages listed here](https://github.com/pyrevitlabs/pyRevit/tree/develop/site-packages) are shipped with pyRevit by default for convenience

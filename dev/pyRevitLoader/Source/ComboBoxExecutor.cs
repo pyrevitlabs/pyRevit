@@ -164,6 +164,7 @@ namespace PyRevitLoader
                 EnsureEngineInitialized();
 
                 // Create a fresh scope for this script (but reuse engine)
+                RecursionLimitGuard.Reset(_engine);
                 var scope = _scriptExecutor.SetupEnvironment(_engine);
 
                 // Re-apply stdout/stderr redirect after SetupEnvironment
@@ -249,6 +250,7 @@ namespace PyRevitLoader
                             try
                             {
                                 // Restore stdout in case session cleanup set it to None
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {
@@ -278,6 +280,7 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {
@@ -307,6 +310,7 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
                                 using (isolation.Enter(bundle))
                                 {

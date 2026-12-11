@@ -128,6 +128,7 @@ namespace PyRevitLoader
             try
             {
                 EnsureEngineInitialized();
+                RecursionLimitGuard.Reset(_engine);
                 var scope = _scriptExecutor.SetupEnvironment(_engine);
                 RedirectOutput();
                 SetupSearchPathsForComponent(context.directory, additionalSearchPaths);
@@ -348,6 +349,7 @@ namespace PyRevitLoader
         {
             try
             {
+                RecursionLimitGuard.Reset(_engine);
                 RedirectOutput();
                 using (_isolation?.Enter(bundle))
                 {
