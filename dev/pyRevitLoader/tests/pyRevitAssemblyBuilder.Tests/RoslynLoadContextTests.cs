@@ -40,16 +40,16 @@ namespace pyRevitAssemblyBuilder.Tests
             _isolatedDirectory = CompileStandIn("4.11.0.0");
         }
 
-        private static string CompileStandIn(string version)
+        private static string CompileStandIn(string version, string assemblyName = StandInName)
         {
             var directory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             var compilation = CSharpCompilation.Create(
-                StandInName,
+                assemblyName,
                 new[] { CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"" + version + "\")] public class Marker { }") },
                 new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-            var result = compilation.Emit(Path.Combine(directory, StandInName + ".dll"));
+            var result = compilation.Emit(Path.Combine(directory, assemblyName + ".dll"));
             Assert.That(result.Success, Is.True);
             return directory;
         }
@@ -146,6 +146,54 @@ namespace pyRevitAssemblyBuilder.Tests
             Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(context));
             Assert.That(resolved.GetName().Version, Is.EqualTo(new Version(4, 11, 0, 0)));
             host.Unload();
+        }
+
+        [Test]
+        public void Install_IgnoresHostAssembliesWithAnotherName()
+        {
+            var host = new StandInHost();
+            host.LoadFromAssemblyPath(Path.Combine(CompileStandIn("4.11.0.0", "Zz4097Other"), "Zz4097Other.dll"));
+            var context = InstallOn(host);
+
+            var resolved = context.Resolve(new AssemblyName(StandInName));
+
+            Assert.That(AssemblyLoadContext.GetLoadContext(resolved), Is.SameAs(context));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_SkipsEmptyDirectoriesAndServesTheSameAssemblyTwice()
+        {
+            var host = new StandInHost();
+            var context = RoslynLoadContext.Install(host, new[] { StandInName }, new string[] { null, "", _isolatedDirectory });
+
+            var first = context.Resolve(new AssemblyName(StandInName));
+            var second = context.Resolve(new AssemblyName(StandInName));
+
+            Assert.That(second, Is.SameAs(first));
+            host.Unload();
+        }
+
+        [Test]
+        public void Install_AnswersNullWhenTheFileCannotBeLoaded()
+        {
+            var corruptDirectory = Path.Combine(Path.GetTempPath(), "pyrevit-roslyn-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(corruptDirectory);
+            File.WriteAllText(Path.Combine(corruptDirectory, StandInName + ".dll"), "not an assembly");
+            var host = new StandInHost();
+            var context = RoslynLoadContext.Install(host, new[] { StandInName }, new[] { corruptDirectory });
+
+            Assert.That(context.Resolve(new AssemblyName(StandInName)), Is.Null);
+            host.Unload();
+            Directory.Delete(corruptDirectory, recursive: true);
+        }
+
+        [Test]
+        public void Install_ReturnsTheSameProcessWideContextEveryTime()
+        {
+            Assert.That(
+                RoslynLoadContext.Install(AppContext.BaseDirectory),
+                Is.SameAs(RoslynLoadContext.Install("elsewhere")));
         }
 
         [Test]

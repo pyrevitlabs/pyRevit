@@ -25,7 +25,9 @@
     <Compile Include="..\TestSupport\AssemblyBuilder\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
     <Compile Include="..\TestSupport\*.cs" Link="TestSupport\%(Filename)%(Extension)" />
     <Compile Include="..\..\Source\SessionResourceRegistry.cs" Link="Source\SessionResourceRegistry.cs" />
-    <Compile Include="..\..\Source\AssemblyLoadPolicy.cs" Link="Source\AssemblyLoadPolicy.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <Compile Include="..\..\Source\RoslynAssemblyNames.cs" Link="Source\RoslynAssemblyNames.cs" />
     <Compile Include="..\..\Source\RoslynLoadContext.cs" Link="Source\RoslynLoadContext.cs" />
   </ItemGroup>
   <ItemGroup>

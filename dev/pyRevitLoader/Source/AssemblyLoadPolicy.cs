@@ -52,17 +52,6 @@ namespace PyRevitLoader
         };
 
         /// <summary>
-        /// Simple names of the Roslyn assemblies kept out of the default load
-        /// context. The single source for this policy and for
-        /// <c>RoslynLoadContext</c>.
-        /// </summary>
-        internal static readonly IReadOnlyList<string> RoslynAssemblyNames = Array.AsReadOnly(new[] {
-            "Microsoft.CodeAnalysis",
-            "Microsoft.CodeAnalysis.CSharp",
-            "Microsoft.CodeAnalysis.VisualBasic",
-        });
-
-        /// <summary>
         /// Decides whether the loader must skip a file, for the runtime this
         /// assembly was built for.
         /// </summary>
@@ -98,7 +87,7 @@ namespace PyRevitLoader
             }
 
             if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
-                && Matches(RoslynAssemblyNames, name.Substring(0, name.Length - 4)))
+                && Matches(RoslynAssemblyNames.All, name.Substring(0, name.Length - 4)))
             {
                 return isolatedOnNetCore
                     ? AssemblyLoadDecision.Reject(

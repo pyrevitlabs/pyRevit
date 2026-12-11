@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Threading;
 
 namespace PyRevitLoader
 {
@@ -19,7 +20,7 @@ namespace PyRevitLoader
     /// then fails to start, because the host refuses a second version of the
     /// same assembly. Roslyn is therefore served from this context, and the
     /// default context hands requests for it over through its Resolving event.
-    /// The assemblies served are <c>AssemblyLoadPolicy.RoslynAssemblyNames</c>;
+    /// The assemblies served are <c>RoslynAssemblyNames</c>;
     /// everything else, notably System.Collections.Immutable and
     /// System.Reflection.Metadata, falls back to the default context so type
     /// identity with the host is kept.
@@ -63,7 +64,8 @@ namespace PyRevitLoader
         /// </summary>
         public const string ContextName = "pyRevit.Roslyn";
 
-        private static readonly object InstallLock = new object();
+        private static object _installLock = new object();
+        private static bool _installInitialized;
         private static RoslynLoadContext _installed;
 
         private readonly AssemblyLoadContext _host;
@@ -95,18 +97,11 @@ namespace PyRevitLoader
         /// </param>
         public static RoslynLoadContext Install(params string[] assemblyDirectories)
         {
-            lock (InstallLock)
-            {
-                if (_installed == null)
-                {
-                    _installed = Install(
-                        Default,
-                        AssemblyLoadPolicy.RoslynAssemblyNames,
-                        assemblyDirectories);
-                }
-
-                return _installed;
-            }
+            return LazyInitializer.EnsureInitialized(
+                ref _installed,
+                ref _installInitialized,
+                ref _installLock,
+                () => Install(Default, RoslynAssemblyNames.All, assemblyDirectories));
         }
 
         internal static RoslynLoadContext Install(
@@ -126,46 +121,46 @@ namespace PyRevitLoader
 
         internal Assembly Resolve(AssemblyName assemblyName)
         {
-            var name = assemblyName == null ? null : assemblyName.Name;
-            if (string.IsNullOrEmpty(name) || !_isolatedNames.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+            var name = assemblyName.Name;
+            if (!_isolatedNames.Contains(name, StringComparer.OrdinalIgnoreCase))
                 return null;
 
             try
             {
-                foreach (var directory in _assemblyDirectories.Where(d => !string.IsNullOrEmpty(d)))
+                var path = _assemblyDirectories
+                    .Where(directory => !string.IsNullOrEmpty(directory))
+                    .Select(directory => Path.Combine(directory, name + ".dll"))
+                    .FirstOrDefault(File.Exists);
+                if (path == null)
                 {
-                    var path = Path.Combine(directory, name + ".dll");
-                    if (!File.Exists(path))
-                        continue;
-
-                    var shipped = _shippedVersions.GetOrAdd(path, p => AssemblyName.GetAssemblyName(p).Version);
-                    if (assemblyName.Version != null && assemblyName.Version > shipped)
-                        return null;
-
-                    var hostAssembly = _host.Assemblies.FirstOrDefault(a =>
-                        string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase)
-                        && a.GetName().Version == shipped);
-                    if (hostAssembly != null)
-                        return hostAssembly;
-
-                    var assembly = LoadFromAssemblyPath(path);
-                    if (_servedNames.TryAdd(name, true))
-                        Trace.WriteLine($"Serving '{name}' {shipped} from the '{ContextName}' load context ('{path}').");
-                    return assembly;
+                    Trace.WriteLine(
+                        $"'{name}' was not found for the '{ContextName}' load context in: "
+                        + string.Join("; ", _assemblyDirectories));
+                    return null;
                 }
 
-                Trace.WriteLine(
-                    $"'{name}' was not found for the '{ContextName}' load context in: "
-                    + string.Join("; ", _assemblyDirectories));
+                var shipped = _shippedVersions.GetOrAdd(path, p => AssemblyName.GetAssemblyName(p).Version);
+                if (assemblyName.Version != null && assemblyName.Version > shipped)
+                    return null;
+
+                var hostAssembly = _host.Assemblies.FirstOrDefault(a =>
+                    string.Equals(a.GetName().Name, name, StringComparison.OrdinalIgnoreCase)
+                    && a.GetName().Version == shipped);
+                if (hostAssembly != null)
+                    return hostAssembly;
+
+                var assembly = LoadFromAssemblyPath(path);
+                if (_servedNames.TryAdd(name, true))
+                    Trace.WriteLine($"Serving '{name}' {shipped} from the '{ContextName}' load context ('{path}').");
+                return assembly;
             }
             catch (Exception ex)
             {
                 Trace.WriteLine(
                     $"Failed to load '{name}' into the '{ContextName}' load context from "
                     + $"{string.Join("; ", _assemblyDirectories)}: {ex.Message}");
+                return null;
             }
-
-            return null;
         }
     }
 }
