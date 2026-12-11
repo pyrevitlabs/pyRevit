@@ -84,6 +84,8 @@ Use the locale codes below for the various languages
 | Українська / Ukrainian | ukrainian,uk |
 | Tiếng Việt / Vietnamese | vietnamese,vi |
 
+pyRevit uses the language set in **pyRevit Settings > UI / UX > Region Settings > Select UI Language** when one is set, and otherwise the Revit language. Some languages in this table, such as Vietnamese, are not Revit languages: users see those translations only after they select the language in pyRevit Settings.
+
 #### Context Directives
 
 The bundle file can also set the execution context of the bundle. This helps activating the bundle, where the appropriate conditions are available. For example a bundle can request to be activated only when selection is available.
