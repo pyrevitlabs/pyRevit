@@ -31,7 +31,7 @@ class _Candidate(object):
         self.detail = ""
 
 
-def _run_script(workshared, answer, picked_kinds=("Line Patterns",)):
+def _run_script(workshared, answer, picked_kinds=("Line Patterns",), detached=False):
     alerts = []
     calls = []
     line_patterns = [_Candidate("Line Patterns", "a"), _Candidate("Line Patterns", "b")]
@@ -73,7 +73,7 @@ def _run_script(workshared, answer, picked_kinds=("Line Patterns",)):
     script.get_output = lambda: None
     script.exit = exit_script
     revit = types.ModuleType("pyrevit.revit")
-    revit.doc = types.SimpleNamespace(IsWorkshared=workshared)
+    revit.doc = types.SimpleNamespace(IsWorkshared=workshared, IsDetached=detached)
     coreutils = types.ModuleType("pyrevit.coreutils")
     coreutils.escape_for_html = lambda text: text
     pyrevit = types.ModuleType("pyrevit")
@@ -87,7 +87,7 @@ def _run_script(workshared, answer, picked_kinds=("Line Patterns",)):
         ("Line Patterns", line_patterns),
         ("Fill Patterns", fill_patterns),
     ]
-    probe.is_workshared = lambda doc: doc.IsWorkshared
+    probe.has_central = lambda doc: doc.IsWorkshared and not doc.IsDetached
 
     def find_unused(doc, candidates, progress_bar=None):
         calls.append(len(candidates))
@@ -128,7 +128,7 @@ class WorksharedPromptWiringTests(unittest.TestCase):
         """Ask with the selected kinds' count and a Yes/No dialog, then check."""
         alerts, calls = _run_script(True, True)
         message, kwargs = alerts[0]
-        self.assertIn("2 items", message)
+        self.assertIn("test 2 items", message)
         self.assertTrue(kwargs["yes"] and kwargs["no"])
         self.assertIn("Synchronize with Central", kwargs["sub_msg"])
         self.assertEqual(calls, [2])
@@ -142,7 +142,13 @@ class WorksharedPromptWiringTests(unittest.TestCase):
     def test_non_workshared_skips_the_prompt(self):
         """Run the check without any warning."""
         alerts, calls = _run_script(False, True)
-        self.assertNotIn("check them out", alerts[0][0])
+        self.assertFalse([x for x in alerts if "will test" in x[0]])
+        self.assertEqual(calls, [2])
+
+    def test_detached_skips_the_prompt(self):
+        """Run the check without a warning when there is no central."""
+        alerts, calls = _run_script(True, True, detached=True)
+        self.assertFalse([x for x in alerts if "will test" in x[0]])
         self.assertEqual(calls, [2])
 
 

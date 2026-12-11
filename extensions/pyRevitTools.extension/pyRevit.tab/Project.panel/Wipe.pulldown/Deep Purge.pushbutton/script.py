@@ -51,17 +51,16 @@ def _pick_kinds(candidates_by_kind):
 
 
 def _confirm_check(doc, candidates):
-    if not purge_probe.is_workshared(doc):
+    if not purge_probe.has_central(doc):
         return True
     return forms.alert(
-        "Checking {} may check them out to you.".format(
-            _count(len(candidates), "item")
-        ),
+        "Deep Purge will test {}.".format(_count(len(candidates), "item")),
         sub_msg="Each item is deleted and rolled back, but Revit keeps the "
-        "items it tested checked out to you, even if you close the model "
-        "without saving. Cancelling the check does not release them, and "
-        "this applies to every pass. Afterwards, Synchronize with Central, "
-        "then relinquish all. Continue?",
+        "tested items, and elements that use them such as title blocks, "
+        "schedules or beams, checked out to you. Cancelling the check does "
+        "not release them, and this applies to every pass. To release them, "
+        "Synchronize with Central and relinquish all, or choose Relinquish "
+        "when Revit asks on closing the model. Continue?",
         yes=True,
         no=True,
     )

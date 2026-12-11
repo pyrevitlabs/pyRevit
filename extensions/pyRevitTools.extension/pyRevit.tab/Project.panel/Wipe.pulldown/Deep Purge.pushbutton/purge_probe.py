@@ -431,10 +431,11 @@ def find_unused(doc, candidates, progress_bar=None):
     return unused
 
 
-def is_workshared(doc):
-    """Return whether the document is workshared.
+def has_central(doc):
+    """Return whether the document is workshared and attached to a central.
 
-    A document without a readable `IsWorkshared` counts as not workshared.
+    A document without a readable `IsWorkshared` or `IsDetached` counts as
+    having no central, and a detached one has nothing to synchronize with.
 
     Note:
         Revit takes ownership of an element when a trial deletion commits and
@@ -442,7 +443,9 @@ def is_workshared(doc):
         cannot be limited to the tested elements, so Deep Purge warns about
         workshared models instead of relinquishing.
     """
-    return bool(getattr(doc, "IsWorkshared", False))
+    return bool(getattr(doc, "IsWorkshared", False)) and not getattr(
+        doc, "IsDetached", False
+    )
 
 
 ROLLED_BACK = "Revit rolled back the purge"
