@@ -11504,8 +11504,8 @@
 <td>None</td>
 </tr>
 <tr>
-<td><code>.Owner = self</code> or <code>WindowInteropHelper(self)</code> in a form: under CPython <code>self</code> is not the native window</td>
-<td>Nothing: <code>forms.WPFWindow</code> sets the Revit window as owner</td>
+<td><code>child.Owner = self</code> or <code>WindowInteropHelper(self)</code> in a form: under CPython <code>self</code> is not the native window</td>
+<td>Pass <code>owner=self</code> to the <code>pyrevit.forms</code> dialog that opens as a child. A form's own owner is the Revit window, which <code>forms.WPFWindow</code> sets</td>
 <td><code>FORM-NATIVE</code></td>
 </tr>
 <tr>
