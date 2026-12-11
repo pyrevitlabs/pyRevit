@@ -49,7 +49,8 @@ namespace PyRevitLoader
     /// pyRevit core. An older Roslyn in the default context does not conflict.
     ///
     /// Invariant: <see cref="Install(string[])"/> binds all three assemblies
-    /// through the default context before returning, whether or not the
+    /// through the default context before returning when their files are
+    /// present, whether or not the
     /// session builds anything at startup. Without it, a startup served from
     /// the command assembly cache leaves the core unbound, and an add-in that
     /// loads a newer core afterwards makes the default context bind the
@@ -57,6 +58,8 @@ namespace PyRevitLoader
     /// CSharp and Visual Basic assemblies keep the pyRevit core. Revit's
     /// journal can still list a version conflict warning for an add-in that
     /// ships a newer Roslyn; the add-in starts.
+    /// A missing or unloadable file is traced and startup continues, so a later
+    /// compile can fail with a load error.
     ///
     /// Important: the Resolving handler runs on the default context, so it
     /// never throws. A failure is traced and answered with null, which lets the
