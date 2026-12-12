@@ -1,0 +1,3 @@
+title: "ECharts\nSample"
+tooltip: Preview sample ECharts charts and 3D plots. Requires WebView2 and access to jsDelivr. 3D examples also need WebGL.
+context: zero-doc

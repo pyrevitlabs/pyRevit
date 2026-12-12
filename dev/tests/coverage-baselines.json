@@ -287,6 +287,18 @@
     "line": 1.0,
     "lines": 49
   },
+  "python/pyrevitlib/pyrevit/output/echarts.py": {
+    "branch": 0.4552238805970149,
+    "branches": 134,
+    "line": 0.6824324324324325,
+    "lines": 296
+  },
+  "python/pyrevitlib/pyrevit/output/echarts_presets.py": {
+    "branch": 0.6071428571428571,
+    "branches": 28,
+    "line": 0.8962962962962963,
+    "lines": 135
+  },
   "python/pyrevitlib/pyrevit/revit/events.py": {
     "branch": 0.4574468085106383,
     "branches": 94,

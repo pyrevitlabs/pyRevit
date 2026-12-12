@@ -860,6 +860,125 @@ class PyRevitOutputWindow(object):
             linkmaker.make_link(element_ids, contents=title, register_ids=register_ids)
         )
 
+    def make_echarts_line(self):
+        """Create an Apache ECharts line chart for this output window."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "line")
+
+    def make_echarts_bar(self):
+        """Create an Apache ECharts bar chart for this output window."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "bar")
+
+    def make_echarts_pie(self, style="filled", pad_angle=5):
+        """Create an Apache ECharts pie or doughnut chart.
+
+        Args:
+            style (str): ``"filled"``, ``"doughnut"``, or ``"padded"``.
+            pad_angle (int | float): Gap in degrees when ``style`` is ``"padded"``.
+
+        Raises:
+            ValueError: The style is not supported.
+        """
+        from pyrevit.output.echarts import EChartsChart
+
+        chart_types = {
+            "filled": "pie",
+            "doughnut": "rounded_doughnut",
+            "padded": "padded_pie",
+        }
+        if style not in chart_types:
+            raise ValueError("Pie style must be 'filled', 'doughnut', or 'padded'.")
+        return EChartsChart(self, chart_types[style], pad_angle=pad_angle)
+
+    def make_echarts_scatter(self, x_label="X", y_label="Y"):
+        """Create an Apache ECharts scatter chart for pairs of numeric values."""
+        from pyrevit.output.echarts import EChartsChart
+
+        return EChartsChart(self, "scatter", axis_labels=(x_label, y_label))
+
+    def make_echarts_radar(self, style="default", layout="overlay"):
+        """Create an Apache ECharts radar chart.
+
+        Args:
+            style (str): ``"default"`` or ``"customized"``.
+            layout (str): ``"overlay"`` for one shared grid or ``"side_by_side"``
+                to plot up to two datasets on individual grids.
+
+        Raises:
+            ValueError: The style or layout is not supported.
+        """
+        from pyrevit.output.echarts import EChartsChart
+
+        styles = {"default": "radar", "customized": "customized_radar"}
+        if style not in styles:
+            raise ValueError("Radar style must be 'default' or 'customized'.")
+        if layout not in ("overlay", "side_by_side"):
+            raise ValueError("Radar layout must be 'overlay' or 'side_by_side'.")
+        return EChartsChart(self, styles[style], radar_layout=layout)
+
+    def make_echarts_gauge(self, preset="default", color="#3569b8"):
+        """Create an Apache ECharts gauge.
+
+        Args:
+            preset (str): ``"default"``, ``"stage"``, ``"grade"``, or ``"custom"``.
+            color (str): Progress arc color when ``preset`` is ``"custom"``.
+
+        Raises:
+            ValueError: The preset is not supported.
+        """
+        if preset == "default":
+            from pyrevit.output.echarts import EChartsChart
+
+            return EChartsChart(self, "gauge")
+        if preset in ("stage", "grade", "custom"):
+            from pyrevit.output.echarts_presets import EChartsGaugePreset
+
+            return EChartsGaugePreset(self, preset, color)
+        raise ValueError(
+            "Gauge preset must be 'default', 'stage', 'grade', or 'custom'."
+        )
+
+    def make_echarts_calendar_heatmap(self, start, end=None):
+        """Create a heatmap for a calendar year or an inclusive date range."""
+        from pyrevit.output.echarts_presets import EChartsCalendar
+
+        return EChartsCalendar(self, start, end)
+
+    def make_echarts_bar_drilldown(self):
+        """Create an animated bar chart with click-to-expand categories."""
+        from pyrevit.output.echarts_presets import EChartsDrilldown
+
+        return EChartsDrilldown(self)
+
+    def make_echarts_race(self, kind="bar", interval=1000):
+        """Create an animated line or bar race over a sequence of time labels.
+
+        Args:
+            kind (str): ``"bar"`` or ``"line"``.
+            interval (int | float): Step interval in milliseconds, at least 100.
+
+        Raises:
+            ValueError: The kind or interval is invalid.
+        """
+        from pyrevit.output.echarts_presets import EChartsRace
+
+        return EChartsRace(self, kind, interval)
+
+    def make_echarts_bar3d(self, x_label="X", y_label="Y", z_label="Value"):
+        """Plot dataset rows as 3D bars on two category axes and one value axis."""
+        from pyrevit.output.echarts_presets import EChartsGLChart
+
+        return EChartsGLChart(self, "bar3D", (x_label, y_label, z_label))
+
+    def make_echarts_scatter3d(self, x_label="X", y_label="Y", z_label="Z"):
+        """Plot numeric x, y, z positions as points in a 3D chart."""
+        from pyrevit.output.echarts_presets import EChartsGLChart
+
+        return EChartsGLChart(self, "scatter3D", (x_label, y_label, z_label))
+
     def make_chart(self, version=None):
         """:obj:`PyRevitOutputChart`: Return chart object."""
         return charts.PyRevitOutputChart(self, version=version)
