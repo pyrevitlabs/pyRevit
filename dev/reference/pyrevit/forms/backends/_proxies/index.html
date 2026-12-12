@@ -11051,9 +11051,10 @@ a Python list or other iterable assigned to an <code>IEnumerable</code> such as
 <code>ItemsSource</code> becomes a live managed list, and a plain Python object assigned
 to an <code>object</code> such as <code>DataContext</code> or <code>Tag</code> becomes a managed property
 bag that reads its attributes live. WPF hands every item, selection and
-<code>DataContext</code> back to Python as the original object. Importing this module adds the hooks through which Reactive models
-keep their managed <code>BindingModel</code> adapter (<code>_binding.binding_source</code>),
-which also goes back to Python as the model.</p>
+<code>DataContext</code> back to Python as the original object. Importing this module
+adds the hooks through which Reactive models keep their managed
+<code>BindingModel</code> adapter (<code>_binding.binding_source</code>), which also goes back to
+Python as the model.</p>
 
 
 <details class="warning" open>
@@ -11062,8 +11063,9 @@ which also goes back to Python as the model.</p>
 first script runs, so they apply to every CPython script's conversions to
 <code>object</code>, <code>IEnumerable</code>, <code>IList</code> and <code>ICollection</code> whether or not
 <code>pyrevit.forms</code> was imported. Python ints passed as <code>object</code> become
-<code>Int32</code>/<code>Int64</code>; Python lists passed as <code>object</code> are left to
-pythonnet. The codec registration on import is an idempotent fallback.</p>
+<code>Int32</code>/<code>Int64</code>; Python lists and dicts passed as <code>object</code> are left to
+pythonnet, so use <code>forms.set_data_context</code> for a dict on a child control.
+The codec registration on import is an idempotent fallback.</p>
 </details>
 
 
