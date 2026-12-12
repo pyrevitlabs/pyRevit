@@ -49,10 +49,11 @@ A session is the user's consent, not a sandbox. What pyRevit enforces:
 
 What it does not enforce: a script runs inside Revit with the full Revit API, so it can read
 documents outside the session, and it can leave code behind that acts after the run, as the
-limits under [The guarded run](../agent-runtime-guard.md#the-guarded-run) describe. Code that goes out of its way to
-reach pyRevit's non-public state through reflection isn't stopped either: with the panel's
-grant it resumes a session as the panel would, which the log shows as a resume, and by
-writing the session's state directly it leaves no entry at all. Connect only agents you trust.
+limits under [The guarded run](../agent-runtime-guard.md#the-guarded-run) describe. Code left behind can invoke the
+panel's commands, which carry the panel's grant and have no caller check: a session you paused can be
+resumed without a click, which the log shows as a resume. Code that goes out of its way to reach
+pyRevit's non-public state through reflection can also write the session's state directly and leave no
+entry at all. Connect only agents you trust.
 
 While a document outside the session, or none, is active, the panel says so, and `get_context`
 names an active document outside the session without its view, selection or levels. Agents still work in the session's

@@ -41,7 +41,7 @@ submitted, with no trace function. It is for users who accept the risks below in
 for speed. A script that loops or calls into Python many times can run many times faster
 on IronPython, where every traced line or checked loop header costs several microseconds.
 
-It is off by default. Turn it on or off with `pyrevit configs agent reckless`, or set `reckless = true` under
+It is off by default. Turn it on with `pyrevit configs agent reckless enable` and off with `pyrevit configs agent reckless disable`, or set `reckless = true` under
 `[agent]` in the pyRevit config; see [Configuration](configuration.md).
 
 The host reads the setting at the start of each run, so a change applies to the next run

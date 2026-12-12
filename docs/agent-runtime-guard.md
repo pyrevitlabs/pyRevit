@@ -52,7 +52,7 @@ Honest limits:
   changes the model or answers the approval prompt after the guard has ended. Those changes
   are neither approved nor recorded. Approval and `readonly` stop an agent's mistakes, not a
   hostile script: connect only agents you trust, and don't feed them untrusted content.
-- Sessions and the recorder's consent are consent steps, not isolation: what they enforce and what they leave open is on [Sessions and the agent panel](agents/sessions.md#sessions-and-the-agent-panel). A call left behind by a run can't grant the panel's access, but code that reaches pyRevit's non-public state through reflection can.
+- Sessions and the recorder's consent are consent steps, not isolation: what they enforce and what they leave open is on [Sessions and the agent panel](agents/sessions.md#sessions-and-the-agent-panel). A call left behind by a run can't start or resume a session through pyRevit's API. It can still invoke the panel's commands, which carry the panel's grant. Code that reaches pyRevit's non-public state through reflection can also write that state directly.
 - Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   `sys.modules`, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.
