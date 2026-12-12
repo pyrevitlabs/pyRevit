@@ -26,6 +26,8 @@ namespace pyRevitCLI {
     /// <c>pyrevit agent</c>, <c>pyrevit configs agent</c> and <c>pyrevit mcp install|uninstall</c>.
     /// </summary>
     internal static class PyRevitCLIAgentCmds {
+        private static readonly pyRevitLabs.NLog.Logger logger = pyRevitLabs.NLog.LogManager.GetCurrentClassLogger();
+
         public const string McpServerName = "pyrevit";
 
         public static void PrintStatus(bool json) {
@@ -722,30 +724,28 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// The stale-copy warnings for the project folder and the user profile, checked against the skills in
-        /// <paramref name="shippedDir"/> (the clone that was just updated). Empty when nothing installed is stale
-        /// or the shipped skills cannot be read; never throws for that, so an update is not failed by a hint.
+        /// <paramref name="shippedDir"/>. Empty when nothing installed is stale or a scope cannot be read.
         /// </summary>
-        internal static List<string> StaleSkillsHints(string shippedDir, string projectFolder, string home) {
-            var hints = new List<string>();
+        internal static List<string> StaleSkillsWarnings(string shippedDir, string projectFolder, string home) {
             var targets = string.Join(",", SkillTargets.TargetNames);
-            try {
-                foreach (var scope in new[] { "project", "user" }) {
-                    var report = PyRevitAgentSkillInstaller.Status(SkillContext.Create(targets, scope, null, projectFolder, home, shippedDir));
-                    if (report.Actions.Any(action => action.State == SkillState.Stale))
-                        hints.Add(StaleWarning(scope, targets, null));
-                }
-            }
-            catch (PyRevitException) {
-            }
-            return hints;
+            return PyRevitAgentSkills.ScopeStatuses(projectFolder, home, shippedDir)
+                .Where(scope => scope.Report != null && scope.Report.Actions.Any(action => action.State == SkillState.Stale))
+                .Select(scope => StaleWarning(scope.Scope, targets, null))
+                .ToList();
         }
 
         /// <summary>
-        /// Prints <see cref="StaleSkillsHints"/> for the current folder and the user profile after a clone update.
+        /// Prints <see cref="StaleSkillsWarnings"/> for the current folder and the user profile, against the skills
+        /// of <paramref name="clone"/>. Never throws, so an update is not failed by a hint.
         /// </summary>
-        internal static void PrintStaleSkillsHints(string shippedDir) {
-            foreach (var hint in StaleSkillsHints(shippedDir, Environment.CurrentDirectory, UserProfile()))
-                PrintSkillLine(hint);
+        internal static void PrintStaleSkillsWarnings(PyRevitClone clone) {
+            try {
+                foreach (var warning in StaleSkillsWarnings(PyRevitAgentSkills.SkillsDirIn(clone.ClonePath), Environment.CurrentDirectory, UserProfile()))
+                    PrintSkillLine(warning);
+            }
+            catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
+                logger.Debug("Skipping the stale skills warning: {0}", ex.Message);
+            }
         }
 
         private static void PrintSkillLine(string line) {
@@ -813,7 +813,7 @@ namespace pyRevitCLI {
             return SkillContext.Create(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
         }
 
-        private static string UserProfile() {
+        internal static string UserProfile() {
             return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         }
 

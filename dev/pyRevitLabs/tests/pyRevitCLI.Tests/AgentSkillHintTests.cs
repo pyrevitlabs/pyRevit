@@ -23,6 +23,7 @@ public class AgentSkillHintTests : SkillInstallFixture {
 
     [Fact]
     public void TheHintComesAfterTheSelfContainedStartOfTheInstructions() {
+        Assert.True(File.Exists(Path.Combine(PyRevitAgentSkills.ShippedSkillsDir ?? string.Empty, "INSTRUCTIONS.md")));
         var with = PyRevitAgentSkills.Instructions(OneSkill(), suggestInstall: true);
 
         Assert.True(with.IndexOf("get_context", StringComparison.Ordinal) < 512);
@@ -71,14 +72,14 @@ public class AgentSkillHintTests : SkillInstallFixture {
 
     [Fact]
     public void NothingInstalledGivesNoUpgradeHint() {
-        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsHints(shipped, project, home));
+        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsWarnings(shipped, project, home));
     }
 
     [Fact]
     public void CurrentCopiesGiveNoUpgradeHint() {
         Install();
 
-        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsHints(shipped, project, home));
+        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsWarnings(shipped, project, home));
     }
 
     [Fact]
@@ -86,7 +87,7 @@ public class AgentSkillHintTests : SkillInstallFixture {
         Install();
         File.WriteAllText(Path.Combine(shipped, "alpha", "extra.md"), "extra v2");
 
-        var hints = PyRevitCLIAgentCmds.StaleSkillsHints(shipped, project, home);
+        var hints = PyRevitCLIAgentCmds.StaleSkillsWarnings(shipped, project, home);
 
         var hint = Assert.Single(hints);
         Assert.Contains("stale", hint);
@@ -98,12 +99,43 @@ public class AgentSkillHintTests : SkillInstallFixture {
         Install(scope: "user");
         File.WriteAllText(Path.Combine(shipped, "alpha", "extra.md"), "extra v2");
 
-        var hint = Assert.Single(PyRevitCLIAgentCmds.StaleSkillsHints(shipped, project, home));
+        var hint = Assert.Single(PyRevitCLIAgentCmds.StaleSkillsWarnings(shipped, project, home));
         Assert.Contains("pyrevit agent skills install --scope=user", hint);
     }
 
     [Fact]
     public void AMissingShippedFolderGivesNoUpgradeHint() {
-        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsHints(Path.Combine(temp, "nowhere"), project, home));
+        Assert.Empty(PyRevitCLIAgentCmds.StaleSkillsWarnings(Path.Combine(temp, "nowhere"), project, home));
+    }
+
+    [Fact]
+    public void AnUnreadableProjectFolderDoesNotHideTheUserScopeWarning() {
+        Install(scope: "user");
+        File.WriteAllText(Path.Combine(shipped, "alpha", "extra.md"), "extra v2");
+
+        var warning = Assert.Single(PyRevitCLIAgentCmds.StaleSkillsWarnings(shipped, Path.Combine(temp, "nowhere"), home));
+        Assert.Contains("--scope=user", warning);
+    }
+
+    [Fact]
+    public void AnUnreadableScopeShowsNoInstallHint() {
+        Assert.True(PyRevitAgentSkills.HasInstalledCopy(Path.Combine(temp, "nowhere"), home, shipped));
+    }
+
+    [LinkFact]
+    public void ALinkedSkillsFolderShowsNoInstallHint() {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(temp, "elsewhere")).FullName;
+        Directory.CreateDirectory(Path.Combine(project, ".agents"));
+        MakeJunction(Skills(project, ".agents", "skills"), elsewhere);
+
+        Assert.True(PyRevitAgentSkills.HasInstalledCopy(project, home, shipped));
+    }
+
+    [Fact]
+    public void ScopeStatusesReportEachScopeSeparately() {
+        var statuses = PyRevitAgentSkills.ScopeStatuses(Path.Combine(temp, "nowhere"), home, shipped);
+
+        Assert.Null(statuses.Single(status => status.Scope == "project").Report);
+        Assert.NotNull(statuses.Single(status => status.Scope == "user").Report);
     }
 }

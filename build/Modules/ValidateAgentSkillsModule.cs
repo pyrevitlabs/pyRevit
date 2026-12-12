@@ -14,7 +14,8 @@ namespace Build.Modules;
 /// Errors: a missing <c>SKILL.md</c>, a <c>name</c> that isn't kebab-case or differs from its
 /// folder, a description outside 20-1,024 characters, a body over 500 lines, a markdown link
 /// leaving the skill folder or pointing to a missing file, and an <c>INSTRUCTIONS.md</c>
-/// without its <c>{skills}</c> placeholder. A skill over about 5,000 tokens is reported in the
+/// without its <c>{skills}</c> placeholder, or with <c>{install_hint}</c> before the first 512
+/// characters or after <c>{skills}</c>. A skill over about 5,000 tokens is reported in the
 /// summary but doesn't fail the build.
 /// </remarks>
 public sealed partial class ValidateAgentSkillsModule : Module
@@ -22,6 +23,8 @@ public sealed partial class ValidateAgentSkillsModule : Module
     private const string SkillFileName = "SKILL.md";
     private const string InstructionsFileName = "INSTRUCTIONS.md";
     private const string SkillsPlaceholder = "{skills}";
+    private const string InstallHintPlaceholder = "{install_hint}";
+    private const int SelfContainedCharacters = 512;
     private const int MinDescriptionLength = 20;
     private const int MaxDescriptionLength = 1024;
     private const int MaxBodyLines = 500;
@@ -62,9 +65,19 @@ public sealed partial class ValidateAgentSkillsModule : Module
         {
             errors.Add($"{InstructionsFileName}: missing");
         }
-        else if (!File.ReadAllText(instructions).Contains(SkillsPlaceholder, StringComparison.Ordinal))
+        else
         {
-            errors.Add($"{InstructionsFileName}: has no {SkillsPlaceholder} placeholder for the skill list");
+            var text = File.ReadAllText(instructions);
+            var hint = text.IndexOf(InstallHintPlaceholder, StringComparison.Ordinal);
+            var skills = text.IndexOf(SkillsPlaceholder, StringComparison.Ordinal);
+            if (skills < 0)
+            {
+                errors.Add($"{InstructionsFileName}: has no {SkillsPlaceholder} placeholder for the skill list");
+            }
+            if (hint < SelfContainedCharacters || (skills >= 0 && hint > skills))
+            {
+                errors.Add($"{InstructionsFileName}: {InstallHintPlaceholder} must come after the first {SelfContainedCharacters} characters and before {SkillsPlaceholder}");
+            }
         }
     }
 

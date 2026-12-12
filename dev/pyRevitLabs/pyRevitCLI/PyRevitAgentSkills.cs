@@ -37,6 +37,8 @@ namespace pyRevitCLI {
     /// folders in <c>C:\</c>, so a skills folder there would hand them the agent's instructions.
     /// </remarks>
     internal static class PyRevitAgentSkills {
+        private static readonly pyRevitLabs.NLog.Logger logger = pyRevitLabs.NLog.LogManager.GetCurrentClassLogger();
+
         public const string CoreSkill = "revit-scripting";
         public const string ShippedSource = "pyrevit";
         public const string UserSource = "user";
@@ -69,7 +71,7 @@ namespace pyRevitCLI {
             }
         }
 
-        private static string SkillsDirIn(string root) {
+        internal static string SkillsDirIn(string root) {
             return Path.Combine(root, "pyrevitlib", "pyrevit", "agent", "skills");
         }
 
@@ -117,12 +119,22 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The server's instructions for the project folder this process runs in: see
+        /// The server's instructions for the folder this process runs in: see
         /// <see cref="Instructions(List{AgentSkill}, bool)"/>, with the install hint shown when no
-        /// installed copy is found.
+        /// installed copy is found. Never throws because of the hint.
         /// </summary>
         public static string Instructions(List<AgentSkill> skills) {
-            return Instructions(skills, !HasInstalledCopy(Environment.CurrentDirectory, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ShippedSkillsDir));
+            return Instructions(skills, SuggestInstall());
+        }
+
+        private static bool SuggestInstall() {
+            try {
+                return !HasInstalledCopy(Environment.CurrentDirectory, PyRevitCLIAgentCmds.UserProfile(), ShippedSkillsDir);
+            }
+            catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
+                logger.Debug("Skipping the skills install hint: {0}", ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
@@ -149,23 +161,34 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Whether pyRevit-owned copies of the shipped skills exist in the project folder or the user profile,
-        /// stale or edited ones included. True when the shipped skills or the folders cannot be read, so the
-        /// hint is never shown on a guess.
+        /// stale or edited ones included. True when a scope cannot be read, so the hint is never shown on a guess.
         /// </summary>
         /// <remarks>Read-only: the server never writes outside <c>%APPDATA%\pyRevit</c>.</remarks>
         internal static bool HasInstalledCopy(string projectFolder, string home, string shippedDir) {
-            try {
-                foreach (var scope in new[] { "project", "user" }) {
+            return ScopeStatuses(projectFolder, home, shippedDir).Any(scope => scope.Report == null
+                || scope.Report.Actions.Any(action => action.State == SkillState.Current
+                    || action.State == SkillState.Stale
+                    || action.State == SkillState.Edited
+                    || action.State == SkillState.Failed));
+        }
+
+        /// <summary>
+        /// The status of the shipped skills for the project scope and the user scope over every target.
+        /// A scope that cannot be read has a null report, and does not stop the other scope.
+        /// </summary>
+        internal static List<(string Scope, SkillsReport Report)> ScopeStatuses(string projectFolder, string home, string shippedDir) {
+            var statuses = new List<(string Scope, SkillsReport Report)>();
+            foreach (var scope in new[] { "project", "user" }) {
+                try {
                     var context = SkillContext.Create(string.Join(",", SkillTargets.TargetNames), scope, null, projectFolder, home, shippedDir);
-                    var report = PyRevitAgentSkillInstaller.Status(context);
-                    if (report.Actions.Any(action => action.State == SkillState.Current || action.State == SkillState.Stale || action.State == SkillState.Edited))
-                        return true;
+                    statuses.Add((scope, PyRevitAgentSkillInstaller.Status(context)));
                 }
-                return false;
+                catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
+                    logger.Debug("Could not read the {0} skills status: {1}", scope, ex.Message);
+                    statuses.Add((scope, null));
+                }
             }
-            catch (PyRevitException) {
-                return true;
-            }
+            return statuses;
         }
 
         /// <summary>
