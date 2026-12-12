@@ -26,8 +26,6 @@ namespace pyRevitCLI {
     /// <c>pyrevit agent</c>, <c>pyrevit configs agent</c> and <c>pyrevit mcp install|uninstall</c>.
     /// </summary>
     internal static class PyRevitCLIAgentCmds {
-        private static readonly pyRevitLabs.NLog.Logger logger = pyRevitLabs.NLog.LogManager.GetCurrentClassLogger();
-
         public const string McpServerName = "pyrevit";
 
         public static void PrintStatus(bool json) {
@@ -722,32 +720,6 @@ namespace pyRevitCLI {
             return $"{prefix}Repeat your original 'pyrevit agent skills install' options (scope {safeScope}, target {safeTargets}) to refresh them; the --path contains characters that cannot be shown or that a shell would interpret.";
         }
 
-        /// <summary>
-        /// The stale-copy warnings for the project folder and the user profile, checked against the skills in
-        /// <paramref name="shippedDir"/>. Empty when nothing installed is stale or a scope cannot be read.
-        /// </summary>
-        internal static List<string> StaleSkillsWarnings(string shippedDir, string projectFolder, string home) {
-            var targets = string.Join(",", SkillTargets.TargetNames);
-            return PyRevitAgentSkills.ScopeStatuses(projectFolder, home, shippedDir)
-                .Where(scope => scope.Report != null && scope.Report.Actions.Any(action => action.State == SkillState.Stale))
-                .Select(scope => StaleWarning(scope.Scope, targets, null))
-                .ToList();
-        }
-
-        /// <summary>
-        /// Prints <see cref="StaleSkillsWarnings"/> for the current folder and the user profile, against the skills
-        /// of <paramref name="clone"/>. Never throws, so an update is not failed by a hint.
-        /// </summary>
-        internal static void PrintStaleSkillsWarnings(PyRevitClone clone) {
-            try {
-                foreach (var warning in StaleSkillsWarnings(PyRevitAgentSkills.SkillsDirIn(clone.ClonePath), Environment.CurrentDirectory, UserProfile()))
-                    PrintSkillLine(warning);
-            }
-            catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
-                logger.Debug("Skipping the stale skills warning: {0}", ex.Message);
-            }
-        }
-
         private static void PrintSkillLine(string line) {
             Console.WriteLine(SkillFiles.Printable(line));
         }
@@ -813,7 +785,7 @@ namespace pyRevitCLI {
             return SkillContext.Create(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
         }
 
-        internal static string UserProfile() {
+        private static string UserProfile() {
             return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         }
 

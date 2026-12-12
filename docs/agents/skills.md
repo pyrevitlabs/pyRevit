@@ -98,15 +98,14 @@ committed to git and checked out with other line endings is not reported as `edi
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
   `--target=claude`.
 - The server adds one line to its instructions, "Skills are also available as files: run
-  `pyrevit agent skills install`.", only when `initialize` (or `server/discover`) finds no pyRevit-owned copy
-  (current, stale or edited) of the shipped skills in its working folder or the user profile, for any target. It
-  only reads those folders and never installs. The working folder is whatever the client launched the server
-  with, often not your project, so the line can be shown or hidden wrongly; it is a hint, not a check. A folder
-  that cannot be read hides the line. It differs from the RFC, which looks at the project folder only, by
-  also counting the user profile, so a `--scope=user` install silences it.
-- After `pyrevit clones update`, the CLI prints, once, the stale warning with its refresh command for the
-  project folder it runs in and for the user profile, when their installed copies no longer match the skills of
-  the last clone it updated. The installers do not print it.
+  `pyrevit agent skills install`.", only when `initialize` (or `server/discover`) finds no pyRevit-owned copy of
+  the shipped skills in its working folder or the user profile, for any target. The check is cheap and bounded:
+  it looks for a valid marker in the first 256 folders of each skills folder and reads no skill files, so a
+  stale or edited copy counts as installed. It only reads those folders and never installs. The working folder
+  is whatever the client launched the server with, often not your project, so the line can be shown or hidden
+  wrongly; it is a hint, not a check. A check that fails for any reason, for example a skills folder behind a
+  link, hides the line and never fails the call. It differs from the RFC, which looks at the project folder
+  only, by also counting the user profile, so a `--scope=user` install silences it.
 
 Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
 policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the

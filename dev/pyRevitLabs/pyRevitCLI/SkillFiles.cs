@@ -229,6 +229,21 @@ namespace pyRevitCLI {
             }
         }
 
+        private const int MaxFoldersChecked = 256;
+
+        /// <summary>
+        /// Whether one of the first <see cref="MaxFoldersChecked"/> folders of <paramref name="skillsDir"/> holds a
+        /// valid pyRevit marker naming that folder. Reads at most one small marker file per folder and nothing else.
+        /// </summary>
+        /// <exception cref="PyRevitException">The skills folder is or sits behind a link.</exception>
+        internal static bool HasOwnedCopy(string baseRoot, string skillsDir) {
+            if (!EnsureSkillsDir(baseRoot, skillsDir, create: false))
+                return false;
+            return Directory.EnumerateDirectories(skillsDir)
+                .Take(MaxFoldersChecked)
+                .Any(folder => !IsLink(folder) && ReadOwnMarker(folder) != null);
+        }
+
         private static SkillMarker ReadOwnMarker(string folder) {
             var marker = ReadMarker(folder);
             return marker != null && string.Equals(marker.InstalledName, Path.GetFileName(folder), StringComparison.OrdinalIgnoreCase) ? marker : null;

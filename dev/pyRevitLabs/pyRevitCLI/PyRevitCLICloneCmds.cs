@@ -256,9 +256,6 @@ namespace pyRevitCLI {
                 PyRevitClones.Update(clone, credentials, skipBin: skipBin);
             }
 
-            if (targetClones.Count > 0)
-                PyRevitCLIAgentCmds.PrintStaleSkillsWarnings(targetClones[targetClones.Count - 1]);
-
             // now update myClone if any, as last step
             if (myClone != null)
                 throw new PyRevitException("Can not update clone that contains this command line utility. "

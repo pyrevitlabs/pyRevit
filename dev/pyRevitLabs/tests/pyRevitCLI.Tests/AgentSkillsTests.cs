@@ -11,7 +11,7 @@ public class AgentSkillsTests {
     [Fact]
     public void TheGuidanceAndTheCoreSkillFitInTheInstructionsClaudeCodeKeeps() {
         var template = File.ReadAllText(Path.Combine(PyRevitAgentSkills.ShippedSkillsDir, "INSTRUCTIONS.md"));
-        var instructions = PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load());
+        var instructions = PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load(), suggestInstall: true);
         var coreSkill = instructions.IndexOf("- " + Core + ":", StringComparison.Ordinal);
 
         Assert.Equal(template.TrimEnd().Length - "{skills}".Length, template.IndexOf("{skills}", StringComparison.Ordinal));

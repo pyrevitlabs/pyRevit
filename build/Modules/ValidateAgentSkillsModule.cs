@@ -74,7 +74,11 @@ public sealed partial class ValidateAgentSkillsModule : Module
             {
                 errors.Add($"{InstructionsFileName}: has no {SkillsPlaceholder} placeholder for the skill list");
             }
-            if (hint < SelfContainedCharacters || (skills >= 0 && hint > skills))
+            if (hint < 0)
+            {
+                errors.Add($"{InstructionsFileName}: has no {InstallHintPlaceholder} placeholder for the install hint");
+            }
+            else if (hint < SelfContainedCharacters || (skills >= 0 && hint > skills))
             {
                 errors.Add($"{InstructionsFileName}: {InstallHintPlaceholder} must come after the first {SelfContainedCharacters} characters and before {SkillsPlaceholder}");
             }

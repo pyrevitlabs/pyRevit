@@ -71,7 +71,7 @@ namespace pyRevitCLI {
             }
         }
 
-        internal static string SkillsDirIn(string root) {
+        private static string SkillsDirIn(string root) {
             return Path.Combine(root, "pyrevitlib", "pyrevit", "agent", "skills");
         }
 
@@ -121,17 +121,18 @@ namespace pyRevitCLI {
         /// <summary>
         /// The server's instructions for the folder this process runs in: see
         /// <see cref="Instructions(List{AgentSkill}, bool)"/>, with the install hint shown when no
-        /// installed copy is found. Never throws because of the hint.
+        /// installed copy is found. The hint never fails the call.
         /// </summary>
         public static string Instructions(List<AgentSkill> skills) {
-            return Instructions(skills, SuggestInstall());
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return Instructions(skills, SuggestInstall(() => Environment.CurrentDirectory, home));
         }
 
-        private static bool SuggestInstall() {
+        internal static bool SuggestInstall(Func<string> projectFolder, string home) {
             try {
-                return !HasInstalledCopy(Environment.CurrentDirectory, PyRevitCLIAgentCmds.UserProfile(), ShippedSkillsDir);
+                return !HasInstalledCopy(projectFolder(), home);
             }
-            catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
+            catch (Exception ex) {
                 logger.Debug("Skipping the skills install hint: {0}", ex.Message);
                 return false;
             }
@@ -160,35 +161,23 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// Whether pyRevit-owned copies of the shipped skills exist in the project folder or the user profile,
-        /// stale or edited ones included. True when a scope cannot be read, so the hint is never shown on a guess.
+        /// Whether a pyRevit-owned copy of a shipped skill exists in the skills folders of the project folder or the
+        /// user profile, for any target.
         /// </summary>
-        /// <remarks>Read-only: the server never writes outside <c>%APPDATA%\pyRevit</c>.</remarks>
-        internal static bool HasInstalledCopy(string projectFolder, string home, string shippedDir) {
-            return ScopeStatuses(projectFolder, home, shippedDir).Any(scope => scope.Report == null
-                || scope.Report.Actions.Any(action => action.State == SkillState.Current
-                    || action.State == SkillState.Stale
-                    || action.State == SkillState.Edited
-                    || action.State == SkillState.Failed));
-        }
-
-        /// <summary>
-        /// The status of the shipped skills for the project scope and the user scope over every target.
-        /// A scope that cannot be read has a null report, and does not stop the other scope.
-        /// </summary>
-        internal static List<(string Scope, SkillsReport Report)> ScopeStatuses(string projectFolder, string home, string shippedDir) {
-            var statuses = new List<(string Scope, SkillsReport Report)>();
-            foreach (var scope in new[] { "project", "user" }) {
-                try {
-                    var context = SkillContext.Create(string.Join(",", SkillTargets.TargetNames), scope, null, projectFolder, home, shippedDir);
-                    statuses.Add((scope, PyRevitAgentSkillInstaller.Status(context)));
-                }
-                catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
-                    logger.Debug("Could not read the {0} skills status: {1}", scope, ex.Message);
-                    statuses.Add((scope, null));
-                }
+        /// <remarks>
+        /// Cheap and bounded: it only looks for a valid marker in a limited number of folders and never reads skill
+        /// files or computes digests, so it says nothing about staleness. Read-only: the server never writes outside
+        /// <c>%APPDATA%\pyRevit</c>.
+        /// </remarks>
+        /// <exception cref="PyRevitException">A skills folder is or sits behind a link.</exception>
+        internal static bool HasInstalledCopy(string projectFolder, string home) {
+            foreach (var (scope, baseRoot) in new[] { (SkillScope.Project, projectFolder), (SkillScope.User, home) }) {
+                var root = Path.GetFullPath(baseRoot);
+                foreach (var destination in SkillTargets.Destinations(SkillTargets.TargetNames, scope, root))
+                    if (SkillFiles.HasOwnedCopy(root, destination.SkillsDir))
+                        return true;
             }
-            return statuses;
+            return false;
         }
 
         /// <summary>
