@@ -46,6 +46,7 @@ print("__eventargs__ = %s" % __eventargs__)
 
 print("\n## Module Tests:")
 import os
+from pyrevit.coreutils import get_exception_message
 
 pythonpath = os.environ.get("PYTHONPATH")
 # this fails on cpy 3.7 (= was added on 3.8)
@@ -57,7 +58,7 @@ try:
 
     print("tkinter is included")
 except Exception as ex:
-    print("tkinter load error: {}".format(ex))
+    print("tkinter load error: {}".format(get_exception_message(ex)))
 
 # test numpy
 try:
@@ -66,7 +67,7 @@ try:
     print("\n## numpy array:")
     print(repr(np.arange(15).reshape(3, 5)))
 except Exception as ex:
-    print("numpy load error: {}".format(ex))
+    print("numpy load error: {}".format(get_exception_message(ex)))
 
 # test pandas
 try:
@@ -78,7 +79,7 @@ try:
     print("\n## pandas DataFrame:")
     print_html(df.to_html().replace("\n", ""))
 except Exception as ex:
-    print(f"pandas load error: {ex}")
+    print(f"pandas load error: {get_exception_message(ex)}")
 
 
 print("\n## Revit Document Tests:")

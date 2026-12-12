@@ -82,9 +82,35 @@ CONVERTED_FILES = (
     LIB / "extensions/extpackages.py",
     LIB / "userconfig.py",
     LIB / "output/bridge.py",
+    LIB / "coreutils/__init__.py",
+    LIB / "coreutils/credentials.py",
+    LIB / "coreutils/git.py",
+    LIB / "routes/server/handler.py",
+    LIB / "routes/server/server.py",
+    DEV / "Debug.panel/Engine Tests.pulldown/Test CPython Command.pushbutton/script.py",
+    DEV
+    / "Debug.panel/Engine Tests.pulldown/Test CPython Regressions.pushbutton/script.py",
+    DEV
+    / "Debug.panel/Engine Tests.pulldown/Rocket Mode Scope Test.pushbutton/script.py",
+    TOOLS.parent / "checks/audit_all_check.py",
 )
 
-BROAD_HANDLER_TYPES = ("Exception", "BaseException")
+PYTHON_ONLY_TYPES = (
+    "KeynoteSetupError",
+    "PyRevitCredentialUnavailable",
+    "PyRevitCPythonNotSupported",
+    "ValueError",
+    "OSError",
+    "IOError",
+    "KeyError",
+    "TypeError",
+    "AttributeError",
+    "IndexError",
+    "ImportError",
+    "SkipTest",
+    "re.error",
+    "error",
+)
 LOG_METHODS = ("debug", "info", "warning", "warn", "error", "exception", "critical")
 STRINGIFIERS = ("str", "unicode", "repr", "safe_strtype")
 SINK_CALLS = (
@@ -130,8 +156,36 @@ def _inside_allowed_sink(node, parents):
     return False
 
 
-def _unconverted_uses(path):
-    tree = ast.parse(path.read_bytes().decode("utf-8-sig"))
+def _handler_type_names(handler):
+    if handler.type is None:
+        return []
+    nodes = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+    names = []
+    for node in nodes:
+        if isinstance(node, ast.Name):
+            names.append(node.id)
+        elif isinstance(node, ast.Attribute):
+            names.append(node.attr)
+        else:
+            names.append("?")
+    return names
+
+
+def _aliases_of(handler):
+    names = set([handler.name])
+    for statement in handler.body:
+        for node in ast.walk(statement):
+            if (
+                isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in names
+            ):
+                names.update(t.id for t in node.targets if isinstance(t, ast.Name))
+    return names
+
+
+def _unconverted_uses_in_source(source):
+    tree = ast.parse(source)
     parents = {}
     for node in ast.walk(tree):
         for child in ast.iter_child_nodes(node):
@@ -140,15 +194,13 @@ def _unconverted_uses(path):
     for handler in ast.walk(tree):
         if not isinstance(handler, ast.ExceptHandler) or not handler.name:
             continue
-        broad = handler.type is None or (
-            isinstance(handler.type, ast.Name)
-            and handler.type.id in BROAD_HANDLER_TYPES
-        )
-        if not broad:
+        type_names = _handler_type_names(handler)
+        if type_names and all(name in PYTHON_ONLY_TYPES for name in type_names):
             continue
+        tracked = _aliases_of(handler)
         for statement in handler.body:
             for node in ast.walk(statement):
-                if not (isinstance(node, ast.Name) and node.id == handler.name):
+                if not (isinstance(node, ast.Name) and node.id in tracked):
                     continue
                 if _inside_allowed_sink(node, parents):
                     continue
@@ -164,8 +216,12 @@ def _unconverted_uses(path):
                         isinstance(parent, ast.Attribute) and parent.attr == "message"
                     )
                 if unsafe:
-                    found.append((node.lineno, handler.name))
+                    found.append((node.lineno, node.id))
     return found
+
+
+def _unconverted_uses(path):
+    return _unconverted_uses_in_source(path.read_bytes().decode("utf-8-sig"))
 
 
 @pytest.mark.regression
@@ -204,13 +260,24 @@ class ConvertedSitesStaticTests(unittest.TestCase):
             "    forms.alert(get_exception_message(ex))\n"
             "    forms.alert('d', sub_msg=str(ex))\n"
         )
-        path = Path(__file__).with_name("_exception_sites_sample.tmp")
-        try:
-            path.write_text(sample, encoding="utf-8")
-            lines = [line for line, _ in _unconverted_uses(path)]
-        finally:
-            path.unlink()
+        lines = [line for line, _ in _unconverted_uses_in_source(sample)]
         self.assertEqual(lines, [4, 5, 6, 9])
+
+    def test_checker_follows_tuples_and_aliases_and_allows_python_types(self):
+        sample = (
+            "try:\n    pass\n"
+            "except (ValueError, RuntimeError) as ex:\n"
+            "    print(ex)\n"
+            "except SomeNetError as err:\n"
+            "    shown = err\n"
+            "    forms.alert('x {}'.format(shown))\n"
+            "except ValueError as py_err:\n"
+            "    print(py_err)\n"
+            "except KeynoteSetupError as kex:\n"
+            "    forms.alert(str(kex))\n"
+        )
+        lines = [line for line, _ in _unconverted_uses_in_source(sample)]
+        self.assertEqual(lines, [4, 7])
 
 
 class _DotNetType(object):
@@ -326,6 +393,51 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
         self.assertEqual(len(raised), 1)
         self.assertIn("Boom", raised[0])
         self.assertNotIn(TRACE, raised[0])
+
+    def test_library_formula_error_with_empty_message_names_the_type(self):
+        class _PyRevitException(Exception):
+            pass
+
+        class _FamilyManager(object):
+            CurrentType = object()
+
+            def SetFormula(self, parameter, formula):
+                raise Exception()
+
+        namespace = {
+            "PyRevitException": _PyRevitException,
+            "get_exception_message": self.get_exception_message,
+        }
+        set_formula = _extract(LIB / "revit/db/update.py", "set_formula", namespace)
+        parameter = SimpleNamespace(Definition=SimpleNamespace(Name="Width"))
+        with self.assertRaises(_PyRevitException) as caught:
+            set_formula(_FamilyManager(), parameter, "a + b")
+        self.assertIn("Exception.", str(caught.exception))
+
+    def test_git_error_keeps_auth_matching_on_full_text_and_hides_trace(self):
+        class _AuthError(Exception):
+            pass
+
+        class _GitError(Exception):
+            pass
+
+        class _AuthTraceException(_DotNetException):
+            def __str__(self):
+                return "LibGit2Sharp.LibGit2SharpException: Boom\n   at Foo.Bar()\n401"
+
+        namespace = {
+            "safe_strtype": str,
+            "get_exception_message": self.get_exception_message,
+            "PyRevitGitAuthenticationError": _AuthError,
+            "PyRevitException": _GitError,
+        }
+        process = _extract(LIB / "coreutils/git.py", "_process_git_error", namespace)
+        with self.assertRaises(_AuthError) as caught:
+            process(_AuthTraceException())
+        self.assertEqual(str(caught.exception), "Boom")
+        with self.assertRaises(_GitError) as caught:
+            process(_DotNetException())
+        self.assertEqual(str(caught.exception), "Boom")
 
     def test_extension_alert_has_no_trace(self):
         forms = _AlertRecorder()
