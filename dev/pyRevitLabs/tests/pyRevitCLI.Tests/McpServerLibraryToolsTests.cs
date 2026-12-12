@@ -705,6 +705,28 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void ThePyrevitLookupPagesAModuleListingWithLimitAndOffset() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject {
+            ["query"] = "pyrevit.revit.db.query",
+            ["limit"] = 5,
+            ["offset"] = 5,
+        })));
+
+        Assert.Equal(5, lookup["members"].Count());
+        Assert.Equal(5, lookup.Value<int>("offset"));
+        Assert.Equal(5, lookup.Value<int>("limit"));
+        Assert.Equal(10, lookup.Value<int>("next_offset"));
+    }
+
+    [Fact]
+    public void ThePyrevitLookupRefusesAnOutOfRangeLimit() {
+        var response = Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "wall", ["limit"] = 101 }));
+
+        Assert.True(IsError(response));
+        Assert.Equal("invalid_params", Payload(response).Value<string>("error"));
+    }
+
+    [Fact]
     public void TheCatalogPathPrefersTheShippedFileAndFallsBackToTheLegacyOne() {
         var clone = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var libraryRoot = Path.Combine(clone, "pyrevitlib");
