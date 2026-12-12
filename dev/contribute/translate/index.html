@@ -11697,6 +11697,7 @@
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
 </span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="n">_t</span><span class="p">(</span><span class="s2">"no_sloped_roofs"</span><span class="p">),</span> <span class="n">exitscript</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
+<p>The helper reads each dictionary file once and reuses it until the file changes, so looking up every string through it is cheap.</p>
 <p><code>resources.xaml</code> itself does not have to exist: its path only tells pyRevit where to find the <code>resources.ResourceDictionary.&lt;code&gt;.xaml</code> files. See the <strong>Find Range Of Roof Slopes</strong> bundle for a complete example.</p>
 <p>The lookup is per key and uses the language chosen in Region Settings, or the Revit language when none is chosen. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only <code>String</code> entries are read.</p>
 <h2 id="send-your-translations">Send your translations</h2>
