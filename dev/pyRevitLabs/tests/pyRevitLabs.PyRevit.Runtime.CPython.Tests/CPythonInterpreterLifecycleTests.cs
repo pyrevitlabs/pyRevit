@@ -97,6 +97,21 @@ public class CPythonInterpreterLifecycleTests {
     }
 
     /// <summary>
+    /// The <c>__namespace__</c> rule for classes that implement .NET interfaces (issue 4449): a
+    /// per-run value such as a base64 execution id, with <c>+</c> and <c>/</c> in it, generates a
+    /// new CLR type on every run without a duplicate-name error, a literal value reuses its type,
+    /// and a class that derives from a .NET class reaches .NET callers with its overrides only
+    /// when it sets <c>__namespace__</c>.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void NamespaceRules_MatchTheDocumentedBehavior() {
+        string? record = InterpreterLifecycleProbe.Record.NamespaceRules;
+
+        Assert.Equal("False|True|System.ComponentModel.Component|python override", record);
+    }
+
+    /// <summary>
     /// pythonnet asks codecs whether they can decode outside its registry lock, so a codec that
     /// runs Python, and with it lets the GIL go, cannot deadlock against another thread that holds
     /// the GIL and converts a value of its own.

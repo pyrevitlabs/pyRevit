@@ -1399,8 +1399,9 @@ wrong:
    build; accept it with **Load Once**, because the MCP host doesn't answer before that. A `local`
    build is signed and doesn't raise it. Python-only changes need no rebuild, but they need a restart or
    reload to take effect: IronPython can `reload()` a changed module, while
-   CPython can't redefine classes that implement .NET interfaces (reloading `pyrevit.revit.db.create`
-   raises `Duplicate type name within an assembly`). Restarting Revit loads the edits on both engines.
+   CPython keeps modules already in `sys.modules` across a pyRevit reload, see
+   [Differences from IronPython](build-extensions/scripting/cpython.md#differences-from-ironpython).
+   Restarting Revit loads the edits on both engines.
 4. **Repeat full test runs on the other IronPython.** `ironpython` runs on 2.7.12 or 3.4.2
    depending on the engine the session was started with, while `cpython` is unaffected. Start one
    session per engine with `pyrevit launch <clone> default <year>` and
