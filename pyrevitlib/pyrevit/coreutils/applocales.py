@@ -158,19 +158,32 @@ APP_LOCALES.append(
         lang_type="Ukrainian", locale_codes=["uk", "ukrainian"], lang_name="Українська"
     )
 )
+APP_LOCALES.append(
+    AppLocale(
+        lang_type="Vietnamese",
+        locale_codes=["vi", "vietnamese"],
+        lang_name="Tiếng Việt",
+    )
+)
 
 
 def get_applocale_by_local_code(locale_code):
     """Return application locale by locale code.
 
+    Matching is case-insensitive, like the C# loader's, so a preference
+    such as ``VI`` selects the same locale for script strings and the ribbon.
+
     Args:
         locale_code (str): locale code
 
     Returns:
-        (AppLocale): application locale
+        (AppLocale): application locale, or None if the code is empty or unknown
     """
+    if not locale_code:
+        return None
+    normalized_code = locale_code.lower()
     for applocale in APP_LOCALES:
-        if locale_code in applocale.locale_codes:
+        if normalized_code in applocale.locale_codes:
             return applocale
 
 
