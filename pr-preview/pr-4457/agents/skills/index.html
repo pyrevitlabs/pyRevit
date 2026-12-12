@@ -11565,15 +11565,14 @@ committed to git and checked out with other line endings is not reported as <cod
 <li>The Antigravity CLI needs <code>/skills reload</code> after an install. Claude Code reads <code>.claude/skills</code>, so add
   <code>--target=claude</code>.</li>
 <li>The server adds one line to its instructions, "Skills are also available as files: run
-  <code>pyrevit agent skills install</code>.", only when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy
-  (current, stale or edited) of the shipped skills in its working folder or the user profile, for any target. It
-  only reads those folders and never installs. The working folder is whatever the client launched the server
-  with, often not your project, so the line can be shown or hidden wrongly; it is a hint, not a check. A folder
-  that cannot be read hides the line. It differs from the RFC, which looks at the project folder only, by
-  also counting the user profile, so a <code>--scope=user</code> install silences it.</li>
-<li>After <code>pyrevit clones update</code>, the CLI prints, once, the stale warning with its refresh command for the
-  project folder it runs in and for the user profile, when their installed copies no longer match the skills of
-  the last clone it updated. The installers do not print it.</li>
+  <code>pyrevit agent skills install</code>.", only when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of
+  the shipped skills in its working folder or the user profile, for any target. The check is cheap and bounded:
+  it looks for a valid marker in the first 256 folders of each skills folder and reads no skill files, so a
+  stale or edited copy counts as installed. It only reads those folders and never installs. The working folder
+  is whatever the client launched the server with, often not your project, so the line can be shown or hidden
+  wrongly; it is a hint, not a check. A check that fails for any reason, for example a skills folder behind a
+  link, hides the line and never fails the call. It differs from the RFC, which looks at the project folder
+  only, by also counting the user profile, so a <code>--scope=user</code> install silences it.</li>
 </ul>
 <p>Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
 policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions are unchanged and remain the
