@@ -4,8 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+using pyRevitLabs.Common;
 using pyRevitExtensionParser;
 using pyRevitAssemblyBuilder.SessionManager;
 
@@ -321,27 +320,24 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             File.WriteAllText(csPath, code);
             _logger.Debug($"Generated C# code file: {csPath}");
 
-            var tree = CSharpSyntaxTree.ParseText(code);
-            var compilation = CSharpCompilation.Create(
+            var succeeded = IsolatedRoslyn.CompileExtensionAssembly(
+                code,
                 Path.GetFileNameWithoutExtension(outputPath),
-                new[] { tree },
+                outputPath,
                 ResolveRoslynReferences(),
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release));
+                out var errors);
 
-            using var fs = new FileStream(outputPath, FileMode.Create);
-            var result = compilation.Emit(fs);
-
-            if (!result.Success)
+            if (!succeeded)
             {
                 _logger.Error($"Roslyn compilation failed for: {extension.Name}");
-                foreach (var diagnostic in result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))
-                    _logger.Error($"  {diagnostic}");
+                foreach (var error in errors)
+                    _logger.Error($"  {error}");
                 throw new Exception("Roslyn compilation failed.");
             }
         }
 
         /// <summary>
-        /// Resolves and returns the metadata references required for Roslyn compilation.
+        /// Resolves and returns the reference paths required for Roslyn compilation.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -355,12 +351,12 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         /// practice, but defensive coding costs nothing here).
         /// </para>
         /// </remarks>
-        /// <returns>A list of metadata references for the Roslyn compiler.</returns>
-        private static List<MetadataReference> _cachedRoslynRefs;
+        /// <returns>A list of reference assembly paths for the Roslyn compiler.</returns>
+        private static List<string> _cachedRoslynRefs;
         private static string _cachedRoslynRefsVersion;
         private static readonly object _roslynRefsLock = new object();
 
-        private List<MetadataReference> ResolveRoslynReferences()
+        private List<string> ResolveRoslynReferences()
         {
             // Fast path — already cached for this Revit version
             if (_cachedRoslynRefs != null && _cachedRoslynRefsVersion == _revitVersion)
@@ -372,16 +368,16 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                     return _cachedRoslynRefs;
 
                 string baseDir = _baseDir;
-                var refs = new List<MetadataReference>
+                var refs = new List<string>
                 {
-                    MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(Console).Assembly.Location),
-                    MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "RevitAPI.dll")),
-                    MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "RevitAPIUI.dll")),
-                    MetadataReference.CreateFromFile(Path.Combine(baseDir, $"PyRevitLabs.PyRevit.Runtime.{_revitVersion}.dll"))
+                    typeof(object).Assembly.Location,
+                    typeof(Console).Assembly.Location,
+                    Path.Combine(AppContext.BaseDirectory, "RevitAPI.dll"),
+                    Path.Combine(AppContext.BaseDirectory, "RevitAPIUI.dll"),
+                    Path.Combine(baseDir, $"PyRevitLabs.PyRevit.Runtime.{_revitVersion}.dll")
                 };
                 string sys = Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location), "System.Runtime.dll");
-                if (File.Exists(sys)) refs.Add(MetadataReference.CreateFromFile(sys));
+                if (File.Exists(sys)) refs.Add(sys);
 
                 _cachedRoslynRefs = refs;
                 _cachedRoslynRefsVersion = _revitVersion;

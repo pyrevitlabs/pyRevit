@@ -189,7 +189,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static Assembly CompileCSharp(string sourceFile, string outputPath, List<string> refFiles, List<string> defines, bool debug, out List<string> errors) {
-            return pyRevitLabs.Common.CodeCompiler.CompileCSharpToAssembly(
+            return pyRevitLabs.Common.IsolatedRoslyn.CompileCSharpToAssembly(
                 sourceFiles: new string[] { sourceFile },
                 assemblyName: Path.GetFileName(outputPath),
                 references: refFiles,
@@ -200,7 +200,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static Assembly CompileVB(string sourceFile, string outputPath, List<string> refFiles, List<string> defines, bool debug, out List<string> errors) {
-            return pyRevitLabs.Common.CodeCompiler.CompileVisualBasicToAssembly(
+            return pyRevitLabs.Common.IsolatedRoslyn.CompileVisualBasicToAssembly(
                 sourceFiles: new string[] { sourceFile },
                 assemblyName: Path.GetFileName(outputPath),
                 references: refFiles,

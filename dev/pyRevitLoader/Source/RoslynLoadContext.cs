@@ -48,18 +48,24 @@ namespace PyRevitLoader
     /// because the Visual Basic assembly served from this context needs the
     /// pyRevit core. An older Roslyn in the default context does not conflict.
     ///
-    /// Invariant: <see cref="Install(string[])"/> binds all three assemblies
-    /// through the default context before returning when their files are
-    /// present, whether or not the
-    /// session builds anything at startup. Without it, a startup served from
-    /// the command assembly cache leaves the core unbound, and an add-in that
-    /// loads a newer core afterwards makes the default context bind the
-    /// requests of pyRevitLabs.Common to that core while the isolated
-    /// CSharp and Visual Basic assemblies keep the pyRevit core. Revit's
-    /// journal can still list a version conflict warning for an add-in that
-    /// ships a newer Roslyn; the add-in starts.
-    /// A missing or unloadable file is traced and startup continues, so a later
-    /// compile can fail with a load error.
+    /// Invariant: no assembly bound in the default context references Roslyn.
+    /// The runtime binds a reference to an assembly the default context
+    /// already holds at the same or a higher version without raising the
+    /// Resolving event, so an add-in's newer Roslyn would capture the Roslyn
+    /// references of pyRevitLabs.Common and the assembly builder. Their
+    /// Roslyn-using code therefore runs on a copy of pyRevitLabs.Common loaded
+    /// into this context, reached through <c>pyRevitLabs.Common.IsolatedRoslyn</c>
+    /// with simple values and framework collections. The command line tool
+    /// and .NET Framework have no such context and run the code directly.
+    ///
+    /// Invariant: <see cref="Install(string[])"/> also binds all three
+    /// assemblies through the default context before returning when their
+    /// files are present, so a later add-in cannot place a different version
+    /// first for the Roslyn assemblies that pyRevit's scripts load by name.
+    /// Revit's journal can still list a version conflict warning for an add-in
+    /// that ships a newer Roslyn; the add-in starts. A missing or unloadable
+    /// file is traced and startup continues, so a later compile can fail with
+    /// a load error.
     ///
     /// Important: the Resolving handler runs on the default context, so it
     /// never throws. A failure is traced and answered with null, which lets the
