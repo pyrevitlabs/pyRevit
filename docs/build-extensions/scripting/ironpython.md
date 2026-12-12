@@ -194,7 +194,7 @@ creates itself, or `reload(sys)`, is not capped.
 The engines that pyRevit creates for smart buttons, combo boxes and checkboxes have no limit until a
 script sets one. The engines of other scripts and of `pyrevit run` start at 1000.
 
-In an [agent run](../../agent-runtime.md#deep-recursion-on-ironpython) that traces the script, the
+In an [agent run](../../agent-runtime-guard.md#deep-recursion-on-ironpython) that traces the script, the
 limit is held at 500: a script that asks for a limit above 500 gets 500 at its next function call.
 
 ## Shipped Packages

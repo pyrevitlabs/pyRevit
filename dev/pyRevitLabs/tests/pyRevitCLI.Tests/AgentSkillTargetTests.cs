@@ -98,7 +98,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
     [Fact]
     public void EveryTargetIsDocumentedInTheHelpTextAndTheDocs() {
         var help = PyRevitCLIAppHelps.HelpText(PyRevitCLICommandType.Agent);
-        var docs = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "agent-runtime.md"));
+        var docs = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "agents", "skills.md"));
 
         foreach (var target in SkillTargets.TargetNames) {
             Assert.Contains(target, help);
@@ -108,9 +108,9 @@ public class AgentSkillTargetTests : SkillInstallFixture {
 
     private static string RepositoryRoot() {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "docs", "agent-runtime.md")))
+            if (File.Exists(Path.Combine(directory.FullName, "docs", "agents", "skills.md")))
                 return directory.FullName;
-        throw new DirectoryNotFoundException("docs/agent-runtime.md not found above " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("docs/agents/skills.md not found above " + AppContext.BaseDirectory);
     }
 
     [Theory]

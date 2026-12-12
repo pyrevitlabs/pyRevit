@@ -253,7 +253,10 @@ The command prints the process id, clone, engine and launch directory, stays in 
 - `--language` takes a three-letter Revit language code such as `ENU`.
 - A model path after the year, such as `pyrevit launch dev default 2026 C:\Models\Tower.rvt`, is opened when Revit starts; a path that doesn't exist, or that has characters outside ASCII, is refused before anything is prepared.
 - `--isolated` gives the session its own pyRevit config folder, seeded with a copy of the config the clone would load anyway (the clone's own config, else yours); a config stored in the clone is ignored by that session. Instance records, run records and captures stay in `%APPDATA%\pyRevit\agent`, where `pyrevit agent` and `pyrevit mcp` look for sessions.
-- Sessions of the same Revit year are told apart by clone: `pyrevit agent context --revit=<clone name>`, or `revit: "<clone name>"` in the MCP tools. See [Running several clones side by side](agent-runtime.md#running-several-clones-side-by-side).
+- Sessions of the same Revit year are told apart by clone: `pyrevit agent context --revit=<clone name>`, or `revit: "<clone name>"` in the MCP tools. See [Selecting a Revit session](agents/cli.md#selecting-a-revit-session).
+- A launched session reads add-in manifests from the folder of the journal it starts with, and a manifest there replaces a standard-folder manifest with the same add-in id. A manifest in the working directory is ignored, so the launcher always starts Revit with a journal. The shared `Addins\<year>\pyRevit.addin` is neither read nor written, and the session reports the clone it loaded, not the one attached.
+- Closing one session leaves the others, and the attachment, as they were.
+- The config the session loads decides whether the agent host starts. With `--isolated` that is the seeded copy, unless the machine config takes precedence: it is read-only, the launch is elevated on an all-users install, or nothing was seeded. Without `[agent] enabled = true` the session stays unregistered for MCP. An `--isolated` launch checks this and prints an `Agent Host:` line in its summary that says so and names the machine config when that is the file to edit; other launches print no such line.
 - A plain Revit start, and `pyrevit attach` or `detach`, keep working as before and ignore launched sessions.
 
 ## Trying CLI commands without touching your own setup
