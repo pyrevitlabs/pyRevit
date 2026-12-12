@@ -37,14 +37,14 @@ The all-users installer only sees the per-user install of the account that appro
 
 ## What the CLI installers do to an existing setup
 
-This is by design. Installing, and uninstalling, the CLI starts from a clean slate by running:
+This is by design when the CLI is the only pyRevit on the machine. Installing, and uninstalling, the per-user CLI starts from a clean slate by running:
 
 ```shell
 pyrevit caches clear --all
 pyrevit detach --all
 ```
 
-`pyrevit detach --all` removes the pyRevit `.addin` manifests from every Revit version, both the current user's and the all-users ones. Running a CLI installer on a machine where pyRevit is already installed therefore leaves Revit without pyRevit until you attach a clone again. Uninstalling the CLI runs the same two commands.
+`pyrevit detach --all` removes the pyRevit `.addin` manifests from every Revit version, both the current user's and the all-users ones. The per-user CLI installer and uninstaller skip both commands when the full pyRevit installer is registered, so they leave an existing full install attached. Other pyRevit clones are detached as described, and you attach one again with the commands below.
 
 To attach a clone again:
 
