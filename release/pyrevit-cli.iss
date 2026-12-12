@@ -1,5 +1,6 @@
 #define MyAppName "pyRevit CLI"
 #define MyAppUUID "9557b432-cf79-4ece-91cf-b8f996c88b47"
+#define FullAppUUID "f2a3da53-6f34-41d5-abbd-389ffa7f4d5f"
 #define MyAppVersion "7.0.0.26278"
 #define MyAppPublisher "pyRevitLabs"
 #define MyAppURL "pyrevitlabs.io"
@@ -58,15 +59,15 @@ Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters
 Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Check: not FullInstallRegistered; Parameters: "caches clear --all"; Flags: runhidden
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Check: not FullInstallRegistered; Parameters: "detach --all"; Flags: runhidden
+Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden; Check: not FullInstallRegistered
+Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden; Check: not FullInstallRegistered
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=user"; Flags: runhidden
 
 [Code]
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
-  FullInstallUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\f2a3da53-6f34-41d5-abbd-389ffa7f4d5f_is1';
+  FullInstallUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#FullAppUUID}_is1';
 
 function FullInstallRegistered: Boolean;
 begin
