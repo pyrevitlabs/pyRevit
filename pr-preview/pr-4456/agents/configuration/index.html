@@ -11365,7 +11365,7 @@
 <tr>
 <td><code>[agent] enabled</code></td>
 <td><code>enable</code>, <code>disable</code></td>
-<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. The setting is stored in the clone's own config when it has one, otherwise in the shared user config, so a clone without its own config shares it with every other clone that reads the user config. A read-only machine-wide config overrides the shared user config and accepts no changes, but a clone's own config still takes precedence over it; see <a href="../../teams/configuration-file/#which-file-pyrevit-uses">Which file pyRevit uses</a>. Disabling also refuses every later request except <code>ping</code> with <code>agent_disabled</code> at once; an administrator pin to <code>false</code> refuses them with <code>disabled_by_admin</code> instead (see <a href="../../teams/agent-admin-lock/">Admin lock</a>). The host never starts in a Revit running as administrator.</td>
+<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. Which config file stores it depends on the install and the clone; see <a href="../../teams/configuration-file/#which-file-pyrevit-uses">Which file pyRevit uses</a>. Disabling also refuses every later request except <code>ping</code> with <code>agent_disabled</code> at once; an administrator pin to <code>false</code> refuses them with <code>disabled_by_admin</code> instead (see <a href="../../teams/agent-admin-lock/">Admin lock</a>). The host never starts in a Revit running as administrator.</td>
 </tr>
 <tr>
 <td><code>[agent] policy</code></td>
