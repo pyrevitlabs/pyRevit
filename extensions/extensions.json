@@ -365,6 +365,19 @@
             "website": "https://ynan3000.github.io/emperor-revit/",
             "image": "",
             "dependencies": []
+        },
+        {
+            "builtin": "False",
+            "type": "extension",
+            "rocket_mode_compatible": "False",
+            "name": "BIMgenieria",
+            "description": "MEP routing, editing, view and electrical tools for conduits, cable trays, pipes and ducts.",
+            "author": "Ing. Arq. Antonio Rojas",
+            "author_profile": "https://www.linkedin.com/in/joseantonioolguinrojas/",
+            "url": "https://github.com/AntonioReventoneRojas/BIMgenieria.git",
+            "website": "https://github.com/AntonioReventoneRojas/BIMgenieria",
+            "image": "",
+            "dependencies": []
         }
     ]
 }
