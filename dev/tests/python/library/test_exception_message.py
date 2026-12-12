@@ -94,6 +94,16 @@ class GetExceptionMessageTests(unittest.TestCase):
         self.assertEqual(message, "Printer not found")
         self.assertNotIn("at Foo.Bar", message)
 
+    def test_python_exception_text_goes_through_safe_strtype(self):
+        class _NonAsciiError(Exception):
+            def __str__(self):
+                raise UnicodeEncodeError("ascii", "caf\u00e9", 3, 4, "ordinal")
+
+        get_exception_message = _load_get_exception_message(
+            safe_strtype=lambda ex: "caf\u00e9"
+        )
+        self.assertEqual(get_exception_message(_NonAsciiError()), "caf\u00e9")
+
     def test_python_exception_returns_str(self):
         self.assertEqual(
             self.get_exception_message(ValueError("bad value")), "bad value"

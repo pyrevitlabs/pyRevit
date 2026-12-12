@@ -55,12 +55,11 @@ def set_formula(family_manager, parameter, formula):
         hint = ""
         if formula and ("<=" in formula or ">=" in formula):
             hint = " Formulas have no <= or >=; use not(a > b) or not(a < b)."
+        message_lines = get_exception_message(ex).strip().splitlines()
+        reason = (message_lines or [type(ex).__name__])[0].rstrip(".")
         raise PyRevitException(
             "Cannot set the formula of {!r} to {!r}: {}.{}".format(
-                name,
-                formula,
-                get_exception_message(ex).strip().splitlines()[0].rstrip("."),
-                hint,
+                name, formula, reason, hint
             )
         )
 
