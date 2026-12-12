@@ -94,10 +94,6 @@
         <EmbeddedResource Include="$(IronPythonStdLibDir)\$(IronPythonStdLib)"/>
     </ItemGroup>
     
-    <ItemGroup Condition="'$(UseRoslyn)' == 'true'">
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
-    </ItemGroup>
-    
     <!--
       Exclude DLLs that are already deployed to bin/netcore/ or bin/netfx/ root.
       PyRevitLoaderApplication.OnStartup calls LoadAssembliesInFolder(commonFolder)

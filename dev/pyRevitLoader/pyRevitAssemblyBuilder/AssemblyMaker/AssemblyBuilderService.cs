@@ -344,11 +344,12 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         /// Includes references to core .NET assemblies, Revit API assemblies, and pyRevit runtime.
         /// </para>
         /// <para>
-        /// Perf fix for #3268 issue #3: <c>MetadataReference.CreateFromFile()</c> reads assembly
-        /// metadata from disk on every call.  These references never change during a Revit session,
-        /// so they are built once and cached statically.  A version guard ensures correctness if
-        /// the static field somehow survives across different Revit version contexts (it won't in
-        /// practice, but defensive coding costs nothing here).
+        /// Perf fix for #3268 issue #3: these paths never change during a Revit session, so they
+        /// are resolved once and cached statically.  A version guard ensures correctness if the
+        /// static field somehow survives across different Revit version contexts (it won't in
+        /// practice, but defensive coding costs nothing here).  The metadata read from them is
+        /// cached by <c>ExtensionAssemblyCompiler</c>.  A missing file surfaces when the
+        /// compilation reads it, not here.
         /// </para>
         /// </remarks>
         /// <returns>A list of reference assembly paths for the Roslyn compiler.</returns>

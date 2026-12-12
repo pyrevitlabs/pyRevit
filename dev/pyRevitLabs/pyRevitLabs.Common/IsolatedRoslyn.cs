@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.ExceptionServices;
 #if NET8_0_OR_GREATER
 using System.Runtime.Loader;
 #endif
@@ -18,39 +16,54 @@ namespace pyRevitLabs.Common {
     /// resolving event. An add-in that loaded a newer Roslyn into the default
     /// context would therefore capture the Roslyn references of any assembly
     /// bound there, and pyRevit's own compiles would fail with a
-    /// MissingMethodException. The Roslyn-using code is reached through
-    /// <see cref="Invoke(string, string, object[])"/>, which calls it on a
-    /// copy of this assembly loaded into the load context named
-    /// <see cref="ContextName"/>, so its Roslyn references resolve there.
+    /// MissingMethodException. The compile methods below reach the
+    /// Roslyn-using code through <c>RoslynEntryPoints</c> on a copy of this
+    /// assembly loaded into the load context named <see cref="ContextName"/>,
+    /// so its Roslyn references resolve there.
     ///
     /// Invariant: this class and the callers of its compile methods never
     /// reference a Roslyn type, and the Roslyn-using types are named by string
     /// only, so the default load context never binds Roslyn through them.
+    /// Only framework types cross the boundary: the copy in the isolated
+    /// context has its own type identities, so no interface is shared.
+    ///
+    /// Important: code that runs in the isolated copy must not touch static
+    /// state shared with the default copy, such as logging or configuration.
     ///
     /// Important: when that context does not exist, as in the command line
     /// tool and on .NET Framework, the same code runs directly in this
-    /// assembly. Only simple values and framework collections cross the
-    /// boundary.
+    /// assembly. The entry points are resolved on first use and kept; a
+    /// failure to load the copy, which happens when this assembly has no file
+    /// location because it was loaded from bytes, is thrown on every compile.
     /// </summary>
     public static class IsolatedRoslyn {
         /// <summary>
-        /// Name of the load context that serves pyRevit's Roslyn.
+        /// Name of the load context that serves pyRevit's Roslyn. It is also
+        /// the key under which this class finds that context.
         /// </summary>
         public const string ContextName = "pyRevit.Roslyn";
 
+        private static Lazy<EntryPoints> _entries = DefaultEntries();
+
+        private static Lazy<EntryPoints> DefaultEntries() {
+            return new Lazy<EntryPoints>(() => EntryPoints.Bind(HomeAssembly()));
+        }
+
         /// <summary>
-        /// Invokes a static method of this assembly on its copy in the
-        /// isolated context, or on this assembly when no such context exists.
+        /// Replaces the entry points the compile methods use, so a test can
+        /// pass its own load context instead of relying on the context lookup
+        /// by name. Null restores the lookup.
         /// </summary>
-        /// <param name="typeName">Full name of the type declaring the method.</param>
-        /// <param name="methodName">Name of the static method, public or not.</param>
-        /// <param name="arguments">Arguments; out parameters are written back.</param>
-        public static object Invoke(string typeName, string methodName, object[] arguments) {
+        internal static void UseEntries(EntryPoints entries) {
+            _entries = entries == null ? DefaultEntries() : new Lazy<EntryPoints>(() => entries);
+        }
+
+        internal static Assembly HomeAssembly() {
             var home = typeof(IsolatedRoslyn).Assembly;
 #if NET8_0_OR_GREATER
             home = CopyIn(AssemblyLoadContext.All.FirstOrDefault(c => c.Name == ContextName), home);
 #endif
-            return Call(home, typeName, methodName, arguments);
+            return home;
         }
 
 #if NET8_0_OR_GREATER
@@ -59,7 +72,8 @@ namespace pyRevitLabs.Common {
         /// loading it from the same file on first use. Returns the assembly
         /// itself when the context is null or already holds it.
         /// </summary>
-        public static Assembly CopyIn(AssemblyLoadContext context, Assembly assembly) {
+        /// <exception cref="ArgumentException">The assembly has no file location.</exception>
+        internal static Assembly CopyIn(AssemblyLoadContext context, Assembly assembly) {
             return context == null || AssemblyLoadContext.GetLoadContext(assembly) == context
                 ? assembly
                 : context.LoadFromAssemblyPath(assembly.Location);
@@ -67,18 +81,31 @@ namespace pyRevitLabs.Common {
 #endif
 
         /// <summary>
-        /// Calls a static method of an assembly by name and rethrows the
-        /// original exception instead of a reflection wrapper.
+        /// Creates a delegate for a static method of an assembly, looked up by
+        /// type and method name. Exceptions thrown by the method surface
+        /// unwrapped.
         /// </summary>
-        public static object Call(Assembly assembly, string typeName, string methodName, object[] arguments) {
+        internal static T Bind<T>(Assembly assembly, string typeName, string methodName) where T : class {
             var method = assembly.GetType(typeName, throwOnError: true)
                 .GetMethod(methodName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-            try {
-                return method.Invoke(null, arguments);
-            }
-            catch (TargetInvocationException ex) {
-                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-                throw;
+            if (method == null)
+                throw new MissingMethodException(typeName, methodName);
+            return (T)(object)Delegate.CreateDelegate(typeof(T), method);
+        }
+
+        internal sealed class EntryPoints {
+            private const string TypeName = "pyRevitLabs.Common.RoslynEntryPoints";
+
+            internal Func<IEnumerable<string>, string, IEnumerable<string>, IEnumerable<string>, bool, Tuple<byte[], byte[], List<string>>> CompileCSharp;
+            internal Func<IEnumerable<string>, string, IEnumerable<string>, IEnumerable<KeyValuePair<string, object>>, bool, Tuple<byte[], byte[], List<string>>> CompileVisualBasic;
+            internal Func<string, string, string, IEnumerable<string>, Tuple<bool, List<string>>> CompileExtension;
+
+            internal static EntryPoints Bind(Assembly home) {
+                return new EntryPoints {
+                    CompileCSharp = IsolatedRoslyn.Bind<Func<IEnumerable<string>, string, IEnumerable<string>, IEnumerable<string>, bool, Tuple<byte[], byte[], List<string>>>>(home, TypeName, "CompileCSharp"),
+                    CompileVisualBasic = IsolatedRoslyn.Bind<Func<IEnumerable<string>, string, IEnumerable<string>, IEnumerable<KeyValuePair<string, object>>, bool, Tuple<byte[], byte[], List<string>>>>(home, TypeName, "CompileVisualBasic"),
+                    CompileExtension = IsolatedRoslyn.Bind<Func<string, string, string, IEnumerable<string>, Tuple<bool, List<string>>>>(home, TypeName, "CompileExtension"),
+                };
             }
         }
 
@@ -94,7 +121,9 @@ namespace pyRevitLabs.Common {
             IEnumerable<string> defines,
             bool debug,
             out List<string> messages) {
-            return CompileScript("CompileCSharp", sourceFiles, assemblyName, references, defines, debug, out messages);
+            var result = _entries.Value.CompileCSharp(sourceFiles, assemblyName, references, defines, debug);
+            messages = result.Item3;
+            return Load(result.Item1, result.Item2);
         }
 
         /// <summary>
@@ -108,7 +137,9 @@ namespace pyRevitLabs.Common {
             IEnumerable<KeyValuePair<string, object>> defines,
             bool debug,
             out List<string> messages) {
-            return CompileScript("CompileVisualBasic", sourceFiles, assemblyName, references, defines, debug, out messages);
+            var result = _entries.Value.CompileVisualBasic(sourceFiles, assemblyName, references, defines, debug);
+            messages = result.Item3;
+            return Load(result.Item1, result.Item2);
         }
 
         /// <summary>
@@ -126,38 +157,16 @@ namespace pyRevitLabs.Common {
             string outputPath,
             IEnumerable<string> references,
             out List<string> errors) {
-            var arguments = new object[] { code, assemblyName, outputPath, references, null };
-            var succeeded = (bool)Invoke("pyRevitLabs.Common.ExtensionAssemblyCompiler", "Compile", arguments);
-            errors = (List<string>)arguments[4];
-            return succeeded;
+            var result = _entries.Value.CompileExtension(code, assemblyName, outputPath, references);
+            errors = result.Item2;
+            return result.Item1;
         }
 
-        private static Assembly CompileScript(
-            string method,
-            IEnumerable<string> sourceFiles,
-            string assemblyName,
-            IEnumerable<string> references,
-            object defines,
-            bool debug,
-            out List<string> messages) {
-            var directory = Path.Combine(Path.GetTempPath(), "pyrevit-script-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(directory);
-            try {
-                var output = Path.Combine(directory, assemblyName);
-                var arguments = new object[] { sourceFiles, output, references, defines, debug, null };
-                var succeeded = (bool)Invoke("pyRevitLabs.Common.CodeCompiler", method, arguments);
-                messages = (List<string>)arguments[5];
-                if (!succeeded)
-                    return null;
+        private static Assembly Load(byte[] image, byte[] pdb) {
+            if (image == null)
+                return null;
 
-                var image = File.ReadAllBytes(output);
-                return debug
-                    ? Assembly.Load(image, File.ReadAllBytes(Path.ChangeExtension(output, ".pdb")))
-                    : Assembly.Load(image);
-            }
-            finally {
-                Directory.Delete(directory, recursive: true);
-            }
+            return pdb == null ? Assembly.Load(image) : Assembly.Load(image, pdb);
         }
     }
 }

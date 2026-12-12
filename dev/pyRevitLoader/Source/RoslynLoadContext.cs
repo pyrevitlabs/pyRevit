@@ -48,7 +48,8 @@ namespace PyRevitLoader
     /// because the Visual Basic assembly served from this context needs the
     /// pyRevit core. An older Roslyn in the default context does not conflict.
     ///
-    /// Invariant: no assembly bound in the default context references Roslyn.
+    /// Invariant: no code that runs in the default context touches a Roslyn
+    /// type.
     /// The runtime binds a reference to an assembly the default context
     /// already holds at the same or a higher version without raising the
     /// Resolving event, so an add-in's newer Roslyn would capture the Roslyn

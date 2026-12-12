@@ -14,6 +14,10 @@ namespace pyRevitLabs.Common {
     /// <see cref="IsolatedRoslyn.CompileExtensionAssembly"/>, which runs it in
     /// the isolated Roslyn load context. Referencing it directly binds Roslyn
     /// in the calling load context.
+    ///
+    /// Note: metadata references are cached by path for the life of the
+    /// process, so a reference rebuilt at the same path is not picked up until
+    /// Revit restarts.
     /// </summary>
     internal static class ExtensionAssemblyCompiler {
         private static readonly ConcurrentDictionary<string, MetadataReference> References =
