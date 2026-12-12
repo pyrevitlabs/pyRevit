@@ -106,7 +106,7 @@ The names an agent run injects don't exist in a button script. Replace them:
 | `run_modify` approval | one `with revit.Transaction("Number rooms"):` block; the user undoes it with Ctrl+Z |
 
 - **Engine:** a `script.py` runs on the session's IronPython (`get_context.scripting.engines.ironpython.python`), not on the agent run engine. Write for that version. `#! python3` on the first line switches the button to CPython, only when `scripting.engines.cpython.available` is true.
-- **Modules in `lib\`:** pyRevit may reuse a button's engine between clicks, and with it the modules it already imported. A module that reads `revit.doc` at import time would then keep the document of the first click. Read `revit.doc` inside functions, or set a clean engine in the button's `bundle.yaml`:
+- **Modules in `lib\`:** every click gets a new engine, unless the extension's `extension.json` declares `"rocket_mode_compatible": "True"` and the user has Rocket mode on, which it is by default. Only then do the extension's buttons share one engine and keep the modules they already imported. Don't declare it for an extension you write unless no module stores a document, view or selection at module level: such a module would keep the document of the first click. Read `revit.doc` inside functions in any case. In a compatible extension, a button that needs its modules imported again on every click sets a clean engine in its `bundle.yaml`, which changes nothing in an extension that is not compatible:
 
   ```yaml
   engine:
