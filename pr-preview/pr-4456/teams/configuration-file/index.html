@@ -11624,7 +11624,7 @@
 <ul>
 <li><strong>Installed for the current user</strong>: <code>%APPDATA%\pyRevit\pyRevit_config.ini</code>.</li>
 <li><strong>Installed for all users</strong>: a standard user still gets a file under <code>%APPDATA%\pyRevit</code>, seeded from the machine-wide file when one exists. An elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in <code>%PROGRAMDATA%\pyRevit</code> directly.</li>
-<li><strong>Locked machine-wide file</strong>: when the file in <code>%PROGRAMDATA%\pyRevit</code> has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.</li>
+<li><strong>Locked machine-wide file</strong>: when the file in <code>%PROGRAMDATA%\pyRevit</code> has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed, except for a clone that has its own config file, which takes precedence over it.</li>
 </ul>
 <h2 id="seed-config-file">Seed Config File</h2>
 <p><code>pyrevit configs seed</code> copies the current configuration to <code>%PROGRAMDATA%\pyRevit</code>. Each user's pyRevit then starts from that file the first time it loads.</p>
