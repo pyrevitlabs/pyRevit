@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json.Linq;
 using pyRevitLabs.NLog;
@@ -33,6 +35,14 @@ namespace pyRevitExtensionParser
         {
             HostLocale = LocaleSupport.FromRevitLanguage(revitLanguageName);
         }
+
+        private static readonly Regex NumericFamilySuffix = new Regex(@"_[0-9]+$");
+
+        /// <summary>
+        /// RevitProductData derives product years from the 2000-based major version.
+        /// Reserve 20xx suffixes even for Revit releases outside the loader's supported years.
+        /// </summary>
+        private static readonly Regex RevitYearFamilySuffix = new Regex(@"_20[0-9]{2}$");
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         internal static IParserLogger ParserLogger { get; private set; }
@@ -1139,7 +1149,7 @@ namespace pyRevitExtensionParser
                         scriptPath = yaml;
                 }
 
-                if (scriptPath == null)
+                if (scriptPath == null && componentType != CommandComponentType.ContentButton)
                 {
                     var validEndings = new[] { "script", "_script", "-script", ".script" };
                     var dirFiles = bundleDirFiles.Where(f =>
@@ -1237,80 +1247,20 @@ namespace pyRevitExtensionParser
                 // and configScriptPath being the alternative content (CTRL+Click)
                 if (componentType == CommandComponentType.ContentButton)
                 {
-                    // Try to get content from bundle.yaml metadata first
-                    if (bundleInComponent != null && !string.IsNullOrEmpty(bundleInComponent.Content))
-                    {
-                        scriptPath = ResolveContentPath(dir, bundleInComponent.Content);
-                    }
-
-                    // If no content in metadata, use naming convention
+                    var families = bundleDirFiles.Where(file =>
+                        Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
+                    scriptPath = ResolveContentPath(dir, bundleInComponent?.Content)
+                        ?? FindContentFile(families, "content", revitYear)
+                        ?? FindLegacyContentFile(families, revitYear);
                     if (scriptPath == null)
                     {
-                        // Look for version-specific content first: content_{version}.rfa
-                        var versionedContent = bundleDirFiles.FirstOrDefault(f =>
-                        {
-                            var name = Path.GetFileName(f);
-                            return name.StartsWith("content_", StringComparison.OrdinalIgnoreCase)
-                                && name.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase);
-                        });
-                        if (versionedContent != null)
-                        {
-                            scriptPath = versionedContent;
-                        }
-                        else
-                        {
-                            // Look for default content.rfa
-                            var defaultContent = Path.Combine(dir, "content.rfa");
-                            if (FileExists(defaultContent))
-                            {
-                                scriptPath = defaultContent;
-                            }
-                            else
-                            {
-                                // Look for any .rfa file in the directory
-                                var anyRfa = bundleDirFiles.FirstOrDefault(f =>
-                                    f.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase));
-                                if (anyRfa != null)
-                                {
-                                    scriptPath = anyRfa;
-                                }
-                            }
-                        }
+                        LogWarning($"'{dir}': no matching or generic content family for Revit year {revitYear}; skipping.");
+                        continue;
                     }
 
-                    // Handle alternative content (CTRL+Click)
-                    if (bundleInComponent != null && !string.IsNullOrEmpty(bundleInComponent.ContentAlt))
-                    {
-                        configScriptPath = ResolveContentPath(dir, bundleInComponent.ContentAlt);
-                    }
-                    else
-                    {
-                        // Look for version-specific alternative content: other_{version}.rfa
-                        var versionedAltContent = bundleDirFiles.FirstOrDefault(f =>
-                        {
-                            var name = Path.GetFileName(f);
-                            return name.StartsWith("other_", StringComparison.OrdinalIgnoreCase)
-                                && name.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase);
-                        });
-                        if (versionedAltContent != null)
-                        {
-                            configScriptPath = versionedAltContent;
-                        }
-                        else
-                        {
-                            // Look for default other.rfa
-                            var defaultAltContent = Path.Combine(dir, "other.rfa");
-                            if (FileExists(defaultAltContent))
-                            {
-                                configScriptPath = defaultAltContent;
-                            }
-                            else
-                            {
-                                // Fall back to main content path
-                                configScriptPath = scriptPath;
-                            }
-                        }
-                    }
+                    configScriptPath = !string.IsNullOrEmpty(bundleInComponent?.ContentAlt)
+                        ? ResolveContentPath(dir, bundleInComponent.ContentAlt)
+                        : FindContentFile(families, "other", revitYear) ?? scriptPath;
                 }
 
                 // Look for on/off icons for smartbuttons and toggle buttons
@@ -1630,6 +1580,65 @@ namespace pyRevitExtensionParser
             }
 
             return null;
+        }
+
+        private static string FindContentFile(string[] families, string role, int revitYear)
+        {
+            string FindByStem(string stem)
+            {
+                return families.FirstOrDefault(file =>
+                           Path.GetFileNameWithoutExtension(file).Equals(stem, StringComparison.OrdinalIgnoreCase))
+                    ?? families.FirstOrDefault(file => MatchesContentStem(Path.GetFileNameWithoutExtension(file), stem));
+            }
+
+            var versioned = revitYear > 0
+                ? FindByStem(role + "_" + revitYear.ToString(CultureInfo.InvariantCulture))
+                : null;
+            return versioned ?? FindByStem(role);
+        }
+
+        private static bool MatchesContentStem(string name, string stem)
+        {
+            if (!name.EndsWith(stem, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var prefixLength = name.Length - stem.Length;
+            return prefixLength == 0 || "_- .".IndexOf(name[prefixLength - 1]) >= 0;
+        }
+
+        private static string FindLegacyContentFile(string[] families, int revitYear)
+        {
+            var hostYearSuffix = revitYear > 0
+                ? "_" + revitYear.ToString(CultureInfo.InvariantCulture)
+                : null;
+            var hostYearFamilies = new List<string>();
+            var unversionedFamilies = new List<string>();
+            foreach (var family in families)
+            {
+                var stem = Path.GetFileNameWithoutExtension(family);
+                var suffix = NumericFamilySuffix.Match(stem);
+                var roleStem = suffix.Success ? stem.Substring(0, suffix.Index) : stem;
+                var hasRevitYearSuffix = RevitYearFamilySuffix.IsMatch(stem);
+                if (hasRevitYearSuffix && MatchesContentStem(roleStem, "content"))
+                    return null;
+
+                if (MatchesContentStem(roleStem, "other"))
+                    continue;
+
+                if (!hasRevitYearSuffix)
+                    unversionedFamilies.Add(family);
+                else if (hostYearSuffix != null && stem.EndsWith(hostYearSuffix, StringComparison.Ordinal))
+                    hostYearFamilies.Add(family);
+            }
+
+            return FirstByName(hostYearFamilies) ?? FirstByName(unversionedFamilies);
+        }
+
+        private static string FirstByName(List<string> families)
+        {
+            return families.OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(file => file, StringComparer.Ordinal)
+                .FirstOrDefault();
         }
 
         /// <summary>
