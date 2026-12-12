@@ -3,6 +3,7 @@
 import sys
 from Autodesk.Revit.DB import Transaction, TransactionGroup
 from pyrevit import revit, DB, script, forms
+from pyrevit.coreutils import get_exception_message
 from pyrevit.framework import List
 
 open_docs = forms.select_open_docs(title="Select Destination Documents")
@@ -148,7 +149,7 @@ with forms.ProgressBar(cancellable=True) as pb:
                         dest_doc.Title,
                         legend_name,
                         "Error setting element overrides: {}\n{} in {}".format(
-                            ex, src_id, dest_doc.Title
+                            get_exception_message(ex), src_id, dest_doc.Title
                         ),
                     )
 

@@ -5,6 +5,7 @@ import sys
 import traceback
 import time
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.revit.db.query import (
     get_project_parameters,
     iter_project_parameters,
@@ -37,7 +38,7 @@ def test_debug_imports():
         return True
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -85,7 +86,7 @@ def test_basic_functionality():
         return True
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -130,7 +131,7 @@ def test_early_termination():
             return False
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -178,7 +179,7 @@ def test_boolean_return():
             return False
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -254,7 +255,7 @@ def test_performance():
         return True
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -282,7 +283,7 @@ def test_list_parameters():
         return True
 
     except Exception as e:
-        output.print_md("   [ERROR] Error: {}".format(str(e)))
+        output.print_md("   [ERROR] Error: {}".format(get_exception_message(e)))
         traceback.print_exc()
         return False
 
@@ -310,7 +311,7 @@ def run_all_tests():
                 passed += 1
         except Exception as e:
             output.print_md("## [CRASHED] {}".format(test_name))
-            output.print_md("Error: {}".format(str(e)))
+            output.print_md("Error: {}".format(get_exception_message(e)))
             traceback.print_exc()
 
     output.print_md("---")

@@ -147,7 +147,7 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
                 rejection = excp.RouteHandlerTimedOutException(item.request)
         except Exception as event_error:
             rejection = excp.RouteHandlerDeniedException(
-                item.request, message=str(event_error)
+                item.request, message=get_exception_message(event_error)
             )
         if rejection is not None and dispatcher.cancel(item, rejection):
             return rejection

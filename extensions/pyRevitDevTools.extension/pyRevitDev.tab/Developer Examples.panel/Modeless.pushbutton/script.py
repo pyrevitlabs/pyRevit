@@ -1,5 +1,6 @@
 from pyrevit import revit, DB
 from pyrevit import forms, script, EXEC_PARAMS
+from pyrevit.coreutils import get_exception_message
 from pyrevit.revit.events import execute_in_revit_context, handle, stop_events
 from pyrevit.compat import get_elementid_value_func
 
@@ -135,8 +136,11 @@ class ExampleUI(forms.WPFWindow):
                 self.selected_element = element
                 self._update_element_info(element)
         except Exception as ex:
-            print(ex)
-            self.dispatch(forms.alert, "Error picking element: {}".format(ex))
+            print(get_exception_message(ex))
+            self.dispatch(
+                forms.alert,
+                "Error picking element: {}".format(get_exception_message(ex)),
+            )
 
     def _update_element_info(self, element):
         """Update the UI with element info."""
@@ -159,7 +163,9 @@ class ExampleUI(forms.WPFWindow):
         except Exception as ex:
             forms.alert(
                 "ERROR (Expected):\n\n{}\n\n"
-                "This is why you need execute_in_revit_context!".format(ex)
+                "This is why you need execute_in_revit_context!".format(
+                    get_exception_message(ex)
+                )
             )
 
     def update_correct_clicked(self, sender, args):

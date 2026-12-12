@@ -7,6 +7,7 @@ unsupported symbols raise PyRevitCPythonNotSupported("pyrevit.forms.<symbol>").
 
 import unittest
 from pyrevit.unittests.runner import run_test_case
+from pyrevit.coreutils import get_exception_message
 
 
 class TestClass(unittest.TestCase):
@@ -28,7 +29,9 @@ class TestClass(unittest.TestCase):
         try:
             from pyrevit import forms  # noqa: F401
         except Exception as err:
-            self.fail("pyrevit.forms import failed: {}".format(err))
+            self.fail(
+                "pyrevit.forms import failed: {}".format(get_exception_message(err))
+            )
 
     def test_pyrevit_forms_dockable_panel_exported(self):
         """Dockable panels are part of the CPython forms surface."""
@@ -48,7 +51,11 @@ class TestClass(unittest.TestCase):
         except PyRevitCPythonNotSupported as err:
             self.assertEqual("pyrevit.forms.does_not_exist", err.feature_name)
         except Exception as err:
-            self.fail("Unexpected error type for missing symbol: {}".format(err))
+            self.fail(
+                "Unexpected error type for missing symbol: {}".format(
+                    get_exception_message(err)
+                )
+            )
 
     def test_ouput_markdown(self):
         """Issue #2130."""

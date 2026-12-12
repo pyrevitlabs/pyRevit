@@ -6,6 +6,7 @@ parameters to zero or null."""
 from pyrevit import revit, DB
 from pyrevit import script
 from pyrevit import forms
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_value_func
 
 get_elementid_value = get_elementid_value_func()
@@ -41,7 +42,7 @@ def reset_param(family_param, reset_message):
             revit.doc.FamilyManager.Set(family_param, "")
             reset_message += "\n\tValue set to empty string"
     except Exception as e:
-        reset_message += "\n\tFailed reset. | %s" % str(e)
+        reset_message += "\n\tFailed reset. | %s" % get_exception_message(e)
     return reset_message
 
 

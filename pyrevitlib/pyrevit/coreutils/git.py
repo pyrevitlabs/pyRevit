@@ -9,6 +9,7 @@ from collections import OrderedDict
 
 from pyrevit import HOST_APP, PyRevitException
 from pyrevit.compat import safe_strtype
+from pyrevit.coreutils import get_exception_message
 from pyrevit import framework
 from pyrevit.framework import DateTime, DateTimeOffset
 from pyrevit.coreutils.logger import get_logger
@@ -166,9 +167,9 @@ def _process_git_error(exception_err):
         "credentials could not be read",
     )
     if any(marker in exception_msg for marker in auth_markers):
-        raise PyRevitGitAuthenticationError(exception_msg)
+        raise PyRevitGitAuthenticationError(get_exception_message(exception_err))
     else:
-        raise PyRevitException(exception_msg)
+        raise PyRevitException(get_exception_message(exception_err))
 
 
 def get_repo(repo_dir):

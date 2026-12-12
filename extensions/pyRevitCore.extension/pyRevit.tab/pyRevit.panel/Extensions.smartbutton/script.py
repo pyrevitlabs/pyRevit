@@ -807,7 +807,9 @@ class ExtensionsWindow(forms.WPFWindow):
                 "Error installing custom extension. | {}".format(custom_install_err)
             )
             forms.alert(
-                "Error installing extension: \n{}".format(str(custom_install_err)),
+                "Error installing extension: \n{}".format(
+                    coreutils.get_exception_message(custom_install_err)
+                ),
                 exitscript=False,
             )
 
@@ -835,7 +837,9 @@ class ExtensionsWindow(forms.WPFWindow):
         except Exception as pkg_remove_err:
             logger.error("Error removing package. | {}".format(pkg_remove_err))
             forms.alert(
-                "Error removing extension:\n{}".format(str(pkg_remove_err)),
+                "Error removing extension:\n{}".format(
+                    coreutils.get_exception_message(pkg_remove_err)
+                ),
                 exitscript=False,
             )
 

@@ -37,6 +37,7 @@ def load_bridge():
     logger_module.get_logger = lambda name: logging.getLogger(name)
     coreutils_module = types.ModuleType("pyrevit.coreutils")
     coreutils_module.logger = logger_module
+    coreutils_module.get_exception_message = str
     compat_module = types.ModuleType("pyrevit.compat")
     compat_module.safe_strtype = str
     pyrevit_module = types.ModuleType("pyrevit")

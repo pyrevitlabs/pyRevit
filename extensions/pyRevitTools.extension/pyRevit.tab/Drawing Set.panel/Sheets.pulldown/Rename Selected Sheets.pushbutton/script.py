@@ -2,6 +2,7 @@
 
 from pyrevit import revit, DB
 from pyrevit import forms
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_value_func
 
 get_elementid_value = get_elementid_value_func()
@@ -155,7 +156,9 @@ def _execute_renames(rename_pairs):
                         "sheet_number": pair["sheet"].SheetNumber,
                         "old_name": pair["old_name"],
                         "new_name": pair["new_name"],
-                        "reason": "Could not assign temporary name: {}".format(err),
+                        "reason": "Could not assign temporary name: {}".format(
+                            get_exception_message(err)
+                        ),
                     }
                 )
 
@@ -184,14 +187,16 @@ def _execute_renames(rename_pairs):
                         restore_reason = (
                             " Could not restore original name: {}. "
                             "Sheet was kept on temporary name: {}.".format(
-                                restore_err, temp_name
+                                get_exception_message(restore_err), temp_name
                             )
                         )
                     except Exception as temp_restore_err:
                         restore_reason = (
                             " Could not restore original name: {}. "
                             "Could not restore temporary name {} either: {}.".format(
-                                restore_err, temp_name, temp_restore_err
+                                get_exception_message(restore_err),
+                                temp_name,
+                                get_exception_message(temp_restore_err),
                             )
                         )
                 failed.append(
@@ -200,7 +205,7 @@ def _execute_renames(rename_pairs):
                         "old_name": pair["old_name"],
                         "new_name": pair["new_name"],
                         "reason": "Could not assign target name: {}.{}".format(
-                            err, restore_reason
+                            get_exception_message(err), restore_reason
                         ),
                     }
                 )

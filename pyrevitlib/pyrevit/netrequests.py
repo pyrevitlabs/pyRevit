@@ -218,7 +218,9 @@ class Response(object):
             return json.loads(self._text)
 
         except Exception as ex:
-            raise RequestException("Invalid JSON: {}".format(ex))
+            raise RequestException(
+                "Invalid JSON: {}".format(_get_exception_message(ex))
+            )
 
     def raise_for_status(self):
         if not self.ok:

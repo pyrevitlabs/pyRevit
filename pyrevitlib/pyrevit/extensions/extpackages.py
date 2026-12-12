@@ -11,7 +11,7 @@ from pyrevit import PyRevitException, HOST_APP, EXTENSIONS_DEFAULT_DIR
 from pyrevit import labs
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils.logger import get_logger
-from pyrevit.coreutils import git, fully_remove_dir
+from pyrevit.coreutils import git, fully_remove_dir, get_exception_message
 from pyrevit.userconfig import user_config
 
 from pyrevit import extensions as exts
@@ -387,7 +387,7 @@ def _update_extpkgs(ext_def_file, loaded_pkgs):
         except Exception as def_file_err:
             print(
                 "Can not parse plugin ext definition file: {} | {}".format(
-                    ext_def_file, def_file_err
+                    ext_def_file, get_exception_message(def_file_err)
                 )
             )
             return

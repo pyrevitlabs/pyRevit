@@ -2,6 +2,7 @@
 
 from pyrevit import revit, DB
 from pyrevit import forms
+from pyrevit.coreutils import get_exception_message
 
 doc = revit.doc
 
@@ -24,4 +25,4 @@ for sschema in sschemas:
         try:
             doc.EraseSchemaAndAllEntities(sschema)
         except Exception as e:
-            print(e)
+            print(get_exception_message(e))

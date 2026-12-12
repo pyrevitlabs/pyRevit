@@ -320,7 +320,9 @@ def _get_or_create_sfm(view, number_of_measurements=1):
         except Exception as ex:
             raise PyRevitException(
                 "Could not create a SpatialFieldManager for view '{}'. "
-                "Does this view type support AVF? ({})".format(view.Name, ex)
+                "Does this view type support AVF? ({})".format(
+                    view.Name, get_exception_message(ex)
+                )
             )
         if number_of_measurements == 1:
             measurement_names = List[System.String]()
