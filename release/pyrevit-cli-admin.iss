@@ -59,8 +59,8 @@ Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters
 Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
+Filename: "{sys}\cmd.exe"; RunOnceId: "ClearCaches"; Parameters: "/c exit 0"; Flags: runhidden
+Filename: "{sys}\cmd.exe"; RunOnceId: "DetachClones"; Parameters: "/c exit 0"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden runascurrentuser
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=machine"; Flags: runhidden runascurrentuser
 
@@ -158,6 +158,15 @@ begin
     Log('pyrevit exited with code ' + IntToStr(ResultCode) + ': ' + Params);
     Result := False;
   end;
+end;
+
+<event('CurUninstallStepChanged')>
+procedure ResetExistingSetupBeforeUninstall(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
+    Exit;
+  RunPyRevitCommand('caches clear --all');
+  RunPyRevitCommand('detach --all');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

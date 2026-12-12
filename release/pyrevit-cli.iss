@@ -59,8 +59,8 @@ Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters
 Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden; Check: not FullInstallRegistered
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden; Check: not FullInstallRegistered
+Filename: "{sys}\cmd.exe"; RunOnceId: "ClearCaches"; Parameters: "/c exit 0"; Flags: runhidden
+Filename: "{sys}\cmd.exe"; RunOnceId: "DetachClones"; Parameters: "/c exit 0"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=user"; Flags: runhidden
 
@@ -168,6 +168,19 @@ begin
     Exit;
   RunPyRevitCommand('caches clear --all');
   RunPyRevitCommand('detach --all');
+end;
+
+<event('CurUninstallStepChanged')>
+procedure ResetExistingSetupBeforeUninstall(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+  PyRevitExe: String;
+begin
+  if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
+    Exit;
+  PyRevitExe := ExpandConstant('{app}\bin\pyrevit.exe');
+  Exec(PyRevitExe, 'caches clear --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(PyRevitExe, 'detach --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 function FindShadowingPyRevitExe: String;
