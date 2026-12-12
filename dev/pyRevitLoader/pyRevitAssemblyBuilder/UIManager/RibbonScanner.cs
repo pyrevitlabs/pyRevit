@@ -345,6 +345,15 @@ namespace pyRevitAssemblyBuilder.UIManager
                     var tabKey = BuildKey("tab", tab.Title ?? tab.Id, null);
 
                     // Only process if this is a registered pyRevit tab that wasn't touched
+                    var isNativeTarget = NativeTabRegistry.IsReservedTab(tab.Id);
+                    if (isNativeTarget && untouchedElements.Contains(tabKey))
+                    {
+                        tab.Tag = null;
+                        HideRegularPanels(tab);
+                        _logger.Debug($"Native tab '{tab.Title}' is no longer a pyRevit tab; hid its regular pyRevit panels.");
+                        continue;
+                    }
+
                     if (untouchedElements.Contains(tabKey))
                     {
                         // Deactivate: set visible=false, enabled=false (matching Python behavior)
@@ -504,6 +513,16 @@ namespace pyRevitAssemblyBuilder.UIManager
             catch (Exception ex)
             {
                 _logger.Debug($"Failed to deactivate tab '{tab?.Title}': {ex.Message}");
+            }
+        }
+
+        private void HideRegularPanels(RibbonTab tab)
+        {
+            foreach (var panelObj in tab.Panels.ToList())
+            {
+                var panel = panelObj as RibbonPanel;
+                if (panel != null && NativeTabPanelNaming.IsRegularPanelId(panel.Source?.Id))
+                    DeactivatePanel(panel);
             }
         }
 

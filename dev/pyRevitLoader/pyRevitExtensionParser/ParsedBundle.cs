@@ -592,6 +592,28 @@ namespace pyRevitExtensionParser
         public List<string> Modules { get; set; } = new List<string>();
 
         /// <summary>
+        /// Gets or sets the Revit category names a panel on a native tab is limited to.
+        /// </summary>
+        /// <remarks>
+        /// Only used by panels under a reserved native tab such as <c>Modify.tab</c>. An empty list
+        /// means the panel is shown for any selection.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// categories:
+        ///   - Walls
+        ///   - Floors
+        /// </code>
+        /// </example>
+        public List<string> Categories { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Gets or sets whether a tab bundle named after a reserved native Revit tab, such as <c>Modify.tab</c>,
+        /// extends that native tab. Defaults to <c>false</c>, which keeps the folder a regular pyRevit tab.
+        /// </summary>
+        public bool Native { get; set; }
+
+        /// <summary>
         /// Gets or sets the list of members for ComboBox controls.
         /// </summary>
         /// <remarks>

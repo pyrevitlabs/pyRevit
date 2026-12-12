@@ -895,7 +895,7 @@ namespace pyRevitExtensionParser
                     var targetIndex = children.IndexOf(target);
                     children.Insert(targetIndex, item);
                 }
-                else if (item != null && target == null && extension != null && !string.IsNullOrEmpty(tabName))
+                else if (item != null && target == null && extension != null && !string.IsNullOrEmpty(tabName) && !component.IsNativeTab)
                 {
                     // Item found but target not found - this is an external directive
                     // (e.g., "Packages & Tags[before:Modify]" where Modify is a native Revit panel)
@@ -931,7 +931,7 @@ namespace pyRevitExtensionParser
                     var targetIndex = children.IndexOf(target);
                     children.Insert(targetIndex + 1, item);
                 }
-                else if (item != null && target == null && extension != null && !string.IsNullOrEmpty(tabName))
+                else if (item != null && target == null && extension != null && !string.IsNullOrEmpty(tabName) && !component.IsNativeTab)
                 {
                     // Item found but target not found - this is an external directive
                     extension.ExternalLayoutDirectives.Add(new ExternalLayoutDirective
@@ -1536,6 +1536,8 @@ namespace pyRevitExtensionParser
                     CommandClass = bundleInComponent?.CommandClass,
                     AvailabilityClass = bundleInComponent?.AvailabilityClass,
                     Modules = bundleInComponent?.Modules ?? new List<string>(),
+                    Categories = bundleInComponent?.Categories ?? new List<string>(),
+                    IsNativeTab = componentType == CommandComponentType.Tab && (bundleInComponent?.Native ?? false) && NativeTabRegistry.IsReservedTab(displayName),
                     LocalizedTitles = (finalLocalizedTitles != null && finalLocalizedTitles.Count > 0) ? finalLocalizedTitles : null,
                     LocalizedTooltips = (finalLocalizedTooltips != null && finalLocalizedTooltips.Count > 0) ? finalLocalizedTooltips : null,
                     LocalizedHelpUrls = (finalLocalizedHelpUrls != null && finalLocalizedHelpUrls.Count > 0) ? finalLocalizedHelpUrls : null,
