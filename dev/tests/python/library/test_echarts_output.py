@@ -231,17 +231,21 @@ class EChartsOutputTests(unittest.TestCase):
         race.data.new_dataset("Doors").data = [1, 4]
         race.draw()
         initializer = self.output.inject_script.call_args.args[0]
-        labels = initializer.split("const labels = ", 1)[1].split(";\n", 1)[0]
-        self.assertIn(label.replace("<", "\\u003c"), labels)
-        self.assertEqual(json.loads(labels), ["Start", label])
+        runtime_data = initializer.split("const runtimeData = ", 1)[1].split(";\n", 1)[
+            0
+        ]
+        self.assertIn(label.replace("<", "\\u003c"), runtime_data)
+        self.assertEqual(json.loads(runtime_data)["labels"], ["Start", label])
 
         drilldown = self.presets.EChartsDrilldown(self.output)
         drilldown.data.new_dataset("Doors").data = [(label, [(label, 4)])]
         drilldown.draw()
         initializer = self.output.inject_script.call_args.args[0]
-        groups = initializer.split("new Map(", 1)[1].split(".map(", 1)[0]
-        self.assertIn(label.replace("<", "\\u003c"), groups)
-        self.assertEqual(json.loads(groups)[0]["rows"], [[label, 4]])
+        runtime_data = initializer.split("const runtimeData = ", 1)[1].split(";\n", 1)[
+            0
+        ]
+        self.assertIn(label.replace("<", "\\u003c"), runtime_data)
+        self.assertEqual(json.loads(runtime_data)["groups"][0]["rows"], [[label, 4]])
 
     def test_line_race_preserves_axis_overrides_and_scales_fractional_data(self):
         """Keep caller-owned options untouched through repeated draws."""
@@ -773,3 +777,202 @@ Promise.all([
             ):
                 with self.assertRaises(ValueError):
                     bad()
+
+    def test_stacked_line_race_bounds_cover_stacked_totals(self):
+        """Scale stacked line races from per-step positive and negative totals."""
+        stacked = self.presets.EChartsRace(self.output, "line", 1000)
+        stacked.set_stack("total")
+        stacked.data.labels = ["Week 1", "Week 2"]
+        stacked.data.new_dataset("Arch").data = [10, 10]
+        stacked.data.new_dataset("Struct").data = [10, 10]
+        self.assertEqual(stacked._option()["yAxis"]["min"], 0)
+        self.assertEqual(stacked._option()["yAxis"]["max"], 21)
+
+        signed = self.presets.EChartsRace(self.output, "line", 1000)
+        signed.set_stack("total")
+        signed.data.labels = ["Week 1", "Week 2"]
+        signed.data.new_dataset("Arch").data = [-5, 10]
+        signed.data.new_dataset("Struct").data = [-6, 15]
+        self.assertEqual(signed._option()["yAxis"]["min"], -12)
+        self.assertEqual(signed._option()["yAxis"]["max"], 27)
+
+        mixed = self.presets.EChartsRace(self.output, "line", 1000)
+        mixed.set_stack("total")
+        mixed.data.labels = ["Week 1", "Week 2"]
+        mixed.data.new_dataset("Arch").data = [10, -4]
+        mixed.data.new_dataset("Struct").data = [-3, 12]
+        self.assertEqual(mixed._option()["yAxis"]["min"], -5)
+        self.assertEqual(mixed._option()["yAxis"]["max"], 13)
+
+        fractional = self.presets.EChartsRace(self.output, "line", 1000)
+        fractional.set_stack("total")
+        fractional.data.labels = ["Week 1", "Week 2"]
+        fractional.data.new_dataset("Arch").data = [0.1, 0.25]
+        fractional.data.new_dataset("Struct").data = [0.2, 0.35]
+        self.assertEqual(fractional._option()["yAxis"]["min"], 0)
+        self.assertAlmostEqual(fractional._option()["yAxis"]["max"], 0.63)
+
+        with_gaps = self.presets.EChartsRace(self.output, "line", 1000)
+        with_gaps.set_stack("total")
+        with_gaps.data.labels = ["Week 1", "Week 2"]
+        with_gaps.data.new_dataset("Arch").data = [10, float("nan")]
+        with_gaps.data.new_dataset("Struct").data = [None, 8]
+        self.assertEqual(with_gaps._option()["yAxis"]["max"], 11)
+
+    def test_race_and_drilldown_browser_fallbacks_preserve_full_data(self):
+        """Show every race frame, bar-race label, and drill-down detail on CDN failure."""
+        line_race = self.presets.EChartsRace(self.output, "line", 1000)
+        line_race.set_title("Line race")
+        line_race.data.labels = ["Week 1", "Week 2", "Week 3"]
+        arch = line_race.data.new_dataset("Architecture")
+        arch.data = [4, None, 12]
+        arch.set_item_style(2, color="gold")
+        line_race.data.new_dataset("Structure").data = [2, 7, 15]
+        line_race.draw()
+        line_race_script = self.output.inject_script.call_args.args[0]
+
+        bar_race = self.presets.EChartsRace(self.output, "bar", 1000)
+        bar_race.set_title("Bar race")
+        bar_race.data.labels = ["Q1", "Q2"]
+        bar_arch = bar_race.data.new_dataset("Architecture")
+        bar_arch.data = [16, 24]
+        bar_arch.set_color("#5470c6")
+        bar_race.data.new_dataset("Structure").data = [10, 28]
+        bar_race.draw()
+        bar_race_script = self.output.inject_script.call_args.args[0]
+
+        drilldown = self.presets.EChartsDrilldown(self.output)
+        drilldown.set_title("Model elements")
+        drilldown.data.new_dataset("Count").data = [
+            ("Walls", [("Exterior", 24), ("Interior", 18)]),
+            ("Doors", [("Missing", None), ("Single", 7)]),
+        ]
+        drilldown.draw()
+        drilldown_script = self.output.inject_script.call_args.args[0]
+
+        fixtures = {
+            "lineRace": line_race_script,
+            "barRace": bar_race_script,
+            "drilldown": drilldown_script,
+        }
+        script = """
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const sources = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+function element() {
+    return {
+        children: [], style: {}, isConnected: true,
+        addEventListener(name, callback) {this[name] = callback;},
+        appendChild(child) {this.children.push(child); return child;},
+        replaceChildren(...children) {this.children = children;},
+        remove() {},
+        createCaption() {return this.appendChild(element());},
+        createTHead() {return this.appendChild(element());},
+        createTBody() {return this.appendChild(element());},
+        insertRow() {return this.appendChild(element());},
+        insertCell() {return this.appendChild(element());}
+    };
+}
+async function runFallback(kind) {
+    const root = element();
+    const document = {
+        getElementById: () => root,
+        createElement: element,
+        head: {appendChild: script => script.onerror()}
+    };
+    const context = {
+        document,
+        window: {},
+        ResizeObserver: class {observe() {}},
+        console: {error() {}},
+        setTimeout,
+        clearTimeout
+    };
+    vm.runInNewContext(sources[kind], context);
+    await new Promise(resolve => setImmediate(resolve));
+    const table = root.children[1];
+    return {
+        caption: table.children[0].textContent,
+        headers: table.children[1].children[0].children.map(cell => cell.textContent),
+        rows: table.children[2].children.map(row => row.children.map(cell => cell.textContent))
+    };
+}
+async function runPlayback(kind) {
+    const updates = [];
+    const intervals = [];
+    const root = element();
+    const document = {
+        getElementById: () => root,
+        createElement: element,
+        head: {appendChild: script => script.onload()}
+    };
+    const chart = {
+        isDisposed: () => false,
+        setOption: value => updates.push(value)
+    };
+    const context = {
+        document,
+        window: {echarts: {init: () => chart}},
+        ResizeObserver: class {observe() {}},
+        console: {error() {}},
+        setTimeout,
+        clearTimeout,
+        setInterval: fn => {intervals.push(fn); return intervals.length;},
+        clearInterval() {}
+    };
+    vm.runInNewContext(sources[kind], context);
+    await new Promise(resolve => setImmediate(resolve));
+    intervals[0]();
+    return updates;
+}
+(async () => {
+    const lineTable = await runFallback("lineRace");
+    assert.equal(lineTable.caption, "Line race");
+    assert.deepEqual(lineTable.headers, ["Series", "Category", "Value"]);
+    assert.deepEqual(lineTable.rows, [
+        ["Architecture", "Week 1", "4"],
+        ["Architecture", "Week 2", ""],
+        ["Architecture", "Week 3", "12"],
+        ["Structure", "Week 1", "2"],
+        ["Structure", "Week 2", "7"],
+        ["Structure", "Week 3", "15"]
+    ]);
+
+    const barTable = await runFallback("barRace");
+    assert.equal(barTable.caption, "Bar race");
+    assert.deepEqual(barTable.headers, ["Series", "Category", "Value"]);
+    assert.deepEqual(barTable.rows, [
+        ["Architecture", "Q1", "16"],
+        ["Architecture", "Q2", "24"],
+        ["Structure", "Q1", "10"],
+        ["Structure", "Q2", "28"]
+    ]);
+
+    const drillTable = await runFallback("drilldown");
+    assert.equal(drillTable.caption, "Model elements");
+    assert.deepEqual(drillTable.headers, ["Category", "Detail", "Value"]);
+    assert.deepEqual(drillTable.rows, [
+        ["Walls", "Exterior", "24"],
+        ["Walls", "Interior", "18"],
+        ["Doors", "Missing", ""],
+        ["Doors", "Single", "7"]
+    ]);
+
+    const lineUpdates = await runPlayback("lineRace");
+    assert.equal(lineUpdates[2].series[0].data.length, 2);
+    const barUpdates = await runPlayback("barRace");
+    assert.equal(barUpdates[2].title.subtext, "Q2");
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
+"""
+        result = subprocess.run(
+            ["node", "-e", script],
+            input=json.dumps(fixtures),
+            encoding="utf-8",
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)

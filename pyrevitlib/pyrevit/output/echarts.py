@@ -20,6 +20,7 @@ _RENDER = """
 (function () {
     const chartId = %s;
     const option = %s;
+    const runtimeData = %s;
     const prepare = %s;
     const attach = %s;
 
@@ -29,7 +30,7 @@ _RENDER = """
             (error?.message || "Check access to cdn.jsdelivr.net and the chart options.");
         container.replaceChildren(message);
         container.style.height = "auto";
-        const [rows, columns, title] = fallbackFromOption(option);
+        const [rows, columns, title] = fallbackFromOption(option, runtimeData);
         if (!rows.length) return;
 
         const table = document.createElement("table");
@@ -66,8 +67,42 @@ _RENDER = """
         );
     }
 
-    function fallbackFromOption(option) {
-        const title = option?.title?.text || "Chart data";
+    function fallbackFromOption(option, runtimeData) {
+        const title = asList(option?.title)[0]?.text || "Chart data";
+        if (runtimeData?.kind === "drilldown") {
+            const rows = [];
+            for (const group of asList(runtimeData.groups)) {
+                for (const entry of asList(group?.rows)) {
+                    const pair = asList(entry);
+                    rows.push([
+                        fallbackText(group?.name),
+                        fallbackText(pair[0]),
+                        fallbackText(pair[1])
+                    ]);
+                }
+            }
+            return [rows, ["Category", "Detail", "Value"], title];
+        }
+        if (runtimeData?.kind === "race") {
+            const rows = [];
+            const isLine = runtimeData.labels === null;
+            const categories = isLine
+                ? asList(asList(option?.xAxis)[0]?.data)
+                : asList(runtimeData.labels);
+            const names = asList(runtimeData.names).length
+                ? asList(runtimeData.names)
+                : (isLine
+                    ? asList(option?.series).map(spec => spec?.name)
+                    : asList(asList(option?.yAxis)[0]?.data));
+            asList(runtimeData.values).forEach((seriesValues, seriesIndex) => {
+                asList(seriesValues).forEach((value, index) => rows.push([
+                    fallbackText(names[seriesIndex]),
+                    fallbackText(categories[index]),
+                    fallbackText(value)
+                ]));
+            });
+            return [rows, ["Series", "Category", "Value"], title];
+        }
         const series = asList(option?.series).filter(item => item && typeof item === "object");
         const kind = series.find(item => item.type)?.type;
         if (kind === "radar") {
@@ -164,7 +199,9 @@ _RENDER = """
             }
             return [rows, ["Series", "Date", "Value"], title];
         }
-        const categories = asList(asList(option?.xAxis)[0]?.data);
+        const categories = asList(
+            asList(option?.xAxis)[0]?.data ?? asList(option?.yAxis)[0]?.data
+        );
         const rows = [];
         for (const spec of series) {
             asList(spec.data).forEach((value, index) => rows.push([
@@ -872,6 +909,9 @@ class EChartsChart(object):
             title=_literal_table_text(title),
         )
 
+    def _runtime_data(self):
+        return None
+
     def _runtime_hooks(self):
         return "() => {}", "() => {}"
 
@@ -893,6 +933,7 @@ class EChartsChart(object):
                 _css_size(self._width), _css_size(self._height)
             )
         option = _js_data(option)
+        runtime_data = _js_data(self._runtime_data())
         prepare, attach = self._runtime_hooks()
         self._output.print_html(
             '<div id="{}" style="{}"></div>'.format(
@@ -904,6 +945,7 @@ class EChartsChart(object):
             % (
                 _js_data(chart_id),
                 option,
+                runtime_data,
                 prepare,
                 attach,
                 _js_data(_CDN_INTEGRITY),

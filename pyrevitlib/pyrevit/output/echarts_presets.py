@@ -209,9 +209,9 @@ class EChartsGaugePreset(EChartsChart):
 
 _RACE = """
 (chart, option, container) => {
-    const values = %s;
-    const labels = %s;
-    const interval = %s;
+    const values = asList(runtimeData?.values);
+    const labels = runtimeData?.labels ?? null;
+    const interval = runtimeData?.interval ?? 1000;
     const isLine = labels === null;
     const frameCount = isLine ? (values[0]?.length ?? 0) : labels.length;
     if (frameCount < 2) return;
@@ -245,7 +245,7 @@ _RACE = """
 
 _DRILLDOWN = """
 (chart, option, container) => {
-    const groups = new Map(%s.map(group => [group.id, group]));
+    const groups = new Map(asList(runtimeData?.groups).map(group => [group.id, group]));
     const back = document.createElement("button");
     back.textContent = "Back";
     back.type = "button";
@@ -335,15 +335,30 @@ class EChartsRace(EChartsChart):
                     }
                 )
             option["grid"] = {"left": 56, "right": 145, "bottom": 62}
-            values = [0] + [
+            finite_values = [
                 value
                 for dataset in self.data.datasets
                 for value in dataset.data
                 if _is_finite_real(value)
             ]
-            minimum = min(values)
-            maximum = max(values)
-            whole = _all_integers(values)
+            bounds = [0] + list(finite_values)
+            stack_groups = {}
+            for dataset, series in zip(self.data.datasets, option["series"]):
+                group = series.get("stack")
+                if group:
+                    stack_groups.setdefault(group, []).append(dataset)
+            for grouped in stack_groups.values():
+                for step in range(len(self.data.labels)):
+                    step_values = [
+                        dataset.data[step]
+                        for dataset in grouped
+                        if _is_finite_real(dataset.data[step])
+                    ]
+                    bounds.append(sum(value for value in step_values if value > 0))
+                    bounds.append(sum(value for value in step_values if value < 0))
+            minimum = min(bounds)
+            maximum = max(bounds)
+            whole = _all_integers([0] + finite_values)
 
             def padded(bound, higher):
                 scaled = bound * 1.05
@@ -400,13 +415,18 @@ class EChartsRace(EChartsChart):
         )
         return _deep_merge(option, overrides)
 
-    def _runtime_hooks(self):
+    def _runtime_data(self):
         labels = None if self._chart_type == "line" else self.data.labels
-        return "() => {}", _RACE % (
-            _js_data(self._playback_values()),
-            _js_data(labels),
-            _js_data(self._interval),
-        )
+        return {
+            "kind": "race",
+            "names": [dataset.label for dataset in self.data.datasets],
+            "values": self._playback_values(),
+            "labels": labels,
+            "interval": self._interval,
+        }
+
+    def _runtime_hooks(self):
+        return "() => {}", _RACE
 
     def _print_fallback(self):
         self._validate_data()
@@ -470,12 +490,17 @@ class EChartsDrilldown(EChartsChart):
         option = _deep_merge(option, self.extra)
         return option
 
+    def _runtime_data(self):
+        return {"kind": "drilldown", "groups": self._groups()}
+
     def _runtime_hooks(self):
         groups = self._groups()
         has_deferred_labels = any(
-            "}" in safe_strtype(label) for group in groups for label, _ in group["rows"]
+            any(mark in safe_strtype(label) for mark in "{}")
+            for group in groups
+            for label, _ in group["rows"]
         )
-        return "() => " + _js_data(has_deferred_labels), _DRILLDOWN % _js_data(groups)
+        return "() => " + _js_data(has_deferred_labels), _DRILLDOWN
 
     def _fallback_data(self):
         rows = [
