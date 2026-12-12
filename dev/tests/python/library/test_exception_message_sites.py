@@ -212,8 +212,13 @@ def _unconverted_uses_in_source(source):
                     unsafe = name in STRINGIFIERS or name == "format"
                     unsafe = unsafe or name in SINK_CALLS
                 else:
-                    unsafe = _is_modulo_operand(node, parents) or (
-                        isinstance(parent, ast.Attribute) and parent.attr == "message"
+                    unsafe = (
+                        isinstance(parent, ast.FormattedValue)
+                        or _is_modulo_operand(node, parents)
+                        or (
+                            isinstance(parent, ast.Attribute)
+                            and parent.attr == "message"
+                        )
                     )
                 if unsafe:
                     found.append((node.lineno, node.id))
@@ -278,6 +283,28 @@ class ConvertedSitesStaticTests(unittest.TestCase):
         )
         lines = [line for line, _ in _unconverted_uses_in_source(sample)]
         self.assertEqual(lines, [4, 7])
+
+    def test_checker_flags_fstrings(self):
+        sample = (
+            "try:\n    pass\n"
+            "except Exception as ex:\n"
+            "    print(f'a {ex}')\n"
+            "    print(f'b {ex!s}')\n"
+            "    print(f'c {get_exception_message(ex)}')\n"
+        )
+        lines = [line for line, _ in _unconverted_uses_in_source(sample)]
+        self.assertEqual(lines, [4, 5])
+
+    def test_cpython_command_fstring_site_is_checked_and_converted(self):
+        path = (
+            DEV
+            / "Debug.panel/Engine Tests.pulldown/Test CPython Command.pushbutton"
+            / "script.py"
+        )
+        source = path.read_bytes().decode("utf-8-sig")
+        self.assertTrue(source.startswith("#! python3"))
+        self.assertIn("pandas load error: {get_exception_message(ex)}", source)
+        self.assertEqual(_unconverted_uses(path), [])
 
 
 class _DotNetType(object):
