@@ -103,7 +103,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         // If a Revit document was opened, ADC assemblies are loaded but
                         // DesktopConnectorInterop may be missing (ADC not installed).
                         // Pythonnet may still have initialized successfully despite this.
-                        logger.Warn("CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
+                        logger.Warn(ex, "CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
                         if (!PythonEngine.IsInitialized) {
                             throw new Exception(
                                 "CPython engine failed to initialize. "
@@ -111,6 +111,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                                 + "Install Autodesk Desktop Connector or retry before opening a document.",
                                 ex);
                         }
+                        CompleteClrModuleSync();
                     }
                 }
                 else {
@@ -131,6 +132,35 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 SetupCaching(ref runtime);
                 SetupSearchPaths(ref runtime);
                 SetupArguments(ref runtime);
+            }
+        }
+
+        /// <summary>
+        /// Repeats the <c>clr</c> module sync that an interrupted <see cref="PythonEngine.Initialize"/>
+        /// skipped, so CLR namespaces import on the first CPython command (pyRevit#4110).
+        /// </summary>
+        /// <remarks>
+        /// pythonnet marks the runtime initialized before it copies <c>_available_namespaces</c>
+        /// onto the <c>clr</c> module. When an assembly fails to load past that point, as Revit's
+        /// <c>AcDbMgd</c> does without <c>DesktopConnectorInterop</c>, every later
+        /// <c>import System</c> fails until something calls <c>clr.AddReference</c>, which re-runs
+        /// that sync. Failures are logged, never thrown: the engine still serves scripts that
+        /// import no CLR namespace.
+        /// </remarks>
+        private static void CompleteClrModuleSync() {
+            using (Py.GIL()) {
+                try {
+                    PythonEngine.Exec("import clr\nclr.AddReference('System')");
+                }
+                catch (Exception ex) {
+                    logger.Warn(ex, "CPython engine could not re-sync the clr module after a partial init.");
+                }
+
+                using (var clrModule = Py.Import("clr")) {
+                    if (!clrModule.HasAttr("_available_namespaces")) {
+                        logger.Error("CPython clr module has no _available_namespaces; CLR imports will fail.");
+                    }
+                }
             }
         }
 
