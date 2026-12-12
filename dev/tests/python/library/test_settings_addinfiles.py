@@ -96,44 +96,87 @@ class AddinfileCheckboxStateTests(unittest.TestCase):
         state = self.settings.addinfile_checkbox_state(False, None, "")
         self.assertEqual(state, (False, False))
 
-    def test_setup_survives_running_attachment_without_clone(self):
-        """The window still opens when the running attachment has no clone."""
+    def _run_setup(self, installed, attachments, running_clone):
         settings = self.settings
         all_users = object()
-        attachment = SimpleNamespace(
-            Product=SimpleNamespace(ProductYear=2026),
-            Clone=None,
-            AttachmentType=object(),
-        )
-        product = SimpleNamespace(
-            ProductYear=2026, Name="Revit", BuildNumber="1", BuildTarget="x64"
-        )
+        per_user = object()
+        products = [
+            SimpleNamespace(
+                ProductYear=year, Name="Revit", BuildNumber="1", BuildTarget="x64"
+            )
+            for year in installed
+        ]
+        attached = [
+            SimpleNamespace(
+                Product=SimpleNamespace(ProductYear=year),
+                Clone=clone,
+                AttachmentType=all_users if is_all_users else per_user,
+            )
+            for year, clone, is_all_users in attachments
+        ]
         namespace = {
             "addinfile_checkbox_state": settings.addinfile_checkbox_state,
             "op": os.path,
             "HOST_APP": SimpleNamespace(version="2026"),
             "user_config": SimpleNamespace(
-                get_current_attachment=lambda: SimpleNamespace(Clone=None)
+                get_current_attachment=lambda: SimpleNamespace(Clone=running_clone)
             ),
             "TargetApps": SimpleNamespace(
                 Revit=SimpleNamespace(
-                    RevitProduct=SimpleNamespace(
-                        ListInstalledProducts=lambda: [product]
-                    )
+                    RevitProduct=SimpleNamespace(ListInstalledProducts=lambda: products)
                 )
             ),
             "PyRevit": SimpleNamespace(
-                PyRevitAttachments=SimpleNamespace(GetAttachments=lambda: [attachment]),
+                PyRevitAttachments=SimpleNamespace(GetAttachments=lambda: attached),
                 PyRevitAttachmentType=SimpleNamespace(AllUsers=all_users),
             ),
         }
-        box = settings.RevitVersionCB("2026")
+        boxes = [
+            settings.RevitVersionCB(year)
+            for year in ("2027", "2026", "2025", "2024", "2023")
+        ]
         window = SimpleNamespace(
-            supported_revit_versions_CB=[box],
+            supported_revit_versions_CB=boxes,
             get_locale_string=lambda key: " <{}>".format(key),
         )
         _load_setup_addinfiles(namespace)(window)
+        return {box.Version: box for box in boxes}
+
+    def test_setup_survives_running_attachment_without_clone(self):
+        """The window still opens when the running attachment has no clone."""
+        boxes = self._run_setup([2026], [(2026, None, False)], None)
+        box = boxes["2026"]
         self.assertEqual((box.IsChecked, box.IsEnabled), (False, False))
+
+    def test_setup_decides_each_year_from_its_attachment(self):
+        """Each year is ticked and enabled by what it is attached to."""
+        running = SimpleNamespace(ClonePath=RUNNING, Name="running")
+        other = SimpleNamespace(ClonePath=OTHER, Name="localfork")
+        boxes = self._run_setup(
+            [2026, 2025, 2024, 2023],
+            [
+                (2026, running, False),
+                (2025, other, False),
+                (2024, other, True),
+            ],
+            running,
+        )
+        states = {year: (box.IsChecked, box.IsEnabled) for year, box in boxes.items()}
+        self.assertEqual(
+            states,
+            {
+                "2027": (False, False),
+                "2026": (True, True),
+                "2025": (False, False),
+                "2024": (True, False),
+                "2023": (False, True),
+            },
+        )
+        self.assertTrue(boxes["2025"].Content.endswith(" <localfork>"))
+        self.assertIn("RevitAttachment.Current", boxes["2026"].Content)
+        self.assertIn("RevitAttachment.AllUsers", boxes["2024"].Content)
+        self.assertIn("RevitAttachment.NotAttached", boxes["2023"].Content)
+        self.assertIn("RevitAttachment.NotInstalled", boxes["2027"].Content)
 
 
 @pytest.mark.regression
