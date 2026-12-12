@@ -180,7 +180,9 @@ class AutoDimWindow(forms.WPFWindow):
             # main() surfaces this in the run notes
             self.result["settings_warning"] = (
                 "Settings could not be saved ({0}) - this run works, "
-                "but choices will not be remembered.".format(save_err)
+                "but choices will not be remembered.".format(
+                    get_exception_message(save_err)
+                )
             )
         self.Close()
 

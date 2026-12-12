@@ -36,7 +36,10 @@ def safe_delete_keysched(doc, keysched):
         doc.Delete(keysched.Id)
         return True
     except Exception as ex:
-        forms.alert("Failed deleting existing key schedule", expanded=str(ex))
+        forms.alert(
+            "Failed deleting existing key schedule",
+            expanded=coreutils.get_exception_message(ex),
+        )
     return False
 
 

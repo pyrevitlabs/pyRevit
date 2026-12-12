@@ -5,6 +5,7 @@ from pyrevit import revit
 from pyrevit.revit import query
 from pyrevit import forms
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 
 import tagscfg
 import tagsmgr
@@ -125,7 +126,7 @@ class ManageTagsWindow(forms.WPFWindow):
                 with revit.Transaction("Delete Tag"):
                     tagsmgr.remove_tag(self.selected_tags[0], self._target_elements)
             except Exception as e:
-                forms.alert(getattr(e, "msg", str(e)))
+                forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def rename_tag(self, sender, args):
         if self.selected_tags:
@@ -142,7 +143,7 @@ class ManageTagsWindow(forms.WPFWindow):
                             self.selected_tags[0], new_tag, self._target_elements
                         )
                 except Exception as e:
-                    forms.alert(getattr(e, "msg", str(e)))
+                    forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def add_modifier(self, sender, args):
         if self.selected_tags:
@@ -165,7 +166,7 @@ class ManageTagsWindow(forms.WPFWindow):
                             self.selected_tags, modifiers, self._target_elements
                         )
                 except Exception as e:
-                    forms.alert(getattr(e, "msg", str(e)))
+                    forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def remove_modifier(self, sender, args):
         if self.selected_tags:
@@ -188,7 +189,7 @@ class ManageTagsWindow(forms.WPFWindow):
                             self.selected_tags, modifiers, self._target_elements
                         )
                 except Exception as e:
-                    forms.alert(getattr(e, "msg", str(e)))
+                    forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def make_filter(self, sender, args):
         if self.selected_tags:
@@ -198,7 +199,7 @@ class ManageTagsWindow(forms.WPFWindow):
                     tagsmgr.create_tag_filter(self.selected_tags)
                     tagsmgr.create_tag_filter(self.selected_tags, exclude=True)
             except Exception as e:
-                forms.alert(getattr(e, "msg", str(e)))
+                forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def make_modifier_filters(self, sender, args):
         self.Close()
@@ -207,7 +208,7 @@ class ManageTagsWindow(forms.WPFWindow):
                 tagsmgr.create_modifier_filters()
                 tagsmgr.create_modifier_filters(exclude=True)
         except Exception as e:
-            forms.alert(getattr(e, "msg", str(e)))
+            forms.alert(getattr(e, "msg", get_exception_message(e)))
 
     def make_schedule(self, sender, args):
         tag = self.get_single_tag()
@@ -258,7 +259,7 @@ class ManageTagsWindow(forms.WPFWindow):
 
                 revit.active_view = tag_view
             except Exception as e:
-                forms.alert(getattr(e, "msg", str(e)))
+                forms.alert(getattr(e, "msg", get_exception_message(e)))
 
 
 # make sure doc is not family

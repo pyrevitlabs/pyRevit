@@ -8,6 +8,7 @@ from pyrevit.framework import List
 from pyrevit import revit, DB
 from pyrevit import forms
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_value_func
 
 
@@ -308,4 +309,4 @@ else:
                 room_sep_only=room_sep_only,
             )
         except Exception as e:
-            print("Exception: {}".format(e))
+            print("Exception: {}".format(get_exception_message(e)))

@@ -3,6 +3,7 @@ from pyrevit import framework
 from pyrevit import revit, DB, UI
 from pyrevit import script
 from pyrevit import forms
+from pyrevit.coreutils import get_exception_message
 
 
 def delete_all_instances(target_family):
@@ -48,4 +49,4 @@ if forms.alert(
                 print("Conversion Successful.")
             except Exception as e:
                 print("Conversion failed for family: {0}".format(family.Name))
-                print("Exception Description:\n{0}".format(e))
+                print("Exception Description:\n{0}".format(get_exception_message(e)))
