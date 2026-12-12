@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace PyRevitLoader
@@ -18,14 +19,18 @@ namespace PyRevitLoader
     /// runtime has no isolated load context, and the renderer runs in the host
     /// process.
     ///
+    /// Roslyn follows the same rule: the default load context of a .NET host
+    /// keeps whichever Roslyn version it sees first, which blocks add-ins that
+    /// need a newer one. <c>RoslynLoadContext</c> serves it instead.
+    ///
     /// Independently of the runtime, callers that name a runtime year skip the
     /// pyRevit runtimes of every other Revit year.
     /// </summary>
     public static class AssemblyLoadPolicy
     {
         /// <summary>
-        /// True when the WebView2 stack is deployed to an isolated folder and
-        /// loaded into an isolated load context.
+        /// True when the WebView2 stack and Roslyn are loaded into isolated load
+        /// contexts.
         /// </summary>
 #if NETFRAMEWORK
         public const bool IsolatedOnNetCore = false;
@@ -34,6 +39,9 @@ namespace PyRevitLoader
 #endif
 
         private const string RuntimeAssemblyPrefix = "pyRevitLabs.PyRevit.Runtime.";
+
+        private const string NoIsolatedLoadContextReason =
+            "The .NET Framework runtime has no isolated load context.";
 
         private static readonly string[] IsolatedAssemblyFileNames = {
             "Microsoft.Web.WebView2.Core.dll",
@@ -59,8 +67,8 @@ namespace PyRevitLoader
         /// </summary>
         /// <param name="fileName">The file the loader is about to load.</param>
         /// <param name="isolatedOnNetCore">
-        /// True when the WebView2 stack is loaded into an isolated load
-        /// context and must stay out of the host process.
+        /// True when the WebView2 stack and Roslyn are loaded into isolated
+        /// load contexts and must stay out of the host process.
         /// </param>
         public static AssemblyLoadDecision ShouldSkip(string fileName, bool isolatedOnNetCore)
         {
@@ -68,21 +76,38 @@ namespace PyRevitLoader
             if (name == null)
                 return AssemblyLoadDecision.Allow("The file has no name.");
 
-            foreach (var isolated in IsolatedAssemblyFileNames)
+            if (Matches(IsolatedAssemblyFileNames, name))
             {
-                if (!string.Equals(isolated, name, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 return isolatedOnNetCore
                     ? AssemblyLoadDecision.Reject(
                         "The WebView2 stack is loaded into an isolated load context. Loading it "
                         + "here would bind it against the WebView2 core the host process carries.")
                     : AssemblyLoadDecision.Allow(
-                        "The .NET Framework runtime has no isolated load context, so the renderer "
-                        + "runs in the host process.");
+                        NoIsolatedLoadContextReason + " The renderer runs in the host process.");
             }
 
-            return AssemblyLoadDecision.Allow("The file is not part of the isolated WebView2 stack.");
+            if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                && Matches(RoslynAssemblyNames.All, name.Substring(0, name.Length - 4)))
+            {
+                return isolatedOnNetCore
+                    ? AssemblyLoadDecision.Reject(
+                        "Roslyn is loaded into an isolated load context. Loading it here would "
+                        + "block add-ins that need a newer Roslyn.")
+                    : AssemblyLoadDecision.Allow(NoIsolatedLoadContextReason);
+            }
+
+            return AssemblyLoadDecision.Allow("The file is not part of an isolated stack.");
+        }
+
+        private static bool Matches(IEnumerable<string> candidates, string name)
+        {
+            foreach (var candidate in candidates)
+            {
+                if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

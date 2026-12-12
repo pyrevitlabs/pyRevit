@@ -7,9 +7,9 @@
   },
   "dotnet-linked/pyRevitAssemblyBuilder.Tests/net8.0-windows": {
     "branch": 1.0,
-    "branches": 8,
+    "branches": 24,
     "line": 1.0,
-    "lines": 28
+    "lines": 98
   },
   "dotnet-linked/pyRevitCLI.Tests/net10.0-windows": {
     "branch": 0.7842741935483871,
@@ -84,8 +84,8 @@
     "lines": 2303
   },
   "dotnet/pyRevitLabs.Common/net10.0-windows": {
-    "branch": 0.048,
-    "branches": 875,
+    "branch": 0.04778156996587031,
+    "branches": 879,
     "line": 0.05046343975283213,
     "lines": 1942
   },

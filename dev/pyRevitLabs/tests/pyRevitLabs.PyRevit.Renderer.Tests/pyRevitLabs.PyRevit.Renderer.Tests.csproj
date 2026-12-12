@@ -74,6 +74,7 @@
          policy it applies is asserted against its source. -->
     <ItemGroup>
         <Compile Include="..\..\..\pyRevitLoader\Source\AssemblyLoadPolicy.cs" Link="Sources\AssemblyLoadPolicy.cs" />
+        <Compile Include="..\..\..\pyRevitLoader\Source\RoslynAssemblyNames.cs" Link="Sources\RoslynAssemblyNames.cs" />
         <None Include="..\..\..\pyRevitLoader\Source\PyRevitLoaderApplication.cs"
               Link="Sources\PyRevitLoaderApplication.cs"
               CopyToOutputDirectory="PreserveNewest" />
