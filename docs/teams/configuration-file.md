@@ -20,7 +20,7 @@ pyRevit configuration file is a standard INI file that contains various sections
 
 - **Installed for the current user**: `%APPDATA%\pyRevit\pyRevit_config.ini`.
 - **Installed for all users**: a standard user still gets a file under `%APPDATA%\pyRevit`, seeded from the machine-wide file when one exists. An elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in `%PROGRAMDATA%\pyRevit` directly.
-- **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.
+- **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed, except for a clone that has its own config file, which takes precedence over it.
 
 ## Seed Config File
 
