@@ -720,6 +720,34 @@ namespace pyRevitCLI {
             return $"{prefix}Repeat your original 'pyrevit agent skills install' options (scope {safeScope}, target {safeTargets}) to refresh them; the --path contains characters that cannot be shown or that a shell would interpret.";
         }
 
+        /// <summary>
+        /// The stale-copy warnings for the project folder and the user profile, checked against the skills in
+        /// <paramref name="shippedDir"/> (the clone that was just updated). Empty when nothing installed is stale
+        /// or the shipped skills cannot be read; never throws for that, so an update is not failed by a hint.
+        /// </summary>
+        internal static List<string> StaleSkillsHints(string shippedDir, string projectFolder, string home) {
+            var hints = new List<string>();
+            var targets = string.Join(",", SkillTargets.TargetNames);
+            try {
+                foreach (var scope in new[] { "project", "user" }) {
+                    var report = PyRevitAgentSkillInstaller.Status(SkillContext.Create(targets, scope, null, projectFolder, home, shippedDir));
+                    if (report.Actions.Any(action => action.State == SkillState.Stale))
+                        hints.Add(StaleWarning(scope, targets, null));
+                }
+            }
+            catch (PyRevitException) {
+            }
+            return hints;
+        }
+
+        /// <summary>
+        /// Prints <see cref="StaleSkillsHints"/> for the current folder and the user profile after a clone update.
+        /// </summary>
+        internal static void PrintStaleSkillsHints(string shippedDir) {
+            foreach (var hint in StaleSkillsHints(shippedDir, Environment.CurrentDirectory, UserProfile()))
+                PrintSkillLine(hint);
+        }
+
         private static void PrintSkillLine(string line) {
             Console.WriteLine(SkillFiles.Printable(line));
         }

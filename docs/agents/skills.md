@@ -8,7 +8,9 @@ rebuild:
 - `pyrevitlib/pyrevit/agent/skills/INSTRUCTIONS.md` is the short entry text the MCP
   server sends on `initialize`. `{skills}` is replaced with the list of skills. Keep it last,
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
-  server's instructions, and `list_skills` gives back a list cut short.
+  server's instructions, and `list_skills` gives back a list cut short. Keep the first 512
+  characters self-contained: Codex keeps only those. `{install_hint}` is replaced with one line,
+  "Skills are also available as files: run `pyrevit agent skills install`.", or with nothing.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
   front matter, and may hold more markdown files.
 
@@ -95,6 +97,12 @@ committed to git and checked out with other line endings is not reported as `edi
   and may shorten or drop longer ones; `install` and `status` warn about longer ones.
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
   `--target=claude`.
+- The server shows the "Skills are also available as files" line in its instructions only when `initialize`
+  finds no pyRevit-owned copy (current, stale or edited) of the shipped skills in the folder the server runs in
+  or in the user profile, for any target. It only reads those folders and never installs.
+- After `pyrevit clones update`, the CLI prints the stale warning, with the refresh command, for the project
+  folder it runs in and for the user profile when their installed copies no longer match the updated clone's
+  skills. The installers do not print it.
 
 Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
 policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the

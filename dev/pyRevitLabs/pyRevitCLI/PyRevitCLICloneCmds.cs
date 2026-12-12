@@ -254,6 +254,7 @@ namespace pyRevitCLI {
             foreach (var clone in targetClones) {
                 logger.Debug("Updating clone \"{0}\"", clone.Name);
                 PyRevitClones.Update(clone, credentials, skipBin: skipBin);
+                PyRevitCLIAgentCmds.PrintStaleSkillsHints(Path.Combine(clone.ClonePath, "pyrevitlib", "pyrevit", "agent", "skills"));
             }
 
             // now update myClone if any, as last step

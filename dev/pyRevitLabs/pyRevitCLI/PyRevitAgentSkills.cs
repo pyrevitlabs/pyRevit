@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
+using pyRevitLabs.Common;
 using pyRevitLabs.PyRevit;
 using pyRevitLabs.Json.Linq;
 
@@ -116,21 +117,55 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// The server's instructions for the project folder this process runs in: see
+        /// <see cref="Instructions(List{AgentSkill}, bool)"/>, with the install hint shown when no
+        /// installed copy is found.
+        /// </summary>
+        public static string Instructions(List<AgentSkill> skills) {
+            return Instructions(skills, !HasInstalledCopy(Environment.CurrentDirectory, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ShippedSkillsDir));
+        }
+
+        /// <summary>
         /// The server's instructions: <c>INSTRUCTIONS.md</c> with <c>{skills}</c> replaced by the
-        /// list of skills.
+        /// list of skills, and <c>{install_hint}</c> by a line pointing to <c>pyrevit agent skills install</c>
+        /// when <paramref name="suggestInstall"/> is set, or by nothing.
         /// </summary>
         /// <remarks>
         /// Invariant: the template keeps <c>{skills}</c> last and everything before it within 4,096
         /// characters, because Claude Code keeps only that many characters of a server's
         /// instructions. A list cut short there loses nothing that <c>list_skills</c> can't return.
+        /// The first 512 characters stay self-contained, because Codex keeps only those; the hint sits
+        /// after them.
         /// </remarks>
-        public static string Instructions(List<AgentSkill> skills) {
+        internal static string Instructions(List<AgentSkill> skills, bool suggestInstall) {
             var list = string.Join("\n", skills.Select(skill => $"- {Summary(skill)} ({skill.Source}, sha256:{skill.Hash})"));
             var shipped = ShippedSkillsDir;
             var template = shipped != null && File.Exists(Path.Combine(shipped, InstructionsFile))
                 ? File.ReadAllText(Path.Combine(shipped, InstructionsFile))
-                : "pyRevit MCP server for Revit. Call get_context, then get_skill(\"" + CoreSkill + "\"), then the skill for your task.\n\nAvailable skills:\n{skills}\n";
-            return template.Replace("{skills}", list.Length > 0 ? list : "(no skills found)");
+                : "pyRevit MCP server for Revit. Call get_context, then get_skill(\"" + CoreSkill + "\"), then the skill for your task.\n\n{install_hint}Available skills:\n{skills}\n";
+            var hint = suggestInstall ? "Skills are also available as files: run `pyrevit agent skills install`.\n\n" : string.Empty;
+            return template.Replace("{install_hint}", hint).Replace("{skills}", list.Length > 0 ? list : "(no skills found)");
+        }
+
+        /// <summary>
+        /// Whether pyRevit-owned copies of the shipped skills exist in the project folder or the user profile,
+        /// stale or edited ones included. True when the shipped skills or the folders cannot be read, so the
+        /// hint is never shown on a guess.
+        /// </summary>
+        /// <remarks>Read-only: the server never writes outside <c>%APPDATA%\pyRevit</c>.</remarks>
+        internal static bool HasInstalledCopy(string projectFolder, string home, string shippedDir) {
+            try {
+                foreach (var scope in new[] { "project", "user" }) {
+                    var context = SkillContext.Create(string.Join(",", SkillTargets.TargetNames), scope, null, projectFolder, home, shippedDir);
+                    var report = PyRevitAgentSkillInstaller.Status(context);
+                    if (report.Actions.Any(action => action.State == SkillState.Current || action.State == SkillState.Stale || action.State == SkillState.Edited))
+                        return true;
+                }
+                return false;
+            }
+            catch (PyRevitException) {
+                return true;
+            }
         }
 
         /// <summary>
