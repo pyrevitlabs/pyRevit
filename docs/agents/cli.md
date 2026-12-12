@@ -16,33 +16,24 @@ The CLI has three ways to get Python into Revit. They differ in who starts Revit
 
 `pyrevit launch` is not a fourth way to run a script. It starts a Revit session on a clone and engine without changing the attachment (see [Running several clones side by side](../dev-guide.md#running-several-clones-at-the-same-time)); `agent run` and `mcp` can then target that session by clone name with `--revit`.
 
-## CLI
+## Commands
 
-```text
-pyrevit agent status [--json]              running Revit sessions with the agent host
-pyrevit agent context [--revit=<year|pid|clone>]  get_context of a session
-pyrevit agent capture [<view>] [--view-type=<ViewType>] [--mode=export|viewport|screen] [--width=<pixels>]
-                  [--out=<png_file>] [--revit=<year|pid|clone>]
-                  [--document=<key>] [--title=<t>]   PNG of a view, like capture_view
-pyrevit agent inspect <element_id>... [--no-parameters] [--revit=<year|pid|clone>]
-                  [--document=<key>] [--title=<t>]   inspect_elements
-pyrevit agent lookup <api_name> [--revit=<year|pid|clone>]  lookup_revit_api
-pyrevit agent run <script_file> [--mode=query|dry_run|modify] [--engine=<e>]
-                  [--title=<t>] [--inputs=<json>] [--revit=<year|pid|clone>]
-                  [--timeout=<seconds>] [--workspace=<folder>]
-                  [--document=<key>]       in the document with that key
-                                           (default: the active document)
-pyrevit agent runs [--limit=<n>]           recent runs
-pyrevit agent show <run_id|req-id>           request, script and response of a run, by run id or request id
-pyrevit agent session (status | pause | end) [--revit=<year|pid|clone>]
-pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
-                                           ask the user to start a session; the CLI
-                                           can't start or resume one
-pyrevit mcp [--revit=<year|pid|clone>]     the MCP server (stdio); started by MCP clients
-pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
-pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
-                                           entries that point at another pyRevit install
-```
+The usage of every command is in the [command reference](../cli/reference.md#agent). What each does:
+
+| Command | What it does |
+|---|---|
+| `pyrevit agent status` | Lists the running Revit sessions with the agent host; `--json` prints it as JSON |
+| `pyrevit agent context` | Prints `get_context` of a session |
+| `pyrevit agent capture` | Saves a PNG of a view, like `capture_view` |
+| `pyrevit agent inspect` | Describes elements by id, like `inspect_elements` |
+| `pyrevit agent lookup` | Looks up a Revit API type or member, like `lookup_revit_api` |
+| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one |
+| `pyrevit agent runs` | Lists recent runs |
+| `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id |
+| `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
+| `pyrevit agent record`, `pyrevit agent recordings` | Start, stop and list [recordings](records.md#recorder) |
+| `pyrevit mcp` | The MCP server on stdio, started by MCP clients |
+| `pyrevit mcp install`, `pyrevit mcp uninstall` | Register or remove the server in an MCP client's config; `--all --owned` keeps entries that point at another pyRevit install |
 
 `capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
 

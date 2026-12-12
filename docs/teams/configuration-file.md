@@ -18,13 +18,16 @@ pyRevit configuration file is a standard INI file that contains various sections
 
 ## Which file pyRevit uses
 
-- **Installed for the current user**: `%APPDATA%\pyRevit\pyRevit_config.ini`.
-- **Installed for all users**: a standard user still gets a file under `%APPDATA%\pyRevit`, seeded from the machine-wide file when one exists. An elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in `%PROGRAMDATA%\pyRevit` directly.
-- **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.
+pyRevit uses the first of these that applies:
+
+1. **A clone's own config**: a config file in the root folder of a clone that has a `pyRevitfile`, as developer clones do. It takes precedence over every file below.
+2. **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.
+3. **Installed for all users, elevated process**: an elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in `%PROGRAMDATA%\pyRevit` directly.
+4. **Installed for the current user, or a standard user of an all-users install**: `%APPDATA%\pyRevit\pyRevit_config.ini`. On an all-users install the file is seeded from the machine-wide file when one exists.
 
 ## Seed Config File
 
-`pyrevit configs seed` copies the current configuration to `%PROGRAMDATA%\pyRevit`. Each user's pyRevit then starts from that file the first time it loads.
+`pyrevit configs seed` copies the configuration file of the current install scope, as chosen by items 2 to 4 above, to `%PROGRAMDATA%\pyRevit`. A clone's own config (item 1) is not copied. Each user's pyRevit then starts from that file the first time it loads.
 
 `pyrevit configs seed --lock` also sets the read-only attribute on the seeded file. That locks the configuration for every user of the machine. Only the read-only attribute locks the file; removing write permissions does not.
 
