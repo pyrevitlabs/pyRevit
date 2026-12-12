@@ -10911,8 +10911,13 @@
 <p><strong>Deep Purge</strong> finds line styles, line patterns, fill patterns and shared parameters that nothing in the model uses, and deletes the ones you pick.</p>
 <ol>
 <li>Click <strong>Wipe</strong>, then <strong>Deep Purge</strong>. The window lists the kinds of content with the number of items of each kind.</li>
-<li>Tick the kinds to check and click <strong>Check for Unused</strong>. A progress bar counts through the items. Checking takes time for a long list, so tick only the kinds you need.</li>
-<li>The next window lists the unused items. Use the <strong>Type</strong> list to show one kind, and tick the items to delete. Review the list before you purge.</li>
+<li>
+<p>Tick the kinds to check and click <strong>Check for Unused</strong>. A progress bar counts through the items. Checking takes time for a long list, so tick only the kinds you need.</p>
+<p>In a workshared model, a prompt asks you to confirm before each check starts. Revit keeps the items it tests, and elements that use them such as title blocks, schedules or beams, checked out to you, even after you cancel. To release them, synchronize with Central and relinquish all, or choose <strong>Relinquish</strong> when Revit asks on closing the model.</p>
+</li>
+<li>
+<p>The next window lists the unused items. Use the <strong>Type</strong> list to show one kind, and tick the items to delete. Review the list before you purge.</p>
+</li>
 <li>Click <strong>Purge Selected</strong>. A prompt reports how many items were purged and offers another pass. The report opens in the output window.</li>
 </ol>
 <p><img alt="Deep Purge window with Line Patterns ticked" src="../../assets/tools/wipe/deep-purge-kinds.png" /></p>
