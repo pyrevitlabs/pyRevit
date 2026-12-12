@@ -7,7 +7,7 @@ namespace Build.Modules;
 
 /// <summary>
 /// Checks the agent skills shipped in <c>pyrevitlib/pyrevit/agent/skills</c> against the rules
-/// in "Writing a skill" of <c>docs/agent-runtime.md</c>, so a broken skill fails the build
+/// described in <c>docs/agents/skills.md</c>, so a broken skill fails the build
 /// instead of misleading agents.
 /// </summary>
 /// <remarks>

@@ -133,6 +133,18 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
+  - Agents (MCP):
+    - agents/index.md
+    - Get started: agents/get-started.md
+    - Configuration: agents/configuration.md
+    - Sessions and the agent panel: agents/sessions.md
+    - Approval and policy: agents/approval.md
+    - MCP tools: agents/tools.md
+    - Scripts for agents: agents/scripts.md
+    - Skills: agents/skills.md
+    - Run records and the recorder: agents/records.md
+    - CLI workflows: agents/cli.md
+    - Troubleshooting: agents/troubleshooting.md
   - Build Extensions:
     - build-extensions/index.md
     - How pyRevit works: build-extensions/how-pyrevit-works.md
@@ -192,6 +204,7 @@ nav:
     - Update and maintain: teams/updating.md
     - Configuration file: teams/configuration-file.md
     - Telemetry: teams/telemetry.md
+    - Agent admin lock: teams/agent-admin-lock.md
     - Routes (HTTP API): teams/routes.md
     - Troubleshooting: teams/troubleshooting.md
   - Reference:
@@ -218,7 +231,9 @@ nav:
     - Revit API compatibility lint: revit-api-compat.md
     - Theming and dark mode: theming.md
     - Interactive Python shell: python-shell.md
-    - Agent runtime: agent-runtime.md
+    - Agent runtime:
+      - Design: agent-runtime.md
+      - The guarded run: agent-runtime-guard.md
     - CI/CD and releases: ci-cd.md
     - Testing: testing.md
     - Release qualification: release-qualification.md

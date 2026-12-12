@@ -8,6 +8,9 @@ The **Wipe** pulldown in the **Project** panel of the pyRevit tab holds tools th
 
 1. Click **Wipe**, then **Deep Purge**. The window lists the kinds of content with the number of items of each kind.
 2. Tick the kinds to check and click **Check for Unused**. A progress bar counts through the items. Checking takes time for a long list, so tick only the kinds you need.
+
+    In a workshared model, a prompt asks you to confirm before each check starts. Revit keeps the items it tests, and elements that use them such as title blocks, schedules or beams, checked out to you, even after you cancel. To release them, synchronize with Central and relinquish all, or choose **Relinquish** when Revit asks on closing the model.
+
 3. The next window lists the unused items. Use the **Type** list to show one kind, and tick the items to delete. Review the list before you purge.
 4. Click **Purge Selected**. A prompt reports how many items were purged and offers another pass. The report opens in the output window.
 
