@@ -12000,8 +12000,8 @@
 <td><code>CLR-REF</code></td>
 </tr>
 <tr>
-<td>A Python class that implements a Revit interface, without <code>__namespace__</code></td>
-<td>Set <code>__namespace__</code> on the class, see <a href="../build-extensions/scripting/cpython/#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet">CPython scripts</a></td>
+<td>A Python class that implements a Revit callback interface, without a literal <code>__namespace__</code>, or with a per-run one such as <code>EXEC_PARAMS.exec_id</code></td>
+<td>Set a literal <code>__namespace__</code> on the class, see <a href="../build-extensions/scripting/cpython/#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet">CPython scripts</a></td>
 <td><code>CLR-NAMESPACE</code>, which accepts only a string literal</td>
 </tr>
 <tr>

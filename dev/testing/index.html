@@ -12511,8 +12511,9 @@ new server starts by itself, or the client needs a reconnect.
    build; accept it with <strong>Load Once</strong>, because the MCP host doesn't answer before that. A <code>local</code>
    build is signed and doesn't raise it. Python-only changes need no rebuild, but they need a restart or
    reload to take effect: IronPython can <code>reload()</code> a changed module, while
-   CPython can't redefine classes that implement .NET interfaces (reloading <code>pyrevit.revit.db.create</code>
-   raises <code>Duplicate type name within an assembly</code>). Restarting Revit loads the edits on both engines.
+   CPython keeps modules already in <code>sys.modules</code> across a pyRevit reload, see
+   <a href="../build-extensions/scripting/cpython/#differences-from-ironpython">Differences from IronPython</a>.
+   Restarting Revit loads the edits on both engines.
 4. <strong>Repeat full test runs on the other IronPython.</strong> <code>ironpython</code> runs on 2.7.12 or 3.4.2
    depending on the engine the session was started with, while <code>cpython</code> is unaffected. Start one
    session per engine with <code>pyrevit launch &lt;clone&gt; default &lt;year&gt;</code> and
