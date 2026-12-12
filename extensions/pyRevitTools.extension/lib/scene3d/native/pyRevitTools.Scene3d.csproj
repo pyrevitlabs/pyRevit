@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>pyRevitTools.Scene3d</AssemblyName>
+    <RootNamespace>PyRevitTools.Scene3d</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AssetTargetFallback>$(AssetTargetFallback);net48</AssetTargetFallback>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2021.*" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="SourceSha256" Value="$(SourceSha256)" />
+  </ItemGroup>
+</Project>

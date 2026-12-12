@@ -44,10 +44,15 @@ class Size:
 
 class Builder:
     def __init__(self, shape):
-        self.indices = [0, 1, 2] if shape == SOLID else []
-        self.edges = [0.0] * 6 if shape == LINES else []
-        self.positions = [0.0] * 9 if shape == SOLID else []
+        self.has_triangles = shape == SOLID
+        self.has_edges = shape == LINES
         self.point_count = 3
+
+    def positions_array(self):
+        return "positions"
+
+    def indices_array(self):
+        return "indices"
 
 
 class Element:
@@ -87,8 +92,6 @@ def load_scene(reads):
         "scene3d.meshing": module(
             "scene3d.meshing",
             BOX_POINT_COUNT=32,
-            FloatArray=list,
-            IntArray=list,
             tessellate_element=tessellate_element,
             box_corners=unused,
             element_bbox=unused,
