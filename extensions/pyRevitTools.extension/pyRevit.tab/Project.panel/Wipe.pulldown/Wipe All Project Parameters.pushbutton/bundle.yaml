@@ -8,13 +8,13 @@ title:
   de_de: Lösche alle Projektparameter
   pt_br: Remover Todos os Parâmetros do Projeto
 tooltip:
-  en_us: Wipe All Project Parameters
-  ko: 모든 프로젝트 매개변수 삭제
-  fr_fr: Effacer tous les paramètres de projet
-  ru: Очищает все параметры проекта.
-  chinese_s: 清除所有项目参数
-  es_es: Limpiar todos los parámetros del proyecto
-  de_de: Es werden alle Projektparameter im aktiven Projekt gelöscht!
-  pt_br: Remover todos os parâmetros do projeto
+  en_us: Delete every project parameter of the model, shared ones included, with all their values, after one confirmation. The output window lists each parameter with its type, group and categories, so it can be recreated.
+  ko: 확인을 한 번 거친 후 공유 매개변수를 포함한 모델의 모든 프로젝트 매개변수를 값과 함께 삭제합니다. 출력 창에 각 매개변수의 유형, 그룹, 카테고리가 표시되므로 다시 만들 수 있습니다.
+  fr_fr: Supprime tous les paramètres de projet du modèle, partagés compris, avec toutes leurs valeurs, après une confirmation. La fenêtre de sortie liste chaque paramètre avec son type, son groupe et ses catégories, pour pouvoir le recréer.
+  ru: После одного подтверждения удаляет все параметры проекта модели, включая общие, вместе со всеми их значениями. Окно вывода показывает тип, группу и категории каждого параметра, чтобы его можно было создать заново.
+  chinese_s: 确认一次后，删除模型的所有项目参数（包括共享参数）及其全部值。输出窗口列出每个参数的类型、组和类别，便于重新创建。
+  es_es: Elimina todos los parámetros de proyecto del modelo, compartidos incluidos, con todos sus valores, tras una confirmación. La ventana de salida muestra cada parámetro con su tipo, grupo y categorías, para poder volver a crearlo.
+  de_de: Löscht nach einer Bestätigung alle Projektparameter des Modells, gemeinsam genutzte eingeschlossen, mit allen Werten. Das Ausgabefenster listet jeden Parameter mit Typ, Gruppe und Kategorien, damit er neu angelegt werden kann.
+  pt_br: Exclui todos os parâmetros de projeto do modelo, compartilhados incluídos, com todos os seus valores, após uma confirmação. A janela de saída lista cada parâmetro com tipo, grupo e categorias, para que possa ser recriado.
 context:
   - doc-project

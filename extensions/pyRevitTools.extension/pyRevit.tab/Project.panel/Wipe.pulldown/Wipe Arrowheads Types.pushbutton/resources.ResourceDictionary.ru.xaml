@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_arrowheads">В этой модели нет типов засечек.</sys:String>
+    <sys:String x:Key="picker_title">Выберите типы засечек для удаления</sys:String>
+    <sys:String x:Key="picker_button">Удалить выбранные засечки</sys:String>
+    <sys:String x:Key="transaction">Удалить типы засечек</sys:String>
+    <sys:String x:Key="result_deleted">Удалён</sys:String>
+    <sys:String x:Key="result_in_use">Не удалён, используется (удалило бы также типов: {}, других элементов, например размеров: {})</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, см. сообщение выше</sys:String>
+    <sys:String x:Key="table_title">Типы засечек</sys:String>
+    <sys:String x:Key="column_arrowhead">Тип засечки</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+</ResourceDictionary>

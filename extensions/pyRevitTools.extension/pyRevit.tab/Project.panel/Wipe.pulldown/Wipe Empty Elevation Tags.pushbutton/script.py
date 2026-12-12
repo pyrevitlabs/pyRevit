@@ -1,33 +1,59 @@
+# -*- coding: utf-8 -*-
+from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit import script
-
+from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import applocales, escape_for_output
 
 logger = script.get_logger()
+output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+
+get_elementid_value = get_elementid_value_func()
 
 
-def removeallemptyelevationmarkers():
-    with revit.Transaction("Remove All Elevation Markers"):
-        print("REMOVING ELEVATION MARKERS...\n")
-        elevmarkers = (
-            DB.FilteredElementCollector(revit.doc)
-            .OfClass(DB.ElevationMarker)
-            .WhereElementIsNotElementType()
-            .ToElements()
-        )
-
-        for em in elevmarkers:
-            if em.CurrentViewCount == 0:
-                emtype = revit.doc.GetElement(em.GetTypeId())
-                print(
-                    "ID: {0}\tELEVATION TYPE: {1}".format(
-                        em.Id, revit.query.get_name(emtype)
-                    )
-                )
-                try:
-                    revit.doc.Delete(em.Id)
-                except Exception as e:
-                    logger.error("Error removing marker: {} | {}".format(em.Id, e))
-                    continue
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
-removeallemptyelevationmarkers()
+def collect_empty_markers():
+    return [
+        marker
+        for marker in revit.query.get_elements_by_class(DB.ElevationMarker)
+        if marker.CurrentViewCount == 0
+    ]
+
+
+def wipe(marker):
+    marker_id = marker.Id
+    row = [
+        str(get_elementid_value(marker_id)),
+        escape_for_output(
+            revit.query.get_name(revit.doc.GetElement(marker.GetTypeId()))
+        ),
+    ]
+    try:
+        revit.doc.Delete(marker_id)
+        return row + [_t("result_deleted")]
+    except Exception:
+        logger.exception("Error removing marker {}".format(row[0]))
+        return [output.linkify(marker_id), row[1], _t("result_failed")]
+
+
+def main():
+    markers = collect_empty_markers()
+    if not markers:
+        forms.alert(_t("no_markers"), exitscript=True)
+
+    with revit.Transaction(_t("transaction")):
+        rows = [wipe(marker) for marker in markers]
+
+    output.print_table(
+        rows,
+        title=_t("table_title"),
+        columns=[_t("column_id"), _t("column_type"), _t("column_result")],
+    )
+
+
+if __name__ == "__main__":
+    main()

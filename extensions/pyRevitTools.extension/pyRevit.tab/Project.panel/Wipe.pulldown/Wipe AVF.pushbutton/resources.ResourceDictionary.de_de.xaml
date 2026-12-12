@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_views">Keine Ansicht enthält Ergebnisse des Analysis Visualization Framework (AVF).</sys:String>
+    <sys:String x:Key="picker_title">Ansichten wählen, deren AVF-Ergebnisse bereinigt werden</sys:String>
+    <sys:String x:Key="picker_button">Ausgewählte Ansichten bereinigen</sys:String>
+    <sys:String x:Key="transaction">AVF-Ergebnisse bereinigen</sys:String>
+    <sys:String x:Key="table_title">Bereinigte Ansichten</sys:String>
+    <sys:String x:Key="column_view">Ansicht</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+    <sys:String x:Key="result_purged">Bereinigt</sys:String>
+    <sys:String x:Key="result_failed">Fehlgeschlagen, siehe Fehler oben</sys:String>
+    <sys:String x:Key="summary">Bereinigt: {}, fehlgeschlagen: {}</sys:String>
+</ResourceDictionary>
