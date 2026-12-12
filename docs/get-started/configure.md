@@ -86,7 +86,7 @@ Sets where pyRevit sends script and application telemetry. Both are off by defau
 
 ## Supported Revit Versions
 
-Checked versions are attached to the running pyRevit clone; check or uncheck one to attach or detach it when you save. A version attached to another clone is shown unchecked and disabled, and a version attached for all users is shown checked and disabled. Both keep loading pyRevit from their existing attachment and saving does not change them; use [`pyrevit attach`](../cli/attach.md) to change them.
+The list reflects the attachments when Settings opens. Saving attaches the running Revit version to the running pyRevit clone with the selected engine; check or uncheck another version to attach or detach it. A version attached to another clone is shown unchecked and disabled, and a version attached for all users is shown checked and disabled. Both keep loading pyRevit from their existing attachment and saving does not change them; use [`pyrevit attach`](../cli/attach.md) to change them.
 
 ![Supported Revit Versions section](../assets/get-started/configure/settings-supported-revit-versions.png)
 

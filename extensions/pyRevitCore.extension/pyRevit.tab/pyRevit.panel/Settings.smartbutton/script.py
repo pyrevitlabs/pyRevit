@@ -673,7 +673,7 @@ class SettingsWindow(forms.WPFWindow):
         return str(version) == EXEC_PARAMS.engine_ver
 
     def update_addinfiles(self):
-        """Enables/Disables the addin files for different Revit versions."""
+        """Attach the running version and apply the enabled checkboxes of the others."""
         # read fresh: this attachment is rewritten below, so a value cached
         # before an out-of-process change must not be written back
         attachment = user_config.get_current_attachment(cached=False)
