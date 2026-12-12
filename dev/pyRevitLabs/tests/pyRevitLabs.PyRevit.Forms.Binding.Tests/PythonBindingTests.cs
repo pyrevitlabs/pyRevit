@@ -838,6 +838,25 @@ data['a'] = 'start'
         });
     }
 
+    /// <summary>A <c>DictKeys</c> key created after the name was first absent reads once: a generator keeps its items and a list binds whole.</summary>
+    [Fact]
+    public void IndexerClrNameKeyCreatedLaterReadsOnce() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + "data = {'a': 'x'}");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                var descriptors = ((ICustomTypeDescriptor)proxy).GetProperties();
+                var descriptor = descriptors.Find("DictKeys", false)!;
+                Assert.Same(System.Windows.DependencyProperty.UnsetValue, descriptor.GetValue(proxy));
+                scope.Exec("data['DictKeys'] = (i for i in range(3))");
+                Assert.Equal(3, ((IList)descriptor.GetValue(proxy)!).Count);
+                scope.Exec("data['DictKeys'] = [1, 2]");
+                Assert.Equal(2, ((IList)descriptor.GetValue(proxy)!).Count);
+            }
+        });
+    }
+
     /// <summary>Only dict sources have keys: another object's indexer paths read as empty.</summary>
     [Fact]
     public void ObjectSourceIndexerPathsReadAsEmpty() {

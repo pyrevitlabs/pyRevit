@@ -431,8 +431,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                 Release();
                 return held;
             }
-            if (unsetWhenMissing && component is PythonObjectProxy bag && !bag.TryGetAttribute(Name, out var present))
-                return DependencyProperty.UnsetValue;
+            if (unsetWhenMissing && component is PythonObjectProxy bag)
+                return bag.TryGetAttribute(Name, out var present) ? present : DependencyProperty.UnsetValue;
             var value = (component as PythonObjectProxy)?.GetAttribute(Name);
             if (propertyType == null && ReferenceEquals(component, owner))
                 propertyType = TypeOf(value);
