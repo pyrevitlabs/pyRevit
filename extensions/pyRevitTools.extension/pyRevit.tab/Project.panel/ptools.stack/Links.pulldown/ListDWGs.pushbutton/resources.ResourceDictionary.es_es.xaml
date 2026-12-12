@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_scope">Seleccione la opción de búsqueda:</sys:String>
+    <sys:String x:Key="option_current_view">En la vista actual</sys:String>
+    <sys:String x:Key="option_model">En el modelo</sys:String>
+    <sys:String x:Key="report_title">Archivos DWG vinculados e importados</sys:String>
+    <sys:String x:Key="table_linked">DWG vinculados</sys:String>
+    <sys:String x:Key="table_imported">DWG importados</sys:String>
+    <sys:String x:Key="column_name">Nombre del DWG</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_creator">Creado por</sys:String>
+    <sys:String x:Key="column_workset">Subproyecto</sys:String>
+    <sys:String x:Key="column_level">Nivel</sys:String>
+    <sys:String x:Key="column_offset">Desfase desde el nivel</sys:String>
+    <sys:String x:Key="no_cad_in_view">No hay ningún archivo DWG colocado en la vista activa con "Solo vista actual".</sys:String>
+    <sys:String x:Key="no_cad_in_model">El modelo no tiene archivos DWG vinculados ni importados.</sys:String>
+</ResourceDictionary>

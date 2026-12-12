@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">Sélectionnez le type de lien :</sys:String>
+    <sys:String x:Key="option_revit_links">Liens Revit</sys:String>
+    <sys:String x:Key="option_cad_links">Liens CAO</sys:String>
+    <sys:String x:Key="select_links_title">Sélectionnez les liens à recharger</sys:String>
+    <sys:String x:Key="select_links_button">Recharger</sys:String>
+    <sys:String x:Key="no_revit_links">Le modèle ne contient aucun lien Revit.</sys:String>
+    <sys:String x:Key="no_cad_links">Le modèle ne contient aucun lien CAO.</sys:String>
+    <sys:String x:Key="reload_locally_title">Recharger localement ?</sys:String>
+    <sys:String x:Key="reload_locally_message">Voulez-vous recharger les liens localement, sans en prendre possession et sans affecter les autres utilisateurs ?&#10;Cliquer sur "Non" les recharge pour tous les utilisateurs.</sys:String>
+    <sys:String x:Key="reloading">Rechargement de "{}"</sys:String>
+    <sys:String x:Key="reload_completed">Rechargement terminé.</sys:String>
+    <sys:String x:Key="reload_failed">{} lien(s) sur {} n'ont pas pu être rechargés. Voir les erreurs ci-dessus.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">Recharger les liens CAO</sys:String>
+</ResourceDictionary>

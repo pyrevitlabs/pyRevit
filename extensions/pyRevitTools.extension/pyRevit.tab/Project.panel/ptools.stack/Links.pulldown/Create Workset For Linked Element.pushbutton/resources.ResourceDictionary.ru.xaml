@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="enable_worksharing_message">Документ без совместной работы.&#10;Включить её?</sys:String>
+    <sys:String x:Key="enable_worksharing_error">Скрипт не может работать в документе без совместной работы.</sys:String>
+    <sys:String x:Key="enable_worksharing_error_title">Скрипт остановлен</sys:String>
+    <sys:String x:Key="transaction_name">Создание рабочих наборов для связанных моделей</sys:String>
+    <sys:String x:Key="no_links_found">В документе нет связанных файлов.</sys:String>
+    <sys:String x:Key="select_link">Необходимо выбрать хотя бы один элемент связи.</sys:String>
+    <sys:String x:Key="config_title">Выберите параметры</sys:String>
+    <sys:String x:Key="config_button">Сохранить выбор</sys:String>
+    <sys:String x:Key="option_set_type_ws">Назначить рабочий набор и для типоразмера связи</sys:String>
+    <sys:String x:Key="option_set_all">Применить ко всем связям</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_rvt">Пользовательский префикс для RVT</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_dwg">Пользовательский префикс для DWG</sys:String>
+    <sys:String x:Key="prompt_prefix_rvt">Выберите префикс для RVT</sys:String>
+    <sys:String x:Key="prompt_prefix_dwg">Выберите префикс для DWG</sys:String>
+</ResourceDictionary>

@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_scope">검색 범위 선택:</sys:String>
+    <sys:String x:Key="option_current_view">현재 뷰에서</sys:String>
+    <sys:String x:Key="option_model">모델에서</sys:String>
+    <sys:String x:Key="report_title">링크 및 가져온 DWG 파일</sys:String>
+    <sys:String x:Key="table_linked">링크된 DWG</sys:String>
+    <sys:String x:Key="table_imported">가져온 DWG</sys:String>
+    <sys:String x:Key="column_name">DWG 이름</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_creator">작성자</sys:String>
+    <sys:String x:Key="column_workset">작업 세트</sys:String>
+    <sys:String x:Key="column_level">레벨</sys:String>
+    <sys:String x:Key="column_offset">레벨로부터 간격띄우기</sys:String>
+    <sys:String x:Key="no_cad_in_view">활성 뷰에 "현재 뷰만"으로 배치된 DWG 파일이 없습니다.</sys:String>
+    <sys:String x:Key="no_cad_in_model">모델에 링크되거나 가져온 DWG 파일이 없습니다.</sys:String>
+</ResourceDictionary>

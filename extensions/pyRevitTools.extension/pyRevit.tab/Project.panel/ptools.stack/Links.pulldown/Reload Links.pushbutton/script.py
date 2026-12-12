@@ -1,92 +1,117 @@
-"""Reloads choosen Revit, CAD and DWG Links.
-Can reload links "locally" for workshared models"""
+# -*- coding: utf-8 -*-
+"""Reload the Revit links or CAD links the user picks."""
 # pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
 
+from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit import forms
-from pyrevit import script
-
+from pyrevit.coreutils import applocales, escape_for_output
 
 logger = script.get_logger()
+output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+LINK_KINDS = [
+    ("revit_links", DB.RevitLinkType),
+    ("cad_links", DB.CADLinkType),
+]
 
 
-need_tsaxn_dict = [DB.ExternalFileReferenceType.CADLink]
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
-def reload_links(ref_type=DB.ExternalFileReferenceType.RevitLink):
-    """Reload links of selected type"""
-    try:
-        link_type = DB.RevitLinkType
-        if ref_type == DB.ExternalFileReferenceType.CADLink:
-            link_type = DB.CADLinkType
-
-        links = DB.FilteredElementCollector(revit.doc).OfClass(link_type).ToElements()
-
-        for link in links:
-            logger.debug(link)
-
-        if links:
-            xrefs = [revit.db.ExternalRef(x, None) for x in links]
-            linkcount = len(xrefs)
-            if linkcount > 1:
-                selected_xrefs = forms.SelectFromList.show(
-                    xrefs,
-                    title="Select Links to Reload",
-                    width=500,
-                    button_name="Reload",
-                    multiselect=True,
-                )
-                if not selected_xrefs:
-                    script.exit()
-            elif linkcount == 1:
-                selected_xrefs = xrefs
-
-            if (
-                revit.doc.IsWorkshared
-                and ref_type == DB.ExternalFileReferenceType.RevitLink
-            ):
-                reload_locally = forms.alert(
-                    "Do you want to reload links locally, without taking "
-                    "ownership and without affecting other users?\n"
-                    'Clicking "No" will reload for all users.',
-                    title="Reload locally?",
-                    yes=True,
-                    no=True,
-                )
-            else:
-                reload_locally = False
-
-            for xref in selected_xrefs:
-                print('Reloading "{}"'.format(xref.name))
-                if ref_type == DB.ExternalFileReferenceType.RevitLink:
-                    if reload_locally:
-                        try:
-                            if not xref.link.LocallyUnloaded:
-                                xref.link.UnloadLocally(None)
-                            xref.link.RevertLocalUnloadStatus()
-                        except Exception as local_reload_err:
-                            logger.debug(
-                                "Error while locally reloading "
-                                "linked model: %s" % local_reload_err
-                            )
-                    else:
-                        xref.reload()
-                elif ref_type == DB.ExternalFileReferenceType.CADLink:
-                    with revit.Transaction("Reload CAD Links"):
-                        xref.reload()
-            print("Reload Completed...")
-    except Exception as reload_err:
-        logger.error("Load error: %s" % reload_err)
+def choose_link_kind():
+    kinds_by_label = {_t("option_" + kind[0]): kind for kind in LINK_KINDS}
+    selected_label = forms.CommandSwitchWindow.show(
+        [_t("option_" + key) for key, _ in LINK_KINDS], message=_t("prompt_link_kind")
+    )
+    return kinds_by_label.get(selected_label, (None, None))
 
 
-linktypes = {
-    "Revit Links": DB.ExternalFileReferenceType.RevitLink,
-    "CAD Links": DB.ExternalFileReferenceType.CADLink,
-}
+def choose_links(links):
+    if len(links) == 1:
+        return links
+    return forms.SelectFromList.show(
+        links,
+        title=_t("select_links_title"),
+        width=500,
+        button_name=_t("select_links_button"),
+        multiselect=True,
+    )
 
-selected_option = forms.CommandSwitchWindow.show(
-    linktypes.keys(), message="Select link type:"
-)
 
-if selected_option:
-    reload_links(linktypes[selected_option])
+def reload_revit_link_locally(link_type):
+    if not link_type.LocallyUnloaded:
+        link_type.UnloadLocally(None)
+    status = link_type.RevertLocalUnloadStatus()
+    return None if status == DB.LinkedFileStatus.Loaded else status
+
+
+def load_failure(load_result):
+    if DB.LinkLoadResult.IsCodeSuccess(load_result.LoadResult):
+        return None
+    return load_result.LoadResult
+
+
+def reload_link(xref, reload_locally):
+    """Reload one link.
+
+    Returns:
+        The Revit load result or file status when the link did not load,
+        ``None`` when it did. Revit reports most load failures this way
+        instead of raising.
+    """
+    if isinstance(xref.link, DB.CADLinkType):
+        with revit.Transaction(_t("transaction_reload_cad")):
+            return load_failure(xref.reload())
+    if reload_locally:
+        return reload_revit_link_locally(xref.link)
+    return load_failure(xref.reload())
+
+
+def main():
+    kind_key, link_class = choose_link_kind()
+    if not link_class:
+        script.exit()
+
+    links = [
+        revit.db.ExternalRef(link_type, None)
+        for link_type in revit.query.get_types_by_class(link_class, doc=revit.doc)
+        if link_type.IsExternalFileReference()
+    ]
+    if not links:
+        forms.alert(_t("no_" + kind_key), exitscript=True)
+
+    selected_links = choose_links(links)
+    if not selected_links:
+        script.exit()
+
+    reload_locally = False
+    if revit.doc.IsWorkshared and link_class is DB.RevitLinkType:
+        reload_locally = forms.alert(
+            _t("reload_locally_message"),
+            title=_t("reload_locally_title"),
+            yes=True,
+            no=True,
+        )
+
+    failed_count = 0
+    for xref in selected_links:
+        output.print_md(_t("reloading").format(escape_for_output(xref.name)))
+        try:
+            failure = reload_link(xref, reload_locally)
+        except Exception:
+            failed_count += 1
+            logger.exception("Reloading link {} failed.".format(xref.name))
+            continue
+        if failure is not None:
+            failed_count += 1
+            logger.error("Reloading link {} failed: {}.".format(xref.name, failure))
+    if failed_count:
+        output.print_md(_t("reload_failed").format(failed_count, len(selected_links)))
+    else:
+        output.print_md(_t("reload_completed"))
+
+
+if __name__ == "__main__":
+    main()

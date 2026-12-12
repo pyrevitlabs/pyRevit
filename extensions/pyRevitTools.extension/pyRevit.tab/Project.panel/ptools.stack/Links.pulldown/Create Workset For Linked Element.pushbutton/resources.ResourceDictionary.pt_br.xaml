@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="enable_worksharing_message">O documento não tem o compartilhamento de trabalho ativado.&#10;Deseja ativá-lo?</sys:String>
+    <sys:String x:Key="enable_worksharing_error">O script não pode ser executado em um documento sem compartilhamento de trabalho.</sys:String>
+    <sys:String x:Key="enable_worksharing_error_title">O script foi interrompido</sys:String>
+    <sys:String x:Key="transaction_name">Criar conjunto(s) de trabalho para modelo(s) vinculado(s)</sys:String>
+    <sys:String x:Key="no_links_found">Nenhum vínculo encontrado no documento.</sys:String>
+    <sys:String x:Key="select_link">Pelo menos um elemento vinculado deve ser selecionado.</sys:String>
+    <sys:String x:Key="config_title">Selecionar Opções</sys:String>
+    <sys:String x:Key="config_button">Salvar Seleção</sys:String>
+    <sys:String x:Key="option_set_type_ws">Definir Conjunto de Trabalho para o Tipo</sys:String>
+    <sys:String x:Key="option_set_all">Coletar todos os Vínculos</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_rvt">Prefixo personalizado para RVT</sys:String>
+    <sys:String x:Key="option_custom_prefix_for_dwg">Prefixo personalizado para DWG</sys:String>
+    <sys:String x:Key="prompt_prefix_rvt">Escolha um prefixo para RVTs</sys:String>
+    <sys:String x:Key="prompt_prefix_dwg">Escolha um prefixo para DWGs</sys:String>
+</ResourceDictionary>
