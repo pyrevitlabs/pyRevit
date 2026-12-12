@@ -218,12 +218,23 @@ class EngineDirectoryTests(unittest.TestCase):
     """``pyrevit.ENGINES_DIR`` must name the folder that holds the engine."""
 
     def test_engine_directory_is_on_sys_path_once(self):
-        """The engine folder is reachable, and listed exactly once."""
+        """add_to_sys_path lists the engine folder exactly once.
+
+        Runs against a sys.path with the folder removed, as the runtime's
+        per-command SetSearchPaths leaves it. #4390.
+        """
         engines_dir = pyrevit.ENGINES_DIR
         if not engines_dir:
             self.skipTest("no engine folder: not running from a pyRevit engine")
 
-        occurrences = _count(sys.path, engines_dir)
+        snapshot = list(sys.path)
+        try:
+            sys.path[:] = [p for p in sys.path if _key(p) != _key(engines_dir)]
+            add_to_sys_path(engines_dir)
+            add_to_sys_path(engines_dir)
+            occurrences = _count(sys.path, engines_dir)
+        finally:
+            sys.path[:] = snapshot
         self.assertEqual(1, len(occurrences))
 
     def test_engine_directory_exists(self):
