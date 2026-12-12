@@ -386,6 +386,76 @@ editor.Text = "after"
 expression.UpdateSource()
 assert edited.message == "after"
 
+bag = {"message": "before"}
+bag_editor = Controls.TextBox()
+forms.set_data_context(bag_editor, bag)
+bag_editor.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("[message]")
+)
+bag_expression = bag_editor.GetBindingExpression(Controls.TextBox.TextProperty)
+bag_expression.UpdateTarget()
+assert bag_editor.Text == "before"
+bag_editor.Text = "after"
+bag_expression.UpdateSource()
+assert bag["message"] == "after"
+assert bag_editor.DataContext is bag
+
+
+class BagWindow(forms.WPFWindow):
+    """Bind a dict assigned as the root form's DataContext."""
+
+    def __init__(self):
+        forms.WPFWindow.__init__(
+            self,
+            '<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" '
+            'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
+            "</Window>",
+            literal_string=True,
+        )
+
+
+root_bag = {"message": "root"}
+bag_window = BagWindow()
+bag_field = Controls.TextBox()
+bag_window.Content = bag_field
+bag_window.DataContext = root_bag
+root_expression = bag_field.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("[message]")
+)
+root_expression.UpdateTarget()
+assert bag_field.Text == "root"
+bag_field.Text = "changed"
+root_expression.UpdateSource()
+assert root_bag["message"] == "changed"
+assert bag_window.DataContext is root_bag
+
+
+class TitledBag(dict, forms.Reactive):
+    """Derive from both dict and Reactive: the Reactive adapter wins."""
+
+    def __init__(self):
+        dict.__init__(self, message="from dict")
+        self.title = "from model"
+
+
+titled = TitledBag()
+titled_editor = Controls.TextBox()
+forms.set_data_context(titled_editor, titled)
+titled_editor.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("title")
+)
+titled_editor.GetBindingExpression(Controls.TextBox.TextProperty).UpdateTarget()
+assert titled_editor.Text == "from model"
+
+items_bag = {"rows": [{"name": "listed"}]}
+items_editor = Controls.TextBox()
+forms.set_data_context(items_editor, items_bag)
+items_editor.SetBinding(
+    Controls.TextBox.TextProperty, System.Windows.Data.Binding("rows[0][name]")
+)
+items_editor.GetBindingExpression(Controls.TextBox.TextProperty).UpdateTarget()
+assert items_editor.Text == "listed"
+
 xaml_namespaces = (
     'xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" '
     'xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"'
