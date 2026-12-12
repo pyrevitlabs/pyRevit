@@ -11309,7 +11309,7 @@
 <tr>
 <td><code>[agent] enabled</code></td>
 <td><code>pyrevit configs agent (enable \| disable)</code></td>
-<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. Disabling also refuses every later request with <code>agent_disabled</code> at once. The host never starts in a Revit running as administrator.</td>
+<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. Disabling also refuses every later request except <code>ping</code> with <code>agent_disabled</code> at once; an administrator pin to <code>false</code> refuses them with <code>disabled_by_admin</code> instead (see <a href="../../teams/agent-admin-lock/">Admin lock</a>). The host never starts in a Revit running as administrator.</td>
 </tr>
 <tr>
 <td><code>[agent] policy</code></td>

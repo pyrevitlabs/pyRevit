@@ -11363,7 +11363,8 @@ your own config; it refuses to replace a machine config it can't parse, so no pi
   administrator set it. The Settings window disables the pinned controls (for a <code>policy</code> pin,
   only the options above the ceiling) and skips them when saving.</li>
 <li>Changing a pinned setting fails with <code>"&lt;setting&gt;" is managed by your administrator</code>, from the
-  CLI, the Settings window and the <code>userconfig.agent_*</code> properties alike.</li>
+  CLI, the Settings window and the <code>userconfig.agent_*</code> properties alike. A <code>policy</code> pin refuses
+  only values above its ceiling; a stricter policy can still be set.</li>
 <li>A running Revit sees a new pin on the next agent request, with no reload. With <code>enabled</code> pinned
   to <code>false</code> the host answers <code>ping</code>, with <code>disabled_by_admin: true</code> so <code>pyrevit agent status</code> and
   the MCP <code>list_revit_instances</code> tool show it up front, and refuses everything else with
