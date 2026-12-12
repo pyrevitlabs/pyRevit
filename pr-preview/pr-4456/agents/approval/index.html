@@ -11497,7 +11497,7 @@ Three consecutive visual failures disable highlighting until pyRevit is reloaded
 submitted, with no trace function. It is for users who accept the risks below in exchange
 for speed. A script that loops or calls into Python many times can run many times faster
 on IronPython, where every traced line or checked loop header costs several microseconds.</p>
-<p>It is off by default. Turn it on or off with <code>pyrevit configs agent reckless</code>, or set <code>reckless = true</code> under
+<p>It is off by default. Turn it on with <code>pyrevit configs agent reckless enable</code> and off with <code>pyrevit configs agent reckless disable</code>, or set <code>reckless = true</code> under
 <code>[agent]</code> in the pyRevit config; see <a href="../configuration/">Configuration</a>.</p>
 <p>The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
