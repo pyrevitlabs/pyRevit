@@ -41,12 +41,12 @@ namespace PyRevitLoader
     /// substituted for pyRevit's copy, because Roslyn minor versions are not
     /// backward compatible. This isolates pyRevit's Roslyn from an add-in that
     /// loads a newer Roslyn after pyRevit. The default context only asks this
-    /// context when it cannot bind Roslyn itself, so when an add-in's newer
-    /// Roslyn is already in the default context, pyRevitLabs.Common and the
-    /// assembly builder, which bind there, use that Roslyn, and a Visual Basic
-    /// compile through the CLR engine can fail with a MissingMethodException
-    /// because the Visual Basic assembly served from this context needs the
-    /// pyRevit core. An older Roslyn in the default context does not conflict.
+    /// context when it cannot bind Roslyn itself, so a Roslyn reference bound
+    /// directly from the default context can resolve to an add-in's newer
+    /// Roslyn. pyRevit's own compiles do not bind there: they run through
+    /// <c>pyRevitLabs.Common.IsolatedRoslyn</c> on a copy of that assembly in
+    /// this context, so an add-in's newer Roslyn does not affect them. An older
+    /// Roslyn in the default context does not conflict.
     ///
     /// Invariant: no code that runs in the default context touches a Roslyn
     /// type.
