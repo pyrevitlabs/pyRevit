@@ -13,7 +13,8 @@ using static pyRevitExtensionParser.ExtensionParser;
 namespace pyRevitAssemblyBuilder.Tests
 {
     /// <summary>
-    /// Coverage for #4325: what a <c>.contextmenu</c> bundle puts in Revit's right-click menu.
+    /// Coverage for #4325: what a <c>.contextmenu</c> bundle and the <c>context_menu</c> key put in
+    /// Revit's right-click menu.
     /// </summary>
     [TestFixture]
     [Category("HostFree")]
@@ -220,6 +221,128 @@ namespace pyRevitAssemblyBuilder.Tests
 
             Assert.That(logger.Errors, Has.Exactly(1).Contains("refused"));
             Assert.That(retried, Is.EqualTo(new[] { "Tools" }));
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_GroupsThemUnderTheTabTitleInRibbonOrder()
+        {
+            var builder = CreateExtension("Ribbon");
+            var tab = builder.AddTab("Tools");
+            TestExtensionBuilder.WriteBundleYaml(tab.TabPath, "title: My Tools");
+            var panel = tab.AddPanel("Run");
+            panel.AddPushButton("A", bundleYaml: "context_menu: true");
+            panel.AddPushButton("Not Flagged");
+            panel.AddPulldown("More")
+                .AddPushButton("B", bundleYaml: "context_menu: true")
+                .AddPushButton("C");
+            var stack = Path.Combine(panel.PanelPath, "Pair.stack");
+            Directory.CreateDirectory(stack);
+            TestExtensionBuilder.CreatePushButton(stack, "D", bundleYaml: "context_menu: yes");
+            TestExtensionBuilder.CreatePushButton(stack, "E");
+
+            Assert.That(DescribeGroups(CollectFlagged(builder)), Is.EqualTo(new[] { "My Tools: A,B,D" }));
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_UsesTheNamedFlyoutAndTheRibbonCommandClass()
+        {
+            var builder = CreateExtension("Classes");
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            panel.AddPushButton("Go", bundleYaml: "context_menu: Walls & Floors\ncontext: OST_Walls");
+            panel.AddPushButton("Stay", bundleYaml: "context_menu: true");
+
+            var groups = CollectFlagged(builder);
+            var command = (ContextMenuCommandNode)groups.Single(group => group.Title == "Walls && Floors").Nodes.Single();
+
+            Assert.That(DescribeGroups(groups), Is.EqualTo(new[] { "Walls && Floors: Go", "Tools: Stay" }));
+            Assert.That(command.ClassName, Is.EqualTo("classes_tools_run_go"));
+            Assert.That(command.AvailabilityClassName, Is.EqualTo("classes_tools_run_go_avail"));
+            Assert.That(command.AssemblyPath, Is.EqualTo(AssemblyPath));
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_SkipsButtonsTheRibbonDoesNotShow()
+        {
+            var builder = CreateExtension("Hidden");
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            panel.AddPushButton("Shown", bundleYaml: "context_menu: true");
+            panel.AddPushButton("Unlisted", bundleYaml: "context_menu: true");
+            panel.AddPushButton("Beta", bundleYaml: "context_menu: true\nis_beta: true");
+            panel.AddPushButton("Old", bundleYaml: "context_menu: true\nmax_revit_version: 2024");
+            panel.AddPulldown("Beta Group", bundleYaml: "is_beta: true")
+                .AddPushButton("Inside Beta Group", bundleYaml: "context_menu: true");
+            panel.WithBundleYaml(@"layout:
+  - Shown
+  - Beta
+  - Old
+  - Beta Group");
+
+            Assert.That(DescribeGroups(CollectFlagged(builder)), Is.EqualTo(new[] { "Tools: Shown" }));
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_WarnsAboutBundlesThatCannotBeMenuItems()
+        {
+            var builder = CreateExtension("Unsupported");
+            var tab = builder.AddTab("Tools");
+            TestExtensionBuilder.WriteBundleYaml(tab.TabPath, "context_menu: true");
+            var panel = tab.AddPanel("Run");
+            panel.AddPulldown("Group", bundleYaml: "context_menu: true")
+                .AddPushButton("Inside", bundleYaml: "context_menu: true");
+            var smartButton = Path.Combine(panel.PanelPath, "Smart.smartbutton");
+            Directory.CreateDirectory(smartButton);
+            File.WriteAllText(Path.Combine(smartButton, "script.py"), "pass");
+            TestExtensionBuilder.WriteBundleYaml(smartButton, "context_menu: true");
+            var logger = new RecordingLogger();
+
+            var groups = CollectFlagged(builder, logger);
+
+            Assert.That(DescribeGroups(groups), Is.EqualTo(new[] { "Tools: Inside" }));
+            Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Tools'"));
+            Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Group'"));
+            Assert.That(logger.Warnings, Has.Exactly(1).Contains("'Smart'"));
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_LeavesContextMenuBundlesAlone()
+        {
+            var menu = CreateContextMenu("InMenu", out var builder);
+            TestExtensionBuilder.CreatePushButton(menu, "Already There", bundleYaml: "context_menu: true");
+
+            Assert.That(CollectFlagged(builder), Is.Empty);
+        }
+
+        [Test]
+        public void CollectFlaggedButtons_SkipsAContextMenuBundleTheRibbonRejects()
+        {
+            var builder = CreateExtension("Misplaced");
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            panel.AddPushButton("Kept", bundleYaml: "context_menu: true");
+            var misplacedMenu = Path.Combine(panel.PanelPath, "Nested.contextmenu");
+            Directory.CreateDirectory(misplacedMenu);
+            TestExtensionBuilder.CreatePushButton(misplacedMenu, "Inside", bundleYaml: "context_menu: true");
+
+            Assert.That(DescribeGroups(CollectFlagged(builder)), Is.EqualTo(new[] { "Tools: Kept" }));
+        }
+
+        private TestExtensionBuilder CreateExtension(string extensionName)
+        {
+            return new TestExtensionBuilder(TestTempDir, extensionName).Create();
+        }
+
+        private static List<(string Title, List<ContextMenuNode> Nodes)> CollectFlagged(
+            TestExtensionBuilder builder,
+            ILogger logger = null)
+        {
+            var extension = ParseInstalledExtensions(new[] { builder.ExtensionPath }).Single();
+
+            return ContextMenuModelBuilder.CollectFlaggedButtons(
+                extension.Children, new BuildSettings("2026", false), AssemblyPath, logger);
+        }
+
+        private static IEnumerable<string> DescribeGroups(IEnumerable<(string Title, List<ContextMenuNode> Nodes)> groups)
+        {
+            return groups.Select(group => $"{group.Title}: {string.Join(",", Describe(group.Nodes))}").ToList();
         }
 
         private string CreateContextMenu(string extensionName, out TestExtensionBuilder builder)

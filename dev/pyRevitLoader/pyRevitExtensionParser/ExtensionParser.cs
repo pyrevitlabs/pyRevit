@@ -1538,6 +1538,8 @@ namespace pyRevitExtensionParser
                     MinRevitVersion = finalMinRevitVersion,
                     MaxRevitVersion = finalMaxRevitVersion,
                     IsBeta = finalIsBeta,
+                    InContextMenu = bundleInComponent?.InContextMenu ?? false,
+                    ContextMenuTitle = SubstituteTemplates(bundleInComponent?.ContextMenuTitle, mergedTemplates),
                     Collapsed = bundleInComponent?.Collapsed ?? false,
                     ShowText = bundleInComponent?.ShowText ?? true,
                     InheritIcon = bundleInComponent?.InheritIcon ?? true,
