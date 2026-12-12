@@ -26,13 +26,12 @@ open one.
 - Closing the panel pauses a session the user started. Reopening the panel shows why, and only
   the user resumes it.
 
-With `[agent] session_start` set to `auto`, the first model request starts a session on every
-open document, and each document opened or created after that joins it. The panel shows the
+With `[agent] session_start` set to `auto`, the session starts with the first model request and
+each document opened or created after that joins it. The panel shows the
 activity as usual, without **Start**, **Add** or **End**: **Pause** is how to stop agents, and
 closing the panel doesn't pause. Agents and the CLI can't end the session either. It ends when
-its last document closes, and the next request starts another. Setting `session_start` back
-to `user` and reloading pyRevit ends it too (`session_start_changed`), and the next request
-needs a session started in the panel.
+its last document closes, and the next request starts another. [Configuration](configuration.md)
+says how the setting takes effect.
 
 A session is the user's consent, not a sandbox. What pyRevit enforces:
 

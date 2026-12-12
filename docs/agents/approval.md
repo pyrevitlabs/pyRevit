@@ -31,8 +31,7 @@ All tabs for the same native document identity are highlighted, even when docume
 The first successful paint remains visible for at least 1.5 seconds; consecutive runs on that document share the highlight without an intermediate restore.
 Tab Coloring remains underneath the temporary overlay and resumes when it ends.
 
-**Settings > Agent Runtime (MCP) > Highlight the document tab during agent runs** controls `[agent] tab_highlight`, which defaults to `true` and applies to the next run without reloading pyRevit.
-The configuration accessor is `PyRevitConfigs.GetAgentTabHighlight()` / `SetAgentTabHighlight(bool)`; no flat Python userconfig alias is provided.
+The `[agent] tab_highlight` setting turns the highlight on or off; see [Configuration](configuration.md).
 Three consecutive visual failures disable highlighting until pyRevit is reloaded and produce one log entry without changing a run's outcome.
 
 ## Reckless mode
@@ -42,14 +41,8 @@ submitted, with no trace function. It is for users who accept the risks below in
 for speed. A script that loops or calls into Python many times can run many times faster
 on IronPython, where every traced line or checked loop header costs several microseconds.
 
-It is off by default. Turn it on or off with the CLI, or set `reckless = true` under
-`[agent]` in the pyRevit config:
-
-```shell
-pyrevit configs agent reckless enable
-pyrevit configs agent reckless disable
-pyrevit configs agent reckless          # prints the current setting
-```
+It is off by default. Turn it on or off with `pyrevit configs agent reckless`, or set `reckless = true` under
+`[agent]` in the pyRevit config; see [Configuration](configuration.md).
 
 The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
