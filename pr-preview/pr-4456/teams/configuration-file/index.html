@@ -11629,7 +11629,7 @@
 <li><strong>Installed for the current user, or a standard user of an all-users install</strong>: <code>%APPDATA%\pyRevit\pyRevit_config.ini</code>. On an all-users install the file is seeded from the machine-wide file when one exists.</li>
 </ol>
 <h2 id="seed-config-file">Seed Config File</h2>
-<p><code>pyrevit configs seed</code> copies the current configuration to <code>%PROGRAMDATA%\pyRevit</code>. Each user's pyRevit then starts from that file the first time it loads.</p>
+<p><code>pyrevit configs seed</code> copies the configuration file of the current install scope, as chosen by items 2 to 4 above, to <code>%PROGRAMDATA%\pyRevit</code>. A clone's own config (item 1) is not copied. Each user's pyRevit then starts from that file the first time it loads.</p>
 <p><code>pyrevit configs seed --lock</code> also sets the read-only attribute on the seeded file. That locks the configuration for every user of the machine. Only the read-only attribute locks the file; removing write permissions does not.</p>
 <h3 id="core-configs">Core Configs</h3>
 <p>The most important section is the <code>[core]</code> that has all the runtime configurations.</p>
