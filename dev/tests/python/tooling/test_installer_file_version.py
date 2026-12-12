@@ -13,7 +13,7 @@ import pytest
 
 
 TEST_ENVIRONMENT = "HostFree"
-TEST_LEVEL = "Unit"
+TEST_LEVEL = "Integration"
 RELEASE_DIR = Path(__file__).resolve().parents[4] / "release"
 INSTALLER_SCRIPTS = (
     "pyrevit.iss",
