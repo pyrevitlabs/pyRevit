@@ -27,7 +27,7 @@ pyRevit uses the first of these that applies:
 
 ## Seed Config File
 
-`pyrevit configs seed` copies the current configuration to `%PROGRAMDATA%\pyRevit`. Each user's pyRevit then starts from that file the first time it loads.
+`pyrevit configs seed` copies the configuration file of the current install scope, as chosen by items 2 to 4 above, to `%PROGRAMDATA%\pyRevit`. A clone's own config (item 1) is not copied. Each user's pyRevit then starts from that file the first time it loads.
 
 `pyrevit configs seed --lock` also sets the read-only attribute on the seeded file. That locks the configuration for every user of the machine. Only the read-only attribute locks the file; removing write permissions does not.
 
