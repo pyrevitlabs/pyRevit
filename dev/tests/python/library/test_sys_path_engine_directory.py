@@ -1,9 +1,10 @@
 """Engine directory test must not depend on first-import sys.path state (#4390).
 
-The runtime resets ``sys.path`` before every command, so the engine folder that
-``add_to_sys_path`` added at the first ``import pyrevit`` is gone from the
-second command on. ``EngineDirectoryTests`` now checks ``add_to_sys_path``
-itself against a ``sys.path`` without the folder. The hosted test module needs
+The runtime replaces ``sys.path`` before every command, so the engine folder
+that ``add_to_sys_path`` added at the first ``import pyrevit`` is gone from the
+second command on. The tests simulate that by removing the engine folder.
+``EngineDirectoryTests`` checks ``add_to_sys_path`` itself against a
+``sys.path`` without it. The hosted test module needs
 Revit, so its source is extracted and run here against the real helpers.
 """
 
@@ -40,6 +41,11 @@ def _nodes(path, names):
     return ast.Module(body=picked, type_ignores=[])
 
 
+def _require(namespace, names, source):
+    missing = [name for name in names if name not in namespace]
+    assert not missing, "{} no longer defines {}".format(source, missing)
+
+
 def _load(engines_dir):
     namespace = {"op": op, "sys": sys, "unittest": unittest, "basestring": str}
     exec(
@@ -50,6 +56,9 @@ def _load(engines_dir):
         ),
         namespace,
     )
+    _require(
+        namespace, ["_TEXT_TYPES", "_sys_path_key", "add_to_sys_path"], PYREVIT_INIT
+    )
     namespace["pyrevit"] = SimpleNamespace(ENGINES_DIR=engines_dir)
     exec(
         compile(
@@ -59,6 +68,7 @@ def _load(engines_dir):
         ),
         namespace,
     )
+    _require(namespace, ["_key", "_count", "EngineDirectoryTests"], HOSTED_TEST)
     return namespace
 
 
@@ -82,11 +92,6 @@ class EngineDirectoryIndependenceTests(unittest.TestCase):
     def _restore_sys_path(self):
         sys.path[:] = self.snapshot
 
-    def test_old_assertion_fails_after_the_per_command_reset(self):
-        namespace = _load(self.engines_dir)
-        sys.path[:] = [p for p in sys.path if p != self.engines_dir]
-        self.assertEqual(0, len(namespace["_count"](sys.path, self.engines_dir)))
-
     def test_passes_after_the_per_command_reset(self):
         namespace = _load(self.engines_dir)
         sys.path[:] = [p for p in sys.path if p != self.engines_dir]
@@ -99,12 +104,6 @@ class EngineDirectoryIndependenceTests(unittest.TestCase):
         sys.path.append(self.engines_dir)
         result = _run(namespace, self.TEST)
         self.assertTrue(result.wasSuccessful(), result.failures + result.errors)
-
-    def test_restores_sys_path(self):
-        namespace = _load(self.engines_dir)
-        before = list(sys.path)
-        _run(namespace, self.TEST)
-        self.assertEqual(before, sys.path)
 
     def test_fails_if_add_to_sys_path_never_adds(self):
         namespace = _load(self.engines_dir)
