@@ -46,7 +46,8 @@ What users see:
   administrator set it. The Settings window disables the pinned controls (for a `policy` pin,
   only the options above the ceiling) and skips them when saving.
 - Changing a pinned setting fails with `"<setting>" is managed by your administrator`, from the
-  CLI, the Settings window and the `userconfig.agent_*` properties alike.
+  CLI, the Settings window and the `userconfig.agent_*` properties alike. A `policy` pin refuses
+  only values above its ceiling; a stricter policy can still be set.
 - A running Revit sees a new pin on the next agent request, with no reload. With `enabled` pinned
   to `false` the host answers `ping`, with `disabled_by_admin: true` so `pyrevit agent status` and
   the MCP `list_revit_instances` tool show it up front, and refuses everything else with
