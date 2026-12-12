@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">The model needs at least two viewport types: one to convert and one to replace it with.</sys:String>
+    <sys:String x:Key="select_purge_title">Select Viewport Types to Convert</sys:String>
+    <sys:String x:Key="no_replacement_left">All viewport types were picked. Leave at least one type to replace them with.</sys:String>
+    <sys:String x:Key="select_replacement_title">Select Replacement Viewport Type</sys:String>
+    <sys:String x:Key="transaction_group">Convert viewport types</sys:String>
+    <sys:String x:Key="transaction_visible">Change viewport types</sys:String>
+    <sys:String x:Key="transaction_hidden">Change hidden viewport types</sys:String>
+    <sys:String x:Key="conversion_done">Conversion completed. Viewports now using the replacement type: {}.</sys:String>
+    <sys:String x:Key="purge_hint">Now you can remove the unused viewport types with Purge Unused.</sys:String>
+    <sys:String x:Key="types_with_errors">Some hidden viewports of these types could not be changed. This is minor, the types might still be purgeable: {}</sys:String>
+</ResourceDictionary>

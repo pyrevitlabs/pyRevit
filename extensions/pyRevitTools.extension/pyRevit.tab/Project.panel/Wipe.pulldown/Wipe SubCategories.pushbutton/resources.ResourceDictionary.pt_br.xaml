@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="warning">Esta ferramenta é muito destrutiva. Ela exclui as subcategorias que você escolher a seguir, como aparecem em Estilos de objeto, incluindo estilos de linha e subcategorias de famílias carregadas. Continue apenas se souber o que está fazendo. Continuar?</sys:String>
+    <sys:String x:Key="none_found">O documento não tem subcategorias que possam ser excluídas.</sys:String>
+    <sys:String x:Key="select_title">Selecionar as subcategorias a excluir</sys:String>
+    <sys:String x:Key="select_button">Excluir</sys:String>
+    <sys:String x:Key="confirm">Subcategorias a excluir: {}. Continuar?</sys:String>
+    <sys:String x:Key="transaction">Excluir subcategorias</sys:String>
+    <sys:String x:Key="rolled_back">O Revit desfez as alterações. Nenhuma subcategoria foi excluída.</sys:String>
+    <sys:String x:Key="report_title">Subcategorias excluídas</sys:String>
+    <sys:String x:Key="column_subcategory">Categoria --&gt; Subcategoria</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_deleted">Excluído</sys:String>
+    <sys:String x:Key="result_failed">Não excluído: {}</sys:String>
+</ResourceDictionary>

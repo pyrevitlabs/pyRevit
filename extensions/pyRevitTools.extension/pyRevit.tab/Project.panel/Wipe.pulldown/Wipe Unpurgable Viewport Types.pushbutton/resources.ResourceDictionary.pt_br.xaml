@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">O modelo precisa de pelo menos dois tipos de viewport: um a converter e um de substituição.</sys:String>
+    <sys:String x:Key="select_purge_title">Selecionar os tipos de viewport a converter</sys:String>
+    <sys:String x:Key="no_replacement_left">Todos os tipos de viewport foram escolhidos. Deixe pelo menos um tipo de substituição.</sys:String>
+    <sys:String x:Key="select_replacement_title">Selecionar o tipo de viewport de substituição</sys:String>
+    <sys:String x:Key="transaction_group">Converter tipos de viewport</sys:String>
+    <sys:String x:Key="transaction_visible">Alterar tipos de viewport</sys:String>
+    <sys:String x:Key="transaction_hidden">Alterar tipos de viewports ocultas</sys:String>
+    <sys:String x:Key="conversion_done">Conversão concluída. Viewports que agora usam o tipo de substituição: {}.</sys:String>
+    <sys:String x:Key="purge_hint">Agora você pode remover os tipos de viewport não utilizados com Eliminar não utilizados.</sys:String>
+    <sys:String x:Key="types_with_errors">Algumas viewports ocultas destes tipos não puderam ser alteradas. Isso é menor, os tipos talvez ainda possam ser eliminados: {}</sys:String>
+</ResourceDictionary>

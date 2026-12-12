@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="all_in_use">Todos os modelos de vista estão em uso. Não há nada a excluir.</sys:String>
+    <sys:String x:Key="select_title">Selecionar os modelos de vista a eliminar</sys:String>
+    <sys:String x:Key="select_button">Eliminar modelos de vista</sys:String>
+    <sys:String x:Key="transaction">Eliminar modelos de vista não utilizados</sys:String>
+    <sys:String x:Key="rolled_back">O Revit desfez as alterações. Nenhum modelo de vista foi excluído.</sys:String>
+    <sys:String x:Key="report_title">Modelos de vista excluídos</sys:String>
+    <sys:String x:Key="column_template">Modelo de vista</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_deleted">Excluído</sys:String>
+    <sys:String x:Key="result_failed">Não excluído: {}</sys:String>
+</ResourceDictionary>

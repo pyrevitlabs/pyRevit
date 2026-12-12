@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="all_in_use">Все шаблоны видов используются. Удалять нечего.</sys:String>
+    <sys:String x:Key="select_title">Выберите шаблоны видов для удаления</sys:String>
+    <sys:String x:Key="select_button">Удалить шаблоны видов</sys:String>
+    <sys:String x:Key="transaction">Удалить неиспользуемые шаблоны видов</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Ни один шаблон вида не удалён.</sys:String>
+    <sys:String x:Key="report_title">Удалённые шаблоны видов</sys:String>
+    <sys:String x:Key="column_template">Шаблон вида</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="result_deleted">Удалено</sys:String>
+    <sys:String x:Key="result_failed">Не удалено: {}</sys:String>
+</ResourceDictionary>
