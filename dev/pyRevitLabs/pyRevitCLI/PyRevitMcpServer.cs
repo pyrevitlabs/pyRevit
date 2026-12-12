@@ -993,8 +993,13 @@ namespace pyRevitCLI {
                         + "Works without Revit.",
                         new JObject {
                             ["query"] = new JObject { ["type"] = "string", ["description"] = "Module, function or class name, or search words." },
+                            ["limit"] = new JObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 100, ["description"] = "Results to return: module members default 25, matches default 10." },
+                            ["offset"] = new JObject { ["type"] = "integer", ["minimum"] = 0, ["description"] = "Zero-based result offset; pass next_offset to continue." },
                         }),
-                    arguments => PyRevitLibraryIndex.Lookup(arguments.Value<string>("query"))),
+                    arguments => PyRevitLibraryIndex.Lookup(
+                        arguments.Value<string>("query"),
+                        arguments.Value<int?>("limit"),
+                        arguments.Value<int?>("offset"))),
 
                 new McpTool("lookup_revit_api_versions", readOnly: true, new[] { "name" },
                     () => ("Check in which Revit years (2021 onward) a Revit API type or member exists, when it became obsolete and what Autodesk says to use instead, "

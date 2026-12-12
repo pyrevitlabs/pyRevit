@@ -18,8 +18,12 @@ namespace pyRevitCLI {
     /// a source file changes.
     /// </remarks>
     internal static class PyRevitLibraryIndex {
-        private const int MaxResults = 15;
-        private const int MaxModuleMembers = 200;
+        private const int DefaultSearchResults = 10;
+        private const int DefaultModuleMembers = 25;
+        private const int MaxLimit = 100;
+        private const int FullDetailResults = 3;
+        private const int MaxListedWords = 5;
+        private const int MaxNearMatches = 5;
         private const int DefaultAutomationResults = 25;
         private const int MaxAutomationResults = 50;
 
@@ -53,31 +57,49 @@ namespace pyRevitCLI {
         /// A module (<c>pyrevit.revit.db.create</c>), a symbol (<c>pyrevit.revit.db.query.find_type</c>,
         /// <c>find_type</c>), or words to search for (<c>section box</c>).
         /// </param>
-        public static JObject Lookup(string query) {
+        /// <param name="limit">
+        /// Page size, at most 100: module members (default 25) or matches (default 10).
+        /// </param>
+        /// <param name="offset">Zero-based position of the first member or match on the page.</param>
+        /// <remarks>
+        /// Search drops filler words, reduces plurals and expands Revit abbreviations and synonyms.
+        /// Symbols covering every remaining word rank first; when none does, symbols whose name
+        /// matches a word and that cover at least half of the words are returned instead. A word other
+        /// than a verb that no symbol matches is a miss, whatever the other words match. A miss
+        /// carries at most five compact <c>near_matches</c>.
+        /// </remarks>
+        /// <exception cref="AgentClientException"><c>invalid_params</c> for an empty query or an out-of-range page.</exception>
+        public static JObject Lookup(string query, int? limit = null, int? offset = null) {
             if (string.IsNullOrWhiteSpace(query))
                 throw new AgentClientException("invalid_params", "'query' is required.");
+            if (offset < 0)
+                throw new AgentClientException("invalid_params", "'offset' must not be negative.");
             query = query.Trim();
+            var start = offset ?? 0;
             var data = Load();
             var symbols = data.Symbols;
 
             var modules = symbols.Where(symbol => symbol.Kind == "module").ToList();
             var module = modules.FirstOrDefault(candidate => candidate.Module == query);
             if (module != null) {
+                var pageSize = PageSize(limit, DefaultModuleMembers);
                 var members = symbols.Where(symbol => symbol.Kind != "module" && symbol.Module == module.Module).ToList();
-                return WithFlagsNote(new JObject {
+                var page = members.Skip(start).Take(pageSize).ToList();
+                var listing = new JObject {
                     ["found"] = true,
                     ["module"] = module.Module,
                     ["summary"] = module.Summary,
                     ["import"] = ImportLine(module),
-                    ["members"] = new JArray(members.Take(MaxModuleMembers).Select(Brief)),
-                    ["members_truncated"] = members.Count > MaxModuleMembers,
-                }, data);
+                    ["members"] = new JArray(page.Select(Brief)),
+                };
+                AddPagination(listing, members.Count, start, pageSize, page.Count);
+                listing["members_truncated"] = listing["next_offset"].Type != JTokenType.Null;
+                return WithFlagsNote(listing, data);
             }
 
             var exact = symbols
                 .Where(symbol => symbol.Kind != "module"
-                                 && (string.Equals(symbol.FullName, query, StringComparison.OrdinalIgnoreCase)
-                                     || string.Equals(symbol.Automation?.Id, query, StringComparison.OrdinalIgnoreCase)
+                                 && (IsIdentity(symbol, query)
                                      || string.Equals(symbol.Name, query, StringComparison.OrdinalIgnoreCase)
                                      || (symbol.Owner != null && string.Equals(symbol.Owner + "." + symbol.Name, query, StringComparison.OrdinalIgnoreCase))
                                      || IsReExport(symbol, query)))
@@ -85,42 +107,85 @@ namespace pyRevitCLI {
             if (exact.Count == 0)
                 module = modules.FirstOrDefault(candidate => string.Equals(candidate.Module, query, StringComparison.OrdinalIgnoreCase));
             if (exact.Count == 0 && module != null)
-                return Lookup(module.Module);
-            if (exact.Count > 0) {
-                return WithFlagsNote(new JObject {
-                    ["found"] = true,
-                    ["matches"] = new JArray(exact.Take(MaxResults).Select(exact.Count <= 3 ? (Func<LibrarySymbol, JObject>)Full : Brief)),
-                }, data);
-            }
-            var flags = data.Unsafe.Where(entry => entry.Matches(query)).ToList();
-            if (flags.Count > 0) {
-                return WithFlagsNote(new JObject {
-                    ["found"] = false,
-                    ["query"] = query,
-                    ["flags"] = new JArray(flags.Select(FlagJson)),
-                    ["note"] = "Not in the indexed part of pyrevitlib or rpw, but it is on the reviewed list of functions that are unsafe from an agent run. See flags.",
-                }, data);
+                return Lookup(module.Module, limit, offset);
+
+            var searchSize = PageSize(limit, DefaultSearchResults);
+            if (exact.Count > 0 && (query.Contains('.')
+                                    || exact.Any(symbol => IsIdentity(symbol, query) || symbol.Flag?.Tier == "deny")))
+                return WithFlagsNote(Matches(exact, start, searchSize, null), data);
+
+            if (exact.Count == 0) {
+                var flags = data.Unsafe.Where(entry => entry.Matches(query)).ToList();
+                if (flags.Count > 0) {
+                    return WithFlagsNote(new JObject {
+                        ["found"] = false,
+                        ["query"] = query,
+                        ["flags"] = new JArray(flags.Select(FlagJson)),
+                        ["note"] = "Not in the indexed part of pyrevitlib or rpw, but it is on the reviewed list of functions that are unsafe from an agent run. See flags.",
+                    }, data);
+                }
             }
 
-            var tokens = Tokens(query);
+            var tokens = QueryTerms(query);
             var scored = symbols
-                .Select(symbol => new { Symbol = symbol, Score = Score(symbol, tokens), Covers = CoversEveryToken(symbol, tokens) })
+                .Select(symbol => Rank(symbol, data.TermsOf(symbol), tokens))
                 .Where(entry => entry.Score > 0)
                 .OrderByDescending(entry => entry.Score)
                 .ThenBy(entry => entry.Symbol.FullName.Length)
+                .ThenBy(entry => entry.Symbol.FullName, StringComparer.Ordinal)
                 .ToList();
-            var ranked = scored.Where(entry => entry.Covers).Take(MaxResults).Select(entry => Brief(entry.Symbol)).ToList();
-            var result = new JObject {
-                ["found"] = ranked.Count > 0,
-                ["query"] = query,
-                ["matches"] = new JArray(ranked),
-                ["note"] = ranked.Count > 0
-                    ? "Ranked by name and docstring. Look one up by its full name for the whole docstring."
-                    : "Nothing in pyrevitlib or rpw matches every word. Use the Revit API directly (lookup_revit_api).",
-            };
-            if (ranked.Count == 0)
-                result["near_matches"] = new JArray(scored.Take(MaxResults).Select(entry => Brief(entry.Symbol)));
+            var unmatched = tokens
+                .Where(token => !VerbTerms.Contains(token) && !scored.Any(entry => entry.CoveredTokens.Contains(token)))
+                .ToList();
+            var relevant = scored.Where(entry => entry.CoversAll).ToList();
+            if (relevant.Count == 0 && unmatched.Count == 0)
+                relevant = scored.Where(entry => entry.NameMatches > 0 && entry.Covered >= tokens.Count * MinPartialCoverage).ToList();
+            var ranked = exact.Concat(relevant.Select(entry => entry.Symbol).Where(symbol => !exact.Contains(symbol))).ToList();
+
+            if (ranked.Count == 0) {
+                return WithFlagsNote(new JObject {
+                    ["found"] = false,
+                    ["query"] = query,
+                    ["matches"] = new JArray(),
+                    ["near_matches"] = new JArray(scored.Take(MaxNearMatches).Select(entry => NearMatch(entry.Symbol))),
+                    ["note"] = (unmatched.Count > 0
+                        ? "Nothing in pyrevitlib or rpw matches: " + ListWords(unmatched) + ". "
+                        : "Nothing in pyrevitlib or rpw matches these words. ")
+                        + "Use the Revit API directly (lookup_revit_api).",
+                }, data);
+            }
+            var result = Matches(ranked, start, searchSize, query);
+            result["note"] = "Ranked by name and docstring. Look one up by its full name for the whole docstring.";
             return WithFlagsNote(result, data);
+        }
+
+        private static JObject Matches(List<LibrarySymbol> ranked, int offset, int limit, string query) {
+            var page = ranked.Skip(offset).Take(limit).ToList();
+            var result = new JObject { ["found"] = true };
+            if (query != null)
+                result["query"] = query;
+            result["matches"] = new JArray(page.Select((symbol, index) => offset == 0 && index < FullDetailResults ? Full(symbol) : Brief(symbol)));
+            AddPagination(result, ranked.Count, offset, limit, page.Count);
+            return result;
+        }
+
+        private static int PageSize(int? limit, int defaultSize) {
+            if (limit < 1 || limit > MaxLimit)
+                throw new AgentClientException("invalid_params", $"'limit' must be between 1 and {MaxLimit}.");
+            return limit ?? defaultSize;
+        }
+
+        private static void AddPagination(JObject result, int total, int offset, int limit, int pageCount) {
+            var next = offset + pageCount;
+            result["total"] = total;
+            result["offset"] = offset;
+            result["limit"] = limit;
+            result["next_offset"] = next < total ? new JValue(next) : JValue.CreateNull();
+        }
+
+        private static bool IsIdentity(LibrarySymbol symbol, string query) {
+            return string.Equals(symbol.FullName, query, StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(symbol.Automation?.Id, query, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -199,14 +264,32 @@ namespace pyRevitCLI {
                 .ToList();
         }
 
-        private static JObject Brief(LibrarySymbol symbol) {
-            var brief = new JObject {
+        private static JObject Compact(LibrarySymbol symbol) {
+            return new JObject {
                 ["name"] = symbol.FullName,
                 ["kind"] = symbol.Kind,
                 ["signature"] = symbol.Signature,
-                ["summary"] = symbol.Summary,
-                ["automation"] = Automation(symbol),
             };
+        }
+
+        private static JObject NearMatch(LibrarySymbol symbol) {
+            var near = Compact(symbol);
+            if (symbol.Flag != null) {
+                near["tier"] = symbol.Flag.Tier;
+                near["warning"] = symbol.Flag.Warning;
+            }
+            return near;
+        }
+
+        private static string ListWords(List<string> words) {
+            var listed = string.Join(", ", words.Take(MaxListedWords));
+            return words.Count > MaxListedWords ? $"{listed} and {words.Count - MaxListedWords} more" : listed;
+        }
+
+        private static JObject Brief(LibrarySymbol symbol) {
+            var brief = Compact(symbol);
+            brief["summary"] = symbol.Summary;
+            brief["automation"] = Automation(symbol);
             if (symbol.Flag != null) {
                 brief["tier"] = symbol.Flag.Tier;
                 brief["warning"] = symbol.Flag.Warning;
@@ -268,24 +351,158 @@ namespace pyRevitCLI {
             return $"from {symbol.Module} import {owner}";
         }
 
-        private static int Score(LibrarySymbol symbol, List<string> tokens) {
-            var doc = symbol.Doc ?? string.Empty;
-            var automation = symbol.Automation == null
-                ? string.Empty
-                : symbol.Automation.Id + " " + symbol.Automation.PlainEnglish;
-            return NameScore(symbol.FullName, tokens)
-                + tokens.Count(token => doc.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
-                + tokens.Count(token => automation.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0) * 4;
+        private sealed class Ranking {
+            public LibrarySymbol Symbol;
+            public double Score;
+            public int Covered;
+            public int NameMatches;
+            public readonly HashSet<string> CoveredTokens = new HashSet<string>();
+            public bool CoversAll;
         }
 
-        private static bool CoversEveryToken(LibrarySymbol symbol, List<string> tokens) {
-            var text = symbol.FullName + " " + symbol.Doc + " " + symbol.Automation?.Id + " " + symbol.Automation?.PlainEnglish;
-            return tokens
-                .Where(token => !LookupStopWords.Contains(token))
-                .All(token => text.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0);
+        private const double ExactWeight = 1.0;
+        private const double SynonymWeight = 0.8;
+        private const double SoftVerbWeight = 0.6;
+        private const double CoverAllBonus = 100;
+        private const double OperationBonus = 1.5;
+        private const double NameTermScore = 10;
+        private const double NamePartScore = 6;
+        private const double AutomationScore = 5;
+        private const double TextScore = 3;
+        private const double NounEmphasis = 2;
+        private const double MinPartialCoverage = 0.5;
+        private const int MinSubstringTokenLength = 3;
+
+        private static Ranking Rank(LibrarySymbol symbol, SymbolTerms terms, List<string> tokens) {
+            var ranking = new Ranking { Symbol = symbol };
+            foreach (var token in tokens) {
+                var best = 0.0;
+                var inName = false;
+                foreach (var (alternative, weight) in Alternatives(token)) {
+                    var raw = terms.Name.Contains(alternative) ? NameTermScore
+                        : alternative.Length >= MinSubstringTokenLength && terms.NameText.Contains(alternative) ? NamePartScore
+                        : terms.Automation.Contains(alternative) ? AutomationScore
+                        : terms.Text.Contains(alternative) ? TextScore
+                        : 0;
+                    if (raw * weight > best) {
+                        best = raw * weight;
+                        inName = raw >= NamePartScore;
+                    }
+                }
+                if (best <= 0)
+                    continue;
+                ranking.Score += VerbTerms.Contains(token) ? best : best * NounEmphasis;
+                ranking.Covered++;
+                ranking.CoveredTokens.Add(token);
+                if (inName)
+                    ranking.NameMatches++;
+            }
+            ranking.CoversAll = tokens.Count > 0 && ranking.Covered == tokens.Count;
+            if (ranking.Score > 0 && ranking.CoversAll)
+                ranking.Score += CoverAllBonus;
+            if (ranking.Score > 0 && symbol.Automation != null && symbol.Automation.Mode != "infrastructure")
+                ranking.Score += OperationBonus;
+            return ranking;
         }
 
-        private static readonly HashSet<string> LookupStopWords = new HashSet<string> { "by", "in", "of", "to", "for", "an", "and", "or", "with", "is", "it", "on", "as", "not" };
+        private static IEnumerable<(string Term, double Weight)> Alternatives(string token) {
+            yield return (token, ExactWeight);
+            if (!SynonymGroups.TryGetValue(token, out var group))
+                yield break;
+            var weight = GetVerbTerms.Contains(token) ? SoftVerbWeight : SynonymWeight;
+            foreach (var synonym in group.Where(term => term != token))
+                yield return (synonym, weight);
+        }
+
+        private static readonly string[] CreateVerbGroup = { "create", "new", "add", "make", "build", "insert", "place" };
+        private static readonly string[] DeleteVerbGroup = { "delete", "del", "rm", "remove", "erase" };
+        private static readonly string[] GetVerbGroup = { "get", "list", "find", "lookup", "search", "query", "read", "fetch" };
+
+        private static readonly string[][] SynonymSource = {
+            CreateVerbGroup,
+            DeleteVerbGroup,
+            new[] { "parameter", "param", "prop", "property" },
+            new[] { "element", "elem", "obj", "item" },
+            new[] { "category", "cat" },
+            new[] { "document", "doc", "model" },
+            new[] { "family", "fam" },
+            new[] { "level", "lvl" },
+            new[] { "bounding", "bbox", "bb", "bound" },
+            new[] { "selection", "sel", "selected" },
+            new[] { "transaction", "tx", "txn" },
+            new[] { "name", "rename" },
+            GetVerbGroup,
+        };
+
+        private static readonly HashSet<string> LookupStopWords = new HashSet<string> {
+            "a", "all", "an", "and", "as", "by", "for", "from", "how", "in", "is", "it", "of", "on", "or", "not",
+            "the", "to", "with", "revit", "pyrevit", "current", "active",
+        };
+
+        private static readonly HashSet<string> InvariantWords = new HashSet<string> {
+            "alias", "analysis", "as", "axis", "bias", "canvas", "class", "does", "has", "is", "its", "series", "status", "this", "was",
+        };
+
+        private static readonly Dictionary<string, string> IrregularPlurals = new Dictionary<string, string> {
+            ["ids"] = "id",
+            ["axes"] = "axis",
+            ["buses"] = "bus",
+            ["caches"] = "cache",
+        };
+
+        private static readonly Dictionary<string, string[]> SynonymGroups = SynonymSource
+            .SelectMany(group => group.Select(term => (Term: Singular(term), Group: group.Select(Singular).ToArray())))
+            .ToDictionary(entry => entry.Term, entry => entry.Group);
+
+        private static readonly HashSet<string> GetVerbTerms = new HashSet<string>(GetVerbGroup.Select(Singular));
+
+        private static readonly HashSet<string> VerbTerms = new HashSet<string>(
+            CreateVerbGroup.Concat(DeleteVerbGroup).Concat(GetVerbGroup).Select(Singular));
+
+        /// <summary>
+        /// The singular of an English plural (<c>walls</c>, <c>categories</c>, <c>boxes</c>,
+        /// <c>ids</c>), leaving short and invariant words (<c>class</c>, <c>status</c>) as they are.
+        /// </summary>
+        internal static string Singular(string word) {
+            if (IrregularPlurals.TryGetValue(word, out var irregular))
+                return irregular;
+            if (word.Length < 4 || InvariantWords.Contains(word) || !word.EndsWith("s", StringComparison.Ordinal))
+                return word;
+            if (word.EndsWith("ies", StringComparison.Ordinal) && word.Length > 4)
+                return word.Substring(0, word.Length - 3) + "y";
+            if (word.EndsWith("sses", StringComparison.Ordinal) || word.EndsWith("shes", StringComparison.Ordinal)
+                || word.EndsWith("ches", StringComparison.Ordinal) || word.EndsWith("xes", StringComparison.Ordinal)
+                || word.EndsWith("zzes", StringComparison.Ordinal))
+                return word.Substring(0, word.Length - 2);
+            if (word.EndsWith("ss", StringComparison.Ordinal) || word.EndsWith("us", StringComparison.Ordinal)
+                || word.EndsWith("is", StringComparison.Ordinal))
+                return word;
+            return word.Substring(0, word.Length - 1);
+        }
+
+        private static IEnumerable<string> Terms(string text) {
+            var spaced = Regex.Replace(text ?? string.Empty, "([a-z0-9])([A-Z])", "$1 $2");
+            return Regex.Split(spaced, @"[^\p{L}\p{N}]+")
+                .Where(token => token.Length > 0)
+                .Select(token => Singular(token.ToLowerInvariant()));
+        }
+
+        private static List<string> QueryTerms(string query) {
+            var terms = Terms(query).Where(term => term.Length > 1).Distinct().ToList();
+            var meaningful = terms.Where(term => !LookupStopWords.Contains(term)).ToList();
+            return meaningful.Count > 0 ? meaningful : terms;
+        }
+
+        internal static SymbolTerms TermsFor(LibrarySymbol symbol) {
+            var nameText = (symbol.Owner + " " + symbol.Name).Trim();
+            var automation = symbol.Automation == null ? string.Empty : symbol.Automation.Id + " " + symbol.Automation.PlainEnglish;
+            return new SymbolTerms {
+                Name = new HashSet<string>(Terms(nameText)),
+                NameText = nameText.ToLowerInvariant(),
+                Automation = new HashSet<string>(Terms(automation)),
+                Text = new HashSet<string>(Terms(symbol.Module + " " + symbol.Signature + " " + symbol.Doc)),
+            };
+        }
 
         private static int NameScore(string name, List<string> tokens) {
             var nameTokens = Tokens(name);
@@ -295,7 +512,7 @@ namespace pyRevitCLI {
 
         private static List<string> Tokens(string text) {
             var spaced = Regex.Replace(text ?? string.Empty, "([a-z0-9])([A-Z])", "$1 $2");
-            return Regex.Split(spaced, @"[^A-Za-z0-9]+")
+            return Regex.Split(spaced, @"[^\p{L}\p{N}]+")
                 .Select(token => token.ToLowerInvariant())
                 .Where(token => token.Length > 1 && token != "get" && token != "py" && token != "the")
                 .Distinct()
@@ -394,6 +611,28 @@ namespace pyRevitCLI {
         public List<LibrarySymbol> Symbols { get; set; }
         public List<UnsafeSymbol> Unsafe { get; set; }
         public string UnsafeProblem { get; set; }
+
+        private readonly Dictionary<LibrarySymbol, SymbolTerms> terms = new Dictionary<LibrarySymbol, SymbolTerms>();
+
+        /// <summary>The search terms of <paramref name="symbol"/>, computed once per loaded index.</summary>
+        /// <remarks>Thread-safe: concurrent lookups share the cached index.</remarks>
+        public SymbolTerms TermsOf(LibrarySymbol symbol) {
+            lock (terms) {
+                if (!terms.TryGetValue(symbol, out var entry)) {
+                    entry = PyRevitLibraryIndex.TermsFor(symbol);
+                    terms[symbol] = entry;
+                }
+                return entry;
+            }
+        }
+    }
+
+    /// <summary>Singular, lower-case words of a symbol, split by where they appear.</summary>
+    internal sealed class SymbolTerms {
+        public HashSet<string> Name { get; set; }
+        public string NameText { get; set; }
+        public HashSet<string> Automation { get; set; }
+        public HashSet<string> Text { get; set; }
     }
 
     /// <summary>
