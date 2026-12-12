@@ -33,7 +33,7 @@ Whether you want to create tools, troubleshoot issues, or contribute code, under
 
 6. **Agent runtime** (experimental) — `dev/pyRevitLabs.PyRevit.Runtime/Agent/`, `pyrevitlib/pyrevit/agent/`, `pyrevit mcp`
     - Lets MCP-capable coding agents run Python in a live Revit session through a local named pipe, with every model change approved in Revit.
-    - See [Agent runtime](agent-runtime.md).
+    - See [Agents (MCP)](agents/index.md) for use and [Agent runtime design](agent-runtime.md) for the design.
 
 Command execution itself lives in a separate component, **PyRevit.Runtime** (`dev/pyRevitLabs.PyRevit.Runtime/`) — see [How pyRevit Commands run](#how-pyrevit-commands-run).
 

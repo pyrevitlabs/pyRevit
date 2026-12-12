@@ -1,0 +1,76 @@
+# CLI workflows
+
+This page is for people who drive the agent runtime from a shell instead of an MCP client. The usage of every command is in the [command reference](../cli/reference.md).
+
+## Choosing how to run a script
+
+The CLI has three ways to get Python into Revit. They differ in who starts Revit and what the script runs against:
+
+| Command | Revit lifetime | Target | Audience |
+|---|---|---|---|
+| `pyrevit run` | Starts a new Revit from a generated journal and quits it when the script ends | Model files passed on the command line or listed with `--models` | Batch automation, CI |
+| `pyrevit agent run` | Injects the script into a Revit that is already running | The active document, or the one `--document` names, through the [guarded run](../agent-runtime-guard.md#the-guarded-run): approval policy and [run records](records.md#run-records) | People and shell scripts |
+| `pyrevit mcp` | Same agent host as `agent run`, reached through a stdio server | The document each call names | MCP clients such as Claude Code; started by the client, not typed by hand |
+
+`pyrevit run` and `pyrevit agent run` share the verb but not the mechanism: `run` launches its own Revit and never touches a session you have open, while `agent run` needs a Revit with the agent runtime enabled and acts on a model open in it. `pyrevit run` is documented under [Runner commands](../extensions.md#runner-commands).
+
+`pyrevit launch` is not a fourth way to run a script. It starts a Revit session on a clone and engine without changing the attachment (see [Running several clones side by side](../dev-guide.md#running-several-clones-at-the-same-time)); `agent run` and `mcp` can then target that session by clone name with `--revit`.
+
+## CLI
+
+```text
+pyrevit agent status [--json]              running Revit sessions with the agent host
+pyrevit agent context [--revit=<year|pid|clone>]  get_context of a session
+pyrevit agent capture [<view>] [--view-type=<ViewType>] [--mode=export|viewport|screen] [--width=<pixels>]
+                  [--out=<png_file>] [--revit=<year|pid|clone>]
+                  [--document=<key>] [--title=<t>]   PNG of a view, like capture_view
+pyrevit agent inspect <element_id>... [--no-parameters] [--revit=<year|pid|clone>]
+                  [--document=<key>] [--title=<t>]   inspect_elements
+pyrevit agent lookup <api_name> [--revit=<year|pid|clone>]  lookup_revit_api
+pyrevit agent run <script_file> [--mode=query|dry_run|modify] [--engine=<e>]
+                  [--title=<t>] [--inputs=<json>] [--revit=<year|pid|clone>]
+                  [--timeout=<seconds>] [--workspace=<folder>]
+                  [--document=<key>]       in the document with that key
+                                           (default: the active document)
+pyrevit agent runs [--limit=<n>]           recent runs
+pyrevit agent show <run_id|req-id>           request, script and response of a run, by run id or request id
+pyrevit agent session (status | pause | end) [--revit=<year|pid|clone>]
+pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
+                                           ask the user to start a session; the CLI
+                                           can't start or resume one
+pyrevit mcp [--revit=<year|pid|clone>]     the MCP server (stdio); started by MCP clients
+pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
+pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
+                                           entries that point at another pyRevit install
+```
+
+`capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
+
+`run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
+
+`--timeout` defaults to 300 and is capped at 3600; [reckless mode](approval.md#reckless-mode) ignores it.
+`--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
+check runs when the request is parsed, not at import time. Only folders that report the
+reparse-point attribute (junctions, symlinks, mount points) are refused; cloud placeholder
+folders such as a OneDrive root are not detected. An extension on a network share needs its module copied to a local folder before it can be used as a `workspace`. Give workspace modules unique names: the folder is last on
+`sys.path`, so a name a library module has resolves to the library.
+
+When its output is redirected to a pipe or file, the CLI writes UTF-8 without a BOM for every command. Readers must decode it as UTF-8; in PowerShell, set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` first, or a legacy code page shows non-ASCII text as mojibake. In Windows PowerShell 5.1, `>` is equivalent to `Out-File` with no parameters, which writes UTF-16LE, so to keep the CLI's UTF-8 bytes redirect in `cmd` (`cmd /c "pyrevit ... > out.json"`) or pipe to `Out-File -Encoding utf8`. Read a BOM-less UTF-8 file with `Get-Content -Encoding UTF8`, because Windows PowerShell 5.1 otherwise decodes it with the system's active (ANSI) code page, which `[Console]::OutputEncoding` does not change.
+
+The `agent` and `mcp` commands ship with the pyRevit CLI of the same build. An older `pyrevit`
+on `PATH` doesn't know them and prints the global usage; upgrade the CLI or call the one from
+the build that provides the agent runtime. If that still happens after an upgrade, another
+install comes first on `PATH`: `where.exe pyrevit` in a new terminal lists every `pyrevit.exe` in the
+order Windows resolves them (`pyrevit env path which` does the same on a CLI that has it), and
+the first one is the one that runs. Update or uninstall that install.
+
+## Selecting a Revit session
+
+Each instance record, and so `list_revit_instances`, carries `clone`, `clone_path`, `engine`,
+`engine_version`, `commit`, `branch`, `config_root` and `per_launch`; `get_context` reports the same
+under `pyrevit`. `branch` is the checked-out branch of a git clone, a git worktree included, or
+the branch a clone deployed from an image was made from. The `revit` selector of the MCP tools and of `pyrevit agent` accepts a clone name or
+path besides a year or process id, so two Revit 2026 sessions on different clones are told apart by
+`revit: "<clone name>"`. A clone whose name is a number is selected as `clone:<name>`, because a bare
+number is a process id or a year. When several sessions match, `ambiguous_revit` lists each with its clone and
+engine; pick one by clone name, or by process id when one clone runs in several sessions.

@@ -76,7 +76,7 @@ Turns the Routes server on and off, and its built-in REST API. See [Routes (HTTP
 
 ## Agent Runtime (MCP)
 
-Lets MCP coding agents read and change the open model through pyRevit. It is off by default. See [Agent runtime](../agent-runtime.md).
+Lets MCP coding agents read and change the open model through pyRevit. It is off by default. See [Agents (MCP)](../agents/index.md).
 
 ![Agent Runtime section](../assets/get-started/configure/settings-agent-runtime.png)
 

@@ -207,6 +207,6 @@ These work on IronPython and break or differ on CPython, or the other way round.
 ## For AI agents
 
 - Look a function up before writing it: search `pyrevitlib/pyrevit/revit/db/{query,create,update}.py`, or use the MCP `lookup_pyrevit_api` tool.
-- Scripts you run through the MCP runtime (`run_query`, `run_modify`) follow the agent skills, which override this guide where they differ, for example no `pyrevit.forms` there. The language level of such a run comes from `get_context.scripting`, not from the baseline in [Writing for several engines](#writing-for-several-engines): f-strings are fine on IronPython 3.4 and CPython. See [Agent runtime](agent-runtime.md#which-python-runs-the-script).
+- Scripts you run through the MCP runtime (`run_query`, `run_modify`) follow the agent skills, which override this guide where they differ, for example no `pyrevit.forms` there. The language level of such a run comes from `get_context.scripting`, not from the baseline in [Writing for several engines](#writing-for-several-engines): f-strings are fine on IronPython 3.4 and CPython. See [Scripts for agents](agents/scripts.md#which-python-runs-the-script).
 - Match the surrounding file's style over this guide when they conflict, and keep pre-existing comments.
 - Before finishing: `pipenv run ruff check --fix <path>`, `pipenv run check-py3 <path>`, `python dev/checks/check_revit_api_compat.py <path>` (see [Revit API compatibility lint](revit-api-compat.md)), and test the button in Revit with a dev clone (see [Developer guide](dev-guide.md)).

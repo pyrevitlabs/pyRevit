@@ -208,7 +208,7 @@ git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyR
 - **Copy the runtime log while the session runs** when you need its `[PERF]` lines. The pyRevit user folder of an isolated session is removed when Revit exits.
 - **When Revit hangs**, the last line of `%TEMP%\pyrevit-agent-tests.log` names the running agent test. Take a stack dump before ending the process; a hang without one can rarely be fixed.
 
-The in-Revit checks can be driven by a coding agent through the MCP server, as described in [Testing agent skills and library changes through MCP](agent-runtime.md#testing-agent-skills-and-library-changes-through-mcp). The install checks, the buttons that need a person and the visual checks stay manual.
+The in-Revit checks can be driven by a coding agent through the MCP server, as described in [Testing agent skills and library changes through MCP](testing.md#testing-agent-skills-and-library-changes-through-mcp). The install checks, the buttons that need a person and the visual checks stay manual.
 
 ## Recording results
 
