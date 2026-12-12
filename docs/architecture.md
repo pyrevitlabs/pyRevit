@@ -298,11 +298,15 @@ pythonnet also converts any Python value assigned to a `bool` or `bool?`
 property, field or delegate return by truthiness, and does so for a method
 argument when no overload accepts it otherwise, so `args.Handled = re.match(...)`
 works as under IronPython. A Python class that only implements .NET interfaces,
-such as an `IValueConverter`, needs no `__namespace__`: pythonnet generates its
-CLR type in a namespace named after its module and reuses it when a re-run
-command redefines the class. The generated type is keyed by the defining file's
-`__file__` too, so same-named classes from different scripts never share a CLR
-type. Generated classes run the full class-creation protocol (`__set_name__`,
+such as an `IValueConverter`, gets a generated CLR type without `__namespace__`,
+in a namespace named after its module, and a re-run command that redefines the
+class reuses it. That type is keyed by the defining file's `__file__` too, so
+same-named classes from different scripts never share a CLR type. A class with
+an explicit `__namespace__` is keyed by namespace, name and members alone, and a
+class that derives from a .NET class gets a generated type only with one; the
+rule for script authors is in
+[CPython scripts](build-extensions/scripting/cpython.md#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet).
+Generated classes run the full class-creation protocol (`__set_name__`,
 `__init_subclass__`) and expose `__dict__`, so `functools.cached_property`
 works. `pyrevit.framework.wpf` under CPython offers `LoadComponent` for plain CLR
 targets such as a new `DataTemplate`, and raises `PyRevitCPythonNotSupported` for
