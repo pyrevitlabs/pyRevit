@@ -11177,8 +11177,9 @@ the <code>pyrevit.forms</code> API for extensions that imported it directly.</p>
         <p>Set a control's <code>DataContext</code> so both engines can bind to <code>model</code>.</p>
 <p>Forms adapt their own <code>DataContext</code> automatically. Under CPython a Python
 model assigned straight to a child control's <code>DataContext</code> reaches WPF as
-a plain object: bindings read it once and TwoWay edits are lost. Use this
-helper for child controls instead.</p>
+a plain object: bindings read it once and TwoWay edits are lost, and a
+<code>dict</code> read through <code>{Binding [key]}</code> can crash Revit. Use this helper
+for child controls instead.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -11254,24 +11255,26 @@ keeps its own <code>DataContext</code> model alive.</p>
 <span class="normal"><a href="#__codelineno-0-82">82</a></span>
 <span class="normal"><a href="#__codelineno-0-83">83</a></span>
 <span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+<span class="normal"><a href="#__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#__codelineno-0-86">86</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68"></a><span class="k">def</span><span class="w"> </span><span class="nf">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
 </span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69"></a><span class="w">    </span><span class="sd">"""Set a control's ``DataContext`` so both engines can bind to ``model``.</span>
 </span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70"></a>
 </span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="sd">    Forms adapt their own ``DataContext`` automatically. Under CPython a Python</span>
 </span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="sd">    model assigned straight to a child control's ``DataContext`` reaches WPF as</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">    a plain object: bindings read it once and TwoWay edits are lost. Use this</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    helper for child controls instead.</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">        control (object): A WPF element, or a pyRevit form.</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="sd">        model (object): A ``forms.Reactive`` model or any bindable value.</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a><span class="sd">    Warning:</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">        Under CPython a child control does not keep ``model`` alive; hold a</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">        reference to it, for example on the form, while it is bound. A form</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">        keeps its own ``DataContext`` model alive.</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">    """</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="n">_backend</span><span class="o">.</span><span class="n">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a><span class="sd">    a plain object: bindings read it once and TwoWay edits are lost, and a</span>
+</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    ``dict`` read through ``{Binding [key]}`` can crash Revit. Use this helper</span>
+</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a><span class="sd">    for child controls instead.</span>
+</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a>
+</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a><span class="sd">    Args:</span>
+</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a><span class="sd">        control (object): A WPF element, or a pyRevit form.</span>
+</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a><span class="sd">        model (object): A ``forms.Reactive`` model or any bindable value.</span>
+</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>
+</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a><span class="sd">    Warning:</span>
+</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a><span class="sd">        Under CPython a child control does not keep ``model`` alive; hold a</span>
+</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a><span class="sd">        reference to it, for example on the form, while it is bound. A form</span>
+</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a><span class="sd">        keeps its own ``DataContext`` model alive.</span>
+</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a><span class="sd">    """</span>
+</span><span id="__span-0-86"><a id="__codelineno-0-86" name="__codelineno-0-86"></a>    <span class="n">_backend</span><span class="o">.</span><span class="n">set_data_context</span><span class="p">(</span><span class="n">control</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
