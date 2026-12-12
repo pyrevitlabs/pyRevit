@@ -248,8 +248,7 @@
     <system:String x:Key="SupportedRevitVersions.Description">
         You can disable or enable pyRevit for installed
         Revit versions from here. This effectively removes the
-        pyRevit.addin manifest file from %appdata%/Autodesk/Revit/Addins folders. Note that attachment to any of Revit versions listed here will be read-only and can not be changed, if it is
-        marked with &lt;current&gt; or &lt;all users&gt;
+        pyRevit.addin manifest file from %appdata%/Autodesk/Revit/Addins folders. Note that an attachment marked with &lt;all users&gt; or with the name of another pyRevit clone, such as &lt;clone name&gt;, is shown disabled and is not changed when you save.
     </system:String>
 
     <system:String x:Key="UI-UX.Title">UI / UX</system:String>
