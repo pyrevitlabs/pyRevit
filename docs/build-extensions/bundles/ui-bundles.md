@@ -143,3 +143,55 @@ This bundle creates a Split Push Button button (The sticky split button) in a pa
 extension: .splitpushbutton
 can_contain: Other Command bundles
 ```
+
+## Context-Menu UI Bundle
+
+!!! note "pyRevit 7.3.0 or later, Revit 2025 or newer"
+
+    Older Revit versions do not let add-ins extend the right-click menu. pyRevit skips the bundle there.
+
+This bundle adds commands to the menu that opens on a right-click in the drawing area or the Project Browser. It is not part of the ribbon, so it goes directly in the extension folder, next to the `.tab` bundles.
+
+```text
+extension: .contextmenu
+can_contain:
+    - .pushbutton, .urlbutton and .invokebutton bundles
+    - .pulldown bundles, which become submenus and can contain the same bundles
+```
+
+```text
+MyExtension.extension/
+  MyTab.tab/
+  My Tools.contextmenu/
+    bundle.yaml
+    Match Type.pushbutton/
+      bundle.yaml
+      script.py
+    Walls.pulldown/
+      Join All.pushbutton/
+        script.py
+```
+
+Revit shows the bundle's items in a flyout named after its `title`, or after the folder when there is no title. Bundles with the same title share one flyout, also across extensions. `layout` orders the items and `---` adds a separator. `min_revit_version`, `max_revit_version` and `is_beta` work as they do on the ribbon. If the extension itself has a `layout`, it has to list the `.contextmenu` bundle too, or the menu is hidden.
+
+Other bundle types are skipped with a warning.
+
+### Showing Items In Context
+
+A button's [`context`](context.md) decides whether its item is in the menu: an item whose context does not match is left out, not greyed out, and a submenu left without items is left out too. A button without `context` is always shown. For example, `context: active-project-browser` shows an item only for a right-click in the Project Browser.
+
+pyRevit checks each context on every right-click and runs no script to do it, so a script can't change the menu while it opens.
+
+### Running Commands
+
+A click runs the button's script, and `Shift`-click runs its `config.py`. As on the ribbon, a title ends with a dot when the button has one.
+
+A command in the menu has no ribbon button, so functions that read or change the button, such as `script.toggle_icon()`, have nothing to act on. `icon.png` and `shortcuts` have no effect.
+
+### Revit Limitations
+
+- Menu items have no icons, and Revit does not show their tooltips in the status bar.
+- Revit enables only about 200 context menu commands, counted across add-ins, and greys out the rest. Keep these menus for the tools people reach for most.
+- Commands run from the menu are not added to *Repeat Last Command* or *Recent Commands*.
+- In the Project Browser, Revit shows an empty flyout when none of its items match.
+- Revit can't remove a flyout. After you rename or delete a `.contextmenu` bundle and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.

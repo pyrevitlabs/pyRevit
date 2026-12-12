@@ -7,6 +7,7 @@ using pyRevitAssemblyBuilder.AssemblyMaker;
 using pyRevitAssemblyBuilder.SessionManager;
 using pyRevitAssemblyBuilder.UIManager.Builders;
 using pyRevitAssemblyBuilder.UIManager.Buttons;
+using pyRevitAssemblyBuilder.UIManager.ContextMenus;
 using pyRevitExtensionParser;
 using static pyRevitExtensionParser.ExtensionParser;
 
@@ -29,6 +30,7 @@ namespace pyRevitAssemblyBuilder.UIManager
         private readonly IUIRibbonScanner? _ribbonScanner;
         private readonly UIApplication _uiApp;
         private readonly BuildContext _buildContext;
+        private readonly ContextMenuCatalog _contextMenus = new ContextMenuCatalog();
         private ParsedExtension? _currentExtension;
 
         /// <summary>
@@ -178,7 +180,12 @@ namespace pyRevitAssemblyBuilder.UIManager
 
                 foreach (var component in extension.Children)
                 {
-                    if (component != null)
+                    if (component == null)
+                        continue;
+
+                    if (component.Type == CommandComponentType.ContextMenu)
+                        CollectContextMenu(component, assemblyInfo);
+                    else
                         RecursivelyBuildUI(component, null, null, extension.Name, assemblyInfo);
                 }
 
@@ -191,6 +198,27 @@ namespace pyRevitAssemblyBuilder.UIManager
                 _currentExtension = null;
                 _buildContext.CurrentExtension = null;
             }
+        }
+
+        private void CollectContextMenu(ParsedComponent component, ExtensionAssemblyInfo assemblyInfo)
+        {
+            if (!IsComponentSupported(component))
+                return;
+
+            _contextMenus.Add(
+                ContextMenuModelBuilder.MenuText(ExtensionParser.GetComponentTitle(component)),
+                ContextMenuModelBuilder.Build(component, _buildContext.CurrentSettings, assemblyInfo.Location, _logger));
+        }
+
+        /// <inheritdoc/>
+        public void PublishContextMenus()
+        {
+#if !NETFRAMEWORK
+            RevitContextMenuHost.Publish(_uiApp, _contextMenus, _logger);
+#else
+            if (_contextMenus.Titles.Count > 0)
+                _logger.Debug("Context menu bundles need Revit 2025 or newer; skipping them.");
+#endif
         }
 
         /// <summary>
@@ -368,6 +396,10 @@ namespace pyRevitAssemblyBuilder.UIManager
             {
                 case CommandComponentType.Separator:
                     HandleSeparator(parentPanel, assemblyInfo);
+                    break;
+
+                case CommandComponentType.ContextMenu:
+                    _logger.Warning($"Skipping context menu '{component.DisplayName}': a .contextmenu bundle must sit directly in the extension folder.");
                     break;
 
                 case CommandComponentType.Stack:
