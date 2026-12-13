@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using LibGit2Sharp;
+using LibGit2Sharp.Handlers;
 using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.NLog;
 
@@ -169,7 +170,7 @@ namespace pyRevitLabs.Common {
 
                 // add username and password to clone options, if provided by user
                 if (creds is GitInstallerCredentials && creds.IsValid())
-                    fetchOpts.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                    fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
                 options.FetchOptions = fetchOpts;
 
@@ -216,7 +217,12 @@ namespace pyRevitLabs.Common {
         /// <remarks>
         /// The fetch downloads new commits into the repository and moves the remote-tracking refs, but leaves the
         /// checked-out branch, the index and the working tree as they are, so a following
-        /// <see cref="ForcedUpdate"/> finds them already downloaded.
+        /// <see cref="ForcedUpdate"/> finds them already downloaded. It prunes remote-tracking refs the remote no
+        /// longer has, so a deleted remote branch is reported instead of read from its stale ref.
+        /// <para>
+        /// Credentials are only handed to the host of the remote. A redirect to another host that asks for
+        /// credentials fails the fetch without sending them.
+        /// </para>
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// HEAD is detached or the branch has no remote tracking branch, so there is nothing to compare against;
@@ -227,15 +233,14 @@ namespace pyRevitLabs.Common {
             try {
                 using (var repo = new Repository(repoPath)) {
                     var head = repo.Head;
-                    if (repo.Info.IsHeadDetached || head.TrackedBranch is null || !head.TrackedBranch.IsRemote)
+                    if (!TryGetUpstreamRemote(repo, out var remote))
                         throw new PyRevitException(string.Format(
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to compare against.",
                             repoPath));
 
-                    var remote = repo.Network.Remotes[head.RemoteName];
-                    var fetchOpts = new FetchOptions();
+                    var fetchOpts = new FetchOptions { Prune = true };
                     if (creds is GitInstallerCredentials && creds.IsValid())
-                        fetchOpts.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
 
                     Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
 
@@ -244,7 +249,7 @@ namespace pyRevitLabs.Common {
                     if (trackedTip is null)
                         throw new PyRevitException(string.Format(
                             "The remote branch \"{0}\" of \"{1}\" no longer exists.",
-                            head.TrackedBranch.FriendlyName, repoPath));
+                            head.UpstreamBranchCanonicalName, repoPath));
 
                     var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
                     return new UpdateCheckResult(
@@ -496,6 +501,70 @@ namespace pyRevitLabs.Common {
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Tells whether the checked-out branch has an upstream branch configured on a remote, whether or not its
+        /// remote-tracking ref has been fetched yet.
+        /// </summary>
+        /// <returns>False when the folder is not a repository, HEAD is detached, or the branch tracks nothing on a remote.</returns>
+        public static bool HasConfiguredUpstream(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return TryGetUpstreamRemote(repo, out _);
+        }
+
+        private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
+            remote = null;
+            var head = repo.Head;
+            if (repo.Info.IsHeadDetached
+                || string.IsNullOrEmpty(head.RemoteName)
+                || string.IsNullOrEmpty(head.UpstreamBranchCanonicalName))
+                return false;
+
+            remote = repo.Network.Remotes[head.RemoteName];
+            return remote != null;
+        }
+
+        private static string GetFetchRemoteUrl(Repository repo) {
+            string remoteName = repo.Head?.RemoteName;
+            return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+        }
+
+        /// <summary>
+        /// Builds the credentials callback of a fetch, which answers only for the host of the remote.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// Thrown from the callback when the server asks for credentials for another host, as after a redirect.
+        /// </exception>
+        internal static CredentialsHandler CredentialsFor(GitInstallerCredentials creds, string remoteUrl) {
+            return (requestUrl, _usernameFromUrl, _credTypes) => {
+                if (!IsSameAuthority(remoteUrl, requestUrl))
+                    throw new PyRevitException(string.Format(
+                        "The server asked for credentials for \"{0}\", which is not the host of the remote \"{1}\". "
+                        + "The credentials were not sent.",
+                        requestUrl.RedactUrlCredentials(), remoteUrl.RedactUrlCredentials()));
+                return creds.GetCredentials();
+            };
+        }
+
+        /// <summary>
+        /// Tells whether credentials meant for <paramref name="remoteUrl"/> may be sent to <paramref name="requestUrl"/>:
+        /// the same host and port, or the same host upgraded from http to https.
+        /// </summary>
+        /// <remarks>A remote that is not an absolute url, such as an scp-style address, is not compared.</remarks>
+        internal static bool IsSameAuthority(string remoteUrl, string requestUrl) {
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote)
+                || !Uri.TryCreate(requestUrl, UriKind.Absolute, out var request))
+                return true;
+
+            if (!string.Equals(remote.Host, request.Host, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (remote.Scheme == request.Scheme)
+                return remote.Port == request.Port;
+            return remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps;
         }
 
         /// <summary>

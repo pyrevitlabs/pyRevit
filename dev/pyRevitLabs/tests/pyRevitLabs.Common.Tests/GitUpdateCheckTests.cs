@@ -128,6 +128,85 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That((result.BehindBy, result.AheadBy), Is.EqualTo((1, 1)));
         }
 
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteTrackingRefIsMissing_FetchesItAndReports() {
+            using (var clone = new Repository(clonePath))
+                clone.Refs.Remove("refs/remotes/origin/" + branchName);
+            CommitToUpstream("second");
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.BehindBy, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HasConfiguredUpstream_WhenTheRemoteTrackingRefIsMissing_ReturnsTrue() {
+            using (var clone = new Repository(clonePath))
+                clone.Refs.Remove("refs/remotes/origin/" + branchName);
+
+            Assert.That(GitInstaller.HasConfiguredUpstream(clonePath), Is.True);
+        }
+
+        [Test]
+        public void HasConfiguredUpstream_OnADetachedHead_ReturnsFalse() {
+            using (var clone = new Repository(clonePath))
+                Commands.Checkout(clone, clone.Head.Tip);
+
+            Assert.That(GitInstaller.HasConfiguredUpstream(clonePath), Is.False);
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheTrackedRemoteBranchWasDeleted_Throws() {
+            using (var upstream = new Repository(upstreamPath))
+                upstream.CreateBranch("feature");
+            using (var clone = new Repository(clonePath)) {
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+                var feature = clone.CreateBranch("feature", clone.Branches["origin/feature"].Tip);
+                clone.Branches.Update(feature, branch => branch.Remote = "origin",
+                                      branch => branch.UpstreamBranch = "refs/heads/feature");
+                Commands.Checkout(clone, feature);
+            }
+            using (var upstream = new Repository(upstreamPath))
+                upstream.Branches.Remove("feature");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("no longer exists"));
+        }
+
+        [TestCase("https://example.com/org/tool.git", "https://example.com/org/tool.git/info/refs", true)]
+        [TestCase("https://example.com/org/tool.git", "https://EXAMPLE.com/other/path", true)]
+        [TestCase("https://user:token@example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("http://example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("https://example.com/org/tool.git", "http://example.com/org/tool.git", false)]
+        [TestCase("https://example.com/org/tool.git", "https://evil.example.net/org/tool.git", false)]
+        [TestCase("https://example.com/org/tool.git", "https://example.com:8443/org/tool.git", false)]
+        [TestCase("git@example.com:org/tool.git", "https://other.example.net/x", true)]
+        public void IsSameAuthority_ComparesHostAndPort(string remoteUrl, string requestUrl, bool expected) {
+            Assert.That(GitInstaller.IsSameAuthority(remoteUrl, requestUrl), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void CredentialsFor_ForTheHostOfTheRemote_ReturnsTheCredentials() {
+            var handler = GitInstaller.CredentialsFor(
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }, "https://example.com/org/tool.git");
+
+            var credentials = (UsernamePasswordCredentials)handler("https://example.com/org/tool.git", null, SupportedCredentialTypes.UsernamePassword);
+
+            Assert.That(credentials.Password, Is.EqualTo("secret"));
+        }
+
+        [Test]
+        public void CredentialsFor_ForAnotherHost_ThrowsWithoutSendingTheCredentials() {
+            var handler = GitInstaller.CredentialsFor(
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }, "https://example.com/org/tool.git");
+
+            var error = Assert.Throws<PyRevitException>(
+                () => handler("https://evil.example.net/org/tool.git", null, SupportedCredentialTypes.UsernamePassword));
+
+            Assert.That(error!.Message, Does.Contain("evil.example.net").And.Not.Contain("secret"));
+        }
+
         private void CommitToUpstream(params string[] names) {
             using var upstream = new Repository(upstreamPath);
             foreach (var name in names)

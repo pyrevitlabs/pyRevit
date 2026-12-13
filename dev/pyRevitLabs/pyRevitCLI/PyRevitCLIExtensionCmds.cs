@@ -362,7 +362,7 @@ namespace pyRevitCLI {
 
             int exitCode = 0;
             foreach (var ext in extensions) {
-                if (all && !GitInstaller.HasTrackingBranch(ext.InstallPath)) {
+                if (all && !GitInstaller.HasConfiguredUpstream(ext.InstallPath)) {
                     Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", ext.Name));
                     continue;
                 }
