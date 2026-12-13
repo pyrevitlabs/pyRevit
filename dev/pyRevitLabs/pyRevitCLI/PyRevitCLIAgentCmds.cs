@@ -965,6 +965,11 @@ namespace pyRevitCLI {
 
         internal static TimeSpan ClientCliTimeout = TimeSpan.FromMinutes(2);
 
+        /// <summary>
+        /// Whether a client's own CLI can be found. Replaced by tests.
+        /// </summary>
+        internal static Func<string, bool> ClientToolFound = tool => ResolveClientTool(tool) != null;
+
         private static string ResolveClientTool(string tool) {
             foreach (var directory in ToolSearchDirectories())
                 foreach (var extension in new[] { ".exe", ".cmd", ".bat" }) {
