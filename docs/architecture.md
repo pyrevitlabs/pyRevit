@@ -33,7 +33,7 @@ Whether you want to create tools, troubleshoot issues, or contribute code, under
 
 6. **Agent runtime** (experimental) — `dev/pyRevitLabs.PyRevit.Runtime/Agent/`, `pyrevitlib/pyrevit/agent/`, `pyrevit mcp`
     - Lets MCP-capable coding agents run Python in a live Revit session through a local named pipe, with every model change approved in Revit.
-    - See [Agent runtime](agent-runtime.md).
+    - See [Agents (MCP)](agents/index.md) for use and [Agent runtime design](agent-runtime.md) for the design.
 
 Command execution itself lives in a separate component, **PyRevit.Runtime** (`dev/pyRevitLabs.PyRevit.Runtime/`) — see [How pyRevit Commands run](#how-pyrevit-commands-run).
 
@@ -83,6 +83,12 @@ The C# loader requires Revit 2021 or newer, so `release/pyrevit-hosts.json` carr
 !!! note
 
     Only one IronPython runtime engine can be attached at a time; switching it (Settings UI or `pyrevit attach`) rewrites the `.addin` manifest to the matching `pyRevitLoader.dll` build. CPython selection is separate and doesn't touch the manifest. Manifests can also go stale from clone switches or mixed attachments — `pyrevit attach`/`switch` fixes them by recreating the manifest.
+
+On .NET (Revit 2025 and newer) the loader and the script runner keep Roslyn out of the default load context. Revit does not isolate add-ins, so a Roslyn version that pyRevit placed in the default context would stop any add-in that needs a newer one from starting. `RoslynLoadContext` serves `Microsoft.CodeAnalysis`, `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.VisualBasic` from a private load context, and `AssemblyLoadPolicy` skips those files when the loader preloads the assemblies of `bin/netcore`. A request for a newer Roslyn than the one pyRevit ships is left unanswered, so an add-in that loads a newer Roslyn after pyRevit loads its own copy. When the default context already holds a Roslyn assembly with exactly the version pyRevit ships, pyRevit uses it instead of a second copy.
+
+The runtime binds a reference to an assembly the default context already holds at the same or a higher version without any resolving event, so an add-in's newer Roslyn would also capture the Roslyn references of any pyRevit assembly bound in the default context. No code that runs in the default context therefore touches a Roslyn type: the Roslyn-using code of `pyRevitLabs.Common` (`CodeCompiler`, `ExtensionAssemblyCompiler`) runs on a copy of `pyRevitLabs.Common` loaded into the private context. `IsolatedRoslyn` is the bridge. The C# and Visual Basic script compiles of the CLR engine and the command assembly build of `AssemblyBuilderService` call it with paths, text and framework collections, and it reaches `RoslynEntryPoints` in the private copy through delegates it resolves once. The command line tool and .NET Framework (Revit 2021-2024) have no private context; the bridge calls the same code in the same assembly and Roslyn loads into the host process.
+
+At startup the loader also binds the three assemblies, whether or not the session builds any command assembly, so a Roslyn assembly loaded by name from the default context, for example by an IronPython script, is resolved to the shipped version first. A missing or unloadable Roslyn file is reported through `System.Diagnostics.Trace` (visible in a debugger or DebugView) and startup continues, so a later compile can fail with a load error. Revit's journal can still list a version conflict warning for an add-in that ships a newer Roslyn; the add-in starts. The isolation does not help when another add-in has already put a different version of the same Roslyn assembly into the default context: a Roslyn assembly requested from the default context then binds to that version.
 
 ### Session loading
 
@@ -267,6 +273,30 @@ adapter, goes back to Python as the original object: `ItemsSource`,
 `hash()`, so an equal object assigned to `SelectedItem` selects its item in a
 Python list; unhashable ones and list proxies compare by identity. Proxies take
 the GIL on each access.
+`set_data_context` also turns a plain `dict`, or a dict subclass such as
+`OrderedDict`, into a `PythonObjectProxy` over its string keys
+(`PythonBinding.DictSource`). A class deriving from both `dict` and `Reactive`
+takes the `Reactive` route instead: it gets a `BindingModel` whose instance
+attributes bind, and its dictionary keys are not copied into that model.
+`{Binding key}` and `{Binding [key]}` read the key and, two-way, write it back;
+`{Binding [key]}` also creates a missing key. Nested plain dicts bind through
+`[outer][inner]` or `outer.inner`. A missing key is not inserted, even in a
+`defaultdict`. `{Binding [key]}` reads a missing key as null, so
+`TargetNullValue` applies; `{Binding key}` and `outer.inner` find no property, so
+WPF uses `FallbackValue`, or the target property's default when none is set. A
+read checks the dict's own storage for the key before `dict[key]`, so
+`__missing__` defaults (a `Counter`'s 0) and a subclass's virtual keys, whether
+from `__contains__` or `__getitem__`, are not seen. Only dict proxies have keys;
+the indexer of any other proxy reads null. A dict subclass reached through a
+path, such as an attribute or a list item, is an iterable like any other:
+`{Binding od}` lists its keys and `{Binding od.Count}` counts them. A dict
+reaching WPF any other way is not converted and stays a pythonnet object, where
+`{Binding [key]}` is unsafe: a `Tag`, a dict assigned straight to a child
+control's `DataContext` (use `set_data_context`), a dict held by a `Reactive`
+model attribute, and a dict added to an `ObservableCollection`. CLR code that
+receives a dict as `object`, such as `output.inject_script(..., attribs={...})`,
+keeps working. Non-string keys are not bound, and a dict assigned to
+`ItemsSource` lists its keys.
 The codecs are process-wide and claim only those four CLR
 targets, plus reference types a form's native root satisfies; Python lists
 passed as `object`, dicts and other builtins stay pythonnet objects. The bundled
@@ -274,11 +304,15 @@ pythonnet also converts any Python value assigned to a `bool` or `bool?`
 property, field or delegate return by truthiness, and does so for a method
 argument when no overload accepts it otherwise, so `args.Handled = re.match(...)`
 works as under IronPython. A Python class that only implements .NET interfaces,
-such as an `IValueConverter`, needs no `__namespace__`: pythonnet generates its
-CLR type in a namespace named after its module and reuses it when a re-run
-command redefines the class. The generated type is keyed by the defining file's
-`__file__` too, so same-named classes from different scripts never share a CLR
-type. Generated classes run the full class-creation protocol (`__set_name__`,
+such as an `IValueConverter`, gets a generated CLR type without `__namespace__`,
+in a namespace named after its module, and a re-run command that redefines the
+class reuses it. That type is keyed by the defining file's `__file__` too, so
+same-named classes from different scripts never share a CLR type. A class with
+an explicit `__namespace__` is keyed by namespace, name and members alone, and a
+class that derives from a .NET class gets a generated type only with one; the
+rule for script authors is in
+[CPython scripts](build-extensions/scripting/cpython.md#implement-revit-apis-net-interfaces-with-cpython-and-pythonnet).
+Generated classes run the full class-creation protocol (`__set_name__`,
 `__init_subclass__`) and expose `__dict__`, so `functools.cached_property`
 works. `pyrevit.framework.wpf` under CPython offers `LoadComponent` for plain CLR
 targets such as a new `DataTemplate`, and raises `PyRevitCPythonNotSupported` for

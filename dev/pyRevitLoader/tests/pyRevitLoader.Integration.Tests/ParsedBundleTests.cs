@@ -887,6 +887,28 @@ is_beta: true
 
         [Category("HostFree")]
         [Category("Unit")]
+        [Category("Regression")]
+        [Test]
+        public void TestMainThreadOptionIsNotWrittenForPythonCommands()
+        {
+            var extension = ParseExtensionWithEngine("{}", "engine:\n  mainthread: true\n", out var extensionDir);
+            try
+            {
+                var command = extension.CollectCommandComponents().Single();
+                var engineCfgs = pyRevitAssemblyBuilder.AssemblyMaker.CommandGenerationUtilities.BuildEngineConfigs(
+                    command, command.ScriptPath, extension);
+
+                Assert.That(command.Engine.MainThread, Is.True);
+                Assert.That(engineCfgs, Does.Not.Contain("mainthread"));
+            }
+            finally
+            {
+                Directory.Delete(extensionDir, true);
+            }
+        }
+
+        [Category("HostFree")]
+        [Category("Unit")]
         [TestCase(false, null, "{\"clean\":true,\"full_frame\":true,\"persistent\":true}")]
         [TestCase(true, null, "{\"clean\":false,\"full_frame\":true,\"persistent\":true}")]
         [TestCase(false, "CPython", "{\"clean\":true,\"full_frame\":true,\"persistent\":true,\"type\":\"CPython\"}")]

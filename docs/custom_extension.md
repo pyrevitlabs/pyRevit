@@ -20,7 +20,6 @@ A typical entry in `extensions/extensions.json` looks like this:
     {
         "builtin": "False",
         "type": "extension",
-        "rocket_mode_compatible": "True",
         "name": "YourExtensionName",
         "description": "Short description of what your extension does",
         "author": "Your Name or Organization",
@@ -58,8 +57,7 @@ your extension feel at home in pyRevit and may come up as review feedback.
   declaring `name`, `description`, `author`, `url`, and `dependencies` (an empty
   list if there are none).
 - **Correct catalog entry.** The entry in `extensions/extensions.json` must be
-  complete and accurate. Set `rocket_mode_compatible` to `"True"` only if you've
-  verified the extension works in rocket mode.
+  complete and accurate.
 - **License.** The repository must include a license file.
 - **Working installation.** The extension must install without errors via
   `pyrevit extend`, then load without errors after starting Revit or reloading
@@ -69,6 +67,9 @@ your extension feel at home in pyRevit and may come up as review feedback.
 
 ### Recommended
 
+- **Rocket mode.** Test the extension as [Rocket mode](build-extensions/extensions/rocket-mode.md)
+  describes, then declare `rocket_mode_compatible` in `extension.json`. Without
+  it, every click creates a new engine, so tools start slower.
 - **Dark theme support.** Provide an `icon.dark.png` alongside every `icon.png`,
   and `background_dark` colors for any `*.panel` bundle that sets a custom
   `background`.

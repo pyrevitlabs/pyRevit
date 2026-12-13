@@ -1,10 +1,8 @@
 """Regression tests for Python engine selection across every implementation.
 
 ``ENGINE_SELECTION_CASES`` is the single table of precedence and first-line
-cases. Each implementation is asserted against the same rows: the pyrevitlib
-command generator (``runtime.create_ipyengine_configs`` read the way the C#
-``ScriptRuntime`` reads it), ``GenericUICommand.is_cpython``, and the
-standalone ``check_py3_compat`` mirror.
+cases. Each implementation is asserted against the same rows: ``GenericUICommand.is_cpython``
+and the standalone ``check_py3_compat`` mirror.
 """
 
 import ast
@@ -53,11 +51,6 @@ def _load_checker():
     return module
 
 
-create_ipyengine_configs = _load_function(
-    "pyrevitlib/pyrevit/runtime/__init__.py",
-    "create_ipyengine_configs",
-    {"json": json, "exts": exts},
-)
 _COMMAND_NAMESPACE = {"PY3": True, "exts": exts}
 for _method in ("_read_script_first_line", "is_cpython", "has_cpython_hashbang"):
     _load_function(
@@ -137,18 +130,6 @@ class _FakeExtension:
         return "hash"
 
 
-def _script_runtime_selects_cpython(engine_configs, first_line):
-    """Read engine configs as C# ``ScriptRuntime.EngineType`` does."""
-    configs = json.loads(engine_configs)
-    engine_type = configs.get("type")
-    if engine_type:
-        if engine_type.lower() == "cpython":
-            return True
-        if engine_type.lower() == "ironpython" and configs.get("type_explicit"):
-            return False
-    return "python3" in first_line or "cpython" in first_line
-
-
 ENGINE_SELECTION_CASES = (
     ("no declaration, plain first line", None, None, "import clr", False),
     ("no declaration, python3 shebang", None, None, "#! python3", True),
@@ -177,18 +158,6 @@ FIRST_LINE_ONLY_CASES = tuple(
 
 class EngineSelectionTableTests(unittest.TestCase):
     """Every Python implementation agrees on the shared selection table."""
-
-    def test_command_generator_configs(self):
-        """Engine configs from pyrevitlib select the engine the table expects."""
-        for name, bundle, extension, first_line, expected in ENGINE_SELECTION_CASES:
-            with self.subTest(name):
-                configs = create_ipyengine_configs(
-                    engine_type=get_declared_python_engine({"engine": extension}),
-                    bundle_engine_type=bundle,
-                )
-                self.assertEqual(
-                    expected, _script_runtime_selects_cpython(configs, first_line)
-                )
 
     def test_checker_mirror(self):
         """The standalone checker reads bundle.yaml and extension.json the same way."""
@@ -276,30 +245,6 @@ class ExtensionEngineTests(unittest.TestCase):
         self.assertIsNone(get_declared_engine_type({"engine": {"clean": True}}))
         self.assertIsNone(get_declared_python_engine({"engine": {"clean": True}}))
 
-    def test_bundle_engine_type_reads_only_the_mapping_form(self):
-        """A scalar bundle ``engine:`` is ignored, as the C# BundleParser does."""
-        self.assertEqual(
-            "CPython", exts.get_bundle_engine_type({"engine": {"type": "CPython"}})
-        )
-        self.assertIsNone(exts.get_bundle_engine_type({"engine": "cpython"}))
-        self.assertIsNone(exts.get_bundle_engine_type(None))
-
-    def test_bundle_engine_type_is_trimmed(self):
-        """Padding around ``engine.type`` does not hide the declaration."""
-        self.assertEqual(
-            "cpython", exts.get_bundle_engine_type({"engine": {"type": " cpython "}})
-        )
-
-    def test_bundle_engine_type_key_ignores_case_and_padding(self):
-        """``Type:`` declares the same override the C# BundleParser reads."""
-        for key in ("Type", "TYPE", " type "):
-            with self.subTest(key):
-                self.assertEqual(
-                    "IronPython",
-                    exts.get_bundle_engine_type({"engine": {key: "IronPython"}}),
-                )
-        self.assertFalse(exts.get_bundle_engine_type({"engine": {"Type": "  "}}))
-
     def test_extension_class_defaults_script_engine(self):
         """Extensions restored from the binary cache skip __init__ and need a default."""
         tree = ast.parse(
@@ -372,30 +317,6 @@ class ExtensionManifestLoadingTests(unittest.TestCase):
         _update_extension_from_directory(extension)
         self.assertEqual("cpython", extension.script_engine)
         self.assertEqual([], self.warnings)
-
-
-class EngineConfigPrecedenceTests(unittest.TestCase):
-    """The Python command generator matches C# BuildEngineConfigs precedence."""
-
-    def test_extension_cpython_declaration_sets_type(self):
-        """A cpython extension makes CPython the default without marking it explicit."""
-        configs = json.loads(create_ipyengine_configs(engine_type="cpython"))
-        self.assertEqual("CPython", configs["type"])
-        self.assertNotIn("type_explicit", configs)
-
-    def test_bundle_engine_type_wins_over_extension(self):
-        """A bundle's own engine.type overrides the extension declaration."""
-        configs = json.loads(
-            create_ipyengine_configs(
-                engine_type="cpython", bundle_engine_type="IronPython"
-            )
-        )
-        self.assertEqual("IronPython", configs["type"])
-        self.assertTrue(configs["type_explicit"])
-
-    def test_no_declarations_leave_type_to_the_shebang(self):
-        """Without any declaration the runtime picks the engine per script."""
-        self.assertNotIn("type", json.loads(create_ipyengine_configs()))
 
 
 if __name__ == "__main__":

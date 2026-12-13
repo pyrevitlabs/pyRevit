@@ -246,6 +246,7 @@ def _get_param_by_element_id(element, param_id):
     "pyrevit.parameters.resolve",
     PlainEnglish="Find a parameter on an element by name, built-in parameter, GUID or id.",
     effects=("model.read",),
+    inputs=("element: element", "param_identifier: string", "default: scalar?"),
 )
 def get_param(element, param_identifier, default=None):
     """
@@ -296,6 +297,12 @@ def get_param(element, param_identifier, default=None):
     return default
 
 
+@automation.operation(
+    "pyrevit.elements.mark",
+    PlainEnglish="Read the Mark parameter of an element.",
+    effects=("model.read",),
+    inputs=("element: element",),
+)
 def get_mark(element):
     """
     Retrieves the 'Mark' parameter value from a given Revit element.
@@ -684,6 +691,12 @@ def get_types_by_class(type_class, types=None, doc=None):
     return DB.FilteredElementCollector(doc or DOCS.doc).OfClass(type_class).ToElements()
 
 
+@automation.operation(
+    "pyrevit.families.get",
+    PlainEnglish="Find the families with an exact name.",
+    effects=("model.read",),
+    inputs=("family_name: string",),
+)
 def get_family(family_name, doc=None):
     """
     Retrieves all family elements in the Revit document that match the given family name.
@@ -802,6 +815,12 @@ def get_elements_by_family(family_name, doc=None):
     return famsyms
 
 
+@automation.operation(
+    "pyrevit.elements.by-family-type",
+    PlainEnglish="Find the element instances of a family type by family name and type name.",
+    effects=("model.read",),
+    inputs=("family_name: string", "symbol_name: string"),
+)
 def get_elements_by_familytype(family_name, symbol_name, doc=None):
     """
     Retrieves elements from a Revit document based on the specified family and symbol names.
@@ -892,6 +911,12 @@ def model_has_workset(workset_name, partial=False, doc=None):
     return find_workset(workset_name, partial=partial, doc=doc)
 
 
+@automation.operation(
+    "pyrevit.worksets.names",
+    PlainEnglish="List the names of the user worksets in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
 def get_worksets_names(doc=None):
     """
 
@@ -1115,6 +1140,12 @@ def get_global_parameter(param_name, doc=None):
             return doc.GetElement(param_id)
 
 
+@automation.operation(
+    "pyrevit.project.info",
+    PlainEnglish="Read the project information of the document.",
+    effects=("model.read",),
+    inputs=(),
+)
 def get_project_info(doc=None):
     """
     Retrieves the project information from the given Revit document.
@@ -1128,6 +1159,12 @@ def get_project_info(doc=None):
     return db.ProjectInfo(doc or DOCS.doc)
 
 
+@automation.operation(
+    "pyrevit.phases.names",
+    PlainEnglish="List the names of the phases in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
 def get_phases_names(doc=None):
     """
 
@@ -1488,6 +1525,12 @@ def get_all_views(doc=None, view_types=None, include_nongraphical=False):
     return all_views
 
 
+@automation.operation(
+    "pyrevit.view-templates.list",
+    PlainEnglish="List the view templates in the document.",
+    effects=("model.read",),
+    inputs=(),
+)
 def get_all_view_templates(doc=None, view_types=None):
     """
     Retrieves all view templates from the given Revit document.
@@ -1509,6 +1552,12 @@ def get_all_view_templates(doc=None, view_types=None):
     ]
 
 
+@automation.operation(
+    "pyrevit.sheets.by-number",
+    PlainEnglish="Find a sheet by its sheet number.",
+    effects=("model.read",),
+    inputs=("sheet_num: string",),
+)
 def get_sheet_by_number(sheet_num, doc=None):
     """
     Retrieves a sheet from the document by its sheet number.
@@ -1616,6 +1665,12 @@ def get_all_schedules(doc=None):
     return list(filter(is_schedule, all_scheds))
 
 
+@automation.operation(
+    "pyrevit.views.by-name",
+    PlainEnglish="Find a view by its name.",
+    effects=("model.read",),
+    inputs=("view_name: string",),
+)
 def get_view_by_name(view_name, view_types=None, doc=None):
     """
     Retrieves a Revit view by its name.
@@ -1744,6 +1799,12 @@ def is_sheet_empty(viewsheet):
     return True
 
 
+@automation.operation(
+    "pyrevit.categories.list",
+    PlainEnglish="List the categories of the document, optionally with subcategories.",
+    effects=("model.read",),
+    inputs=("include_subcats: boolean?",),
+)
 def get_doc_categories(doc=None, include_subcats=True):
     """
     Retrieves all categories from the given Revit document, optionally including subcategories.
@@ -1826,6 +1887,12 @@ def get_takeoff_categories(doc=None):
     return cats
 
 
+@automation.operation(
+    "pyrevit.categories.get",
+    PlainEnglish="Find a category by name or BuiltInCategory name.",
+    effects=("model.read",),
+    inputs=("cat_input: string",),
+)
 def get_category(cat_input, doc=None):
     """
     Retrieves a Revit category based on the provided category name, built-in category, category object or element id.
@@ -2031,6 +2098,12 @@ def get_all_linkeddocs(doc=None):
     return [x for x in docs if x]
 
 
+@automation.operation(
+    "pyrevit.grids.list",
+    PlainEnglish="List the grids of the document, optionally grouped by direction or with linked models.",
+    effects=("model.read",),
+    inputs=("group_by_direction: boolean?", "include_linked_models: boolean?"),
+)
 def get_all_grids(group_by_direction=False, include_linked_models=False, doc=None):
     """
     Retrieves all grid elements from the given Revit document and optionally from linked models.
@@ -3396,6 +3469,12 @@ def get_view_filters(view, ordered=True):
     return view_filters
 
 
+@automation.operation(
+    "pyrevit.elements.workset",
+    PlainEnglish="Read the workset of an element.",
+    effects=("model.read",),
+    inputs=("element: element",),
+)
 def get_element_workset(element):
     """
     Retrieves the workset of a given Revit element.
@@ -3490,6 +3569,12 @@ def get_array_group_ids_types(doc=None):
     return {doc.GetElement(ar).GetTypeId() for ar in arrays_groups}
 
 
+@automation.operation(
+    "pyrevit.elements.bounding-box",
+    PlainEnglish="Compute one bounding box around elements, optionally in a view and padded.",
+    effects=("model.read",),
+    inputs=("elements: elements", "view: element?", "padding: number?"),
+)
 def get_elements_bounding_box(elements, view=None, padding=0.0):
     """
     Compute a combined BoundingBoxXYZ enclosing all given elements.
@@ -3619,17 +3704,47 @@ def find_level(level_name=None, doc=None):
     )
 
 
+TYPE_CLASS_NAMES = (
+    "WallType",
+    "FloorType",
+    "RoofType",
+    "CeilingType",
+    "FamilySymbol",
+    "TextNoteType",
+    "DimensionType",
+    "ViewFamilyType",
+)
+"""``DB.ElementType`` classes :func:`find_type` also accepts by name."""
+
+
+def _type_class(type_class):
+    if not isinstance(type_class, str):
+        return type_class
+    if type_class not in TYPE_CLASS_NAMES:
+        raise PyRevitException(
+            "Unknown type class {!r}. Use one of {}.".format(
+                type_class, ", ".join(TYPE_CLASS_NAMES)
+            )
+        )
+    return getattr(DB, type_class)
+
+
 @automation.operation(
     "pyrevit.types.resolve",
     PlainEnglish="Find an element type by class and exact name.",
     effects=("model.read",),
+    inputs=(
+        "type_class: enum:WallType|FloorType|RoofType|CeilingType|FamilySymbol|TextNoteType|DimensionType|ViewFamilyType",
+        "type_name: string",
+    ),
 )
 def find_type(type_class, type_name, doc=None):
     """Return an element type of a class by exact name, or raise listing the names.
 
     Args:
-        type_class (type): element type class, such as ``DB.WallType``,
-            ``DB.FloorType``, ``DB.RoofType`` or ``DB.CeilingType``.
+        type_class (type | str): element type class, such as ``DB.WallType``,
+            ``DB.FloorType``, ``DB.RoofType`` or ``DB.CeilingType``, or the
+            name of one of :data:`TYPE_CLASS_NAMES`, such as ``"WallType"``.
         type_name (str | DB.ElementType): type name.
         doc (DB.Document, optional): document, defaults to the active one.
 
@@ -3637,10 +3752,12 @@ def find_type(type_class, type_name, doc=None):
         (DB.ElementType): the type.
 
     Raises:
-        PyRevitException: when no type of that class has the name.
+        PyRevitException: when no type of that class has the name, or the
+            class name is not one of :data:`TYPE_CLASS_NAMES`.
     """
     if isinstance(type_name, DB.ElementType):
         return type_name
+    type_class = _type_class(type_class)
     types = get_types_by_class(type_class, doc=doc or DOCS.doc)
     for element_type in types:
         if get_name(element_type) == type_name:

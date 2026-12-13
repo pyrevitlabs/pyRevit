@@ -1211,7 +1211,7 @@ def run(context):
         ``workspace`` folder get the same loop rewrite through an import hook
         (:class:`_WorkspaceLoopGuard`) that lives only as long as the run.
         On IronPython, a run with no trace function
-        (see ``docs/agent-runtime.md``) has no check outside loop headers, so
+        (see ``docs/agents/scripts.md``) has no check outside loop headers, so
         a callback passed to ``map``, ``filter`` or ``sorted`` over an endless
         iterable is not stopped.
 
@@ -1232,7 +1232,7 @@ def run(context):
 
     Warning:
         When ``context.Reckless`` is true (``[agent] reckless``, see
-        ``docs/agent-runtime.md``), none of the above applies: the source is
+        ``docs/agents/approval.md``), none of the above applies: the source is
         compiled as submitted, no watchdog starts, no trace function is
         installed, and ``context.TimeoutSeconds`` is not enforced at all, so a
         runaway loop blocks Revit until the process is ended. Transactions
@@ -1523,7 +1523,7 @@ def _roll_back_open_transactions(namespace, tracked_transactions):
         except Exception as ex:
             unresolved.append(
                 "{} raised {}".format(
-                    _describe_transaction(transaction), _safe_text(ex)
+                    _describe_transaction(transaction), _exception_text(ex)
                 )
             )
             continue
@@ -2068,7 +2068,7 @@ def _describe_error(ex):
     its InnerException chain. The agent can only fix what it can read.
     """
     error_type = type(ex).__name__
-    message = _safe_text(ex)
+    message = _exception_text(ex)
     clr_exception = _clr_exception(ex)
     if clr_exception is None:
         return error_type, message
@@ -2076,9 +2076,12 @@ def _describe_error(ex):
     chain = []
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
-        chain.append(
-            "%s: %s" % (current.GetType().FullName, _safe_text(current.Message))
-        )
+        text = _safe_text(current.Message)
+        type_name = current.GetType().FullName
+        if text and text in message:
+            chain.append(type_name)
+        else:
+            chain.append("%s: %s" % (type_name, text or current.GetType().Name))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:
@@ -2144,6 +2147,23 @@ def _drop_runner_frames(summary, seen):
 
 
 _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
+
+
+def _exception_text(ex):
+    """Return the error text of ``ex`` without a .NET stack trace.
+
+    Uses ``pyrevit.coreutils.get_exception_message``, which appends the
+    InnerException chain. The import is lazy so this module stays loadable
+    without ``pyrevit.coreutils`` (the runner is exercised host-free with only
+    ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
+    ``_safe_text``.
+    """
+    try:
+        from pyrevit.coreutils import get_exception_message
+
+        return get_exception_message(ex)
+    except Exception:
+        return _safe_text(ex)
 
 
 def _safe_text(value):
@@ -2212,7 +2232,7 @@ def warm_up():
     """Run a small script through :func:`run` so the first agent run finds the runner ready.
 
     The agent host calls this once per session load, after the first request
-    an agent sends (see ``docs/agent-runtime.md``). The script goes through
+    an agent sends (see ``docs/agent-runtime-guard.md``). The script goes through
     source rewriting, compilation, loop guards, transaction recording, the
     watchdog, result serialization and the rollback scan, against a context
     with no Revit application: it reads no document, starts no transaction

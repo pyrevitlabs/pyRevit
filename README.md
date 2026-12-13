@@ -78,11 +78,12 @@ pyRevit helps you quickly sketch out your automation and addon ideas, in whichev
 
 ### pyRevit can help you
 
-- Add a **powerful set of free tools to your Revit workflows**.
-- **Sketch out** your automation **ideas quickly** in python
-- **Write your own Revit addons** for Revit using python ([IronPython](https://ironpython.net/) or [CPython](https://www.python.org/)), C#, VB.Net
-- **Distribute your tools** (pyRevit, [Dynamo](https://dynamobim.org/), or [Grasshopper](https://www.rhino3d.com/inside)) easily to your teams using a unified interface
-- **Share your tools** with the community
+- Add a **powerful set of free tools to your Revit workflows**. For [Architects](docs/get-started/who-is-pyrevit-for.md#architect), [MEP and structural engineers](docs/get-started/who-is-pyrevit-for.md#mep-and-structural) and [BIM managers](docs/get-started/who-is-pyrevit-for.md#bim-manager).
+- **Sketch out** your automation **ideas quickly** in python. For [Power users](docs/get-started/who-is-pyrevit-for.md#power-user).
+- **Write your own Revit addons** for Revit using python ([IronPython](https://ironpython.net/) or [CPython](https://www.python.org/)), C#, VB.Net. For [Extension developers](docs/get-started/who-is-pyrevit-for.md#extension-developer).
+- **Distribute your tools** (pyRevit, [Dynamo](https://dynamobim.org/), or [Grasshopper](https://www.rhino3d.com/inside)) easily to your teams using a unified interface. For [IT admins](docs/get-started/who-is-pyrevit-for.md#it-admin).
+- **Share your tools** with the community. For [Extension developers](docs/get-started/who-is-pyrevit-for.md#extension-developer).
+- **Let a coding agent work on the open model**, with each change approved in Revit by default. For [Agent users](docs/get-started/who-is-pyrevit-for.md#agent-user).
 
 
 
@@ -90,6 +91,7 @@ pyRevit helps you quickly sketch out your automation and addon ideas, in whichev
 
 ## Get Started Using pyRevit
 
+- [Who is pyRevit for](docs/get-started/who-is-pyrevit-for.md): find the tools for your role
 - [Install pyRevit](docs/get-started/install.md)
 - [Configure pyRevit](docs/get-started/configure.md)
 - [Install extensions](docs/get-started/install-extensions.md)

@@ -87,7 +87,7 @@ Common keys:
 - `min_revit_version` / `max_revit_version`.
 - `is_beta`, `highlight` (`new` or `updated`), `collapsed`.
 - `shortcuts` — Revit keyboard shortcuts for push, smart, invoke, URL and link buttons, as a string or a list. Applied by the C# loader (`ShortcutRegistrar`); the Python `shortcuts` attribute is metadata only. Invalid keys and keys another command owns are skipped with a warning. See [Keyboard Shortcuts](build-extensions/bundles/metadata.md#keyboard-shortcuts).
-- `engine` — `clean`, `full_frame`, `persistent`, `mainthread` (plus Dynamo-specific `automate`, `dynamo_path`, `dynamo_path_check_existing`, `dynamo_force_manual_run`, `dynamo_model_nodes_info`).
+- `engine` — `type`, and the [IronPython engine options](build-extensions/scripting/ironpython.md#engine-options) `clean`, `full_frame` and `persistent`. DynamoBIM bundles use `clean`, `automate` (or `mainthread`), `dynamo_path`, `dynamo_path_check_existing`, `dynamo_force_manual_run` and `dynamo_model_nodes_info`.
 - `layout` — lists the child bundles shown on the ribbon, in order, instead of relying on folder order; unlisted ones are [hidden](build-extensions/bundles/layout.md#unlisted-bundles). Use `---` for a separator and `>>>` to start a slideout.
 - `background` / `background_dark` — panel bundles only; see [Panel background colors](#panel-background-colors).
 
@@ -179,7 +179,7 @@ A Python command's engine is resolved in this order:
 `startup.py` when both exist. Use it to register CPython dockable panels while
 the rest of the extension still starts under IronPython.
 
-Engine behavior (clean/full-frame/persistent/mainthread) is configured separately via the `engine:` block in `bundle.yaml`. See [Script engines](architecture.md#how-pyrevit-commands-run) in the architecture overview for how a button click reaches the engine at runtime.
+[Engine behavior](build-extensions/scripting/ironpython.md#engine-options) is configured separately via the `engine:` block in `bundle.yaml`. See [Script engines](architecture.md#how-pyrevit-commands-run) in the architecture overview for how a button click reaches the engine at runtime.
 
 ## Extension manifest
 
@@ -212,7 +212,7 @@ pyrevit run list_views --revit=2026 --inputs-file=inputs.json          # the sam
 - `--inputs=<json>` or `--inputs-file=<path>` hands the script structured input, like `pyrevit agent run --inputs`. The text must be a JSON object; the CLI refuses anything else before Revit starts. The script gets it as `__inputs__`, the JSON text (`"{}"` when neither option is passed), so `inputs = json.loads(__inputs__)` works the same on every engine. The text travels in the journal, so keep it small and pass larger data by path.
 - The script opens the models itself (`HOST_APP.app.OpenDocumentFile(path)`) and is responsible for saving and closing them. Error dialogs are dismissed automatically unless `--allowdialogs` is passed.
 
-`pyrevit run` starts its own Revit. To run a script in a Revit session that is already open, use `pyrevit agent run`; [Choosing how to run a script](agent-runtime.md#choosing-how-to-run-a-script) compares the two.
+`pyrevit run` starts its own Revit. To run a script in a Revit session that is already open, use `pyrevit agent run`; [Choosing how to run a script](agents/cli.md#choosing-how-to-run-a-script) compares the two.
 
 `extensions/pyRevitDevTools.extension/commands/list_views_command.py` is the reference example.
 

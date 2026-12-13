@@ -10,6 +10,7 @@ coverage = "==7.13.4"
 mypy = "*"
 pylint = "==4.1.4"
 pre-commit = "*"
+ruff = "*"
 
 [packages]
 pyyaml = ">=6.0.4"
