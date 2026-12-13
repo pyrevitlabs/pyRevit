@@ -138,5 +138,45 @@ namespace pyRevitLabs.PyRevit.Tests {
 
             Assert.That(PyRevitExtensions.ResolveRemoteCredentials(new PyRevitExtension(_extensionPath), null), Is.Null);
         }
+
+        [Test]
+        public void ResolveRemoteCredentials_WhenTheTrackedRemoteIsPlainAndOriginCarriesCredentials_UsesTheStoredOne() {
+            StoreToken();
+            InitRepositoryTracking(trackedRemote: "upstream", trackedUrl: "https://example.com/org/tool.git",
+                                   otherRemote: "origin", otherUrl: "https://user:token@example.com/org/other.git");
+
+            var resolved = (GitInstallerUsernamePasswordCredentials)PyRevitExtensions
+                .ResolveRemoteCredentials(new PyRevitExtension(_extensionPath), null);
+
+            Assert.That(resolved.Password, Is.EqualTo("stored"));
+        }
+
+        [Test]
+        public void ResolveRemoteCredentials_WhenTheTrackedRemoteCarriesCredentialsAndOriginIsPlain_IgnoresTheStoredOne() {
+            StoreToken();
+            InitRepositoryTracking(trackedRemote: "upstream", trackedUrl: "https://user:token@example.com/org/tool.git",
+                                   otherRemote: "origin", otherUrl: "https://example.com/org/other.git");
+
+            Assert.That(PyRevitExtensions.ResolveRemoteCredentials(new PyRevitExtension(_extensionPath), null), Is.Null);
+        }
+
+        private void StoreToken() {
+            PyRevitExtensions.SaveExtensionCredentials(
+                ExtensionName, PyRevitExtensionTypes.UIExtension,
+                new GitInstallerAccessTokenCredentials { AccessToken = "stored" });
+        }
+
+        private void InitRepositoryTracking(string trackedRemote, string trackedUrl, string otherRemote, string otherUrl) {
+            Repository.Init(_extensionPath);
+            using var repo = new Repository(_extensionPath);
+            File.WriteAllText(Path.Combine(_extensionPath, "file.txt"), "content");
+            Commands.Stage(repo, "file.txt");
+            var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
+            repo.Commit("first", author, author);
+            repo.Network.Remotes.Add(otherRemote, otherUrl);
+            repo.Network.Remotes.Add(trackedRemote, trackedUrl);
+            repo.Branches.Update(repo.Head, branch => branch.Remote = trackedRemote,
+                                 branch => branch.UpstreamBranch = repo.Head.CanonicalName);
+        }
     }
 }

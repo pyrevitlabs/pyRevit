@@ -113,6 +113,21 @@ namespace pyRevitLabs.Common.Tests {
             Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
         }
 
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteHistoryWasReplaced_ReportsItAsBehind() {
+            using (var upstream = new Repository(upstreamPath)) {
+                var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
+                var unrelated = upstream.ObjectDatabase.CreateCommit(
+                    author, author, "unrelated", upstream.Head.Tip.Tree, Array.Empty<Commit>(), false);
+                upstream.Refs.UpdateTarget(upstream.Refs["refs/heads/" + branchName], unrelated.Id);
+            }
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.UpdateAvailable, Is.True);
+            Assert.That((result.BehindBy, result.AheadBy), Is.EqualTo((1, 1)));
+        }
+
         private void CommitToUpstream(params string[] names) {
             using var upstream = new Repository(upstreamPath);
             foreach (var name in names)

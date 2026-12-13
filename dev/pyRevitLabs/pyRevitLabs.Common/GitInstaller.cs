@@ -499,6 +499,22 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
+        /// Reads the url of the remote that the checked-out branch fetches from, which is the one an update talks to.
+        /// </summary>
+        /// <returns>
+        /// The remote url, or null when the folder is not a valid repository or the branch has no remote of its own.
+        /// </returns>
+        public static string GetTrackingRemoteUrl(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return null;
+
+            using (var repo = new Repository(repoPath)) {
+                string remoteName = repo.Head?.RemoteName;
+                return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+            }
+        }
+
+        /// <summary>
         /// Tells whether two clone sources point at the same repository.
         /// </summary>
         /// <param name="first">A remote URL, scp-style address or local path, such as a stored remote.</param>

@@ -425,22 +425,22 @@ namespace pyRevitLabs.PyRevit {
         /// extension, else none.
         /// </summary>
         /// <remarks>
-        /// The stored credential is not used when the origin url already carries one, because git hosts answer
+        /// The stored credential is not used when the url of the remote being fetched already carries one, because git hosts answer
         /// both with "too many redirects or authentication replays".
         /// </remarks>
         internal static GitInstallerCredentials ResolveRemoteCredentials(PyRevitExtension ext, GitInstallerCredentials credentials) {
             if (credentials != null)
                 return credentials;
 
-            string origin = null;
+            string remoteUrl = null;
             try {
-                origin = ext.Origin;
+                remoteUrl = GitInstaller.GetTrackingRemoteUrl(ext.InstallPath) ?? ext.Origin;
             }
-            catch (PyRevitException originError) {
-                _logger.Debug("Can not read the origin of \"{0}\" | {1}", ext.Name, originError.Message);
+            catch (PyRevitException remoteError) {
+                _logger.Debug("Can not read the remote of \"{0}\" | {1}", ext.Name, remoteError.Message);
             }
-            if (origin != null && origin.RedactUrlCredentials() != origin) {
-                _logger.Debug("The origin of \"{0}\" carries credentials, so the stored credential is not used", ext.Name);
+            if (remoteUrl != null && remoteUrl.RedactUrlCredentials() != remoteUrl) {
+                _logger.Debug("The remote of \"{0}\" carries credentials, so the stored credential is not used", ext.Name);
                 return null;
             }
 
