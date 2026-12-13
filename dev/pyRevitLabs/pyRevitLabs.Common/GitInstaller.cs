@@ -31,6 +31,32 @@ namespace pyRevitLabs.Common {
         UpToDate,
     }
 
+    /// <summary>
+    /// How far a clone is from the remote branch it tracks, as measured by <see cref="GitInstaller.CheckForUpdates"/>.
+    /// </summary>
+    public sealed class UpdateCheckResult {
+        public UpdateCheckResult(string branch, string trackedBranch, int behindBy, int aheadBy) {
+            Branch = branch;
+            TrackedBranch = trackedBranch;
+            BehindBy = behindBy;
+            AheadBy = aheadBy;
+        }
+
+        /// <summary>The checked-out local branch.</summary>
+        public string Branch { get; }
+
+        /// <summary>The remote branch it tracks, such as <c>origin/main</c>.</summary>
+        public string TrackedBranch { get; }
+
+        /// <summary>Commits on the remote branch that the local branch does not have.</summary>
+        public int BehindBy { get; }
+
+        /// <summary>Commits on the local branch that the remote branch does not have.</summary>
+        public int AheadBy { get; }
+
+        public bool UpdateAvailable => BehindBy > 0;
+    }
+
     public abstract class GitInstallerCredentials {
         public abstract bool IsValid();
         public abstract Credentials GetCredentials();
@@ -179,6 +205,61 @@ namespace pyRevitLabs.Common {
                 return UpdateStatus.UpToDate;
             }
             catch (Exception ex) {
+                throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        /// <summary>
+        /// Fetches from the remote of the checked-out branch and reports how many commits the branch is behind or
+        /// ahead of its tracking branch.
+        /// </summary>
+        /// <remarks>
+        /// The fetch downloads new commits into the repository and moves the remote-tracking refs, but leaves the
+        /// checked-out branch, the index and the working tree as they are, so a following
+        /// <see cref="ForcedUpdate"/> finds them already downloaded.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// HEAD is detached or the branch has no remote tracking branch, so there is nothing to compare against;
+        /// the remote could not be reached; or the credentials were refused.
+        /// </exception>
+        public static UpdateCheckResult CheckForUpdates(string repoPath, GitInstallerCredentials creds) {
+            logger.Debug("Checking repo \"{0}\" for updates...", repoPath);
+            try {
+                using (var repo = new Repository(repoPath)) {
+                    var head = repo.Head;
+                    if (repo.Info.IsHeadDetached || head.TrackedBranch is null || !head.TrackedBranch.IsRemote)
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to compare against.",
+                            repoPath));
+
+                    var remote = repo.Network.Remotes[head.RemoteName];
+                    var fetchOpts = new FetchOptions();
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+
+                    Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
+
+                    var branch = repo.Branches[head.FriendlyName];
+                    var trackedTip = branch.TrackedBranch?.Tip;
+                    if (trackedTip is null)
+                        throw new PyRevitException(string.Format(
+                            "The remote branch \"{0}\" of \"{1}\" no longer exists.",
+                            head.TrackedBranch.FriendlyName, repoPath));
+
+                    var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
+                    return new UpdateCheckResult(
+                        branch.FriendlyName,
+                        branch.TrackedBranch.FriendlyName,
+                        divergence.BehindBy ?? 0,
+                        divergence.AheadBy ?? 0);
+                }
+            }
+            catch (PyRevitException) {
+                throw;
+            }
+            catch (Exception ex) {
+                if (ex.Message.Contains("401") || ex.Message.Contains("authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
+                    throw new PyRevitException("Access denied to the repository. Try providing --token, or --username and --password", ex);
                 throw new PyRevitException(ex.Message, ex);
             }
         }
