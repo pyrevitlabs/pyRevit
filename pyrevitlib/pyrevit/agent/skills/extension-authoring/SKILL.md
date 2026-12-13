@@ -106,13 +106,13 @@ The names an agent run injects don't exist in a button script. Replace them:
 | `run_modify` approval | one `with revit.Transaction("Number rooms"):` block; the user undoes it with Ctrl+Z |
 
 - **Engine:** a `script.py` runs on the session's IronPython (`get_context.scripting.engines.ironpython.python`), not on the agent run engine. Write for that version. `#! python3` on the first line switches the button to CPython, only when `scripting.engines.cpython.available` is true.
-- **Modules in `lib\`:** on IronPython every click gets a new engine, unless the extension's `extension.json` declares `"rocket_mode_compatible": "True"` and the user has Rocket mode on, which it is by default. Only then do the extension's buttons share one engine and keep the modules they already imported. Don't declare it for an extension you write unless no module stores a document, view or selection at module level: such a module would keep the document of the first click. Read `revit.doc` inside functions in any case. In a compatible extension, a button that needs its modules imported again on every click sets a clean engine in its `bundle.yaml`. That replaces the extension's shared engine, so its other buttons import their modules again too, and it changes nothing in an extension that is not compatible:
+- **Modules in `lib\`:** on IronPython every click imports modules again, unless `extension.json` declares `"rocket_mode_compatible": "True"` and Rocket mode is on (the default): then the extension's buttons share one engine and keep imported modules. Declare it only if no module stores a document, view or selection at module level, and read `revit.doc` inside functions either way. In a compatible extension, a button that needs fresh imports sets this in its `bundle.yaml`:
 
   ```yaml
   engine:
     clean: true
   ```
-  CPython has one interpreter for the whole Revit session, so a CPython button keeps its imported modules until Revit closes, with or without `clean`. An edited `lib\` module is not picked up automatically: restart Revit, or call `importlib.reload` on it and on the modules that depend on it.
+  CPython keeps imported modules until Revit closes, with or without `clean`.
 - **Selection:** `revit.get_selection()` returns the selected elements. Check it's not empty and tell the user what to select when it is.
 - **Failures:** let the button tell the user what went wrong with `forms.alert(...)` instead of raising, and keep every model change inside the transaction so a failure changes nothing.
 - **No `print` for results the user must act on:** printed text goes to the pyRevit output window, which the user may close without reading.
