@@ -7,6 +7,8 @@ Add-Type -Namespace N -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@
 [N.U]::SetProcessDPIAware() | Out-Null
@@ -20,6 +22,9 @@ if ($Title -ne "") {
             [N.U]::ShowWindow($handle, 9) | Out-Null
             [N.U]::SetForegroundWindow($handle) | Out-Null
             Start-Sleep -Milliseconds 500
+            $foreground = 0
+            [N.U]::GetWindowThreadProcessId([N.U]::GetForegroundWindow(), [ref]$foreground) | Out-Null
+            if ($foreground -ne $ProcessId) { throw "window '$Title' could not be brought to the front; the capture would show another application" }
             $r = New-Object N.U+RECT
             [N.U]::GetWindowRect($handle, [ref]$r) | Out-Null
             $X = $r.L; $Y = $r.T; $W = $r.R - $r.L; $H = $r.B - $r.T

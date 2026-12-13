@@ -33,9 +33,9 @@ annotate.ps1:   mark|1|1137|395|192|22
 ## Procedure
 
 1. Start Revit with `pyrevit launch <clone> <engine> <year> --isolated --language=ENU` as a background process ([details](../../../docs/dev-guide.md#running-several-clones-at-the-same-time)). Use only the Autodesk sample models. Revert every edit to the open sample and close Revit with **No** to Save. Agents drive it through MCP as in [Testing agent skills and library changes through MCP](../../../docs/testing.md#testing-agent-skills-and-library-changes-through-mcp).
-2. `Set-Stage`: most readers have a 1920x1080 screen, and a larger one shows a ribbon and model at sizes nobody else sees. Check the result with `win.ps1 -Op list`. Close stale "Agent: ..." windows. Leave pyRevit windows as they open; move one only if it opens outside the stage.
+2. `Start-Rec -RevitProcessId <pid> -LogPath steps.log` once, then `Set-Stage`: most readers have a 1920x1080 screen, and a larger one shows a ribbon and model at sizes nobody else sees. Check the result with `win.ps1 -Op list`. Close stale "Agent: ..." windows. Leave pyRevit windows as they open; move one only if it opens outside the stage.
 3. Take a still with `shot.ps1`, crop it to the window or section the page talks about, and run `annotate.ps1` for a procedure.
-4. For a clip, write the steps first: the control, a caption of 7 to 10 words and 2 to 6 s for Revit to redraw. Then `Start-Rec`, `Start-Capture raw.mp4 <seconds>` with a few seconds more than the steps need (ffmpeg stops at that time), run the steps with `Click-At`/`Click-Ui`, call `Write-Step` before each, and `Wait-Capture`. Prefer fixed coordinates: UIA lookups take about 15 s in a dockable pane.
+4. For a clip, write the steps first: the control, a caption of 7 to 10 words and 2 to 6 s for Revit to redraw. Then `Start-Capture raw.mp4 <seconds>` with a few seconds more than the steps need (ffmpeg stops at that time), run the steps with `Click-At`/`Click-Ui`, call `Write-Step` before each, and `Wait-Capture`. Prefer fixed coordinates: UIA lookups take about 15 s in a dockable pane.
 5. Write the `compose.ps1` steps from `steps.log`: a `caption` per step and a `box` around the control from 0.5 s before its click until the caption ends. Speed up long waits with an extra `ffmpeg -vf setpts` pass.
 6. Check a contact sheet of 6 to 8 frames (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1 -vf scale=960:-2 f<t>.png`, then `hstack`/`vstack`), including the last step.
 
@@ -43,11 +43,11 @@ annotate.ps1:   mark|1|1137|395|192|22
 
 | Target | How |
 |---|---|
-| Ribbon, click not the point | `uiapp.PostCommand(LookupCommandId("CustomCtrl_%CustomCtrl_%CustomCtrl_%pyRevit%<Panel>%<Pulldown>%<Button title>"))` from an MCP run. |
+| Ribbon, click not the point | `uiapp.PostCommand(LookupCommandId("CustomCtrl_%CustomCtrl_%CustomCtrl_%pyRevit%<Panel>%<Pulldown>%<Button title>"))` from an MCP run, only for commands that do not change the model: the command runs after the run ends, outside its approval. |
 | Ribbon, clip shows the click | `Focus-Revit`, then `Click-Ui "<name>"` or `Click-At`. |
 | pyRevit WPF window | `Click-Ui "Nudge" "RadioButton"`. `win.ps1` does not list it; move it with the form's `Left`/`Top` from `script.get_envvar("<WINDOW_KEY>")`. Read the state back from the form to prove the click landed. |
 | Dockable pane | `Find-Ui` finds its controls (slowly), `Click-At` presses them. |
-| Output window page | `demo.js` for in-page clicks. For a real click, use `getBoundingClientRect()` plus `window.screenX`/`screenY` as the point, after `win.ps1 -Op front`. |
+| Output window page | `demo.js` for in-page clicks. For a real click, use `getBoundingClientRect()` plus `window.screenX`/`screenY` as the point, after `win.ps1 -Op front`. Those are CSS pixels: multiply by `window.devicePixelRatio` (untested above 100% scaling). |
 | Model canvas, native dialog | Real mouse only; see the traps. |
 
 An agent run's `script.get_output()` has no page. Use `ScriptOutput.GetDefault()` from `pyrevit.runtime.types`, with `.show()`, `.window.WaitReadyBrowser()` and `.evaluate_js(...)`, and keep it in `sys.modules["<name>"]` for later runs. Write a `demo.js` sequence as one async IIFE with try/catch, log steps to `window.__demoLog` and end with `window.__demoDone = true`; it only advances while no run holds the UI thread.

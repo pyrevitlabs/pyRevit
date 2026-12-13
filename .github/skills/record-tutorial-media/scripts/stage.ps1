@@ -64,10 +64,10 @@ function Focus-Revit([string]$TitleLike = "Autodesk Revit*") {
     [Stage.Native]::ShowWindow($handle, 9) | Out-Null
     [Stage.Native]::SetForegroundWindow($handle) | Out-Null
     Start-Sleep -Milliseconds 600
+    Assert-Foreground
     [Stage.Native]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero)
     [Stage.Native]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 400
-    Assert-Foreground
 }
 
 function Set-Stage([int]$Width = 1920, [int]$Height = 1080) {
