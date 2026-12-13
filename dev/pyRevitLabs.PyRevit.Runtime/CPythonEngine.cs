@@ -139,15 +139,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             using (Py.GIL()) {
                 try {
                     PythonEngine.Exec("import clr\nclr.AddReference('System')");
+                    using (var clrModule = Py.Import("clr")) {
+                        if (!clrModule.HasAttr("_available_namespaces")) {
+                            logger.Error("CPython clr module has no _available_namespaces; CLR imports will fail.");
+                        }
+                    }
                 }
                 catch (Exception ex) {
                     logger.Warn(ex, "CPython engine could not re-sync the clr module after a partial init.");
-                }
-
-                using (var clrModule = Py.Import("clr")) {
-                    if (!clrModule.HasAttr("_available_namespaces")) {
-                        logger.Error("CPython clr module has no _available_namespaces; CLR imports will fail.");
-                    }
                 }
             }
         }
