@@ -139,7 +139,8 @@ function Find-Ui([string]$Name, [string]$Type = "", [string]$AutomationId = "") 
     if ($Name) { $conditions.Add((New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, $Name))) }
     if ($AutomationId) { $conditions.Add((New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $AutomationId))) }
     if ($Type) { $conditions.Add((New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::($Type)))) }
-    $match = New-Object Windows.Automation.AndCondition($conditions.ToArray())
+    if ($conditions.Count -eq 0) { throw "Find-Ui needs a name, a type or an automation id" }
+    $match = if ($conditions.Count -eq 1) { $conditions[0] } else { New-Object Windows.Automation.AndCondition($conditions.ToArray()) }
     $ownedByRevit = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $script:RevitPid)
     $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $ownedByRevit)
     foreach ($window in $windows) {
@@ -192,12 +193,25 @@ function Wait-Title([string]$Prefix, [int]$TimeoutSec = 200) {
 }
 
 function Start-Capture([string]$Out, [int]$Seconds, [int]$Width = 1920, [int]$Height = 1080, [int]$Fps = 15, [int]$Crf = 27) {
+    Remove-Item $Out -ErrorAction SilentlyContinue
+    $script:CaptureErrors = [IO.Path]::GetTempFileName()
     $arguments = "-loglevel error -y -f gdigrab -framerate $Fps -offset_x 0 -offset_y 0 -video_size ${Width}x${Height} -i desktop -t $Seconds -c:v libx264 -preset veryfast -crf $Crf -pix_fmt yuv420p -an `"$Out`""
-    $script:Ffmpeg = Start-Process -FilePath "ffmpeg" -ArgumentList $arguments -PassThru -WindowStyle Hidden
-    Start-Sleep -Milliseconds 1200
+    $script:Ffmpeg = Start-Process -FilePath "ffmpeg" -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardError $script:CaptureErrors
+    $null = $script:Ffmpeg.Handle
+    $deadline = (Get-Date).AddSeconds(10)
+    while (-not (Test-Path $Out)) {
+        if ($script:Ffmpeg.HasExited -or (Get-Date) -gt $deadline) {
+            throw "ffmpeg did not start recording: $(Get-Content $script:CaptureErrors -Raw)"
+        }
+        Start-Sleep -Milliseconds 20
+    }
     $script:StartedAt = Get-Date
 }
 
 function Wait-Capture {
-    if ($script:Ffmpeg) { $script:Ffmpeg.WaitForExit() }
+    if (-not $script:Ffmpeg) { return }
+    $script:Ffmpeg.WaitForExit()
+    if ($script:Ffmpeg.ExitCode -ne 0) {
+        throw "ffmpeg exited with code $($script:Ffmpeg.ExitCode): $(Get-Content $script:CaptureErrors -Raw)"
+    }
 }

@@ -9,6 +9,7 @@ Add-Type -Namespace N -Name U -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@
 [N.U]::SetProcessDPIAware() | Out-Null
+$matched = $false
 if ($Title -ne "") {
     Add-Type -AssemblyName UIAutomationClient
     $root = [Windows.Automation.AutomationElement]::RootElement
@@ -21,9 +22,11 @@ if ($Title -ne "") {
             $r = New-Object N.U+RECT
             [N.U]::GetWindowRect($handle, [ref]$r) | Out-Null
             $X = $r.L; $Y = $r.T; $W = $r.R - $r.L; $H = $r.B - $r.T
+            $matched = $true
             break
         }
     }
+    if (-not $matched) { throw "no window matching '$Title' in process $ProcessId" }
 }
 $bmp = New-Object System.Drawing.Bitmap $W, $H
 $g = [System.Drawing.Graphics]::FromImage($bmp)

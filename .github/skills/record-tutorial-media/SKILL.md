@@ -65,7 +65,7 @@ A mark's number tab sits at the right end of the box, and moves to the left end 
 
 Most readers have a 1920x1080 screen. Record that, not your own monitor: a maximized Revit on a larger screen shows a ribbon, browser and model at sizes nobody else sees, and the text becomes unreadable once the page scales the clip down.
 
-- `Set-Stage`: Revit at `0,0`, 1920x1080, not maximized. Revit enforces a minimum size: check the result with `win.ps1 -Op list` and a still. Revit 2026 on a 3440x1440 screen stayed taller than 1080, so its status bar fell below the stage; the stage still shows what the page needs. If a dialog does not fit, shrink the content, not the stage.
+- `Set-Stage`: Revit at `0,0`, 1920x1080, not maximized. Revit may enforce a minimum window size, so check the result with `win.ps1 -Op list` and a still. If a dialog does not fit, shrink the content, not the stage.
 - Leave pyRevit windows as pyRevit opens them, with their normal title bar and size, because that is what a reader sees. Only if one opens outside the stage, move it fully inside (`win.ps1 -ProcessId <pid> -Op move -TitleLike '<title>' -X <x> -Y <y> -W <w> -H <h>`, `-Op list` prints its rectangle). The title bar of an output window shows the machine and user name; it is blurred afterwards, see the privacy pass.
 - The capture region is always `0,0,1920,1080`, no scale filter. Keep captions and key content above y 1040, because a real 1080p screen has a taskbar there.
 - Take one still with `shot.ps1` and look at it before recording: ribbon and window text must be readable at 1920 wide, and the interesting part of the model must be visible.

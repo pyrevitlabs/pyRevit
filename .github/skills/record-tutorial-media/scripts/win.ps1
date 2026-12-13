@@ -15,13 +15,13 @@ foreach ($win in $root.FindAll('Children', [Windows.Automation.Condition]::TrueC
   if ($win.Current.ProcessId -ne $ProcessId) { continue }
   $n = $win.Current.Name
   if ($n -notlike $TitleLike -or $n -eq "") { continue }
-  $h = [IntPtr]$win.Current.NativeWindowHandle
-  $r = New-Object Z.U+RECT; [Z.U]::GetWindowRect($h, [ref]$r) | Out-Null
+  $handle = [IntPtr]$win.Current.NativeWindowHandle
+  $r = New-Object Z.U+RECT; [Z.U]::GetWindowRect($handle, [ref]$r) | Out-Null
   switch ($Op) {
-    "list"  { "{0} | {1} | {2},{3} {4}x{5}" -f $h, $n, $r.L, $r.T, ($r.R-$r.L), ($r.B-$r.T) }
-    "close" { [Z.U]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; "closed $n" }
-    "move"  { [Z.U]::ShowWindow($h, 9) | Out-Null; [Z.U]::MoveWindow($h, $X, $Y, $W, $H, $true) | Out-Null; [Z.U]::SetForegroundWindow($h) | Out-Null; "moved $n" }
-    "min"   { [Z.U]::ShowWindow($h, 6) | Out-Null; "minimized $n" }
-    "front" { [Z.U]::ShowWindow($h, 9) | Out-Null; [Z.U]::SetForegroundWindow($h) | Out-Null; "front $n" }
+    "list"  { "{0} | {1} | {2},{3} {4}x{5}" -f $handle, $n, $r.L, $r.T, ($r.R-$r.L), ($r.B-$r.T) }
+    "close" { [Z.U]::PostMessage($handle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; "closed $n" }
+    "move"  { [Z.U]::ShowWindow($handle, 9) | Out-Null; [Z.U]::MoveWindow($handle, $X, $Y, $W, $H, $true) | Out-Null; [Z.U]::SetForegroundWindow($handle) | Out-Null; "moved $n" }
+    "min"   { [Z.U]::ShowWindow($handle, 6) | Out-Null; "minimized $n" }
+    "front" { [Z.U]::ShowWindow($handle, 9) | Out-Null; [Z.U]::SetForegroundWindow($handle) | Out-Null; "front $n" }
   }
 }
