@@ -1387,6 +1387,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../agents/tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../agents/scripts/" class="md-nav__link">
         
   
@@ -11729,15 +11757,19 @@ The other bundle types are on <a href="../ui-bundles/">UI bundles</a> and <a hre
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    - tooltip.png         # for Revit UI button tooltip image
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    - tooltip.mp4         # for Revit UI button tooltip video
 </span></code></pre></div>
-<p>When the bundle file has no <code>content</code> key, pyRevit looks for the family inside the bundle folder, in this order:</p>
+<p>When the bundle file has no <code>content</code> key, or the file it names does not exist, pyRevit looks for the family inside the bundle folder, in this order:</p>
 <ol>
-<li>the first file named <code>content_*.rfa</code></li>
+<li><code>content_&lt;year&gt;.rfa</code> for the running Revit year, for example <code>content_2026.rfa</code></li>
 <li><code>content.rfa</code></li>
-<li>any other <code>.rfa</code> file</li>
+<li><code>content_&lt;year&gt;.rfa</code> for the latest earlier Revit year, for example <code>content_2024.rfa</code> in Revit 2026</li>
+<li>another <code>.rfa</code> file whose name ends in the running Revit year, for example <code>Door_2026.rfa</code></li>
+<li>another <code>.rfa</code> file whose name does not end in a Revit year (<code>_20xx</code>)</li>
+<li>another <code>.rfa</code> file whose name ends in the latest earlier Revit year, for example <code>Door_2024.rfa</code> in Revit 2026</li>
 </ol>
-<p>The alternative family follows the same convention with <code>other_*.rfa</code> and <code>other.rfa</code>.</p>
+<p>In the first three steps the name can follow a prefix that ends in <code>_</code>, <code>-</code>, <code>.</code> or a space, as in <code>Door_content_2026.rfa</code>. In the last three steps the first file by name is used.</p>
+<p>The alternative family follows the first three steps with <code>other_&lt;year&gt;.rfa</code> and <code>other.rfa</code>. Such a file is never placed on a plain click. Only a name that ends in <code>other</code>, or in <code>other_&lt;year&gt;</code>, marks the alternative: <code>other_door.rfa</code> is an ordinary family.</p>
 <div class="admonition warning">
-<p>The suffix after <code>content_</code> or <code>other_</code> is not compared with the running Revit version. Keep one such file per bundle, or set <code>content</code> and <code>content_alt</code> in the bundle file. When a bundle has an alternative family, Revit UI shows a ● in front of the button name e.g. "Marker ●".</p>
+<p>Revit opens a family saved in an earlier version but not one saved in a later version, so without the <code>content</code> key a family named for a later Revit year is never placed. A bundle gets no button when all its families are named for later years, and also when its <code>content_&lt;year&gt;.rfa</code> files are all for later years and it has no <code>content.rfa</code>, whatever other <code>.rfa</code> files it holds. Keep one family per role and Revit year in a bundle, or set <code>content</code> and <code>content_alt</code> in the bundle file. When a bundle has an alternative family, Revit UI shows a ● in front of the button name e.g. "Marker ●".</p>
 </div>
 <h2 id="url-button-bundle">URL-Button Bundle</h2>
 <p>URL Bundles open the URL link specified in the bundle file, in the default browser. They are great for creating intranet shortcut buttons.</p>

@@ -1402,6 +1402,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scripts/" class="md-nav__link">
         
   
@@ -11388,7 +11416,8 @@ a project file before you commit it.</p>
    tick the documents agents may work in (the active one is ticked), then click <strong>Start</strong>.
    Agents can read or change models only while a session is active, and only in its documents;
    <strong>Add</strong> next to another open document adds it later. When an agent asks for a session first,
-   the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="../sessions/#sessions-and-the-agent-panel">Sessions and the agent panel</a>.</li>
+   the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="../sessions/#sessions-and-the-agent-panel">Sessions and the agent panel</a>.
+   On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session (see <a href="../configuration/">Configuration</a>).</li>
 <li>
 <p><strong>Check the connection:</strong></p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
@@ -11402,13 +11431,6 @@ a project file before you commit it.</p>
    <code>Agent: &lt;title&gt;</code>; <em>Discard</em> rolls them back.</p>
 </li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Upgrading from an earlier build</p>
-<p>Agents need a session. Until the user starts one in the agent panel, model tools answer
-<code>session_inactive</code>, and agents call <code>request_session</code> to ask for one. On a dedicated agent
-machine, run <code>pyrevit configs agent sessionstart auto</code> and reload pyRevit: the first model
-request then starts a session on every open document.</p>
-</div>
 <p>To remove the server: <code>pyrevit mcp uninstall &lt;client&gt;</code>. <code>pyrevit mcp uninstall --all</code> removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with <code>--owned</code>, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
