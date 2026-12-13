@@ -1394,6 +1394,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scripts/" class="md-nav__link">
         
   
@@ -11493,20 +11521,9 @@ instance, including per-launch sessions, shares this folder, so a host start or 
 recorded run, in the same Revit session or another one, can delete a record older than 14 days
 even while the session that made it is still open.</p>
 <h2 id="recorder">Recorder</h2>
-<div class="admonition note">
-<p class="admonition-title">pyRevit 7.2.0 or later</p>
-<p>The recorder is not part of pyRevit 7.1.0.</p>
-</div>
 <p>An agent only sees a bug through what the user says afterwards. The recorder records what happens in Revit between two
 explicit user actions, so the agent can read the sequence that led to a bug.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>start<span class="w"> </span><span class="o">[</span>--no-screenshots<span class="o">]</span><span class="w"> </span><span class="o">[</span>--screenshot-interval<span class="o">=</span><span class="m">5</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-screenshots<span class="o">=</span><span class="m">20</span><span class="o">]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">                           </span><span class="o">[</span>--max-events<span class="o">=</span><span class="m">5000</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--max-duration<span class="o">=</span><span class="m">1800</span><span class="o">]</span><span class="w"> </span><span class="o">[</span>--reason<span class="o">=</span>&lt;reason&gt;<span class="o">]</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">                           </span><span class="o">[</span>--revit<span class="o">=</span>&lt;year<span class="p">|</span>pid<span class="p">|</span>clone&gt;<span class="o">]</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>stop
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>record<span class="w"> </span>status
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>recordings<span class="w"> </span><span class="o">[</span>--limit<span class="o">=</span>&lt;count&gt;<span class="o">]</span>
-</span></code></pre></div>
-<p>The options take numbers in these ranges: <code>--screenshot-interval</code> 0 to 3600 seconds (<code>0</code> allows a screenshot at every opportunity until <code>--max-screenshots</code> is reached), <code>--max-screenshots</code> 0 to 100 (<code>0</code> takes none), <code>--max-events</code> 1 to 20000 and <code>--max-duration</code> 1 to 14400 seconds. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.</p>
+<p><code>pyrevit agent record</code> takes the actions <code>start</code>, <code>stop</code> and <code>status</code>, and <code>pyrevit agent recordings</code> lists recent recordings; their usage is in the <a href="../../cli/reference/#agent">command reference</a>. The options of <code>start</code> take numbers in these ranges, with these defaults: <code>--screenshot-interval</code> 0 to 3600 seconds, default 5 (<code>0</code> allows a screenshot at every opportunity until <code>--max-screenshots</code> is reached), <code>--max-screenshots</code> 0 to 100, default 20 (<code>0</code> takes none), <code>--max-events</code> 1 to 20000, default 5000, and <code>--max-duration</code> 1 to 14400 seconds, default 1800. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.</p>
 <p>A recording shows an agent what the user did in every open document, so starting one takes the
 user's consent, apart from an <a href="../sessions/#sessions-and-the-agent-panel">agent session</a>, which lets agents
 act in chosen documents:</p>
@@ -11518,8 +11535,7 @@ act in chosen documents:</p>
   the user answers, the <code>declined_request</code> after a decline, and the recording once it runs. A
   new request replaces the pending one.</li>
 <li>With <code>[agent] recording_start</code> set to <code>auto</code>, a start from the CLI or an agent begins
-  recording at once. A change to <code>auto</code> while Revit runs applies only once the user confirms it
-  in a Revit prompt on reload.</li>
+  recording at once; see <a href="../configuration/">Configuration</a>.</li>
 <li>Stopping a recording, its status and <code>get_recording</code> are open to the CLI and agents either way.</li>
 <li>No public pyRevit API starts a recording or makes recordings start automatically. The agent
   panel holds the only grant to start one, and a caller without it is refused with
@@ -11604,9 +11620,9 @@ the agent host enabled, because the CLI reaches Revit through the same pipe.</p>
   A page stops at about 200 KB: use <code>next_offset</code> to continue.</li>
 </ul>
 <h3 id="extension-trace-api">Extension trace API</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">recorder</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">recorder</span><span class="o">.</span><span class="n">mark</span><span class="p">(</span><span class="s2">"my-extension"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"step"</span><span class="p">:</span> <span class="s2">"placed sheets"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">12</span><span class="p">})</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">recorder</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">recorder</span><span class="o">.</span><span class="n">mark</span><span class="p">(</span><span class="s2">"my-extension"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"step"</span><span class="p">:</span> <span class="s2">"placed sheets"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">12</span><span class="p">})</span>
 </span></code></pre></div>
 <p><code>recorder.mark(source, data)</code> adds a <code>mark</code> event with the JSON-serializable <code>data</code>. It does nothing
 and never raises when no recording is active (<code>recorder.is_recording()</code> tells which). Without

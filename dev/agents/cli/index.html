@@ -1394,6 +1394,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scripts/" class="md-nav__link">
         
   
@@ -1549,10 +1577,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cli" class="md-nav__link">
+  <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI
+        Commands
       
     </span>
   </a>
@@ -11347,10 +11375,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cli" class="md-nav__link">
+  <a href="#commands" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI
+        Commands
       
     </span>
   </a>
@@ -11472,31 +11500,66 @@
 </table>
 <p><code>pyrevit run</code> and <code>pyrevit agent run</code> share the verb but not the mechanism: <code>run</code> launches its own Revit and never touches a session you have open, while <code>agent run</code> needs a Revit with the agent runtime enabled and acts on a model open in it. <code>pyrevit run</code> is documented under <a href="../../extensions/#runner-commands">Runner commands</a>.</p>
 <p><code>pyrevit launch</code> is not a fourth way to run a script. It starts a Revit session on a clone and engine without changing the attachment (see <a href="../../dev-guide/#running-several-clones-at-the-same-time">Running several clones side by side</a>); <code>agent run</code> and <code>mcp</code> can then target that session by clone name with <code>--revit</code>.</p>
-<h2 id="cli">CLI</h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit agent status [--json]              running Revit sessions with the agent host
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent context [--revit=&lt;year|pid|clone&gt;]  get_context of a session
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent capture [&lt;view&gt;] [--view-type=&lt;ViewType&gt;] [--mode=export|viewport|screen] [--width=&lt;pixels&gt;]
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                  [--out=&lt;png_file&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   PNG of a view, like capture_view
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pyrevit agent inspect &lt;element_id&gt;... [--no-parameters] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                  [--document=&lt;key&gt;] [--title=&lt;t&gt;]   inspect_elements
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>pyrevit agent lookup &lt;api_name&gt; [--revit=&lt;year|pid|clone&gt;]  lookup_revit_api
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>pyrevit agent run &lt;script_file&gt; [--mode=query|dry_run|modify] [--engine=&lt;e&gt;]
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                  [--title=&lt;t&gt;] [--inputs=&lt;json&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                  [--timeout=&lt;seconds&gt;] [--workspace=&lt;folder&gt;]
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                  [--document=&lt;key&gt;]       in the document with that key
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>                                           (default: the active document)
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>pyrevit agent runs [--limit=&lt;n&gt;]           recent runs
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>pyrevit agent show &lt;run_id|req-id&gt;           request, script and response of a run, by run id or request id
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>pyrevit agent session (status | pause | end) [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>pyrevit agent session request [--reason=&lt;reason&gt;] [--revit=&lt;year|pid|clone&gt;]
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                                           ask the user to start a session; the CLI
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>                                           can't start or resume one
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>pyrevit mcp [--revit=&lt;year|pid|clone&gt;]     the MCP server (stdio); started by MCP clients
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>pyrevit mcp (install | uninstall) (claude | codex | chatgpt | cursor | vscode | opencode) [--project]
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --owned keeps
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>                                           entries that point at another pyRevit install
-</span></code></pre></div>
+<h2 id="commands">Commands</h2>
+<p>The usage of every command is in the <a href="../../cli/reference/#agent">command reference</a>. What each does:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pyrevit agent status</code></td>
+<td>Lists the running Revit sessions with the agent host; <code>--json</code> prints it as JSON</td>
+</tr>
+<tr>
+<td><code>pyrevit agent context</code></td>
+<td>Prints <code>get_context</code> of a session</td>
+</tr>
+<tr>
+<td><code>pyrevit agent capture</code></td>
+<td>Saves a PNG of a view, like <code>capture_view</code></td>
+</tr>
+<tr>
+<td><code>pyrevit agent inspect</code></td>
+<td>Describes elements by id, like <code>inspect_elements</code></td>
+</tr>
+<tr>
+<td><code>pyrevit agent lookup</code></td>
+<td>Looks up a Revit API type or member, like <code>lookup_revit_api</code></td>
+</tr>
+<tr>
+<td><code>pyrevit agent run</code></td>
+<td>Runs a script file in a Revit session, as <code>query</code>, <code>dry_run</code> or <code>modify</code>; the document defaults to the active one</td>
+</tr>
+<tr>
+<td><code>pyrevit agent runs</code></td>
+<td>Lists recent runs</td>
+</tr>
+<tr>
+<td><code>pyrevit agent show</code></td>
+<td>Prints the request, script and response of a run, by run id or request id</td>
+</tr>
+<tr>
+<td><code>pyrevit agent session</code></td>
+<td>Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one</td>
+</tr>
+<tr>
+<td><code>pyrevit agent record</code>, <code>pyrevit agent recordings</code></td>
+<td>Start, stop and list <a href="../records/#recorder">recordings</a></td>
+</tr>
+<tr>
+<td><code>pyrevit mcp</code></td>
+<td>The MCP server on stdio, started by MCP clients</td>
+</tr>
+<tr>
+<td><code>pyrevit mcp install</code>, <code>pyrevit mcp uninstall</code></td>
+<td>Register or remove the server in an MCP client's config; <code>--all --owned</code> keeps entries that point at another pyRevit install</td>
+</tr>
+</tbody>
+</table>
 <p><code>capture</code>, <code>inspect</code> and <code>lookup</code> are the CLI forms of the <code>capture_view</code>, <code>inspect_elements</code> and <code>lookup_revit_api</code> tools, for clients without MCP. <code>capture</code> takes the view the way the tool does (a name, sheet number or id; the active view without one; <code>3d</code> for a temporary 3D view; <code>--view-type=FloorPlan</code> and the like keep only views of that type when a name is shared, as <code>view_type</code> does) and prints the host's answer without the image data. The host keeps the PNG under <code>%APPDATA%\pyRevit\agent\captures</code>; <code>--out</code> writes it to a file of your choice as well, and <code>path</code> in the output then names that file. <code>inspect</code> takes up to 50 element ids of one document.</p>
 <p><code>run</code>, <code>context</code>, <code>capture</code> and <code>inspect</code> read or change the model, so they need an <a href="../sessions/#sessions-and-the-agent-panel">agent session</a> like the MCP tools and are refused with <code>session_inactive</code> without one; <code>status</code>, <code>lookup</code>, <code>runs</code>, <code>show</code> and <code>session</code> are not. <code>run</code>, <code>capture</code> and <code>inspect</code> work in the active document unless <code>--document</code> names another by its key from <code>agent context</code>; <code>capture</code> still needs that document to be the active one. <code>--title</code> says what a <code>capture</code> or <code>inspect</code> is for in the agent panel, as it does for <code>run</code>.</p>
 <p><code>--timeout</code> defaults to 300 and is capped at 3600; <a href="../approval/#reckless-mode">reckless mode</a> ignores it.

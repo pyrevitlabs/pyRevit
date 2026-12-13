@@ -1404,6 +1404,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scripts/" class="md-nav__link">
         
   
@@ -11331,54 +11359,54 @@
 <thead>
 <tr>
 <th>Setting</th>
-<th>Command</th>
+<th>Command word</th>
 <th>Values</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>[agent] enabled</code></td>
-<td><code>pyrevit configs agent (enable \| disable)</code></td>
-<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. Disabling also refuses every later request except <code>ping</code> with <code>agent_disabled</code> at once; an administrator pin to <code>false</code> refuses them with <code>disabled_by_admin</code> instead (see <a href="../../teams/agent-admin-lock/">Admin lock</a>). The host never starts in a Revit running as administrator.</td>
+<td><code>enable</code>, <code>disable</code></td>
+<td>Starts the in-Revit host on the next pyRevit load. Default <code>false</code>. Which config file stores it depends on the install and the clone; see <a href="../../teams/configuration-file/#which-file-pyrevit-uses">Which file pyRevit uses</a>. Disabling also refuses every later request except <code>ping</code> with <code>agent_disabled</code> at once; an administrator pin to <code>false</code> refuses them with <code>disabled_by_admin</code> instead (see <a href="../../teams/agent-admin-lock/">Admin lock</a>). The host never starts in a Revit running as administrator.</td>
 </tr>
 <tr>
 <td><code>[agent] policy</code></td>
-<td><code>pyrevit configs agent policy (readonly \| ask \| auto)</code></td>
+<td><code>policy</code></td>
 <td><code>readonly</code>: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run needs approval in Revit. <code>auto</code>: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts.</td>
 </tr>
 <tr>
 <td><code>[agent] engine</code></td>
-<td><code>pyrevit configs agent engine (ironpython \| cpython)</code></td>
+<td><code>engine</code></td>
 <td>Engine for runs that don't name one. Default <code>ironpython</code> (the attached IronPython).</td>
 </tr>
 <tr>
 <td><code>[agent] session_start</code></td>
-<td><code>pyrevit configs agent sessionstart (user \| auto)</code></td>
-<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically. Also in pyRevit Settings. An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
+<td><code>sessionstart</code></td>
+<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically (<code>session_start_changed</code>), and the next request needs a session started in the panel. Also in pyRevit Settings. An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] recording_start</code></td>
-<td><code>pyrevit configs agent recordingstart (user \| auto)</code></td>
+<td><code>recordingstart</code></td>
 <td><code>user</code> (default): a <a href="../records/#recorder">recording</a> starts with the user's click in the agent panel, and a start the CLI or an agent asks for waits there as a request. <code>auto</code>: such a start begins recording at once. Read only when pyRevit loads, and confirmed in a Revit prompt the same way as <code>session_start</code>. Also in pyRevit Settings. An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] user_skills</code></td>
-<td><code>pyrevit configs agent skills (enable \| disable)</code></td>
+<td><code>skills</code></td>
 <td>Default <code>false</code>. <code>true</code> lets the MCP server load user-authored skills from <code>%APPDATA%\pyRevit\agent\skills</code> (see <a href="../skills/#skills">Skills</a>). An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] tab_highlight</code></td>
-<td>Settings &gt; Agent Runtime (MCP) &gt; Highlight the document tab during agent runs</td>
-<td>Default <code>true</code>. Applies to the next run without reloading pyRevit. Has no CLI command and can't be pinned. See <a href="../approval/#run-document-tab">Run document tab</a>.</td>
+<td>none</td>
+<td>Set under Settings &gt; Agent Runtime (MCP) &gt; Highlight the document tab during agent runs. Default <code>true</code>. Applies to the next run without reloading pyRevit. Has no CLI command and can't be pinned. See <a href="../approval/#run-document-tab">Run document tab</a>.</td>
 </tr>
 <tr>
 <td><code>[agent] reckless</code></td>
-<td><code>pyrevit configs agent reckless (enable \| disable)</code></td>
-<td>Default <code>false</code>. <code>true</code> runs scripts without the runner's in-script checks: no timeout and no transaction tracking. Turning it on needs your confirmation in Revit, like a looser policy. See <a href="../approval/#reckless-mode">Reckless mode</a> for the risks.</td>
+<td><code>reckless</code></td>
+<td>Default <code>false</code>. <code>true</code> runs scripts without the runner's in-script checks. See <a href="../approval/#reckless-mode">Reckless mode</a> for what it skips, the risks and the confirmation it needs.</td>
 </tr>
 </tbody>
 </table>
-<p>Run any of these commands without a value to print the current setting.</p>
+<p>For <code>policy</code>, <code>engine</code>, <code>sessionstart</code> and <code>recordingstart</code>, the command is <code>pyrevit configs agent &lt;command word&gt;</code> followed by the value; without a value it prints the current setting. For <code>skills</code> and <code>reckless</code> the value is <code>enable</code> or <code>disable</code>. <code>pyrevit configs agent enable</code> and <code>pyrevit configs agent disable</code> turn the host on or off, and <code>pyrevit configs agent</code> alone prints whether it is enabled. The usage is in the <a href="../../cli/reference/#configs">command reference</a>.</p>
 
 
 
