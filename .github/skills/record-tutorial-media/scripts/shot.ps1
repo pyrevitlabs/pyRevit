@@ -1,4 +1,5 @@
 param([string]$Out, [int]$X = 0, [int]$Y = 0, [int]$W = 1920, [int]$H = 1080, [int]$ProcessId = 0, [string]$Title = "")
+$ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -Namespace N -Name U -MemberDefinition @'
@@ -30,7 +31,10 @@ if ($Title -ne "") {
 }
 $bmp = New-Object System.Drawing.Bitmap $W, $H
 $g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.CopyFromScreen($X, $Y, 0, 0, $bmp.Size)
-$bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
-$g.Dispose(); $bmp.Dispose()
+try {
+    $g.CopyFromScreen($X, $Y, 0, 0, $bmp.Size)
+    $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
+} finally {
+    $g.Dispose(); $bmp.Dispose()
+}
 Write-Output "$X,$Y,$W,$H -> $Out"

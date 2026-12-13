@@ -79,12 +79,12 @@ Never use a screen capture of an output window to take its picture: it records w
 ## 4. Clips
 
 1. Write the choreography first: a list of steps, each with the control to press, a caption of 7 to 10 words and a wait of 2 to 6 seconds for Revit to redraw. Total length 20 to 60 seconds.
-2. `Start-Rec -RevitProcessId <pid> -LogPath steps.log`, `Start-Capture raw.mp4 <seconds>`, then run the steps with `Click-At`, `Click-Ui`, `Type-Slow`, calling `Write-Step "<caption>"` before each. `Wait-Capture` ends the recording. Use fixed pixel positions where you can; UIA lookups can hang while Revit is busy, so poll window titles with `Wait-Title` rather than UIA descendants.
+2. `Start-Rec -RevitProcessId <pid> -LogPath steps.log`, `Start-Capture raw.mp4 <seconds>`, then run the steps with `Click-At`, `Click-Ui`, `Type-Slow`, calling `Write-Step "<caption>"` before each. `Start-Capture` records for exactly `<seconds>` and then ffmpeg stops; steps that run later are not in the clip, so give the take a few seconds more than the choreography needs. `Wait-Capture` waits for that end and throws if ffmpeg failed. Use fixed pixel positions where you can; UIA lookups can hang while Revit is busy, so poll window titles with `Wait-Title` rather than UIA descendants.
 3. Turn `steps.log` and the highlight positions into a `compose.ps1` steps file: a `caption` per step, a `box` around the control from about 0.5 s before its click until the caption ends, and a `blur` for anything private (below).
 4. `compose.ps1 -In raw.mp4 -Out <name>.mp4 -Steps compose.txt`. Output is H.264, 15 fps, no audio, about 1 MB per 50 s. If a wait is long (a check that runs for a minute), speed it up in post with an extra `ffmpeg -vf setpts` pass on that segment rather than showing it all.
-5. Look at it: extract 6 to 8 frames (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1 -vf scale=960:-2 f<t>.png`), join them with `hstack`/`vstack` into one contact sheet and read that. Check the page's own state too (`window.__demoLog`, `window.__demoDone` for `demo.js` runs).
+5. Look at it: extract 6 to 8 frames (`ffmpeg -ss <t> -i clip.mp4 -frames:v 1 -vf scale=960:-2 f<t>.png`), join them with `hstack`/`vstack` into one contact sheet and read that. Check that the last step is in the sheet, and the page's own state too (`window.__demoLog`, `window.__demoDone` for `demo.js` runs).
 
-In-page choreography with `demo.js`: inject it, then write the sequence as one async IIFE in a single `evaluate_js` call, wrap it in try/catch and log each step to `window.__demoLog` so a silent stop shows where it died. Find elements by structure or text at the moment of use, never by an index captured earlier, because the report re-renders. `D.click` uses the native `el.click()`; a synthetic click event on a checkbox does not register.
+In-page choreography with `demo.js`: inject it, then write the sequence as one async IIFE in a single `evaluate_js` call, wrap it in try/catch, log each step to `window.__demoLog` so a silent stop shows where it died, and set `window.__demoDone = true` as its last statement (`demo.js` does not set it). Find elements by structure or text at the moment of use, never by an index captured earlier, because the report re-renders. `D.click` uses the native `el.click()`; a synthetic click event on a checkbox does not register.
 
 ## Driving each kind of UI
 
@@ -96,7 +96,7 @@ All rows were run live on Revit 2026 in an isolated session. `Find-Ui` searches 
 | Ribbon tab or button, when the clip shows the click | `Click-Ui "<name>"`, or `Click-At` with fixed coordinates; both are real clicks. Run `Focus-Revit` first. |
 | pyRevit WPF window (Section Box Navigator and similar) | `Click-Ui "<name>" "<ControlType>"`, for example `Click-Ui "Nudge" "RadioButton"`. `win.ps1` does not list it because it lives under Revit's own window; position it from an MCP run with the form's `Left`/`Top` (`script.get_envvar("<WINDOW_KEY>")`). A window that docks to it, such as the Section Box Preview, follows. Read the state back from the form to prove the click landed. |
 | Dockable pane | Its controls are in the UIA tree, so `Find-Ui` finds them (slowly), and `Click-At` presses them. Panes sit inside Revit's frame, so nothing needs moving. |
-| pyRevit output window (WebView2 page) | `demo.js` for in-page clicks with its own cursor. For a real mouse click, take the element's rectangle from the page (`getBoundingClientRect()`) and add the page's `window.screenX` and `window.screenY`; both already include the window position and its title bar. Bring the window to the front with `win.ps1 -Op front` first, because `Focus-Revit` raises the Revit window over it. |
+| pyRevit output window (WebView2 page) | `demo.js` for in-page clicks with its own cursor. For a real mouse click, take the element's rectangle from the page (`getBoundingClientRect()`) add the page's `window.screenX` and `window.screenY` (both already include the window position and its title bar), and multiply the sum by `window.devicePixelRatio`, because `Click-At` takes physical pixels. Run live at 100% scaling only, where the factor is 1; check that the click landed on a higher scaling. Bring the window to the front with `win.ps1 -Op front` first, because `Focus-Revit` raises the Revit window over it. |
 | Model canvas (placing, picking) | Real mouse only, see the traps. |
 | Native Revit dialog | Not scripted; see the traps. |
 
@@ -104,7 +104,7 @@ In an agent run, `script.get_output()` is a plain-text stand-in without a page. 
 
 ## 5. Privacy pass
 
-Before anything is committed, look at every still and at the contact sheet of every clip for:
+Before anything is committed, look at every still, play every clip from start to end at normal speed (a contact sheet misses notifications and windows that open and close between frames), and check for:
 
 - user name, machine name, home path and server address: title bars of output windows, status bars with file paths, the author column of tool lists, recent-file lists;
 - anything outside the sample model.

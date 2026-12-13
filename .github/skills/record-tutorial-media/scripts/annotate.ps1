@@ -17,7 +17,7 @@ $filters = New-Object System.Collections.ArrayList
 $legend = New-Object System.Collections.ArrayList
 $index = 0
 
-foreach ($line in Get-Content $Steps) {
+foreach ($line in Get-Content -Encoding UTF8 $Steps) {
     if (-not $line.Trim()) { continue }
     $field = $line.Split('|')
     $index++
@@ -25,7 +25,7 @@ foreach ($line in Get-Content $Steps) {
         "mark" {
             $number = $field[1]
             $x, $y, $w, $h = $field[2..5] | ForEach-Object { [int](Format-Number $_) }
-            $tabX = if ($x + $w + $tabWidth -le $width) { $x + $w } else { $x - $tabWidth }
+            $tabX = if ($x + $w + $tabWidth -le $width) { $x + $w } elseif ($x - $tabWidth -ge 0) { $x - $tabWidth } else { $x }
             [void]$filters.Add("drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${script:HighlightColor}:t=3")
             [void]$filters.Add("drawbox=x=${tabX}:y=${y}:w=${tabWidth}:h=${tabHeight}:color=${script:HighlightColor}:t=fill")
             $file = New-TextFile $work "number$index.txt" $number

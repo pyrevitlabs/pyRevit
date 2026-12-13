@@ -18,7 +18,7 @@
     sleep: sleep,
     all: function (sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); },
     byText: function (sel, re, root, nth) {
-      var list = D.all(sel, root).filter(function (e) { return re.test(norm(e.textContent)) && e.offsetParent !== null; });
+      var list = D.all(sel, root).filter(function (e) { re.lastIndex = 0; return re.test(norm(e.textContent)) && e.offsetParent !== null; });
       return list[nth || 0] || null;
     },
     caption: function (text) {

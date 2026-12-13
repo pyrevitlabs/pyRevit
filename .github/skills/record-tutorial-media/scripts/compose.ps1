@@ -9,7 +9,7 @@ $statements = New-Object System.Collections.ArrayList
 $label = "0:v"
 $index = 0
 
-foreach ($line in Get-Content $Steps) {
+foreach ($line in Get-Content -Encoding UTF8 $Steps) {
     if (-not $line.Trim()) { continue }
     $field = $line.Split('|')
     $index++

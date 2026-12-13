@@ -193,7 +193,7 @@ function Wait-Title([string]$Prefix, [int]$TimeoutSec = 200) {
 }
 
 function Start-Capture([string]$Out, [int]$Seconds, [int]$Width = 1920, [int]$Height = 1080, [int]$Fps = 15, [int]$Crf = 27) {
-    Remove-Item $Out -ErrorAction SilentlyContinue
+    if (Test-Path $Out) { Remove-Item $Out -ErrorAction Stop }
     $script:CaptureErrors = [IO.Path]::GetTempFileName()
     $arguments = "-loglevel error -y -f gdigrab -framerate $Fps -offset_x 0 -offset_y 0 -video_size ${Width}x${Height} -i desktop -t $Seconds -c:v libx264 -preset veryfast -crf $Crf -pix_fmt yuv420p -an `"$Out`""
     $script:Ffmpeg = Start-Process -FilePath "ffmpeg" -ArgumentList $arguments -PassThru -WindowStyle Hidden -RedirectStandardError $script:CaptureErrors
