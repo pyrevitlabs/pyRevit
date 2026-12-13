@@ -819,5 +819,34 @@ class PurgeTests(unittest.TestCase):
         self.assertEqual(self.probe.purge(doc, [candidate]), ([candidate], []))
 
 
+class HasCentralTests(unittest.TestCase):
+    """Check when the probe treats a document as attached to a central."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the probe once with the pyrevit and Revit stubs."""
+        cls.probe = _load_probe()
+
+    def _has_central(self, **flags):
+        return self.probe.has_central(types.SimpleNamespace(**flags))
+
+    def test_workshared_attached_has_central(self):
+        """Report a central for a workshared, attached document."""
+        self.assertTrue(self._has_central(IsWorkshared=True, IsDetached=False))
+        self.assertTrue(self._has_central(IsWorkshared=True))
+
+    def test_not_workshared_has_no_central(self):
+        """Report none for a non-workshared document."""
+        self.assertFalse(self._has_central(IsWorkshared=False, IsDetached=False))
+
+    def test_detached_has_no_central(self):
+        """Report none for a detached document."""
+        self.assertFalse(self._has_central(IsWorkshared=True, IsDetached=True))
+
+    def test_missing_flags_have_no_central(self):
+        """Treat a document without the flags as having no central."""
+        self.assertFalse(self._has_central())
+
+
 if __name__ == "__main__":
     unittest.main()

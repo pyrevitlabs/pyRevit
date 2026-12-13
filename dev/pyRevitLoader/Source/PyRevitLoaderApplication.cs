@@ -70,9 +70,12 @@ namespace PyRevitLoader
             var processUptimeMilliseconds = GetProcessUptimeMilliseconds();
             _uiControlledApplication = application;
             var hostYear = application.ControlledApplication.VersionNumber;
+            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
+#if !NETFRAMEWORK
+            RoslynLoadContext.Install(LoaderPath, commonFolder);
+#endif
             LoadAssembliesInFolder(LoaderPath, hostYear);
             // We also need to load dlls from two folders up
-            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
             LoadAssembliesInFolder(commonFolder, hostYear);
             var assembliesLoadedTimestamp = Stopwatch.GetTimestamp();
 

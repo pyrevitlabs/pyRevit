@@ -141,18 +141,18 @@ Next: [Agent user](#agent-user), since the agent runtime has settings an admin m
 
 ## Agent user
 
-You want a coding agent such as Claude Code, Codex, Cursor, VS Code or OpenCode to read or change the open Revit model. The [Agent runtime](../agent-runtime.md) connects the agent to Revit and by default asks you to approve each change.
+You want a coding agent such as Claude Code, Codex, Cursor, VS Code or OpenCode to read or change the open Revit model. The [agent runtime](../agents/index.md) connects the agent to Revit and by default asks you to approve each change.
 
 Typical uses:
 
 - Ask questions about the model, or have the agent change it, with each change confirmed in Revit.
 - Have the agent write and test an extension. See [Build Extensions](../build-extensions/index.md).
-- Allow or restrict the agent runtime for a team. See the [configuration](../agent-runtime.md#configuration) and the [Configuration file](../teams/configuration-file.md).
+- Allow or restrict the agent runtime for a team. See the [configuration](../agents/configuration.md), the [admin lock](../teams/agent-admin-lock.md) and the [Configuration file](../teams/configuration-file.md).
 
 First steps:
 
-1. Read the privacy warning in [Getting started](../agent-runtime.md#getting-started): what the agent reads is sent to its model provider.
-2. Follow the same section to enable the agent runtime and register your client.
+1. Read the privacy warning on the [Agents (MCP)](../agents/index.md) page: what the agent reads is sent to its model provider.
+2. Follow [Get started](../agents/get-started.md) to enable the agent runtime and register your client.
 3. Ask the agent a question about the open model, and approve or discard any change it proposes.
 
 Next: [Extension developer](#extension-developer).

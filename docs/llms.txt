@@ -16,7 +16,20 @@
 - [Revit API compatibility lint](https://docs.pyrevitlabs.io/revit-api-compat/): Static checker for Revit API uses that are missing in some Revit years.
 - [Theming and dark mode](https://docs.pyrevitlabs.io/theming/): Light and dark ribbon icons, panel backgrounds and WPF form palette.
 - [Interactive Python shell](https://docs.pyrevitlabs.io/python-shell/): Opening modes, engine, interrupting and closing the IronPython shell.
-- [Agent runtime](https://docs.pyrevitlabs.io/agent-runtime/): MCP server and in-Revit host that let coding agents run Python against a live model.
+- [Agents (MCP)](https://docs.pyrevitlabs.io/agents/): Overview of the MCP server and in-Revit host that let coding agents run Python against a live model.
+- [Get started with agents](https://docs.pyrevitlabs.io/agents/get-started/): Enable the agent host, register an MCP client, start a session and send a first request.
+- [Agent configuration](https://docs.pyrevitlabs.io/agents/configuration/): The [agent] settings, their commands and defaults.
+- [Agent sessions and panel](https://docs.pyrevitlabs.io/agents/sessions/): Session states, the agent panel, refusals and since_last_call.
+- [Agent approval and policy](https://docs.pyrevitlabs.io/agents/approval/): readonly, ask and auto policy, the run document tab and reckless mode.
+- [Agent admin lock](https://docs.pyrevitlabs.io/teams/agent-admin-lock/): Pin agent settings for every user of a machine.
+- [MCP tools](https://docs.pyrevitlabs.io/agents/tools/): The tools the pyRevit MCP server offers, their results and automation operations.
+- [Scripts for agents](https://docs.pyrevitlabs.io/agents/scripts/): Script contract, host enforcement, library guards and the Python a run uses.
+- [Agent skills](https://docs.pyrevitlabs.io/agents/skills/): Shipped skills, installing them as files and serving them over MCP.
+- [Agent run records and recorder](https://docs.pyrevitlabs.io/agents/records/): Run record storage and retention, and the recorder.
+- [Agent CLI workflows](https://docs.pyrevitlabs.io/agents/cli/): pyrevit agent and pyrevit mcp workflows and session selection.
+- [Agent troubleshooting](https://docs.pyrevitlabs.io/agents/troubleshooting/): MCP server does not connect, tools missing, stale binaries.
+- [Agent runtime design](https://docs.pyrevitlabs.io/agent-runtime/): Architecture, pipe protocol and code layout of the agent runtime, for contributors.
+- [The guarded run](https://docs.pyrevitlabs.io/agent-runtime-guard/): Guards, rollback, decisions and known limits of an agent run, for contributors.
 - [CI/CD and releases](https://docs.pyrevitlabs.io/ci-cd/): GitHub Actions workflows, prebuilt binaries and the release procedure.
 - [Testing](https://docs.pyrevitlabs.io/testing/): Test surfaces, how each runs, what CI covers and the testing policy.
 - [Adding support for a new Revit version](https://docs.pyrevitlabs.io/adding-revit-version/): Runtime project, build constants, host registry, CI and installer steps.
