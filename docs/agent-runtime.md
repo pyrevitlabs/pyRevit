@@ -46,12 +46,11 @@ The pipe name is `pyrevit-agent-<pid>-<nonce>`, where the nonce is 32 random hex
 chosen at host start and recorded in the instance file, so another process can't guess the
 name and create the pipe first. The host creates every pipe instance natively with the
 reject-remote-clients flag on every target framework (the managed constructors don't set it). The CLI
-refuses to send a request unless the registered name has that form (the older
-`pyrevit-agent-<pid>` form is still accepted for one release), the process serving the pipe is
+refuses to send a request unless the registered name has that form or the nonce-less form
+`pyrevit-agent-<pid>`, the process serving the pipe is
 the Revit recorded in the instance file, and that process runs as the current user (compared by
-user SID, so an elevated Revit of the same user matches). A process whose owner can't be read is
-refused with its own message. Whether a non-elevated CLI can read an elevated process's owner is
-unverified; the host never runs elevated. This keeps a request from reaching a pipe
+user SID). A process whose owner can't be read is
+refused with its own message. The host never runs elevated. This keeps a request from reaching a pipe
 another local process created while the host was down. It does not stop a process of the same
 user, which is inside the trust boundary above.
 
@@ -169,3 +168,38 @@ A missing record does not prove that resending is safe. A request waits to start
 `start_timeout_s` (30 seconds by default, up to an hour for a client that sets it on the pipe) and
 leaves no record until it starts or is refused, so it may still run. Look the request up again
 after that wait has passed, and send it again only if there is still no record.
+
+## Where the other topics are
+
+The agent runtime topics that are not about its design are on these pages.
+
+| Topic | Page |
+|---|---|
+| <span id="getting-started"></span>Getting started | [Get started with agents](agents/get-started.md) |
+| <span id="configuration"></span>Configuration | [Configuration](agents/configuration.md) |
+| <span id="admin-lock"></span>Admin lock | [Agent admin lock](teams/agent-admin-lock.md) |
+| <span id="run-document-tab"></span>Run document tab | [Approval and policy](agents/approval.md#run-document-tab) |
+| <span id="mcp-tools"></span>MCP tools | [MCP tools](agents/tools.md) |
+| <span id="automation-operations"></span>Automation operations | [MCP tools](agents/tools.md#automation-operations) |
+| <span id="navigation-links"></span>Navigation links | [MCP tools](agents/tools.md#navigation-links) |
+| <span id="sessions-and-the-agent-panel"></span>Sessions and the agent panel | [Sessions and the agent panel](agents/sessions.md) |
+| <span id="skills"></span>Skills | [Skills](agents/skills.md) |
+| <span id="installing-the-skills-as-files"></span>Installing the skills as files | [Skills](agents/skills.md#installing-the-skills-as-files) |
+| <span id="skills-over-mcp"></span>Skills over MCP | [Skills](agents/skills.md#skills-over-mcp) |
+| <span id="script-contract"></span>Script contract | [Scripts for agents](agents/scripts.md#script-contract) |
+| <span id="library-calls-refused-or-adapted-during-a-run"></span>Library calls refused or adapted during a run | [Scripts for agents](agents/scripts.md#library-calls-refused-or-adapted-during-a-run) |
+| <span id="which-python-runs-the-script"></span>Which Python runs the script | [Scripts for agents](agents/scripts.md#which-python-runs-the-script) |
+| <span id="reckless-mode"></span>Reckless mode | [Approval and policy](agents/approval.md#reckless-mode) |
+| <span id="choosing-how-to-run-a-script"></span>Choosing how to run a script | [CLI workflows](agents/cli.md#choosing-how-to-run-a-script) |
+| <span id="cli"></span>CLI | [CLI workflows](agents/cli.md) |
+| <span id="mcp-server-does-not-connect-or-tools-are-missing"></span>MCP server does not connect or tools are missing | [Troubleshooting](agents/troubleshooting.md) |
+| <span id="run-records"></span>Run records | [Run records and the recorder](agents/records.md#run-records) |
+| <span id="recorder"></span>Recorder | [Run records and the recorder](agents/records.md#recorder) |
+| <span id="extension-trace-api"></span>Extension trace API | [Run records and the recorder](agents/records.md#extension-trace-api) |
+| <span id="the-guarded-run"></span>The guarded run | [The guarded run and known limits](agent-runtime-guard.md#the-guarded-run) |
+| <span id="decisions-and-known-limits"></span>Decisions and known limits | [The guarded run and known limits](agent-runtime-guard.md#decisions-and-known-limits) |
+| <span id="engine-warm-up"></span>Engine warm-up | [The guarded run and known limits](agent-runtime-guard.md#engine-warm-up) |
+| <span id="deep-recursion-on-ironpython"></span>Deep recursion on IronPython | [The guarded run and known limits](agent-runtime-guard.md#deep-recursion-on-ironpython) |
+| <span id="testing-agent-skills-and-library-changes-through-mcp"></span>Testing agent skills and library changes through MCP | [Testing](testing.md#testing-agent-skills-and-library-changes-through-mcp) |
+| <span id="in-revit-agent-tests"></span>In-Revit agent tests | [Testing](testing.md#in-revit-agent-tests) |
+| <span id="running-several-clones-side-by-side"></span>Running several clones side by side | [pyRevit Developer's Guide](dev-guide.md#running-several-clones-at-the-same-time) |

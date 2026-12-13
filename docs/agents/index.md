@@ -2,10 +2,8 @@
 
 !!! warning "Status: experimental"
 
-    The agent runtime is experimental and off by default. Enable it with
-    `pyrevit configs agent enable` (see [Getting started](get-started.md)). The setting is stored in the
-    clone's own config when it has one, otherwise in the shared user config. A clone without its own config
-    therefore shares the setting with every other clone that reads the user config.
+    The agent runtime is experimental and off by default. Enable it as described in [Get started](get-started.md);
+    [Configuration](configuration.md) says where the setting is stored.
 
 The agent runtime lets any MCP-capable coding agent (Claude Code, Codex, Cursor, VS Code,
 OpenCode, ...) read and change a live Revit model by sending **Python programs**, not by calling
@@ -26,7 +24,7 @@ protocol. The human stays in control: by default, the model changes a run makes 
 |---|---|
 | Let an agent work in your model | [Get started](get-started.md), then [Sessions and the agent panel](sessions.md) and [Approval and policy](approval.md) |
 | Restrict agents for a team or a machine | [Admin lock](../teams/agent-admin-lock.md) and [Configuration](configuration.md) |
-| Connect an MCP client or write an agent | [MCP tools](tools.md), [Scripts for agents](scripts.md) and [Skills](skills.md) |
+| Connect an MCP client or write an agent | [MCP tools](tools.md), the [tool reference](tool-reference.md), [Scripts for agents](scripts.md) and [Skills](skills.md) |
 | Review what an agent did, or report a bug with a recording | [Run records and the recorder](records.md) |
 | Use the command line instead of MCP | [CLI workflows](cli.md) |
 | Fix a connection that fails | [Troubleshooting](troubleshooting.md) |

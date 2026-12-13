@@ -54,6 +54,7 @@ watch:
   - pyRevitfile
   - dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt
   - dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+  - dev/pyRevitLabs/tests/pyRevitCLI.Tests/Goldens/mcp-legacy-2025-06-18.jsonl
 
 validation:
   links:
@@ -140,6 +141,7 @@ nav:
     - Sessions and the agent panel: agents/sessions.md
     - Approval and policy: agents/approval.md
     - MCP tools: agents/tools.md
+    - MCP tool reference: agents/tool-reference.md
     - Scripts for agents: agents/scripts.md
     - Skills: agents/skills.md
     - Run records and the recorder: agents/records.md

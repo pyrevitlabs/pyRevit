@@ -49,23 +49,10 @@ even while the session that made it is still open.
 
 ## Recorder
 
-!!! note "pyRevit 7.2.0 or later"
-
-    The recorder is not part of pyRevit 7.1.0.
-
 An agent only sees a bug through what the user says afterwards. The recorder records what happens in Revit between two
 explicit user actions, so the agent can read the sequence that led to a bug.
 
-```shell
-pyrevit agent record start [--no-screenshots] [--screenshot-interval=5] [--max-screenshots=20]
-                           [--max-events=5000] [--max-duration=1800] [--reason=<reason>]
-                           [--revit=<year|pid|clone>]
-pyrevit agent record stop
-pyrevit agent record status
-pyrevit agent recordings [--limit=<count>]
-```
-
-The options take numbers in these ranges: `--screenshot-interval` 0 to 3600 seconds (`0` allows a screenshot at every opportunity until `--max-screenshots` is reached), `--max-screenshots` 0 to 100 (`0` takes none), `--max-events` 1 to 20000 and `--max-duration` 1 to 14400 seconds. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.
+`pyrevit agent record` takes the actions `start`, `stop` and `status`, and `pyrevit agent recordings` lists recent recordings; their usage is in the [command reference](../cli/reference.md#agent). The options of `start` take numbers in these ranges, with these defaults: `--screenshot-interval` 0 to 3600 seconds, default 5 (`0` allows a screenshot at every opportunity until `--max-screenshots` is reached), `--max-screenshots` 0 to 100, default 20 (`0` takes none), `--max-events` 1 to 20000, default 5000, and `--max-duration` 1 to 14400 seconds, default 1800. All but the interval must be whole numbers. A value that is not a number or is outside its range is refused with the option's name.
 
 A recording shows an agent what the user did in every open document, so starting one takes the
 user's consent, apart from an [agent session](sessions.md#sessions-and-the-agent-panel), which lets agents
@@ -78,8 +65,7 @@ act in chosen documents:
   the user answers, the `declined_request` after a decline, and the recording once it runs. A
   new request replaces the pending one.
 - With `[agent] recording_start` set to `auto`, a start from the CLI or an agent begins
-  recording at once. A change to `auto` while Revit runs applies only once the user confirms it
-  in a Revit prompt on reload.
+  recording at once; see [Configuration](configuration.md).
 - Stopping a recording, its status and `get_recording` are open to the CLI and agents either way.
 - No public pyRevit API starts a recording or makes recordings start automatically. The agent
   panel holds the only grant to start one, and a caller without it is refused with

@@ -68,6 +68,7 @@ runtime is independent of the Routes server and doesn't need it enabled.
    Agents can read or change models only while a session is active, and only in its documents;
    **Add** next to another open document adds it later. When an agent asks for a session first,
    the panel opens with the agent's reason; click **Start** or **Decline**. See [Sessions and the agent panel](sessions.md#sessions-and-the-agent-panel).
+   On a dedicated agent machine, set `[agent] session_start` to `auto` so the first model request starts a session (see [Configuration](configuration.md)).
 5. **Check the connection:**
 
     ```shell
@@ -79,13 +80,6 @@ runtime is independent of the Routes server and doesn't need it enabled.
    show an approval prompt in Revit, with the changed elements selected and temporarily
    isolated in the active view. *Keep* commits them as one undo entry named
    `Agent: <title>`; *Discard* rolls them back.
-
-!!! note "Upgrading from an earlier build"
-
-    Agents need a session. Until the user starts one in the agent panel, model tools answer
-    `session_inactive`, and agents call `request_session` to ask for one. On a dedicated agent
-    machine, run `pyrevit configs agent sessionstart auto` and reload pyRevit: the first model
-    request then starts a session on every open document.
 
 To remove the server: `pyrevit mcp uninstall <client>`. `pyrevit mcp uninstall --all` removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with `--owned`, which
