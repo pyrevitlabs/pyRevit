@@ -140,16 +140,18 @@ When the bundle file has no `content` key, or the file it names does not exist, 
 
 1. `content_<year>.rfa` for the running Revit year, for example `content_2026.rfa`
 1. `content.rfa`
+1. `content_<year>.rfa` for the latest earlier Revit year, for example `content_2024.rfa` in Revit 2026
 1. another `.rfa` file whose name ends in the running Revit year, for example `Door_2026.rfa`
 1. another `.rfa` file whose name does not end in a Revit year (`_20xx`)
+1. another `.rfa` file whose name ends in the latest earlier Revit year, for example `Door_2024.rfa` in Revit 2026
 
-In the first two steps the name can follow a prefix that ends in `_`, `-`, `.` or a space, as in `Door_content_2026.rfa`. In the last two steps the first file by name is used.
+In the first three steps the name can follow a prefix that ends in `_`, `-`, `.` or a space, as in `Door_content_2026.rfa`. In the last three steps the first file by name is used.
 
-The alternative family follows the first two steps with `other_<year>.rfa` and `other.rfa`. Such a file is never placed on a plain click.
+The alternative family follows the first three steps with `other_<year>.rfa` and `other.rfa`. Such a file is never placed on a plain click. Only a name that ends in `other`, or in `other_<year>`, marks the alternative: `other_door.rfa` is an ordinary family.
 
 !!! warning ""
 
-    Without the `content` key, a family named for another Revit year is never placed. A bundle gets no button when it has no family for the running Revit, and also when its `content_<year>.rfa` files are all for other years and it has no `content.rfa`, whatever other `.rfa` files it holds. Keep one family per role and Revit year in a bundle, or set `content` and `content_alt` in the bundle file. When a bundle has an alternative family, Revit UI shows a ● in front of the button name e.g. "Marker ●".
+    Revit opens a family saved in an earlier version but not one saved in a later version, so without the `content` key a family named for a later Revit year is never placed. A bundle gets no button when all its families are named for later years, and also when its `content_<year>.rfa` files are all for later years and it has no `content.rfa`, whatever other `.rfa` files it holds. Keep one family per role and Revit year in a bundle, or set `content` and `content_alt` in the bundle file. When a bundle has an alternative family, Revit UI shows a ● in front of the button name e.g. "Marker ●".
 
 ## URL-Button Bundle
 

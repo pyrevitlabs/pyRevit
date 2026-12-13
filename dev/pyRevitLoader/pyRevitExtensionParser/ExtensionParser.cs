@@ -1591,10 +1591,41 @@ namespace pyRevitExtensionParser
                     ?? families.FirstOrDefault(file => MatchesContentStem(Path.GetFileNameWithoutExtension(file), stem));
             }
 
-            var versioned = revitYear > 0
-                ? FindByStem(role + "_" + revitYear.ToString(CultureInfo.InvariantCulture))
-                : null;
-            return versioned ?? FindByStem(role);
+            if (revitYear <= 0)
+                return FindByStem(role);
+
+            return FindByStem(role + "_" + revitYear.ToString(CultureInfo.InvariantCulture))
+                ?? FindByStem(role)
+                ?? FindNearestOlderYearFamily(families, revitYear, roleStem => MatchesContentStem(roleStem, role));
+        }
+
+        /// <summary>
+        /// Returns the family whose <c>_20xx</c> suffix is the latest year before <paramref name="revitYear"/>.
+        /// Revit opens families saved in an older version, so a bundle without a family for the running
+        /// year keeps its button.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a family suffixed with a later year than the running Revit is never returned,
+        /// because Revit cannot open it.
+        /// </remarks>
+        private static string FindNearestOlderYearFamily(string[] families, int revitYear, Func<string, bool> matchesRole)
+        {
+            if (revitYear <= 0)
+                return null;
+
+            return families
+                .Select(file => (File: file, Stem: Path.GetFileNameWithoutExtension(file)))
+                .Where(family => RevitYearFamilySuffix.IsMatch(family.Stem))
+                .Select(family => (
+                    family.File,
+                    Year: int.Parse(family.Stem.Substring(family.Stem.Length - 4), CultureInfo.InvariantCulture),
+                    RoleStem: family.Stem.Substring(0, family.Stem.Length - 5)))
+                .Where(family => family.Year < revitYear && matchesRole(family.RoleStem))
+                .OrderByDescending(family => family.Year)
+                .ThenBy(family => family.File, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(family => family.File, StringComparer.Ordinal)
+                .Select(family => family.File)
+                .FirstOrDefault();
         }
 
         private static bool MatchesContentStem(string name, string stem)
@@ -1631,7 +1662,9 @@ namespace pyRevitExtensionParser
                     hostYearFamilies.Add(family);
             }
 
-            return FirstByName(hostYearFamilies) ?? FirstByName(unversionedFamilies);
+            return FirstByName(hostYearFamilies)
+                ?? FirstByName(unversionedFamilies)
+                ?? FindNearestOlderYearFamily(families, revitYear, roleStem => !MatchesContentStem(roleStem, "other"));
         }
 
         private static string FirstByName(List<string> families)

@@ -71,7 +71,7 @@ namespace pyRevitExtensionParser.Tests
         [Test]
         public void RecognizesUnprefixedNamesAndUsesPrimaryWhenAlternativeYearDoesNotMatch()
         {
-            AddFamilies("content.rfa", "content_2024.rfa", "other_2019.rfa");
+            AddFamilies("content.rfa", "content_2024.rfa", "other_2027.rfa");
 
             var button = ParseButton(2024);
 
@@ -79,13 +79,28 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
         }
 
-        /// <summary>Excludes bundles whose primary families target other Revit versions.</summary>
+        /// <summary>Without a matching or generic primary, the latest earlier year's primary is used.</summary>
+        /// <param name="revitYear">The host year.</param>
+        /// <param name="expected">The expected primary filename.</param>
+        [TestCase(2023, "Family_content_2019.rfa")]
+        [TestCase(2025, "content_2024.rfa")]
+        [TestCase(2026, "content_2024.rfa")]
+        public void SelectsNearestEarlierYearPrimaryWithoutMatchingOrGeneric(int revitYear, string expected)
+        {
+            AddFamilies("Family_content_2019.rfa", "content_2024.rfa", "other.rfa", "Unrelated.rfa");
+            CreateFile(Bundle + "script.py", "pass");
+
+            var button = ParseButton(revitYear);
+
+            Assert.That(button?.ScriptPath, Is.EqualTo(BundleFile(expected)));
+            Assert.That(button?.ConfigScriptPath, Is.EqualTo(BundleFile("other.rfa")));
+        }
+
+        /// <summary>Excludes bundles whose primary families only target later Revit versions.</summary>
         /// <param name="revitYear">The host year, or zero if it is unknown.</param>
-        [TestCase(2023)]
-        [TestCase(2025)]
-        [TestCase(2026)]
+        [TestCase(2018)]
         [TestCase(0)]
-        public void SkipsButtonWithoutMatchingOrGenericPrimary(int revitYear)
+        public void SkipsButtonWithoutCompatiblePrimary(int revitYear)
         {
             AddFamilies("Family_content_2019.rfa", "content_2024.rfa", "other.rfa", "Unrelated.rfa");
             CreateFile(Bundle + "script.py", "pass");
@@ -209,11 +224,11 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
         }
 
-        /// <summary>Incompatible versioned primaries block legacy fallback in mixed bundles.</summary>
-        [TestCase("old_content_2024.rfa", 2026)]
-        [TestCase("Family-content_2024.rfa", 2026)]
-        [TestCase("Family content_2024.rfa", 2026)]
-        [TestCase("Family.content_2024.rfa", 2026)]
+        /// <summary>Versioned primaries for later years only block legacy fallback in mixed bundles.</summary>
+        [TestCase("old_content_2027.rfa", 2026)]
+        [TestCase("Family-content_2027.rfa", 2026)]
+        [TestCase("Family content_2027.rfa", 2026)]
+        [TestCase("Family.content_2027.rfa", 2026)]
         [TestCase("Family_CONTENT_2024.RFA", 0)]
         public void IncompatiblePrimaryBlocksLegacyFallback(string primary, int revitYear)
         {
@@ -222,19 +237,27 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ParseButton(revitYear), Is.Null);
         }
 
-        /// <summary>Fallback never promotes a recognized alternate or a family suffixed with another Revit year.</summary>
+        /// <summary>An earlier year's conventional primary precedes legacy families in mixed bundles.</summary>
+        [TestCase("old_content_2024.rfa")]
+        [TestCase("Family-content_2024.rfa")]
+        [TestCase("Family content_2024.rfa")]
+        [TestCase("Family.content_2024.rfa")]
+        public void EarlierYearPrimaryPrecedesLegacyFallback(string primary)
+        {
+            AddFamilies(primary, "Window.rfa", "Desk_1800.rfa");
+
+            Assert.That(ParseButton(2026)?.ScriptPath, Is.EqualTo(BundleFile(primary)));
+        }
+
+        /// <summary>Fallback never promotes a recognized alternate or a family suffixed with a later Revit year.</summary>
         [TestCase("other.rfa", 2026)]
         [TestCase("other_2024.rfa", 2026)]
         [TestCase("other_2026.rfa", 2026)]
         [TestCase("Family-other.rfa", 2026)]
-        [TestCase("Familyother_2024.rfa", 2026)]
-        [TestCase("Window_2024.rfa", 2026)]
-        [TestCase("Desk_2019.rfa", 2026)]
         [TestCase("Desk_2027.rfa", 2026)]
         [TestCase("Door_2026.rfa", 2025)]
-        [TestCase("Door_2026.rfa", 2027)]
+        [TestCase("content_2027.rfa", 2026)]
         [TestCase("Desk_2024.rfa", 0)]
-        [TestCase("content_2024.rfa", 2026)]
         public void IneligibleLegacyFamilyDoesNotCreateButton(string family, int revitYear)
         {
             AddFamilies(family);
@@ -258,10 +281,47 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
         }
 
-        /// <summary>Among legacy families the host year's precedes unversioned ones; other years never qualify.</summary>
+        /// <summary>A single family suffixed with an earlier Revit year keeps its button, since Revit opens it.</summary>
+        [TestCase("Familyother_2024.rfa", 2026)]
+        [TestCase("Window_2024.rfa", 2026)]
+        [TestCase("Desk_2019.rfa", 2026)]
+        [TestCase("Door_2026.rfa", 2027)]
+        [TestCase("content_2024.rfa", 2026)]
+        public void SelectsSingleEarlierYearFamily(string family, int revitYear)
+        {
+            AddFamilies(family);
+
+            var button = ParseButton(revitYear);
+
+            Assert.That(button?.ScriptPath, Is.EqualTo(BundleFile(family)));
+            Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
+        }
+
+        /// <summary>Among earlier-year legacy families the latest year is used; later years never qualify.</summary>
+        [TestCase(2027, "Door_2025.rfa")]
+        [TestCase(2026, "Door_2025.rfa")]
+        [TestCase(2024, "Door_2023.rfa")]
+        public void LegacyFallbackSelectsLatestEarlierYear(int revitYear, string expected)
+        {
+            AddFamilies("Door_2023.rfa", "Door_2025.rfa");
+
+            Assert.That(ParseButton(revitYear)?.ScriptPath, Is.EqualTo(BundleFile(expected)));
+        }
+
+        /// <summary>Only later-year legacy families leave the bundle without a button.</summary>
+        [Test]
+        public void LegacyFallbackSkipsLaterYearsOnly()
+        {
+            AddFamilies("Door_2023.rfa", "Door_2025.rfa");
+
+            Assert.That(ParseButton(2022), Is.Null);
+        }
+
+        /// <summary>Among legacy families the host year's precedes unversioned ones, which precede earlier years.</summary>
         [TestCase(2026, "Door_2026.rfa")]
         [TestCase(2025, "Door_2025.rfa")]
         [TestCase(2024, "Door.rfa")]
+        [TestCase(2027, "Door.rfa")]
         [TestCase(0, "Door.rfa")]
         public void LegacyFallbackPrefersHostYearFamily(int revitYear, string expected)
         {
@@ -270,13 +330,22 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(ParseButton(revitYear)?.ScriptPath, Is.EqualTo(BundleFile(expected)));
         }
 
-        /// <summary>A wrong-year unprefixed primary suppresses fallback to a plain family.</summary>
+        /// <summary>A later-year unprefixed primary suppresses fallback to a plain family.</summary>
         [Test]
-        public void WrongYearPrimarySuppressesWindowFallback()
+        public void LaterYearPrimarySuppressesWindowFallback()
+        {
+            AddFamilies("content_2027.rfa", "Window.rfa");
+
+            Assert.That(ParseButton(2026), Is.Null);
+        }
+
+        /// <summary>An earlier-year unprefixed primary precedes a plain family.</summary>
+        [Test]
+        public void EarlierYearPrimaryPrecedesWindowFallback()
         {
             AddFamilies("content_2024.rfa", "Window.rfa");
 
-            Assert.That(ParseButton(2026), Is.Null);
+            Assert.That(ParseButton(2026)?.ScriptPath, Is.EqualTo(BundleFile("content_2024.rfa")));
         }
 
         /// <summary>A non-year numeric primary name remains eligible in lexical fallback order.</summary>
@@ -332,16 +401,28 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(button?.ConfigScriptPath, Is.EqualTo(BundleFile(expected)));
         }
 
-        /// <summary>An incompatible alternate does not replace a legacy primary on Ctrl+Click.</summary>
+        /// <summary>A later-year alternate does not replace a legacy primary on Ctrl+Click.</summary>
         [Test]
         public void LegacyPrimaryIgnoresIncompatibleAlternative()
         {
-            AddFamilies("Window.rfa", "other_2024.rfa");
+            AddFamilies("Window.rfa", "other_2027.rfa");
 
             var button = ParseButton(2026);
 
             Assert.That(button?.ScriptPath, Is.EqualTo(BundleFile("Window.rfa")));
             Assert.That(button?.ConfigScriptPath, Is.EqualTo(button?.ScriptPath));
+        }
+
+        /// <summary>Without a matching or generic alternate, the latest earlier year's alternate is used on Ctrl+Click.</summary>
+        [Test]
+        public void LegacyPrimaryUsesEarlierYearAlternative()
+        {
+            AddFamilies("Window.rfa", "other_2023.rfa", "other_2024.rfa", "other_2027.rfa");
+
+            var button = ParseButton(2026);
+
+            Assert.That(button?.ScriptPath, Is.EqualTo(BundleFile("Window.rfa")));
+            Assert.That(button?.ConfigScriptPath, Is.EqualTo(BundleFile("other_2024.rfa")));
         }
 
         /// <summary>Missing YAML paths allow legacy primary selection without inventing an explicit alternative.</summary>
