@@ -1,3 +1,4 @@
+using System.Net;
 using LibGit2Sharp;
 using pyRevitLabs.Common;
 
@@ -205,6 +206,59 @@ namespace pyRevitLabs.Common.Tests {
                 () => handler("https://evil.example.net/org/tool.git", null, SupportedCredentialTypes.UsernamePassword));
 
             Assert.That(error!.Message, Does.Contain("evil.example.net").And.Not.Contain("secret"));
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials() {
+            using var redirecting = new HttpListener();
+            using var challenging = new HttpListener();
+            var redirectingPort = StartOnFreePort(redirecting, "127.0.0.1");
+            var challengingPort = StartOnFreePort(challenging, "localhost");
+            var authorizationHeaders = new List<string?>();
+            Serve(redirecting, context => {
+                context.Response.StatusCode = 302;
+                context.Response.RedirectLocation = $"http://localhost:{challengingPort}" + context.Request.Url!.PathAndQuery;
+            });
+            Serve(challenging, context => {
+                lock (authorizationHeaders)
+                    authorizationHeaders.Add(context.Request.Headers["Authorization"]);
+                context.Response.StatusCode = 401;
+                context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
+            });
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/tool.git");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
+                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        private static int StartOnFreePort(HttpListener listener, string host) {
+            var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            listener.Prefixes.Add($"http://{host}:{port}/");
+            listener.Start();
+            return port;
+        }
+
+        private static void Serve(HttpListener listener, Action<HttpListenerContext> respond) {
+            Task.Run(() => {
+                while (listener.IsListening) {
+                    try {
+                        var context = listener.GetContext();
+                        respond(context);
+                        context.Response.Close();
+                    }
+                    catch (Exception) {
+                        return;
+                    }
+                }
+            });
         }
 
         private void CommitToUpstream(params string[] names) {
