@@ -26,6 +26,8 @@ pyrevit agent capture [<view>] [--view-type=<ViewType>] [--mode=export|viewport|
                   [--document=<key>] [--title=<t>]   PNG of a view, like capture_view
 pyrevit agent inspect <element_id>... [--no-parameters] [--revit=<year|pid|clone>]
                   [--document=<key>] [--title=<t>]   inspect_elements
+pyrevit agent new-project <project_path> [--template=<rte_file>] [--revit=<year|pid|clone>]
+                  [--title=<t>]            create_project
 pyrevit agent lookup <api_name> [--revit=<year|pid|clone>]  lookup_revit_api
 pyrevit agent run <script_file> [--mode=query|dry_run|modify] [--engine=<e>]
                   [--title=<t>] [--inputs=<json>] [--revit=<year|pid|clone>]
@@ -45,6 +47,8 @@ pyrevit mcp uninstall --all [--owned]      every client's user-level entry; --ow
 ```
 
 `capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
+
+`new-project` is the CLI form of `create_project`: it creates a project from the template (Revit's default without `--template`), saves it at the path and opens it as the active document. It never overwrites a file, and the user's policy decides whether it runs.
 
 `run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
 

@@ -193,6 +193,33 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// <c>pyrevit agent new-project</c>: asks the host to create a project from a template, save it and open it.
+        /// </summary>
+        /// <param name="projectPath">The <c>.rvt</c> file to create; made absolute here. The host refuses an existing file.</param>
+        /// <param name="template">The <c>.rte</c> template; null leaves the choice to the host.</param>
+        /// <param name="title">What the project is for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">A path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve.</remarks>
+        public static void CreateProject(string projectPath, string template, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(projectPath, "<project_path>") };
+            if (template != null)
+                parameters["template"] = FullPath(template, "--template");
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "create_project", parameters).ToString(Formatting.Indented));
+        }
+
+        private static string FullPath(string path, string name) {
+            try {
+                return Path.GetFullPath(path);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) {
+                throw new PyRevitException(name + " is not a usable file path: " + path);
+            }
+        }
+
+        /// <summary>
         /// <c>pyrevit agent lookup</c>: prints what the running Revit knows about a Revit API type or member.
         /// </summary>
         public static void LookupApi(string name, string revitSelector) {

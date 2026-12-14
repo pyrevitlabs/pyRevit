@@ -209,6 +209,31 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Equal("Wall", JObject.Parse(printed).Value<string>("name"));
     }
 
+    [Fact]
+    public void NewProjectSendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", "base.rte", null, "Start a house"));
+
+        var requests = host.RequestsFor("create_project");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rte"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewProjectTakesAPathATemplateAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "new-project", "house.rvt", "--template=base.rte", "--title=Start a house");
+
+        Assert.True(arguments["new-project"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<project_path>"));
+        Assert.Equal("base.rte", PyRevitCLIArguments.Value(arguments, "--template"));
+        Assert.Equal("Start a house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
     private static IDictionary<string, DocoptNet.ValueObject> Parse(params string[] argv) {
         var usage = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "UsagePatterns.txt"));
         return new DocoptNet.Docopt().Apply(usage, argv, help: false, exit: false);

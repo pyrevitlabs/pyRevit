@@ -597,6 +597,14 @@ namespace pyRevitCLI {
                         title: TryGetValue("--title")
                         );
 
+                else if (all("new-project"))
+                    PyRevitCLIAgentCmds.CreateProject(
+                        projectPath: TryGetValue("<project_path>"),
+                        template: TryGetValue("--template"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
                 else if (all("lookup"))
                     PyRevitCLIAgentCmds.LookupApi(
                         name: TryGetValue("<api_name>"),
