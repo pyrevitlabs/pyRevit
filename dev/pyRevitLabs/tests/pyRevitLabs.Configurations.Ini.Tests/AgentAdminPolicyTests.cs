@@ -398,6 +398,10 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.DoesNotContain("reckless", warning);
     }
 
+    /// <summary>
+    /// Regression for #4468: a missing machine config folder pins nothing and neither reads an owner
+    /// nor warns, so startup shows no "Could not read the owner" message.
+    /// </summary>
     [Fact]
     [Trait("Purpose", "Regression")]
     public void Current_MissingMachineConfigFolder_PinsNothingWithoutJudgingAnOwner() {
@@ -414,6 +418,10 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.Empty(warnings);
     }
 
+    /// <summary>
+    /// Regression for #4468: a machine config file with no agent pins has nothing to loosen, so its
+    /// owner is never read.
+    /// </summary>
     [Fact]
     [Trait("Purpose", "Regression")]
     public void Current_ConfigFileWithoutPins_DoesNotJudgeItsOwner() {
