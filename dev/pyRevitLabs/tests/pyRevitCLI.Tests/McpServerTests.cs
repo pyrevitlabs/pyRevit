@@ -17,7 +17,7 @@ public partial class McpServerTests : IDisposable {
 
     private static readonly string[] OpenWorldTools = { "run_query", "run_modify" };
 
-    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view" };
+    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project" };
 
     private readonly FakeAgentHost host = new FakeAgentHost();
 
@@ -565,7 +565,7 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal(
             new[] {
                 "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api",
-                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "show_elements", "navigate_revit_link",
+                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "show_elements", "navigate_revit_link",
                 "capture_view", "run_query", "run_modify", "get_run", "get_recording",
             },
             tools.Select(tool => tool.Value<string>("name")));

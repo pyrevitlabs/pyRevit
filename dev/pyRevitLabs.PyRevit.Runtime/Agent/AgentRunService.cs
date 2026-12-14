@@ -102,7 +102,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// so a policy reported as in force can't be loosened later without confirmation.
         /// </remarks>
         internal static string PolicyNameInForce() {
-            return AgentApproval.Name(policyInForce.Tighten(ReadPolicy()));
+            return AgentApproval.Name(PolicyInForce());
+        }
+
+        internal static AgentPolicy PolicyInForce() {
+            return policyInForce.Tighten(ReadPolicy());
         }
 
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
@@ -627,6 +631,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts.",
                 Name(inForce), Name(configured), Environment.NewLine);
             return MessageBox(owner, text, "pyRevit Agent policy", YesNoQuestionDefaultNo) == Yes;
+        }
+
+        public static bool ConfirmNewProject(IntPtr owner, string template, string path) {
+            var text = "An agent wants to create a new project." + Environment.NewLine + Environment.NewLine
+                + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
+                + "Create and open it? No creates nothing.";
+            return ShowPrompt(owner, text);
         }
 
         public static bool ConfirmAutomaticSessions(IntPtr owner) {

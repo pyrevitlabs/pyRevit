@@ -1048,6 +1048,22 @@ namespace pyRevitCLI {
                         }),
                     LookupRevitApi),
 
+                new McpTool("create_project", readOnly: false, destructive: false, new[] { "path", "title" },
+                    () => ("Create a new Revit project from a template, save it to 'path' and open it as the active document. "
+                        + "Use it when no model is open, or the task starts from scratch. The user's policy decides: readonly refuses, ask prompts the user, auto proceeds. "
+                        + "Never overwrites a file. Returns the new context, like get_context.",
+                        new JObject {
+                            ["path"] = new JObject { ["type"] = "string", ["description"] = "Absolute path of the .rvt file to create. It must not exist and its folder must." },
+                            ["template"] = new JObject { ["type"] = "string", ["description"] = "Path of the .rte template. Defaults to Revit's default project template." },
+                            ["title"] = TitleProperty(),
+                            ["reason"] = ReasonProperty(),
+                            ["revit"] = RevitProperty(),
+                        }),
+                    arguments => CallRevit(arguments, "create_project", WithTitle(arguments, new JObject {
+                        ["path"] = arguments["path"],
+                        ["template"] = arguments["template"],
+                    }))),
+
                 new McpTool("show_elements", readOnly: false, destructive: false, new[] { "title", "document" },
                     () => ("Show elements to the user in the active view, without an approval prompt and without changing model elements: "
                         + "select them, temporarily isolate or hide them (Revit's temporary hide/isolate), or reset that mode. "
