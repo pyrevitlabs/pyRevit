@@ -11547,11 +11547,11 @@
 <p>Their installers registered every release as a separate program, which this installer does not detect. Uninstall such a release before installing this one. Otherwise Windows lists both, and uninstalling the old one later can remove files of this one.</p>
 </div>
 <h2 id="what-the-cli-installers-do-to-an-existing-setup">What the CLI installers do to an existing setup</h2>
-<p>This is by design. Installing, and uninstalling, the CLI starts from a clean slate by running:</p>
+<p>This is by design when the CLI is the only pyRevit on the machine. Installing, and uninstalling, a CLI <code>.exe</code> installer (per-user or all-users) starts from a clean slate by running:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>caches<span class="w"> </span>clear<span class="w"> </span>--all
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit<span class="w"> </span>detach<span class="w"> </span>--all
 </span></code></pre></div>
-<p><code>pyrevit detach --all</code> removes the pyRevit <code>.addin</code> manifests from every Revit version, both the current user's and the all-users ones. Running a CLI installer on a machine where pyRevit is already installed therefore leaves Revit without pyRevit until you attach a clone again. Uninstalling the CLI runs the same two commands.</p>
+<p><code>pyrevit detach --all</code> removes the pyRevit <code>.addin</code> manifests from every Revit version, both the current user's and the all-users ones. Both CLI <code>.exe</code> installers skip these two commands, on install and on uninstall, when the full pyRevit installer is registered, so an existing full install stays attached. On a machine without a registered full install they still detach. The full install is looked up in the current user's registry and in the machine registry, so the all-users installer misses a per-user full install under another admin account, as described in <a href="#switch-between-per-user-and-all-users">Switch between per user and all users</a>. The <code>.msi</code> CLI package does not check for a full install and still runs both commands.</p>
 <p>To attach a clone again:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit<span class="w"> </span>attach<span class="w"> </span>&lt;clone-name&gt;<span class="w"> </span>default<span class="w"> </span>--installed
 </span></code></pre></div>
