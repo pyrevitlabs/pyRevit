@@ -399,6 +399,38 @@ public class AgentAdminPolicyTests : IDisposable {
     }
 
     [Fact]
+    [Trait("Purpose", "Regression")]
+    public void Current_MissingMachineConfigFolder_PinsNothingWithoutJudgingAnOwner() {
+        AgentAdminPolicy.OverrideMachineConfigDirectory(Path.Combine(tempRoot, "absent", "pyRevit"));
+        var askedAbout = new List<string>();
+        AgentAdminPolicy.OverrideFileTrust(path => {
+            askedAbout.Add(path);
+            return false;
+        });
+
+        List<string> warnings = CaptureWarnings("owner", () => Assert.True(AgentAdminPolicy.Current.IsEmpty));
+
+        Assert.Empty(askedAbout);
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void Current_ConfigFileWithoutPins_DoesNotJudgeItsOwner() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyRevit_config.ini"), "[core]\r\nuserlocale = en_us\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        var askedAbout = new List<string>();
+        AgentAdminPolicy.OverrideFileTrust(path => {
+            askedAbout.Add(path);
+            return false;
+        });
+
+        Assert.True(AgentAdminPolicy.Current.IsEmpty);
+
+        Assert.Empty(askedAbout);
+    }
+
+    [Fact]
     public void Current_AFileOwnedByAnAdministratorCanLoosen() {
         File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), "[agent.admin]\r\nenabled = true\r\nengine = cpython\r\n");
         AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
