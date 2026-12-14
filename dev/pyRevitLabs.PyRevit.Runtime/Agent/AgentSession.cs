@@ -890,11 +890,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <exception cref="AgentException"><c>policy_readonly</c> for a modify run under <c>readonly</c>.</exception>
         public static void CheckRun(AgentRunMode mode, AgentPolicy policy, bool readOnlySetByAdministrator = false) {
             if (mode == AgentRunMode.Modify && policy == AgentPolicy.ReadOnly)
-                throw new AgentException(
-                    "policy_readonly",
-                    "The pyRevit agent policy is 'readonly'"
-                    + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty)
-                    + ": modify runs are disabled. Use query or dry_run.");
+                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + ": modify runs are disabled. Use query or dry_run.");
+        }
+
+        /// <param name="readOnlySetByAdministrator">
+        /// True when an administrator capped the policy at <c>readonly</c>, so the refusal names them.
+        /// </param>
+        /// <exception cref="AgentException"><c>policy_readonly</c> for creating a project under <c>readonly</c>.</exception>
+        public static void CheckNewProject(AgentPolicy policy, bool readOnlySetByAdministrator = false) {
+            if (policy == AgentPolicy.ReadOnly)
+                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + ": creating a project is disabled.");
+        }
+
+        private static string ReadOnlyRefusal(bool readOnlySetByAdministrator) {
+            return "The pyRevit agent policy is 'readonly'" + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty);
         }
     }
 }

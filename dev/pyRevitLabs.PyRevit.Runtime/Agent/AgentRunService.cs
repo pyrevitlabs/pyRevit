@@ -633,6 +633,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return MessageBox(owner, text, "pyRevit Agent policy", YesNoQuestionDefaultNo) == Yes;
         }
 
+        /// <summary>
+        /// Asks the user whether an agent may create a project from a template and open it; No is the default.
+        /// </summary>
+        /// <returns>True when the user answered Yes.</returns>
         public static bool ConfirmNewProject(IntPtr owner, string template, string path) {
             var text = "An agent wants to create a new project." + Environment.NewLine + Environment.NewLine
                 + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine

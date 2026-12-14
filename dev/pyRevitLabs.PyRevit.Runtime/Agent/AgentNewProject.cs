@@ -16,20 +16,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Template = template;
         }
 
-        /// <param name="defaultTemplate">
-        /// Revit's default project template, used when the request names none; may be empty when
-        /// Revit has none configured.
-        /// </param>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't an absolute <c>.rvt</c> path whose folder exists and
-        /// whose file doesn't, or when the template doesn't exist.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path whose folder exists and
+        /// whose file doesn't, or when a template is named that doesn't exist.
         /// </exception>
-        public static AgentNewProject Parse(JObject parameters, string defaultTemplate) {
+        public static AgentNewProject Parse(JObject parameters) {
             var path = AgentParams.Get<string>(parameters, "path");
             if (string.IsNullOrWhiteSpace(path))
                 throw new AgentException("invalid_params", "'path' is required: the .rvt file to create.");
-            if (!System.IO.Path.IsPathRooted(path) || !path.EndsWith(".rvt", System.StringComparison.OrdinalIgnoreCase))
-                throw new AgentException("invalid_params", "'path' must be an absolute path ending in .rvt.");
+            if (!IsFullyQualified(path) || !path.EndsWith(".rvt", System.StringComparison.OrdinalIgnoreCase))
+                throw new AgentException("invalid_params", "'path' must be an absolute path ending in .rvt, with a drive or network share.");
             var folder = System.IO.Path.GetDirectoryName(path);
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
                 throw new AgentException("invalid_params", $"The folder '{folder}' does not exist. Create it first.");
@@ -38,12 +34,43 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             var template = AgentParams.Get<string>(parameters, "template");
             if (string.IsNullOrWhiteSpace(template))
-                template = defaultTemplate;
+                template = null;
+            else if (!File.Exists(template))
+                throw new AgentException("invalid_params", $"The template '{template}' does not exist.");
+            return new AgentNewProject(path, template);
+        }
+
+        /// <param name="defaultTemplate">
+        /// Revit's default project template, used when the request named none; may be empty when
+        /// Revit has none configured.
+        /// </param>
+        /// <returns>The template to create the project from.</returns>
+        /// <exception cref="AgentException">
+        /// <c>invalid_params</c> when no template was named and the default is missing.
+        /// </exception>
+        public string ResolveTemplate(string defaultTemplate) {
+            var template = Template ?? defaultTemplate;
             if (string.IsNullOrWhiteSpace(template))
                 throw new AgentException("invalid_params", "Revit has no default project template. Pass 'template'.");
             if (!File.Exists(template))
                 throw new AgentException("invalid_params", $"The template '{template}' does not exist.");
-            return new AgentNewProject(path, template);
+            return template;
         }
+
+        private static bool IsFullyQualified(string path) {
+            try {
+                var root = System.IO.Path.GetPathRoot(path);
+                if (root == null || root.Length < 3)
+                    return false;
+                var driveRoot = root[1] == ':' && IsSeparator(root[2]);
+                var networkRoot = IsSeparator(root[0]) && IsSeparator(root[1]);
+                return driveRoot || networkRoot;
+            }
+            catch (System.ArgumentException) {
+                return false;
+            }
+        }
+
+        private static bool IsSeparator(char c) => c == '\\' || c == '/';
     }
 }

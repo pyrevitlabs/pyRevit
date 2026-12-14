@@ -18,16 +18,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         public void Dispose() => Directory.Delete(folder, true);
 
-        private static string Refusal(string json, string defaultTemplate) =>
-            Assert.Throws<AgentException>(() => AgentNewProject.Parse(JObject.Parse(json), defaultTemplate)).Message;
+        private static string Refusal(string json) =>
+            Assert.Throws<AgentException>(() => AgentNewProject.Parse(JObject.Parse(json))).Message;
+
+        private static string Refusal(JObject parameters) => Refusal(parameters.ToString());
 
         [Fact]
         public void TheTemplateDefaultsToRevitsDefault() {
             var parameters = new JObject { ["path"] = Path.Combine(folder, "cottage.rvt") };
 
-            var project = AgentNewProject.Parse(parameters, template);
+            var project = AgentNewProject.Parse(parameters);
 
-            Assert.Equal(template, project.Template);
+            Assert.Null(project.Template);
+            Assert.Equal(template, project.ResolveTemplate(template));
             Assert.Equal(parameters.Value<string>("path"), project.Path);
         }
 
@@ -37,18 +40,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             File.WriteAllText(other, string.Empty);
             var parameters = new JObject { ["path"] = Path.Combine(folder, "a.rvt"), ["template"] = other };
 
-            Assert.Equal(other, AgentNewProject.Parse(parameters, template).Template);
+            Assert.Equal(other, AgentNewProject.Parse(parameters).ResolveTemplate(template));
         }
 
         [Fact]
-        public void ARelativeOrNonRvtPathIsRefused() {
-            Assert.Contains("absolute", Refusal("{\"path\":\"a.rvt\"}", template));
-            Assert.Contains("absolute", Refusal(new JObject { ["path"] = Path.Combine(folder, "a.rfa") }.ToString(), template));
+        public void ANonRvtOrNotFullyQualifiedPathIsRefused() {
+            Assert.Contains("absolute", Refusal(new JObject { ["path"] = Path.Combine(folder, "a.rfa") }));
+            foreach (var path in new[] { "a.rvt", "C:a.rvt", "\\a.rvt", "/a.rvt", "sub\\a.rvt" })
+                Assert.Contains("absolute", Refusal(new JObject { ["path"] = path }));
         }
 
         [Fact]
         public void AMissingFolderIsRefused() {
-            Assert.Contains("does not exist", Refusal(new JObject { ["path"] = Path.Combine(folder, "nope", "a.rvt") }.ToString(), template));
+            Assert.Contains("does not exist", Refusal(new JObject { ["path"] = Path.Combine(folder, "nope", "a.rvt") }));
         }
 
         [Fact]
@@ -56,15 +60,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var existing = Path.Combine(folder, "a.rvt");
             File.WriteAllText(existing, string.Empty);
 
-            Assert.Contains("already exists", Refusal(new JObject { ["path"] = existing }.ToString(), template));
+            Assert.Contains("already exists", Refusal(new JObject { ["path"] = existing }));
         }
 
         [Fact]
         public void AMissingTemplateIsRefused() {
             var path = Path.Combine(folder, "a.rvt");
+            var project = AgentNewProject.Parse(new JObject { ["path"] = path });
 
-            Assert.Contains("no default project template", Refusal(new JObject { ["path"] = path }.ToString(), null));
-            Assert.Contains("does not exist", Refusal(new JObject { ["path"] = path, ["template"] = Path.Combine(folder, "x.rte") }.ToString(), template));
+            Assert.Contains("no default project template", Assert.Throws<AgentException>(() => project.ResolveTemplate(null)).Message);
+            Assert.Contains("does not exist", Assert.Throws<AgentException>(() => project.ResolveTemplate(Path.Combine(folder, "x.rte"))).Message);
+            Assert.Contains("does not exist", Refusal(new JObject { ["path"] = path, ["template"] = Path.Combine(folder, "x.rte") }));
         }
     }
 }

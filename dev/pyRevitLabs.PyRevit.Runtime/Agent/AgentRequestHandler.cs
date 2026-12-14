@@ -156,9 +156,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         "capture", AgentRequestText.Title(parameters),
                         describe: result => AgentLogDetails.FromCapture(result as JObject ?? new JObject(), AgentPaths.CapturesDir));
                 case "create_project":
+                    var newProject = ParseParameters(() => AgentNewProject.Parse(parameters));
                     return InvokeCapturingDialogs(
-                        (app, _, __) => CreateProject(app, AgentNewProject.Parse(parameters, app.Application.DefaultProjectTemplate)),
-                        parameters, "create_project",
+                        (app, _, __) => AgentProjectCreator.Create(app, newProject), parameters, "create_project",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
@@ -181,44 +181,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 default:
                     throw new AgentException("method_not_found", "Unknown method: " + method);
             }
-        }
-
-        /// <summary>
-        /// Creates a project from a template, saves it to the requested path and opens it as the
-        /// active document, so the user sees the model the agent is about to build.
-        /// </summary>
-        /// <remarks>
-        /// Important: this is a fixed host operation, outside the run guard that cancels
-        /// <c>SaveAs</c> for scripts. The policy decides it: <c>readonly</c> refuses, <c>ask</c>
-        /// prompts the user, <c>auto</c> proceeds. The file is never overwritten.
-        /// </remarks>
-        /// <exception cref="AgentException">
-        /// <c>policy_readonly</c>, <c>declined</c> when the user answers No, or <c>create_failed</c>
-        /// when Revit can't create, save or open the project.
-        /// </exception>
-        private static JToken CreateProject(Autodesk.Revit.UI.UIApplication app, AgentNewProject project) {
-            var policy = AgentRunService.PolicyInForce();
-            if (policy == AgentPolicy.ReadOnly)
-                throw new AgentException("policy_readonly",
-                    "The pyRevit agent policy is 'readonly'"
-                    + (AgentRunService.ReadOnlySetByAdministrator() ? " (set by your administrator)" : string.Empty)
-                    + ": creating a project is disabled.");
-            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmNewProject(app.MainWindowHandle, project.Template, project.Path))
-                throw new AgentException("declined", "The user declined to create the project. Nothing was created.");
-            try {
-                var created = app.Application.NewProjectDocument(project.Template);
-                try {
-                    created.SaveAs(project.Path, new SaveAsOptions { OverwriteExistingFile = false });
-                }
-                finally {
-                    created.Close(false);
-                }
-                app.OpenAndActivateDocument(project.Path);
-            }
-            catch (Autodesk.Revit.Exceptions.ApplicationException ex) {
-                throw new AgentException("create_failed", $"Revit could not create '{project.Path}': {ex.Message}");
-            }
-            return AgentContext.Describe(app);
         }
 
         /// <summary>
@@ -309,9 +271,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// Dismissed dialogs are added to an object result as <c>dialogs</c>. <c>run</c> doesn't
         /// use this: its guard captures dialogs itself. <paramref name="failFastOnModalDialog"/>
-        /// is for requests that exist to tell the agent what Revit is doing: they answer
-        /// <c>revit_busy</c> naming the dialog as soon as a modal dialog blocks them, instead of
-        /// after the start timeout.
+        /// is for requests that tell the agent what Revit is doing or that open a
+        /// document: they answer <c>revit_busy</c> naming the dialog as soon as a modal dialog blocks
+        /// them, instead of after the start timeout. Requests that read or show the active model
+        /// wait for the start timeout.
         /// </remarks>
         private static JToken InvokeCapturingDialogs(
             Func<Autodesk.Revit.UI.UIApplication, Document, AgentDialogCapture, JToken> work, JObject parameters, string kind,

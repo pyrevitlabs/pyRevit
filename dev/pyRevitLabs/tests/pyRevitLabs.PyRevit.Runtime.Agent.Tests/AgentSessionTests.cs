@@ -897,5 +897,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             Assert.Contains("(set by your administrator)", message);
         }
+
+        [Fact]
+        public void CreatingAProjectIsOnlyRefusedUnderReadOnly() {
+            AgentPermissions.CheckNewProject(AgentPolicy.Ask);
+            AgentPermissions.CheckNewProject(AgentPolicy.Auto);
+            Assert.Equal("policy_readonly", CodeOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly)));
+            Assert.Contains("creating a project is disabled", MessageOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly)));
+            Assert.Contains("(set by your administrator)", MessageOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly, readOnlySetByAdministrator: true)));
+        }
     }
 }
