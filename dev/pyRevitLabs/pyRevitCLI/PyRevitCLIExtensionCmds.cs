@@ -335,11 +335,50 @@ namespace pyRevitCLI {
         }
 
         internal static void
-        UpdateExtension(bool all, string extName, GitInstallerCredentials credentials) {
-            if (all)
+        UpdateExtension(bool all, string extName, bool check, GitInstallerCredentials credentials) {
+            if (check)
+                CheckExtensionUpdates(all, extName, credentials);
+            else if (all)
                 PyRevitExtensions.UpdateAllInstalledExtensions(credentials);
             else if (extName != null)
                 PyRevitExtensions.UpdateExtension(extName, credentials);
+        }
+
+        /// <summary>
+        /// Prints how far each requested extension is behind its remote and sets the process exit code:
+        /// 0 when none is behind, <see cref="PyRevitCLIUpdateCheck.ExitCodeUpdateAvailable"/> when at least one is, and -1 when
+        /// an extension could not be checked.
+        /// </summary>
+        /// <remarks>
+        /// With <paramref name="all"/>, an extension that is not on a branch tracking a remote branch is
+        /// reported as skipped and does not count as a failure, and a failed check does not stop the
+        /// others. A single named extension that cannot be checked fails the command.
+        /// </remarks>
+        private static void
+        CheckExtensionUpdates(bool all, string extName, GitInstallerCredentials credentials) {
+            var extensions = all
+                ? PyRevitExtensions.GetInstalledExtensions().OrderBy(x => x.Name).ToList()
+                : new List<PyRevitExtension> { PyRevitExtensions.GetInstalledExtension(extName) };
+
+            int exitCode = 0;
+            foreach (var ext in extensions) {
+                if (all && !GitInstaller.HasConfiguredUpstream(ext.InstallPath)) {
+                    Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", ext.Name));
+                    continue;
+                }
+
+                try {
+                    var result = PyRevitExtensions.CheckExtensionUpdate(ext, credentials);
+                    Console.WriteLine(PyRevitCLIUpdateCheck.Describe(ext.Name, result));
+                    if (result.UpdateAvailable && exitCode == 0)
+                        exitCode = PyRevitCLIUpdateCheck.ExitCodeUpdateAvailable;
+                }
+                catch (PyRevitException ex) when (all) {
+                    logger.Error("{0}: could not check for updates | {1}", ext.Name, ex.Message);
+                    exitCode = -1;
+                }
+            }
+            Environment.ExitCode = exitCode;
         }
     }
 }

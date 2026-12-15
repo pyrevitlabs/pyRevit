@@ -95,6 +95,23 @@ $ pyrevit extensions update --all       # update all installed extension
 $ pyrevit extensions update pyApex      # update pyApex extension
 ```
 
+For a private repository, pass `--token`, or `--username` and `--password`. Without them, the command uses the credential stored for the extension, which `pyrevit extend --persist-credentials` and the extension manager in Revit write. The stored credential is encrypted with Windows DPAPI, so only the Windows user who stored it can use it. When it cannot be decrypted, the command stops and asks for `--token`.
+
+To see whether an extension is behind its repository without changing it, add `--check`:
+
+```powershell
+$ pyrevit extensions update pyApex --check
+pyApex: 2 commits behind origin/main
+```
+
+`--check` fetches from the repository, so it downloads the new commits, but it does not change the installed files. The exit code is for scripts:
+
+- `0`: the extension is not behind.
+- `1`: at least one checked extension is behind.
+- `-1`: a check failed, for example because the repository could not be reached or the credential was refused.
+
+`pyrevit extensions update --all --check` checks every installed extension. It skips an extension that is not on a branch tracking a remote branch, such as one checked out at a tag, and continues after a failed check. A single named extension in that state is an error.
+
 #### Managing Extensions Lookup Sources
 
 `pyrevit` can lookup in other places when searching for extensions. This means that you can define a `json` file with all your private extensions and add the path to the `pyrevit` sources. Your extensions will show up in search results from then on and can be installed by their name:

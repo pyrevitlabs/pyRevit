@@ -370,6 +370,7 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--all":      complete.PredictNothing,
+							"--check":    complete.PredictNothing,
 							"--log":      complete.PredictNothing,
 							"--password": complete.PredictNothing,
 							"--token":    complete.PredictNothing,
