@@ -4,12 +4,15 @@ using System.IO;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
     /// Creates the project of a <c>create_project</c> request in Revit.
     /// </summary>
     internal static class AgentProjectCreator {
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+
         /// <summary>
         /// Creates a project from a template, saves it to the requested path and opens it as the
         /// active document, so the user sees the model the agent is about to build.
@@ -42,6 +45,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
                 throw new AgentException("create_failed", $"Revit saved '{project.Path}' but could not open it: {ex.Message}");
             }
+            AgentSessions.AdoptOpenedDocuments(new[] { app.ActiveUIDocument.Document });
             return AgentContext.Describe(app);
         }
 
@@ -50,16 +54,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             try {
                 created.SaveAs(path, new SaveAsOptions { OverwriteExistingFile = false });
             }
-            finally {
-                CloseQuietly(created);
+            catch {
+                CloseAfterFailure(created);
+                throw;
             }
+            if (!created.Close(false))
+                throw new AgentException("create_failed",
+                    $"Revit saved '{path}' but kept the temporary project open, so it was not opened. Close it in Revit and open the file.");
         }
 
-        private static void CloseQuietly(Document document) {
+        private static void CloseAfterFailure(Document document) {
             try {
-                document.Close(false);
+                if (!document.Close(false))
+                    logger.Warn("Revit kept the unsaved new project open after SaveAs failed.");
             }
-            catch (Exception) {
+            catch (Exception ex) {
+                logger.Warn(ex, "Could not close the unsaved new project after SaveAs failed.");
             }
         }
 
