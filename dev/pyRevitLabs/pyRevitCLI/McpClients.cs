@@ -42,6 +42,17 @@ namespace pyRevitCLI {
 
         protected abstract void InstallRegistration(string command, bool project);
 
+        /// <summary>
+        /// Registers at user scope, resolving the client's config below <paramref name="home"/> and
+        /// <paramref name="appData"/> instead of the real profile folders.
+        /// </summary>
+        /// <remarks>
+        /// Clients configured through their own CLI ignore both folders; the CLI decides where it writes.
+        /// </remarks>
+        public virtual void InstallToUserProfile(string command, string home, string appData) {
+            Install(command, project: false);
+        }
+
         public void Uninstall(bool project) {
             if (project)
                 RejectLinkedProjectTargets();
@@ -273,6 +284,14 @@ namespace pyRevitCLI {
             if (project)
                 throw new PyRevitException(Kind + " only supports user-level MCP servers; drop --project.");
             var home = HomeFolder();
+            UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
+        }
+
+        public override void InstallToUserProfile(string command, string home, string appData) {
+            if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
+                base.InstallRegistration(command, project: false);
+                return;
+            }
             UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
         }
 
@@ -601,6 +620,10 @@ namespace pyRevitCLI {
 
         protected override void InstallRegistration(string command, bool project) {
             UpdateJsonConfig(ConfigPath(project), ServersKey, Entry(command));
+        }
+
+        public override void InstallToUserProfile(string command, string home, string appData) {
+            UpdateJsonConfig(UserConfigPath(home, appData), ServersKey, Entry(command));
         }
 
         protected override void RemoveRegistration(bool project) {

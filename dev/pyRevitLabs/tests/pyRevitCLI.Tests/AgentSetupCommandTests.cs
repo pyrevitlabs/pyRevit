@@ -185,4 +185,59 @@ public class AgentSetupCommandTests {
         Assert.Contains("--force", page);
         Assert.Contains("--json", page);
     }
+
+    [Fact]
+    public void AlreadySetUpReportsSkillsWhenInstalled() {
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up", true) }, json: false);
+
+        Assert.StartsWith("Cursor          already set up, skills installed", text);
+    }
+
+    [Fact]
+    public void AlreadySetUpWithoutSkillsShowsItsDetail() {
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up, skills not installed: x") }, json: false);
+
+        Assert.StartsWith("Cursor          already set up, skills not installed: x", text);
+    }
+
+    [Fact]
+    public void AgentHostIsEnabledWhenOffAndNotManaged() {
+        var enabled = false;
+
+        var note = PyRevitAgentSetup.EnableAgentHost(() => false, () => false, () => enabled = true);
+
+        Assert.True(enabled);
+        Assert.Equal("Agent host enabled.", note);
+    }
+
+    [Fact]
+    public void AgentHostAlreadyOnIsLeftAloneSilently() {
+        Assert.Null(PyRevitAgentSetup.EnableAgentHost(() => true, () => false, () => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void AgentHostManagedByAnAdministratorIsReportedAndNotChanged() {
+        var note = PyRevitAgentSetup.EnableAgentHost(() => false, () => true, () => throw new InvalidOperationException());
+
+        Assert.Contains("administrator", note);
+    }
+
+    [Fact]
+    public void AgentHostSetterFailureIsReportedNotThrown() {
+        var note = PyRevitAgentSetup.EnableAgentHost(() => false, () => false, () => throw new InvalidOperationException("disk full"));
+
+        Assert.Contains("disk full", note);
+        Assert.Contains("pyrevit configs agent enable", note);
+    }
+
+    [Theory]
+    [InlineData("agent", "status")]
+    [InlineData("agent", "run", "setup.py")]
+    [InlineData("agent", "skills", "install")]
+    public void OtherAgentVerbsStillParse(params string[] argv) {
+        var arguments = Parse(argv);
+
+        Assert.False(arguments["setup"].IsTrue);
+        Assert.True(arguments["agent"].IsTrue);
+    }
 }

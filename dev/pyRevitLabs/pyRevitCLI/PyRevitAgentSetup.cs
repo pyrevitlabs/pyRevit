@@ -36,12 +36,25 @@ namespace pyRevitCLI {
     /// Injected detection and actions for <see cref="PyRevitAgentSetup.Run"/>; keeps the planner free of I/O.
     /// </summary>
     internal class SetupContext {
+        /// <summary>Client ids to set up, in order.</summary>
         public IReadOnlyList<string> Clients { get; set; }
+
+        /// <summary>Whether the client is present; an undetected client is never registered.</summary>
         public Func<string, bool> IsDetected { get; set; }
+
+        /// <summary>Where the client's pyrevit registration points.</summary>
         public Func<string, RegistrationState> GetRegistration { get; set; }
+
+        /// <summary>Registers the client; returns the failure instead of throwing, or null on success.</summary>
         public Func<string, Exception> Register { get; set; }
+
+        /// <summary>Whether the client reads skill folders.</summary>
         public Func<string, bool> ReadsSkillFolders { get; set; }
+
+        /// <summary>Installs the client's skills; returns the failure instead of throwing, or null on success. Must be idempotent.</summary>
         public Func<string, Exception> InstallSkills { get; set; }
+
+        /// <summary>Replaces a registration that points at another pyrevit.exe.</summary>
         public bool Force { get; set; }
     }
 
@@ -139,6 +152,27 @@ namespace pyRevitCLI {
             return !succeeded && results.Any(r => r.Outcome == SetupOutcome.Failed) ? 1 : 0;
         }
 
+        /// <summary>
+        /// Turns the agent host on when it is off, and says what happened.
+        /// </summary>
+        /// <returns>
+        /// A one-line note, or null when the host was already on. Never throws: an administrator-managed setting
+        /// or a failing setter is reported in the note.
+        /// </returns>
+        public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable) {
+            if (isEnabled())
+                return null;
+            if (isManaged())
+                return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
+            try {
+                enable();
+                return "Agent host enabled.";
+            }
+            catch (Exception ex) {
+                return "Could not enable the agent host (" + ex.Message + "). Run 'pyrevit configs agent enable'.";
+            }
+        }
+
         private static string DisplayName(string id) {
             return ClientTable.Where(c => c.Id == id).Select(c => c.Display).FirstOrDefault() ?? id;
         }
@@ -148,7 +182,7 @@ namespace pyRevitCLI {
                 case SetupOutcome.Connected:
                     return result.SkillsInstalled ? "connected, skills installed" : result.Detail;
                 case SetupOutcome.AlreadySetUp:
-                    return "already set up";
+                    return result.SkillsInstalled ? "already set up, skills installed" : result.Detail;
                 case SetupOutcome.Failed:
                     return "failed: " + result.Detail;
                 default:
@@ -161,8 +195,8 @@ namespace pyRevitCLI {
         /// </summary>
         /// <remarks>
         /// Undetected clients are never registered. A registration pointing at another pyrevit.exe is replaced
-        /// only when <see cref="SetupContext.Force"/> is set. A registration already pointing here is left alone,
-        /// skills included. A skills failure keeps the client <see cref="SetupOutcome.Connected"/>.
+        /// only when <see cref="SetupContext.Force"/> is set. A registration already pointing here is not registered
+        /// again, but its skills are still installed (idempotent). A skills failure keeps the client <see cref="SetupOutcome.Connected"/>.
         /// </remarks>
         public static IReadOnlyList<SetupResult> Run(SetupContext ctx) {
             var results = new List<SetupResult>();
@@ -182,8 +216,15 @@ namespace pyRevitCLI {
                 return new SetupResult(client, SetupOutcome.SkippedNotFound, "not found on this machine", false);
 
             var state = ctx.GetRegistration(client);
-            if (state == RegistrationState.RegisteredHere)
-                return new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", false);
+            if (state == RegistrationState.RegisteredHere) {
+                if (!ctx.ReadsSkillFolders(client))
+                    return new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", false);
+                var refreshFailure = ctx.InstallSkills(client);
+                return refreshFailure == null
+                    ? new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", true)
+                    : new SetupResult(client, SetupOutcome.AlreadySetUp,
+                        "already set up, skills not installed: " + refreshFailure.Message, false);
+            }
             if (state == RegistrationState.RegisteredElsewhere && !ctx.Force)
                 return new SetupResult(client, SetupOutcome.SkippedOtherInstall,
                     "already connected to a different pyRevit install; use --force to replace it", false);

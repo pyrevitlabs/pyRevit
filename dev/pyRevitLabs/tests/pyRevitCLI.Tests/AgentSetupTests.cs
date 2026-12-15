@@ -77,16 +77,35 @@ public class AgentSetupTests {
         Assert.Equal(SetupOutcome.Connected, results[1].Outcome);
     }
 
-    /// <summary>A client already registered to this install is left alone, skills included.</summary>
+    /// <summary>A client already registered to this install is not registered again, but skills are still installed.</summary>
     [Fact]
-    public void RegisteredHereIsAlreadySetUpAndWritesNothing() {
+    public void RegisteredHereIsAlreadySetUpWithoutRegisteringAndStillInstallsSkills() {
         var probe = new Probe();
         probe.State["claude"] = RegistrationState.RegisteredHere;
+        probe.State["cursor"] = RegistrationState.RegisteredHere;
         var results = PyRevitAgentSetup.Run(probe.Context());
 
         Assert.Equal(SetupOutcome.AlreadySetUp, results[0].Outcome);
+        Assert.True(results[0].SkillsInstalled);
         Assert.DoesNotContain("claude", probe.Registered);
-        Assert.DoesNotContain("claude", probe.SkillsFor);
+        Assert.Contains("claude", probe.SkillsFor);
+        Assert.Equal(SetupOutcome.AlreadySetUp, results[2].Outcome);
+        Assert.False(results[2].SkillsInstalled);
+        Assert.DoesNotContain("cursor", probe.SkillsFor);
+    }
+
+    /// <summary>A skills failure on an already set up client is reported in its detail, not as a failure.</summary>
+    [Fact]
+    public void AlreadySetUpWithSkillsFailureReportsItInTheDetail() {
+        var probe = new Probe();
+        probe.State["claude"] = RegistrationState.RegisteredHere;
+        var context = probe.Context(new[] { "claude" });
+        context.InstallSkills = _ => new InvalidOperationException("alpha (edited)");
+        var result = PyRevitAgentSetup.Run(context).Single();
+
+        Assert.Equal(SetupOutcome.AlreadySetUp, result.Outcome);
+        Assert.False(result.SkillsInstalled);
+        Assert.Contains("alpha (edited)", result.Detail);
     }
 
     /// <summary>A registration pointing at another pyrevit.exe is kept without --force.</summary>

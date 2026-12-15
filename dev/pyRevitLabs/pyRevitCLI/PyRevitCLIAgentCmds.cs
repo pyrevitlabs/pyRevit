@@ -795,59 +795,75 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// <c>pyrevit agent setup</c>: registers the pyrevit MCP server with the AI apps found on this machine,
-        /// installs the user-scope skills for the ones that read skill folders and enables the agent host.
+        /// installs the user-scope skills for the ones that read skill folders and turns the agent host on.
         /// </summary>
         /// <param name="client">One client name from <see cref="PyRevitAgentSetup.ClientIds"/>, or null for every detected client.</param>
+        /// <param name="force">Replace a registration that points at another pyrevit.exe.</param>
+        /// <param name="json">Print a JSON array instead of plain lines; the agent host is still turned on, silently.</param>
         /// <remarks>
         /// An explicit <paramref name="client"/> skips detection, so a client whose tool is missing can still be
-        /// registered; registration state and <paramref name="force"/> still apply. Sets
-        /// <see cref="Environment.ExitCode"/> per <see cref="PyRevitAgentSetup.ExitCode"/>.
+        /// registered; registration state and <paramref name="force"/> still apply. The agent host is enabled when
+        /// any client ended up connected or already set up. Sets <see cref="Environment.ExitCode"/> per
+        /// <see cref="PyRevitAgentSetup.ExitCode"/>.
         /// </remarks>
         /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
         public static void SetupAgent(string client, bool force, bool json) {
+            if (client != null)
+                PyRevitAgentSetup.ParseClient(client);
+
+            var results = PyRevitAgentSetup.Run(BuildSetupContext(
+                client, force,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                PyRevitAgentSkills.ShippedSkillsDir));
+
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json));
+            var hostNote = results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
+                ? PyRevitAgentSetup.EnableAgentHost(
+                    PyRevitConfigs.GetAgentEnabled,
+                    () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
+                    () => PyRevitConfigs.SetAgentEnabled(true))
+                : null;
+            if (hostNote != null && !json)
+                Console.WriteLine(hostNote);
+            Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
+        }
+
+        /// <summary>
+        /// Wires <see cref="PyRevitAgentSetup.Run"/> to the real client registrations and the skills installer,
+        /// resolving every user-level path below <paramref name="home"/> and <paramref name="appData"/>.
+        /// </summary>
+        /// <param name="client">One client name, which skips detection, or null for every client.</param>
+        /// <param name="shippedSkillsDir">The folder holding the shipped skills.</param>
+        /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
+        internal static SetupContext BuildSetupContext(string client, bool force, string home, string appData, string shippedSkillsDir) {
             var explicitClient = client != null;
             if (explicitClient)
                 PyRevitAgentSetup.ParseClient(client);
 
-            var results = PyRevitAgentSetup.Run(new SetupContext {
+            return new SetupContext {
                 Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
-                IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(),
-                GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(),
+                IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(home, appData),
+                GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(home, appData),
                 Register = id => PyRevitAgentSetup.Quietly(() =>
-                    McpClient.For(PyRevitAgentSetup.ParseClient(id)).Install(Environment.ProcessPath, project: false)),
+                    McpClient.For(PyRevitAgentSetup.ParseClient(id)).InstallToUserProfile(Environment.ProcessPath, home, appData)),
                 ReadsSkillFolders = id => true,
-                InstallSkills = id => PyRevitAgentSetup.Quietly(() => InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id))),
+                InstallSkills = id => PyRevitAgentSetup.Quietly(() =>
+                    InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id), home, shippedSkillsDir)),
                 Force = force,
-            });
-
-            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json));
-            if (!json) {
-                var hostNote = EnableAgentHostForSetup(results);
-                if (hostNote != null)
-                    Console.WriteLine(hostNote);
-            }
-            Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
+            };
         }
 
-        private static void InstallUserSkillsFor(McpClientKind kind) {
-            var context = SkillsContext(PyRevitAgentSetup.SkillsTarget(kind), "user", null);
+        private static void InstallUserSkillsFor(McpClientKind kind, string home, string shippedSkillsDir) {
+            var context = SkillContext.Create(
+                PyRevitAgentSetup.SkillsTarget(kind), "user", null, Environment.CurrentDirectory, home, shippedSkillsDir);
             var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
-            ThrowOnFailures(report);
-        }
-
-        private static string EnableAgentHostForSetup(IReadOnlyList<SetupResult> results) {
-            if (!results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
-                || PyRevitConfigs.GetAgentEnabled())
-                return null;
-            if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey))
-                return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
-            try {
-                PyRevitConfigs.SetAgentEnabled(true);
-                return "Agent host enabled.";
-            }
-            catch (Exception ex) {
-                return "Could not enable the agent host (" + ex.Message + "). Run 'pyrevit configs agent enable'.";
-            }
+            var notWritten = report.Actions
+                .Where(action => action.State != SkillState.Installed && action.State != SkillState.Updated && action.State != SkillState.Current)
+                .Select(action => $"{action.Skill} ({action.State.Label()})")
+                .ToList();
+            if (notWritten.Count > 0)
+                throw new PyRevitException(string.Join(", ", notWritten.Concat(report.Warnings)));
         }
 
         /// <summary>

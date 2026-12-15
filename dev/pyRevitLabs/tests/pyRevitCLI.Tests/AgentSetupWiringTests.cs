@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace pyRevitCLI.Tests;
+
+/// <summary>Runs the real setup wiring against a temp home, so nothing touches the real profile.</summary>
+[Collection(CliGlobalState.Name)]
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Integration")]
+public class AgentSetupWiringTests : IDisposable {
+    private readonly string temp = Directory.CreateTempSubdirectory("pyrevit-setup-wiring-").FullName;
+    private readonly string home;
+    private readonly string appData;
+    private readonly string shipped;
+    private readonly ClientCliRecorder cli = new ClientCliRecorder();
+
+    public AgentSetupWiringTests() {
+        home = Directory.CreateDirectory(Path.Combine(temp, "home")).FullName;
+        appData = Directory.CreateDirectory(Path.Combine(temp, "appdata")).FullName;
+        shipped = Directory.CreateDirectory(Path.Combine(temp, "shipped", "alpha")).Parent.FullName;
+        File.WriteAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "---\nname: alpha\ndescription: Use when testing alpha.\n---\nbody\n");
+        PyRevitCLIAgentCmds.ClientToolFound = tool => false;
+    }
+
+    public void Dispose() {
+        cli.Dispose();
+        Directory.Delete(temp, recursive: true);
+    }
+
+    private IReadOnlyList<SetupResult> Run(string client = null, bool force = false) =>
+        PyRevitAgentSetup.Run(PyRevitCLIAgentCmds.BuildSetupContext(client, force, home, appData, shipped));
+
+    private string Cursor => Path.Combine(home, ".cursor", "mcp.json");
+
+    private string Write(string path, string text) {
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    [Fact]
+    public void NothingDetectedWritesNothing() {
+        var results = Run();
+
+        Assert.All(results, r => Assert.Equal(SetupOutcome.SkippedNotFound, r.Outcome));
+        Assert.Empty(Directory.GetFileSystemEntries(home));
+        Assert.Empty(Directory.GetFileSystemEntries(appData));
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void AnExplicitClientWritesOnlyThatClientAndItsSkills() {
+        var results = Run("cursor");
+
+        Assert.Equal(SetupOutcome.Connected, results.Single().Outcome);
+        Assert.True(results.Single().SkillsInstalled);
+        Assert.Contains("pyrevit", File.ReadAllText(Cursor));
+        Assert.True(File.Exists(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".claude")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void ClaudeIsRegisteredThroughItsCliAndGetsClaudeSkills() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude";
+
+        var results = Run();
+
+        Assert.Equal(SetupOutcome.Connected, results.Single(r => r.Client == "claude").Outcome);
+        Assert.Contains(cli.Calls, call => call.StartsWith("claude mcp add"));
+        Assert.True(File.Exists(Path.Combine(home, ".claude", "skills", "alpha", "SKILL.md")));
+        Assert.All(results.Where(r => r.Client != "claude"), r => Assert.Equal(SetupOutcome.SkippedNotFound, r.Outcome));
+    }
+
+    [Fact]
+    public void ExplicitCodexWithoutItsToolWritesTheTomlUnderTheTempHome() {
+        var results = Run("codex");
+
+        Assert.Equal(SetupOutcome.Connected, results.Single().Outcome);
+        Assert.Contains("[mcp_servers.pyrevit]", File.ReadAllText(Path.Combine(home, ".codex", "config.toml")));
+    }
+
+    [Fact]
+    public void AnotherInstallIsLeftByteIdenticalUnlessForced() {
+        var other = "{\"mcpServers\":{\"pyrevit\":{\"command\":\"C:\\\\other\\\\pyrevit.exe\"}}}";
+        Write(Cursor, other);
+        var before = File.ReadAllBytes(Cursor);
+
+        Assert.Equal(SetupOutcome.SkippedOtherInstall, Run("cursor").Single().Outcome);
+        Assert.Equal(before, File.ReadAllBytes(Cursor));
+
+        Assert.Equal(SetupOutcome.Connected, Run("cursor", force: true).Single().Outcome);
+        Assert.Contains(Path.GetFileName(Environment.ProcessPath), File.ReadAllText(Cursor));
+        Assert.DoesNotContain("other", File.ReadAllText(Cursor));
+    }
+
+    [Fact]
+    public void OneClientFailingDoesNotStopTheNext() {
+        Write(Cursor, "{ not json");
+        Directory.CreateDirectory(Path.Combine(appData, "Code", "User"));
+
+        var results = Run();
+
+        Assert.Equal(SetupOutcome.Failed, results.Single(r => r.Client == "cursor").Outcome);
+        Assert.Equal(SetupOutcome.Connected, results.Single(r => r.Client == "vscode").Outcome);
+        Assert.Equal("{ not json", File.ReadAllText(Cursor));
+    }
+
+    [Fact]
+    public void RerunStillInstallsSkillsAndReportsEditedOnesHonestly() {
+        Run("cursor");
+        var skill = Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md");
+        File.WriteAllText(skill, "edited by hand\n");
+
+        var second = Run("cursor").Single();
+
+        Assert.Equal(SetupOutcome.AlreadySetUp, second.Outcome);
+        Assert.False(second.SkillsInstalled);
+        Assert.Contains("alpha", second.Detail);
+        Assert.Equal("edited by hand\n", File.ReadAllText(skill));
+    }
+
+    [Fact]
+    public void RerunWithEverythingInPlaceReportsSkillsInstalled() {
+        Run("cursor");
+
+        var second = Run("cursor").Single();
+
+        Assert.Equal(SetupOutcome.AlreadySetUp, second.Outcome);
+        Assert.True(second.SkillsInstalled);
+    }
+}
