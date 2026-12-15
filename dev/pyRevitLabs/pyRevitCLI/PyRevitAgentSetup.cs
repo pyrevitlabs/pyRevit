@@ -1,5 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+using pyRevitLabs.Common;
+using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI {
     /// <summary>
@@ -48,6 +53,109 @@ namespace pyRevitCLI {
     /// never stops the next one.
     /// </remarks>
     internal static class PyRevitAgentSetup {
+        private static readonly (string Id, McpClientKind Kind, string Display, string SkillsTarget)[] ClientTable = {
+            ("claude", McpClientKind.Claude, "Claude Code", "claude"),
+            ("codex", McpClientKind.Codex, "Codex", "agents"),
+            ("cursor", McpClientKind.Cursor, "Cursor", "agents"),
+            ("vscode", McpClientKind.VSCode, "VS Code", "agents"),
+            ("opencode", McpClientKind.OpenCode, "opencode", "agents"),
+        };
+
+        /// <summary>
+        /// The client names <c>--client</c> accepts, in the order setup runs them.
+        /// </summary>
+        public static IReadOnlyList<string> ClientIds { get; } = ClientTable.Select(c => c.Id).ToList();
+
+        /// <summary>
+        /// Maps a <c>--client</c> value to its <see cref="McpClientKind"/>, ignoring case.
+        /// </summary>
+        /// <exception cref="PyRevitException">The name is not one of <see cref="ClientIds"/>.</exception>
+        public static McpClientKind ParseClient(string name) {
+            var match = ClientTable.Where(c => string.Equals(c.Id, name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (match.Count == 0)
+                throw new PyRevitException($"Unknown client \"{name}\". Valid clients: {string.Join(", ", ClientIds)}.");
+            return match[0].Kind;
+        }
+
+        /// <summary>
+        /// The <c>agent skills</c> target whose folder the client reads.
+        /// </summary>
+        public static string SkillsTarget(McpClientKind kind) {
+            return ClientTable.First(c => c.Kind == kind).SkillsTarget;
+        }
+
+        /// <summary>
+        /// Runs <paramref name="action"/> with console output discarded and returns the exception it threw, or null.
+        /// </summary>
+        /// <remarks>
+        /// The convention for every <see cref="SetupContext"/> action: failures come back as the returned
+        /// <see cref="Exception"/>, never thrown. The client installers print per-client lines that would
+        /// pollute the report and <c>--json</c>.
+        /// </remarks>
+        public static Exception Quietly(Action action) {
+            var previous = Console.Out;
+            Console.SetOut(TextWriter.Null);
+            try {
+                action();
+                return null;
+            }
+            catch (Exception ex) {
+                return ex;
+            }
+            finally {
+                Console.SetOut(previous);
+            }
+        }
+
+        /// <summary>
+        /// Renders the results as plain lines with one next step, or as a JSON array when <paramref name="json"/> is set.
+        /// </summary>
+        public static string FormatReport(IReadOnlyList<SetupResult> results, bool json) {
+            if (json)
+                return new JArray(results.Select(r => new JObject {
+                    ["client"] = r.Client,
+                    ["outcome"] = r.Outcome.ToString(),
+                    ["detail"] = r.Detail,
+                    ["skillsInstalled"] = r.SkillsInstalled,
+                })).ToString(pyRevitLabs.Json.Formatting.Indented);
+
+            var lines = results.Select(r => $"{DisplayName(r.Client),-16}{OutcomeText(r)}").ToList();
+            var connected = results.Where(r => r.Outcome == SetupOutcome.Connected).Select(r => DisplayName(r.Client)).ToList();
+            if (connected.Count > 0)
+                lines.Add($"Next: restart {string.Join(", ", connected)}, then ask the assistant about the open Revit model.");
+            else if (results.Any(r => r.Outcome == SetupOutcome.AlreadySetUp))
+                lines.Add("Next: ask the assistant about the open Revit model.");
+            else if (results.All(r => r.Outcome == SetupOutcome.SkippedNotFound))
+                lines.Add("No supported AI app was found. Name one with --client=<" + string.Join("|", ClientIds)
+                    + ">, or run 'pyrevit mcp install <client>'.");
+            return string.Join(Environment.NewLine, lines);
+        }
+
+        /// <summary>
+        /// 1 when at least one client was attempted and none succeeded, otherwise 0.
+        /// </summary>
+        public static int ExitCode(IReadOnlyList<SetupResult> results) {
+            var succeeded = results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp);
+            return !succeeded && results.Any(r => r.Outcome == SetupOutcome.Failed) ? 1 : 0;
+        }
+
+        private static string DisplayName(string id) {
+            return ClientTable.Where(c => c.Id == id).Select(c => c.Display).FirstOrDefault() ?? id;
+        }
+
+        private static string OutcomeText(SetupResult result) {
+            switch (result.Outcome) {
+                case SetupOutcome.Connected:
+                    return result.SkillsInstalled ? "connected, skills installed" : result.Detail;
+                case SetupOutcome.AlreadySetUp:
+                    return "already set up";
+                case SetupOutcome.Failed:
+                    return "failed: " + result.Detail;
+                default:
+                    return "skipped: " + result.Detail;
+            }
+        }
+
         /// <summary>
         /// Sets up each client in order and returns one result per client.
         /// </summary>

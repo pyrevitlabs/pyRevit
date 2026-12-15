@@ -794,6 +794,63 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// <c>pyrevit agent setup</c>: registers the pyrevit MCP server with the AI apps found on this machine,
+        /// installs the user-scope skills for the ones that read skill folders and enables the agent host.
+        /// </summary>
+        /// <param name="client">One client name from <see cref="PyRevitAgentSetup.ClientIds"/>, or null for every detected client.</param>
+        /// <remarks>
+        /// An explicit <paramref name="client"/> skips detection, so a client whose tool is missing can still be
+        /// registered; registration state and <paramref name="force"/> still apply. Sets
+        /// <see cref="Environment.ExitCode"/> per <see cref="PyRevitAgentSetup.ExitCode"/>.
+        /// </remarks>
+        /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
+        public static void SetupAgent(string client, bool force, bool json) {
+            var explicitClient = client != null;
+            if (explicitClient)
+                PyRevitAgentSetup.ParseClient(client);
+
+            var results = PyRevitAgentSetup.Run(new SetupContext {
+                Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
+                IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(),
+                GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(),
+                Register = id => PyRevitAgentSetup.Quietly(() =>
+                    McpClient.For(PyRevitAgentSetup.ParseClient(id)).Install(Environment.ProcessPath, project: false)),
+                ReadsSkillFolders = id => true,
+                InstallSkills = id => PyRevitAgentSetup.Quietly(() => InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id))),
+                Force = force,
+            });
+
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json));
+            if (!json) {
+                var hostNote = EnableAgentHostForSetup(results);
+                if (hostNote != null)
+                    Console.WriteLine(hostNote);
+            }
+            Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
+        }
+
+        private static void InstallUserSkillsFor(McpClientKind kind) {
+            var context = SkillsContext(PyRevitAgentSetup.SkillsTarget(kind), "user", null);
+            var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
+            ThrowOnFailures(report);
+        }
+
+        private static string EnableAgentHostForSetup(IReadOnlyList<SetupResult> results) {
+            if (!results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
+                || PyRevitConfigs.GetAgentEnabled())
+                return null;
+            if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey))
+                return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
+            try {
+                PyRevitConfigs.SetAgentEnabled(true);
+                return "Agent host enabled.";
+            }
+            catch (Exception ex) {
+                return "Could not enable the agent host (" + ex.Message + "). Run 'pyrevit configs agent enable'.";
+            }
+        }
+
+        /// <summary>
         /// Registers <c>pyrevit mcp</c> with an MCP client.
         /// </summary>
         /// <remarks>
