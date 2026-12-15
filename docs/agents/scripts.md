@@ -25,9 +25,9 @@ active one, and is `None` otherwise. Assign `result` to return data. It is seria
   scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
   text or numbers, and two keys that decode to the same text fail the run.
 
-Printed output is captured too. The host keeps its first 64 KB (`output_truncated: true`
+Printed output is captured too. The host keeps its first 65,536 characters (`output_truncated: true`
 when there was more; the rest is dropped while the script prints), and the MCP tools return
-the first 8 KB of that inline; see [Calls and results](tools.md#calls-and-results). The cap counts every
+the first 8,192 of those inline; see [Calls and results](tools.md#calls-and-results). The cap counts every
 character ever written, so `truncate(0)` or `seek` does not make room for more.
 
 ```python

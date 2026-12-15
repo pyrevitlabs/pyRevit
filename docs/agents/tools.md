@@ -53,7 +53,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - `run_modify` takes a script or a reviewed `operation` id with its `inputs` (exactly one of the two). `dry_run=true` previews the change set and rolls back. A committed run needs the user's approval under policy `ask`; see [Approval and policy](approval.md).
 - `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order. A top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace, so give modules unique names. A workspace folder that is already on `sys.path` is moved last for the run and put back afterwards. Its modules are re-imported fresh every run.
 - `timeout_s` (default 300) stops a script that runs too long, except in [reckless mode](approval.md#reckless-mode); see the timeout rules in [Script contract](scripts.md#script-contract).
-- `get_run` returns a recorded run: response, script, and the first 32 KB page of a result too large to return inline. With `offset` or `length` it returns only `run_id` and that page of the result; `length` defaults to 32768 characters, at most 204800.
+- `get_run` returns a recorded run: response, script, and the first page of a result too large to return inline. With `offset` or `length` it returns only `run_id` and `result_page`, which is `null` when the run has no result. `length` defaults to 32,768 characters, at most 204,800.
 - `get_recording` returns a [recording](records.md#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. It works without Revit.
 - `list_automation` works without Revit. `run_automation` runs an operation as a rolled-back query and accepts no Python source. See [Automation operations](#automation-operations).
 
@@ -98,11 +98,14 @@ should ask the user to approve each run call.
 failures, dialogs and blocked operations follow, and `exports` lists the files the run
 exported (the first 20, with `exports_note` when there are more).
 
-The result is returned inline when its JSON is at most 32 KB. A larger one is replaced by
-`result_truncated: true`, a `result_summary` that gives its type and size (for an object, the
-type and size of its first fields, within 4 KB) and a `result_note` that says to page it with
-`get_run`. Output is returned up to its first 8 KB, with `output_truncated: true` and an
-`output_note` when there is more; `get_run` returns the output the host recorded.
+The result is returned inline when its JSON is at most 32,768 characters. A larger one is
+replaced by `result_truncated: true`, a `result_summary` that gives its type and size (for an
+object, the type and size of its first fields, within 4,096 characters) and a `result_note` that
+says to page it with `get_run`. A result over the host's 262,144-character limit is saved to
+`result.json` and never reaches the MCP server, so its response has `result_truncated` and
+`result_note` but no `result_summary`. Output is returned up to its first 8,192 characters, with
+`output_truncated: true` and an `output_note` when there is more; `get_run` returns the output
+the host recorded.
 
 The change set starts with `summary`, one line the host builds from every change, for example
 `added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1
