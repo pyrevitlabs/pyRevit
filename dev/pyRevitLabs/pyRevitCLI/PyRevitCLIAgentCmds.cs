@@ -395,6 +395,13 @@ namespace pyRevitCLI {
                 + "or refuses it, so a request that is still waiting in Revit, or never arrived, has no record yet.";
         }
 
+        /// <summary>
+        /// <c>pyrevit agent show</c>: prints a run's request, script and response.
+        /// </summary>
+        /// <remarks>
+        /// Agents use this to recover a cancelled call, so the JSON records are printed without
+        /// <see cref="PyRevitMcpRunResults.LocalOnlyFields"/>; the run folder keeps them.
+        /// </remarks>
         public static void ShowRun(string runId) {
             var runDir = PyRevitAgentClient.FindRunDir(runId)
                 ?? throw new PyRevitException(NoRunMessage(runId));
@@ -405,8 +412,21 @@ namespace pyRevitCLI {
                     continue;
                 Console.WriteLine();
                 Console.WriteLine("--- " + file);
-                Console.WriteLine(File.ReadAllText(path));
+                Console.WriteLine(ShownRecord(path));
             }
+        }
+
+        private static string ShownRecord(string path) {
+            var text = File.ReadAllText(path);
+            if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                return text;
+            try {
+                if (JsonText.Parse(text) is JObject record)
+                    return PyRevitMcpRunResults.WithoutLocalOnlyFields(record).ToString(Formatting.Indented);
+            }
+            catch (JsonException) {
+            }
+            return text;
         }
 
         private static readonly string[] LockableKeys = {

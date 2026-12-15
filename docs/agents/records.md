@@ -36,8 +36,8 @@ name, or `null` for `pyrevit agent run`), `os_user` (the Windows account Revit r
 `received_utc`. The final `response.json` of a run that started adds `started_utc` and
 `finished_utc`; a provisional record has neither, and a `not_run` record adds `finished_utc`.
 Times are ISO 8601 in UTC. `pyrevit agent runs` shows the client. `os_user` and `revit_user`
-stay in the local records: `get_run` and `pyrevit agent run` leave them out, so they don't
-reach the agent's model provider.
+stay in the local records: `get_run`, `pyrevit agent run` and `pyrevit agent show` leave them
+out, so they don't reach the agent's model provider.
 
 For runs that start, `response.json` (and `get_run`) also carries `timings_ms`, the run's
 wall-clock breakdown in milliseconds. Host phases, in order: `queue_wait` (request parsed to

@@ -254,4 +254,19 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.False(arguments["capture"].IsTrue);
         Assert.Equal("dry_run", PyRevitCLIArguments.Value(arguments, "--mode"));
     }
+
+    [Fact]
+    public void ShowRunPrintsTheRecordsWithoutTheUserNames() {
+        host.AddRun("abc123def456",
+            response: "{\"status\":\"ok\",\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}",
+            script: "result = 1",
+            requestId: "req-0123456789ab");
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.ShowRun("abc123def456"));
+
+        Assert.Contains("claude-code", printed);
+        Assert.Contains("result = 1", printed);
+        Assert.DoesNotContain("jdoe", printed);
+        Assert.DoesNotContain("John Doe", printed);
+    }
 }
