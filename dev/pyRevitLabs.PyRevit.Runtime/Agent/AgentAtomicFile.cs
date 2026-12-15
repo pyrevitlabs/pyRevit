@@ -21,9 +21,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <exception cref="IOException">The write or the rename failed.</exception>
         /// <exception cref="UnauthorizedAccessException">The folder can't be written.</exception>
         public static void WriteAllText(string path, string text, Encoding encoding) {
+            Write(path, temp => File.WriteAllText(temp, text, encoding));
+        }
+
+        /// <summary>
+        /// Runs <paramref name="writeTemp"/> on the temporary path, then renames the file into
+        /// place; on any failure deletes the temporary file and rethrows.
+        /// </summary>
+        internal static void Write(string path, Action<string> writeTemp) {
             var temp = path + TempSuffix;
             try {
-                File.WriteAllText(temp, text, encoding);
+                writeTemp(temp);
                 File.Move(temp, path);
             }
             catch {
