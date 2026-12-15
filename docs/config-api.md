@@ -103,8 +103,10 @@ remain 1:1 delegations on read, so they are counted above.
 
 ### Coverage
 
-The three typed sections declare 35 properties. 34 of them have a flat alias,
-counting `Debug` and `Verbose` under `log_level`. The one without is
+The three typed sections declare 38 properties. 34 of them have a flat alias,
+counting `Debug` and `Verbose` under `log_level`. The four without are
+`core.ShowTabIcons`, `core.OutputOpenOnRevitMonitor` and
+`core.OutputKeepOnTop`, which are read and written as typed properties, and
 `core.UserExtensions`, which is read and written through
 `get_option`/`set_option` — see [Raw escape hatches](#raw-escape-hatches).
 

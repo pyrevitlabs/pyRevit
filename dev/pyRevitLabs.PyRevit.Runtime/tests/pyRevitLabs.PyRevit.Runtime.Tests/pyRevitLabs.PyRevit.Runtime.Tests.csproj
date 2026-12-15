@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="..\..\..\pyRevitLoader\Source\CheckBoxHandlerRegistry.cs" Link="Source\CheckBoxHandlerRegistry.cs" />
     <Compile Include="..\..\..\pyRevitLoader\Source\BundleModuleIsolation.cs" Link="Source\BundleModuleIsolation.cs" />
+    <Compile Include="..\..\..\pyRevitLoader\Source\RecursionLimitGuard.cs" Link="Source\RecursionLimitGuard.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <ProjectReference Include="..\..\2024\pyRevitLabs.PyRevit.Runtime.2024.csproj" AdditionalProperties="Configuration=Debug IPY342;SkipPyRevitDeploy=true" />

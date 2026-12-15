@@ -59,6 +59,54 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
             Assert.IsFalse(decision.Skip, decision.Reason);
         }
 
+        private static readonly string[] RoslynFileNames = {
+            "Microsoft.CodeAnalysis.dll",
+            "Microsoft.CodeAnalysis.CSharp.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.dll",
+        };
+
+        [TestMethod]
+        public void ShouldSkip_RejectsRoslynOnNetCore() {
+            foreach (var fileName in RoslynFileNames) {
+                var decision = AssemblyLoadPolicy.ShouldSkip(fileName);
+
+                Assert.IsTrue(
+                    decision.Skip,
+                    "'" + fileName + "' must be skipped on .NET. " + decision.Reason);
+            }
+        }
+
+        [TestMethod]
+        public void ShouldSkip_AllowsRoslynOnNetFramework() {
+            foreach (var fileName in RoslynFileNames) {
+                var decision = AssemblyLoadPolicy.ShouldSkip(fileName, isolatedOnNetCore: false);
+
+                Assert.IsFalse(
+                    decision.Skip,
+                    "'" + fileName + "' must not be skipped on .NET Framework. " + decision.Reason);
+            }
+        }
+
+        [TestMethod]
+        public void Loader_InstallsTheRoslynLoadContextOnNetCoreBeforeLoadingAssemblies() {
+            AssertInstallsRoslynLoadContext("PyRevitLoaderApplication.cs", "LoadAssembliesInFolder(LoaderPath, hostYear)");
+        }
+
+        [TestMethod]
+        public void Runner_InstallsTheRoslynLoadContextOnNetCoreBeforeLoadingAssemblies() {
+            AssertInstallsRoslynLoadContext("PyRevitRunnerApplication.cs", "LoadAssembliesInFolder(LoaderPath, runtimeYear)");
+        }
+
+        private static void AssertInstallsRoslynLoadContext(string sourceFile, string loadCall) {
+            var source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", sourceFile))
+                .Replace("\r\n", "\n");
+
+            var guardedInstall = "#if !NETFRAMEWORK\n            RoslynLoadContext.Install(LoaderPath, commonFolder);\n#endif\n";
+            var install = source.IndexOf(guardedInstall, StringComparison.Ordinal);
+            Assert.IsTrue(install >= 0, "The install must sit inside '#if !NETFRAMEWORK'.");
+            Assert.IsTrue(install < source.IndexOf(loadCall, StringComparison.Ordinal));
+        }
+
         [TestMethod]
         public void ShouldSkip_MatchesTheFileNameOfAPath() {
             var decision = AssemblyLoadPolicy.ShouldSkip(

@@ -138,7 +138,12 @@ class SectionBox3DStateData(object):
 
 @moduleutils.mark(basetypes.COPYPASTE_MARKER_PROPNAME)
 class SectionBox3DStateAction(basetypes.CopyPasteStateAction):
-    """Copies and restores the section box and orientation of a 3D view."""
+    """Copies and restores the section box and orientation of a 3D view.
+
+    Note:
+        Revit refuses to reorient a locked 3D view, so pasting onto one applies
+        only the section box and tells the user the orientation was kept.
+    """
 
     name = text("sectionbox_3Dstate_action_name")
     invalid_context_msg = "You must be on a 3D view to copy and paste 3D section box."
@@ -161,11 +166,16 @@ class SectionBox3DStateAction(basetypes.CopyPasteStateAction):
             slot_name=self.__class__.__name__, this_project=False
         )
 
+        active_view = revit.active_view
         active_ui_view = revit.uidoc.GetOpenUIViews()[0]
+        orientation_locked = active_view.IsLocked
         with revit.Transaction(text("paste_section_box")):
-            revit.active_view.SetSectionBox(sb3d_data.section_box)
-            revit.active_view.SetOrientation(sb3d_data.view_orientation)
+            active_view.SetSectionBox(sb3d_data.section_box)
+            if not orientation_locked:
+                active_view.SetOrientation(sb3d_data.view_orientation)
         active_ui_view.ZoomToFit()
+        if orientation_locked:
+            forms.alert(text("section_box_pasted_orientation_locked"))
 
     @staticmethod
     def validate_context():
@@ -222,16 +232,43 @@ class VisibilityGraphicsAction(basetypes.CopyPasteStateAction):
 
 
 class CropRegionData(object):
-    """Pickled state of Crop Region: crop shape or box and whether the crop is active."""
+    """Pickled state of Crop Region: crop shape or box and whether the crop is active.
 
-    def __init__(self, cropregion_curveloop, crop_bbox, is_active):
-        self._cropregion_curveloop = revit.serialize(cropregion_curveloop)
+    A split crop region is stored as the boundaries of all its regions and the
+    fields of the `SplitCrop` needed to rebuild it. Data pickled by older releases
+    has neither and reads as a crop that is not split.
+
+    Important:
+        Older releases unpickle this class from the same file and read the first
+        boundary. The existing attributes must keep their names, and added ones
+        must hold only values older releases can unpickle, not new classes.
+    """
+
+    def __init__(self, cropregion_curveloops, crop_bbox, is_active, split=None):
+        first_loop = cropregion_curveloops[0] if cropregion_curveloops else None
+        self._cropregion_curveloop = revit.serialize(first_loop)
         self._crop_bbox = revit.serialize(crop_bbox)
         self._is_active = is_active
+        self._split_loops = None
+        self._split = None
+        if split:
+            self._split = (split.is_horizontal, split.ranges, split.right_direction)
+            self._split_loops = [revit.serialize(x) for x in cropregion_curveloops]
 
     @property
     def cropregion_curveloop(self):
         return self._cropregion_curveloop.deserialize()
+
+    @property
+    def split_loops(self):
+        """Boundaries of all regions of a split crop, empty if it was not split."""
+        return [x.deserialize() for x in getattr(self, "_split_loops", None) or []]
+
+    @property
+    def split(self):
+        """`SplitCrop` of the copied crop, or None if it was not split."""
+        fields = getattr(self, "_split", None)
+        return SplitCrop(*fields) if fields else None
 
     @property
     def crop_bbox(self):
@@ -242,13 +279,121 @@ class CropRegionData(object):
         return self._is_active
 
 
-# TODO: correct so split crop regions can be copied as well
+class SplitCrop(object):
+    """Layout of a split crop region.
+
+    Attributes:
+        is_horizontal (bool): The regions sit side by side, not above each other.
+        ranges (list[tuple[float, float]]): Start and end of each region as a
+            fraction of the whole crop, in the order of the region indices.
+        right_direction (tuple[float, float, float]): Model direction of the
+            horizontal axis of the copied crop. The ranges only mean the same
+            regions in a view whose crop has this axis.
+    """
+
+    def __init__(self, is_horizontal, ranges, right_direction):
+        self.is_horizontal = is_horizontal
+        self.ranges = ranges
+        self.right_direction = right_direction
+
+
+def read_split_crop(view):
+    """Return the `SplitCrop` of a view, or None if its crop region is not split."""
+    manager = view.GetCropRegionShapeManager()
+    if not manager.Split:
+        return None
+    right = view.CropBox.Transform.BasisX
+    return SplitCrop(
+        is_horizontal=manager.IsSplitHorizontally,
+        ranges=[
+            (manager.GetSplitRegionMinimum(index), manager.GetSplitRegionMaximum(index))
+            for index in range(manager.NumberOfSplitRegions)
+        ],
+        right_direction=(right.X, right.Y, right.Z),
+    )
+
+
+def fit_crop_box(view, points):
+    """Resize the crop box of a view to enclose model ``points`` in its own plane."""
+    crop_box = view.CropBox
+    to_view = crop_box.Transform.Inverse
+    local_points = [to_view.OfPoint(point) for point in points]
+    crop_box.Min = DB.XYZ(
+        min(p.X for p in local_points),
+        min(p.Y for p in local_points),
+        crop_box.Min.Z,
+    )
+    crop_box.Max = DB.XYZ(
+        max(p.X for p in local_points),
+        max(p.Y for p in local_points),
+        crop_box.Max.Z,
+    )
+    view.CropBox = crop_box
+
+
+def split_crop_region(manager, split):
+    """Split an unsplit, rectangular crop region into the regions of ``split``.
+
+    Important:
+        Gaps are cut from the last to the first, so every call splits region 0.
+        Revit 2026 does not place the fractions of a split of any later region
+        relative to that region.
+    """
+    split_region = (
+        manager.SplitRegionHorizontally
+        if split.is_horizontal
+        else manager.SplitRegionVertically
+    )
+    for index in range(len(split.ranges) - 1, 0, -1):
+        remaining_end = split.ranges[index][1]
+        split_region(
+            0,
+            split.ranges[index - 1][1] / remaining_end,
+            split.ranges[index][0] / remaining_end,
+        )
+
+
+def paste_split_crop(view, loops, split):
+    """Replace the crop of a view with a split crop region.
+
+    The crop box carries the outline because Revit refuses to split a crop shape
+    set with ``SetCropShape``. Must run inside a transaction.
+    """
+    view.CropBoxActive = True
+    manager = view.GetCropRegionShapeManager()
+    if manager.Split:
+        manager.RemoveSplit()
+    manager.RemoveCropRegionShape()
+    view.Document.Regenerate()
+    fit_crop_box(view, [curve.GetEndPoint(0) for loop in loops for curve in loop])
+    view.Document.Regenerate()
+    split_crop_region(manager, split)
+
+
+def can_paste_crop(view, crop_data):
+    """Tell whether the copied crop has the kind and orientation the view needs."""
+    if isinstance(view, DB.View3D):
+        return crop_data.crop_bbox is not None
+    loop = crop_data.cropregion_curveloop
+    if loop is None:
+        return False
+    if not loop.GetPlane().Normal.CrossProduct(view.ViewDirection).IsZeroLength():
+        return False
+    if not crop_data.split:
+        return True
+    copied_right = DB.XYZ(*crop_data.split.right_direction)
+    return view.CropBox.Transform.BasisX.IsAlmostEqualTo(copied_right)
+
+
 @moduleutils.mark(basetypes.COPYPASTE_MARKER_PROPNAME)
 class CropRegionAction(basetypes.CopyPasteStateAction):
     """Copies and restores the crop region of views.
 
     Supports 3D views and other cropable views.
-    Can apply the copied crop region to multiple selected views.
+    Can apply the copied crop region to multiple selected views. Views the copied
+    crop cannot go to (a 3D crop box in a 2D view, a 2D crop shape in a 3D view or
+    in a view that is not parallel to it, a split crop in a view whose crop is
+    rotated against the copied one) are left unchanged and listed.
     """
 
     name = text("crop_region_action_name")
@@ -278,21 +423,22 @@ class CropRegionAction(basetypes.CopyPasteStateAction):
     def copy(self):
         view = CropRegionAction.get_first_cropable_view()
 
-        crop_bbox = cropregion_curve_loop = None
+        crop_bbox = cropregion_curve_loops = split = None
         if isinstance(view, DB.View3D):
             crop_bbox = view.CropBox
         else:
             cropregion_curve_loops = revit.query.get_crop_region(view)
             if cropregion_curve_loops:
-                cropregion_curve_loop = cropregion_curve_loops[0]
+                split = read_split_crop(view)
 
-        if crop_bbox or cropregion_curve_loop:
+        if crop_bbox or cropregion_curve_loops:
             script.store_data(
                 slot_name=self.__class__.__name__,
                 data=CropRegionData(
-                    cropregion_curveloop=cropregion_curve_loop,
+                    cropregion_curveloops=cropregion_curve_loops,
                     crop_bbox=crop_bbox,
                     is_active=view.CropBoxActive,
+                    split=split,
                 ),
                 this_project=False,
             )
@@ -303,16 +449,34 @@ class CropRegionAction(basetypes.CopyPasteStateAction):
         cr_data = script.load_data(
             slot_name=self.__class__.__name__, this_project=False
         )
-        crv_loop = cr_data.cropregion_curveloop
-        with revit.Transaction(text("paste_crop_region")):
-            for view in CropRegionAction.get_cropable_views():
-                if isinstance(view, DB.View3D):
-                    if cr_data.crop_bbox:
-                        view.CropBox = cr_data.crop_bbox
-                else:
-                    revit.update.set_crop_region(view, crv_loop)
-                view.CropBoxActive = cr_data.is_active
-        revit.uidoc.RefreshActiveView()
+        target_views, skipped_views = [], []
+        for view in CropRegionAction.get_cropable_views():
+            fits = can_paste_crop(view, cr_data)
+            (target_views if fits else skipped_views).append(view)
+
+        if target_views:
+            with revit.Transaction(text("paste_crop_region")):
+                for view in target_views:
+                    CropRegionAction.apply_crop(view, cr_data)
+            revit.uidoc.RefreshActiveView()
+
+        if skipped_views:
+            view_names = "\n".join(revit.query.get_name(v) for v in skipped_views)
+            forms.alert("{}\n\n{}".format(text("crop_views_skipped"), view_names))
+
+    @staticmethod
+    def apply_crop(view, crop_data):
+        """Apply the copied crop to a view that `can_paste_crop` accepts."""
+        if isinstance(view, DB.View3D):
+            view.CropBox = crop_data.crop_bbox
+        elif crop_data.split:
+            paste_split_crop(view, crop_data.split_loops, crop_data.split)
+        else:
+            manager = view.GetCropRegionShapeManager()
+            if manager.Split:
+                manager.RemoveSplit()
+            revit.update.set_crop_region(view, crop_data.cropregion_curveloop)
+        view.CropBoxActive = crop_data.is_active
 
     @staticmethod
     def validate_context():
@@ -440,7 +604,8 @@ class ViewportPlacementAction(basetypes.CopyPasteStateAction):
 
         Args:
             viewport (DB.Viewport): viewport to compare with
-            new_center (DB.XYZ): a point to modify
+            new_center (DB.XYZ): a point to modify, in sheet coordinates like
+                `viewport.GetBoxCenter()`, not relative to the title block
             mode (str, optional): 'X' or 'Y'. Defaults to None.
 
         Returns:
@@ -745,10 +910,10 @@ class ViewportPlacementAction(basetypes.CopyPasteStateAction):
                         new_center += offset_xyz
                     # isolate alignment by x- or y-axis if necessary
                     new_center = ViewportPlacementAction.isolate_axis(
-                        viewport, new_center, align_axis
+                        viewport, new_center + title_block_pt, align_axis
                     )
                     # apply new viewport position
-                    viewport.SetBoxCenter(new_center + title_block_pt)
+                    viewport.SetBoxCenter(new_center)
                 # unset temporary values
                 if crop_region_current:
                     with revit.Transaction("Recover crop region form"):
@@ -855,11 +1020,13 @@ class FilterOverridesAction(basetypes.CopyPasteStateAction):
         source_filter_ids = fo_data.filter_ids
 
         # to view template or to selected view
-        mode_templates = forms.CommandSwitchWindow.show(
+        paste_target = forms.CommandSwitchWindow.show(
             [text("paste_target_view"), text("paste_target_templates")],
             message=text("paste_target_prompt"),
-        ) == text("paste_target_templates")
-        if mode_templates:
+        )
+        if not paste_target:
+            script.exit()
+        if paste_target == text("paste_target_templates"):
             views = forms.select_viewtemplates()
         else:
             views = FilterOverridesAction.get_suitable_views()

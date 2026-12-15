@@ -24,4 +24,13 @@
     <!-- Tooltips -->
     <system:String x:Key="SelectFromList.RegexToggle.Tooltip">Umschalten zwischen der Verwendung von regulären Ausdrücken und unscharfer Filterung</system:String>
     
+    <!-- Parameter Pickers -->
+    <system:String x:Key="SelectFromList.Parameters.GroupSelector">Parameterfilter:</system:String>
+    <system:String x:Key="SelectFromList.Parameters.All">Alle Parameter</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Instance">Exemplarparameter</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Type">Typenparameter</system:String>
+    <system:String x:Key="SelectFromList.Parameters.BuiltIn">Integrierte Parameter</system:String>
+    <system:String x:Key="SelectFromList.Parameters.UsedAsLabel">Als Beschriftung verwendet</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Associated">Mit anderen verknüpft</system:String>
+
 </ResourceDictionary>

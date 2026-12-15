@@ -10,6 +10,11 @@ namespace pyRevitCLI.Tests;
 /// named pipe in this process that answers JSON-RPC lines, one connection at a time like the
 /// real host. Never touches the user's profile.
 /// </summary>
+/// <remarks>
+/// Invariant: as with the real host, each pipe name stays listed from the moment it is returned
+/// until the host is disposed. The next instance is created before the answered one is closed,
+/// so a client that checks the pipe right after an answer still finds it.
+/// </remarks>
 internal sealed class FakeAgentHost : IDisposable {
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     private readonly CancellationTokenSource stop = new CancellationTokenSource();
@@ -34,7 +39,7 @@ internal sealed class FakeAgentHost : IDisposable {
         PipeName = "pyrevit-agent-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N");
         if (register)
             Register(revitVersion, Environment.ProcessId, DateTime.UtcNow);
-        serving.Add(Task.Run(() => Serve(PipeName)));
+        Listen(PipeName);
     }
 
     /// <summary>
@@ -44,7 +49,7 @@ internal sealed class FakeAgentHost : IDisposable {
     public string AddInstance(string revitVersion) {
         var pipeName = "pyrevit-agent-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N");
         Register(revitVersion, Environment.ProcessId, DateTime.UtcNow, revitVersion + "-extra.json", pipeName);
-        serving.Add(Task.Run(() => Serve(pipeName)));
+        Listen(pipeName);
         return pipeName;
     }
 
@@ -115,32 +120,76 @@ internal sealed class FakeAgentHost : IDisposable {
         return directory;
     }
 
-    private async Task Serve(string pipeName) {
-        while (!stop.IsCancellationRequested) {
-            try {
-                using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-                await server.WaitForConnectionAsync(stop.Token);
-                var reader = new StreamReader(server, Utf8);
-                var writer = new StreamWriter(server, Utf8) { AutoFlush = true, NewLine = "\n" };
-                var line = await reader.ReadLineAsync();
-                if (line == null)
-                    continue;
-                var request = JObject.Parse(line);
-                lock (sync)
-                    requests.Add(request);
-                if (RawResponse != null) {
-                    await writer.WriteLineAsync(RawResponse);
-                    continue;
+    /// <summary>
+    /// Answers each connection on its own task, like the agent's pipe threads. By default a
+    /// connection is served to the end first, which makes a pending request hold the pipe.
+    /// </summary>
+    public bool Concurrent { get; set; }
+
+    private void Listen(string pipeName) {
+        var first = CreateInstance(pipeName);
+        serving.Add(Task.Run(() => Serve(pipeName, first)));
+    }
+
+    private static NamedPipeServerStream CreateInstance(string pipeName) {
+        return new NamedPipeServerStream(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+    }
+
+    private async Task Serve(string pipeName, NamedPipeServerStream listening) {
+        var handlers = new List<Task>();
+        try {
+            while (!stop.IsCancellationRequested) {
+                var server = listening;
+                try {
+                    await server.WaitForConnectionAsync(stop.Token);
+                    if (Concurrent) {
+                        listening = CreateInstance(pipeName);
+                        handlers.Add(Task.Run(async () => {
+                            using (server)
+                                await Handle(server);
+                        }));
+                        continue;
+                    }
+                    await Handle(server);
                 }
-                var response = Handler(request);
-                if (response != null)
-                    await writer.WriteLineAsync(response.ToString(pyRevitLabs.Json.Formatting.None));
+                catch (OperationCanceledException) {
+                    return;
+                }
+                catch (IOException) {
+                }
+                listening = CreateInstance(pipeName);
+                server.Dispose();
             }
-            catch (OperationCanceledException) {
+        }
+        finally {
+            listening.Dispose();
+            try {
+                Task.WaitAll(handlers.ToArray(), TimeSpan.FromSeconds(5));
+            }
+            catch (AggregateException) {
+            }
+        }
+    }
+
+    private async Task Handle(NamedPipeServerStream server) {
+        try {
+            var reader = new StreamReader(server, Utf8);
+            var writer = new StreamWriter(server, Utf8) { AutoFlush = true, NewLine = "\n" };
+            var line = await reader.ReadLineAsync();
+            if (line == null)
+                return;
+            var request = JObject.Parse(line);
+            lock (sync)
+                requests.Add(request);
+            if (RawResponse != null) {
+                await writer.WriteLineAsync(RawResponse);
                 return;
             }
-            catch (IOException) {
-            }
+            var response = Handler(request);
+            if (response != null)
+                await writer.WriteLineAsync(response.ToString(pyRevitLabs.Json.Formatting.None));
+        }
+        catch (IOException) {
         }
     }
 

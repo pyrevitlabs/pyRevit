@@ -562,6 +562,29 @@ is_beta: true
         }
 
         [Test]
+        public void TestShowTextKeyDefaultsTrueAndSupportsFalse()
+        {
+            var defaultFile = Path.GetTempFileName();
+            var falseFile = Path.GetTempFileName();
+            File.WriteAllText(defaultFile, "title: Test\n");
+            File.WriteAllText(falseFile, "title: Test\nshow_text: false\n");
+
+            try
+            {
+                var defaultBundle = BundleParser.BundleYamlParser.Parse(defaultFile);
+                var falseBundle = BundleParser.BundleYamlParser.Parse(falseFile);
+
+                Assert.That(defaultBundle.ShowText, Is.True);
+                Assert.That(falseBundle.ShowText, Is.False);
+            }
+            finally
+            {
+                File.Delete(defaultFile);
+                File.Delete(falseFile);
+            }
+        }
+
+        [Test]
         public void TestParsedComponentInheritIconDefaultsAndOverrides()
         {
             var extensionDir = Path.Combine(Path.GetTempPath(), $"InheritIcon_{System.Guid.NewGuid():N}.extension");
@@ -582,6 +605,33 @@ is_beta: true
 
                 Assert.That(defaultPulldown.InheritIcon, Is.True);
                 Assert.That(disabledPulldown.InheritIcon, Is.False);
+            }
+            finally
+            {
+                if (Directory.Exists(extensionDir))
+                    Directory.Delete(extensionDir, true);
+            }
+        }
+
+        [Test]
+        public void TestStackShowTextDefaultsTrueAndReachesParsedComponent()
+        {
+            var extensionDir = Path.Combine(Path.GetTempPath(), $"StackShowText_{System.Guid.NewGuid():N}.extension");
+            var plainStackDir = Path.Combine(extensionDir, "Test.panel", "Plain.stack");
+            var iconOnlyStackDir = Path.Combine(extensionDir, "Test.panel", "Icons.stack");
+            Directory.CreateDirectory(plainStackDir);
+            Directory.CreateDirectory(iconOnlyStackDir);
+
+            try
+            {
+                File.WriteAllText(Path.Combine(plainStackDir, "bundle.yaml"), "title: Plain\n");
+                File.WriteAllText(Path.Combine(iconOnlyStackDir, "bundle.yaml"), "title: Icons\nshow_text: false\n");
+
+                var parsedExtension = ParseInstalledExtensions(new[] { extensionDir }).First();
+                var components = GetAllComponentsFlat(parsedExtension).ToList();
+
+                Assert.That(components.First(c => c.DisplayName == "Plain").ShowText, Is.True);
+                Assert.That(components.First(c => c.DisplayName == "Icons").ShowText, Is.False);
             }
             finally
             {
@@ -828,6 +878,28 @@ is_beta: true
                 Assert.That(extension.DeclaredPythonEngine, Is.Null);
                 Assert.That(extension.DeclaresCPython, Is.False);
                 Assert.That(engineCfgs, Does.Not.Contain("\"type\""));
+            }
+            finally
+            {
+                Directory.Delete(extensionDir, true);
+            }
+        }
+
+        [Category("HostFree")]
+        [Category("Unit")]
+        [Category("Regression")]
+        [Test]
+        public void TestMainThreadOptionIsNotWrittenForPythonCommands()
+        {
+            var extension = ParseExtensionWithEngine("{}", "engine:\n  mainthread: true\n", out var extensionDir);
+            try
+            {
+                var command = extension.CollectCommandComponents().Single();
+                var engineCfgs = pyRevitAssemblyBuilder.AssemblyMaker.CommandGenerationUtilities.BuildEngineConfigs(
+                    command, command.ScriptPath, extension);
+
+                Assert.That(command.Engine.MainThread, Is.True);
+                Assert.That(engineCfgs, Does.Not.Contain("mainthread"));
             }
             finally
             {

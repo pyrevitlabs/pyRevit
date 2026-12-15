@@ -104,6 +104,19 @@ can_contain:
 max_children: 3 bundles total (of any kind)
 ```
 
+### Icon-Only Stacks
+
+Set `show_text: false` in the stack's `bundle.yaml` to show the buttons as icons only, like the stacks of the native Revit ribbon. Without it, a stack shows each button's icon and title.
+
+```yaml
+show_text: false
+```
+
+- A stack of 2 buttons becomes two large icon-only buttons that fill the height of the stack. They use each button's 24x24 icon, or its 32x32 icon when the button's own `bundle.yaml` sets `large_icon: true`. Give every button a `tooltip`, since the title is no longer shown.
+- Removing the key and reloading pyRevit brings the text back.
+- A stack of 3 buttons keeps its small rows and only loses the text.
+- Revit's API has no setting for this; pyRevit applies it through `Autodesk.Windows`, which is not a supported API, so it can behave differently across Revit versions.
+
 ## Pull-Down UI Bundle
 
 This bundle creates a Pulldown Button in a Ribbon Panel or a Stack, with the bundle name and icon.

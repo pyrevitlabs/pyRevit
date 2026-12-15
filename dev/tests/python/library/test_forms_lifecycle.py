@@ -6,8 +6,9 @@ TEST_LEVEL = "Unit"
 import ast
 import datetime
 import importlib.util
+import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -122,6 +123,7 @@ class PickFileTests(unittest.TestCase):
                     DialogResult=SimpleNamespace(OK="ok"),
                 ),
                 "coreutils": SimpleNamespace(dletter_to_unc=lambda path: "unc:" + path),
+                "utils": SimpleNamespace(refuse_in_agent_run=lambda action: None),
             },
         )
         return file_names, scope["pick_file"](multi_file=True, **kwargs)
@@ -313,11 +315,21 @@ class XamlLocaleFallbackTests(unittest.TestCase):
             {
                 "os": os,
                 "op": os.path,
-                "user_config": SimpleNamespace(user_locale="de_de"),
+                "applocales": SimpleNamespace(find_locale_file=self._find_locale_file),
                 "EXEC_PARAMS": SimpleNamespace(command_path=str(self.folder)),
             },
         )
         self.resolve = self.scope["_resolve_xaml_source"]
+
+    @staticmethod
+    def _find_locale_file(xaml_path, infix="ResourceDictionary"):
+        base = Path(xaml_path).with_suffix("")
+        middle = ".{}".format(infix) if infix else ""
+        for code in ("de_de", "en_us"):
+            path = base.with_name("{}{}.{}.xaml".format(base.name, middle, code))
+            if path.is_file():
+                return str(path)
+        return None
 
     def _touch(self, *names):
         for name in names:
@@ -373,6 +385,120 @@ class XamlLocaleFallbackTests(unittest.TestCase):
         self._touch("ui.xaml")
         path, _ = self.resolve("ui.xaml")
         self.assertEqual(self.folder / "ui.xaml", Path(path))
+
+
+class AgentRunGuardTests(unittest.TestCase):
+    """A window or dialog that waits for a user is refused during an agent run (issue #4309)."""
+
+    def setUp(self):
+        """Load the guard helper and the shown-window entry points on the real agent state."""
+        agent_spec = importlib.util.spec_from_file_location(
+            "pyrevit.agent", FORMS.parent / "agent" / "__init__.py"
+        )
+        self.agent = importlib.util.module_from_spec(agent_spec)
+        agent_spec.loader.exec_module(self.agent)
+        pyrevit = ModuleType("pyrevit")
+        pyrevit.agent = self.agent
+        patcher = mock.patch.dict(
+            sys.modules, {"pyrevit": pyrevit, "pyrevit.agent": self.agent}
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.agent.end_run)
+        self.shown = []
+        base = _load("utils.py", {"refuse_in_agent_run"}, {})
+        self.utils = SimpleNamespace(refuse_in_agent_run=base["refuse_in_agent_run"])
+        backend_window = SimpleNamespace(
+            Show=lambda window: self.shown.append("show"),
+            ShowDialog=lambda window: self.shown.append("dialog") or True,
+        )
+        self.window = _load(
+            "base.py",
+            {"Show", "ShowDialog", "_refuse_show"},
+            {"utils": self.utils, "_backend": SimpleNamespace(Window=backend_window)},
+            class_name="WPFWindow",
+        )
+        calls = self.window_calls = []
+        scope = self.window
+
+        class StubWindow(object):
+            Show = scope["Show"]
+            ShowDialog = scope["ShowDialog"]
+            _refuse_show = scope["_refuse_show"]
+
+            def Close(self):
+                calls.append("close")
+
+            def _unsubscribe_theme_changed(self):
+                calls.append("unsubscribe")
+
+        self.make_window = StubWindow
+        self.native = _load(
+            "native.py",
+            {"pick_file", "pick_folder", "save_file", "ask_for_color"},
+            {
+                "utils": self.utils,
+                "CPDialogs": None,
+                "Forms": SimpleNamespace(
+                    OpenFileDialog=lambda: self.shown.append("file"),
+                    SaveFileDialog=lambda: self.shown.append("file"),
+                    FolderBrowserDialog=lambda: self.shown.append("file"),
+                    ColorDialog=lambda: self.shown.append("file"),
+                ),
+            },
+        )
+
+    def test_a_window_shown_during_a_run_raises_and_names_the_guard(self):
+        """Show and ShowDialog fail at once instead of hanging until run_hung."""
+        self.agent.begin_run()
+        for name in ("Show", "ShowDialog"):
+            with self.assertRaises(self.agent.AgentGuardError) as caught:
+                getattr(self.make_window(), name)()
+            self.assertIn("agent run guard", str(caught.exception))
+            self.assertIn("Do not use pyrevit.forms", str(caught.exception))
+        self.assertEqual([], self.shown)
+
+    def test_a_refused_window_is_closed_and_unsubscribed(self):
+        """A window built before the refusal does not stay subscribed to theme changes."""
+        self.agent.begin_run()
+        with self.assertRaises(self.agent.AgentGuardError):
+            self.make_window().ShowDialog()
+        self.assertEqual(["close", "unsubscribe"], self.window_calls)
+
+    def test_a_window_shown_outside_a_run_is_left_open(self):
+        """Only a refusal releases the window."""
+        self.make_window().ShowDialog()
+        self.assertEqual([], self.window_calls)
+
+    def test_a_window_shown_outside_a_run_reaches_the_backend(self):
+        """Regular scripts show windows exactly as before."""
+        self.make_window().Show()
+        self.assertTrue(self.make_window().ShowDialog())
+        self.assertEqual(["show", "dialog"], self.shown)
+
+    def test_file_and_color_dialogs_are_refused_during_a_run(self):
+        """The WinForms dialogs are guarded before any dialog is created."""
+        self.agent.begin_run()
+        for name in ("pick_file", "pick_folder", "save_file", "ask_for_color"):
+            with self.assertRaises(self.agent.AgentGuardError, msg=name):
+                self.native[name]()
+        self.assertEqual([], self.shown)
+
+    def test_a_host_without_the_agent_package_is_never_refused(self):
+        """A test host that stages only pyrevit.forms has no run to guard."""
+        with mock.patch.dict(sys.modules, {"pyrevit": ModuleType("pyrevit")}):
+            sys.modules.pop("pyrevit.agent", None)
+            self.utils.refuse_in_agent_run("anything")
+            self.make_window().Show()
+            self.assertTrue(self.make_window().ShowDialog())
+        self.assertEqual(["show", "dialog"], self.shown)
+
+    def test_the_guard_is_off_again_after_the_run_ends(self):
+        """A reused engine does not keep refusing windows."""
+        self.agent.begin_run()
+        self.agent.end_run()
+        self.make_window().Show()
+        self.assertEqual(["show"], self.shown)
 
 
 if __name__ == "__main__":

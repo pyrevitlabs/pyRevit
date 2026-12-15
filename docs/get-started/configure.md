@@ -76,7 +76,7 @@ Turns the Routes server on and off, and its built-in REST API. See [Routes (HTTP
 
 ## Agent Runtime (MCP)
 
-Lets MCP coding agents read and change the open model through pyRevit. It is off by default. See [Agent runtime](../agent-runtime.md).
+Lets MCP coding agents read and change the open model through pyRevit. It is off by default. See [Agents (MCP)](../agents/index.md).
 
 ![Agent Runtime section](../assets/get-started/configure/settings-agent-runtime.png)
 
@@ -86,13 +86,13 @@ Sets where pyRevit sends script and application telemetry. Both are off by defau
 
 ## Supported Revit Versions
 
-Select the installed Revit versions pyRevit is attached to. pyRevit loads in the versions that are checked.
+The list reflects the attachments when Settings opens. Saving attaches the running Revit version to the running pyRevit clone with the selected engine; check or uncheck another version to attach or detach it. A version attached to another clone is shown unchecked and disabled, and a version attached for all users is shown checked and disabled. Both keep loading pyRevit from their existing attachment and saving does not change them; use [`pyrevit attach`](../cli/attach.md) to change them.
 
 ![Supported Revit Versions section](../assets/get-started/configure/settings-supported-revit-versions.png)
 
 ## UI / UX
 
-- **Region Settings**: the language of the pyRevit user interface. pyRevit is not yet translated to all the listed languages, see [Translate pyRevit](../contribute/translate.md).
+- **Region Settings**: the language of the pyRevit user interface. Not every listed language has a complete translation, see [Translate pyRevit](../contribute/translate.md).
 - **Ribbon**: whether the pyRevit ribbon tabs show an icon.
 - **Tab Coloring**: colors the Revit document tabs by document. See [Tab Coloring](../tools/tab-coloring.md).
 - **Output Window**: a CSS file to style the output window. Use the default as a starting point.

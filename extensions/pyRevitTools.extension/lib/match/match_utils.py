@@ -229,11 +229,7 @@ def paste_props(source_props, paste_mode, category_filter=False, **kwargs):
                     dest_elements = [elem]
 
             elif paste_mode == "rectangle":
-                try:
-                    dest_elements = revit.pick_rectangle(pick_filter=pick_filter)
-                except Exception:
-                    # To handle esc by user, this would throw a OperationCanceledException
-                    pass
+                dest_elements = revit.pick_rectangle(pick_filter=pick_filter)
 
             elif paste_mode == "selection":
                 dest_elements = list(revit.get_selection())

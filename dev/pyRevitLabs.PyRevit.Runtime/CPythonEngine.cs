@@ -74,6 +74,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
             UseNewEngine = ExecEngineConfigs.clean || runtime.ScriptRuntimeConfigs.RefreshEngine;
         }
 
+        /// <summary>
+        /// Prepares the interpreter for one script run: registers conversions, then points
+        /// <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c> at this run.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: the <c>Setup*</c> calls run inside <c>Py.GIL()</c>. pythonnet releases the GIL
+        /// around .NET calls, so a start reached from a CPython script's callback (a hook, an
+        /// <c>Idling</c> handler, a nested command) would otherwise touch <c>sys</c> without it and
+        /// crash Revit. Nothing that can block runs while it is held.
+        /// </remarks>
         public override void Start(ref ScriptRuntime runtime) {
             // if this is the first run
             if (!RecoveredFromCache) {
@@ -93,7 +103,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         // If a Revit document was opened, ADC assemblies are loaded but
                         // DesktopConnectorInterop may be missing (ADC not installed).
                         // Pythonnet may still have initialized successfully despite this.
-                        logger.Warn("CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
+                        logger.Warn(ex, "CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
                         if (!PythonEngine.IsInitialized) {
                             throw new Exception(
                                 "CPython engine failed to initialize. "
@@ -101,6 +111,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                                 + "Install Autodesk Desktop Connector or retry before opening a document.",
                                 ex);
                         }
+                        CompleteClrModuleSync();
                     }
                 }
                 else {
@@ -116,10 +127,40 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             RegisterPythonConversions();
 
-            SetupStreams(ref runtime);
-            SetupCaching(ref runtime);
-            SetupSearchPaths(ref runtime);
-            SetupArguments(ref runtime);
+            using (Py.GIL()) {
+                SetupStreams(ref runtime);
+                SetupCaching(ref runtime);
+                SetupSearchPaths(ref runtime);
+                SetupArguments(ref runtime);
+            }
+        }
+
+        /// <summary>
+        /// Repeats the <c>clr</c> module sync that an interrupted <see cref="PythonEngine.Initialize"/>
+        /// skipped, so CLR namespaces import on the first CPython command (pyRevit#4110).
+        /// </summary>
+        /// <remarks>
+        /// pythonnet marks the runtime initialized before it copies <c>_available_namespaces</c>
+        /// onto the <c>clr</c> module. When an assembly fails to load past that point, as Revit's
+        /// <c>AcDbMgd</c> does without <c>DesktopConnectorInterop</c>, every later
+        /// <c>import System</c> fails until something calls <c>clr.AddReference</c>, which re-runs
+        /// that sync. Failures are logged, never thrown: the engine still serves scripts that
+        /// import no CLR namespace.
+        /// </remarks>
+        private static void CompleteClrModuleSync() {
+            using (Py.GIL()) {
+                try {
+                    PythonEngine.Exec("import clr\nclr.AddReference('System')");
+                    using (var clrModule = Py.Import("clr")) {
+                        if (!clrModule.HasAttr("_available_namespaces")) {
+                            logger.Error("CPython clr module has no _available_namespaces; CLR imports will fail.");
+                        }
+                    }
+                }
+                catch (Exception ex) {
+                    logger.Warn(ex, "CPython engine could not re-sync the clr module after a partial init.");
+                }
+            }
         }
 
         /// <summary>

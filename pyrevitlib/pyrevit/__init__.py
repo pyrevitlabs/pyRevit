@@ -573,7 +573,26 @@ class _HostApplication(object):
 
         Args:
             command_id (str): command identifier e.g. ID_REVIT_SAVE_AS_TEMPLATE
+
+        Raises:
+            AgentGuardError: during any agent run. A posted command runs after
+                the run ended, outside its rollback and approval.
+
+        Note:
+            Only this wrapper is guarded. A direct ``uiapp.PostCommand`` call
+            cannot be intercepted from Python.
         """
+        try:
+            from pyrevit import agent
+        except ImportError:
+            agent = None
+        if agent is not None:
+            agent.refuse_during_run(
+                "post_command",
+                "A posted command would run after the run ended, outside its "
+                "rollback and approval. Do the operation through the Revit API "
+                "in the script, or ask the user to run the command.",
+            )
         command_id = UI.RevitCommandId.LookupCommandId(command_id)
         self.uiapp.PostCommand(command_id)
 

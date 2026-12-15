@@ -54,13 +54,10 @@ def _compose_xaml(root_xaml_path):
 
 def _merge_locale(control):
     """Merge the clipboard locale ResourceDictionary into a form."""
-    from pyrevit.userconfig import user_config
+    from pyrevit.coreutils import applocales
 
-    base = op.join(_DIR, "clipboard_ui")
-    locale_path = "{}.ResourceDictionary.{}.xaml".format(base, user_config.user_locale)
-    if not op.exists(locale_path):
-        locale_path = "{}.ResourceDictionary.en_us.xaml".format(base)
-    if op.exists(locale_path):
+    locale_path = applocales.find_locale_file(op.join(_DIR, "clipboard_ui.xaml"))
+    if locale_path:
         control.merge_resource_dict(locale_path)
 
 

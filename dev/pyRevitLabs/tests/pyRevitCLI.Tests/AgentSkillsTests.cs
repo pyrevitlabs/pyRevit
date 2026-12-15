@@ -6,6 +6,18 @@ namespace pyRevitCLI.Tests;
 [Trait("Level", "Unit")]
 public class AgentSkillsTests {
     private const string Core = PyRevitAgentSkills.CoreSkill;
+    private const int CharactersClaudeCodeKeeps = 4096;
+
+    [Fact]
+    public void TheGuidanceAndTheCoreSkillFitInTheInstructionsClaudeCodeKeeps() {
+        var template = File.ReadAllText(Path.Combine(PyRevitAgentSkills.ShippedSkillsDir, "INSTRUCTIONS.md"));
+        var instructions = PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load());
+        var coreSkill = instructions.IndexOf("- " + Core + ":", StringComparison.Ordinal);
+
+        Assert.Equal(template.TrimEnd().Length - "{skills}".Length, template.IndexOf("{skills}", StringComparison.Ordinal));
+        Assert.InRange(coreSkill, 0, CharactersClaudeCodeKeeps);
+        Assert.InRange(instructions.IndexOf('\n', coreSkill), coreSkill, CharactersClaudeCodeKeeps);
+    }
 
     [Fact]
     public void TheShippedSkillsFolderHoldsTheInstructionsAndTheCoreSkill() {
@@ -26,6 +38,18 @@ public class AgentSkillsTests {
             Assert.Equal(Path.GetFileName(skill.Directory), skill.Name);
             Assert.False(string.IsNullOrWhiteSpace(skill.Description), skill.Name);
             Assert.True(File.Exists(Path.Combine(skill.Directory, "SKILL.md")), skill.Name);
+        }
+    }
+
+    [Fact]
+    public void EveryShippedSkillHasAFolderNameAndAShortDescription() {
+        var shipped = PyRevitAgentSkills.Load().Where(skill => skill.Source == PyRevitAgentSkills.ShippedSource).ToList();
+
+        Assert.NotEmpty(shipped);
+        foreach (var skill in shipped) {
+            Assert.Equal(Path.GetFileName(skill.Directory), skill.Name);
+            Assert.Matches("^[a-z0-9][a-z0-9-]{0,63}$", skill.Name);
+            Assert.True(skill.Description.Length <= 240, skill.Name + " description has " + skill.Description.Length + " characters");
         }
     }
 

@@ -21,7 +21,7 @@ How much is run depends on the kind of release:
 | Release | Run |
 |---|---|
 | Major or minor | Everything |
-| Patch | Automated gates, install and upgrade, load and **Run All Tests** on one Revit year per runtime group, and a release-specific check for every fix it contains |
+| Patch | Automated gates, install and upgrade, load and **Run All Tests** on one Revit year per runtime group, a release-specific check for every fix it contains, and [Documentation and links](#documentation-and-links): the `docs` branch check in full, the other checks for the areas its fixes change |
 
 A runtime group is the set of Revit years that share a pyRevit runtime project: 2021-2024, 2025-2026, and 2027 and later (see [Revit versions and .NET](adding-revit-version.md#revit-versions-and-net)). Where a check asks for one Revit year per runtime group, a pass on one year of a group stands for the group.
 
@@ -64,7 +64,7 @@ Then fill in the candidate commit and write the release-specific part from the m
 |---|---|
 | `pyRevit CI` run of the candidate commit | Green, including its `wip` job when the candidate is on `develop`. A hotfix branch has no `wip` job, and the gate is the rest of the run. Covers the build, the C# suites, the build pipeline tests, the standalone Python tests and the Revit API compatibility lint |
 | `pyRevit Revit integration tests` run of the candidate commit | Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears |
-| `mkdocs build --strict` | No warning that the previous release did not have. The build reports existing warnings, so compare instead of expecting a clean run |
+| `mkdocs build --strict` | No warning. A hotfix of a release that already built with warnings adds none. No workflow runs it on the candidate commit (`pyRevit Docs Check` runs on pull requests, and `pyRevitDocsCI` builds without `--strict`), so run it by hand |
 | Published vulnerabilities in shipped dependencies (Dependabot alerts, advisories of the vendored and native libraries) | None with a fixed version available |
 
 ### Install and upgrade
@@ -74,7 +74,9 @@ Run these on a machine or virtual machine that has no development clone attached
 | Check | Passed when |
 |---|---|
 | Fresh install with the pyRevit installer, per user and for all users | Revit starts without the Unsigned Add-In dialog, the pyRevit tab loads, and **About** and `pyrevit env` show the candidate version |
-| Upgrade over the previous release, with a changed config and one third-party extension installed | The config values and the extension are kept and load |
+| Upgrade over the previous release, with a changed config and one third-party extension installed | The config values and the extension are kept and load, and a bundle that the candidate removed or renamed is gone from the install folder |
+| Installer, for pyRevit and for the CLI, run with `/DIR=` into an existing folder that is not a pyRevit install and holds `bin\keep-me.txt` | The file is still there after the install |
+| Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI | The installer stops with a message that names the existing install folder |
 | CLI installer, alone and next to a full install | `where pyrevit` lists the new CLI first and `pyrevit --version` shows the candidate version |
 | Uninstall | The `pyRevit.addin` manifests are gone and Revit starts without pyRevit |
 
@@ -152,11 +154,42 @@ In the installed session from [Install and upgrade](#install-and-upgrade): **Set
 
 ### Documentation and links
 
+These checks compare the pages with the [documentation rules](contribute/documentation.md#documentation-rules). Run them once per release, on the final candidate after the blocker fixes, so that they see the final behaviour. A later commit re-runs them only for the pages whose area it touches (see [Candidate commit](#candidate-commit)). They have to pass before the tag is pushed: the tag publishes the docs of the release at once, also as `/latest/` for the highest release, while the GitHub release is still a draft (see [Versioned docs](ci-cd.md#versioned-docs)). A documentation pull request between releases needs only the rules and the strict build.
+
 | Check | Passed when |
 |---|---|
-| Link check over the tracked text files: internal links with anchors, and external URLs | No dead first-party link. List URLs that block automated requests as unverified. The repository has no link checker of its own; any one will do |
-| Documentation of the areas this release changed | It describes what the candidate does |
-| Supported Revit years and engine versions in `README.md`, `AGENTS.md` and `docs/` | They match the build |
+| Link check over the tracked text files: internal links with anchors, and external URLs | No dead first-party link, and no page links another page of the site by its `docs.pyrevitlabs.io` URL (`README.md` excepted). List URLs that block automated requests as unverified. The repository has no link checker of its own; any one will do |
+| Rules scan: the history word [search](#documentation-searches) | Every match is read, and none states history, a plan or a proposal outside the admonition of a removed feature |
+| Version scan: the Revit year and engine [searches](#documentation-searches), and the supported versions stated in `README.md`, `AGENTS.md` and `docs/` | The stated versions match the build, and unsupported Revit years and engines appear only where the documented [file format exception](contribute/documentation.md#documentation-rules) allows them |
+| CLI | The pages under `docs/cli/` and the `pyrevit --help` pages agree with `UsagePatterns.txt`, and every sample command in `docs/cli/` runs on the candidate. Run them against [scratch folders](dev-guide.md#trying-cli-commands-without-touching-your-own-setup), and run what those do not cover on the [install](#install-and-upgrade) test machine. The autocomplete source needs no check here: `pyRevit CI` fails when it differs from what is generated from `UsagePatterns.txt` |
+| Tools of the areas this release changed | The label, tooltip, window and screenshot of each tool match its page and the candidate. List the tools checked; one Revit year is enough |
+| Screenshots | Every screenshot of a window this release changed is retaken, and the notes about older screenshots are still true |
+| Release-specific checks | Each one names the page that describes its feature or fix, or says why none is needed, and that page matches what the check showed |
+| Fixes on the `docs` branch: the [comparisons](#docs-branch-comparisons) | The tag loses none of them: each change the first diff shows is in the candidate or applies only to an earlier release. For a patch, the second diff also shows only changes the patch intends |
+
+The `docs` branch check matters most for a patch. Its tag publishes `/X.Y/` from the tagged commit and replaces the fixes that were published from `docs`. From then on, a push to `docs` publishes nothing and fails its run, until the version on `docs` reaches the patch.
+
+#### Documentation searches
+
+Run the searches in a checkout of the candidate; they work in PowerShell and in a POSIX shell. They list, in this order, the history words, unsupported Revit years, also within a name (a year that is part of a date does not count), and the engine versions. A match is a line to read, not a finding.
+
+```shell
+git grep -n -I -i -w -E "no longer|used to|now|new|currently" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md
+git grep -n -I -E "(^|[^0-9/-]|(^|[^0-9])[-/]|20[0-9]{2}[-/])20(1[0-9]|20)($|[^0-9/-]|[-/]($|[^0-9])|[-/]20[0-9]{2})" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md ":(exclude)docs/revit-files"
+git grep -n -I -E "(IronPython|CPython) ?[0-9]+\.[0-9]+" -- "docs/*.md" README.md CONTRIBUTING.md CREDITS.md SECURITY.md CODE_OF_CONDUCT.md
+```
+
+#### `docs` branch comparisons
+
+They compare content, and cover everything the site is built from, including the sources of the generated reference pages. The first diff shows what `docs` changed since the previous release. The second, which a patch also needs, shows what the tag changes against `docs`:
+
+```shell
+git fetch origin docs
+git diff v<previous> origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+```
+
+`git log v<previous>..origin/docs`, with the same paths, lists the commits behind the first diff.
 
 ### Release content
 
@@ -175,7 +208,7 @@ In the installed session from [Install and upgrade](#install-and-upgrade): **Set
 - **Copy the runtime log while the session runs** when you need its `[PERF]` lines. The pyRevit user folder of an isolated session is removed when Revit exits.
 - **When Revit hangs**, the last line of `%TEMP%\pyrevit-agent-tests.log` names the running agent test. Take a stack dump before ending the process; a hang without one can rarely be fixed.
 
-The in-Revit checks can be driven by a coding agent through the MCP server, as described in [Testing agent skills and library changes through MCP](agent-runtime.md#testing-agent-skills-and-library-changes-through-mcp). The install checks, the buttons that need a person and the visual checks stay manual.
+The in-Revit checks can be driven by a coding agent through the MCP server, as described in [Testing agent skills and library changes through MCP](testing.md#testing-agent-skills-and-library-changes-through-mcp). The install checks, the buttons that need a person and the visual checks stay manual.
 
 ## Recording results
 
@@ -216,7 +249,8 @@ After publishing:
 |---|---|
 | `pyrevit clone <name> --branch=v<version>` | The clone gets its binaries |
 | `Update Winget manifests` and `Push Chocolatey packages` workflows | Both ran, and the `pyrevit` and `pyrevit-cli` versions are listed on Chocolatey (pending moderation counts) |
-| Documentation site | Shows the released state |
+| Documentation site, published by the tag push | The version selector lists the `X.Y` of the release, and its pages, and `/latest/` for the highest release, show the released state. A green `pyRevitDocsCI` run does not prove it: the run also ends green when it skips the deploy |
+| `docs` branch, for the highest release | Brought up to the tag through a pull request into `docs`, so that later documentation fixes are published for this release. `docs` builds from its own sources into the folder its `pyrevitlib/pyrevit/version` names. Apart from documentation changes made after the tag, `git diff v<version> origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs` is empty |
 | `develop` | Carries the next version (see [Post-release](ci-cd.md#post-release)) |
 
 Then close the milestone and the qualification issue.

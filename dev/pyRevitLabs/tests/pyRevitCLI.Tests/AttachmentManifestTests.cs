@@ -1,4 +1,7 @@
 using pyRevitLabs.Common;
+using pyRevitLabs.NLog;
+using pyRevitLabs.NLog.Config;
+using pyRevitLabs.NLog.Targets;
 using pyRevitLabs.PyRevit;
 using pyRevitLabs.TargetApps.Revit;
 
@@ -200,6 +203,108 @@ public class AttachmentManifestTests : IDisposable {
         }
     }
 
+    private PyRevitClone CreateCloneWithoutBinaries() {
+        Directory.CreateDirectory(PyRevitClone.GetPyRevitPath(directory));
+        File.WriteAllText(Path.Combine(directory, "pyRevitfile"), """
+            [engines.DEFAULT]
+            kernel = "ironpython"
+            version = 2712
+            path = "IPY2712PR"
+            description = "Attachment test engine"
+            """);
+        return new PyRevitClone(directory, "attach-test");
+    }
+
+    private static string CaptureWarnings(Action action) {
+        var previousConfiguration = LogManager.Configuration;
+        using var capture = new MemoryTarget("attachWarnings") { Layout = "${level}|${message}" };
+        var configuration = new LoggingConfiguration();
+        configuration.AddTarget(capture);
+        configuration.AddRuleForAllLevels(capture);
+        LogManager.Configuration = configuration;
+        try {
+            action();
+        }
+        finally {
+            LogManager.Configuration = previousConfiguration;
+        }
+        return string.Join(Environment.NewLine, capture.Logs.Where(line => line.StartsWith("Warn|")));
+    }
+
+    /// <summary>
+    ///     Regression for #4355: attaching a year that is not installed, with a clone that has no binaries,
+    ///     writes the manifest and warns about both.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void AttachWarnsAboutAYearThatIsNotInstalledAndAMissingEngine() {
+        const int revitYear = 2099;
+        var clone = CreateCloneWithoutBinaries();
+
+        var warnings = CaptureWarnings(() => PyRevitAttachments.Attach(revitYear, clone, PyRevitEngineVersion.Default));
+
+        Assert.True(File.Exists(RevitAddons.GetRevitAddonsFilePath(revitYear, PyRevitConsts.AddinFileName)));
+        Assert.Contains("Revit 2099 is not installed. The attachment takes effect once it is.", warnings);
+        Assert.Contains(clone.GetEngine(revitYear, PyRevitEngineVersion.Default).AssemblyPath, warnings);
+        Assert.Contains("pyrevit clones update \"attach-test\"", warnings);
+    }
+
+    /// <summary>
+    ///     Regression for #4355: detaching a year that is not installed removes the add-ins folder left empty.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void DetachRemovesTheEmptyFolderOfAYearThatIsNotInstalled() {
+        const int revitYear = 2099;
+        PyRevitAttachments.Attach(revitYear, CreateCloneWithoutBinaries(), PyRevitEngineVersion.Default);
+
+        PyRevitAttachments.Detach(revitYear, currentAndAllUsers: true);
+
+        Assert.False(Directory.Exists(RevitAddons.GetRevitAddonsFolder(revitYear)));
+    }
+
+    /// <summary>
+    ///     Verifies that detaching keeps an add-ins folder that still holds another add-in.
+    /// </summary>
+    [Fact]
+    public void DetachKeepsAFolderThatStillHoldsOtherAddins() {
+        const int revitYear = 2099;
+        PyRevitAttachments.Attach(revitYear, CreateCloneWithoutBinaries(), PyRevitEngineVersion.Default);
+        var otherAddin = Path.Combine(RevitAddons.GetRevitAddonsFolder(revitYear), "other.addin");
+        File.WriteAllText(otherAddin, "another add-in");
+
+        PyRevitAttachments.Detach(revitYear, currentAndAllUsers: true);
+
+        Assert.True(File.Exists(otherAddin));
+        Assert.False(File.Exists(RevitAddons.GetRevitAddonsFilePath(revitYear, PyRevitConsts.AddinFileName)));
+    }
+
+    /// <summary>
+    ///     Verifies that the empty add-ins folders of an installed year are never removed, in either scope, and that
+    ///     those of a year that is not installed are, including the older all-users folder of Revit 2027 and later.
+    /// </summary>
+    [Fact]
+    public void AnInstalledYearKeepsItsEmptyAddinsFolders() {
+        const int revitYear = 2099;
+        var currentUser = Directory.CreateDirectory(RevitAddons.GetRevitAddonsFolder(revitYear)).FullName;
+        var allUsers = Directory.CreateDirectory(RevitAddons.GetRevitAddonsFolder(revitYear, allUsers: true)).FullName;
+        var legacyAllUsers = Directory.CreateDirectory(Path.Combine(
+            RevitAddons.SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
+            "Autodesk", "Revit", "Addins", revitYear.ToString())).FullName;
+
+        PyRevitAttachments.RemoveUnusedAddonsFolders(revitYear, currentAndAllUsers: true, installedYears: new[] { revitYear });
+
+        Assert.True(Directory.Exists(currentUser));
+        Assert.True(Directory.Exists(allUsers));
+        Assert.True(Directory.Exists(legacyAllUsers));
+
+        PyRevitAttachments.RemoveUnusedAddonsFolders(revitYear, currentAndAllUsers: true, installedYears: new[] { 2026 });
+
+        Assert.False(Directory.Exists(currentUser));
+        Assert.False(Directory.Exists(allUsers));
+        Assert.False(Directory.Exists(legacyAllUsers));
+    }
+
     /// <summary>
     ///     Verifies that attach removes expired manifests with a nonstandard filename before installing its replacement.
     /// </summary>
@@ -210,15 +315,7 @@ public class AttachmentManifestTests : IDisposable {
         var target = RevitAddons.GetRevitAddonsFilePath(revitYear, PyRevitConsts.AddinFileName);
         var previousManifest = Path.Combine(addonDirectory, "expired-clone.addin");
         Assert.False(Directory.Exists(addonDirectory));
-        Directory.CreateDirectory(PyRevitClone.GetPyRevitPath(directory));
-        File.WriteAllText(Path.Combine(directory, "pyRevitfile"), """
-            [engines.DEFAULT]
-            kernel = "ironpython"
-            version = 2712
-            path = "IPY2712PR"
-            description = "Attachment test engine"
-            """);
-        var clone = new PyRevitClone(directory, "attach-test");
+        var clone = CreateCloneWithoutBinaries();
         try {
             CreateManifest(addonDirectory);
             File.Move(target, previousManifest);
