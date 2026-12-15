@@ -11,6 +11,7 @@ namespace pyRevitCLI.Tests;
 [Trait("Level", "Integration")]
 public class AgentSetupDetectionTests : IDisposable {
     private readonly Func<string, bool> previousFound = PyRevitCLIAgentCmds.ClientToolFound;
+    private readonly Func<string> previousCodexHome = CodexMcpClient.CodexHomeOverride;
     private readonly string home = Directory.CreateTempSubdirectory("pyrevit-setup-home-").FullName;
     private readonly string appData;
 
@@ -18,9 +19,11 @@ public class AgentSetupDetectionTests : IDisposable {
         appData = Path.Combine(home, "AppData");
         Directory.CreateDirectory(appData);
         PyRevitCLIAgentCmds.ClientToolFound = tool => false;
+        CodexMcpClient.CodexHomeOverride = () => null;
     }
 
     public void Dispose() {
+        CodexMcpClient.CodexHomeOverride = previousCodexHome;
         PyRevitCLIAgentCmds.ClientToolFound = previousFound;
         Directory.Delete(home, recursive: true);
     }
@@ -166,5 +169,44 @@ public class AgentSetupDetectionTests : IDisposable {
         Write("// user config\n{\n  /* servers */\n  \"mcp\": {\"pyrevit\": {\"command\": [" + Quoted(Environment.ProcessPath) + ", \"mcp\"]}}\n}\n", ".config/opencode/opencode.jsonc");
 
         Assert.Equal(RegistrationState.RegisteredHere, Client("OpenCode").GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("\"command\" = 'C:\\other\\pyrevit.exe'")]
+    [InlineData("'command' = 'C:\\other\\pyrevit.exe'")]
+    [InlineData("\"command\" = \"C:\\\\other\\\\pyrevit.exe\"")]
+    [InlineData("command.extra = 1")]
+    [InlineData("args = [\"mcp\"]")]
+    public void ACodexTableWithAQuotedOrUnreadableCommandIsAnotherInstall(string commandLine) {
+        Write("[mcp_servers.pyrevit]\n" + commandLine + "\nargs = [\"mcp\"]\n", ".codex/config.toml");
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("\"command\" = ")]
+    [InlineData("'command' = ")]
+    public void ACodexTableWithAQuotedCommandKeyForThisInstallIsRegisteredHere(string key) {
+        Write("[mcp_servers.pyrevit]\n" + key + Quoted(Environment.ProcessPath) + "\n", ".codex/config.toml");
+
+        Assert.Equal(RegistrationState.RegisteredHere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void CodexRegistrationIsReadFromCodexHomeWhenItIsSet() {
+        var codexHome = Path.Combine(home, "elsewhere");
+        Directory.CreateDirectory(codexHome);
+        File.WriteAllText(Path.Combine(codexHome, "config.toml"), "[mcp_servers.pyrevit]\ncommand = 'C:\\other\\pyrevit.exe'\n");
+        CodexMcpClient.CodexHomeOverride = () => codexHome;
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void WithoutCodexHomeTheDefaultFileIsStillTheOneRead() {
+        Write("[mcp_servers.pyrevit]\ncommand = 'C:\\other\\pyrevit.exe'\n", ".codex/config.toml");
+        CodexMcpClient.CodexHomeOverride = () => "";
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
     }
 }

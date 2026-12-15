@@ -16,6 +16,7 @@ public class AgentSetupWiringTests : IDisposable {
     private readonly string appData;
     private readonly string shipped;
     private readonly ClientCliRecorder cli = new ClientCliRecorder();
+    private readonly Func<string> previousCodexHome = CodexMcpClient.CodexHomeOverride;
     private readonly Func<bool> previousElevated = McpClient.Elevated;
 
     public AgentSetupWiringTests() {
@@ -25,9 +26,11 @@ public class AgentSetupWiringTests : IDisposable {
         File.WriteAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "---\nname: alpha\ndescription: Use when testing alpha.\n---\nbody\n");
         PyRevitCLIAgentCmds.ClientToolFound = tool => false;
         McpClient.Elevated = () => false;
+        CodexMcpClient.CodexHomeOverride = () => null;
     }
 
     public void Dispose() {
+        CodexMcpClient.CodexHomeOverride = previousCodexHome;
         McpClient.Elevated = previousElevated;
         cli.Dispose();
         Directory.Delete(temp, recursive: true);
@@ -181,5 +184,21 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Contains("differs from its folder name", result.Detail);
         Assert.True(File.Exists(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md")));
         Assert.False(Directory.Exists(Path.Combine(home, ".agents", "skills", "gamma")));
+    }
+
+    [Fact]
+    public void CodexHomeDecidesWhereTheTomlFallbackWritesAndWhatCountsAsRegistered() {
+        var codexHome = Path.Combine(temp, "codex-home");
+        Directory.CreateDirectory(codexHome);
+        File.WriteAllText(Path.Combine(codexHome, "config.toml"), "[mcp_servers.pyrevit]\ncommand = 'C:\\other\\pyrevit.exe'\n");
+        CodexMcpClient.CodexHomeOverride = () => codexHome;
+        var before = File.ReadAllBytes(Path.Combine(codexHome, "config.toml"));
+
+        Assert.Equal(SetupOutcome.SkippedOtherInstall, Run("codex").Single().Outcome);
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(codexHome, "config.toml")));
+
+        Assert.Equal(SetupOutcome.Connected, Run("codex", force: true).Single().Outcome);
+        Assert.Contains(Path.GetFileName(Environment.ProcessPath), File.ReadAllText(Path.Combine(codexHome, "config.toml")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
     }
 }

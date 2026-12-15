@@ -180,11 +180,11 @@ namespace pyRevitCLI {
         public const string HostEnabledNote = "Agent host enabled.";
 
         public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable) {
-            if (isEnabled())
-                return null;
-            if (isManaged())
-                return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
             try {
+                if (isEnabled())
+                    return null;
+                if (isManaged())
+                    return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
                 enable();
                 return HostEnabledNote;
             }

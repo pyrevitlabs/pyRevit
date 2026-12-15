@@ -63,6 +63,15 @@ public class AgentSetupClientTests {
     }
 
     [Fact]
+    public void AgentHostStateQueriesThatThrowAreReportedNotThrown() {
+        var unreadable = PyRevitAgentSetup.EnableAgentHost(() => throw new UnauthorizedAccessException("denied"), () => false, () => { });
+        var unreadableManaged = PyRevitAgentSetup.EnableAgentHost(() => false, () => throw new UnauthorizedAccessException("denied"), () => { });
+
+        Assert.Contains("denied", unreadable);
+        Assert.Contains("denied", unreadableManaged);
+    }
+
+    [Fact]
     public void AgentHostAlreadyOnIsLeftAloneSilently() {
         Assert.Null(PyRevitAgentSetup.EnableAgentHost(() => true, () => false, () => throw new InvalidOperationException()));
     }

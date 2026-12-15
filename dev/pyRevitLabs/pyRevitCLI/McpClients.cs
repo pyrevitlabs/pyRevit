@@ -254,6 +254,8 @@ namespace pyRevitCLI {
     /// table is touched, so every other table, comment and the <c>tools.*</c> sub-tables are kept.
     /// </remarks>
     internal sealed class CodexMcpClient : CliMcpClient {
+        internal static Func<string> CodexHomeOverride = () => Environment.GetEnvironmentVariable("CODEX_HOME");
+
         internal static Func<string> HomeFolder = () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         public override McpClientKind Kind => McpClientKind.Codex;
@@ -325,8 +327,17 @@ namespace pyRevitCLI {
             return File.Exists(path) ? CodexToml.ReadCommand(File.ReadAllText(path)) : null;
         }
 
+        /// <summary>
+        /// The folder holding Codex's <c>config.toml</c>: <c>CODEX_HOME</c> when set, otherwise <c>.codex</c> under
+        /// <paramref name="home"/>. The codex CLI inherits <c>CODEX_HOME</c>, so reading and writing must use the same folder.
+        /// </summary>
+        private static string CodexDirectory(string home) {
+            var configured = CodexHomeOverride();
+            return string.IsNullOrWhiteSpace(configured) ? Path.Combine(home, ".codex") : configured;
+        }
+
         private static string ConfigPath(string home) {
-            return Path.Combine(home, ".codex", "config.toml");
+            return Path.Combine(CodexDirectory(home), "config.toml");
         }
 
         private static bool UpdateConfig(string home, Func<string, string> edit) {
@@ -399,7 +410,7 @@ namespace pyRevitCLI {
         private const string PyRevitKey = @"(?:pyrevit|""pyrevit""|'pyrevit')";
         private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?$");
         private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\.");
-        private static readonly Regex CommandLine = new Regex(@"^\s*command\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')");
+        private static readonly Regex CommandLine = new Regex(@"^\s*(?:command|""command""|'command')\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')");
 
         /// <summary>
         /// Replaces the pyrevit table, or appends it when there is none.
@@ -539,8 +550,13 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The <c>command</c> of the pyrevit table, or null.
+        /// The <c>command</c> of the pyrevit table, or null when there is no such table.
         /// </summary>
+        /// <remarks>
+        /// The key may be bare or quoted. A table whose command cannot be read (another key form, no command) returns
+        /// <see cref="UnreadableCommand"/>, which never equals this install, so it counts as another install's
+        /// registration instead of being replaced silently.
+        /// </remarks>
         public static string ReadCommand(string text) {
             var lines = SplitLines(text);
             if (!FindBlock(lines, out var start, out var end))
@@ -552,8 +568,10 @@ namespace pyRevitCLI {
                         ? match.Groups["literal"].Value
                         : Regex.Unescape(match.Groups["basic"].Value);
             }
-            return null;
+            return UnreadableCommand;
         }
+
+        public const string UnreadableCommand = "<unreadable command>";
 
         private static List<string> SplitLines(string text) {
             var lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).ToList();
