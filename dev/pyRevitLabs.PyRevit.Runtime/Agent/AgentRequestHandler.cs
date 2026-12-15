@@ -160,6 +160,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     return InvokeCapturingDialogs(
                         (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject), parameters, "create_project",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                case "create_family":
+                    var newFamily = ParseParameters(() => AgentNewDocument.ParseFamily(parameters));
+                    return InvokeCapturingDialogs(
+                        (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily), parameters, "create_family",
+                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
                     var recordingReason = AgentRequestText.Reason(parameters);
@@ -344,14 +349,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var startTimeout = StartTimeout(parameters);
             var documentKey = DocumentKey(parameters);
             var record = AgentHost.Activity.Arrive(kind, title, reason, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
-            var namesDocument = kind != "context" && kind != "create_project";
+            var namesDocument = kind != "context" && !AgentPermissions.OpensDocuments(kind);
             try {
-                AgentSessions.CheckOnArrival(kind == "create_project" && AgentRunService.ReadPolicy() == AgentPolicy.Ask);
+                AgentSessions.CheckOnArrival(AgentPermissions.NeedsNoSession(kind, AgentRunService.ReadPolicy()));
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
                     var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
-                    AgentSessions.CheckOnDequeue(app, target, kind == "create_project" && AgentRunService.PolicyInForce() == AgentPolicy.Ask);
+                    AgentSessions.CheckOnDequeue(app, target, AgentPermissions.NeedsNoSession(kind, AgentRunService.PolicyInForce()));
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
                         AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());

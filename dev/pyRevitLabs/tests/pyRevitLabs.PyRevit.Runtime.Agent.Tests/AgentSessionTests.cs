@@ -914,6 +914,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void DocumentCreationNeedsNoSessionOnlyUnderAsk() {
+            foreach (var kind in new[] { "create_project", "create_family" }) {
+                Assert.True(AgentPermissions.OpensDocuments(kind));
+                Assert.True(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Ask));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Auto));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.ReadOnly));
+            }
+            foreach (var kind in new[] { "run", "context", "capture", "inspect", "show" }) {
+                Assert.False(AgentPermissions.OpensDocuments(kind));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Ask));
+            }
+        }
+
+        [Fact]
         public void CreatingAProjectIsOnlyRefusedUnderReadOnly() {
             AgentPermissions.CheckDocumentOperation(AgentPolicy.Ask, "creating a project");
             AgentPermissions.CheckDocumentOperation(AgentPolicy.Auto, "creating a project");

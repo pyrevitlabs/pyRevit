@@ -23,6 +23,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static string Refusal(JObject parameters) => Refusal(parameters.ToString());
 
+        private static string FamilyRefusal(JObject parameters) =>
+            Assert.Throws<AgentException>(() => AgentNewDocument.ParseFamily(parameters)).Message;
+
+        private string FamilyTemplateFolder(params string[] relativeFiles) {
+            var root = Directory.CreateDirectory(Path.Combine(folder, "Family Templates")).FullName;
+            foreach (var file in relativeFiles) {
+                var full = Path.Combine(root, file);
+                Directory.CreateDirectory(Path.GetDirectoryName(full));
+                File.WriteAllText(full, string.Empty);
+            }
+            return root;
+        }
+
         [Fact]
         public void TheTemplateDefaultsToRevitsDefault() {
             var parameters = new JObject { ["path"] = Path.Combine(folder, "cottage.rvt") };
@@ -71,6 +84,70 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains("no default project template", Assert.Throws<AgentException>(() => project.ResolveTemplate(null)).Message);
             Assert.Contains("does not exist", Assert.Throws<AgentException>(() => project.ResolveTemplate(Path.Combine(folder, "x.rte"))).Message);
             Assert.Contains("does not exist", Refusal(new JObject { ["path"] = path, ["template"] = Path.Combine(folder, "x.rte") }));
+        }
+
+        [Fact]
+        public void AFamilyPathMustBeAnAbsoluteNewRfa() {
+            Assert.Contains(".rfa", FamilyRefusal(new JObject { ["path"] = Path.Combine(folder, "a.rvt") }));
+            Assert.Contains("absolute", FamilyRefusal(new JObject { ["path"] = "a.rfa" }));
+            Assert.Contains("does not exist", FamilyRefusal(new JObject { ["path"] = Path.Combine(folder, "nope", "a.rfa") }));
+            var existing = Path.Combine(folder, "a.rfa");
+            File.WriteAllText(existing, string.Empty);
+            Assert.Contains("already exists", FamilyRefusal(new JObject { ["path"] = existing }));
+        }
+
+        [Fact]
+        public void AProjectPathIsRefusedForAProjectWithAFamilyExtension() {
+            Assert.Contains(".rvt", Refusal(new JObject { ["path"] = Path.Combine(folder, "a.rfa") }));
+        }
+
+        [Fact]
+        public void AFamilyTemplateMustExistAndBeAnRft() {
+            var path = Path.Combine(folder, "a.rfa");
+            Assert.Contains("does not exist", FamilyRefusal(new JObject { ["path"] = path, ["template"] = Path.Combine(folder, "x.rft") }));
+            Assert.Contains(".rft", FamilyRefusal(new JObject { ["path"] = path, ["template"] = template }));
+            var rft = Path.Combine(folder, "t.rft");
+            File.WriteAllText(rft, string.Empty);
+
+            var family = AgentNewDocument.ParseFamily(new JObject { ["path"] = path, ["template"] = rft });
+
+            Assert.Equal(rft, family.ResolveFamilyTemplate(null));
+            Assert.Equal(path, family.Path);
+        }
+
+        [Fact]
+        public void TheDefaultFamilyTemplateIsGenericModelInTheTemplateFolder() {
+            var root = FamilyTemplateFolder("Generic Model.rft", "Other.rft");
+
+            Assert.Equal(Path.Combine(root, "Generic Model.rft"), AgentNewDocument.FindDefaultFamilyTemplate(root));
+        }
+
+        [Fact]
+        public void TheDefaultFamilyTemplateIsFoundInALanguageFolder() {
+            var root = FamilyTemplateFolder(Path.Combine("English", "Generic Model.rft"));
+
+            Assert.Equal(Path.Combine(root, "English", "Generic Model.rft"), AgentNewDocument.FindDefaultFamilyTemplate(root));
+        }
+
+        [Fact]
+        public void TheMetricGenericModelTemplateIsTheFallback() {
+            var root = FamilyTemplateFolder(Path.Combine("English", "Metric Generic Model.rft"));
+
+            Assert.Equal(Path.Combine(root, "English", "Metric Generic Model.rft"), AgentNewDocument.FindDefaultFamilyTemplate(root));
+        }
+
+        [Fact]
+        public void AMissingDefaultFamilyTemplateNamesWhatWasSearchedAndAsksForOne() {
+            var root = FamilyTemplateFolder(Path.Combine("English", "Other.rft"));
+
+            var message = Assert.Throws<AgentException>(() => AgentNewDocument.FindDefaultFamilyTemplate(root)).Message;
+
+            Assert.Contains("Generic Model.rft", message);
+            Assert.Contains(root, message);
+            Assert.Contains(Path.Combine(root, "English"), message);
+            Assert.Contains("Pass 'template'", message);
+            Assert.Contains("no family template folder", Assert.Throws<AgentException>(() => AgentNewDocument.FindDefaultFamilyTemplate(null)).Message);
+            Assert.Contains("no family template folder", Assert.Throws<AgentException>(() => AgentNewDocument.FindDefaultFamilyTemplate(Path.Combine(folder, "nope"))).Message);
         }
     }
 }

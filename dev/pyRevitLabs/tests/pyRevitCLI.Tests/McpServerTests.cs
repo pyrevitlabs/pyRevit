@@ -17,7 +17,7 @@ public partial class McpServerTests : IDisposable {
 
     private static readonly string[] OpenWorldTools = { "run_query", "run_modify" };
 
-    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project" };
+    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project", "create_family" };
 
     private readonly FakeAgentHost host = new FakeAgentHost();
 
@@ -565,7 +565,7 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal(
             new[] {
                 "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api",
-                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "show_elements", "navigate_revit_link",
+                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "create_family", "show_elements", "navigate_revit_link",
                 "capture_view", "run_query", "run_modify", "get_run", "get_recording",
             },
             tools.Select(tool => tool.Value<string>("name")));
@@ -800,6 +800,21 @@ public partial class McpServerTests : IDisposable {
 
         Assert.Equal("abc123def456", Payload(response).Value<string>("run_id"));
         Assert.Equal("AttributeError", Payload(response)["error"].Value<string>("type"));
+    }
+
+    [Fact]
+    public void CreateFamilyForwardsThePathAndTemplateWithTheTitle() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["ok"] = true });
+
+        Serve(
+            ToolCall(1, "create_family", new JObject { ["path"] = "C:\\f\\door.rfa", ["template"] = "C:\\t\\door.rft", ["title"] = "Start a door" }),
+            ToolCall(2, "create_family", new JObject { ["path"] = "C:\\f\\window.rfa" }));
+
+        var sent = host.RequestsFor("create_family");
+        Assert.Equal("C:\\f\\door.rfa", sent[0]["params"].Value<string>("path"));
+        Assert.Equal("C:\\t\\door.rft", sent[0]["params"].Value<string>("template"));
+        Assert.Equal("Start a door", sent[0]["params"].Value<string>("title"));
+        Assert.Single(sent);
     }
 
     [Fact]

@@ -8,7 +8,7 @@ using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
-    /// Creates the document of a <c>create_project</c> request in Revit.
+    /// Creates the project or family of a <c>create_project</c> or <c>create_family</c> request in Revit.
     /// </summary>
     internal static class AgentDocumentCreator {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
@@ -32,6 +32,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static JToken CreateProject(UIApplication app, AgentNewDocument project) {
             var template = project.ResolveTemplate(app.Application.DefaultProjectTemplate);
             return Create(app, "project", template, project.Path, application => application.NewProjectDocument(template));
+        }
+
+        /// <summary>
+        /// Creates a family from a template, saves it to the requested path and opens it as the
+        /// active document. The template defaults to the Generic Model family template in Revit's
+        /// family template folder.
+        /// </summary>
+        /// <remarks>
+        /// Important: the same fixed host operation, policy and consent as <see cref="CreateProject"/>.
+        /// </remarks>
+        /// <exception cref="AgentException">
+        /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
+        /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the family.
+        /// </exception>
+        public static JToken CreateFamily(UIApplication app, AgentNewDocument family) {
+            var template = family.ResolveFamilyTemplate(app.Application.FamilyTemplatePath);
+            return Create(app, "family", template, family.Path, application => application.NewFamilyDocument(template));
         }
 
         private static JToken Create(

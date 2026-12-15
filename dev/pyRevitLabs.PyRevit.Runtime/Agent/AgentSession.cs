@@ -907,6 +907,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + $": {operation} is disabled.");
         }
 
+        /// <summary>
+        /// Whether a request kind creates or opens a document, so it names no document and needs no
+        /// document open.
+        /// </summary>
+        public static bool OpensDocuments(string kind) {
+            return kind == "create_project" || kind == "create_family";
+        }
+
+        /// <summary>
+        /// Whether a request kind may run with no session while sessions start in the agent panel:
+        /// a document-opening request under <c>ask</c>, where the user's approval prompt is the
+        /// consent. A paused session still stops it.
+        /// </summary>
+        public static bool NeedsNoSession(string kind, AgentPolicy policy) {
+            return OpensDocuments(kind) && policy == AgentPolicy.Ask;
+        }
+
         private static string ReadOnlyRefusal(bool readOnlySetByAdministrator) {
             return "The pyRevit agent policy is 'readonly'" + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty);
         }
