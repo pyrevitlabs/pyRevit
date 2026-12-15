@@ -106,12 +106,13 @@ The names an agent run injects don't exist in a button script. Replace them:
 | `run_modify` approval | one `with revit.Transaction("Number rooms"):` block; the user undoes it with Ctrl+Z |
 
 - **Engine:** a `script.py` runs on the session's IronPython (`get_context.scripting.engines.ironpython.python`), not on the agent run engine. Write for that version. `#! python3` on the first line switches the button to CPython, only when `scripting.engines.cpython.available` is true.
-- **Modules in `lib\`:** pyRevit may reuse a button's engine between clicks, and with it the modules it already imported. A module that reads `revit.doc` at import time would then keep the document of the first click. Read `revit.doc` inside functions, or set a clean engine in the button's `bundle.yaml`:
+- **Modules in `lib\`:** on IronPython every click imports modules again, unless `extension.json` declares `"rocket_mode_compatible": "True"` and Rocket mode is on (the default): then the extension's buttons share one engine and keep imported modules. Declare it only if no module stores a document, view or selection at module level, and read `revit.doc` inside functions either way. In a compatible extension, a button that needs fresh imports sets this in its `bundle.yaml`:
 
   ```yaml
   engine:
     clean: true
   ```
+  CPython keeps imported modules until Revit closes, with or without `clean`.
 - **Selection:** `revit.get_selection()` returns the selected elements. Check it's not empty and tell the user what to select when it is.
 - **Failures:** let the button tell the user what went wrong with `forms.alert(...)` instead of raising, and keep every model change inside the transaction so a failure changes nothing.
 - **No `print` for results the user must act on:** printed text goes to the pyRevit output window, which the user may close without reading.
