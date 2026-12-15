@@ -209,4 +209,30 @@ public class AgentSetupDetectionTests : IDisposable {
 
         Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
     }
+
+    [Theory]
+    [InlineData("command = '''D:\\other\\pyrevit.exe'''")]
+    [InlineData("command = \"\"\"D:\\\\other\\\\pyrevit.exe\"\"\"")]
+    [InlineData("command = ''")]
+    [InlineData("command = \"\"")]
+    [InlineData("command = 5")]
+    public void ACodexCommandThatIsTripleQuotedEmptyOrNotAStringIsAnotherInstall(string commandLine) {
+        Write("[mcp_servers.pyrevit]\n" + commandLine + "\n", ".codex/config.toml");
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void ThisInstallsPathInTripleQuotesIsTreatedAsUnreadableNotAsHere() {
+        Write("[mcp_servers.pyrevit]\ncommand = '''" + Environment.ProcessPath + "'''\n", ".codex/config.toml");
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void ACommandFollowedByACommentIsStillRead() {
+        Write("[mcp_servers.pyrevit]\ncommand = " + Quoted(Environment.ProcessPath) + " # mine\n", ".codex/config.toml");
+
+        Assert.Equal(RegistrationState.RegisteredHere, Client("Codex").GetRegistration(home, appData));
+    }
 }

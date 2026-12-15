@@ -410,7 +410,8 @@ namespace pyRevitCLI {
         private const string PyRevitKey = @"(?:pyrevit|""pyrevit""|'pyrevit')";
         private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?$");
         private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\.");
-        private static readonly Regex CommandLine = new Regex(@"^\s*(?:command|""command""|'command')\s*=\s*(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')");
+        private static readonly Regex CommandLine = new Regex(@"^\s*(?:command|""command""|'command')\s*=\s*(?<value>.*)$");
+        private static readonly Regex CommandValue = new Regex(@"^(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')\s*(?:#.*)?$");
 
         /// <summary>
         /// Replaces the pyrevit table, or appends it when there is none.
@@ -553,7 +554,8 @@ namespace pyRevitCLI {
         /// The <c>command</c> of the pyrevit table, or null when there is no such table.
         /// </summary>
         /// <remarks>
-        /// The key may be bare or quoted. A table whose command cannot be read (another key form, no command) returns
+        /// The key may be bare or quoted. A table whose command cannot be read (another key form, no command line, an empty value, a
+        /// triple-quoted or non-string value) returns
         /// <see cref="UnreadableCommand"/>, which never equals this install, so it counts as another install's
         /// registration instead of being replaced silently.
         /// </remarks>
@@ -562,11 +564,14 @@ namespace pyRevitCLI {
             if (!FindBlock(lines, out var start, out var end))
                 return null;
             for (var i = start + 1; i < end; i++) {
-                var match = CommandLine.Match(lines[i]);
-                if (match.Success)
-                    return match.Groups["literal"].Success
-                        ? match.Groups["literal"].Value
-                        : Regex.Unescape(match.Groups["basic"].Value);
+                var line = CommandLine.Match(lines[i]);
+                if (!line.Success)
+                    continue;
+                var value = CommandValue.Match(line.Groups["value"].Value.Trim());
+                var command = !value.Success ? null
+                    : value.Groups["literal"].Success ? value.Groups["literal"].Value
+                    : Regex.Unescape(value.Groups["basic"].Value);
+                return string.IsNullOrEmpty(command) ? UnreadableCommand : command;
             }
             return UnreadableCommand;
         }
