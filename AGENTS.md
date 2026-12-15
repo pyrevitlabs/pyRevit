@@ -50,6 +50,8 @@ The `wip`/`release` channel stamping (`Build__Channel` env var) and the other pi
 
 Pages under `docs/` follow the [documentation rules](docs/contribute/documentation.md#documentation-rules).
 
+Screenshots and clips for tool guides follow [Tutorial clips](docs/contribute/documentation.md#tutorial-clips); the [`record-tutorial-media`](.github/skills/record-tutorial-media/SKILL.md) skill produces them.
+
 Build and validate before finishing doc changes:
 
 ```bash
