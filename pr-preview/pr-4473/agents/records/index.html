@@ -11500,7 +11500,7 @@
   again. Under policy <code>ask</code>, sending it again gets a new prompt. Only a disconnect counts: a client that
   stays connected but stops reading keeps the prompt up. A client that sends more than 16 lines or 32
   million characters while the prompt is up is treated as disconnected.</li>
-<li><code>result.json</code>: present when the result was over the host's 256 KB limit for <code>response.json</code></li>
+<li><code>result.json</code>: present when the result's JSON was over 262,144 characters, the host's limit for keeping it in <code>response.json</code></li>
 <li><code>exports\</code>: present when the run exported files into its <code>export_dir</code></li>
 </ul>
 <p>Every JSON record of a run says who sent it and when it arrived: <code>client</code> (the MCP client's
@@ -11509,8 +11509,8 @@ name, or <code>null</code> for <code>pyrevit agent run</code>), <code>os_user</c
 <code>received_utc</code>. The final <code>response.json</code> of a run that started adds <code>started_utc</code> and
 <code>finished_utc</code>; a provisional record has neither, and a <code>not_run</code> record adds <code>finished_utc</code>.
 Times are ISO 8601 in UTC. <code>pyrevit agent runs</code> shows the client. <code>os_user</code> and <code>revit_user</code>
-stay in the local records: <code>get_run</code> and <code>pyrevit agent run</code> leave them out, so they don't
-reach the agent's model provider.</p>
+stay in the local records: <code>get_run</code>, <code>pyrevit agent run</code> and <code>pyrevit agent show</code> leave them
+out, so they don't reach the agent's model provider.</p>
 <p>For runs that start, <code>response.json</code> (and <code>get_run</code>) also carries <code>timings_ms</code>, the run's
 wall-clock breakdown in milliseconds. Host phases, in order: <code>queue_wait</code> (request parsed to
 Revit main thread),
