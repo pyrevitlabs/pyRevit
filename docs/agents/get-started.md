@@ -15,8 +15,9 @@ enables the agent host:
 pyrevit agent setup
 ```
 
-It prints one line per app and what to do next: restart those apps, then ask the assistant about
-the open Revit model. Running it again leaves registrations and skills already in place alone,
+It prints one line per app and what to do next: reload pyRevit or restart Revit if setup just turned
+the agent host on (the host starts on the next pyRevit load), restart those apps, then ask the
+assistant about the open Revit model. Running it again leaves registrations and skills already in place alone,
 installs any missing skills and turns the agent host on if it is off, also with `--json`. An app
 that is not found is skipped; use `--client` to set one up anyway. An app already connected to a
 different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
