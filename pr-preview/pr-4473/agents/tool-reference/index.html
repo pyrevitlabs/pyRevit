@@ -12466,7 +12466,7 @@
 </table>
 <p>Common arguments: <code>reason</code>, <code>revit</code>.</p>
 <h2 id="get_run">get_run</h2>
-<p>Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).</p>
+<p>Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and the first page of a result too large to return inline. Pass offset/length to get only a page of the result.</p>
 <table>
 <thead>
 <tr>
@@ -12493,7 +12493,7 @@
 <td><code>length</code></td>
 <td>integer</td>
 <td>no</td>
-<td>Characters to return (max 204800).</td>
+<td>Characters to return (default 32768, max 204800).</td>
 </tr>
 </tbody>
 </table>
