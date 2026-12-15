@@ -110,8 +110,10 @@ added family and type, system types included), `modified` (the same fields) and
 Autodesk.Revit.DB` or `check the overloads of 'FilteredElementCollector.OfCategory'`.
 
 If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. When the run record could not be written, the result and output come back whole,
-over the inline limits, since `get_run` has nothing to page. The corresponding `get_run` record can be incomplete or unavailable.
+and adds a warning. When the run record could not be written, the output and any result the host returned
+inline come back whole, over the inline limits, since `get_run` has nothing to page. A result too large for
+the host is in `result.json`, written before the record, so the response still sets `result_truncated`
+and `get_run` pages it. The corresponding `get_run` record can be incomplete or unavailable.
 
 Every tool that talks to Revit accepts an optional `revit` argument (a year such as
 `"2024"`, a process id or a clone name) for when several Revit sessions run.
