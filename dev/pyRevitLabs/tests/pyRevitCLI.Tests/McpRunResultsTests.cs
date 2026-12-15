@@ -241,6 +241,51 @@ public class McpRunResultsTests {
         }
 
         [Fact]
+        public void AResultOverTheInlineBudgetIsSummarizedAndPointsToGetRun() {
+            var rows = new JArray(Enumerable.Range(0, 2000).Select(index => new JObject { ["id"] = index, ["name"] = "Wall " + index }));
+            var result = new JObject { ["rows"] = rows, ["count"] = 2000 };
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["result"] = result }));
+
+            Assert.Null(compact["result"]);
+            Assert.True(compact.Value<bool>("result_truncated"));
+            Assert.Equal("object", compact["result_summary"].Value<string>("type"));
+            Assert.Equal("array(2000)", compact["result_summary"]["fields"].Value<string>("rows"));
+            Assert.Equal("number", compact["result_summary"]["fields"].Value<string>("count"));
+            Assert.Contains("get_run", compact.Value<string>("result_note"));
+        }
+
+        [Fact]
+        public void AResultWithinTheInlineBudgetIsReturnedWhole() {
+            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars - 20) };
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["result"] = result }));
+
+            Assert.Equal(result, compact["result"]);
+            Assert.Null(compact["result_truncated"]);
+        }
+
+        [Fact]
+        public void AnArrayResultSummaryGivesItsLengthAndFirstItem() {
+            var summary = PyRevitMcpRunResults.Summarize(new JArray(new JObject { ["a"] = 1 }, new JObject { ["a"] = 2 }));
+
+            Assert.Equal("array", summary.Value<string>("type"));
+            Assert.Equal(2, summary.Value<int>("length"));
+            Assert.Equal("object(1 keys)", summary.Value<string>("item"));
+        }
+
+        [Fact]
+        public void OutputOverTheInlineBudgetIsCutAndPointsToGetRun() {
+            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputChars + 100);
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = output }));
+
+            Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputChars, compact.Value<string>("output").Length);
+            Assert.True(compact.Value<bool>("output_truncated"));
+            Assert.Contains("get_run", compact.Value<string>("output_note"));
+        }
+
+        [Fact]
         public void OutputIsKeptOnlyWhenPresentAndFlagsTruncation() {
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = "hello", ["output_truncated"] = true }));
 

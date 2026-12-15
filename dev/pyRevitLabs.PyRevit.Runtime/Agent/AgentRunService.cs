@@ -64,8 +64,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// and <c>rollback_incomplete</c> when its rollback failed.</item>
     /// </list>
     /// The host attempts to write <c>script.py</c>, <c>request.json</c> and <c>response.json</c>
-    /// under <c>%APPDATA%\pyRevit\agent\runs\</c>; both JSON records carry the session id and the
-    /// title of the document the request names. A failure to persist an outcome never changes an already-final
+    /// under <c>%APPDATA%\pyRevit\agent\runs\</c>; both JSON records carry the session id, the
+    /// title of the document the request names, and the caller fields of
+    /// <see cref="AgentRunRequest.AddCaller"/>; <c>response.json</c> adds <c>started_utc</c> and
+    /// <c>finished_utc</c>. A failure to persist an outcome never changes an already-final
     /// model decision.
     /// </remarks>
     internal static class AgentRunService {
@@ -274,6 +276,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
                 (inForce, configured) => AgentApproval.ConfirmReckless(app.MainWindowHandle));
 
+            request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
             try {
                 var runId = Guid.NewGuid().ToString("N").Substring(0, 12);
@@ -306,6 +309,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ["document_key"] = doc == null ? null : AgentDocuments.Keys.KeyOf(doc),
                     ["document_path"] = string.IsNullOrEmpty(doc?.PathName) ? null : doc.PathName,
                 };
+                request.AddCaller(response);
+                response["started_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
 
                 timings.Lap("prepare");
                 AgentRunVerdict? finalVerdict = null;
@@ -460,6 +465,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (reckless)
                     response["reckless"] = true;
                 response["timings_ms"] = timings.ToJson();
+                response["finished_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
                 logger.Debug("[PERF] agent run {0} ({1}, {2}): {3}", runId, request.ModeName, response["engine"]?["implementation"], timings.Describe());
 
                 try {
@@ -515,6 +521,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ["decision"] = "not_run",
                     ["error"] = new JObject { ["type"] = refusal.Code, ["message"] = refusal.Message },
                 };
+                request.AddCaller(record);
+                record["finished_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
                 File.WriteAllText(Path.Combine(runDir, "response.json"), record.ToString(Formatting.Indented), Utf8);
                 refusal.Details["run_id"] = runId;
                 refusal.Details["run_dir"] = runDir;

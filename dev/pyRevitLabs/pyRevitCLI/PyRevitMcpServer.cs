@@ -696,13 +696,35 @@ namespace pyRevitCLI {
             var run = File.Exists(responsePath) ? (JObject)JsonText.Parse(File.ReadAllText(responsePath)) : new JObject();
             run["script"] = ReadIfExists(Path.Combine(runDir, "script.py"));
 
+            var offset = Math.Max(0, arguments.Value<int?>("offset") ?? 0);
+            var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? MaxRunResultPage));
             var resultPath = Path.Combine(runDir, "result.json");
             if (File.Exists(resultPath)) {
-                var offset = Math.Max(0, arguments.Value<int?>("offset") ?? 0);
-                var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? MaxRunResultPage));
                 run["result_page"] = ReadResultPage(resultPath, offset, length);
             }
+            else if (run["result"] is JToken inline && inline.Type != JTokenType.Null) {
+                var text = inline.ToString(Formatting.None);
+                if (text.Length > PyRevitMcpRunResults.MaxInlineResultChars || arguments["offset"] != null || arguments["length"] != null) {
+                    run.Remove("result");
+                    run["result_page"] = ResultPage(text, offset, length);
+                }
+            }
             return run;
+        }
+
+        /// <summary>
+        /// A page of a result the host kept inline in <c>response.json</c>, which the MCP server
+        /// returned only as a summary; same shape as a page of <c>result.json</c>.
+        /// </summary>
+        private static JObject ResultPage(string text, int offset, int length) {
+            var from = Math.Min(offset, text.Length);
+            var page = text.Substring(from, Math.Min(length, text.Length - from));
+            return new JObject {
+                ["offset"] = offset,
+                ["length"] = page.Length,
+                ["total_length"] = text.Length,
+                ["text"] = page,
+            };
         }
 
         private static readonly string[] RecordingArguments = { "recording_id", "offset", "limit" };

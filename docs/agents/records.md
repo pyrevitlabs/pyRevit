@@ -7,6 +7,12 @@ This page is for users who review what agents did and for agent authors who read
 Every run is recorded under `%APPDATA%\pyRevit\agent\runs\<timestamp>-<run_id>\`:
 
 - `script.py`: the submitted source
+- Every JSON record of a run says who sent it and when it arrived: `client` (the MCP client's
+  name, or `null` for `pyrevit agent run`), `os_user` (the Windows account Revit runs as),
+  `revit_user` (the Revit user name, `null` for a request refused before it started) and
+  `received_utc`. `response.json` of a run that started adds `started_utc` and `finished_utc`; a
+  `not_run` record adds `finished_utc`. Times are ISO 8601 in UTC. `pyrevit agent runs` shows the
+  client.
 - `request.json`: title, reason, mode, engine and inputs, the session id and the title of the
   document the request names
 - `response.json`: status, decision, changes, failures, dialogs, output and result, with the

@@ -291,11 +291,12 @@ namespace pyRevitCLI {
                 var request = TryReadJson(Path.Combine(runDir, "request.json"));
                 var name = Path.GetFileName(runDir);
                 var runId = name.Substring(name.LastIndexOf('-') + 1);
-                Console.WriteLine(string.Format("{0}  {1,-8} {2,-10} {3,-12} {4}",
+                Console.WriteLine(string.Format("{0}  {1,-8} {2,-10} {3,-12} {4,-16} {5}",
                     runId,
                     request?.Value<string>("mode") ?? "?",
                     response?.Value<string>("status") ?? "no-result",
                     response?.Value<string>("decision") ?? string.Empty,
+                    request?.Value<string>("client") ?? "-",
                     request?.Value<string>("title") ?? string.Empty));
             }
         }

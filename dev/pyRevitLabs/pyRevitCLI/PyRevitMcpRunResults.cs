@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.RegularExpressions;
 
+using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI {
@@ -11,8 +12,18 @@ namespace pyRevitCLI {
     /// <remarks>
     /// Clients often truncate long tool results, so <c>status</c> and <c>error</c> must lead.
     /// The full record stays available through <c>get_run</c>, so nothing dropped here is lost.
+    /// Invariant: the result and output returned inline stay within
+    /// <see cref="MaxInlineResultChars"/> and <see cref="MaxInlineOutputChars"/>, below what
+    /// clients cut, so a cut is always one this server reports with a way to read the rest.
     /// </remarks>
     internal static class PyRevitMcpRunResults {
+        /// <summary>Longest result, as compact JSON, returned inline; a longer one is summarized.</summary>
+        internal const int MaxInlineResultChars = 32 * 1024;
+
+        /// <summary>Longest script output returned inline.</summary>
+        internal const int MaxInlineOutputChars = 8 * 1024;
+
+        private const int MaxSummaryFields = 50;
         private const int MaxChangeIds = 20;
         private static readonly Regex MissingAttribute =
             new Regex(@"'(?<owner>[\w.]+)' object has no attribute '(?<member>\w+)'", RegexOptions.Compiled);
@@ -66,8 +77,19 @@ namespace pyRevitCLI {
             if (run["approval"] != null)
                 compact["approval"] = run["approval"];
 
-            if (run["result"] != null && run["result"].Type != JTokenType.Null)
-                compact["result"] = run["result"];
+            var result = run["result"];
+            if (result != null && result.Type != JTokenType.Null) {
+                var resultLength = result.ToString(Formatting.None).Length;
+                if (resultLength <= MaxInlineResultChars) {
+                    compact["result"] = result;
+                }
+                else {
+                    compact["result_truncated"] = true;
+                    compact["result_summary"] = Summarize(result);
+                    compact["result_note"] = $"The result is {resultLength} characters, more than the {MaxInlineResultChars} returned inline; "
+                        + $"result_summary gives its shape. Page it with get_run(run_id, offset, length={MaxInlineResultChars}), or return less from the script.";
+                }
+            }
             if (run.Value<bool?>("result_truncated") == true) {
                 compact["result_truncated"] = true;
                 compact["result_note"] = "The result was too large to return inline; page it with get_run(run_id, offset, length).";
@@ -75,9 +97,12 @@ namespace pyRevitCLI {
 
             var output = run.Value<string>("output");
             if (!string.IsNullOrEmpty(output)) {
-                compact["output"] = output;
-                if (run.Value<bool?>("output_truncated") == true)
+                var cut = output.Length > MaxInlineOutputChars;
+                compact["output"] = cut ? Cut(output, MaxInlineOutputChars) : output;
+                if (cut || run.Value<bool?>("output_truncated") == true)
                     compact["output_truncated"] = true;
+                if (cut)
+                    compact["output_note"] = $"Only the first {MaxInlineOutputChars} characters of the output are returned inline; get_run(run_id) returns the recorded output.";
             }
 
             if (run["changes"] is JObject changes && HasChanges(changes))
@@ -101,6 +126,47 @@ namespace pyRevitCLI {
             if (run.Value<bool?>("reckless") == true)
                 compact["reckless"] = true;
             return compact;
+        }
+
+        /// <summary>
+        /// The shape of a result too large to return inline: its type and size, and for an object
+        /// the type and size of each of its first fields, so the agent can page or narrow it.
+        /// </summary>
+        internal static JObject Summarize(JToken result) {
+            if (result is JObject record) {
+                var fields = new JObject();
+                foreach (var field in record.Properties().Take(MaxSummaryFields))
+                    fields[field.Name] = Shape(field.Value);
+                var summary = new JObject { ["type"] = "object", ["keys"] = record.Count, ["fields"] = fields };
+                if (record.Count > MaxSummaryFields)
+                    summary["fields_note"] = $"The first {MaxSummaryFields} of {record.Count} keys.";
+                return summary;
+            }
+            if (result is JArray items)
+                return new JObject {
+                    ["type"] = "array",
+                    ["length"] = items.Count,
+                    ["item"] = items.Count > 0 ? Shape(items[0]) : null,
+                };
+            return new JObject { ["type"] = Shape(result) };
+        }
+
+        private static string Shape(JToken value) {
+            switch (value.Type) {
+                case JTokenType.Object: return $"object({((JObject)value).Count} keys)";
+                case JTokenType.Array: return $"array({((JArray)value).Count})";
+                case JTokenType.String: return $"string({value.Value<string>().Length})";
+                case JTokenType.Integer:
+                case JTokenType.Float: return "number";
+                case JTokenType.Boolean: return "boolean";
+                case JTokenType.Null: return "null";
+                default: return value.Type.ToString().ToLowerInvariant();
+            }
+        }
+
+        private static string Cut(string text, int maxLength) {
+            var length = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+            return text.Substring(0, length);
         }
 
         /// <summary>

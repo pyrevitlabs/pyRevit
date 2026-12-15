@@ -137,6 +137,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Invariants: a key names one document for the life of the process and is never given to
     /// another. A closed document's key names nothing, and the same file opened again gets a new
     /// key, so element ids read before it closed are never applied to what replaced it.
+    /// Keys carry a token drawn once per instance, so a key an agent kept from an earlier Revit
+    /// process is refused as unknown instead of naming whichever document the new process
+    /// describes first.
     /// Comparing documents uses the Revit API, so call members on the Revit main thread.
     /// </remarks>
     internal sealed class AgentDocumentKeys {
@@ -144,6 +147,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private readonly object sync = new object();
         private readonly List<(Document Document, string Key)> known = new List<(Document, string)>();
+        private readonly string processToken = Guid.NewGuid().ToString("N").Substring(0, 6);
         private int issued;
 
         /// <summary>The document's key, given now if it has none yet.</summary>
@@ -155,7 +159,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 foreach (var entry in known)
                     if (AgentDocuments.IsSame(entry.Document, document))
                         return entry.Key;
-                var key = Prefix + ++issued;
+                var key = Prefix + processToken + "-" + ++issued;
                 known.Add((document, key));
                 return key;
             }

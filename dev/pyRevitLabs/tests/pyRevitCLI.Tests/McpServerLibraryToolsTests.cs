@@ -1,3 +1,4 @@
+using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI.Tests;
@@ -827,6 +828,29 @@ public partial class McpServerTests {
         Assert.Equal("pyrevit", core.Value<string>("source"));
         Assert.Matches("^[0-9a-f]{64}$", core.Value<string>("sha256"));
         Assert.All(skills, skill => Assert.False(string.IsNullOrWhiteSpace(skill.Value<string>("description"))));
+    }
+
+    [Fact]
+    public void GetRunPagesAnInlineResultTooLargeForTheToolResult() {
+        var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars + 10) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 100 })));
+
+        Assert.Null(run["result"]);
+        Assert.Equal(100, run["result_page"].Value<int>("length"));
+        Assert.Equal(result.ToString(Formatting.None).Length, run["result_page"].Value<int>("total_length"));
+        Assert.StartsWith("{\"text\":\"aaa", run["result_page"].Value<string>("text"));
+    }
+
+    [Fact]
+    public void GetRunReturnsASmallInlineResultWhole() {
+        host.AddRun("abc123def456", response: "{\"result\":{\"count\":3}}");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal(3, run["result"].Value<int>("count"));
+        Assert.Null(run["result_page"]);
     }
 
     [Fact]
