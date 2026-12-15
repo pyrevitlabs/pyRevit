@@ -54,7 +54,8 @@ bin/**/*.xml
 *.dylib
 
 # claude
-.claude
+.claude/*
+!.claude/rules/
 .vscode/settings.json
 
 # build bin (modular pipelines)
