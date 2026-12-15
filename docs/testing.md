@@ -290,6 +290,21 @@ For local load/signing smoke checks, launch the intended Revit year and inspect 
 
 **Remaining coverage gaps:** assemblies outside the instrumented scope need dedicated tests; no general performance budget has been established. Suite READMEs should record fixture-specific gaps as they are found.
 
+### Forms manual checks
+
+The rollback-only acceptance suite (**Debug > Forms Tests > Test CPython Forms** and **Test IronPython Forms**) does not reach native dialogs, workshared models, modeless windows or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.
+
+| Check | How to reach it | A pass looks like |
+|---|---|---|
+| Acceptance suite on Revit 2024 (.NET Framework 4.8) | Open a 2024 project, run **Test CPython Forms** and **Test IronPython Forms** | Both report every case passed or skipped, none failed |
+| Acceptance suite on other Revit years | The same buttons on each supported year other than 2024 and 2026 | The same |
+| Workshared model | Open a workshared project with its worksets, then run the acceptance buttons | The same, and no element is left checked out |
+| `forms.alert` | **Test CPython Forms Manual**, and a script that calls `forms.alert` | The native dialog opens over Revit, each button returns its value, Escape returns the cancel value |
+| Modeless window | A script that opens a window with `show()` instead of `show_dialog()` | Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler |
+| Clicks in a CPython dockable pane | **Open CPython Dockable Pane**, then click its button | The counter increases on every click and the pane keeps working after a dock, undock and a view change |
+
+Open **Debug > Forms Tests > Test CPython Forms Manual** for the picker, ownership and theme checks, and keep the known defects [#4154](https://github.com/pyrevitlabs/pyRevit/issues/4154) and [#4155](https://github.com/pyrevitlabs/pyRevit/issues/4155) in mind when an IronPython 3.4.2 run misbehaves.
+
 ### Dynamo execution check
 
 Use **DevTools > Debug > Unit Tests > Dynamo Module Tests** in a disposable project. The test starts Dynamo headlessly and requires a newly generated DesignScript token from the engine's evaluated output. A successful command return is insufficient. The graph has no Python nodes, external packages, or model geometry, and the test rolls back Dynamo's startup preview materials. An existing user Dynamo workspace is never replaced.
