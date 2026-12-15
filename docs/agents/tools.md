@@ -30,7 +30,7 @@ from one document can't reach another. A key for a closed document is refused wi
 names exactly one open document, the message gives that document's key. The CLI's `pyrevit agent run` takes `--document` and works in the active
 document without it.
 
-`create_project` creates a project from a template (`template`, default Revit's default project template), saves it to `path`, which must be a new `.rvt` file in an existing folder, and opens it as the active document. It is a fixed host operation, so it isn't a script and scripts still can't `SaveAs`. The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the template and path, `auto` proceeds. It returns the same context as `get_context`.
+`create_project` creates a project from a template (`template`, default Revit's default project template), saves it to `path`, which must be a new `.rvt` file in an existing folder, and opens it as the active document. It is a fixed host operation, so it isn't a script and scripts still can't `SaveAs`. The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the template and path, `auto` proceeds. It needs no session when `[agent] session_start` is `user` and the policy is `ask`, because the prompt is the user's consent; the new project then isn't in a session until the user starts one on it. Under `auto` it needs a session like any other tool, and a paused session stops it. It returns the same context as `get_context`.
 
 While no document is open, `run_query` also runs without `document`: the script's `doc` and
 `uidoc` are `None`, so it can open the first model with `OpenAndActivateDocument`, and the

@@ -676,12 +676,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// automatically, a request with no session open passes, and Revit starts one when it
         /// picks the request up.
         /// </summary>
+        /// <param name="sessionNotNeeded">
+        /// The request passes while no session is open, as a request the user approves in a prompt
+        /// does; a paused session still stops it.
+        /// </param>
         /// <exception cref="AgentException">
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c> or <c>session_inactive</c>.
         /// </exception>
-        public void CheckOnArrival() {
+        public void CheckOnArrival(bool sessionNotNeeded = false) {
             lock (sync)
-                CheckStateLocked();
+                CheckStateLocked(sessionNotNeeded);
         }
 
         /// <summary>
@@ -704,9 +708,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c>, <c>session_inactive</c> or
         /// <c>document_not_in_session</c>.
         /// </exception>
-        public void CheckOnDequeue(Func<object, bool> isTarget, string targetTitle) {
+        public void CheckOnDequeue(Func<object, bool> isTarget, string targetTitle, bool sessionNotNeeded = false) {
             lock (sync) {
-                CheckStateLocked();
+                CheckStateLocked(sessionNotNeeded);
                 if (state != AgentSessionState.Active || targetTitle == null || startedAutomatically
                     || documents.Any(entry => isTarget(entry.Document)))
                     return;
@@ -754,7 +758,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return sessionId;
         }
 
-        private void CheckStateLocked() {
+        private void CheckStateLocked(bool sessionNotNeeded = false) {
             if (state == AgentSessionState.Paused && pausedCause == AgentSessionPauseCauses.Agent)
                 throw new AgentException("paused_by_agent",
                     $"The agent session is paused because {pausedReason} Only the user can resume it, in Revit: tell them, "
@@ -765,7 +769,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (state == AgentSessionState.Paused)
                 throw new AgentException("paused_by_user",
                     "The user paused the agent session in Revit. Tell the user you are waiting, and try again after they resume it.");
-            if (state != AgentSessionState.Inactive || startMode == AgentSessionStart.Auto)
+            if (state != AgentSessionState.Inactive || startMode == AgentSessionStart.Auto || sessionNotNeeded)
                 return;
             if (lastDeclined != null)
                 throw new AgentException("session_inactive",

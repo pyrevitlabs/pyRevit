@@ -375,6 +375,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ARequestThatNeedsNoSessionPassesWithoutOne() {
+            tracker.CheckOnArrival(sessionNotNeeded: true);
+            tracker.CheckOnDequeue(_ => throw new InvalidOperationException("No session."), null, sessionNotNeeded: true);
+        }
+
+        [Fact]
+        public void ARequestThatNeedsNoSessionStillStopsAtAPause() {
+            StartOnDocument();
+            tracker.Pause();
+
+            Assert.Equal("paused_by_user", CodeOf(() => tracker.CheckOnArrival(sessionNotNeeded: true)));
+            Assert.Equal("paused_by_user", CodeOf(() => tracker.CheckOnDequeue(_ => true, null, sessionNotNeeded: true)));
+        }
+
+        [Fact]
         public void APausedSessionRefusesModelRequests() {
             StartOnDocument();
             tracker.Pause();

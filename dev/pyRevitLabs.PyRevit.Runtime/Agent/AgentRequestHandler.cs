@@ -346,12 +346,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var record = AgentHost.Activity.Arrive(kind, title, reason, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
             var namesDocument = kind != "context" && kind != "create_project";
             try {
-                AgentSessions.CheckOnArrival();
+                AgentSessions.CheckOnArrival(kind == "create_project" && AgentRunService.ReadPolicy() == AgentPolicy.Ask);
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
                     var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
-                    AgentSessions.CheckOnDequeue(app, target);
+                    AgentSessions.CheckOnDequeue(app, target, kind == "create_project" && AgentRunService.PolicyInForce() == AgentPolicy.Ask);
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
                         AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());

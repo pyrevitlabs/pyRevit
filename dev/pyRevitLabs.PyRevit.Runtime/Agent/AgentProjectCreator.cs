@@ -21,7 +21,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Important: this is a fixed host operation, outside the run guard that cancels
         /// <c>SaveAs</c> for scripts. The policy decides it: <c>readonly</c> refuses, <c>ask</c>
         /// prompts the user, <c>auto</c> proceeds. The file is never overwritten, and a file that was
-        /// saved but couldn't be opened is left on disk. Main thread only.
+        /// saved but couldn't be opened is left on disk. Under <c>ask</c> it needs no open session, since
+        /// the prompt is the user's consent; the opened project joins the session when there is one.
+        /// Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>

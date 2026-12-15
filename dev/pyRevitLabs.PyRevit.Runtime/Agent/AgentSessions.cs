@@ -278,8 +278,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <exception cref="AgentException">
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c> or <c>session_inactive</c>.
         /// </exception>
-        internal static void CheckOnArrival() {
-            Tracker.CheckOnArrival();
+        internal static void CheckOnArrival(bool sessionNotNeeded = false) {
+            Tracker.CheckOnArrival(sessionNotNeeded);
         }
 
         /// <summary>
@@ -293,7 +293,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c>, <c>session_inactive</c> or
         /// <c>document_not_in_session</c>.
         /// </exception>
-        internal static void CheckOnDequeue(UIApplication app, Document target) {
+        internal static void CheckOnDequeue(UIApplication app, Document target, bool sessionNotNeeded = false) {
             if (Tracker.StartMode == AgentSessionStart.Auto && Tracker.State == AgentSessionState.Inactive) {
                 WatchDocuments(app.Application);
                 AgentAwarenessWatch.Attach(app);
@@ -302,7 +302,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             foreach (var closed in Tracker.Documents.Where(entry => !IsOpen(entry.Document as Document)))
                 Leave(closed.Document as Document, closed);
-            Tracker.CheckOnDequeue(candidate => AgentDocuments.IsSame(candidate as Document, target), target?.Title);
+            Tracker.CheckOnDequeue(candidate => AgentDocuments.IsSame(candidate as Document, target), target?.Title, sessionNotNeeded);
         }
 
         private static AgentSessionStart ParseStart(string mode) {
