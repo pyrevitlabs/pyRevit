@@ -156,9 +156,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         "capture", AgentRequestText.Title(parameters),
                         describe: result => AgentLogDetails.FromCapture(result as JObject ?? new JObject(), AgentPaths.CapturesDir));
                 case "create_project":
-                    var newProject = ParseParameters(() => AgentNewProject.Parse(parameters));
+                    var newProject = ParseParameters(() => AgentNewDocument.ParseProject(parameters));
                     return InvokeCapturingDialogs(
-                        (app, _, __) => AgentProjectCreator.Create(app, newProject), parameters, "create_project",
+                        (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject), parameters, "create_project",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));

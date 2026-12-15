@@ -634,11 +634,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Asks the user whether an agent may create a project from a template and open it; No is the default.
+        /// Asks the user whether an agent may create a document (a project or a family) from a template and open it;
+        /// No is the default.
         /// </summary>
         /// <returns>True when the user answered Yes.</returns>
-        public static bool ConfirmNewProject(IntPtr owner, string template, string path) {
-            var text = "An agent wants to create a new project." + Environment.NewLine + Environment.NewLine
+        public static bool ConfirmNewDocument(IntPtr owner, string noun, string template, string path) {
+            var text = $"An agent wants to create a new {noun}." + Environment.NewLine + Environment.NewLine
                 + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
                 + "Create and open it? No creates nothing.";
             return ShowPrompt(owner, text);

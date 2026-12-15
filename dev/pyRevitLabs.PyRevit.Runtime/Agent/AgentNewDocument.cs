@@ -4,28 +4,33 @@ using pyRevitLabs.Json.Linq;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
-    /// The validated parameters of a <c>create_project</c> request: where the new model is saved
+    /// The validated parameters of a request that creates a document: where the new model is saved
     /// and the template it starts from.
     /// </summary>
-    internal sealed class AgentNewProject {
+    internal sealed class AgentNewDocument {
         public string Path { get; }
         public string Template { get; }
 
-        private AgentNewProject(string path, string template) {
+        private AgentNewDocument(string path, string template) {
             Path = path;
             Template = template;
         }
 
+        /// <summary>Parses a <c>create_project</c> request.</summary>
         /// <exception cref="AgentException">
         /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path whose folder exists and
         /// whose file doesn't, or when a template is named that doesn't exist.
         /// </exception>
-        public static AgentNewProject Parse(JObject parameters) {
+        public static AgentNewDocument ParseProject(JObject parameters) {
+            return Parse(parameters, ".rvt");
+        }
+
+        private static AgentNewDocument Parse(JObject parameters, string extension) {
             var path = AgentParams.Get<string>(parameters, "path");
             if (string.IsNullOrWhiteSpace(path))
-                throw new AgentException("invalid_params", "'path' is required: the .rvt file to create.");
-            if (!IsFullyQualified(path) || !path.EndsWith(".rvt", System.StringComparison.OrdinalIgnoreCase))
-                throw new AgentException("invalid_params", "'path' must be an absolute path ending in .rvt, with a drive or network share.");
+                throw new AgentException("invalid_params", $"'path' is required: the {extension} file to create.");
+            if (!IsFullyQualified(path) || !path.EndsWith(extension, System.StringComparison.OrdinalIgnoreCase))
+                throw new AgentException("invalid_params", $"'path' must be an absolute path ending in {extension}, with a drive or network share.");
             var folder = System.IO.Path.GetDirectoryName(path);
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
                 throw new AgentException("invalid_params", $"The folder '{folder}' does not exist. Create it first.");
@@ -37,7 +42,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 template = null;
             else if (!File.Exists(template))
                 throw new AgentException("invalid_params", $"The template '{template}' does not exist.");
-            return new AgentNewProject(path, template);
+            return new AgentNewDocument(path, template);
         }
 
         /// <param name="defaultTemplate">

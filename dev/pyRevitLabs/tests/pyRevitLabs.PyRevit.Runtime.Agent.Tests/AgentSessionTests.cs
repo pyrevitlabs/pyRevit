@@ -915,11 +915,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void CreatingAProjectIsOnlyRefusedUnderReadOnly() {
-            AgentPermissions.CheckNewProject(AgentPolicy.Ask);
-            AgentPermissions.CheckNewProject(AgentPolicy.Auto);
-            Assert.Equal("policy_readonly", CodeOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly)));
-            Assert.Contains("creating a project is disabled", MessageOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly)));
-            Assert.Contains("(set by your administrator)", MessageOf(() => AgentPermissions.CheckNewProject(AgentPolicy.ReadOnly, readOnlySetByAdministrator: true)));
+            AgentPermissions.CheckDocumentOperation(AgentPolicy.Ask, "creating a project");
+            AgentPermissions.CheckDocumentOperation(AgentPolicy.Auto, "creating a project");
+            Assert.Equal("policy_readonly", CodeOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project")));
+            Assert.Contains("creating a project is disabled", MessageOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project")));
+            Assert.Contains("(set by your administrator)", MessageOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project", readOnlySetByAdministrator: true)));
         }
     }
 }

@@ -900,10 +900,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="readOnlySetByAdministrator">
         /// True when an administrator capped the policy at <c>readonly</c>, so the refusal names them.
         /// </param>
-        /// <exception cref="AgentException"><c>policy_readonly</c> for creating a project under <c>readonly</c>.</exception>
-        public static void CheckNewProject(AgentPolicy policy, bool readOnlySetByAdministrator = false) {
+        /// <param name="operation">What the refusal says is disabled, such as <c>creating a project</c>.</param>
+        /// <exception cref="AgentException"><c>policy_readonly</c> for creating or opening a document under <c>readonly</c>.</exception>
+        public static void CheckDocumentOperation(AgentPolicy policy, string operation, bool readOnlySetByAdministrator = false) {
             if (policy == AgentPolicy.ReadOnly)
-                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + ": creating a project is disabled.");
+                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + $": {operation} is disabled.");
         }
 
         private static string ReadOnlyRefusal(bool readOnlySetByAdministrator) {

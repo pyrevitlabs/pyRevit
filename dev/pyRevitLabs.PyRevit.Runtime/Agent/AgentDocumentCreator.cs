@@ -8,9 +8,9 @@ using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
-    /// Creates the project of a <c>create_project</c> request in Revit.
+    /// Creates the document of a <c>create_project</c> request in Revit.
     /// </summary>
-    internal static class AgentProjectCreator {
+    internal static class AgentDocumentCreator {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         /// <summary>
@@ -29,30 +29,39 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the project.
         /// </exception>
-        public static JToken Create(UIApplication app, AgentNewProject project) {
+        public static JToken CreateProject(UIApplication app, AgentNewDocument project) {
             var template = project.ResolveTemplate(app.Application.DefaultProjectTemplate);
+            return Create(app, "project", template, project.Path, application => application.NewProjectDocument(template));
+        }
+
+        private static JToken Create(
+            UIApplication app, string noun, string template, string path,
+            Func<Autodesk.Revit.ApplicationServices.Application, Document> make) {
             var policy = AgentRunService.PolicyInForce();
-            AgentPermissions.CheckNewProject(policy, AgentRunService.ReadOnlySetByAdministrator());
-            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmNewProject(app.MainWindowHandle, template, project.Path))
-                throw new AgentException("declined", "The user declined to create the project. Nothing was created.");
+            AgentPermissions.CheckDocumentOperation(policy, $"creating a {noun}", AgentRunService.ReadOnlySetByAdministrator());
+            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, template, path))
+                throw new AgentException("declined", $"The user declined to create the {noun}. Nothing was created.");
             try {
-                Save(app.Application, template, project.Path);
+                Save(app.Application, make, path);
             }
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
-                throw new AgentException("create_failed", $"Revit could not create '{project.Path}': {ex.Message}");
+                throw new AgentException("create_failed", $"Revit could not create '{path}': {ex.Message}");
             }
+            UIDocument opened;
             try {
-                app.OpenAndActivateDocument(project.Path);
+                opened = app.OpenAndActivateDocument(path);
             }
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
-                throw new AgentException("create_failed", $"Revit saved '{project.Path}' but could not open it: {ex.Message}");
+                throw new AgentException("create_failed", $"Revit saved '{path}' but could not open it: {ex.Message}");
             }
-            AgentSessions.AdoptOpenedDocuments(new[] { app.ActiveUIDocument.Document });
+            AgentSessions.AdoptOpenedDocuments(new[] { opened.Document });
             return AgentContext.Describe(app);
         }
 
-        private static void Save(Autodesk.Revit.ApplicationServices.Application application, string template, string path) {
-            var created = application.NewProjectDocument(template);
+        private static void Save(
+            Autodesk.Revit.ApplicationServices.Application application,
+            Func<Autodesk.Revit.ApplicationServices.Application, Document> make, string path) {
+            var created = make(application);
             try {
                 created.SaveAs(path, new SaveAsOptions { OverwriteExistingFile = false });
             }
@@ -62,16 +71,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             if (!created.Close(false))
                 throw new AgentException("create_failed",
-                    $"Revit saved '{path}' but kept the temporary project open, so it was not opened. Close it in Revit and open the file.");
+                    $"Revit saved '{path}' but kept the temporary document open, so it was not opened. Close it in Revit and open the file.");
         }
 
         private static void CloseAfterFailure(Document document) {
             try {
                 if (!document.Close(false))
-                    logger.Warn("Revit kept the unsaved new project open after SaveAs failed.");
+                    logger.Warn("Revit kept the unsaved new document open after SaveAs failed.");
             }
             catch (Exception ex) {
-                logger.Warn(ex, "Could not close the unsaved new project after SaveAs failed.");
+                logger.Warn(ex, "Could not close the unsaved new document after SaveAs failed.");
             }
         }
 
