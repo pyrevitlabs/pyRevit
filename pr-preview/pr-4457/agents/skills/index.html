@@ -11602,8 +11602,8 @@ committed to git and checked out with other line endings is not reported as <cod
   skills folder behind a link, hides the line and never fails the call.</li>
 </ul>
 <p>Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
-policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions are unchanged and remain the
-fallback for every client.</p>
+policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions remain the
+fallback for every client; the instructions differ only by the install line above.</p>
 <h3 id="skills-over-mcp">Skills over MCP</h3>
 <p><code>pyrevit mcp</code> speaks two protocol revisions on one process, chosen per request:</p>
 <ul>
@@ -11614,7 +11614,7 @@ fallback for every client.</p>
   with <code>server/discover</code> and falls back to <code>initialize</code> when that fails. <code>supportedVersions</code> is exactly
   <code>["2026-07-28"]</code>; another requested version gets error -32022 with the supported list (the echoed <code>requested</code> value is cut to 256 characters), and a missing <code>_meta</code>
   key gets -32602. Results carry <code>resultType: "complete"</code>, and <code>server/discover</code>, <code>tools/list</code>, <code>resources/list</code>,
-  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code> and <code>tools/list</code>, which list skill names and are <code>private</code> once user skills are enabled).
+  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code>, which is always <code>private</code> because its instructions carry the install line, and <code>tools/list</code>, which lists skill names and is <code>private</code> once user skills are enabled).
   A request may carry the optional <code>io.modelcontextprotocol/clientInfo</code> in <code>_meta</code>; its <code>name</code> is sent to Revit with
   that request's calls, so the agent panel can show the client, and is never remembered for later requests.
   Progress and <code>notifications/cancelled</code> work as before. <code>ping</code> still answers; <code>subscriptions/listen</code> and
@@ -11645,7 +11645,7 @@ fallback for every client.</p>
   that skill, because its manifest must be complete; <code>list_skills</code> and <code>get_skill</code> keep serving it. There is one
   page of results; a non-empty <code>cursor</code> is refused.
   <code>resources/directory/read</code> is not offered (<code>directoryRead</code> stays false).</li>
-<li>The tools <code>list_skills</code> and <code>get_skill</code> and the server <code>instructions</code> are unchanged and remain the fallback for
+<li>The tools <code>list_skills</code> and <code>get_skill</code> and the server <code>instructions</code> remain the fallback for
   every client, including those that only speak the older revisions. The <code>instructions</code> (in <code>initialize</code> and in
   <code>server/discover</code>) list every skill by name, with the description for shipped skills only; the name of a user
   skill appears there when user skills are enabled, its description never. The extension itself never serves
