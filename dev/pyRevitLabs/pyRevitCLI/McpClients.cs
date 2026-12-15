@@ -64,6 +64,59 @@ namespace pyRevitCLI {
         protected abstract void RemoveRegistration(bool project);
 
         /// <summary>
+        /// Whether this client looks installed for the running account.
+        /// </summary>
+        /// <remarks>
+        /// Clients with a command line tool (claude, codex, opencode) are detected only when that
+        /// tool is found; a leftover config folder alone does not count. Cursor and VS Code are
+        /// detected when their user config folder exists. Read-only.
+        /// </remarks>
+        public bool IsDetected() {
+            return IsDetected(UserHome(), UserAppData());
+        }
+
+        /// <summary><inheritdoc cref="IsDetected()"/></summary>
+        public abstract bool IsDetected(string home, string appData);
+
+        /// <summary>
+        /// Whether the user-level config registers the pyrevit server to this <c>pyrevit.exe</c>,
+        /// to another one, or not at all.
+        /// </summary>
+        /// <remarks>
+        /// Read-only and never throws: a config that is missing, unreadable or unparsable is
+        /// reported as <see cref="RegistrationState.NotRegistered"/>, and the write that follows
+        /// surfaces the real error. Claude and Codex are read from their config files, the same
+        /// way <c>uninstall --owned</c> does.
+        /// </remarks>
+        public RegistrationState GetRegistration() {
+            return GetRegistration(UserHome(), UserAppData());
+        }
+
+        /// <summary><inheritdoc cref="GetRegistration()"/></summary>
+        public RegistrationState GetRegistration(string home, string appData) {
+            string registered;
+            try {
+                registered = ReadUserRegisteredCommand(home, appData);
+            }
+            catch (Exception) {
+                return RegistrationState.NotRegistered;
+            }
+            if (string.IsNullOrWhiteSpace(registered))
+                return RegistrationState.NotRegistered;
+            return IsThisInstall(registered) ? RegistrationState.RegisteredHere : RegistrationState.RegisteredElsewhere;
+        }
+
+        protected abstract string ReadUserRegisteredCommand(string home, string appData);
+
+        private static string UserHome() {
+            return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        }
+
+        private static string UserAppData() {
+            return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        }
+
+        /// <summary>
         /// The paths a project-scope install or removal touches: the current folder, plus the
         /// config file and its folder for clients that write one themselves.
         /// </summary>
@@ -114,6 +167,14 @@ namespace pyRevitCLI {
         protected abstract string RemoveArguments(bool project);
 
         protected abstract string ReadRegisteredCommand(string home);
+
+        public override bool IsDetected(string home, string appData) {
+            return PyRevitCLIAgentCmds.ClientToolFound(Tool);
+        }
+
+        protected override string ReadUserRegisteredCommand(string home, string appData) {
+            return ReadRegisteredCommand(home);
+        }
 
         protected override void InstallRegistration(string command, bool project) {
             RejectUnsupportedScope(project);
@@ -389,7 +450,8 @@ namespace pyRevitCLI {
                 if (HeaderLine.IsMatch(lines[i])) {
                     atRoot = false;
                     inMcpServers = McpServersTableLine.IsMatch(lines[i]);
-                } else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
+                }
+                else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
                     throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {i + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
                 }
             }
@@ -420,23 +482,30 @@ namespace pyRevitCLI {
                         if (line[pos] == '\\') pos += 2;
                         else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) { open = null; pos += 3; while (pos < line.Length && line[pos] == '"') pos++; }
                         else pos++;
-                    } else if (open == "'''") {
+                    }
+                    else if (open == "'''") {
                         if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) { open = null; pos += 3; while (pos < line.Length && line[pos] == '\'') pos++; }
                         else pos++;
-                    } else if (line[pos] == '#') {
+                    }
+                    else if (line[pos] == '#') {
                         break;
-                    } else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) {
+                    }
+                    else if (string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0) {
                         open = "\"\"\""; pos += 3;
-                    } else if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) {
+                    }
+                    else if (string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) {
                         open = "'''"; pos += 3;
-                    } else if (line[pos] == '"') {
+                    }
+                    else if (line[pos] == '"') {
                         pos++;
                         while (pos < line.Length && line[pos] != '"') pos += line[pos] == '\\' ? 2 : 1;
                         pos++;
-                    } else if (line[pos] == '\'') {
+                    }
+                    else if (line[pos] == '\'') {
                         pos = line.IndexOf('\'', pos + 1);
                         pos = pos < 0 ? line.Length : pos + 1;
-                    } else {
+                    }
+                    else {
                         pos++;
                     }
                 }
@@ -520,6 +589,14 @@ namespace pyRevitCLI {
 
         protected virtual string RegisteredCommand(JToken entry) {
             return entry?.Value<string>("command");
+        }
+
+        protected override string ReadUserRegisteredCommand(string home, string appData) {
+            return RegisteredCommand(PyRevitCLIAgentCmds.TryReadJson(UserConfigPath(home, appData))?[ServersKey]?[PyRevitCLIAgentCmds.McpServerName]);
+        }
+
+        public override bool IsDetected(string home, string appData) {
+            return Directory.Exists(Path.GetDirectoryName(UserConfigPath(home, appData)));
         }
 
         protected override void InstallRegistration(string command, bool project) {
@@ -676,6 +753,10 @@ namespace pyRevitCLI {
                 ["command"] = new JArray(command, "mcp"),
                 ["enabled"] = true,
             };
+        }
+
+        public override bool IsDetected(string home, string appData) {
+            return PyRevitCLIAgentCmds.ClientToolFound("opencode");
         }
 
         protected override string RegisteredCommand(JToken entry) {

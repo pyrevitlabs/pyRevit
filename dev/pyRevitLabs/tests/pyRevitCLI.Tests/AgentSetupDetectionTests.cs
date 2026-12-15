@@ -1,0 +1,153 @@
+using System.Linq;
+using System;
+using System.IO;
+
+using pyRevitLabs.Json.Linq;
+
+namespace pyRevitCLI.Tests;
+
+[Collection(CliGlobalState.Name)]
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Integration")]
+public class AgentSetupDetectionTests : IDisposable {
+    private readonly Func<string, bool> previousFound = PyRevitCLIAgentCmds.ClientToolFound;
+    private readonly string home = Directory.CreateTempSubdirectory("pyrevit-setup-home-").FullName;
+    private readonly string appData;
+
+    public AgentSetupDetectionTests() {
+        appData = Path.Combine(home, "AppData");
+        Directory.CreateDirectory(appData);
+        PyRevitCLIAgentCmds.ClientToolFound = tool => false;
+    }
+
+    public void Dispose() {
+        PyRevitCLIAgentCmds.ClientToolFound = previousFound;
+        Directory.Delete(home, recursive: true);
+    }
+
+    private string Write(string text, params string[] parts) {
+        var path = Path.Combine(new[] { home }.Concat(parts).ToArray());
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    private static string Quoted(string value) => pyRevitLabs.Json.JsonConvert.ToString(value);
+
+    private static McpClient Client(string kind) => McpClient.For(Enum.Parse<McpClientKind>(kind));
+
+    [Theory]
+    [InlineData("Claude", "claude")]
+    [InlineData("Codex", "codex")]
+    [InlineData("OpenCode", "opencode")]
+    public void ToolClientsAreDetectedThroughTheirExecutable(string kind, string tool) {
+        PyRevitCLIAgentCmds.ClientToolFound = name => name == tool;
+
+        Assert.True(Client(kind).IsDetected(home, appData));
+    }
+
+    [Theory]
+    [InlineData("Claude", ".claude")]
+    [InlineData("Codex", ".codex")]
+    [InlineData("OpenCode", ".config/opencode")]
+    public void ToolClientsAreNotDetectedFromAConfigFolderAlone(string kind, string folder) {
+        Directory.CreateDirectory(Path.Combine(home, folder));
+
+        Assert.False(Client(kind).IsDetected(home, appData));
+    }
+
+    [Fact]
+    public void CursorIsDetectedFromItsConfigFolder() {
+        Assert.False(Client("Cursor").IsDetected(home, appData));
+        Directory.CreateDirectory(Path.Combine(home, ".cursor"));
+
+        Assert.True(Client("Cursor").IsDetected(home, appData));
+    }
+
+    [Fact]
+    public void VSCodeIsDetectedFromItsUserFolderUnderAppData() {
+        Assert.False(Client("VSCode").IsDetected(home, appData));
+        Directory.CreateDirectory(Path.Combine(appData, "Code", "User"));
+
+        Assert.True(Client("VSCode").IsDetected(home, appData));
+    }
+
+    [Fact]
+    public void DetectionDoesNotCreateFolders() {
+        foreach (var client in McpClient.All)
+            client.IsDetected(home, appData);
+
+        Assert.Empty(Directory.GetFileSystemEntries(appData));
+        Assert.Equal(new[] { appData }, Directory.GetFileSystemEntries(home));
+    }
+
+    [Theory]
+    [InlineData("Claude")]
+    [InlineData("Codex")]
+    [InlineData("Cursor")]
+    [InlineData("VSCode")]
+    [InlineData("OpenCode")]
+    public void NoConfigMeansNotRegistered(string kind) {
+        Assert.Equal(RegistrationState.NotRegistered, Client(kind).GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("Claude", ".claude.json", "mcpServers")]
+    [InlineData("Cursor", ".cursor/mcp.json", "mcpServers")]
+    [InlineData("VSCode", "AppData/Code/User/mcp.json", "servers")]
+    public void JsonRegistrationStateFollowsTheCommand(string kind, string file, string key) {
+        var client = Client(kind);
+        string Config(string entry) => "{\"" + key + "\":{" + entry + "}}";
+
+        Write(Config("\"pyrevit\":{\"command\":" + Quoted(Environment.ProcessPath) + ",\"args\":[\"mcp\"]}"), file);
+        Assert.Equal(RegistrationState.RegisteredHere, client.GetRegistration(home, appData));
+
+        Write(Config("\"pyrevit\":{\"command\":\"C:\\\\other\\\\pyrevit.exe\"}"), file);
+        Assert.Equal(RegistrationState.RegisteredElsewhere, client.GetRegistration(home, appData));
+
+        Write(Config("\"other\":{\"command\":\"x\"}"), file);
+        Assert.Equal(RegistrationState.NotRegistered, client.GetRegistration(home, appData));
+
+        Write(Config("\"pyrevit\":{}"), file);
+        Assert.Equal(RegistrationState.NotRegistered, client.GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void OpenCodeReadsTheFirstElementOfItsCommandArray() {
+        var client = Client("OpenCode");
+        var file = ".config/opencode/opencode.json";
+
+        Write("{\"mcp\":{\"pyrevit\":{\"command\":[" + Quoted(Environment.ProcessPath) + ",\"mcp\"]}}}", file);
+        Assert.Equal(RegistrationState.RegisteredHere, client.GetRegistration(home, appData));
+
+        Write("{\"mcp\":{\"pyrevit\":{\"command\":[\"C:\\\\other\\\\pyrevit.exe\",\"mcp\"]}}}", file);
+        Assert.Equal(RegistrationState.RegisteredElsewhere, client.GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void CodexRegistrationStateFollowsTheTomlCommand() {
+        var client = Client("Codex");
+        var file = ".codex/config.toml";
+
+        Write("[mcp_servers.pyrevit]\ncommand = " + Quoted(Environment.ProcessPath) + "\n", file);
+        Assert.Equal(RegistrationState.RegisteredHere, client.GetRegistration(home, appData));
+
+        Write("[mcp_servers.pyrevit]\ncommand = 'C:\\other\\pyrevit.exe'\n", file);
+        Assert.Equal(RegistrationState.RegisteredElsewhere, client.GetRegistration(home, appData));
+
+        Write("[mcp_servers.other]\ncommand = 'x'\n", file);
+        Assert.Equal(RegistrationState.NotRegistered, client.GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("Claude", ".claude.json")]
+    [InlineData("Cursor", ".cursor/mcp.json")]
+    [InlineData("OpenCode", ".config/opencode/opencode.json")]
+    [InlineData("Codex", ".codex/config.toml")]
+    public void AnUnparsableConfigIsNotRegisteredAndIsLeftAlone(string kind, string file) {
+        var path = Write("{ not json [mcp_servers.pyrevit", file);
+
+        Assert.Equal(RegistrationState.NotRegistered, Client(kind).GetRegistration(home, appData));
+        Assert.Equal("{ not json [mcp_servers.pyrevit", File.ReadAllText(path));
+    }
+}
