@@ -398,6 +398,46 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.DoesNotContain("reckless", warning);
     }
 
+    /// <summary>
+    /// Regression for #4468: a missing machine config folder pins nothing and neither reads an owner
+    /// nor warns, so startup shows no "Could not read the owner" message.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void Current_MissingMachineConfigFolder_PinsNothingWithoutJudgingAnOwner() {
+        AgentAdminPolicy.OverrideMachineConfigDirectory(Path.Combine(tempRoot, "absent", "pyRevit"));
+        var askedAbout = new List<string>();
+        AgentAdminPolicy.OverrideFileTrust(path => {
+            askedAbout.Add(path);
+            return false;
+        });
+
+        List<string> warnings = CaptureWarnings("owner", () => Assert.True(AgentAdminPolicy.Current.IsEmpty));
+
+        Assert.Empty(askedAbout);
+        Assert.Empty(warnings);
+    }
+
+    /// <summary>
+    /// Regression for #4468: a machine config file with no agent pins has nothing to loosen, so its
+    /// owner is never read.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void Current_ConfigFileWithoutPins_DoesNotJudgeItsOwner() {
+        File.WriteAllText(Path.Combine(tempRoot, "pyRevit_config.ini"), "[core]\r\nuserlocale = en_us\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        var askedAbout = new List<string>();
+        AgentAdminPolicy.OverrideFileTrust(path => {
+            askedAbout.Add(path);
+            return false;
+        });
+
+        Assert.True(AgentAdminPolicy.Current.IsEmpty);
+
+        Assert.Empty(askedAbout);
+    }
+
     [Fact]
     public void Current_AFileOwnedByAnAdministratorCanLoosen() {
         File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), "[agent.admin]\r\nenabled = true\r\nengine = cpython\r\n");

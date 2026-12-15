@@ -50,6 +50,8 @@ The `wip`/`release` channel stamping (`Build__Channel` env var) and the other pi
 
 Pages under `docs/` follow the [documentation rules](docs/contribute/documentation.md#documentation-rules).
 
+Screenshots and clips for tool guides follow [Tutorial clips](docs/contribute/documentation.md#tutorial-clips); the [`record-tutorial-media`](.github/skills/record-tutorial-media/SKILL.md) skill produces them.
+
 Build and validate before finishing doc changes:
 
 ```bash
@@ -68,7 +70,7 @@ pyrevit clones add dev <path-to-repo>
 pyrevit attach dev default --installed
 ```
 
-To check agent skills or pyrevitlib helpers against a live Revit through MCP, follow [Testing agent skills and library changes through MCP](docs/agent-runtime.md#testing-agent-skills-and-library-changes-through-mcp).
+To check agent skills or pyrevitlib helpers against a live Revit through MCP, follow [Testing agent skills and library changes through MCP](docs/testing.md#testing-agent-skills-and-library-changes-through-mcp).
 
 ## Development workflow
 

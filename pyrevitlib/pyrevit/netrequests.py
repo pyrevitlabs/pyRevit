@@ -110,13 +110,17 @@ def _apply_params(url, params):
 
 
 def _get_exception_message(ex):
-    try:
-        if ex.InnerException:
-            return "{} | Inner: {}".format(ex, ex.InnerException)
-    except Exception:
-        pass
+    """Return ``ex`` without a .NET stack trace.
 
-    return str(ex)
+    Important:
+        ``pyrevit.coreutils`` must be imported here, not at module level.
+        ``pyrevit.compat`` imports this module while ``pyrevit`` is still
+        loading on IronPython, and ``pyrevit.coreutils`` needs ``HOST_APP``
+        from the half-loaded package.
+    """
+    from pyrevit.coreutils import get_exception_message
+
+    return get_exception_message(ex)
 
 
 class Response(object):
@@ -294,7 +298,7 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating request: {}".format(_get_exception_message(ex))
+            "Failed creating request: %s" % _get_exception_message(ex)
         )
 
     if headers:
@@ -327,7 +331,7 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating content: {}".format(_get_exception_message(ex))
+            "Failed creating content: %s" % _get_exception_message(ex)
         )
 
     return request
@@ -384,7 +388,7 @@ def request(
 
         except Exception as ex:
             raise RequestException(
-                "HTTP request failed: {}".format(_get_exception_message(ex))
+                "HTTP request failed: %s" % _get_exception_message(ex)
             )
 
         finally:
@@ -412,7 +416,7 @@ def request(
         import traceback
 
         raise RequestException(
-            "{}\n\n{}".format(_get_exception_message(ex), traceback.format_exc())
+            "%s\n\n%s" % (_get_exception_message(ex), traceback.format_exc())
         )
 
     finally:

@@ -1,46 +1,41 @@
 # Configure
 
-Use `config` command to configure pyRevit on your machine from an existing template configuration file:
+Use the `config` command to configure pyRevit on your machine from an existing template configuration file:
 
 ```powershell
-pyrevit config --from=<template_config_path> [--log=<log_file>]
 $ pyrevit config --from="C:\myPyRevitTemplateConfig.ini"
 ```
 
-To see all configuration options, run the `pyrevit configs --help` command
+The `configs` command reads and changes single options. The syntax of both commands is in the command reference, under [`config`](reference.md#config) and [`configs`](reference.md#configs), and `pyrevit configs --help` lists the options and the groups `routes`, `agent`, `telemetry` and `apptelemetry`. Run `pyrevit configs <group> --help`, for example `pyrevit configs agent --help`, for the options of a group.
 
 #### Configuring Sensitive Tools
 
-You can Enable/Disable a few tools in pyRevit configurations:
+You can enable or disable a few tools in pyRevit configurations:
 
 ```powershell
-pyrevit configs usercanupdate [(yes | no)] [--log=<log_file>]
-pyrevit configs usercanextend [(yes | no)] [--log=<log_file>]
-pyrevit configs usercanconfig [(yes | no)] [--log=<log_file>]
+$ pyrevit configs usercanupdate no
+$ pyrevit configs usercanextend no
+$ pyrevit configs usercanconfig no
 ```
 
-- `usercanupdate`: Enable/Disable Update tool in pyRevit main tools
-- `usercanextend`: Enable/Disable Extensions tool in pyRevit main tools
-- `usercanconfig`: Enable/Disable Settings tool in pyRevit main tools
+- `usercanupdate`: Enable/Disable the Update button in pyRevit
+- `usercanextend`: Enable/Disable the Extensions button in pyRevit
+- `usercanconfig`: Enable/Disable the Settings button in pyRevit
 
 #### Configuring Your Own Options
 
 Use the `configs` command to configure your custom config options. Specify the option in `section:option` format:
 
 ```powershell
-pyrevit configs <option_path> (enable | disable) [--log=<log_file>]
-pyrevit configs <option_path> [<option_value>] [--log=<log_file>]
-
 $ pyrevit configs mysection:myswitch enable      # set myswitch to True
 $ pyrevit configs mysection:myvalue 12           # set myvalue to 12
 ```
 
 #### Using Config as Seed
 
-Seed the configuration to `%PROGRAMDATA%/pyRevit` to be used as basis for pyRevit configurtions when configuring pyRevit using System account on a user machine
+Seed the configuration to `%PROGRAMDATA%/pyRevit` to be used as basis for pyRevit configurations when configuring pyRevit using System account on a user machine
 
 ```powershell
-pyrevit configs seed [--lock] [--log=<log_file>]
 $ pyrevit configs seed
 ```
 
@@ -51,7 +46,6 @@ $ pyrevit configs seed
 Return settings to their defaults without touching the installation. Reset removes the stored values, so every setting falls back to the default declared in pyRevit itself.
 
 ```powershell
-pyrevit configs reset [<section>] [--dryrun] [--log=<log_file>]
 $ pyrevit configs reset --dryrun
 $ pyrevit configs reset core
 ```

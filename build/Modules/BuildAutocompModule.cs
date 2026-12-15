@@ -12,17 +12,6 @@ public sealed class BuildAutocompModule : Module
 {
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)
     {
-        await context.Shell.Command.ExecuteCommandLineTool(
-            new GenericCommandLineToolOptions("go")
-            {
-                Arguments = ["get", "-u", "./..."],
-            },
-            new CommandExecutionOptions
-            {
-                WorkingDirectory = PyRevitPaths.AutocompPath,
-            },
-            cancellationToken: cancellationToken);
-
         var committedSource = File.Exists(PyRevitPaths.AutocompSource)
             ? File.ReadAllText(PyRevitPaths.AutocompSource)
             : null;

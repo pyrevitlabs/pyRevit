@@ -1,5 +1,6 @@
 from time import sleep
 from pyrevit import DB, script, revit
+from pyrevit.coreutils import get_exception_message
 from pyrevit import forms
 from pyrevit.framework import List
 from pyrevit.revit import ui
@@ -48,7 +49,7 @@ def override_projection_lines(elements_set):
                 active_view.SetElementOverrides(element.Id, src_style)
                 count += 1
         except Exception as e:
-            forms.alert("Error: {}".format(e), exitscript=True)
+            forms.alert("Error: %s" % get_exception_message(e), exitscript=True)
         return str(count)
     else:
         forms.alert("No 2D elements in view", exitscript=True)

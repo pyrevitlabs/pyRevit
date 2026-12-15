@@ -55,7 +55,7 @@ Usage:
 	pyrevit extensions sources [(-h | --help)]
 	pyrevit extensions sources (add | forget) <source_json_or_url> [--log=<log_file>]
 	pyrevit extensions sources forget --all [--log=<log_file>]
-	pyrevit extensions update (--all | <extension_name>) [--log=<log_file>] [(--username=<username> --password=<password> | --token=<auth_token>)]
+	pyrevit extensions update (--all | <extension_name>) [--check] [--log=<log_file>] [(--username=<username> --password=<password> | --token=<auth_token>)]
 	pyrevit releases (-h | --help)
 	pyrevit releases [--pre] [--notes]
 	pyrevit releases latest [--pre] [--notes]
@@ -92,10 +92,13 @@ Usage:
 	pyrevit agent session request [--reason=<reason>] [--revit=<year|pid|clone>]
 	pyrevit agent record <action> [--no-screenshots] [--screenshot-interval=<seconds>] [--max-screenshots=<count>] [--max-events=<count>] [--max-duration=<seconds>] [--reason=<reason>] [--revit=<year|pid|clone>]
 	pyrevit agent recordings [--limit=<count>]
+	pyrevit agent skills install [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [--log=<log_file>]
+	pyrevit agent skills status [--json] [--scope=<scope>] [--target=<targets>] [--path=<folder>]
+	pyrevit agent skills uninstall [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force]
 	pyrevit mcp (-h | --help)
 	pyrevit mcp [--revit=<year|pid|clone>]
-	pyrevit mcp install (claude | codex | cursor | vscode | opencode) [--project] [--log=<log_file>]
-	pyrevit mcp uninstall (claude | codex | cursor | vscode | opencode) [--project] [--log=<log_file>]
+	pyrevit mcp install (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]
+	pyrevit mcp uninstall (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]
 	pyrevit mcp uninstall --all [--owned] [--log=<log_file>]
 	pyrevit caches (-h | --help)
 	pyrevit caches [bim360] clear (--all | <revit_year>) [--log=<log_file>]

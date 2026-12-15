@@ -39,6 +39,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             new PyRevitLoader.ScriptExecutor().AddEmbeddedLib(engine);
 
+            PyRevitLoader.RecursionLimitGuard.Install(engine);
+            engine.Execute("import sys\nsys.setrecursionlimit(" + PyRevitLoader.RecursionLimitGuard.MaxRecursionLimit + ")");
+
             engine.SetSearchPaths(configs.SearchPaths);
 
             IronPythonEngine.InjectBuiltins(engine, runtime, recoveredFromCache: false, typeId: "pyrevit-interactive-shell");

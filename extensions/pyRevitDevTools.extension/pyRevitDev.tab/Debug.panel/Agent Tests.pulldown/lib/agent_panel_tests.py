@@ -85,7 +85,7 @@ class PanelTests(TestCase):
         self.assertTrue(UI.DockablePane.PaneIsRegistered(_pane_id()))
 
     def test_the_ribbon_button_call_shows_the_pane(self):
-        """AgentPanel.Show, which the ribbon button calls, shows the pane."""
+        """AgentPanel.Show, which the ribbon button calls, shows the pane; needs an open document."""
         self.assertTrue(UI.DockablePane.PaneIsRegistered(_pane_id()))
         _show()
         self.assertTrue(_pane().IsShown())

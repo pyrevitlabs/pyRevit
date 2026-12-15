@@ -209,7 +209,7 @@ namespace pyRevitCLI {
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
-                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later e.g. by the in-Revit extension manager" }
+                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later by `pyrevit extensions update` or the in-Revit extension manager" }
                         }
                     );
 
@@ -229,7 +229,7 @@ namespace pyRevitCLI {
                             { "delete",                 "Delete an installed extension" },
                             { "origin",                 "Get/Set head origin of an extension deployed from git repo" },
                             { "enable | disable",       "Enable/Disable loading of an extension" },
-                            { "update",                 "Update an installed extension" }
+                            { "update",                 "Update an installed extension, using its stored credential when no --token or --username is given" }
                         },
                         options: new Dictionary<string, string>() {
                             { "<search_pattern>",       "Search pattern for extension name (regex)" },
@@ -238,6 +238,7 @@ namespace pyRevitCLI {
                             { "<origin_url>",           "New extension remote origin url" },
                             { "--reset",                "Reset remote origin url to default" },
                             { "--all",                  "All extensions" },
+                            { "--check",                "With update: only fetch and report how many commits behind each extension is, without changing it. Exit code 0 when none is behind, 1 when at least one is, -1 on error" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
@@ -387,6 +388,7 @@ namespace pyRevitCLI {
                             { "session",                "Show (status), request, pause or end the agent session; only Revit can start one" },
                             { "record",                 "Start, stop or check a recording of what happens in Revit; the user confirms a start in Revit" },
                             { "recordings",             "List recent recordings" },
+                            { "skills",                 "Install, check or remove the shipped agent skills in the skill folders of other coding agents" },
                         },
                         options: new Dictionary<string, string>() {
                             { "--json",                 "Print status as json" },
@@ -417,6 +419,11 @@ namespace pyRevitCLI {
                             { "--max-screenshots=<count>", "Most screenshots in one recording, 0 to 100 (default 20)" },
                             { "--max-events=<count>",   "Most events in one recording, 1 to 20000 (default 5000)" },
                             { "--max-duration=<seconds>", "Stop the recording after this long, 1 to 14400 (default 1800)" },
+                            { "--scope=<scope>",        "project (default) or user, for 'agent skills'" },
+                            { "--target=<targets>",     "Comma-separated agents (default), antigravity, claude, copilot, opencode, for 'agent skills'" },
+                            { "--path=<folder>",        "Project folder for the project scope (default: current folder); never the skills folder itself" },
+                            { "--force",                "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write" },
+                            { "--prefix",               "Install a skill whose name is taken by another folder as pyrevit-<name>" },
                         });
 
                 case PyRevitCLICommandType.Mcp:
@@ -430,7 +437,7 @@ namespace pyRevitCLI {
                         },
                         options: new Dictionary<string, string>() {
                             { "--revit=<year|pid|clone>", "Default target Revit year, process id or clone name for the server" },
-                            { "claude | codex",         "Claude Code, OpenAI Codex (configured through their CLIs)" },
+                            { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
                             { "--project",              "Register for the current directory instead of the user" },

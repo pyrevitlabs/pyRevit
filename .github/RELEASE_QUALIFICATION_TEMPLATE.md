@@ -36,7 +36,9 @@ How to run each check and when it counts as passed: [docs/release-qualification.
 **Install and upgrade** (machine without a development clone; for a hotfix, on the draft release)
 
 - [ ] Fresh install, per user and for all users: no Unsigned Add-In dialog, tab loads, candidate version shown
-- [ ] Upgrade over the previous release keeps the config and a third-party extension
+- [ ] Upgrade over the previous release keeps the config and a third-party extension, and a bundle the candidate removed or renamed is gone
+- [ ] Installer, for pyRevit and for the CLI, run with `/DIR=` into an existing folder that is not a pyRevit install and holds `bin\keep-me.txt`: the file is still there afterwards
+- [ ] Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI: the installer stops and names the existing install folder
 - [ ] CLI installer, alone and next to a full install: the new `pyrevit` is first on `PATH`
 - [ ] Uninstall removes the manifests and Revit starts without pyRevit
 

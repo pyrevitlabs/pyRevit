@@ -370,6 +370,7 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--all":      complete.PredictNothing,
+							"--check":    complete.PredictNothing,
 							"--log":      complete.PredictNothing,
 							"--password": complete.PredictNothing,
 							"--token":    complete.PredictNothing,
@@ -626,6 +627,40 @@ func main() {
 							"--limit": complete.PredictNothing,
 						},
 					},
+					"skills": complete.Command{
+						Sub: complete.Commands{
+							"install": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--force":  complete.PredictNothing,
+									"--log":    complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--prefix": complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+							"status": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--json":   complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+							"uninstall": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--force":  complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+						},
+						Flags: complete.Flags{},
+					},
 				},
 				Flags: complete.Flags{
 					"--help": complete.PredictNothing,
@@ -643,6 +678,13 @@ func main() {
 								},
 							},
 							"codex": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"chatgpt": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,
@@ -686,6 +728,13 @@ func main() {
 								},
 							},
 							"codex": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"chatgpt": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,

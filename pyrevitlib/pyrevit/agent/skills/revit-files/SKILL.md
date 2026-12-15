@@ -1,6 +1,6 @@
 ---
 name: revit-files
-description: Revit file types and working with files. Covers what .rvt, .rte, .rfa and .rft files are, where templates and libraries live, and opening documents. Guarded runs cancel the save and print operations Revit lets them cancel, and `Document.Export`/`ExportImage` targets outside the run's `export_dir`. Use it for "open this model", "find the mechanical template", and similar tasks.
+description: Use when working with Revit files, .rvt, .rte, .rfa, .rft, templates and libraries, opening documents, save, print and export limits in guarded runs, e.g. "open this model", "find the mechanical template".
 ---
 
 # Revit files
@@ -66,7 +66,7 @@ result = {"active": uiapp.ActiveUIDocument.Document.Title if uiapp.ActiveUIDocum
 
 - **A file a committed or unchanged modify run opens joins the session.** Its key is in the run's `opened_documents`. A file the user opens doesn't: requests that name it answer `document_not_in_session` until the user adds it to a session they started, in the agent panel. Ask them to add it, then call `get_context` for its key.
 - **Called from a run while another project is open, `OpenAndActivateDocument` raises "An internal error has occurred" but still opens and activates the file.** The run's transaction group on the open project causes it. Don't treat the exception as failure: check `uiapp.ActiveUIDocument` in the result.
-- **With no document open, nothing runs while sessions start in the panel**, because a session needs a document to start on: ask the user to open one. Only with `[agent] session_start` set to `auto` do runs execute with `doc` and `uidoc` set to `None` and the decision `no_document`, and `OpenAndActivateDocument` returns normally there.
+- **With no document open, nothing runs while sessions start in the panel**, because a session needs a document to start on: ask the user to open one. Only with `[agent] session_start` set to `auto` do runs execute with `doc` and `uidoc` set to `None` and the decision `no_document`, and `OpenAndActivateDocument` returns normally there. Call `run_query` without `document` for that.
 - `app.OpenDocumentFile(path)` opens a file in the background, with no window. In a query it closes when the run ends. To read it over several calls, open it in a modify run that changes nothing, then name its key from `opened_documents`. It stays open until the session ends: a later run can't close it, because runs can't close documents that were open when they started. Changing an open document outside the agent session, or a project or family you opened from a file, fails the run with `other_document_modified`, and it can't be saved.
 
 ## Before you report done

@@ -1,5 +1,6 @@
 # -*- coding: UTF-8 -*-
 from pyrevit import script, forms, revit, HOST_APP, DB, UI, EXEC_PARAMS
+from pyrevit.coreutils import get_exception_message
 from pyrevit.revit import events
 from pyrevit.framework import Convert, Color, SolidColorBrush, to_clr_list
 from pyrevit.compat import get_elementid_value_func
@@ -140,7 +141,9 @@ class Context(object):
         try:
             view_range = self.source_view.GetViewRange()
         except Exception as e:
-            self.view_model.show_error("Error reading view range: {}".format(e))
+            self.view_model.show_error(
+                "Error reading view range: %s" % get_exception_message(e)
+            )
             return False
 
         # Update levels
@@ -311,7 +314,9 @@ class Context(object):
             self._levels_populated = True
 
         except Exception as e:
-            self.view_model.show_error("Error loading levels: {}".format(str(e)))
+            self.view_model.show_error(
+                "Error loading levels: %s" % get_exception_message(e)
+            )
 
     def _set_current_level_selections(self, view_range):
         """Set the current level selections based on the view range"""
@@ -370,7 +375,7 @@ class Context(object):
 
         except Exception as e:
             self.view_model.show_error(
-                "Error setting level selections: {}".format(str(e))
+                "Error setting level selections: %s" % get_exception_message(e)
             )
 
     def context_changed(self):
@@ -1027,7 +1032,9 @@ class MainWindow(forms.WPFWindow):
 
             context.update_view_range(new_values, new_levels)
         except Exception as ex:
-            self.DataContext.show_error("Error applying changes: {}".format(str(ex)))
+            self.DataContext.show_error(
+                "Error applying changes: %s" % get_exception_message(ex)
+            )
 
     def reset_values_click(self, sender, e):
         try:
@@ -1107,7 +1114,9 @@ class MainWindow(forms.WPFWindow):
 
             self.DataContext.clear_warning()
         except Exception as ex:
-            self.DataContext.show_error("Error resetting values: {}".format(str(ex)))
+            self.DataContext.show_error(
+                "Error resetting values: %s" % get_exception_message(ex)
+            )
 
 
 # ── Helper functions ────────────────────────────────────────────────

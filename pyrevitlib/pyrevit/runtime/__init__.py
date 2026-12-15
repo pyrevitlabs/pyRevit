@@ -2,7 +2,6 @@
 
 import os
 import os.path as op
-import json
 
 from pyrevit._perf import mark as _perfmark
 
@@ -11,7 +10,6 @@ from pyrevit import PyRevitException, EXEC_PARAMS, HOST_APP
 import pyrevit.engine as eng
 from pyrevit import framework
 from pyrevit.framework import List, Array
-from pyrevit import api
 from pyrevit import labs
 from pyrevit.compat import safe_strtype, NETCORE
 from pyrevit import BIN_DIR, RUNTIME_DIR, add_to_sys_path
@@ -21,7 +19,6 @@ from pyrevit.coreutils import logger
 from pyrevit.coreutils import appdata
 from pyrevit.loader import HASH_CUTOFF_LENGTH
 from pyrevit.userconfig import user_config
-import pyrevit.extensions as exts
 
 _perfmark("pyrevit.runtime:after imports")
 
@@ -82,17 +79,6 @@ RUNTIME_NAMESPACE = "PyRevitLabs.PyRevit.Runtime"
 
 # template python command class
 CMD_EXECUTOR_TYPE_NAME = "{}.{}".format(RUNTIME_NAMESPACE, "ScriptCommand")
-
-# template python command availability class
-CMD_AVAIL_TYPE_NAME_EXTENDED = coreutils.make_canonical_name(
-    RUNTIME_NAMESPACE, "ScriptCommandExtendedAvail"
-)
-CMD_AVAIL_TYPE_NAME_SELECTION = coreutils.make_canonical_name(
-    RUNTIME_NAMESPACE, "ScriptCommandSelectionAvail"
-)
-CMD_AVAIL_TYPE_NAME_ZERODOC = coreutils.make_canonical_name(
-    RUNTIME_NAMESPACE, "ScriptCommandZeroDocAvail"
-)
 
 CMD_AVAIL_NAME_POSTFIX = "_avail"
 
@@ -395,164 +381,6 @@ def _get_runtime_asm():
         return _generate_runtime_asm()
 
 
-def create_ipyengine_configs(
-    clean=False,
-    full_frame=False,
-    persistent=False,
-    engine_type=None,
-    bundle_engine_type=None,
-):
-    """Return Python command engine configuration.
-
-    Args:
-        clean (bool, optional): Engine should be clean. Defaults to False.
-        full_frame (bool, optional): Engine shoul be full frame. Defaults to False.
-        persistent (bool, optional): Engine should persist. Defaults to False.
-        engine_type (str, optional): The extension-level Python engine
-            declaration. ``"cpython"`` is emitted as the engine type, which
-            ``ScriptRuntime`` accepts before it applies the first-line rule;
-            any other value preserves per-script selection.
-        bundle_engine_type (str, optional): The bundle's own ``engine.type``.
-            A non-blank value is passed through verbatim and marked explicit.
-
-    Returns:
-        (str): Configuration
-
-    Invariant:
-        Precedence matches the C# command generator: the bundle's
-        ``engine.type`` wins over the extension declaration. ``ScriptRuntime``
-        honors only ``CPython`` or an explicit ``IronPython`` and falls back to
-        ``exts.first_line_selects_cpython`` for any other value.
-    """
-    engine_configs = {
-        exts.MDATA_ENGINE_CLEAN: clean,
-        exts.MDATA_ENGINE_FULLFRAME: full_frame,
-        exts.MDATA_ENGINE_PERSISTENT: persistent,
-    }
-    if bundle_engine_type and bundle_engine_type.strip():
-        engine_configs[exts.MDATA_ENGINE_TYPE] = bundle_engine_type
-        engine_configs[exts.MDATA_ENGINE_TYPE_EXPLICIT] = True
-    elif engine_type == exts.PYTHON_ENGINE_CPYTHON:
-        engine_configs[exts.MDATA_ENGINE_TYPE] = exts.ENGINE_CONFIG_CPYTHON
-    return json.dumps(engine_configs)
-
-
-def create_ext_command_attrs():
-    """Create dotnet attributes for Revit external commands.
-
-    This method is used in creating custom dotnet types for pyRevit commands
-    and compiling them into a DLL assembly. Current implementation sets
-    ``RegenerationOption.Manual`` and ``TransactionMode.Manual``
-
-    Returns:
-        (list[CustomAttributeBuilder]): object for `RegenerationOption`
-            and `TransactionMode` attributes.
-    """
-    regen_const_info = framework.clr.GetClrType(
-        api.Attributes.RegenerationAttribute
-    ).GetConstructor(
-        framework.Array[framework.Type]((api.Attributes.RegenerationOption,))
-    )
-
-    regen_attr_builder = framework.CustomAttributeBuilder(
-        regen_const_info,
-        framework.Array[object]((api.Attributes.RegenerationOption.Manual,)),
-    )
-
-    # add TransactionAttribute to framework.Type
-    trans_constructor_info = framework.clr.GetClrType(
-        api.Attributes.TransactionAttribute
-    ).GetConstructor(framework.Array[framework.Type]((api.Attributes.TransactionMode,)))
-
-    trans_attrib_builder = framework.CustomAttributeBuilder(
-        trans_constructor_info,
-        framework.Array[object]((api.Attributes.TransactionMode.Manual,)),
-    )
-
-    return [regen_attr_builder, trans_attrib_builder]
-
-
-def create_type(modulebuilder, type_class, class_name, custom_attr_list, *args):
-    """Create a dotnet type for a pyRevit command.
-
-    See ``baseclasses.cs`` code for the template pyRevit command dotnet type
-    and its constructor default arguments that must be provided here.
-
-    Args:
-        modulebuilder (ModuleBuilder): dotnet module builder
-        type_class (type): source dotnet type for the command
-        class_name (str): name for the new type
-        custom_attr_list (list): list of dotnet attributes for the type
-        *args (Any): list of arguments to be used with type constructor
-
-    Returns:
-        (type): returns created dotnet type
-
-    Examples:
-        ```python
-        asm_builder = AppDomain.CurrentDomain.DefineDynamicAssembly(
-        win_asm_name, AssemblyBuilderAccess.RunAndSave, filepath
-        )
-        module_builder = asm_builder.DefineDynamicModule(
-        ext_asm_file_name, ext_asm_full_file_name
-        )
-        create_type(
-            module_builder,
-            runtime.ScriptCommand,
-            "PyRevitSomeCommandUniqueName",
-            runtime.create_ext_command_attrs(),
-            [scriptpath, atlscriptpath, searchpath, helpurl, name,
-            bundle, extension, uniquename, False, False])
-        ```
-        <type PyRevitSomeCommandUniqueName>
-    """
-    # create type builder
-    type_builder = modulebuilder.DefineType(
-        class_name,
-        framework.TypeAttributes.Class | framework.TypeAttributes.Public,
-        type_class,
-    )
-
-    for custom_attr in custom_attr_list:
-        type_builder.SetCustomAttribute(custom_attr)
-
-    # prepare a list of input param types to find the matching constructor
-    type_list = []
-    param_list = []
-    for param in args:
-        if isinstance(param, str) or isinstance(param, int):
-            type_list.append(type(param))
-            param_list.append(param)
-
-    # call base constructor
-    constructor = type_class.GetConstructor(framework.Array[framework.Type](type_list))
-    # create class constructor builder
-    const_builder = type_builder.DefineConstructor(
-        framework.MethodAttributes.Public,
-        framework.CallingConventions.Standard,
-        framework.Array[framework.Type](()),
-    )
-    # add constructor parameters to stack
-    gen = const_builder.GetILGenerator()
-    gen.Emit(framework.OpCodes.Ldarg_0)  # Load "this" onto eval stack
-
-    # add constructor input params to the stack
-    for param_type, param in zip(type_list, param_list):
-        if param_type == str:
-            gen.Emit(framework.OpCodes.Ldstr, param)
-        elif param_type == int:
-            gen.Emit(framework.OpCodes.Ldc_I4, param)
-
-    # call base constructor (consumes "this" and the created stack)
-    gen.Emit(framework.OpCodes.Call, constructor)
-    # Fill some space - this is how it is generated for equivalent C# code
-    gen.Emit(framework.OpCodes.Nop)
-    gen.Emit(framework.OpCodes.Nop)
-    gen.Emit(framework.OpCodes.Nop)
-    gen.Emit(framework.OpCodes.Ret)
-    return type_builder.CreateType()
-
-
 # compile or load the base types assembly
 # see it the assembly is already loaded
 RUNTIME_ASSM = None
@@ -570,13 +398,4 @@ if RUNTIME_ASSM is None:
 
 CMD_EXECUTOR_TYPE = assmutils.find_type_by_name(RUNTIME_ASSM, CMD_EXECUTOR_TYPE_NAME)
 
-CMD_AVAIL_TYPE_EXTENDED = assmutils.find_type_by_name(
-    RUNTIME_ASSM, CMD_AVAIL_TYPE_NAME_EXTENDED
-)
-CMD_AVAIL_TYPE_SELECTION = assmutils.find_type_by_name(
-    RUNTIME_ASSM, CMD_AVAIL_TYPE_NAME_SELECTION
-)
-CMD_AVAIL_TYPE_ZERODOC = assmutils.find_type_by_name(
-    RUNTIME_ASSM, CMD_AVAIL_TYPE_NAME_ZERODOC
-)
-_perfmark("pyrevit.runtime:exit (after 4x find_type_by_name)")
+_perfmark("pyrevit.runtime:exit (after find_type_by_name)")

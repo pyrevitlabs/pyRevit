@@ -218,25 +218,6 @@ def get_declared_engine_type(metadata):
     return _engine_type_of(get_declared_engine_value(metadata))
 
 
-def get_bundle_engine_type(metadata):
-    """Return the ``engine.type`` of a bundle's metadata, if any, trimmed.
-
-    Unlike an extension manifest, a bundle declares its engine only through
-    the ``engine:`` mapping; a scalar ``engine:`` is ignored, as the C#
-    ``BundleParser`` ignores it. Mapping keys match case-insensitively and
-    ignoring padding, as ``BundleParser`` normalizes them.
-    """
-    if not isinstance(metadata, dict):
-        return None
-    engine_meta = metadata.get(MDATA_ENGINE)
-    if not isinstance(engine_meta, dict):
-        return None
-    for key, value in engine_meta.items():
-        if hasattr(key, "strip") and key.strip().lower() == MDATA_ENGINE_TYPE:
-            return _engine_type_of(value)
-    return None
-
-
 def first_line_selects_cpython(first_line):
     """Return whether a Python script's first line selects the CPython engine.
 

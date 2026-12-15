@@ -18,6 +18,7 @@
         <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3"/>
         <PackageReference Include="Colorful.Console" Version="1.2.15"/>
         <PackageReference Include="docopt.net" Version="0.8.3"/>
+        <PackageReference Include="Tomlyn" Version="0.19.0"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -45,12 +46,19 @@
         <Compile Include="..\..\pyRevitCLI\PyRevitAgentClient.cs" Link="Sources\PyRevitAgentClient.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitMcpServer.cs" Link="Sources\PyRevitMcpServer.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitAgentSkills.cs" Link="Sources\PyRevitAgentSkills.cs"/>
+        <Compile Include="..\..\pyRevitCLI\PyRevitAgentSkillInstaller.cs" Link="Sources\PyRevitAgentSkillInstaller.cs"/>
+        <Compile Include="..\..\pyRevitCLI\SkillFiles.cs" Link="Sources\SkillFiles.cs"/>
+        <Compile Include="..\..\pyRevitCLI\McpProtocol.cs" Link="Sources\McpProtocol.cs"/>
+        <Compile Include="..\..\pyRevitCLI\SkillsExtension.cs" Link="Sources\SkillsExtension.cs"/>
+        <Compile Include="..\..\pyRevitCLI\SkillTargets.cs" Link="Sources\SkillTargets.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRecordingReader.cs" Link="Sources\AgentRecordingReader.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPipeName.cs" Link="Sources\AgentPipeName.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitLibraryIndex.cs" Link="Sources\PyRevitLibraryIndex.cs"/>
+        <Compile Include="..\..\pyRevitCLI\PyRevitApiCatalog.cs" Link="Sources\PyRevitApiCatalog.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitLibraryParser.cs" Link="Sources\PyRevitLibraryParser.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitAutomationOperations.cs" Link="Sources\PyRevitAutomationOperations.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLIArguments.cs" Link="Sources\PyRevitCLIArguments.cs"/>
+        <Compile Include="..\..\pyRevitCLI\PyRevitCLIUpdateCheck.cs" Link="Sources\PyRevitCLIUpdateCheck.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLIConsoleEncoding.cs" Link="Sources\PyRevitCLIConsoleEncoding.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLILogging.cs" Link="Sources\PyRevitCLILogging.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLIAppHelps.cs" Link="Sources\PyRevitCLIAppHelps.cs"/>
@@ -60,6 +68,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="Goldens\*.jsonl" CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\..\pyRevitCLI\Resources\UsagePatterns.txt" Link="UsagePatterns.txt" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 

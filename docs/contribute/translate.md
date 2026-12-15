@@ -147,6 +147,8 @@ def _t(key):
 forms.alert(_t("no_sloped_roofs"), exitscript=True)
 ```
 
+The helper reads each dictionary file once and reuses it until the file changes, so looking up every string through it is cheap.
+
 `resources.xaml` itself does not have to exist: its path only tells pyRevit where to find the `resources.ResourceDictionary.<code>.xaml` files. See the **Find Range Of Roof Slopes** bundle for a complete example.
 
 The lookup is per key and uses the language chosen in Region Settings, or the Revit language when none is chosen. When the translated file lacks a key, the English file is used for that key, and when the English file lacks it too, the key itself is returned. Only `String` entries are read.

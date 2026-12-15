@@ -18,6 +18,7 @@ def clear_sheet_revisions(sheet):
     mode="modify",
     effects=("model.write", "model.delete"),
     transaction="caller",
+    inputs=("element_list: element_ids",),
 )
 def delete_elements(element_list, doc=None):
     doc = doc or DOCS.doc

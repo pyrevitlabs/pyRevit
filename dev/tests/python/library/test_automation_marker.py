@@ -144,8 +144,9 @@ class AutomationInputTests(unittest.TestCase):
         }
         self.assertIs(inputs, automation.validate_inputs(self.SPECS, inputs))
         automation.validate_inputs(self.SPECS, {"name": "x" * 256})
-        for scalar in (2, 2.5, True, "x"):
+        for scalar in (2, 2.5, "x"):
             automation.validate_inputs(self.SPECS, {"name": "a", "value": scalar})
+        self.assertRejected({"name": "a", "value": True})
 
     def test_missing_unknown_and_null_inputs_are_rejected(self):
         self.assertRejected({})
@@ -181,6 +182,105 @@ class AutomationInputTests(unittest.TestCase):
         ):
             self.assertRejected(bad)
 
+    def test_parse_reads_enum_and_list_types(self):
+        self.assertEqual(
+            [
+                {"name": "kind", "type": "enum:WallType|FloorType", "required": False},
+                {"name": "ids", "type": "element_ids", "required": True},
+            ],
+            automation.parse_inputs(
+                ("kind: enum:WallType|FloorType ?", "ids: element_ids")
+            ),
+        )
+        for bad in (
+            ("kind: enum:WallType",),
+            ("kind: enum:Wall Type|FloorType",),
+            ("kind: enum:WallType||FloorType",),
+            ("kind: enum:(WallType)|FloorType",),
+            ("kind: enum:",),
+            ("ids: element_idz",),
+        ):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                automation.parse_inputs(bad)
+
+    LIST_SPECS = (
+        "elements: elements?",
+        "element_id: element_id?",
+        "element_ids: element_ids?",
+        "point: point?",
+        "points: points?",
+        "strings: strings?",
+        "kind: enum:WallType|FloorType?",
+    )
+
+    def test_list_point_and_enum_inputs_accept_valid_values(self):
+        inputs = {
+            "elements": [1, 316542],
+            "element_id": 316542,
+            "element_ids": [7] * automation.MAX_LIST_ITEMS,
+            "point": [0, 2.5, "3m"],
+            "points": [[0, 0], ["5m", "10ft"]],
+            "strings": ["a", "x" * 256],
+            "kind": "FloorType",
+        }
+        self.assertIs(inputs, automation.validate_inputs(self.LIST_SPECS, inputs))
+        automation.validate_inputs(self.LIST_SPECS, {"point": (1, 2)})
+
+    def test_list_point_and_enum_inputs_reject_invalid_values(self):
+        for bad in (
+            {"elements": []},
+            {"elements": 42},
+            {"elements": [0]},
+            {"elements": [-1]},
+            {"elements": [True]},
+            {"elements": [None]},
+            {"elements": ["42"]},
+            {"element_ids": [1.0]},
+            {"element_ids": [7] * (automation.MAX_LIST_ITEMS + 1)},
+            {"element_ids": [2**63]},
+            {"element_id": "42"},
+            {"element_id": True},
+            {"element_id": 0},
+            {"element_id": -5},
+            {"point": [1]},
+            {"point": [1, 2, 3, 4]},
+            {"point": [1, True]},
+            {"point": [1, None]},
+            {"point": [1, ""]},
+            {"point": [1, "x" * 257]},
+            {"point": [1, float("nan")]},
+            {"point": "1,2"},
+            {"point": {"x": 1, "y": 2}},
+            {"points": []},
+            {"points": [[0, 0], [1]]},
+            {"points": [[0, 0]] * (automation.MAX_LIST_ITEMS + 1)},
+            {"strings": []},
+            {"strings": ["a", ""]},
+            {"strings": ["a", 1]},
+            {"strings": "a"},
+            {"kind": "RoofType"},
+            {"kind": "walltype"},
+            {"kind": 1},
+        ):
+            with self.assertRaises(automation.InputError, msg=repr(bad)):
+                automation.validate_inputs(self.LIST_SPECS, bad)
+
+    def test_modify_operations_may_declare_inputs(self):
+        @automation.operation(
+            "pyrevit.walls.create",
+            PlainEnglish="Create.",
+            mode="modify",
+            transaction="caller",
+            inputs=("start: point", "end: point"),
+        )
+        def create_wall(start, end, doc=None):
+            return start
+
+        self.assertEqual(
+            ("start: point", "end: point"),
+            create_wall.__pyrevit_automation__["inputs"],
+        )
+
 
 def _load_operations_module():
     """Load pyrevit/agent/_operations.py without importing pyrevit itself."""
@@ -196,9 +296,27 @@ def _load_operations_module():
 class _FakeDocument(object):
     def __init__(self, elements):
         self.elements = elements
+        self.IsModifiable = False
 
     def GetElement(self, element_id):
-        return self.elements.get(element_id)
+        return self.elements.get(element_id[1])
+
+
+class _FakeTransaction(object):
+    def __init__(self, log, name, doc):
+        self.log = log
+        self.name = name
+        self.doc = doc
+
+    def __enter__(self):
+        self.log.append(("start", self.name))
+        self.doc.IsModifiable = True
+        return self
+
+    def __exit__(self, *exc_info):
+        self.doc.IsModifiable = False
+        self.log.append(("end", self.name))
+        return False
 
 
 class AutomationInvokeTests(unittest.TestCase):
@@ -252,6 +370,73 @@ class AutomationInvokeTests(unittest.TestCase):
         def unlisted():
             raise AssertionError("must never run")
 
+        calls = self.calls = []
+
+        @automation.operation(
+            "test.elements.rename",
+            PlainEnglish="Rename.",
+            mode="modify",
+            transaction="caller",
+            inputs=("element: element", "new_name: string"),
+        )
+        def rename(element, new_name, doc=None):
+            calls.append(("rename", element, new_name, doc.IsModifiable))
+            return new_name
+
+        @automation.operation(
+            "test.walls.trace",
+            PlainEnglish="Trace.",
+            mode="modify",
+            transaction="caller",
+            inputs=(
+                "points: points",
+                "start: point",
+                "ids: element_ids",
+                "id: element_id",
+                "hosts: elements",
+                "tags: strings",
+                "kind: enum:WallType|FloorType",
+            ),
+        )
+        def trace(points, start, ids, id, hosts, tags, kind):
+            return {
+                "points": points,
+                "start": start,
+                "ids": ids,
+                "id": id,
+                "hosts": hosts,
+                "tags": tags,
+                "kind": kind,
+            }
+
+        @automation.operation(
+            "test.model.owned",
+            PlainEnglish="Own transaction.",
+            mode="modify",
+            transaction="owner",
+            inputs=(),
+        )
+        def owned(doc=None):
+            calls.append(("owned", doc.IsModifiable))
+
+        @automation.operation(
+            "test.model.loose",
+            PlainEnglish="No transaction.",
+            mode="modify",
+            transaction="none",
+            inputs=(),
+        )
+        def loose():
+            calls.append(("loose",))
+
+        @automation.operation(
+            "test.counts.things",
+            PlainEnglish="Count.",
+            inputs=(),
+        )
+        def count_things(doc=None):
+            return doc
+
         @automation.operation(
             "test.items.stream",
             PlainEnglish="Stream items.",
@@ -267,12 +452,21 @@ class AutomationInvokeTests(unittest.TestCase):
             parse,
             delete,
             unlisted,
+            rename,
+            trace,
+            owned,
+            count_things,
         ):
             setattr(fixtures, function.__name__, function)
         fixtures.unmarked = lambda: None
 
         compat = types.ModuleType("pyrevit.compat")
-        compat.get_elementid_from_value_func = lambda: lambda value: value
+        compat.get_elementid_from_value_func = lambda: (
+            lambda value: (
+                "ElementId",
+                value,
+            )
+        )
         package = types.ModuleType("pyrevit")
         package.__path__ = []
         package_dir = tempfile.mkdtemp()
@@ -286,6 +480,10 @@ class AutomationInvokeTests(unittest.TestCase):
             "test.views.list",
             "test.items.stream",
             "test.marker.none",
+            "test.elements.rename",
+            "test.walls.trace",
+            "test.model.owned",
+            "test.counts.things",
         )
         with io.open(op.join(package_dir, "fixtures.py"), "w", encoding="utf-8") as f:
             f.write(
@@ -305,14 +503,115 @@ class AutomationInvokeTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.doc = _FakeDocument({42: "wall", 7: "door"})
+        self.transactions = []
+        patch_transaction = mock.patch.object(
+            self.operations,
+            "_transaction",
+            lambda name, doc: _FakeTransaction(self.transactions, name, doc),
+        )
+        patch_transaction.start()
+        self.addCleanup(patch_transaction.stop)
 
-    def invoke(self, function, automation_id, inputs, doc=None, module=None):
+    def invoke(self, function, automation_id, inputs, doc=None, module=None, **options):
         operation = {
             "id": automation_id,
             "module": module or "pyrevit.fixtures",
             "function": function,
         }
-        return self.operations.invoke(operation, inputs, doc)
+        return self.operations.invoke(operation, inputs, doc, **options)
+
+    def test_modify_operations_need_allow_modify(self):
+        for function, automation_id in (
+            ("rename", "test.elements.rename"),
+            ("owned", "test.model.owned"),
+        ):
+            with self.assertRaises(self.operations.OperationError, msg=function):
+                self.invoke(
+                    function,
+                    automation_id,
+                    {"element": 42, "new_name": "W1"},
+                    self.doc,
+                )
+        self.assertEqual([], self.calls)
+
+    def test_allow_modify_runs_a_caller_operation_inside_a_transaction(self):
+        result = self.invoke(
+            "rename",
+            "test.elements.rename",
+            {"element": 42, "new_name": "W1"},
+            self.doc,
+            allow_modify=True,
+        )
+
+        self.assertEqual({"value": "W1"}, result)
+        self.assertEqual([("rename", "wall", "W1", True)], self.calls)
+        self.assertEqual(
+            [
+                ("start", "pyRevit agent: test.elements.rename"),
+                ("end", "pyRevit agent: test.elements.rename"),
+            ],
+            self.transactions,
+        )
+
+    def test_allow_modify_reuses_an_open_transaction(self):
+        self.doc.IsModifiable = True
+        self.invoke(
+            "rename",
+            "test.elements.rename",
+            {"element": 7, "new_name": "D1"},
+            self.doc,
+            allow_modify=True,
+        )
+        self.assertEqual([("rename", "door", "D1", True)], self.calls)
+        self.assertEqual([], self.transactions)
+
+    def test_an_operation_that_owns_its_transaction_gets_none(self):
+        self.invoke("owned", "test.model.owned", {}, self.doc, allow_modify=True)
+        self.assertEqual([("owned", False)], self.calls)
+        self.assertEqual([], self.transactions)
+
+    def test_allow_modify_refuses_read_only_operations(self):
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke(
+                "list_items",
+                "test.items.list",
+                {"count": 1},
+                self.doc,
+                allow_modify=True,
+            )
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke("parse", "test.units.parse", {"value": "x"}, allow_modify=True)
+
+    def test_list_and_point_inputs_are_converted(self):
+        result = self.invoke(
+            "trace",
+            "test.walls.trace",
+            {
+                "points": [[0, 0], ["5m", 2.5, 1]],
+                "start": [1, "2ft"],
+                "ids": [42, 7],
+                "id": 9,
+                "hosts": [7],
+                "tags": ["a", "b"],
+                "kind": "FloorType",
+            },
+            self.doc,
+            allow_modify=True,
+        )["value"]
+
+        self.assertEqual([[0, 0], ["5m", 2.5, 1]], result["points"])
+        self.assertEqual([1, "2ft"], result["start"])
+        self.assertEqual([["ElementId", 42], ["ElementId", 7]], result["ids"])
+        self.assertEqual(["ElementId", 9], result["id"])
+        self.assertEqual(["door"], result["hosts"])
+        self.assertEqual(["a", "b"], result["tags"])
+        self.assertEqual("FloorType", result["kind"])
+
+    def test_a_document_operation_without_inputs_gets_the_document(self):
+        self.assertEqual(
+            {"value": self.doc},
+            self.invoke("count_things", "test.counts.things", {}, self.doc),
+        )
 
     def test_element_inputs_are_resolved_in_the_active_document(self):
         self.assertEqual(
@@ -337,9 +636,122 @@ class AutomationInvokeTests(unittest.TestCase):
             ),
         )
 
+    def test_modify_with_no_transaction_is_not_invocable(self):
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke("loose", "test.model.loose", {}, self.doc, allow_modify=True)
+        self.assertEqual([], self.calls)
+        self.assertEqual(("caller", "owner"), self.operations.MODIFY_TRANSACTIONS)
+
+    def test_an_uncommitted_transaction_raises_instead_of_returning(self):
+        class _Uncommitted(_FakeTransaction):
+            committed = False
+
+        self.operations._transaction = lambda name, doc: _Uncommitted(
+            self.transactions, name, doc
+        )
+        with self.assertRaises(self.operations.OperationError):
+            self.invoke(
+                "rename",
+                "test.elements.rename",
+                {"element": 42, "new_name": "W1"},
+                self.doc,
+                allow_modify=True,
+            )
+
+    def test_revit_objects_in_results_become_plain_json(self):
+        import json
+        import types
+
+        def point(x, y, z):
+            return types.SimpleNamespace(X=x, Y=y, Z=z)
+
+        box = types.SimpleNamespace(Min=point(0, 1, 2), Max=point(3, 4, 5))
+        self.assertEqual(
+            {"value": {"min": [0.0, 1.0, 2.0], "max": [3.0, 4.0, 5.0]}},
+            self.operations._bounded(box),
+        )
+        self.assertEqual({"value": None}, self.operations._bounded(None))
+
+        class ProjectInfo(object):
+            project_name = "Tower"
+            number = "42"
+            BuildingName = "A"
+
+        info = self.operations._bounded(ProjectInfo())
+        self.assertEqual(
+            {"value": {"name": "Tower", "number": "42", "building_name": "A"}}, info
+        )
+
+        parameter = types.SimpleNamespace(
+            Definition=types.SimpleNamespace(Name="Mark"),
+            StorageType="String",
+            HasValue=True,
+            IsReadOnly=False,
+            AsString=lambda: "M1",
+            AsValueString=lambda: "M1",
+        )
+        self.assertEqual(
+            {
+                "value": {
+                    "name": "Mark",
+                    "storage_type": "String",
+                    "is_read_only": False,
+                    "has_value": True,
+                    "value": "M1",
+                    "value_string": "M1",
+                }
+            },
+            self.operations._bounded(parameter),
+        )
+
+        class Workset(object):
+            Id = types.SimpleNamespace(IntegerValue=3)
+            Name = "Shared"
+            Kind = "UserWorkset"
+            IsOpen = True
+            IsEditable = False
+            Owner = "me"
+
+        class Category(object):
+            Id = types.SimpleNamespace(IntegerValue=-2000011)
+            Name = "Walls"
+            CategoryType = "Model"
+
+        self.assertEqual(
+            {
+                "id": 3,
+                "name": "Shared",
+                "kind": "UserWorkset",
+                "is_open": True,
+                "is_editable": False,
+                "owner": "me",
+            },
+            self.operations._bounded(Workset())["value"],
+        )
+        self.assertEqual(
+            {"id": -2000011, "name": "Walls", "category_type": "Model"},
+            self.operations._bounded(Category())["value"],
+        )
+
+        class XYZPoint(object):
+            x, y, z = 1, 0, 0
+
+        grouped = self.operations._bounded({XYZPoint(): [box]})
+        self.assertEqual(
+            [
+                {
+                    "direction": [1.0, 0.0, 0.0],
+                    "elements": [{"min": [0.0, 1.0, 2.0], "max": [3.0, 4.0, 5.0]}],
+                }
+            ],
+            grouped["value"],
+        )
+        for result in (box, info, parameter, Workset(), Category(), {XYZPoint(): [1]}):
+            json.dumps(self.operations._bounded(result))
+
     def test_list_results_are_bounded(self):
         result = self.invoke("list_items", "test.items.list", {"count": 250}, self.doc)
-        self.assertEqual(self.operations.MAX_ITEMS, len(result["value"]))
+        self.assertEqual(self.operations.MAX_LIST_ITEMS, len(result["value"]))
         self.assertEqual(250, result["total"])
         self.assertTrue(result["truncated"])
         small = self.invoke("list_items", "test.items.list", {"count": 1}, self.doc)
@@ -349,7 +761,7 @@ class AutomationInvokeTests(unittest.TestCase):
         result = self.invoke(
             "stream_items", "test.items.stream", {"count": 250}, self.doc
         )
-        self.assertEqual(list(range(self.operations.MAX_ITEMS)), result["value"])
+        self.assertEqual(list(range(self.operations.MAX_LIST_ITEMS)), result["value"])
         self.assertEqual(250, result["total"])
         self.assertTrue(result["truncated"])
 
@@ -500,9 +912,10 @@ class AutomationSourceMarkerTests(unittest.TestCase):
         """run_automation calls ``function(**inputs)``, so the two must agree.
 
         Inputs belong only on module-level query or pure operations that open
-        no transaction (the only ones run_automation calls), every input names
-        a parameter, and every parameter without a default other than ``doc``
-        is a required input.
+        no transaction (the ones run_automation calls) or module-level modify
+        operations (the ones run_modify calls through ``operation``), every
+        input names a parameter, and every parameter without a default other
+        than ``doc`` is a required input.
         """
         problems = []
         declared = 0
@@ -539,15 +952,20 @@ class AutomationSourceMarkerTests(unittest.TestCase):
                     if "transaction" in keywords
                     else "none"
                 )
+                read_only = mode in ("query", "pure") and transaction == "none"
+                modify = mode == "modify" and transaction in (
+                    "none",
+                    "caller",
+                    "owner",
+                )
                 if (
                     marker.func.attr != "operation"
                     or node not in module_level
-                    or mode not in ("query", "pure")
-                    or transaction != "none"
+                    or not (read_only or modify)
                 ):
                     problems.append(
                         where + ": inputs are only for module-level query or pure "
-                        "operations without a transaction"
+                        "operations without a transaction, or modify operations"
                     )
                     continue
                 arguments = node.args.args
@@ -583,6 +1001,45 @@ class AutomationSourceMarkerTests(unittest.TestCase):
                     )
         self.assertTrue(declared, "no automation marker declares inputs")
         self.assertEqual([], problems)
+
+
+class CountModuleTests(unittest.TestCase):
+    """``pyrevit.revit.count`` is exported and its document counts default the document."""
+
+    DOCUMENT_COUNTS = (
+        "count_analytical_model_activated",
+        "count_linked_dwg_files",
+        "count_in_place_families",
+        "count_total_families",
+        "count_revision_clouds",
+        "count_groups",
+    )
+
+    @staticmethod
+    def _tree(*parts):
+        with io.open(op.join(PYREVITLIB_DIR, *parts), encoding="utf-8") as source:
+            return ast.parse(source.read())
+
+    def test_pyrevit_revit_imports_count(self):
+        imported = [
+            alias.name
+            for node in self._tree("pyrevit", "revit", "__init__.py").body
+            if isinstance(node, ast.ImportFrom) and node.module == "pyrevit.revit.db"
+            for alias in node.names
+        ]
+        self.assertIn("count", imported)
+
+    def test_document_counts_take_an_optional_doc(self):
+        functions = dict(
+            (node.name, node)
+            for node in self._tree("pyrevit", "revit", "db", "count.py").body
+            if isinstance(node, ast.FunctionDef)
+        )
+        for name in self.DOCUMENT_COUNTS:
+            arguments = functions[name].args
+            self.assertEqual(["doc"], [argument.arg for argument in arguments.args])
+            self.assertEqual(1, len(arguments.defaults), name)
+            self.assertIsNone(arguments.defaults[0].value, name)
 
 
 if __name__ == "__main__":

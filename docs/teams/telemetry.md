@@ -21,7 +21,7 @@ There are two types of reports being sent by pyRevit
 
 ## Run a telemetry server
 
-The telemetry server is a separate project: [pyrevitlabs/telemetry-server](https://github.com/pyrevitlabs/telemetry-server). It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It no longer ships inside the pyRevit installation.
+The telemetry server is a separate project: [pyrevitlabs/telemetry-server](https://github.com/pyrevitlabs/telemetry-server). It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It is not part of the pyRevit installation.
 
 Pick a machine that the pyRevit machines can reach, and start the server there with Docker and the database you want:
 
@@ -50,7 +50,7 @@ Open `http://<server>:8080/api/v2/status` to check that the server is up before 
 
 ### Setting Server Paths
 
-Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Script Telemetry*** option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibilty. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.
+Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Script Telemetry*** option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibility. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.
 
 Add the url for the script telemetry data formatted as below, inside the server url box. The window shows the status of the server under the box, and the current telemetry file when saving telemetry to files is activated.
 

@@ -387,12 +387,97 @@ namespace pyRevitLabs.PyRevit {
             RemoveExtension(ext.InstallPath, removeSearchPath: removeSearchPath);
         }
 
+        /// <summary>
+        /// Reads the credential stored for an installed extension, as written by
+        /// <c>pyrevit extend --persist-credentials</c> or the in-Revit extension manager.
+        /// </summary>
+        /// <returns>
+        /// The credential, or null when none is stored. A token is returned as a username and password pair, which
+        /// is what git hosts take for either kind.
+        /// </returns>
+        /// <exception cref="PyRevitException">
+        /// A credential is stored but cannot be decrypted, because it was sealed for another Windows user or the
+        /// value was altered. This is not reported as "no credential": an anonymous request would then fail with an
+        /// authentication error that points at the wrong problem.
+        /// </exception>
+        public static GitInstallerCredentials GetStoredExtensionCredentials(PyRevitExtension ext) {
+            string extSection = Path.GetFileName(ext.InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            string sealedCredential = PyRevitConfigs.GetConfigFile()
+                .GetSectionKeyValueOrDefault<string>(extSection, PyRevitConsts.ExtensionCredentialKey, null);
+            if (string.IsNullOrWhiteSpace(sealedCredential))
+                return null;
+
+            try {
+                ExtensionCredential stored = ExtensionCredentialProtector.Unprotect(sealedCredential);
+                return new GitInstallerUsernamePasswordCredentials { Username = stored.Username, Password = stored.Secret };
+            }
+            catch (ExtensionCredentialUnavailableException unreadable) {
+                throw new PyRevitException(
+                    string.Format("The stored credential for extension \"{0}\" cannot be read: {1} "
+                                  + "Pass --token, or --username and --password, to use another one.",
+                                  ext.Name, unreadable.Message),
+                    unreadable);
+            }
+        }
+
+        /// <summary>
+        /// The credential to reach an extension's remote with: the one given, else the one stored for the
+        /// extension, else none.
+        /// </summary>
+        /// <remarks>
+        /// The stored credential is not used when the url of the remote being fetched already carries one, because git hosts answer
+        /// both with "too many redirects or authentication replays".
+        /// </remarks>
+        internal static GitInstallerCredentials ResolveRemoteCredentials(PyRevitExtension ext, GitInstallerCredentials credentials) {
+            if (credentials != null)
+                return credentials;
+
+            string remoteUrl = null;
+            try {
+                remoteUrl = GitInstaller.GetTrackingRemoteUrl(ext.InstallPath) ?? ext.Origin;
+            }
+            catch (PyRevitException remoteError) {
+                _logger.Debug("Can not read the remote of \"{0}\" | {1}", ext.Name, remoteError.Message);
+            }
+            if (remoteUrl != null && remoteUrl.RedactUrlCredentials() != remoteUrl) {
+                _logger.Debug("The remote of \"{0}\" carries credentials, so the stored credential is not used", ext.Name);
+                return null;
+            }
+
+            var stored = GetStoredExtensionCredentials(ext);
+            if (stored != null)
+                _logger.Debug("Using the stored credential for extension \"{0}\"", ext.Name);
+            return stored;
+        }
+
+        /// <summary>
+        /// Fetches an installed extension's remote and reports how far behind it the extension is, without
+        /// changing the extension's files.
+        /// </summary>
+        /// <param name="credentials">
+        /// Credentials for a private repository. Without them, the credential stored for the extension is used.
+        /// </param>
+        /// <exception cref="PyRevitException">
+        /// The extension is not on a branch that tracks a remote branch, the remote could not be reached, or the
+        /// credentials were refused.
+        /// </exception>
+        public static UpdateCheckResult CheckExtensionUpdate(PyRevitExtension ext, GitInstallerCredentials credentials = null) {
+            _logger.Debug("Checking extension \"{0}\" for updates", ext.Name);
+            return GitInstaller.CheckForUpdates(ext.InstallPath, ResolveRemoteCredentials(ext, credentials));
+        }
+
+        /// <summary>
+        /// Force updates an installed extension from its remote.
+        /// </summary>
+        /// <param name="credentials">
+        /// Credentials for a private repository. Without them, the credential stored for the extension is used.
+        /// </param>
         // force update extension
         // @handled @logs
         public static void UpdateExtension(PyRevitExtension ext, GitInstallerCredentials credentials = null) {
             _logger.Debug("Updating extension \"{0}\"", ext.Name);
             _logger.Debug("Updating extension repo at \"{0}\"", ext.InstallPath);
-            var res = GitInstaller.ForcedUpdate(ext.InstallPath, credentials);
+            var res = GitInstaller.ForcedUpdate(ext.InstallPath, ResolveRemoteCredentials(ext, credentials));
             if (res <= UpdateStatus.Conflicts)
                 throw new PyRevitException(
                     string.Format("Error updating extension \"{0}\" installed at \"{1}\"", ext.Name, ext.InstallPath)

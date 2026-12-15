@@ -1,6 +1,6 @@
 ---
 name: views
-description: Creating, framing and navigating views. Covers finding views, new plans, 3D views, sections and elevations, section boxes and crops, hiding categories, view templates, opening a view and zooming, and taking a picture of the result. Use it for "make a 3D view of the house", "cut a section through the stair", "show me the kitchen", "open the level 2 plan" and similar tasks.
+description: Use when creating, framing or navigating views, 3D views, sections, elevations, section boxes, crops, view templates, opening, zooming and pictures, e.g. "make a 3D view", "cut a section", "open the level 2 plan".
 ---
 
 # Views
@@ -28,7 +28,7 @@ Don't create a view only to look at something: `capture_view(document=key, view=
 
 To judge detail-level-dependent content such as families, add `detail_level="fine"` (or `coarse`, `medium`) and `display_style` (`wireframe`, `hidden_line`, `shaded`, `shaded_edges`); both apply to this capture only, also on a named view. When a name is shared (a floor plan and a ceiling plan, a view and a sheet), pass `view_type` such as `FloorPlan` or `CeilingPlan`. For a camera of your own, pass `eye=[x, y, z]` and `target=[x, y, z]` in feet. For a cut, pass `section={"origin": [x, y, z], "normal": [nx, ny, nz], "depth": d}`: a horizontal `normal` is the direction the section looks along, `[0, 0, -1]` gives a plan cut at the origin's height. All of these stay temporary; don't create a real view just to look.
 
-To see what you just showed the user, call `show_elements` and then `capture_view(document=key, mode="viewport", title="Check what the user sees")`: it renders the active view exactly as zoomed and panned, with the temporary isolate, without depending on the Revit window. Use `mode="screen"` only when you need the selection highlight, and expect `view_obscured` if another window covers Revit.
+To see what you just showed the user, call `show_elements` and then `capture_view(document=key, mode="viewport", title="Check what the user sees")`: it renders the active view exactly as zoomed and panned, with the temporary isolate, without depending on the Revit window. Use `mode="screen"` only when you need the selection highlight, and expect `view_obscured` if another window covers Revit. `viewport` fails with `view_too_narrow` when the window is more than 4 times taller than wide; activate the view and enlarge its window, or use `export`.
 
 ## Finding views
 
