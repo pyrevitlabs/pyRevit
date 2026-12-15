@@ -150,4 +150,21 @@ public class AgentSetupDetectionTests : IDisposable {
         Assert.Equal(RegistrationState.NotRegistered, Client(kind).GetRegistration(home, appData));
         Assert.Equal("{ not json [mcp_servers.pyrevit", File.ReadAllText(path));
     }
+
+    [Fact]
+    public void ACommandWithSurroundingSpacesInAPathWithSpacesIsStillThisInstall() {
+        var spaced = Path.Combine(home, "Program Files", "pyRevit CLI", "pyrevit.exe");
+        Write("{\"mcpServers\":{\"pyrevit\":{\"command\":" + Quoted("  " + Environment.ProcessPath + "  ") + "}}}", ".cursor/mcp.json");
+        Assert.Equal(RegistrationState.RegisteredHere, Client("Cursor").GetRegistration(home, appData));
+
+        Write("{\"mcpServers\":{\"pyrevit\":{\"command\":" + Quoted(spaced) + "}}}", ".cursor/mcp.json");
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Cursor").GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void OpenCodeReadsARegistrationFromAJsoncFileWithComments() {
+        Write("// user config\n{\n  /* servers */\n  \"mcp\": {\"pyrevit\": {\"command\": [" + Quoted(Environment.ProcessPath) + ", \"mcp\"]}}\n}\n", ".config/opencode/opencode.jsonc");
+
+        Assert.Equal(RegistrationState.RegisteredHere, Client("OpenCode").GetRegistration(home, appData));
+    }
 }
