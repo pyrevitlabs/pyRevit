@@ -10,9 +10,9 @@ The skills under `pyrevitlib/pyrevit/agent/skills` are read by an agent whenever
 4. **No edge-case qualifier** unless an agent that follows the plain rule would produce a wrong result or a harmful side effect.
 5. **A review comment that only asks for a qualifier** is answered with these rules and resolved without a change.
 
-An illustrative bullet that breaks rules 3 and 4, because each added sentence is true but covers a case an agent meets rarely or can read from the error message:
+An illustrative bullet that breaks rules 3 and 4, because the added sentences cover cases an agent meets rarely or can read from the error message:
 
-> Open a transaction with `revit.Transaction("name")` before any change. A transaction that is not committed is rolled back when the context exits, which also happens if a nested call raises, unless a failure handler has already turned the rollback into a commit. Changes in two documents need one transaction in each, opened in the order the documents were loaded.
+> Open a transaction with `revit.Transaction("name")` before any change. An exception inside the block rolls the transaction back and logs the error. Pass `swallow_errors=True` to suppress failure dialogs and `nested=True` to open a sub-transaction.
 
 The same bullet after the rules:
 
@@ -20,7 +20,7 @@ The same bullet after the rules:
 
 ## Why
 
-The mechanical limits of the build measure size: a skill body over 500 lines fails, and a skill over about 5,000 tokens is reported. They do not measure density, and a skill far below them still gets harder to use when each correct edge case adds a sentence.
+The mechanical limits of the build measure size: [`ValidateAgentSkillsModule`](https://github.com/pyrevitlabs/pyRevit/blob/develop/build/Modules/ValidateAgentSkillsModule.cs) fails a skill body that is too long and reports a skill over its token budget. They do not measure density, and a skill far below them still gets harder to use when each correct edge case adds a sentence.
 
 [Anthropic's skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) and the [agentskills.io best practices](https://agentskills.io/skill-creation/best-practices.md) give the same guidance:
 
