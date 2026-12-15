@@ -234,6 +234,56 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Equal("Start a house", PyRevitCLIArguments.Value(arguments, "--title"));
     }
 
+    [Fact]
+    public void NewFamilySendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", "base.rft", null, "Start a door"));
+
+        var requests = host.RequestsFor("create_family");
+        Assert.Equal(Path.GetFullPath("door.rfa"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rft"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a door", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewFamilyTakesAnOptionalTemplateBeforeThePath() {
+        var withTemplate = Parse("agent", "new-family", "base.rft", "door.rfa", "--revit=2026");
+        var withoutTemplate = Parse("agent", "new-family", "door.rfa");
+
+        Assert.True(withTemplate["new-family"].IsTrue);
+        Assert.Equal("base.rft", PyRevitCLIArguments.Value(withTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withTemplate, "<family_path>"));
+        Assert.Equal("2026", PyRevitCLIArguments.Value(withTemplate, "--revit"));
+        Assert.Null(PyRevitCLIArguments.Value(withoutTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withoutTemplate, "<family_path>"));
+    }
+
+    [Fact]
+    public void OpenSendsTheFullPathAndTheTitleGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null));
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null, "Review the house"));
+
+        var requests = host.RequestsFor("open_document");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal("Review the house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void OpenTakesAPathAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "open", "house.rvt", "--revit=2026", "--title=Review the house");
+
+        Assert.True(arguments["open"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<document_path>"));
+        Assert.Equal("Review the house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
     private static IDictionary<string, DocoptNet.ValueObject> Parse(params string[] argv) {
         var usage = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "UsagePatterns.txt"));
         return new DocoptNet.Docopt().Apply(usage, argv, help: false, exit: false);

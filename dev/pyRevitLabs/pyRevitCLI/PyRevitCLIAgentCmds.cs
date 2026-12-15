@@ -210,6 +210,39 @@ namespace pyRevitCLI {
             Console.WriteLine(PyRevitAgentClient.Call(instance, "create_project", parameters).ToString(Formatting.Indented));
         }
 
+        /// <summary>
+        /// <c>pyrevit agent new-family</c>: asks the host to create a family from a template, save it and open it.
+        /// </summary>
+        /// <param name="familyPath">The <c>.rfa</c> file to create; made absolute here. The host refuses an existing file.</param>
+        /// <param name="template">The <c>.rft</c> template; null leaves the choice to the host, which uses the Generic Model template.</param>
+        /// <param name="title">What the family is for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">A path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve.</remarks>
+        public static void CreateFamily(string familyPath, string template, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(familyPath, "<family_path>") };
+            if (template != null)
+                parameters["template"] = FullPath(template, "<family_template>");
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "create_family", parameters).ToString(Formatting.Indented));
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent open</c>: asks the host to open an existing project or family and make it the active document.
+        /// </summary>
+        /// <param name="documentPath">The <c>.rvt</c> or <c>.rfa</c> file to open; made absolute here.</param>
+        /// <param name="title">What the document is opened for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">The path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve; it refuses workshared projects.</remarks>
+        public static void OpenDocument(string documentPath, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(documentPath, "<document_path>") };
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "open_document", parameters).ToString(Formatting.Indented));
+        }
+
         private static string FullPath(string path, string name) {
             try {
                 return Path.GetFullPath(path);
