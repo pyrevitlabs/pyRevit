@@ -545,7 +545,7 @@ namespace pyRevitCLI {
             }
 
             else if (all("agent") && !all("configs")) {
-                if (IsHelpMode)
+                if (IsHelpMode && !all("skills"))
                     PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
 
                 else if (all("session"))
@@ -559,6 +559,8 @@ namespace pyRevitCLI {
                         );
 
                 else if (all("skills")) {
+                    if (IsHelpMode || !(all("install") || all("status") || all("uninstall")))
+                        PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.AgentSkills);
                     var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
                     var skillScope = TryGetValue("--scope") ?? PyRevitAgentSkillInstaller.DefaultScope;
                     var skillPath = TryGetValue("--path");

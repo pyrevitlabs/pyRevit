@@ -101,4 +101,26 @@ public class CliArgumentsTests {
     public void AgentLockRefusesAStartValueOutsideUserAndAuto() {
         Assert.ThrowsAny<DocoptBaseException>(() => Parse("configs", "agent", "lock", "sessionstart", "bogus"));
     }
+
+    [Theory]
+    [InlineData("skills")]
+    [InlineData("skills", "-h")]
+    [InlineData("skills", "--help")]
+    [InlineData("skills", "install", "-h")]
+    [InlineData("skills", "status", "--help")]
+    [InlineData("skills", "uninstall", "-h")]
+    public void AgentSkillsWithoutACommandOrWithHelpIsParsed(params string[] argv) {
+        var arguments = Parse(new[] { "agent" }.Concat(argv).ToArray());
+
+        Assert.True(arguments["skills"].IsTrue);
+    }
+
+    [Fact]
+    public void AgentSkillsInstallWithoutHelpIsNotTakenForHelp() {
+        var arguments = Parse("agent", "skills", "install", "--target=claude");
+
+        Assert.True(arguments["install"].IsTrue);
+        Assert.False(arguments["--help"].IsTrue);
+        Assert.False(arguments["-h"].IsTrue);
+    }
 }

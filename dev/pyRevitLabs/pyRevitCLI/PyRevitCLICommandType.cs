@@ -33,6 +33,7 @@ namespace pyRevitCLI {
         ConfigsAppTelemetry,
         Doctor,
         Agent,
+        AgentSkills,
         Mcp,
         Launch,
     }

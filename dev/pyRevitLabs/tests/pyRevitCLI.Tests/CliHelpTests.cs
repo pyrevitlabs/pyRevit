@@ -26,7 +26,29 @@ public class CliHelpTests {
     [InlineData("support")]
     public Task LinkCommandHelpExitsSuccessfully(string command) => AssertHelpPrinted(command, "--help");
 
-    private static async Task AssertHelpPrinted(params string[] arguments) {
+    /// <summary>
+    ///     <c>agent skills</c>, with or without help, prints the skills page, not the global usage.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("agent", "skills")]
+    [InlineData("agent", "skills", "-h")]
+    [InlineData("agent", "skills", "--help")]
+    [InlineData("agent", "skills", "install", "-h")]
+    [InlineData("agent", "skills", "status", "--help")]
+    [InlineData("agent", "skills", "uninstall", "-h")]
+    public async Task AgentSkillsHelpPrintsTheSkillsPage(params string[] arguments) {
+        var output = await AssertHelpPrinted(arguments);
+
+        Assert.Contains("Install, check or remove the shipped agent skills", output);
+        Assert.Contains("pyrevit agent skills install", output);
+        Assert.Contains("--scope=<scope>", output);
+        Assert.DoesNotContain("environment and clones manager", output);
+        Assert.DoesNotContain("pyrevit agent status", output);
+        Assert.DoesNotContain("pyrevit agent capture", output);
+    }
+
+    private static async Task<string> AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))
             root = root.Parent;
@@ -61,6 +83,7 @@ public class CliHelpTests {
             Assert.True(process.ExitCode == 0, await error);
             Assert.Contains("pyrevit", await output, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Usage", await output, StringComparison.OrdinalIgnoreCase);
+            return await output;
         }
         finally {
             Directory.Delete(temporary, recursive: true);
