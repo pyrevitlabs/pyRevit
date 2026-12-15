@@ -11362,8 +11362,9 @@ Codex, Cursor, VS Code, opencode), installs the skills for them in your user pro
 enables the agent host:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>setup
 </span></code></pre></div>
-<p>It prints one line per app and what to do next: restart those apps, then ask the assistant about
-the open Revit model. Running it again leaves registrations and skills already in place alone,
+<p>It prints one line per app and what to do next: reload pyRevit or restart Revit if setup just turned
+the agent host on (the host starts on the next pyRevit load), restart those apps, then ask the
+assistant about the open Revit model. Running it again leaves registrations and skills already in place alone,
 installs any missing skills and turns the agent host on if it is off, also with <code>--json</code>. An app
 that is not found is skipped; use <code>--client</code> to set one up anyway. An app already connected to a
 different pyRevit install is left alone unless you add <code>--force</code>. A skill you edited by hand is
