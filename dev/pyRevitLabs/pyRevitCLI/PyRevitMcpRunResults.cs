@@ -25,6 +25,12 @@ namespace pyRevitCLI {
         /// <summary>Longest script output returned inline.</summary>
         internal const int MaxInlineOutputChars = 8 * 1024;
 
+        /// <summary>
+        /// Run record fields that name people. They stay in the local run records and are
+        /// left out of everything returned to an agent, whose model provider would see them.
+        /// </summary>
+        internal static readonly string[] LocalOnlyFields = { "os_user", "revit_user" };
+
         private const int MaxSummaryFields = 50;
         private const int MaxSummaryFieldChars = 4 * 1024;
         private const int MaxChangeIds = 20;
@@ -81,6 +87,8 @@ namespace pyRevitCLI {
                 compact["approval"] = run["approval"];
 
             var recordMissing = run.Value<bool?>("record_written") == false;
+            if (recordMissing)
+                compact["record_written"] = false;
             var result = run["result"];
             if (result != null && result.Type != JTokenType.Null) {
                 var resultLength = result.ToString(Formatting.None).Length;
@@ -130,6 +138,16 @@ namespace pyRevitCLI {
             if (run.Value<bool?>("reckless") == true)
                 compact["reckless"] = true;
             return compact;
+        }
+
+        /// <summary>
+        /// <paramref name="record"/> without <see cref="LocalOnlyFields"/>, for a run record or
+        /// response that is returned to an agent. Changes and returns <paramref name="record"/>.
+        /// </summary>
+        internal static JObject WithoutLocalOnlyFields(JObject record) {
+            foreach (var field in LocalOnlyFields)
+                record.Remove(field);
+            return record;
         }
 
         /// <summary>

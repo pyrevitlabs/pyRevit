@@ -300,6 +300,7 @@ public class McpRunResultsTests {
             Assert.Equal(result, compact["result"]);
             Assert.Equal(output, compact.Value<string>("output"));
             Assert.Null(compact["result_truncated"]);
+            Assert.False(compact.Value<bool>("record_written"));
         }
 
         [Fact]

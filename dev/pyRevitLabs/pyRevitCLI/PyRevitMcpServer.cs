@@ -694,21 +694,25 @@ namespace pyRevitCLI {
 
             var responsePath = Path.Combine(runDir, "response.json");
             var run = File.Exists(responsePath) ? (JObject)JsonText.Parse(File.ReadAllText(responsePath)) : new JObject();
+            PyRevitMcpRunResults.WithoutLocalOnlyFields(run);
             run["script"] = ReadIfExists(Path.Combine(runDir, "script.py"));
 
+            var paging = arguments["offset"] != null || arguments["length"] != null;
             var offset = Math.Max(0, arguments.Value<int?>("offset") ?? 0);
-            var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? MaxRunResultPage));
+            var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? PyRevitMcpRunResults.MaxInlineResultChars));
             var resultPath = Path.Combine(runDir, "result.json");
             if (File.Exists(resultPath)) {
                 run["result_page"] = ReadResultPage(resultPath, offset, length);
             }
             else if (run["result"] is JToken inline && inline.Type != JTokenType.Null) {
                 var text = inline.ToString(Formatting.None);
-                if (text.Length > PyRevitMcpRunResults.MaxInlineResultChars || arguments["offset"] != null || arguments["length"] != null) {
+                if (text.Length > PyRevitMcpRunResults.MaxInlineResultChars || paging) {
                     run.Remove("result");
                     run["result_page"] = ResultPage(text, offset, length);
                 }
             }
+            if (paging && run["result_page"] != null)
+                return new JObject { ["run_id"] = runId, ["result_page"] = run["result_page"] };
             return run;
         }
 
@@ -1251,11 +1255,11 @@ namespace pyRevitCLI {
                     RunModify, openWorld: true),
 
                 new McpTool("get_run", readOnly: true, new[] { "run_id" },
-                    () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).",
+                    () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and the first page of a result too large to return inline. Pass offset/length to get only a page of the result.",
                         new JObject {
                             ["run_id"] = new JObject { ["type"] = "string" },
                             ["offset"] = new JObject { ["type"] = "integer", ["description"] = "Character offset into a truncated result." },
-                            ["length"] = new JObject { ["type"] = "integer", ["description"] = "Characters to return (max 204800)." },
+                            ["length"] = new JObject { ["type"] = "integer", ["description"] = "Characters to return (default 32768, max 204800)." },
                         }),
                     GetRun),
 

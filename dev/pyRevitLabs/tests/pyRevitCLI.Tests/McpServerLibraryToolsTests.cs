@@ -857,6 +857,38 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void GetRunPagesAResultFileInPagesThatFitTheToolResultByDefault() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\"}", script: "result = big", result: new string('r', 100 * 1024));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal(PyRevitMcpRunResults.MaxInlineResultChars, run["result_page"].Value<int>("length"));
+        Assert.Equal(100 * 1024, run["result_page"].Value<int>("total_length"));
+        Assert.Equal("result = big", run.Value<string>("script"));
+    }
+
+    [Fact]
+    public void GetRunWithOffsetOrLengthReturnsOnlyThePage() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\"}", script: "result = big", result: new string('r', 100 * 1024));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 32768 })));
+
+        Assert.Equal(new[] { "run_id", "result_page" }, run.Properties().Select(property => property.Name));
+        Assert.Equal(32768, run["result_page"].Value<int>("offset"));
+    }
+
+    [Fact]
+    public void GetRunLeavesOutTheUserNamesOfTheRecord() {
+        host.AddRun("abc123def456", response: "{\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal("claude-code", run.Value<string>("client"));
+        Assert.Null(run["os_user"]);
+        Assert.Null(run["revit_user"]);
+    }
+
+    [Fact]
     public void GetRunReturnsASmallInlineResultWhole() {
         host.AddRun("abc123def456", response: "{\"result\":{\"count\":3}}");
 
