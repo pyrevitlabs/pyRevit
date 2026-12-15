@@ -11373,7 +11373,9 @@ setting, the plain output says so and the setting stays as it is; <code>--json</
 Claude Code and the other apps are set up from a normal, non-elevated terminal.</p>
 <p>Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
 Code is also set up. That is harmless.</p>
-<p>The steps below do the same by hand.</p>
+<p>The steps below do the same by hand. They register the server but do not install skills; for that
+run <code>pyrevit agent skills install --scope=user --target=claude</code> for Claude Code, or
+<code>--target=agents</code> for Codex, Cursor, VS Code and opencode.</p>
 <ol>
 <li>
 <p><strong>Enable the agent host.</strong> Run this with the <code>pyrevit.exe</code> of the clone you want the
