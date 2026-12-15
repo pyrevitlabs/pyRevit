@@ -27,7 +27,7 @@ Every run is recorded under `%APPDATA%\pyRevit\agent\runs\<timestamp>-<run_id>\`
   again. Under policy `ask`, sending it again gets a new prompt. Only a disconnect counts: a client that
   stays connected but stops reading keeps the prompt up. A client that sends more than 16 lines or 32
   million characters while the prompt is up is treated as disconnected.
-- `result.json`: present when the result was too large to return inline
+- `result.json`: present when the result was too large to return inline. It is written to a temporary file and renamed into place, so it never holds part of a result
 - `exports\`: present when the run exported files into its `export_dir`
 
 For runs that start, `response.json` (and `get_run`) also carries `timings_ms`, the run's
