@@ -9,6 +9,17 @@ public class AgentSkillHintTests : SkillInstallFixture {
         new List<AgentSkill> { new AgentSkill { Name = "drawings", Description = "Sheets.", Source = PyRevitAgentSkills.ShippedSource, Hash = "a" } };
 
     [Fact]
+    public void TheRenderedInstructionsKeepTheLineEndingsOfTheTemplate() {
+        var skills = OneSkill();
+
+        var crlf = PyRevitAgentSkills.Render("Intro.\r\n\r\n{install_hint}Skills:\r\n{skills}\r\n", skills, suggestInstall: true);
+        var lf = PyRevitAgentSkills.Render("Intro.\n\n{install_hint}Skills:\n{skills}\n", skills, suggestInstall: true);
+
+        Assert.DoesNotContain("\n", crlf.Replace("\r\n", string.Empty));
+        Assert.DoesNotContain("\r", lf);
+    }
+
+    [Fact]
     public void InstructionsSuggestTheInstallCommandOnlyWhenAsked() {
         var with = PyRevitAgentSkills.Instructions(OneSkill(), suggestInstall: true);
         var without = PyRevitAgentSkills.Instructions(OneSkill(), suggestInstall: false);
@@ -55,12 +66,14 @@ public class AgentSkillHintTests : SkillInstallFixture {
 
     [Fact]
     public void OnlyTheFirstFoldersOfASkillsFolderAreChecked() {
-        var skillsDir = Skills(project, ".agents", "skills");
-        for (var index = 0; index < 300; index++)
-            Directory.CreateDirectory(Path.Combine(skillsDir, "a" + index.ToString("D4")));
         Install();
-        Assert.True(Directory.Exists(AgentsSkill("alpha")));
+        var skillsDir = Skills(project, ".agents", "skills");
+        var installed = AgentsSkill("alpha");
+        var filler = 0;
+        while (Array.IndexOf(Directory.GetDirectories(skillsDir), installed) < 256 && filler < 400)
+            Directory.CreateDirectory(Path.Combine(skillsDir, "a" + (filler++).ToString("D4")));
 
+        Assert.True(Array.IndexOf(Directory.GetDirectories(skillsDir), installed) >= 256);
         Assert.False(PyRevitAgentSkills.HasInstalledCopy(project, home));
     }
 

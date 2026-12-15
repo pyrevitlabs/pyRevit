@@ -67,6 +67,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
     [Fact]
     public void ANothingFoundUserScopeRunPointsToTheProjectScope() {
         Assert.Contains("--scope=project", PyRevitCLIAgentCmds.ProjectScopePointer("user", "removed"));
+        Assert.Contains("--scope=project", PyRevitCLIAgentCmds.ProjectScopePointer("USER", "removed"));
         Assert.Null(PyRevitCLIAgentCmds.ProjectScopePointer("project", "removed"));
     }
 

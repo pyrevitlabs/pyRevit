@@ -768,7 +768,7 @@ namespace pyRevitCLI {
         /// A one-line pointer to <c>--scope=project</c> for a user-scope run that found nothing, or null for any other scope.
         /// </summary>
         internal static string ProjectScopePointer(string scope, string what) {
-            return scope == "user" ? $"No pyRevit skills {what} in the user profile; use --scope=project for a project folder." : null;
+            return string.Equals(scope, "user", StringComparison.OrdinalIgnoreCase) ? $"No pyRevit skills {what} in the user profile; use --scope=project for a project folder." : null;
         }
 
         /// <summary>

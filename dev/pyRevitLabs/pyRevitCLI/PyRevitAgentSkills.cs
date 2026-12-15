@@ -151,12 +151,17 @@ namespace pyRevitCLI {
         /// after them.
         /// </remarks>
         internal static string Instructions(List<AgentSkill> skills, bool suggestInstall) {
-            var list = string.Join("\n", skills.Select(skill => $"- {Summary(skill)} ({skill.Source}, sha256:{skill.Hash})"));
             var shipped = ShippedSkillsDir;
             var template = shipped != null && File.Exists(Path.Combine(shipped, InstructionsFile))
                 ? File.ReadAllText(Path.Combine(shipped, InstructionsFile))
                 : "pyRevit MCP server for Revit. Call get_context, then get_skill(\"" + CoreSkill + "\"), then the skill for your task.\n\n{install_hint}Available skills:\n{skills}\n";
-            var hint = suggestInstall ? "Skills are also available as files: run `pyrevit agent skills install`.\n\n" : string.Empty;
+            return Render(template, skills, suggestInstall);
+        }
+
+        internal static string Render(string template, List<AgentSkill> skills, bool suggestInstall) {
+            var newline = template.Contains("\r\n") ? "\r\n" : "\n";
+            var list = string.Join(newline, skills.Select(skill => $"- {Summary(skill)} ({skill.Source}, sha256:{skill.Hash})"));
+            var hint = suggestInstall ? "Skills are also available as files: run `pyrevit agent skills install`." + newline + newline : string.Empty;
             return template.Replace("{install_hint}", hint).Replace("{skills}", list.Length > 0 ? list : "(no skills found)");
         }
 
