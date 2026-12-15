@@ -110,7 +110,7 @@ added family and type, system types included), `modified` (the same fields) and
 Autodesk.Revit.DB` or `check the overloads of 'FilteredElementCollector.OfCategory'`.
 
 If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. When the run record could not be written, the MCP server skips its own inline limits
+and adds a warning. When the run record could not be written, the MCP server skips its result and output limits
 for that response, since `get_run` may have nothing to page; the host's limits still apply. The corresponding `get_run` record can be incomplete or unavailable.
 
 Every tool that talks to Revit accepts an optional `revit` argument (a year such as
