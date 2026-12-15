@@ -632,6 +632,7 @@ func main() {
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
 									"--log":    complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--prefix": complete.PredictNothing,
@@ -642,6 +643,7 @@ func main() {
 							"status": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":   complete.PredictNothing,
 									"--json":   complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--scope":  complete.PredictNothing,
@@ -652,13 +654,16 @@ func main() {
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--scope":  complete.PredictNothing,
 									"--target": complete.PredictNothing,
 								},
 							},
 						},
-						Flags: complete.Flags{},
+						Flags: complete.Flags{
+							"--help": complete.PredictNothing,
+						},
 					},
 				},
 				Flags: complete.Flags{
