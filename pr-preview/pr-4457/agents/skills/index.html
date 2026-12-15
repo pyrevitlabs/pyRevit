@@ -1392,6 +1392,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../scripts/" class="md-nav__link">
         
   
@@ -11478,9 +11506,10 @@ can load the shipped skills from disk instead of calling <code>get_skill</code>.
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent skills status [--json] [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;]
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent skills uninstall [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force]
 </span></code></pre></div>
-<p><code>--scope=project</code> (default) writes below <code>--path</code>, the project root (default: the current folder),
-and never into the skills folder itself. <code>--scope=user</code> writes into the user profile and cannot be
-combined with <code>--path</code>, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+<p><code>--scope=user</code> (default) writes into the user profile, so the skills apply to every project, and
+cannot be combined with <code>--path</code>. <code>--scope=project</code> writes below <code>--path</code>, the project root (default: the
+current folder), and never into the skills folder itself, which <code>--path</code> may not be. Giving <code>--path</code>
+without <code>--scope</code> selects the project scope. The user folder comes from the Windows profile API, so
 <code>USERPROFILE</code> or <code>HOME</code> overrides are ignored and a user-scope run always targets the real profile.
 <code>--target</code> takes a comma-separated list; the default is <code>agents</code>.</p>
 <table>

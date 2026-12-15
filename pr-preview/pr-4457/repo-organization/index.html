@@ -1387,6 +1387,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../agents/tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../agents/scripts/" class="md-nav__link">
         
   
@@ -11334,12 +11362,21 @@
 <li><code>dev</code> holds C# source and developer tooling. C# suites live under their owning area's <code>tests/</code> directory; see the <a href="../testing/#ownership-and-placement">test ownership map</a>. <code>dev/tests</code> owns shared discovery, coverage baselines, and API-free Python suites under <code>python/tooling/</code> and <code>python/library/</code>. <code>dev/checks</code> holds compatibility and config validators; <code>dev/hooks</code> holds the C# formatting hook. CI and local validation use <code>python dev/tests/run_tests.py</code>.</li>
 <li><code>docs</code> holds the sources of the <a href="../">documentation website</a>, built with mkdocs. <code>docs/gen_ref_pages.py</code> generates the reference API from the <code>pyrevitlib/pyrevit</code> docstrings and copies the <code>*.md</code> files of the repository root into the site. <code>docs/static</code> and <code>docs/images</code> hold the website assets.</li>
 <li><code>extensions</code> holds the pyRevit extensions and the <code>extensions.json</code> catalog. <code>pyRevitCore.extension</code> builds the <code>pyRevit</code> ribbon tab. <code>pyRevitTools</code>, <code>pyRevitTags</code>, <code>pyRevitTutor</code>, <code>pyRevitTemplates</code> and <code>pyRevitBundlesCreatorExtension</code> ship tools that can be enabled from the Extensions button inside pyRevit. <code>pyRevitDevTools</code> and <code>pyRevitDevHooks</code> are for contributors: DevTools runs tests and checks that pyRevit, and your modifications, work in a live Revit; DevHooks logs hook events.</li>
-<li><code>extras</code> holds auxiliary files: icon sources (<code>adskicons</code>), the dark mode generator (<code>dark_mode</code>), bundle translation scripts, and an Advanced Installer project for Revit shortcuts.</li>
+<li><code>extras</code> holds auxiliary scripts: the dark mode icon generator (<code>dark_mode</code>) and the bundle translation scripts (<code>bundle_translations</code>).</li>
 <li><code>licenses</code> contains the licenses of the included third party projects.</li>
 <li><code>pyrevitlib</code> contains pyRevit's Python libraries and related projects'. It is the library user scripts import to ease Revit API development.</li>
 <li><code>release</code> contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers).</li>
 <li><code>site-packages</code> is the collection of third-party Python packages that pyRevit makes available to scripts. The default engine is IronPython 2.7.12, so the packages must be compatible with it.</li>
 <li><code>.github</code> holds the GitHub Actions workflows, issue and pull request templates, and the agent skills under <code>.github/skills</code>.</li>
+<li><code>.cursor</code> configures Cursor cloud agents: the docs server, the toolchain bootstrap and the worktree setup commands.</li>
+</ul>
+<p>The root of the repository also holds these files:</p>
+<ul>
+<li><code>.pyrevitargs</code> records the deployment arguments of a clone: the image URL, the branch and the deployment name. The clone reader loads it from the clone root, git clones included, so it stays tracked. The installers ship the copy in <code>release/</code>.</li>
+<li><code>conftest.py</code> classifies every pytest and unittest case by level and environment, as described in <a href="../testing/">Testing</a>.</li>
+<li><code>pyproject.toml</code> holds the settings of ruff docstring linting, pytest and coverage.</li>
+<li><code>Pipfile</code> and <code>Pipfile.lock</code> pin the Python tooling and the documentation build dependencies.</li>
+<li><code>pyRevitfile</code> defines the engines and deployment profiles.</li>
 </ul>
 
 

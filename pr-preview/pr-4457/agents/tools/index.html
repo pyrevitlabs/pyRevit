@@ -12,7 +12,7 @@
         <link rel="prev" href="../approval/">
       
       
-        <link rel="next" href="../scripts/">
+        <link rel="next" href="../tool-reference/">
       
       
         
@@ -1424,6 +1424,78 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#tool-behaviour-beyond-the-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool behaviour beyond the schema
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tool behaviour beyond the schema">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#session-and-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session and context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#showing-and-capturing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing and capturing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-and-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls and results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#automation-operations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1449,6 +1521,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -11323,6 +11423,78 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#tool-behaviour-beyond-the-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool behaviour beyond the schema
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tool behaviour beyond the schema">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#session-and-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Session and context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#showing-and-capturing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing and capturing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-and-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls and results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#automation-operations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11413,108 +11585,65 @@
 
 
 <h1 id="mcp-tools">MCP tools</h1>
-<p>This page is for people who connect an MCP client or write an agent. The server's own tool schemas are authoritative for argument names and types.</p>
-<table>
-<thead>
-<tr>
-<th>Tool</th>
-<th>Changes the model</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>get_skill</code></td>
-<td>no</td>
-<td>Task guidance in markdown (see <a href="../skills/#skills">Skills</a>); the server's instructions tell agents which skill to read first</td>
-</tr>
-<tr>
-<td><code>list_skills</code></td>
-<td>no</td>
-<td>The available skills with their source and SHA-256 digest (see <a href="../skills/#skills">Skills</a>)</td>
-</tr>
-<tr>
-<td><code>list_revit_instances</code></td>
-<td>no</td>
-<td>Running Revit sessions with the agent host, each one's agent session state, and <code>busy</code> when it is serving another call</td>
-</tr>
-<tr>
-<td><code>request_session</code></td>
-<td>no</td>
-<td>Ask the user to start an agent session. The agent panel opens with the <code>reason</code> (at most 300 characters), at most once a minute. Only the user can start the session</td>
-</tr>
-<tr>
-<td><code>get_context</code></td>
-<td>no</td>
-<td>Revit and pyRevit versions, agent policy and whether an administrator set it (and <code>reckless: true</code> when <a href="../approval/#reckless-mode">reckless mode</a> is on), <code>scripting</code> (engine and Python version scripts run on), document, <code>open_documents</code>, active view, selection, levels. The document and each open document carry a <code>key</code> that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are left out (null) when the active document isn't in the session, which <code>document.in_session</code> says</td>
-</tr>
-<tr>
-<td><code>inspect_elements</code></td>
-<td>no</td>
-<td>Class, category, type, level, location, bounding box and parameters of up to 50 elements of the <code>document</code> it names, active or not; a repeated id is described once</td>
-</tr>
-<tr>
-<td><code>lookup_revit_api</code></td>
-<td>no</td>
-<td>Signatures of a Revit API type or member (<code>name</code>, up to 256 characters), reflected from the running Revit. Also its namespace and Python import line, and a <code>creation</code> list: static factories and the <code>doc.Create.New…</code> methods that return the type. A missing member returns <code>found: false</code> with the closest names, including matching values of other enums. Takes <code>name</code>, or <code>query</code> as an alias to match <code>lookup_pyrevit_api</code></td>
-</tr>
-<tr>
-<td><code>show_elements</code></td>
-<td>no</td>
-<td>Select, zoom to, or temporarily isolate / hide elements (by id or category) in the active view, or reset the temporary mode. The <code>document</code> it names must be the active one. Up to 20000 integer ids and 100 distinct categories (a repeated category counts once), and the categories may match at most 20000 elements (<code>too_many_elements</code> otherwise); an id with no element is listed in <code>missing_ids</code>. No approval prompt. If Revit can't zoom, the response has <code>zoomed: false</code> and a <code>zoom_failed</code> error instead of a dialog blocking Revit. <code>isolate</code> and <code>hide</code> leave out ids the active view doesn't show and list them in <code>not_in_view_ids</code>; <code>select</code> lists them there too but still selects them, so <code>zoom</code> can open a view that shows them; while a temporary isolate is on, the elements it hides count as not shown, so <code>reset</code> before isolating others. <code>view</code> is the view acted on; when zooming makes Revit open another view, <code>active_view</code> names it.</td>
-</tr>
-<tr>
-<td><code>navigate_revit_link</code></td>
-<td>no</td>
-<td>Select, zoom to, isolate or temporarily hide the elements of a <code>link</code> returned by <code>inspect_elements</code> (see <a href="#navigation-links">Navigation links</a>)</td>
-</tr>
-<tr>
-<td><code>capture_view</code></td>
-<td>no</td>
-<td>PNG of a view of the <code>document</code> it names, for visual checks. <code>export</code> renders any view of the document through Revit, named by name, id or sheet number, and a schedule on a temporary sheet that is rolled back (a schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does one filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it); <code>viewport</code> renders an open view through Revit cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction, and fails with <code>view_too_narrow</code> when the window shows a region more than 4 times taller than wide, before changing anything (activate the view and enlarge its window, or use <code>export</code>); <code>screen</code> captures the active view window as the user sees it (selection, temporary isolate) and fails with <code>view_not_active</code> for any other view; every mode needs the document to be the active one, because Revit switches to any document it renders, and <code>screen</code> fails with <code>view_obscured</code> when another application's window covers any part of it (click-through overlays such as the GeForce overlay don't count); view <code>3d</code> renders a temporary 3D view of model categories only, framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>, which is rolled back. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box; <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model; ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error. <code>detail_level</code> (<code>coarse</code>, <code>medium</code>, <code>fine</code>) and <code>display_style</code> (<code>wireframe</code>, <code>hidden_line</code>, <code>shaded</code>, <code>shaded_edges</code>) apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group (a view template that controls them is detached there; in a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed; <code>viewport</code> refuses such a view while its temporary hide/isolate is on). A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers (pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; not valid with <code>active</code> or <code>3d</code>), except in <code>screen</code> mode when one of them is the active view; a digits-only selector is tried as an id first, then as a name. When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>; the field is absent otherwise. Saved under <code>%APPDATA%\pyRevit\agent\captures</code>.</td>
-</tr>
-<tr>
-<td><code>run_query</code></td>
-<td>never</td>
-<td>Run a read-only script; model changes are always rolled back, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients. <code>workspace</code> appends a folder of the agent's own modules to <code>sys.path</code>, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order (give them unique names: a top-level name that another import finder or an earlier <code>sys.path</code> entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace; a workspace folder that is already on <code>sys.path</code> is moved last for the run and put back afterwards); they are re-imported fresh every run. <code>timeout_s</code> (default 300) stops a script that runs too long, except in <a href="../approval/#reckless-mode">reckless mode</a>; see the timeout rules in <a href="../scripts/#script-contract">Script contract</a>.</td>
-</tr>
-<tr>
-<td><code>run_modify</code></td>
-<td>after approval</td>
-<td>Run a changing script against the <code>document</code> it names, or a reviewed modify operation by <code>operation</code> id with its <code>inputs</code> (exactly one of <code>script</code> and <code>operation</code>). <code>dry_run=true</code> previews the change set and rolls back</td>
-</tr>
-<tr>
-<td><code>get_run</code></td>
-<td>no</td>
-<td>A recorded run: response, script, and pages of a large result</td>
-</tr>
-<tr>
-<td><code>get_recording</code></td>
-<td>no</td>
-<td>A <a href="../records/#recorder">recording</a> the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without <code>recording_id</code> it lists recent recordings. Works without Revit</td>
-</tr>
-<tr>
-<td><code>lookup_pyrevit_api</code></td>
-<td>no</td>
-<td>Signature, docstring and import line of a pyrevitlib or rpw function, a module listing, or a search by words. A symbol on the <a href="../scripts/#library-calls-refused-or-adapted-during-a-run">reviewed unsafe list</a> carries <code>tier</code> (<code>deny</code>, <code>managed</code> or <code>warn</code>) and <code>warning</code>; a listed name outside the indexed paths returns <code>found: false</code> with <code>flags</code> holding the same fields. When the list cannot be read, the result carries <code>flags_unavailable</code> with the reason. A search drops filler words (<code>all</code>, <code>the</code>, <code>current</code>), matches plurals and common abbreviations (<code>walls</code>, <code>params</code>, <code>bbox</code>, <code>tx</code>), and when no symbol covers every word returns partial matches only if a symbol name matches and covers at least 50% of the meaningful search terms; if any non-verb search term matches no indexed symbol, the lookup returns <code>found: false</code> with at most five <code>near_matches</code> by name and signature. <code>limit</code> and <code>offset</code> page successful (<code>found: true</code>) results, which carry <code>total</code> and <code>next_offset</code> (25 members by default for a module listing, 10 matches for a search, both at most 100); only the first three matches of the first page carry <code>doc</code> and <code>import</code>, later pages omit them; miss responses omit <code>total</code> and <code>next_offset</code>, and <code>near_matches</code> are not paginated. Works without Revit</td>
-</tr>
-<tr>
-<td><code>lookup_revit_api_versions</code></td>
-<td>no</td>
-<td>The Revit years (2021 onward) a Revit API type or member exists in, its obsolete-since year and Autodesk's replacement hint, read from <code>pyrevitlib/pyrevit/agent/revit_api_catalog.json</code>, which ships with pyrevitlib (an older clone's <code>dev/checks/revit_api_catalog/catalog.json</code> is the fallback). A type lists up to 100 of its members that differ between years; <code>truncated: true</code> means more were left out, so look the member up by <code>type.member</code>. A member the type does not list itself is looked up on its base types: the result reports the years the declaring base lists, limited to the requested type's years, and names the base in <code>declared_on</code>. When those years start after the requested type's first year, <code>earlier_years_unknown: true</code> and a <code>note</code> say the earlier years are unknown, not unsupported: the catalog omits members whose availability did not change, so a member the type declared itself before it moved to the base (<code>StairsEditScope.IsPermitted</code>, on <code>EditScope</code> since 2022) looks the same as one added to the base. Constructors (<code>Type..ctor</code>) are not inherited, so they are never looked up on a base. A Revit class the catalog names only as a base or derived class (such as <code>FamilyInstance</code> or <code>Room</code>) is unchanged: it resolves as a class present in every catalog year, with no members of its own. A known type with a member that neither it nor its bases list returns <code>found: true</code> and <code>changed: false</code> (the member is unchanged or unknown, not proof it is absent); an unknown type returns <code>found: false</code>. Takes <code>name</code>. Works without Revit; fails with <code>catalog_unavailable</code> when neither file exists</td>
-</tr>
-<tr>
-<td><code>list_automation</code></td>
-<td>no</td>
-<td>The marked pyrevitlib and rpw operations (see <a href="#automation-operations">Automation operations</a>), with <code>invocable</code>, <code>run_modify_operation</code> and the <code>inputs</code> each takes. Works without Revit</td>
-</tr>
-<tr>
-<td><code>run_automation</code></td>
-<td>never</td>
-<td>Run an invocable operation by id with a JSON input object, in the <code>document</code> it names when the operation needs one. Runs as a query, so changes are rolled back; it accepts no Python source</td>
-</tr>
-</tbody>
-</table>
+<p>This page is for people who connect an MCP client or write an agent. The tools, their arguments and their MCP hints are in the generated <a href="../tool-reference/">tool reference</a>; the server's own tool schemas are authoritative for argument names and types. This page covers what the schemas do not say.</p>
+<h2 id="tool-behaviour-beyond-the-schema">Tool behaviour beyond the schema</h2>
+<h3 id="session-and-context">Session and context</h3>
+<ul>
+<li><code>list_revit_instances</code> lists running Revit sessions with the agent host, each one's agent session state, and <code>busy</code> when the session is serving another call.</li>
+<li><code>request_session</code> opens the agent panel with the <code>reason</code> (at most 300 characters), at most once a minute. Only the user can start the session.</li>
+<li><code>get_context</code> reports the agent policy and whether an administrator set it, <code>reckless: true</code> when <a href="../approval/#reckless-mode">reckless mode</a> is on, and <code>scripting</code> (the engine and Python version scripts run on). The document and each open document carry a <code>key</code> that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are null when the active document isn't in the session, which <code>document.in_session</code> says.</li>
+<li><code>get_skill</code> and <code>list_skills</code> serve the guidance described under <a href="../skills/#skills">Skills</a>; the server's instructions tell agents which skill to read first.</li>
+</ul>
+<h3 id="reading-the-model">Reading the model</h3>
+<ul>
+<li><code>inspect_elements</code> describes up to 50 elements of the <code>document</code> it names, active or not; a repeated id is described once.</li>
+<li><code>lookup_revit_api</code> reflects from the running Revit. A result also carries the namespace, the Python import line and a <code>creation</code> list of the static factories and <code>doc.Create.New…</code> methods that return the type. A missing member returns <code>found: false</code> with the closest names, including matching values of other enums. <code>name</code> takes up to 256 characters.</li>
+<li><code>lookup_pyrevit_api</code> marks a symbol on the <a href="../scripts/#library-calls-refused-or-adapted-during-a-run">reviewed unsafe list</a> with <code>tier</code> (<code>deny</code>, <code>managed</code> or <code>warn</code>) and <code>warning</code>. A listed name outside the indexed paths returns <code>found: false</code> with <code>flags</code> holding the same fields. When the list cannot be read, the result carries <code>flags_unavailable</code> with the reason. It works without Revit.<ul>
+<li>A search drops filler words (<code>all</code>, <code>the</code>, <code>current</code>) and matches plurals and common abbreviations (<code>walls</code>, <code>params</code>, <code>bbox</code>, <code>tx</code>). When no symbol covers every word, it returns partial matches only if a symbol name matches and covers at least 50% of the meaningful search terms.</li>
+<li>If any non-verb search term matches no indexed symbol, the lookup returns <code>found: false</code> with at most five <code>near_matches</code> by name and signature. They are not paginated, and a miss omits <code>total</code> and <code>next_offset</code>.</li>
+<li><code>limit</code> and <code>offset</code> page successful (<code>found: true</code>) results, which carry <code>total</code> and <code>next_offset</code>: 25 members by default for a module listing, 10 matches for a search, both at most 100. Only the first three matches of the first page carry <code>doc</code> and <code>import</code>; later pages omit them.</li>
+</ul>
+</li>
+<li><code>lookup_revit_api_versions</code> reads <code>pyrevitlib/pyrevit/agent/revit_api_catalog.json</code>, which ships with pyrevitlib, and works without Revit. It fails with <code>catalog_unavailable</code> when the catalog is missing.<ul>
+<li>A type lists up to 100 of its members that differ between years; <code>truncated: true</code> means more were left out, so look the member up by <code>type.member</code>.</li>
+<li>A member the type does not list itself is looked up on its base types: the result reports the years the declaring base lists, limited to the requested type's years, and names the base in <code>declared_on</code>. When those years start after the requested type's first year, <code>earlier_years_unknown: true</code> and a <code>note</code> say the earlier years are unknown, not unsupported: the catalog omits members whose availability did not change.</li>
+<li>Constructors (<code>Type..ctor</code>) are not inherited, so they are never looked up on a base.</li>
+<li>A Revit class the catalog names only as a base or derived class (such as <code>FamilyInstance</code> or <code>Room</code>) resolves as a class present in every catalog year, with no members of its own.</li>
+<li>A known type with a member that neither it nor its bases list returns <code>found: true</code> and <code>changed: false</code>: the member is unchanged or unknown, not proof it is absent. An unknown type returns <code>found: false</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="showing-and-capturing">Showing and capturing</h3>
+<p><code>show_elements</code> needs no approval prompt.</p>
+<ul>
+<li>The <code>document</code> it names must be the active one.</li>
+<li>It takes up to 20000 integer ids and 100 distinct categories (a repeated category counts once). The categories may match at most 20000 elements (<code>too_many_elements</code> otherwise). An id with no element is listed in <code>missing_ids</code>.</li>
+<li>If Revit can't zoom, the response has <code>zoomed: false</code> and a <code>zoom_failed</code> error instead of a dialog blocking Revit.</li>
+<li><code>isolate</code> and <code>hide</code> leave out ids the active view doesn't show and list them in <code>not_in_view_ids</code>. <code>select</code> lists them there too but still selects them, so <code>zoom</code> can open a view that shows them. While a temporary isolate is on, the elements it hides count as not shown, so <code>reset</code> before isolating others.</li>
+<li><code>view</code> is the view acted on. When zooming makes Revit open another view, <code>active_view</code> names it.</li>
+</ul>
+<p><code>capture_view</code> saves each PNG under <code>%APPDATA%\pyRevit\agent\captures</code>.</p>
+<ul>
+<li>Every mode needs the <code>document</code> to be the active one, because Revit switches to any document it renders.</li>
+<li><code>export</code> renders any view through Revit, named by name, id or sheet number. A schedule renders on a temporary sheet that is rolled back. A schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does a schedule filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it.</li>
+<li><code>viewport</code> renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. It fails with <code>view_too_narrow</code> when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use <code>export</code>.</li>
+<li><code>screen</code> captures the active view window as the user sees it (selection, temporary isolate). It fails with <code>view_not_active</code> for any other view, and with <code>view_obscured</code> when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count.</li>
+<li>View <code>3d</code> renders a temporary 3D view of model categories only, which is rolled back. It is framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box. <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model. Ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error.</li>
+<li><code>detail_level</code> and <code>display_style</code> apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group. A view template that controls them is detached there. In a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed. <code>viewport</code> refuses such a view while its temporary hide/isolate is on.</li>
+<li>A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers. Pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; it is not valid with <code>active</code> or <code>3d</code>. In <code>screen</code> mode a shared name resolves to the active view when it is one of them. A digits-only selector is tried as an id first, then as a name.</li>
+<li>When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>. The field is absent otherwise.</li>
+</ul>
+<h3 id="running-scripts">Running scripts</h3>
+<ul>
+<li><code>run_query</code> always rolls back model changes, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients.</li>
+<li><code>run_modify</code> takes a script or a reviewed <code>operation</code> id with its <code>inputs</code> (exactly one of the two). <code>dry_run=true</code> previews the change set and rolls back. A committed run needs the user's approval under policy <code>ask</code>; see <a href="../approval/">Approval and policy</a>.</li>
+<li><code>workspace</code> appends a folder of the agent's own modules to <code>sys.path</code>, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order. A top-level name that another import finder or an earlier <code>sys.path</code> entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace, so give modules unique names. A workspace folder that is already on <code>sys.path</code> is moved last for the run and put back afterwards. Its modules are re-imported fresh every run.</li>
+<li><code>timeout_s</code> (default 300) stops a script that runs too long, except in <a href="../approval/#reckless-mode">reckless mode</a>; see the timeout rules in <a href="../scripts/#script-contract">Script contract</a>.</li>
+<li><code>get_run</code> returns a recorded run: response, script, and pages of a large result.</li>
+<li><code>get_recording</code> returns a <a href="../records/#recorder">recording</a> the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without <code>recording_id</code> it lists recent recordings. It works without Revit.</li>
+<li><code>list_automation</code> works without Revit. <code>run_automation</code> runs an operation as a rolled-back query and accepts no Python source. See <a href="#automation-operations">Automation operations</a>.</li>
+</ul>
+<h2 id="calls-and-results">Calls and results</h2>
 <p><code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>, <code>show_elements</code> and <code>capture_view</code> take
 <code>document</code>: a key from <code>get_context</code>. All of them require it, except <code>run_query</code> while no document is open (see below). Element ids are always read in that document, so ids
 from one document can't reach another. A key for a closed document is refused with
@@ -11563,8 +11692,8 @@ and adds a warning. The corresponding <code>get_run</code> record can be incompl
 <p>Every tool that talks to Revit accepts an optional <code>revit</code> argument (a year such as
 <code>"2024"</code>, a process id or a clone name) for when several Revit sessions run.
 <code>pyrevit mcp --revit=&lt;year|pid|clone&gt;</code> sets a default, which an empty or <code>null</code> <code>revit</code> also uses. Its schema lists <code>null</code> as a type.</p>
-<p>The MCP server sends one call at a time to each Revit, since Revit runs one request at a time
-(and a host older than the multi-connection pipe server accepts one connection at a time); calls to
+<p>The MCP server sends one call at a time to each Revit, since Revit runs one request at a time;
+calls to
 different Revit sessions don't wait for each other. <code>list_revit_instances</code> doesn't
 wait for calls in progress: it pings every Revit at once, and reports <code>busy: true</code> for one that
 still has a call from this server open, or that doesn't accept the ping within 1.5 seconds because

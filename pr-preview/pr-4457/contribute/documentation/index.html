@@ -1387,6 +1387,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../agents/tool-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP tool reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../agents/scripts/" class="md-nav__link">
         
   
@@ -10934,6 +10962,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tutorial-clips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial clips
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -11347,6 +11386,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tutorial-clips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tutorial clips
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -11432,16 +11482,25 @@
 <p>These rules apply to the pages under <code>docs/</code> and to the root Markdown files the site publishes. In them, the build of a page is the pyRevit of the version the page is published in. <a href="../../release-qualification/#documentation-and-links">Release qualification</a> checks the pages once per release.</p>
 <ol>
 <li><strong>As-is.</strong> A page describes what its build does. It has no history, plans or proposals, so no "no longer", "used to", "now", "new" or "currently". The words are fine in their ordinary sense, as in "a new view". The version selector says which release a reader is on, so a page does not say which pyRevit version introduced a feature. A removed feature is mentioned only where a reader of an old script or config would hit it, and then in one admonition. See <a href="https://developers.google.com/style/timeless-documentation">Google: timeless documentation</a>.</li>
-<li><strong>One location per fact.</strong> Each fact, such as the supported Revit years, engine versions, CLI usage, config keys, paths and defaults, has one owner: a page or a source file. Other pages link to it. Prefer generating from the source, as <code>docs/gen_source_pages.py</code> does for the CLI command reference, engines, deployments and executor result codes. A new table that copies a value from code needs a reason for not being generated.</li>
+<li><strong>One location per fact.</strong> Each fact, such as the supported Revit years, engine versions, CLI usage, config keys, paths and defaults, has one owner: a page or a source file. Other pages link to it. Prefer generating from the source, as <code>docs/gen_source_pages.py</code> does for the CLI command reference, engines, deployments, executor result codes and the MCP tool reference. A new table that copies a value from code needs a reason for not being generated.</li>
 <li><strong>CLI.</strong> <code>UsagePatterns.txt</code> owns the commands, their flags and their order, and the generated <a href="../../cli/reference/">command reference</a> shows them. The pages under <code>docs/cli/</code> show workflows and sample output. They link to the command reference instead of repeating the usage syntax, and do not list every flag, but may explain a flag that a workflow needs, in step with its <code>--help</code> text. A change to <code>UsagePatterns.txt</code> also changes the <code>--help</code> pages in <code>PyRevitCLIAppHelps.cs</code>, the autocomplete source that the <code>ci</code> build regenerates, and the pages that show the command. Sample output comes from a run of the build.</li>
 <li><strong>Supported versions only.</strong> A page names only the <a href="../../adding-revit-version/#revit-versions-and-net">Revit years</a> and <a href="../../runtime/engines/">engines</a> its build supports. A sample, screenshot or table with an unsupported version is replaced. The exception is a page about a file format that still exists, such as the <a href="../../revit-files/">Revit file internals</a> pages. The page, or the index of its section, then says that the samples can be older.</li>
 <li><strong>Product text matches the page.</strong> Tool names, button labels, window titles and screenshots match the build. Button titles and tooltips come from bundle metadata, so a page names a button and does not quote its tooltip.</li>
-<li><strong>Screenshots.</strong> A screenshot is taken from the build and cropped to the window or section, with no user name, home path, server address or token. A page that keeps an older screenshot says so, and names the release it shows when that is known.</li>
+<li><strong>Screenshots and clips.</strong> A screenshot is taken from the build and cropped to the window or section, with no user name, home path, server address or token. A page that keeps an older screenshot says so, and names the release it shows when that is known. Clips follow <a href="#tutorial-clips">Tutorial clips</a>.</li>
 <li><strong>Same change as the code.</strong> A pull request that changes behaviour, a flag, a label or a default updates the pages that describe it, as <code>AGENTS.md</code> requires for docstrings.</li>
 <li><strong>Moved content is not verified content.</strong> Content moved from another place, such as Notion, a wiki or the forum, is checked against the code before it is merged.</li>
 <li><strong>Conditional paths are checked live.</strong> A claim read from code is checked in a running build when the code has an unfinished or conditional path, for example a button with an incomplete handler or a file chosen by Revit year.</li>
 <li><strong>Relative links between pages.</strong> A <code>https://docs.pyrevitlabs.io/...</code> link leads to <code>/latest/</code>, which takes readers out of the version they are reading. <code>README.md</code> is the exception, because GitHub renders it too.</li>
 </ol>
+<h2 id="tutorial-clips">Tutorial clips</h2>
+<p>A tool guide that explains a procedure has an annotated screenshot, the same steps as a numbered list, and a short clip, in that order. The Keynotes page shows the pattern in <a href="../../tools/keynotes/#placing-keynotes">Placing Keynotes</a>.</p>
+<ul>
+<li><strong>Annotated screenshot.</strong> A red box with a number on each control the steps use, and a legend strip below the picture with one numbered line per step. The numbers match the numbered list in the page text.</li>
+<li><strong>Clip.</strong> Recorded on a 1920x1080 stage with Revit not maximized, 20 to 60 seconds, about 1 MB per 50 seconds, H.264 without audio. Each step has a caption of a few words and a red box around the control that is pressed next.</li>
+<li><strong>Files.</strong> Under <code>docs/assets/tools/&lt;tool&gt;/</code>, embedded with a <code>&lt;video controls muted playsinline preload="metadata" width="100%"&gt;</code> block as on the <a href="../../tools/overkill/">Overkill</a> page, followed by one sentence that says what the clip shows.</li>
+<li><strong>Content.</strong> Only the Autodesk sample models or synthetic content. A title bar, status bar or list that shows a user name, machine name, home path or server address is blurred. Windows stay where and as large as pyRevit opens them, so the clip looks like pyRevit does for a user.</li>
+</ul>
+<p>The <code>record-tutorial-media</code> skill in <a href="https://github.com/pyrevitlabs/pyRevit/tree/develop/.github/skills/record-tutorial-media"><code>.github/skills</code></a> has the scripts and the procedure that produce these files.</p>
 
 
 
