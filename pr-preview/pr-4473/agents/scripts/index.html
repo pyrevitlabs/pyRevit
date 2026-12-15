@@ -11498,8 +11498,9 @@ active one, and is <code>None</code> otherwise. Assign <code>result</code> to re
   scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
   text or numbers, and two keys that decode to the same text fail the run.</li>
 </ul>
-<p>Printed output is captured and returned too, up to its first 64 KB (<code>output_truncated: true</code>
-when there was more; the rest is dropped while the script prints). The cap counts every
+<p>Printed output is captured too. The host keeps its first 64 KB (<code>output_truncated: true</code>
+when there was more; the rest is dropped while the script prints), and the MCP tools return
+the first 8 KB of that inline; see <a href="../tools/#calls-and-results">Calls and results</a>. The cap counts every
 character ever written, so <code>truncate(0)</code> or <code>seek</code> does not make room for more.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">walls</span> <span class="o">=</span> <span class="n">DB</span><span class="o">.</span><span class="n">FilteredElementCollector</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span><span class="o">.</span><span class="n">OfClass</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">Wall</span><span class="p">)</span><span class="o">.</span><span class="n">WhereElementIsNotElementType</span><span class="p">()</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">walls</span><span class="o">.</span><span class="n">GetElementCount</span><span class="p">()}</span>
