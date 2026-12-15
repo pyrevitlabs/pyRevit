@@ -11483,8 +11483,8 @@
 <li>Every JSON record of a run says who sent it and when it arrived: <code>client</code> (the MCP client's
   name, or <code>null</code> for <code>pyrevit agent run</code>), <code>os_user</code> (the Windows account Revit runs as),
   <code>revit_user</code> (the Revit user name, <code>null</code> for a request refused before it started) and
-  <code>received_utc</code>. <code>response.json</code> of a run that started adds <code>started_utc</code> and <code>finished_utc</code>; a
-  <code>not_run</code> record adds <code>finished_utc</code>. Times are ISO 8601 in UTC. <code>pyrevit agent runs</code> shows the
+  <code>received_utc</code>. The final <code>response.json</code> of a run that started adds <code>started_utc</code> and
+  <code>finished_utc</code>; a provisional record has neither, and a <code>not_run</code> record adds <code>finished_utc</code>. Times are ISO 8601 in UTC. <code>pyrevit agent runs</code> shows the
   client.</li>
 <li><code>request.json</code>: title, reason, mode, engine and inputs, the session id and the title of the
   document the request names</li>

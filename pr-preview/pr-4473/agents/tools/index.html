@@ -11688,7 +11688,8 @@ added family and type, system types included), <code>modified</code> (the same f
 <code>lookup_revit_api</code> call to make, for example <code>'Collector' does not exist in
 Autodesk.Revit.DB</code> or <code>check the overloads of 'FilteredElementCollector.OfCategory'</code>.</p>
 <p>If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. The corresponding <code>get_run</code> record can be incomplete or unavailable.</p>
+and adds a warning. When the run record could not be written, the result and output come back whole,
+over the inline limits, since <code>get_run</code> has nothing to page. The corresponding <code>get_run</code> record can be incomplete or unavailable.</p>
 <p>Every tool that talks to Revit accepts an optional <code>revit</code> argument (a year such as
 <code>"2024"</code>, a process id or a clone name) for when several Revit sessions run.
 <code>pyrevit mcp --revit=&lt;year|pid|clone&gt;</code> sets a default, which an empty or <code>null</code> <code>revit</code> also uses. Its schema lists <code>null</code> as a type.</p>
@@ -11736,7 +11737,7 @@ List results keep their first 200 items and add <code>total</code> and <code>tru
 <p>A module-level <code>modify</code> operation with <code>inputs</code> is not run by <code>run_automation</code>; <code>list_automation</code>
 marks it <code>run_modify_operation: true</code>, and <code>run_modify</code> runs it with <code>operation</code> set to its id
 and <code>inputs</code> set to its inputs:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"document"</span><span class="p">:</span><span class="w"> </span><span class="s2">"doc-3f9a1c-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pyrevit.walls.create"</span><span class="p">,</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">"document"</span><span class="p">:</span><span class="w"> </span><span class="s2">"doc-3f9a1c27b4e0-1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pyrevit.walls.create"</span><span class="p">,</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w"> </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"5m"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nt">"wall_type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Generic - 200mm"</span><span class="p">}}</span>
 </span></code></pre></div>
 <p>The run takes the same approval prompt, agent policy, <code>dry_run</code> and single undo entry as a
