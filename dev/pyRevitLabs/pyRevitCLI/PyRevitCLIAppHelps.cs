@@ -418,12 +418,8 @@ namespace pyRevitCLI {
                             { "--max-screenshots=<count>", "Most screenshots in one recording, 0 to 100 (default 20)" },
                             { "--max-events=<count>",   "Most events in one recording, 1 to 20000 (default 5000)" },
                             { "--max-duration=<seconds>", "Stop the recording after this long, 1 to 14400 (default 1800)" },
-                            { "--scope=<scope>",        "project (default) or user, for 'agent skills'" },
-                            { "--target=<targets>",     "Comma-separated agents (default), antigravity, claude, copilot, opencode, for 'agent skills'" },
-                            { "--path=<folder>",        "Project folder for the project scope (default: current folder); never the skills folder itself" },
-                            { "--force",                "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write" },
-                            { "--prefix",               "Install a skill whose name is taken by another folder as pyrevit-<name>" },
-                        });
+                        },
+                        footer: "    Run 'pyrevit agent skills --help' for the options of the skills commands.");
 
                 case PyRevitCLICommandType.AgentSkills:
                     return BuildHelp(
@@ -656,13 +652,20 @@ namespace pyRevitCLI {
             return helpString;
         }
 
+        private static readonly string[] HiddenUsageLines = {
+            "pyrevit agent skills [install | status | uninstall] (-h | --help)",
+            "pyrevit agent skills",
+        };
+
         private static List<string> UsageLines(IEnumerable<string> docoptKeywords) {
             var usageLines = new List<string>();
             if (docoptKeywords == null)
                 return usageLines;
 
             foreach (var hline in PyRevitCLI.UsagePatterns.GetLines())
-                if (hline.Contains("Usage:"))
+                if (HiddenUsageLines.Contains(hline.Trim()))
+                    continue;
+                else if (hline.Contains("Usage:"))
                     usageLines.Add(hline);
                 else
                     foreach (var kword in docoptKeywords)

@@ -97,7 +97,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
 
     [Fact]
     public void EveryTargetIsDocumentedInTheHelpTextAndTheDocs() {
-        var help = PyRevitCLIAppHelps.HelpText(PyRevitCLICommandType.Agent);
+        var help = PyRevitCLIAppHelps.HelpText(PyRevitCLICommandType.AgentSkills);
         var docs = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "agents", "skills.md"));
 
         foreach (var target in SkillTargets.TargetNames) {
