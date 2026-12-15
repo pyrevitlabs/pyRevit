@@ -627,6 +627,16 @@ func main() {
 							"--limit": complete.PredictNothing,
 						},
 					},
+					"setup": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--client": complete.PredictNothing,
+							"--force":  complete.PredictNothing,
+							"--help":   complete.PredictNothing,
+							"--json":   complete.PredictNothing,
+							"--log":    complete.PredictNothing,
+						},
+					},
 					"skills": complete.Command{
 						Sub: complete.Commands{
 							"install": complete.Command{
