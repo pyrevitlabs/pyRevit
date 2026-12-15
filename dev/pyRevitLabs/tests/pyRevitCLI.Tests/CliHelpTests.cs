@@ -40,6 +40,8 @@ public class CliHelpTests {
         Assert.Contains("Install, check or remove the shipped agent skills", output);
         Assert.Contains("pyrevit agent skills install", output);
         Assert.Contains("--scope=<scope>", output);
+        Assert.Contains("user (default)", output);
+        Assert.DoesNotContain("project (default)", output);
         Assert.DoesNotContain("environment and clones manager", output);
         Assert.DoesNotContain("pyrevit agent status", output);
         Assert.DoesNotContain("pyrevit agent capture", output);
