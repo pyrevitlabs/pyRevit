@@ -7,6 +7,23 @@ Everything below is also available in Revit under **pyRevit → Settings → Age
 the host is listening, and has one button per MCP client to register the server. The agent
 runtime is independent of the Routes server and doesn't need it enabled.
 
+The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
+Codex, Cursor, VS Code, opencode), installs the skills for them in your user profile, and
+enables the agent host:
+
+```shell
+pyrevit agent setup
+```
+
+It prints one line per app and what to do next: restart those apps, then ask the assistant about
+the open Revit model. Running it again changes nothing that is already set up. An app that is not
+found is skipped; name it with `--client=<claude|codex|cursor|vscode|opencode>` to set it up
+anyway. An app already connected to a different pyRevit install is left alone unless you add
+`--force`. `--json` prints the result for scripts. If an administrator locks the agent host
+setting, the command says so and leaves it as it is.
+
+The steps below do the same by hand.
+
 1. **Enable the agent host.** Run this with the `pyrevit.exe` of the clone you want the
    agent to use, then reload pyRevit or restart Revit.
 

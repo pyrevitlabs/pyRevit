@@ -33,6 +33,7 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 | `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
 | `pyrevit agent record`, `pyrevit agent recordings` | Start, stop and list [recordings](records.md#recorder) |
 | `pyrevit mcp` | The MCP server on stdio, started by MCP clients |
+| `pyrevit agent setup` | Connect pyRevit to the AI apps found on this machine, install the user-scope skills for them and enable the agent host; `--client=<client>` sets up one app even when it is not found, `--force` replaces a registration that points at another pyRevit install, `--json` prints one object per app |
 | `pyrevit mcp install`, `pyrevit mcp uninstall` | Register or remove the server in an MCP client's config; `--all --owned` keeps entries that point at another pyRevit install |
 
 `capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
