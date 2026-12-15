@@ -11503,16 +11503,16 @@
 <li><strong>No edge-case qualifier</strong> unless an agent that follows the plain rule would produce a wrong result or a harmful side effect.</li>
 <li><strong>A review comment that only asks for a qualifier</strong> is answered with these rules and resolved without a change.</li>
 </ol>
-<p>An illustrative bullet that breaks rules 3 and 4, because each added sentence is true but covers a case an agent meets rarely or can read from the error message:</p>
+<p>An illustrative bullet that breaks rules 3 and 4, because the added sentences cover cases an agent meets rarely or can read from the error message:</p>
 <blockquote>
-<p>Open a transaction with <code>revit.Transaction("name")</code> before any change. A transaction that is not committed is rolled back when the context exits, which also happens if a nested call raises, unless a failure handler has already turned the rollback into a commit. Changes in two documents need one transaction in each, opened in the order the documents were loaded.</p>
+<p>Open a transaction with <code>revit.Transaction("name")</code> before any change. An exception inside the block rolls the transaction back and logs the error. Pass <code>swallow_errors=True</code> to suppress failure dialogs and <code>nested=True</code> to open a sub-transaction.</p>
 </blockquote>
 <p>The same bullet after the rules:</p>
 <blockquote>
 <p>Open a transaction with <code>revit.Transaction("name")</code> before any change. For example <code>with revit.Transaction("Rename sheets"): sheet.Name = "A-101"</code>.</p>
 </blockquote>
 <h2 id="why">Why</h2>
-<p>The mechanical limits of the build measure size: a skill body over 500 lines fails, and a skill over about 5,000 tokens is reported. They do not measure density, and a skill far below them still gets harder to use when each correct edge case adds a sentence.</p>
+<p>The mechanical limits of the build measure size: <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/build/Modules/ValidateAgentSkillsModule.cs"><code>ValidateAgentSkillsModule</code></a> fails a skill body that is too long and reports a skill over its token budget. They do not measure density, and a skill far below them still gets harder to use when each correct edge case adds a sentence.</p>
 <p><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic's skill authoring best practices</a> and the <a href="https://agentskills.io/skill-creation/best-practices.md">agentskills.io best practices</a> give the same guidance:</p>
 <ul>
 <li>Add what the agent would get wrong without it, and cut the rest.</li>
