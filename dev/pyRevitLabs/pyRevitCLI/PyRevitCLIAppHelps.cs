@@ -432,7 +432,7 @@ namespace pyRevitCLI {
                         },
                         options: new Dictionary<string, string>() {
                             { "--scope=<scope>",        "user (default): in your user profile, not combinable with --path; project: below --path, which selects it when --scope is omitted" },
-                            { "--target=<targets>",     "Comma-separated targets (default: agents); see below" },
+                            { "--target=<targets>",     "Comma-separated targets or 'all' for every target (default: agents); see below" },
                             { "agents",                 "Project .agents/skills, user ~/.agents/skills; read by opencode, Codex, Antigravity (project), Cursor, VS Code" },
                             { "antigravity",            "Project .agents/skills, user ~/.gemini/config/skills" },
                             { "claude",                 "Project .claude/skills, user ~/.claude/skills; read by Claude Code, opencode, Cursor, VS Code" },

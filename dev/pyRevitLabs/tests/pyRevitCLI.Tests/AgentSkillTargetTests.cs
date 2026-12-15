@@ -41,11 +41,35 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.True(File.Exists(Skills(project, ".claude", "skills", "alpha", "SKILL.md")));
     }
 
+    [Theory]
+    [InlineData("all")]
+    [InlineData("ALL")]
+    [InlineData("all,claude")]
+    public void AllExpandsToEveryKnownTarget(string text) {
+        Assert.Equal(SkillTargets.TargetNames.OrderBy(name => name), SkillTargets.ParseTargets(text).OrderBy(name => name));
+    }
+
+    [Fact]
+    public void InstallStatusAndUninstallWithAllCoverEveryTargetFolderWithoutAnOverlapWarning() {
+        var install = Install("all");
+
+        Assert.All(new[] { ".agents", ".claude", ".github", ".opencode" }, folder => Assert.True(File.Exists(Skills(project, folder, "skills", "alpha", "SKILL.md"))));
+        Assert.Empty(install.Warnings.Where(warning => warning.Contains("keep one copy")));
+        var status = Status("all");
+        Assert.All(status.Actions, action => Assert.Equal(SkillState.Current, action.State));
+        Assert.Empty(status.Warnings.Where(warning => warning.Contains("keep one copy")));
+
+        Uninstall("all");
+
+        Assert.All(new[] { ".agents", ".claude", ".github", ".opencode" }, folder => Assert.False(File.Exists(Skills(project, folder, "skills", "alpha", "SKILL.md"))));
+    }
+
     [Fact]
     public void AnUnknownTargetOrScopeNamesTheValidValues() {
         var target = Assert.Throws<PyRevitException>(() => SkillTargets.ParseTargets("agents,nope"));
         Assert.Contains("nope", target.Message);
         Assert.Contains("opencode", target.Message);
+        Assert.Contains("all", target.Message);
 
         var scope = Assert.Throws<PyRevitException>(() => Context(scope: "everywhere"));
         Assert.Contains("project", scope.Message);
