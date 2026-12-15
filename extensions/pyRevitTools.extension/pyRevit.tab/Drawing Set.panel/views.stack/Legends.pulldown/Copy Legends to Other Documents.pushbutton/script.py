@@ -7,7 +7,8 @@ import System
 from Autodesk.Revit.DB import Transaction, TransactionGroup
 from pyrevit import DB, EXEC_PARAMS, forms, revit, script
 from pyrevit.compat import get_elementid_value_func
-from pyrevit.framework import List
+from pyrevit.coreutils import escape_for_output
+from pyrevit.framework import to_clr_list
 
 
 SOURCE_DOC = revit.doc
@@ -43,15 +44,6 @@ def id_value(element_id):
         return -1
 
     return get_elementid_value(element_id)
-
-
-def element_id_list(element_ids):
-    id_list = List[DB.ElementId]()
-
-    for element_id in element_ids:
-        id_list.Add(element_id)
-
-    return id_list
 
 
 def escape_format_braces(text):
@@ -175,7 +167,10 @@ def match_copied_elements(
     that order is reliable or cannot matter: ``ordered`` is for group
     members, given in ``GetMemberIds`` order, which Revit keeps between
     instances of a group; otherwise the source elements must carry the same
-    overrides and hidden state, so any pairing transfers the same result.
+    overrides and hidden state, their members' included for groups, so any
+    pairing transfers the same result.
+    Elements hidden in the source view are then compared without their
+    bounding box, which a hidden element does not have (``pair_hidden_leftovers``).
     Leftovers are then paired only where exactly one source element and one
     copy of the same class and category are left: a copy's bounding box can
     differ from its source's, for example when a nested group holds a
@@ -202,8 +197,8 @@ def match_copied_elements(
 
     pairs = []
     ambiguous_source_ids = []
-    leftover_source = defaultdict(list)
-    leftover_destination = defaultdict(list)
+    leftover_sources = []
+    leftover_destinations = []
 
     for signature, grouped_source_ids in source_groups.items():
         grouped_destination_ids = destination_groups.pop(signature, [])
@@ -216,13 +211,35 @@ def match_copied_elements(
             else:
                 ambiguous_source_ids.extend(grouped_source_ids)
         else:
-            leftover_source[signature_kind(signature)].extend(grouped_source_ids)
-            leftover_destination[signature_kind(signature)].extend(
-                grouped_destination_ids
+            leftover_sources.extend(
+                (signature, source_id) for source_id in grouped_source_ids
+            )
+            leftover_destinations.extend(
+                (signature, destination_id)
+                for destination_id in grouped_destination_ids
             )
 
     for signature, grouped_destination_ids in destination_groups.items():
-        leftover_destination[signature_kind(signature)].extend(grouped_destination_ids)
+        leftover_destinations.extend(
+            (signature, destination_id) for destination_id in grouped_destination_ids
+        )
+
+    hidden_pairs, leftover_sources, leftover_destinations = pair_hidden_leftovers(
+        source_doc,
+        source_view,
+        leftover_sources,
+        leftover_destinations,
+        ordered,
+    )
+    pairs.extend(hidden_pairs)
+    leftover_source = defaultdict(list)
+    leftover_destination = defaultdict(list)
+
+    for signature, source_id in leftover_sources:
+        leftover_source[signature_kind(signature)].append(source_id)
+
+    for signature, destination_id in leftover_destinations:
+        leftover_destination[signature_kind(signature)].append(destination_id)
 
     unmatched_source_ids = []
 
@@ -241,6 +258,64 @@ def match_copied_elements(
     return pairs, sorted(unmatched_source_ids + ambiguous_source_ids, key=id_value)
 
 
+def pair_hidden_leftovers(
+    source_doc,
+    source_view,
+    leftover_sources,
+    leftover_destinations,
+    ordered,
+):
+    """Pair elements hidden in the source view with their copies.
+
+    Important:
+        An element hidden in a view has no bounding box there, while its copy
+        is not hidden yet and has one, so their signatures never match.
+        Hidden elements are compared without the bounding box instead, under
+        the same rules: equal counts, and an order that is reliable or
+        cannot matter.
+
+    Returns:
+        tuple: ``(pairs, leftover_sources, leftover_destinations)``, the
+        leftovers still as ``(signature, element id)``.
+    """
+    hidden_sources = defaultdict(list)
+    remaining_sources = []
+
+    for signature, source_id in leftover_sources:
+        if signature is not None and source_doc.GetElement(source_id).IsHidden(
+            source_view
+        ):
+            hidden_sources[signature[:-1]].append((signature, source_id))
+        else:
+            remaining_sources.append((signature, source_id))
+
+    destinations = defaultdict(list)
+
+    for signature, destination_id in leftover_destinations:
+        reduced = signature[:-1] if signature is not None else None
+        destinations[reduced].append((signature, destination_id))
+
+    pairs = []
+
+    for reduced, items in hidden_sources.items():
+        source_ids = [source_id for _, source_id in items]
+        candidates = destinations.get(reduced, [])
+
+        if len(candidates) == len(source_ids) and (
+            ordered or interchangeable(source_doc, source_view, source_ids)
+        ):
+            pairs.extend(
+                zip(source_ids, [destination_id for _, destination_id in candidates])
+            )
+            destinations[reduced] = []
+        else:
+            remaining_sources.extend(items)
+
+    remaining_destinations = [item for items in destinations.values() for item in items]
+
+    return pairs, remaining_sources, remaining_destinations
+
+
 def interchangeable(source_doc, source_view, source_ids):
     states = set(
         transferred_state(source_view, source_doc.GetElement(source_id))
@@ -251,7 +326,30 @@ def interchangeable(source_doc, source_view, source_ids):
 
 
 def transferred_state(view, element):
-    overrides = view.GetElementOverrides(element.Id)
+    """Return what the copy receives from an element: overrides and hidden state.
+
+    Important:
+        A group's state includes its members' states, in ``GetMemberIds``
+        order, nested groups included: two groups whose members differ are
+        not interchangeable even when the groups themselves carry the same
+        overrides.
+    """
+    member_states = ()
+
+    if isinstance(element, DB.Group):
+        member_states = tuple(
+            transferred_state(view, element.Document.GetElement(member_id))
+            for member_id in element.GetMemberIds()
+        )
+
+    return (
+        override_values(view.GetElementOverrides(element.Id)),
+        element.IsHidden(view),
+        member_states,
+    )
+
+
+def override_values(overrides):
     values = []
 
     for property_name in COMPARED_OVERRIDE_PROPERTIES:
@@ -260,7 +358,32 @@ def transferred_state(view, element):
         except Exception:
             values.append(None)
 
-    return tuple(values), element.IsHidden(view)
+    return tuple(values)
+
+
+def carries_transferred_state(view, element):
+    """Return whether the copy of an element would receive anything from it.
+
+    Important:
+        Only an element with overrides or a hidden state, its own or a group
+        member's, needs its copy identified. A copy that cannot be identified
+        is reported only then, since an element without either loses nothing.
+    """
+    if element is None:
+        return False
+
+    default_values = override_values(DB.OverrideGraphicSettings())
+    pending = [transferred_state(view, element)]
+
+    while pending:
+        values, hidden, member_states = pending.pop()
+
+        if hidden or values != default_values:
+            return True
+
+        pending.extend(member_states)
+
+    return False
 
 
 def comparable_value(value):
@@ -402,6 +525,30 @@ def unique_pattern_name(base_name, names, suffix):
     return candidate
 
 
+def pattern_elements(doc):
+    """Return the document's line and fill patterns by id value.
+
+    Important:
+        Compared before and after a legend's transaction, this lists every
+        pattern the legend added: the ``(pyRevit Imported)`` copies made for
+        overrides and the patterns ``CopyElements`` brought in with types.
+    """
+    patterns = {}
+
+    for pattern_class in (DB.LinePatternElement, DB.FillPatternElement):
+        for element in DB.FilteredElementCollector(doc).OfClass(pattern_class):
+            patterns[id_value(element.Id)] = element
+
+    return patterns
+
+
+def pattern_kind(pattern):
+    if isinstance(pattern, DB.FillPatternElement):
+        return "Fill pattern"
+
+    return "Line pattern"
+
+
 def build_pattern_maps(destination_doc):
     line_by_signature = defaultdict(list)
     line_by_name = defaultdict(list)
@@ -508,12 +655,12 @@ def clone_fill_grid(source_grid):
     except Exception:
         pass
 
-    segment_values = List[System.Double]()
-
-    for segment in source_grid.GetSegments():
-        segment_values.Add(float(segment))
-
-    cloned_grid.SetSegments(segment_values)
+    cloned_grid.SetSegments(
+        to_clr_list(
+            System.Double,
+            (float(segment) for segment in source_grid.GetSegments()),
+        )
+    )
 
     return cloned_grid
 
@@ -533,12 +680,12 @@ def clone_fill_pattern(
         source_pattern.Target,
         source_pattern.HostOrientation,
     )
-    cloned_grids = List[DB.FillGrid]()
-
-    for source_grid in source_pattern.GetFillGrids():
-        cloned_grids.Add(clone_fill_grid(source_grid))
-
-    cloned_pattern.SetFillGrids(cloned_grids)
+    cloned_pattern.SetFillGrids(
+        to_clr_list(
+            DB.FillGrid,
+            (clone_fill_grid(grid) for grid in source_pattern.GetFillGrids()),
+        )
+    )
 
     try:
         created = DB.FillPatternElement.Create(
@@ -906,6 +1053,307 @@ def recreate_reference_planes(
     return reference_plane_pairs, failures
 
 
+def groups_holding_reference_planes(doc, elements):
+    """Return the id values of the groups that hold a reference plane.
+
+    Important:
+        ``CopyElements`` puts a reference plane copied with its group into
+        the model, where the legend does not show it. A group holding one at
+        any depth is therefore copied ungrouped: its members are copied on
+        their own and its reference planes recreated in the legend.
+    """
+    holding = set()
+
+    for element in elements:
+        if not isinstance(element, DB.ReferencePlane):
+            continue
+
+        group_id = element.GroupId
+
+        while id_value(group_id) != id_value(INVALID_ID):
+            holding.add(id_value(group_id))
+            group_id = doc.GetElement(group_id).GroupId
+
+    return holding
+
+
+def measures_reference_plane(element, reference_plane_values):
+    """Return whether a dimension measures one of the given reference planes.
+
+    Important:
+        Reference planes are recreated rather than copied, and
+        ``CopyElements`` drops a dimension copied without what it measures,
+        so such a dimension is recreated too (``recreate_plane_dimension``).
+    """
+    if not isinstance(element, DB.Dimension):
+        return False
+
+    try:
+        return any(
+            id_value(reference.ElementId) in reference_plane_values
+            for reference in element.References
+        )
+    except Exception:
+        return False
+
+
+def destination_dimension_type(source_type, destination_doc, options):
+    """Return the destination dimension type to use for a source one.
+
+    Important:
+        Copying a type on its own adds a renamed duplicate even when the
+        destination has a type of that name. A destination type with the same
+        name and style is used first, as ``UseDestinationTypes`` does for the
+        copied dimensions; the source type is copied only when there is none.
+    """
+    name = revit.query.get_name(source_type)
+
+    for dimension_type in DB.FilteredElementCollector(destination_doc).OfClass(
+        DB.DimensionType
+    ):
+        if (
+            dimension_type.StyleType == source_type.StyleType
+            and revit.query.get_name(dimension_type) == name
+        ):
+            return dimension_type
+
+    copied_ids = DB.ElementTransformUtils.CopyElements(
+        source_type.Document,
+        to_clr_list(DB.ElementId, [source_type.Id]),
+        destination_doc,
+        DB.Transform.Identity,
+        options,
+    )
+
+    return destination_doc.GetElement(list(copied_ids)[0])
+
+
+def dimension_parts(dimension):
+    if dimension.NumberOfSegments:
+        return list(dimension.Segments)
+
+    return [dimension]
+
+
+def match_property(source, destination, name, problems):
+    """Give ``destination`` the source's value of a property if it differs.
+
+    Important:
+        A property that cannot be read on either side does not apply to this
+        dimension and is skipped. Only a value Revit refuses to set is
+        appended to ``problems``.
+    """
+    try:
+        value = getattr(source, name)
+        current = getattr(destination, name)
+    except Exception:
+        return
+
+    if isinstance(value, DB.XYZ):
+        if current is not None and value.IsAlmostEqualTo(current):
+            return
+    elif value == current:
+        return
+
+    try:
+        setattr(destination, name, value)
+    except Exception as error:
+        problems.append("{}: {}".format(name, error))
+
+
+def copy_dimension_part(source_part, destination_part):
+    """Give a recreated dimension, or one of its segments, the source's text.
+
+    Important:
+        Only the text position is matched. Revit keeps the leader end at a
+        fixed offset from the text, so setting one moves the other, and a
+        source whose offset differs cannot be matched on both.
+
+    Returns:
+        list[str]: properties Revit refused, with its error.
+    """
+    problems = []
+
+    for name in ("ValueOverride", "Prefix", "Suffix", "Above", "Below", "IsLocked"):
+        match_property(source_part, destination_part, name, problems)
+
+    if source_part.IsTextPositionAdjustable():
+        match_property(source_part, destination_part, "TextPosition", problems)
+
+    return problems
+
+
+def text_position_differences(source_dimension, dimension):
+    differences = []
+
+    for index, (source_part, destination_part) in enumerate(
+        zip(dimension_parts(source_dimension), dimension_parts(dimension))
+    ):
+        try:
+            if not source_part.IsTextPositionAdjustable():
+                continue
+
+            source_position = source_part.TextPosition
+            destination_position = destination_part.TextPosition
+        except Exception:
+            continue
+
+        if not source_position.IsAlmostEqualTo(destination_position):
+            differences.append(
+                "Text {} is at {} in the copy, {} in the source.".format(
+                    index + 1,
+                    destination_position,
+                    source_position,
+                )
+            )
+
+    return differences
+
+
+def dimension_values(dimension):
+    return [part.Value for part in dimension_parts(dimension)]
+
+
+def recreate_plane_dimension(
+    source_dimension,
+    plane_map,
+    destination_doc,
+    destination_view,
+    options,
+):
+    """Recreate a dimension that measures reference planes on their recreations.
+
+    Important:
+        Only a linear dimension whose every reference is a recreated
+        reference plane can be recreated; anything else raises before the
+        dimension is created. Its type, text, text positions, leader, locks
+        and equality are matched, and its measured values and text positions
+        are checked against the source's.
+
+    Returns:
+        tuple: ``(dimension, problems)``; ``problems`` lists what could not be
+        matched.
+    """
+    if source_dimension.DimensionShape != DB.DimensionShape.Linear:
+        raise Exception(
+            "Only linear dimensions can be recreated; this one is {}.".format(
+                source_dimension.DimensionShape
+            )
+        )
+
+    references = DB.ReferenceArray()
+
+    for reference in source_dimension.References:
+        plane = plane_map.get(id_value(reference.ElementId))
+
+        if plane is None:
+            raise Exception(
+                "It measures an element that is not a recreated reference plane."
+            )
+
+        references.Append(plane.GetReference())
+
+    curve = source_dimension.Curve
+    dimension = destination_doc.Create.NewDimension(
+        destination_view,
+        DB.Line.CreateBound(curve.Origin, curve.Origin + curve.Direction),
+        references,
+        destination_dimension_type(
+            source_dimension.DimensionType,
+            destination_doc,
+            options,
+        ),
+    )
+    destination_doc.Regenerate()
+    problems = []
+
+    for name in ("HasLeader", "AreSegmentsEqual"):
+        match_property(source_dimension, dimension, name, problems)
+
+    for source_part, destination_part in zip(
+        dimension_parts(source_dimension),
+        dimension_parts(dimension),
+    ):
+        problems.extend(copy_dimension_part(source_part, destination_part))
+
+    destination_doc.Regenerate()
+    problems.extend(text_position_differences(source_dimension, dimension))
+    source_values = dimension_values(source_dimension)
+    destination_values = dimension_values(dimension)
+
+    if len(source_values) != len(destination_values) or any(
+        source_value is not None
+        and (destination_value is None or abs(source_value - destination_value) > 1e-6)
+        for source_value, destination_value in zip(source_values, destination_values)
+    ):
+        problems.append(
+            "Measures {} in the copy, {} in the source.".format(
+                destination_values,
+                source_values,
+            )
+        )
+
+    return dimension, problems
+
+
+def recreate_plane_dimensions(
+    source_dimensions,
+    reference_plane_pairs,
+    destination_doc,
+    destination_view,
+    options,
+):
+    """Recreate the dimensions that measure reference planes.
+
+    Important:
+        The document is regenerated first: a reference plane created in this
+        transaction has no geometric reference to dimension until then.
+
+    Returns:
+        tuple: ``(pairs, problems, failures)``. ``pairs`` holds
+        ``(source id, recreated id)``; ``problems`` holds
+        ``(source id, recreated id, problem)`` for a recreated dimension that
+        differs; ``failures`` holds ``(source id, error)`` for one that could
+        not be recreated, whose sub-transaction was rolled back.
+    """
+    plane_map = dict(
+        (id_value(source_id), destination_doc.GetElement(destination_id))
+        for source_id, destination_id in reference_plane_pairs
+    )
+    pairs = []
+    problems = []
+    failures = []
+
+    if source_dimensions:
+        destination_doc.Regenerate()
+
+    for source_dimension in source_dimensions:
+        sub_transaction = DB.SubTransaction(destination_doc)
+        sub_transaction.Start()
+
+        try:
+            dimension, dimension_problems = recreate_plane_dimension(
+                source_dimension,
+                plane_map,
+                destination_doc,
+                destination_view,
+                options,
+            )
+            sub_transaction.Commit()
+        except Exception as error:
+            sub_transaction.RollBack()
+            failures.append((source_dimension.Id, str(error)))
+            continue
+
+        pairs.append((source_dimension.Id, dimension.Id))
+        problems.extend(
+            (source_dimension.Id, dimension.Id, problem)
+            for problem in dimension_problems
+        )
+
+    return pairs, problems, failures
+
+
 def is_legend_component(element):
     category = element.Category if element else None
 
@@ -940,9 +1388,16 @@ def drawn_geometry(element, view):
 
 
 def describe_geometry(geometry):
-    solids, _, lines = geometry
+    solids, volume, lines = geometry
 
-    return "{} solid(s), {} line(s)".format(solids, lines)
+    if not solids:
+        return "0 solid(s), {} line(s)".format(lines)
+
+    return "{} solid(s) of {:.6g} cu ft in total, {} line(s)".format(
+        solids,
+        volume,
+        lines,
+    )
 
 
 def same_geometry(first, second):
@@ -1049,25 +1504,82 @@ def collect_legend_elements(doc, view):
         in the view at that moment: elements hidden in view, elements whose
         category is turned off in Visibility/Graphics and temporarily hidden
         elements are dropped, unless Reveal Hidden Elements happens to be on.
-        ``OwnedByView`` returns every element the legend owns, whatever its
-        visibility.
+        ``OwnedByView`` returns those, but also the internals of other
+        elements: a filled region's sketch lines and sketch dimensions,
+        constraints and arrays. ``CopyElements`` rejects a sketch's members
+        given without their sketch, so an owned element the view-scoped
+        collector dropped is added only when the view hides it and it does
+        not belong to a sketch.
     """
     elements = {}
+    visible = DB.FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType()
+
+    for element in visible:
+        if element is not None and element.Category is not None:
+            elements.setdefault(id_value(element.Id), element)
+
     owned = (
         DB.FilteredElementCollector(doc)
         .OwnedByView(view.Id)
         .WhereElementIsNotElementType()
     )
-    visible = DB.FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType()
+    sketch_members = sketch_member_values(doc, view)
 
-    for collector in (owned, visible):
-        for element in collector:
-            if element is None or element.Category is None:
-                continue
+    for element in owned:
+        if element is None or element.Category is None:
+            continue
 
-            elements.setdefault(id_value(element.Id), element)
+        key = id_value(element.Id)
+
+        if (
+            key not in elements
+            and key not in sketch_members
+            and hidden_in_view(view, element)
+        ):
+            elements[key] = element
 
     return [elements[key] for key in sorted(elements)]
+
+
+def sketch_member_values(doc, view):
+    members = set()
+    sketches = DB.FilteredElementCollector(doc).OwnedByView(view.Id).OfClass(DB.Sketch)
+
+    for sketch in sketches:
+        try:
+            members.update(id_value(member_id) for member_id in sketch.GetAllElements())
+        except Exception:
+            pass
+
+    return members
+
+
+def hidden_in_view(view, element):
+    if element.IsHidden(view):
+        return True
+
+    category = element.Category
+
+    while category is not None:
+        try:
+            if view.GetCategoryHidden(category.Id):
+                return True
+        except Exception:
+            pass
+
+        category = category.Parent
+
+    temporary_mode = DB.TemporaryViewMode.TemporaryHideIsolate
+
+    try:
+        return view.IsInTemporaryViewMode(
+            temporary_mode
+        ) and not view.IsElementVisibleInTemporaryViewMode(
+            temporary_mode,
+            element.Id,
+        )
+    except Exception:
+        return False
 
 
 def missing_by_category(source_elements, destination_elements):
@@ -1217,43 +1729,127 @@ def sync_category_visibility(
     return failures
 
 
-def copy_legend_components_individually(
+def legend_component_sets(source_doc, source_ids):
+    """Split legend components, and the dimensions measuring them, into copy sets.
+
+    Important:
+        ``CopyElements`` drops a dimension copied without the elements it
+        measures. A component that a dimension references is therefore
+        copied in one call together with that dimension and everything else
+        the dimension references; sets that share an element are merged.
+        Every other component is copied on its own.
+
+    Returns:
+        list[list[DB.ElementId]]: one list of source ids per ``CopyElements``
+        call.
+    """
+    ids_by_value = dict((id_value(source_id), source_id) for source_id in source_ids)
+    component_values = set(
+        value
+        for value, source_id in ids_by_value.items()
+        if is_legend_component(source_doc.GetElement(source_id))
+    )
+    linked_sets = []
+
+    for value, source_id in ids_by_value.items():
+        element = source_doc.GetElement(source_id)
+
+        if not isinstance(element, DB.Dimension):
+            continue
+
+        try:
+            referenced = set(
+                id_value(reference.ElementId) for reference in element.References
+            )
+        except Exception:
+            continue
+
+        if not referenced & component_values:
+            continue
+
+        linked = set([value]) | (referenced & set(ids_by_value))
+
+        for existing in [item for item in linked_sets if item & linked]:
+            linked |= existing
+            linked_sets.remove(existing)
+
+        linked_sets.append(linked)
+
+    linked_values = set()
+
+    for linked in linked_sets:
+        linked_values |= linked
+
+    copy_sets = linked_sets + [
+        set([value]) for value in component_values if value not in linked_values
+    ]
+
+    return [
+        [ids_by_value[value] for value in sorted(copy_set)]
+        for copy_set in sorted(copy_sets, key=min)
+    ]
+
+
+def copy_legend_component_sets(
+    source_doc,
     source_view,
-    source_ids,
+    copy_sets,
     destination_view,
     options,
 ):
-    """Copy legend components one at a time and pair each with its copy.
+    """Copy each set from ``legend_component_sets`` and pair it with its copy.
 
     Important:
         A legend component's bounding box depends on what its family draws at
         the view's detail level, so it cannot identify the copy: a copy that
         draws differently must still be paired, because the post-commit check
-        reports exactly that. Copying one element per ``CopyElements`` call
-        makes the pairing exact.
+        reports exactly that. A component copied on its own is paired with
+        the one component its call returns. A set with dimensions is paired
+        by ``match_copied_elements`` within its own call, whose leftover rule
+        still pairs a set's only component with the only copied component.
+        A set that Revit refuses to copy is reported, and the rest of the
+        legend is still copied.
 
     Returns:
-        tuple: ``(pairs, unmatched_source_ids, copied_ids)``; a component is
-        unmatched when its copy did not return exactly one legend component.
+        tuple: ``(pairs, unmatched_source_ids, copied_ids, copy_failures)``;
+        ``copy_failures`` holds ``(source_ids, error)`` for sets not copied.
     """
     destination_doc = destination_view.Document
     pairs = []
     unmatched_source_ids = []
     copied_ids = []
+    copy_failures = []
 
-    for source_id in source_ids:
-        single_id = List[DB.ElementId]()
-        single_id.Add(source_id)
-        copied = list(
-            DB.ElementTransformUtils.CopyElements(
-                source_view,
-                single_id,
-                destination_view,
-                None,
-                options,
+    for copy_set in copy_sets:
+        try:
+            copied = list(
+                DB.ElementTransformUtils.CopyElements(
+                    source_view,
+                    to_clr_list(DB.ElementId, copy_set),
+                    destination_view,
+                    None,
+                    options,
+                )
             )
-        )
+        except Exception as error:
+            copy_failures.append((copy_set, str(error)))
+            continue
+
         copied_ids.extend(copied)
+
+        if len(copy_set) > 1:
+            set_pairs, set_unmatched_ids = match_copied_elements(
+                source_doc,
+                source_view,
+                copy_set,
+                destination_doc,
+                destination_view,
+                copied,
+            )
+            pairs.extend(set_pairs)
+            unmatched_source_ids.extend(set_unmatched_ids)
+            continue
+
         copied_components = [
             copied_id
             for copied_id in copied
@@ -1261,11 +1857,11 @@ def copy_legend_components_individually(
         ]
 
         if len(copied_components) == 1:
-            pairs.append((source_id, copied_components[0]))
+            pairs.append((copy_set[0], copied_components[0]))
         else:
-            unmatched_source_ids.append(source_id)
+            unmatched_source_ids.append(copy_set[0])
 
-    return pairs, unmatched_source_ids, copied_ids
+    return pairs, unmatched_source_ids, copied_ids, copy_failures
 
 
 def valid_color(color):
@@ -1651,9 +2247,7 @@ def apply_destination_overrides(
         source_element = source_doc.GetElement(source_id)
 
         if source_element and source_element.IsHidden(source_view):
-            hidden_ids = List[DB.ElementId]()
-            hidden_ids.Add(destination_id)
-            destination_view.HideElements(hidden_ids)
+            destination_view.HideElements(to_clr_list(DB.ElementId, [destination_id]))
             applied.append("ElementVisibility")
     except AttributeError:
         pass
@@ -1736,6 +2330,17 @@ def add_result_row(
     )
 
 
+def escape_table_cells(rows):
+    """Return the rows with every cell made literal for ``print_table``.
+
+    Important:
+        ``print_table`` renders cells as Markdown and splits rows on pipes,
+        so a pipe in an error message would split its cell, and a title such
+        as ``A &copy; B`` would render as an entity.
+    """
+    return [[escape_for_output(str(cell)) for cell in row] for row in rows]
+
+
 def main():
     logger = script.get_logger()
     output = script.get_output()
@@ -1773,6 +2378,7 @@ def main():
 
     result_rows = []
     override_failure_rows = []
+    pattern_rows = []
 
     current_operation = 0
     succeeded_count = 0
@@ -1882,16 +2488,24 @@ def main():
                         id_value(element.Id) for element in view_elements
                     )
 
+                    ungrouped_group_values = groups_holding_reference_planes(
+                        SOURCE_DOC,
+                        view_elements,
+                    )
+                    reference_plane_values = set(
+                        id_value(element.Id)
+                        for element in view_elements
+                        if isinstance(element, DB.ReferencePlane)
+                    )
                     source_ids = []
                     source_reference_planes = []
+                    ungrouped_groups = []
+                    plane_dimensions = []
                     grouped_member_count = 0
 
                     for element in view_elements:
-                        if isinstance(
-                            element,
-                            DB.ReferencePlane,
-                        ):
-                            source_reference_planes.append(element)
+                        if id_value(element.Id) in ungrouped_group_values:
+                            ungrouped_groups.append(element)
                             continue
 
                         group_id = element.GroupId
@@ -1899,10 +2513,19 @@ def main():
                         is_group_member = (
                             id_value(group_id) != id_value(INVALID_ID)
                             and id_value(group_id) in candidate_ids
+                            and id_value(group_id) not in ungrouped_group_values
                         )
 
                         if is_group_member:
                             grouped_member_count += 1
+                            continue
+
+                        if isinstance(element, DB.ReferencePlane):
+                            source_reference_planes.append(element)
+                            continue
+
+                        if measures_reference_plane(element, reference_plane_values):
+                            plane_dimensions.append(element)
                             continue
 
                         source_ids.append(element.Id)
@@ -1948,6 +2571,7 @@ def main():
 
                         continue
 
+                    patterns_before = pattern_elements(dest_doc)
                     transaction = Transaction(
                         dest_doc,
                         "Copy legend and graphic overrides",
@@ -1976,21 +2600,24 @@ def main():
                         options = DB.CopyPasteOptions()
                         options.SetDuplicateTypeNamesHandler(CopyUseDestination())
 
-                        legend_component_ids = [
-                            source_id
-                            for source_id in source_ids
-                            if is_legend_component(SOURCE_DOC.GetElement(source_id))
-                        ]
-                        legend_component_values = set(
-                            id_value(source_id) for source_id in legend_component_ids
+                        component_sets = legend_component_sets(
+                            SOURCE_DOC,
+                            source_ids,
+                        )
+                        component_set_values = set(
+                            id_value(source_id)
+                            for copy_set in component_sets
+                            for source_id in copy_set
                         )
                         (
                             direct_pairs,
                             unmatched_source_ids,
                             copied_ids,
-                        ) = copy_legend_components_individually(
+                            component_copy_failures,
+                        ) = copy_legend_component_sets(
+                            SOURCE_DOC,
                             src_legend,
-                            legend_component_ids,
+                            component_sets,
                             dest_view,
                             options,
                         )
@@ -1998,7 +2625,7 @@ def main():
                         batch_source_ids = [
                             source_id
                             for source_id in source_ids
-                            if id_value(source_id) not in legend_component_values
+                            if id_value(source_id) not in component_set_values
                         ]
                         batch_copied_ids = []
 
@@ -2006,7 +2633,7 @@ def main():
                             batch_copied_ids = list(
                                 DB.ElementTransformUtils.CopyElements(
                                     src_legend,
-                                    element_id_list(batch_source_ids),
+                                    to_clr_list(DB.ElementId, batch_source_ids),
                                     dest_view,
                                     None,
                                     options,
@@ -2080,6 +2707,18 @@ def main():
                             )
 
                         element_pairs.extend(reference_plane_pairs)
+                        (
+                            dimension_pairs,
+                            dimension_problems,
+                            dimension_failures,
+                        ) = recreate_plane_dimensions(
+                            plane_dimensions,
+                            reference_plane_pairs,
+                            dest_doc,
+                            dest_view,
+                            options,
+                        )
+                        element_pairs.extend(dimension_pairs)
 
                         for (
                             source_reference_plane_id,
@@ -2110,7 +2749,90 @@ def main():
                                 reference_plane_error,
                             )
 
+                        for copy_set, copy_error in component_copy_failures:
+                            failed_override_count += 1
+                            override_failure_rows.append(
+                                [
+                                    dest_doc.Title,
+                                    legend_name,
+                                    ", ".join(
+                                        str(id_value(source_id))
+                                        for source_id in copy_set
+                                    ),
+                                    "",
+                                    "Legend Component",
+                                    "Not copied: {}".format(copy_error),
+                                ]
+                            )
+
+                        if ungrouped_groups:
+                            failed_override_count += 1
+                            override_failure_rows.append(
+                                [
+                                    dest_doc.Title,
+                                    legend_name,
+                                    ", ".join(
+                                        str(id_value(group.Id))
+                                        for group in ungrouped_groups
+                                    ),
+                                    "",
+                                    "Detail Groups",
+                                    "Copied ungrouped: {} group(s) hold reference "
+                                    "planes, which Revit would copy into the model "
+                                    "instead of the legend. Their members were "
+                                    "copied on their own and their reference "
+                                    "planes recreated in the legend; overrides "
+                                    "set on the groups themselves were not "
+                                    "transferred.".format(len(ungrouped_groups)),
+                                ]
+                            )
+
+                        for source_dimension_id, dimension_error in dimension_failures:
+                            failed_override_count += 1
+                            override_failure_rows.append(
+                                [
+                                    dest_doc.Title,
+                                    legend_name,
+                                    str(id_value(source_dimension_id)),
+                                    "",
+                                    "Dimension",
+                                    "Not recreated on the recreated reference "
+                                    "planes: {}".format(dimension_error),
+                                ]
+                            )
+
+                        if dimension_problems:
+                            failed_override_count += len(
+                                set(
+                                    id_value(source_dimension_id)
+                                    for source_dimension_id, _, _ in dimension_problems
+                                )
+                            )
+
+                        for (
+                            source_dimension_id,
+                            dimension_id,
+                            dimension_problem,
+                        ) in dimension_problems:
+                            override_failure_rows.append(
+                                [
+                                    dest_doc.Title,
+                                    legend_name,
+                                    str(id_value(source_dimension_id)),
+                                    str(id_value(dimension_id)),
+                                    "Dimension",
+                                    "Recreated on the recreated reference planes, "
+                                    "but not matched: {}".format(dimension_problem),
+                                ]
+                            )
+
                         for unmatched_source_id in unmatched_source_ids:
+                            if not carries_transferred_state(
+                                src_legend,
+                                SOURCE_DOC.GetElement(unmatched_source_id),
+                            ):
+                                continue
+
                             failed_override_count += 1
                             override_failure_rows.append(
                                 [
@@ -2263,6 +2985,17 @@ def main():
                         all_legend_names.append(new_name)
                         destination_had_commit = True
 
+                        for key, pattern in sorted(pattern_elements(dest_doc).items()):
+                            if key not in patterns_before:
+                                pattern_rows.append(
+                                    [
+                                        dest_doc.Title,
+                                        legend_name,
+                                        pattern_kind(pattern),
+                                        pattern.Name,
+                                    ]
+                                )
+
                         for warning_message in warning_handler.messages:
                             logger.info(
                                 "Revit warning dismissed for legend '%s' in '%s': %s",
@@ -2309,8 +3042,18 @@ def main():
                                 )
 
                         try:
+                            reported_values = set(
+                                id_value(element.Id) for element in ungrouped_groups
+                            ) | set(
+                                id_value(source_dimension_id)
+                                for source_dimension_id, _ in dimension_failures
+                            )
                             missing_categories = missing_by_category(
-                                view_elements,
+                                [
+                                    element
+                                    for element in view_elements
+                                    if id_value(element.Id) not in reported_values
+                                ],
                                 collect_legend_elements(dest_doc, dest_view),
                             )
                         except Exception as error:
@@ -2388,7 +3131,11 @@ def main():
                             dest_doc.Title,
                             legend_name,
                             result_label,
-                            (len(copied_ids) + len(reference_plane_pairs)),
+                            (
+                                len(copied_ids)
+                                + len(reference_plane_pairs)
+                                + len(dimension_pairs)
+                            ),
                             "{} applied / {} failed".format(
                                 transferred_count,
                                 failed_override_count,
@@ -2442,8 +3189,11 @@ def main():
                 )
                 raise
 
+        if progress.cancelled:
+            cancelled = True
+
     output.print_table(
-        table_data=result_rows,
+        table_data=escape_table_cells(result_rows),
         columns=[
             "Destination",
             "Legend",
@@ -2457,7 +3207,7 @@ def main():
 
     if override_failure_rows:
         output.print_table(
-            table_data=override_failure_rows,
+            table_data=escape_table_cells(override_failure_rows),
             columns=[
                 "Destination",
                 "Legend",
@@ -2467,6 +3217,18 @@ def main():
                 "Failure",
             ],
             title="Graphic and Recreation Failures",
+        )
+
+    if pattern_rows:
+        output.print_table(
+            table_data=escape_table_cells(pattern_rows),
+            columns=[
+                "Destination",
+                "Legend",
+                "Pattern Type",
+                "Pattern",
+            ],
+            title="Patterns Added to Destination",
         )
 
     completed_count = succeeded_count + warning_count
@@ -2482,7 +3244,8 @@ def main():
         "Copied with warnings: {}\n"
         "Failed: {}\n"
         "Skipped: {}\n"
-        "Override or recreation failures: {}\n\n"
+        "Override or recreation failures: {}\n"
+        "Patterns added to destinations: {}\n\n"
         "See the pyRevit output window for details."
     ).format(
         completed_count,
@@ -2491,6 +3254,7 @@ def main():
         failed_count,
         skipped_count,
         len(override_failure_rows),
+        len(pattern_rows),
     )
 
     forms.alert(
