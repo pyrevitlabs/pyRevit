@@ -11511,7 +11511,7 @@ cannot be combined with <code>--path</code>. <code>--scope=project</code> writes
 current folder), and never into the skills folder itself, which <code>--path</code> may not be. Giving <code>--path</code>
 without <code>--scope</code> selects the project scope. The user folder comes from the Windows profile API, so
 <code>USERPROFILE</code> or <code>HOME</code> overrides are ignored and a user-scope run always targets the real profile.
-<code>--target</code> takes a comma-separated list; the default is <code>agents</code>.</p>
+<code>--target</code> takes a comma-separated list; the default is <code>agents</code>. <code>--target=all</code> means every target in the table below, including any added later; <code>all</code> next to other names is accepted and adds nothing. With every target chosen, <code>install</code> and <code>status</code> do not warn that a client reads the same skills from several folders, because those copies are intended.</p>
 <table>
 <thead>
 <tr>
@@ -11594,14 +11594,12 @@ committed to git and checked out with other line endings is not reported as <cod
 <li>The Antigravity CLI needs <code>/skills reload</code> after an install. Claude Code reads <code>.claude/skills</code>, so add
   <code>--target=claude</code>.</li>
 <li>The server adds one line to its instructions, "Skills are also available as files: run
-  <code>pyrevit agent skills install</code>.", only when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of
-  the shipped skills in its working folder or the user profile, for any target. The check is cheap and bounded:
-  it looks for a valid marker in the first 256 folders of each skills folder and reads no skill files, so a
-  stale or edited copy counts as installed. It only reads those folders and never installs. The working folder
-  is whatever the client launched the server with, often not your project, so the line can be shown or hidden
-  wrongly; it is a hint, not a check. A check that fails for any reason, for example a skills folder behind a
-  link, hides the line and never fails the call. It differs from the RFC, which looks at the project folder
-  only, by also counting the user profile, so a <code>--scope=user</code> install silences it.</li>
+  <code>pyrevit agent skills install</code>.", when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of the
+  shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
+  first 256 folders of each skills folder and reads no skill files, so a stale or edited copy counts as
+  installed. The working folder is whatever the client launched the server with, often not your project, so
+  the line can be shown or hidden wrongly: it is a hint, not a check. A check that fails, for example on a
+  skills folder behind a link, hides the line and never fails the call.</li>
 </ul>
 <p>Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
 policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions are unchanged and remain the
