@@ -28,7 +28,9 @@ Claude Code and the other apps are set up from a normal, non-elevated terminal.
 Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
 Code is also set up. That is harmless.
 
-The steps below do the same by hand.
+The steps below do the same by hand. They register the server but do not install skills; for that
+run `pyrevit agent skills install --scope=user --target=claude` for Claude Code, or
+`--target=agents` for Codex, Cursor, VS Code and opencode.
 
 1. **Enable the agent host.** Run this with the `pyrevit.exe` of the clone you want the
    agent to use, then reload pyRevit or restart Revit.
