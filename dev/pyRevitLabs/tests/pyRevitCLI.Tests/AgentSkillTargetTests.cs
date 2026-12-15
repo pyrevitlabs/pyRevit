@@ -65,6 +65,12 @@ public class AgentSkillTargetTests : SkillInstallFixture {
     }
 
     [Fact]
+    public void ANothingFoundUserScopeRunPointsToTheProjectScope() {
+        Assert.Contains("--scope=project", PyRevitCLIAgentCmds.ProjectScopePointer("user", "removed"));
+        Assert.Null(PyRevitCLIAgentCmds.ProjectScopePointer("project", "removed"));
+    }
+
+    [Fact]
     public void AnUnknownTargetOrScopeNamesTheValidValues() {
         var target = Assert.Throws<PyRevitException>(() => SkillTargets.ParseTargets("agents,nope"));
         Assert.Contains("nope", target.Message);
@@ -81,7 +87,8 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         var withPath = Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", "user", project, project, home, shipped));
         Assert.Contains("--path", withPath.Message);
         Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", "project", Path.Combine(temp, "missing"), project, home, shipped));
-        Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", "user", null, project, string.Empty, shipped));
+        var noProfile = Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", "user", null, project, string.Empty, shipped));
+        Assert.Contains("--scope=project", noProfile.Message);
         Assert.Equal(Path.GetFullPath(project), SkillContext.Create("agents", "project", null, project, home, shipped).BaseRoot);
     }
 
@@ -124,9 +131,9 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         var help = PyRevitCLIAppHelps.HelpText(PyRevitCLICommandType.AgentSkills);
         var docs = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "agents", "skills.md"));
 
-        foreach (var target in SkillTargets.TargetNames) {
-            Assert.Contains(target, help);
-            Assert.Contains($"| `{target}` |", docs);
+        foreach (var (name, projectFolder, userFolder, _) in SkillTargets.Describe()) {
+            Assert.Contains(name, help);
+            Assert.Contains($"| `{name}` | `{projectFolder}` | `{userFolder}` |", docs);
         }
     }
 

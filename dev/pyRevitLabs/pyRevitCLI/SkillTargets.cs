@@ -83,7 +83,7 @@ namespace pyRevitCLI {
                 if (path != null)
                     throw new PyRevitException("--path is the project folder and cannot be combined with --scope=user.");
                 if (string.IsNullOrWhiteSpace(home) || !Directory.Exists(home))
-                    throw new PyRevitException("The user profile folder cannot be resolved, so the user-level skills folder is unknown.");
+                    throw new PyRevitException("The user profile folder cannot be resolved, so the user-level skills folder is unknown. Use --scope=project to install into a project folder.");
                 baseRoot = Path.GetFullPath(home);
             }
             return new SkillContext {
@@ -110,13 +110,13 @@ namespace pyRevitCLI {
         internal static readonly string[] TargetNames = { "agents", "antigravity", "claude", "copilot", "opencode" };
         internal const string AllTargets = "all";
 
-        private static readonly Dictionary<string, (string[] Project, string[] User)> Folders =
-            new Dictionary<string, (string[] Project, string[] User)>(StringComparer.OrdinalIgnoreCase) {
-                ["agents"] = (new[] { ".agents", "skills" }, new[] { ".agents", "skills" }),
-                ["antigravity"] = (new[] { ".agents", "skills" }, new[] { ".gemini", "config", "skills" }),
-                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }),
-                ["copilot"] = (new[] { ".github", "skills" }, new[] { ".copilot", "skills" }),
-                ["opencode"] = (new[] { ".opencode", "skills" }, new[] { ".config", "opencode", "skills" }),
+        private static readonly Dictionary<string, (string[] Project, string[] User, string ReadBy)> Folders =
+            new Dictionary<string, (string[] Project, string[] User, string ReadBy)>(StringComparer.OrdinalIgnoreCase) {
+                ["agents"] = (new[] { ".agents", "skills" }, new[] { ".agents", "skills" }, "opencode, Codex, Antigravity (project), Cursor, VS Code"),
+                ["antigravity"] = (new[] { ".agents", "skills" }, new[] { ".gemini", "config", "skills" }, "Antigravity"),
+                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }, "Claude Code, opencode, Cursor, VS Code"),
+                ["copilot"] = (new[] { ".github", "skills" }, new[] { ".copilot", "skills" }, "VS Code"),
+                ["opencode"] = (new[] { ".opencode", "skills" }, new[] { ".config", "opencode", "skills" }, "opencode"),
             };
 
         private static readonly (string Client, string[][] Project, string[][] User)[] ClientReads = {
@@ -130,6 +130,14 @@ namespace pyRevitCLI {
                 new[] { new[] { ".github", "skills" }, new[] { ".claude", "skills" }, new[] { ".agents", "skills" } },
                 new[] { new[] { ".copilot", "skills" }, new[] { ".claude", "skills" }, new[] { ".agents", "skills" } }),
         };
+
+        /// <summary>
+        /// Each target with its project folder, user folder (relative to the profile) and the clients that read it,
+        /// in <see cref="TargetNames"/> order, as the help page prints them.
+        /// </summary>
+        internal static IEnumerable<(string Name, string Project, string User, string ReadBy)> Describe() {
+            return TargetNames.Select(name => (name, string.Join("/", Folders[name].Project), "~/" + string.Join("/", Folders[name].User), Folders[name].ReadBy));
+        }
 
         /// <summary>
         /// Splits a comma-separated <c>--target</c> value into valid, distinct target names.

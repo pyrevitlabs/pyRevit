@@ -110,4 +110,23 @@ public class CliArgumentsTests {
         Assert.False(arguments["--help"].IsTrue);
         Assert.False(arguments["-h"].IsTrue);
     }
+
+    [Fact]
+    public void AgentSkillsInstallWithHelpParsesAsBothSoDispatchMustLetHelpWin() {
+        var arguments = Parse("agent", "skills", "install", "-h");
+
+        Assert.True(arguments["install"].IsTrue);
+        Assert.True(arguments["-h"].IsTrue);
+    }
+
+    [Theory]
+    [InlineData(true, true, false, false, "help")]
+    [InlineData(true, false, true, false, "help")]
+    [InlineData(false, false, false, false, "help")]
+    [InlineData(false, true, false, false, "install")]
+    [InlineData(false, false, true, false, "status")]
+    [InlineData(false, false, false, true, "uninstall")]
+    public void SkillsVerbLetsHelpWinOverAnyVerb(bool help, bool install, bool status, bool uninstall, string expected) {
+        Assert.Equal(expected, PyRevitCLIAgentCmds.SkillsVerb(help, install, status, uninstall));
+    }
 }

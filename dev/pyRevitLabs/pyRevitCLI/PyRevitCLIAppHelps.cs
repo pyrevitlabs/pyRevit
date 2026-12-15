@@ -430,19 +430,7 @@ namespace pyRevitCLI {
                             { "status",                 "Report each skill per target as current, stale, edited, missing, foreign or failed" },
                             { "uninstall",              "Remove the skills pyRevit installed; a folder pyRevit did not write is never touched" },
                         },
-                        options: new Dictionary<string, string>() {
-                            { "--scope=<scope>",        "user (default): in your user profile, not combinable with --path; project: below --path, which selects it when --scope is omitted" },
-                            { "--target=<targets>",     "Comma-separated targets or 'all' for every target (default: agents); see below" },
-                            { "agents",                 "Project .agents/skills, user ~/.agents/skills; read by opencode, Codex, Antigravity (project), Cursor, VS Code" },
-                            { "antigravity",            "Project .agents/skills, user ~/.gemini/config/skills" },
-                            { "claude",                 "Project .claude/skills, user ~/.claude/skills; read by Claude Code, opencode, Cursor, VS Code" },
-                            { "copilot",                "Project .github/skills, user ~/.copilot/skills" },
-                            { "opencode",               "Project .opencode/skills, user ~/.config/opencode/skills" },
-                            { "--path=<folder>",        "Project folder; implies --scope=project (--scope=project alone uses the current folder); never the skills folder itself" },
-                            { "--force",                "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write" },
-                            { "--prefix",               "Install a skill whose name is taken by another folder as pyrevit-<name>" },
-                            { "--json",                 "Print status as json" },
-                        });
+                        options: SkillsOptions());
 
                 case PyRevitCLICommandType.Mcp:
                     return BuildHelp(
@@ -584,6 +572,20 @@ namespace pyRevitCLI {
             return null;
         }
 
+        private static IDictionary<string, string> SkillsOptions() {
+            var options = new Dictionary<string, string>() {
+                { "--scope=<scope>",        "user (default): in your user profile, not combinable with --path; project: below --path, which selects it when --scope is omitted" },
+                { "--target=<targets>",     "Comma-separated targets or 'all' for every target (default: agents); see below" },
+            };
+            foreach (var target in SkillTargets.Describe())
+                options[target.Name] = $"Project {target.Project}, user {target.User}; read by {target.ReadBy}";
+            options["--path=<folder>"] = "Project folder; implies --scope=project (--scope=project alone uses the current folder); never the skills folder itself";
+            options["--force"] = "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write";
+            options["--prefix"] = "Install a skill whose name is taken by another folder as pyrevit-<name>";
+            options["--json"] = "Print status as json";
+            return options;
+        }
+
         private static string BuildHelp(IEnumerable<string> docoptKeywords,
                                       string header,
                                       string footer = null,
@@ -652,20 +654,13 @@ namespace pyRevitCLI {
             return helpString;
         }
 
-        private static readonly string[] HiddenUsageLines = {
-            "pyrevit agent skills [install | status | uninstall] (-h | --help)",
-            "pyrevit agent skills",
-        };
-
         private static List<string> UsageLines(IEnumerable<string> docoptKeywords) {
             var usageLines = new List<string>();
             if (docoptKeywords == null)
                 return usageLines;
 
             foreach (var hline in PyRevitCLI.UsagePatterns.GetLines())
-                if (HiddenUsageLines.Contains(hline.Trim()))
-                    continue;
-                else if (hline.Contains("Usage:"))
+                if (hline.Contains("Usage:"))
                     usageLines.Add(hline);
                 else
                     foreach (var kword in docoptKeywords)

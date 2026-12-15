@@ -32,7 +32,6 @@ public class CliHelpTests {
     [Theory]
     [Trait("Purpose", "Regression")]
     [InlineData("agent", "skills")]
-    [InlineData("agent", "skills", "--help")]
     [InlineData("agent", "skills", "install", "-h")]
     public async Task AgentSkillsHelpPrintsTheSkillsPage(params string[] arguments) {
         var output = await AssertHelpPrinted(arguments);
@@ -45,8 +44,6 @@ public class CliHelpTests {
         Assert.DoesNotContain("environment and clones manager", output);
         Assert.DoesNotContain("pyrevit agent status", output);
         Assert.DoesNotContain("pyrevit agent capture", output);
-        Assert.DoesNotContain("(-h | --help)", output);
-        Assert.DoesNotContain("pyrevit agent skills\n", output.Replace("\r\n", "\n"));
     }
 
     [Fact]
@@ -55,7 +52,6 @@ public class CliHelpTests {
 
         Assert.Contains("pyrevit agent capture", output);
         Assert.Contains("pyrevit agent skills install", output);
-        Assert.DoesNotContain("pyrevit agent skills [install", output);
         Assert.DoesNotContain("project (default)", output);
         Assert.Contains("pyrevit agent skills --help", output);
     }

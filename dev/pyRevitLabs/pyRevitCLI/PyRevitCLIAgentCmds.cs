@@ -753,6 +753,22 @@ namespace pyRevitCLI {
             PrintSkillsReport(report);
             if (report.Actions.Any(action => action.State == SkillState.Stale))
                 PrintSkillLine(StaleWarning(scope, targets, path));
+            if (report.Actions.All(action => action.State == SkillState.Missing))
+                PrintSkillLine(ProjectScopePointer(scope, "installed"));
+        }
+
+        /// <summary>
+        /// Which <c>agent skills</c> verb to run: <c>install</c>, <c>status</c> or <c>uninstall</c>, or <c>help</c> when help
+        /// was asked for (even next to a verb) or no verb was given. Help must win, because <c>install -h</c> must write nothing.
+        /// </summary>
+        internal static string SkillsVerb(bool helpMode, bool install, bool status, bool uninstall) =>
+            helpMode ? "help" : install ? "install" : status ? "status" : uninstall ? "uninstall" : "help";
+
+        /// <summary>
+        /// A one-line pointer to <c>--scope=project</c> for a user-scope run that found nothing, or null for any other scope.
+        /// </summary>
+        internal static string ProjectScopePointer(string scope, string what) {
+            return scope == "user" ? $"No pyRevit skills {what} in the user profile; use --scope=project for a project folder." : null;
         }
 
         /// <summary>
@@ -765,7 +781,7 @@ namespace pyRevitCLI {
             PrintSkillsReport(report);
             ThrowOnFailures(report);
             if (!report.Actions.Any(action => action.State == SkillState.Removed))
-                PrintSkillLine("No pyRevit skills removed.");
+                PrintSkillLine(ProjectScopePointer(scope, "removed") ?? "No pyRevit skills removed.");
         }
 
         private static void PrintSkillsReport(SkillsReport report) {

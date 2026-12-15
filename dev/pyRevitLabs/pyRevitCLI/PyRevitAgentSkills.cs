@@ -123,14 +123,14 @@ namespace pyRevitCLI {
         /// <see cref="Instructions(List{AgentSkill}, bool)"/>, with the install hint shown when no
         /// installed copy is found. The hint never fails the call.
         /// </summary>
-        public static string Instructions(List<AgentSkill> skills) {
+        public static string InstructionsForThisProcess(List<AgentSkill> skills) {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Instructions(skills, SuggestInstall(() => Environment.CurrentDirectory, home));
+            return Instructions(skills, SuggestInstall(Environment.CurrentDirectory, home));
         }
 
-        internal static bool SuggestInstall(Func<string> projectFolder, string home) {
+        internal static bool SuggestInstall(string projectFolder, string home) {
             try {
-                return !HasInstalledCopy(projectFolder(), home);
+                return !HasInstalledCopy(projectFolder, home);
             }
             catch (Exception ex) {
                 logger.Debug("Skipping the skills install hint: {0}", ex.Message);

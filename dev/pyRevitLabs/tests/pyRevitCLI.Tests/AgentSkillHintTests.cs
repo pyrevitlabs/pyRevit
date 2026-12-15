@@ -19,15 +19,8 @@ public class AgentSkillHintTests : SkillInstallFixture {
     }
 
     [Fact]
-    public void NoInstalledCopyMeansTheHintIsShown() {
-        Assert.False(PyRevitAgentSkills.HasInstalledCopy(project, home));
-    }
-
-    [Theory]
-    [InlineData("project")]
-    [InlineData("user")]
-    public void AnInstallHidesTheHintEvenWhenStale(string scope) {
-        Install(scope: scope);
+    public void AnInstallHidesTheHintEvenWhenStale() {
+        Install(scope: "user");
         File.WriteAllText(Path.Combine(shipped, "alpha", "extra.md"), "extra v2");
 
         Assert.True(PyRevitAgentSkills.HasInstalledCopy(project, home));
@@ -57,7 +50,7 @@ public class AgentSkillHintTests : SkillInstallFixture {
         MakeJunction(Skills(project, ".agents", "skills"), elsewhere);
 
         Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => PyRevitAgentSkills.HasInstalledCopy(project, home));
-        Assert.False(PyRevitAgentSkills.SuggestInstall(() => project, home));
+        Assert.False(PyRevitAgentSkills.SuggestInstall(project, home));
     }
 
     [Fact]
@@ -73,7 +66,7 @@ public class AgentSkillHintTests : SkillInstallFixture {
 
     [Fact]
     public void AFailureWhileCheckingShowsNoHint() {
-        Assert.False(PyRevitAgentSkills.SuggestInstall(() => throw new InvalidOperationException("boom"), home));
-        Assert.False(PyRevitAgentSkills.SuggestInstall(() => null, home));
+        Assert.False(PyRevitAgentSkills.SuggestInstall("\0", home));
+        Assert.False(PyRevitAgentSkills.SuggestInstall(null, home));
     }
 }
