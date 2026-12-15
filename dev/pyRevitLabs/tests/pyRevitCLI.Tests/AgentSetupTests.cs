@@ -17,7 +17,8 @@ public class AgentSetupTests {
         public Dictionary<string, RegistrationState> State = new();
         public HashSet<string> RegisterThrows = new();
         public HashSet<string> RegisterReturns = new();
-        public HashSet<string> SkillClients = new() { "claude", "codex" };
+        public HashSet<string> Blocked = new();
+        public readonly List<string> Events = new();
         public bool Force;
 
         public SetupContext Context(IReadOnlyList<string> clients = null) => new SetupContext {
@@ -26,10 +27,12 @@ public class AgentSetupTests {
             GetRegistration = c => State.TryGetValue(c, out var s) ? s : RegistrationState.NotRegistered,
             Register = c => {
                 Registered.Add(c);
+                Events.Add("register " + c);
                 if (RegisterThrows.Contains(c)) throw new InvalidOperationException("boom " + c);
                 return RegisterReturns.Contains(c) ? new InvalidOperationException("returned " + c) : null;
             },
-            ReadsSkillFolders = c => SkillClients.Contains(c),
+            Blocked = c => Blocked.Contains(c) ? "run it from a normal, non-elevated terminal" : null,
+            Starting = c => Events.Add("start " + c),
             InstallSkills = c => {
                 SkillsFor.Add(c);
                 return null;
@@ -38,16 +41,16 @@ public class AgentSetupTests {
         };
     }
 
-    /// <summary>Every detected client is registered and skills go only to clients that read skill folders.</summary>
+    /// <summary>Every detected client is registered and gets its skills.</summary>
     [Fact]
-    public void AllDetectedAreConnectedAndSkillsFollowSkillFolderSupport() {
+    public void AllDetectedAreConnectedWithSkills() {
         var probe = new Probe();
         var results = PyRevitAgentSetup.Run(probe.Context());
 
         Assert.All(results, r => Assert.Equal(SetupOutcome.Connected, r.Outcome));
         Assert.Equal(new[] { "claude", "codex", "cursor" }, results.Select(r => r.Client));
-        Assert.Equal(new[] { true, true, false }, results.Select(r => r.SkillsInstalled));
-        Assert.Equal(new[] { "claude", "codex" }, probe.SkillsFor);
+        Assert.All(results, r => Assert.True(r.SkillsInstalled));
+        Assert.Equal(new[] { "claude", "codex", "cursor" }, probe.SkillsFor);
     }
 
     /// <summary>One failing registration is reported and does not stop the others.</summary>
@@ -90,8 +93,8 @@ public class AgentSetupTests {
         Assert.DoesNotContain("claude", probe.Registered);
         Assert.Contains("claude", probe.SkillsFor);
         Assert.Equal(SetupOutcome.AlreadySetUp, results[2].Outcome);
-        Assert.False(results[2].SkillsInstalled);
-        Assert.DoesNotContain("cursor", probe.SkillsFor);
+        Assert.True(results[2].SkillsInstalled);
+        Assert.Contains("cursor", probe.SkillsFor);
     }
 
     /// <summary>A skills failure on an already set up client is reported in its detail, not as a failure.</summary>
@@ -154,5 +157,29 @@ public class AgentSetupTests {
         Assert.Equal(SetupOutcome.Connected, results[0].Outcome);
         Assert.False(results[0].SkillsInstalled);
         Assert.Contains("no skills", results[0].Detail);
+    }
+
+    /// <summary>A blocked client is skipped with the reason, never registered, and gets no progress line.</summary>
+    [Fact]
+    public void BlockedClientIsSkippedWithTheReason() {
+        var probe = new Probe();
+        probe.Blocked.Add("claude");
+        var results = PyRevitAgentSetup.Run(probe.Context());
+
+        Assert.Equal(SetupOutcome.SkippedBlocked, results[0].Outcome);
+        Assert.Contains("non-elevated", results[0].Detail);
+        Assert.DoesNotContain("claude", probe.Registered);
+        Assert.DoesNotContain("start claude", probe.Events);
+        Assert.Equal(SetupOutcome.Connected, results[1].Outcome);
+    }
+
+    /// <summary>Progress is announced right before each client's registration.</summary>
+    [Fact]
+    public void StartingIsAnnouncedBeforeEachRegistration() {
+        var probe = new Probe();
+        probe.Detected.Remove("codex");
+        PyRevitAgentSetup.Run(probe.Context());
+
+        Assert.Equal(new[] { "start claude", "register claude", "start cursor", "register cursor" }, probe.Events);
     }
 }

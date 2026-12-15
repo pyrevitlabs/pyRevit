@@ -24,6 +24,7 @@ namespace pyRevitCLI {
         AlreadySetUp,
         SkippedNotFound,
         SkippedOtherInstall,
+        SkippedBlocked,
         Failed,
     }
 
@@ -48,8 +49,11 @@ namespace pyRevitCLI {
         /// <summary>Registers the client; returns the failure instead of throwing, or null on success.</summary>
         public Func<string, Exception> Register { get; set; }
 
-        /// <summary>Whether the client reads skill folders.</summary>
-        public Func<string, bool> ReadsSkillFolders { get; set; }
+        /// <summary>The reason the client cannot be registered in this shell, or null; a blocked client is skipped.</summary>
+        public Func<string, string> Blocked { get; set; }
+
+        /// <summary>Called right before a client's registration starts, so slow clients show progress. Optional.</summary>
+        public Action<string> Starting { get; set; }
 
         /// <summary>Installs the client's skills; returns the failure instead of throwing, or null on success. Must be idempotent.</summary>
         public Func<string, Exception> InstallSkills { get; set; }
@@ -122,8 +126,9 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Renders the results as plain lines with one next step, or as a JSON array when <paramref name="json"/> is set.
+        /// A <paramref name="hostNote"/> goes after the client lines and before the next step.
         /// </summary>
-        public static string FormatReport(IReadOnlyList<SetupResult> results, bool json) {
+        public static string FormatReport(IReadOnlyList<SetupResult> results, bool json, string hostNote = null) {
             if (json)
                 return new JArray(results.Select(r => new JObject {
                     ["client"] = r.Client,
@@ -133,6 +138,8 @@ namespace pyRevitCLI {
                 })).ToString(pyRevitLabs.Json.Formatting.Indented);
 
             var lines = results.Select(r => $"{DisplayName(r.Client),-16}{OutcomeText(r)}").ToList();
+            if (hostNote != null)
+                lines.Add(hostNote);
             var connected = results.Where(r => r.Outcome == SetupOutcome.Connected).Select(r => DisplayName(r.Client)).ToList();
             if (connected.Count > 0)
                 lines.Add($"Next: restart {string.Join(", ", connected)}, then ask the assistant about the open Revit model.");
@@ -173,7 +180,7 @@ namespace pyRevitCLI {
             }
         }
 
-        private static string DisplayName(string id) {
+        internal static string DisplayName(string id) {
             return ClientTable.Where(c => c.Id == id).Select(c => c.Display).FirstOrDefault() ?? id;
         }
 
@@ -217,8 +224,6 @@ namespace pyRevitCLI {
 
             var state = ctx.GetRegistration(client);
             if (state == RegistrationState.RegisteredHere) {
-                if (!ctx.ReadsSkillFolders(client))
-                    return new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", false);
                 var refreshFailure = ctx.InstallSkills(client);
                 return refreshFailure == null
                     ? new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", true)
@@ -229,12 +234,14 @@ namespace pyRevitCLI {
                 return new SetupResult(client, SetupOutcome.SkippedOtherInstall,
                     "already connected to a different pyRevit install; use --force to replace it", false);
 
+            var blocked = ctx.Blocked?.Invoke(client);
+            if (blocked != null)
+                return new SetupResult(client, SetupOutcome.SkippedBlocked, blocked, false);
+
+            ctx.Starting?.Invoke(client);
             var failure = ctx.Register(client);
             if (failure != null)
                 return new SetupResult(client, SetupOutcome.Failed, failure.Message, false);
-
-            if (!ctx.ReadsSkillFolders(client))
-                return new SetupResult(client, SetupOutcome.Connected, "connected", false);
 
             var skillsFailure = ctx.InstallSkills(client);
             return skillsFailure == null

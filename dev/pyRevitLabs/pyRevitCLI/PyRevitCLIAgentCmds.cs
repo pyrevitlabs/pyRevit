@@ -808,24 +808,23 @@ namespace pyRevitCLI {
         /// </remarks>
         /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
         public static void SetupAgent(string client, bool force, bool json) {
-            if (client != null)
-                PyRevitAgentSetup.ParseClient(client);
-
-            var results = PyRevitAgentSetup.Run(BuildSetupContext(
+            var context = BuildSetupContext(
                 client, force,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                PyRevitAgentSkills.ShippedSkillsDir));
+                PyRevitAgentSkills.ShippedSkillsDir);
+            if (!json)
+                context.Starting = id => Console.WriteLine($"Setting up {PyRevitAgentSetup.DisplayName(id)}...");
 
-            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json));
+            var results = PyRevitAgentSetup.Run(context);
+
             var hostNote = results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
                 ? PyRevitAgentSetup.EnableAgentHost(
                     PyRevitConfigs.GetAgentEnabled,
                     () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
                     () => PyRevitConfigs.SetAgentEnabled(true))
                 : null;
-            if (hostNote != null && !json)
-                Console.WriteLine(hostNote);
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json, json ? null : hostNote));
             Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
         }
 
@@ -835,8 +834,13 @@ namespace pyRevitCLI {
         /// </summary>
         /// <param name="client">One client name, which skips detection, or null for every client.</param>
         /// <param name="shippedSkillsDir">The folder holding the shipped skills.</param>
-        /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
+        /// <exception cref="PyRevitException">
+        /// <paramref name="client"/> is not a known client name, or <paramref name="home"/> or <paramref name="appData"/>
+        /// is empty or not an absolute path, which would otherwise make config paths relative to the current folder.
+        /// </exception>
         internal static SetupContext BuildSetupContext(string client, bool force, string home, string appData, string shippedSkillsDir) {
+            RequireAbsoluteFolder(home, "user profile");
+            RequireAbsoluteFolder(appData, "AppData");
             var explicitClient = client != null;
             if (explicitClient)
                 PyRevitAgentSetup.ParseClient(client);
@@ -845,13 +849,20 @@ namespace pyRevitCLI {
                 Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
                 IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(home, appData),
                 GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(home, appData),
+                Blocked = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).UsesClientCli && McpClient.Elevated()
+                    ? "run it from a normal, non-elevated terminal"
+                    : null,
                 Register = id => PyRevitAgentSetup.Quietly(() =>
                     McpClient.For(PyRevitAgentSetup.ParseClient(id)).InstallToUserProfile(Environment.ProcessPath, home, appData)),
-                ReadsSkillFolders = id => true,
                 InstallSkills = id => PyRevitAgentSetup.Quietly(() =>
                     InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id), home, shippedSkillsDir)),
                 Force = force,
             };
+        }
+
+        private static void RequireAbsoluteFolder(string folder, string what) {
+            if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathRooted(folder))
+                throw new PyRevitException($"Could not resolve the {what} folder ({(string.IsNullOrWhiteSpace(folder) ? "empty" : folder)}), so nothing was changed.");
         }
 
         private static void InstallUserSkillsFor(McpClientKind kind, string home, string shippedSkillsDir) {

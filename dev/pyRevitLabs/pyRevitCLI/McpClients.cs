@@ -43,6 +43,23 @@ namespace pyRevitCLI {
         protected abstract void InstallRegistration(string command, bool project);
 
         /// <summary>
+        /// Whether registering runs the client's own command line tool, which setup refuses from an elevated shell.
+        /// </summary>
+        public virtual bool UsesClientCli => false;
+
+        /// <summary>
+        /// Whether this shell is elevated. Replaced by tests.
+        /// </summary>
+        internal static Func<bool> Elevated = IsElevated;
+
+        private static bool IsElevated() {
+            using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent()) {
+                return new System.Security.Principal.WindowsPrincipal(identity)
+                    .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+            }
+        }
+
+        /// <summary>
         /// Registers at user scope, resolving the client's config below <paramref name="home"/> and
         /// <paramref name="appData"/> instead of the real profile folders.
         /// </summary>
@@ -75,18 +92,13 @@ namespace pyRevitCLI {
         protected abstract void RemoveRegistration(bool project);
 
         /// <summary>
-        /// Whether this client looks installed for the running account.
+        /// Whether this client looks installed for the account whose profile is <paramref name="home"/> and <paramref name="appData"/>.
         /// </summary>
         /// <remarks>
         /// Clients with a command line tool (claude, codex, opencode) are detected only when that
         /// tool is found; a leftover config folder alone does not count. Cursor and VS Code are
         /// detected when their user config folder exists. Read-only.
         /// </remarks>
-        public bool IsDetected() {
-            return IsDetected(UserHome(), UserAppData());
-        }
-
-        /// <summary><inheritdoc cref="IsDetected()"/></summary>
         public abstract bool IsDetected(string home, string appData);
 
         /// <summary>
@@ -99,11 +111,6 @@ namespace pyRevitCLI {
         /// surfaces the real error. Claude and Codex are read from their config files, the same
         /// way <c>uninstall --owned</c> does.
         /// </remarks>
-        public RegistrationState GetRegistration() {
-            return GetRegistration(UserHome(), UserAppData());
-        }
-
-        /// <summary><inheritdoc cref="GetRegistration()"/></summary>
         public RegistrationState GetRegistration(string home, string appData) {
             string registered;
             try {
@@ -118,14 +125,6 @@ namespace pyRevitCLI {
         }
 
         protected abstract string ReadUserRegisteredCommand(string home, string appData);
-
-        private static string UserHome() {
-            return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        }
-
-        private static string UserAppData() {
-            return Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        }
 
         /// <summary>
         /// The paths a project-scope install or removal touches: the current folder, plus the
@@ -171,6 +170,8 @@ namespace pyRevitCLI {
     internal abstract class CliMcpClient : McpClient {
         protected abstract string Tool { get; }
 
+        public override bool UsesClientCli => true;
+
         protected virtual bool SupportsProjectScope => true;
 
         protected abstract string AddArguments(string command, bool project);
@@ -203,7 +204,7 @@ namespace pyRevitCLI {
                 Console.WriteLine($"Kept {Kind}: not registered to {Environment.ProcessPath}.");
                 return;
             }
-            if (ownedOnly && IsElevated()) {
+            if (ownedOnly && Elevated()) {
                 Console.WriteLine($"Kept {Kind}: an elevated cleanup doesn't run its command line tool. Run 'pyrevit mcp uninstall {Kind.ToString().ToLowerInvariant()}' from a normal prompt.");
                 return;
             }
@@ -213,13 +214,6 @@ namespace pyRevitCLI {
         private void RejectUnsupportedScope(bool project) {
             if (project && !SupportsProjectScope)
                 throw new PyRevitException(Kind + " only supports user-level MCP servers; drop --project.");
-        }
-
-        private static bool IsElevated() {
-            using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent()) {
-                return new System.Security.Principal.WindowsPrincipal(identity)
-                    .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-            }
         }
     }
 
@@ -286,6 +280,8 @@ namespace pyRevitCLI {
             var home = HomeFolder();
             UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
         }
+
+        public override bool UsesClientCli => PyRevitCLIAgentCmds.ClientToolFound(Tool);
 
         public override void InstallToUserProfile(string command, string home, string appData) {
             if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {

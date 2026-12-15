@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using pyRevitLabs.Common;
 
 namespace pyRevitCLI.Tests;
 
@@ -15,6 +16,7 @@ public class AgentSetupWiringTests : IDisposable {
     private readonly string appData;
     private readonly string shipped;
     private readonly ClientCliRecorder cli = new ClientCliRecorder();
+    private readonly Func<bool> previousElevated = McpClient.Elevated;
 
     public AgentSetupWiringTests() {
         home = Directory.CreateDirectory(Path.Combine(temp, "home")).FullName;
@@ -22,9 +24,11 @@ public class AgentSetupWiringTests : IDisposable {
         shipped = Directory.CreateDirectory(Path.Combine(temp, "shipped", "alpha")).Parent.FullName;
         File.WriteAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "---\nname: alpha\ndescription: Use when testing alpha.\n---\nbody\n");
         PyRevitCLIAgentCmds.ClientToolFound = tool => false;
+        McpClient.Elevated = () => false;
     }
 
     public void Dispose() {
+        McpClient.Elevated = previousElevated;
         cli.Dispose();
         Directory.Delete(temp, recursive: true);
     }
@@ -131,5 +135,36 @@ public class AgentSetupWiringTests : IDisposable {
 
         Assert.Equal(SetupOutcome.AlreadySetUp, second.Outcome);
         Assert.True(second.SkillsInstalled);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("relative\\home")]
+    public void AnUnusableHomeOrAppDataIsRefusedBeforeAnythingIsDetected(string folder) {
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.BuildSetupContext(null, false, folder, appData, shipped));
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.BuildSetupContext(null, false, home, folder, shipped));
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.BuildSetupContext(null, false, null, appData, shipped));
+    }
+
+    [Fact]
+    public void ElevatedShellsSkipTheCliBackedClientsAndStillWriteJsonClients() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude" || tool == "codex";
+        McpClient.Elevated = () => true;
+        Directory.CreateDirectory(Path.Combine(home, ".cursor"));
+
+        var results = Run();
+
+        Assert.Equal(SetupOutcome.SkippedBlocked, results.Single(r => r.Client == "claude").Outcome);
+        Assert.Equal(SetupOutcome.SkippedBlocked, results.Single(r => r.Client == "codex").Outcome);
+        Assert.Equal(SetupOutcome.Connected, results.Single(r => r.Client == "cursor").Outcome);
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void ElevatedShellsStillWriteCodexTomlDirectlyWhenItsToolIsMissing() {
+        McpClient.Elevated = () => true;
+
+        Assert.Equal(SetupOutcome.Connected, Run("codex").Single().Outcome);
     }
 }
