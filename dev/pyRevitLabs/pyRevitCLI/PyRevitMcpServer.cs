@@ -716,11 +716,21 @@ namespace pyRevitCLI {
         /// A page of a result the host kept inline in <c>response.json</c>, which the MCP server
         /// returned only as a summary; same shape as a page of <c>result.json</c>.
         /// </summary>
+        /// <remarks>
+        /// Invariant: a page never starts or ends inside a surrogate pair, which the response
+        /// writer would turn into U+FFFD. An offset inside a pair starts the page one character
+        /// early and reports that offset; an end inside a pair takes the whole pair.
+        /// </remarks>
         private static JObject ResultPage(string text, int offset, int length) {
             var from = Math.Min(offset, text.Length);
-            var page = text.Substring(from, Math.Min(length, text.Length - from));
+            if (from > 0 && from < text.Length && char.IsLowSurrogate(text[from]) && char.IsHighSurrogate(text[from - 1]))
+                from--;
+            var count = Math.Min(length, text.Length - from);
+            if (count > 0 && from + count < text.Length && char.IsHighSurrogate(text[from + count - 1]))
+                count++;
+            var page = text.Substring(from, count);
             return new JObject {
-                ["offset"] = offset,
+                ["offset"] = from,
                 ["length"] = page.Length,
                 ["total_length"] = text.Length,
                 ["text"] = page,

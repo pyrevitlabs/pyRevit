@@ -102,6 +102,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ALongClientNameIsCutWithoutSplittingACharacter() {
+            var parameters = Run();
+            parameters["client"] = new string('a', AgentActivity.MaxClientLength - 1) + "\U0001F6AA" + "b";
+
+            Assert.Equal(new string('a', AgentActivity.MaxClientLength - 1), AgentRunRequest.FromJson(parameters).Client);
+        }
+
+        [Fact]
         public void ARequestFromACallerThatNamesNoClientRecordsNone() {
             var parameters = Run();
             parameters["client"] = 42;

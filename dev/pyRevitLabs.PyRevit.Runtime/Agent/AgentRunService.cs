@@ -474,6 +474,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 catch (Exception ex) {
                     logger.Warn("Could not write agent run record: {0}", ex.Message);
                     warnings.Add("Could not write the agent run record: " + ex.Message);
+                    response["record_written"] = false;
                 }
 
                 AgentRecorder.RecordAgentRun(response);

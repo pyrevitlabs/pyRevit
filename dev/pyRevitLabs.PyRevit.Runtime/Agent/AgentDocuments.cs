@@ -147,7 +147,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private readonly object sync = new object();
         private readonly List<(Document Document, string Key)> known = new List<(Document, string)>();
-        private readonly string processToken = Guid.NewGuid().ToString("N").Substring(0, 6);
+        private readonly string processToken = Guid.NewGuid().ToString("N").Substring(0, 12);
         private int issued;
 
         /// <summary>The document's key, given now if it has none yet.</summary>

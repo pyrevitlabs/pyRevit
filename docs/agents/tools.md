@@ -110,7 +110,8 @@ added family and type, system types included), `modified` (the same fields) and
 Autodesk.Revit.DB` or `check the overloads of 'FilteredElementCollector.OfCategory'`.
 
 If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. The corresponding `get_run` record can be incomplete or unavailable.
+and adds a warning. When the run record could not be written, the result and output come back whole,
+over the inline limits, since `get_run` has nothing to page. The corresponding `get_run` record can be incomplete or unavailable.
 
 Every tool that talks to Revit accepts an optional `revit` argument (a year such as
 `"2024"`, a process id or a clone name) for when several Revit sessions run.
@@ -168,7 +169,7 @@ marks it `run_modify_operation: true`, and `run_modify` runs it with `operation`
 and `inputs` set to its inputs:
 
 ```json
-{"document": "doc-3f9a1c-1", "operation": "pyrevit.walls.create",
+{"document": "doc-3f9a1c27b4e0-1", "operation": "pyrevit.walls.create",
  "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
 ```
 

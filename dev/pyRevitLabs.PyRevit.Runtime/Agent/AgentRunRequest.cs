@@ -257,7 +257,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var name = Clean((parameters?["client"] as JValue)?.Value as string);
             if (string.IsNullOrEmpty(name))
                 return null;
-            return name.Length > AgentActivity.MaxClientLength ? name.Substring(0, AgentActivity.MaxClientLength) : name;
+            if (name.Length <= AgentActivity.MaxClientLength)
+                return name;
+            var length = AgentActivity.MaxClientLength;
+            if (char.IsHighSurrogate(name[length - 1]))
+                length--;
+            return name.Substring(0, length);
         }
 
         /// <summary>

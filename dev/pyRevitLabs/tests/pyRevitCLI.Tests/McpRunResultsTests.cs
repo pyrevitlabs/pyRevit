@@ -1,3 +1,4 @@
+using pyRevitLabs.Json;
 using pyRevitCLI;
 using pyRevitLabs.Json.Linq;
 
@@ -272,6 +273,33 @@ public class McpRunResultsTests {
             Assert.Equal("array", summary.Value<string>("type"));
             Assert.Equal(2, summary.Value<int>("length"));
             Assert.Equal("object(1 keys)", summary.Value<string>("item"));
+        }
+
+        [Fact]
+        public void ASummaryOfLongKeyNamesStaysSmallAndSaysKeysWereLeftOut() {
+            var result = new JObject();
+            for (var index = 0; index < 50; index++)
+                result[index + new string('k', 1000)] = 1;
+
+            var summary = PyRevitMcpRunResults.Summarize(result);
+
+            Assert.True(summary.ToString(Formatting.None).Length < PyRevitMcpRunResults.MaxInlineResultChars / 4);
+            Assert.Equal(50, summary.Value<int>("keys"));
+            Assert.Contains("of 50 keys", summary.Value<string>("fields_note"));
+        }
+
+        [Fact]
+        public void ARunWhoseRecordWasNotWrittenReturnsItsResultAndOutputWhole() {
+            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars + 10) };
+            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputChars + 10);
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject {
+                ["result"] = result, ["output"] = output, ["record_written"] = false,
+            }));
+
+            Assert.Equal(result, compact["result"]);
+            Assert.Equal(output, compact.Value<string>("output"));
+            Assert.Null(compact["result_truncated"]);
         }
 
         [Fact]

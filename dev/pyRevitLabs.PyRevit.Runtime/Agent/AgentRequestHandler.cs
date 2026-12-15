@@ -421,7 +421,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (token == null || token.Type == JTokenType.Null)
                 return null;
             if (token.Type != JTokenType.String || string.IsNullOrWhiteSpace(token.Value<string>()))
-                throw new AgentException("invalid_params", "'document' must be a document key from get_context, such as 'doc-3f9a1c-1'.");
+                throw new AgentException("invalid_params", "'document' must be a document key from get_context, such as 'doc-3f9a1c27b4e0-1'.");
             return token.Value<string>();
         }
 

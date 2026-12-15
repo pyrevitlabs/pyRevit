@@ -844,6 +844,19 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void GetRunPagesNeverSplitACharacterOutsideTheBasicPlane() {
+        var result = new JObject { ["text"] = "\U0001F6AA" + new string('a', PyRevitMcpRunResults.MaxInlineResultChars) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var ending = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 10 })));
+        var starting = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 10, ["length"] = 5 })));
+
+        Assert.Equal("{\"text\":\"\U0001F6AA", ending["result_page"].Value<string>("text"));
+        Assert.Equal(9, starting["result_page"].Value<int>("offset"));
+        Assert.StartsWith("\U0001F6AA", starting["result_page"].Value<string>("text"));
+    }
+
+    [Fact]
     public void GetRunReturnsASmallInlineResultWhole() {
         host.AddRun("abc123def456", response: "{\"result\":{\"count\":3}}");
 

@@ -15,6 +15,8 @@ namespace pyRevitCLI {
     /// Invariant: the result and output returned inline stay within
     /// <see cref="MaxInlineResultChars"/> and <see cref="MaxInlineOutputChars"/>, below what
     /// clients cut, so a cut is always one this server reports with a way to read the rest.
+    /// The exception is a run whose host could not write its record (<c>record_written</c>
+    /// false): <c>get_run</c> has nothing to page then, so the result and output come back whole.
     /// </remarks>
     internal static class PyRevitMcpRunResults {
         /// <summary>Longest result, as compact JSON, returned inline; a longer one is summarized.</summary>
@@ -24,6 +26,7 @@ namespace pyRevitCLI {
         internal const int MaxInlineOutputChars = 8 * 1024;
 
         private const int MaxSummaryFields = 50;
+        private const int MaxSummaryFieldChars = 4 * 1024;
         private const int MaxChangeIds = 20;
         private static readonly Regex MissingAttribute =
             new Regex(@"'(?<owner>[\w.]+)' object has no attribute '(?<member>\w+)'", RegexOptions.Compiled);
@@ -77,10 +80,11 @@ namespace pyRevitCLI {
             if (run["approval"] != null)
                 compact["approval"] = run["approval"];
 
+            var recordMissing = run.Value<bool?>("record_written") == false;
             var result = run["result"];
             if (result != null && result.Type != JTokenType.Null) {
                 var resultLength = result.ToString(Formatting.None).Length;
-                if (resultLength <= MaxInlineResultChars) {
+                if (resultLength <= MaxInlineResultChars || recordMissing) {
                     compact["result"] = result;
                 }
                 else {
@@ -97,7 +101,7 @@ namespace pyRevitCLI {
 
             var output = run.Value<string>("output");
             if (!string.IsNullOrEmpty(output)) {
-                var cut = output.Length > MaxInlineOutputChars;
+                var cut = output.Length > MaxInlineOutputChars && !recordMissing;
                 compact["output"] = cut ? Cut(output, MaxInlineOutputChars) : output;
                 if (cut || run.Value<bool?>("output_truncated") == true)
                     compact["output_truncated"] = true;
@@ -132,14 +136,28 @@ namespace pyRevitCLI {
         /// The shape of a result too large to return inline: its type and size, and for an object
         /// the type and size of each of its first fields, so the agent can page or narrow it.
         /// </summary>
+        /// <remarks>
+        /// Invariant: the fields listed, names included, stay within
+        /// <see cref="MaxSummaryFieldChars"/>, so a summary of long key names can't itself
+        /// exceed the inline budget; <c>fields_note</c> says when keys were left out.
+        /// </remarks>
         internal static JObject Summarize(JToken result) {
             if (result is JObject record) {
                 var fields = new JObject();
-                foreach (var field in record.Properties().Take(MaxSummaryFields))
-                    fields[field.Name] = Shape(field.Value);
+                var used = 0;
+                foreach (var field in record.Properties()) {
+                    if (fields.Count == MaxSummaryFields)
+                        break;
+                    var shape = Shape(field.Value);
+                    var size = field.Name.Length + shape.Length + 6;
+                    if (used + size > MaxSummaryFieldChars)
+                        break;
+                    fields[field.Name] = shape;
+                    used += size;
+                }
                 var summary = new JObject { ["type"] = "object", ["keys"] = record.Count, ["fields"] = fields };
-                if (record.Count > MaxSummaryFields)
-                    summary["fields_note"] = $"The first {MaxSummaryFields} of {record.Count} keys.";
+                if (fields.Count < record.Count)
+                    summary["fields_note"] = $"The first {fields.Count} of {record.Count} keys.";
                 return summary;
             }
             if (result is JArray items)
