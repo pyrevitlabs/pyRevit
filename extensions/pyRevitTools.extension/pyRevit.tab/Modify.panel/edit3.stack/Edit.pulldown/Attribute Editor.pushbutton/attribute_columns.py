@@ -8,7 +8,8 @@ element itself and ``t`` when it lives on the element's type. The page can
 therefore ask for any column set again without Python keeping state.
 """
 
-from pyrevit import DB, script
+from pyrevit import script
+from pyrevit import DB
 from pyrevit.compat import get_elementid_value_func
 from pyrevit.framework import System
 from pyrevit.revit import get_parameter_data_type, query, units as revit_units

@@ -1065,6 +1065,7 @@
     }
 
     undo() {
+      if (this.refuseWhileReloading()) return;
       this.commitEdit(null);
       const entries = this.undoStack.pop();
       if (!entries) return;
@@ -1078,6 +1079,7 @@
     }
 
     redo() {
+      if (this.refuseWhileReloading()) return;
       this.commitEdit(null);
       const entries = this.redoStack.pop();
       if (!entries) return;

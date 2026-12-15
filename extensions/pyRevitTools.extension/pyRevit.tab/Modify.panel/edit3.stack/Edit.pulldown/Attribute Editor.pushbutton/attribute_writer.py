@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Writes grid edits and schedule layout changes back to the Revit model."""
 
-from pyrevit import DB, framework, revit, script
+from pyrevit import script
+from pyrevit import revit, DB, framework
 from pyrevit.compat import get_elementid_from_value_func, safe_strtype
 
 from attribute_columns import SCOPE_TYPE, ColumnSpec, id_value
@@ -83,7 +84,8 @@ class FailureCollector(DB.IFailuresPreprocessor):
 
     Without it Revit opens its modal failure dialog from inside the external
     event, where the user can pick a resolution such as Delete Element(s).
-    Warnings are left to Revit.
+    Warnings are deleted so that they open no dialog either; the commit goes
+    ahead with the change they were about.
 
     Attributes:
         failures (list): ``(element ids, description)`` per error message.
@@ -103,6 +105,7 @@ class FailureCollector(DB.IFailuresPreprocessor):
             if message.GetSeverity() in severities
         ]
         if not errors:
+            self._dismiss_warnings(failuresAccessor)
             return DB.FailureProcessingResult.Continue
         for message in errors:
             ids = set(
@@ -110,6 +113,12 @@ class FailureCollector(DB.IFailuresPreprocessor):
             )
             self.failures.append((ids, message.GetDescriptionText()))
         return DB.FailureProcessingResult.ProceedWithRollBack
+
+    @staticmethod
+    def _dismiss_warnings(failuresAccessor):
+        for message in failuresAccessor.GetFailureMessages():
+            if message.GetSeverity() == DB.FailureSeverity.Warning:
+                failuresAccessor.DeleteWarning(message)
 
     def message_for(self, element_ids):
         """Return the description of the first error that names one of ``element_ids``."""
@@ -216,9 +225,9 @@ def _apply_edit(doc, edit, codec, columns, type_edits, force, blocked):
             if earlier["text"] != text:
                 return _failure(edit, t("err_type_mixed"))
             return dict(earlier["result"], row=edit["row"])
-    if not force and "base" in edit:
+    if not force:
         current = codec.read(column, parameter)
-        if current != edit["base"]:
+        if current != edit.get("base"):
             return _failure(edit, t("err_conflict"), conflict=True, current=current)
     try:
         codec.write(column, parameter, text)
@@ -317,6 +326,7 @@ def apply_edits(doc, edits, unit_mode, force=False, dry=False, column_formats=No
         doc (DB.Document): document that owns the elements.
         edits (list[dict]): ``{row, key, text, base}``: element id, column key,
             new text and the text last read from Revit for conflict detection.
+            An edit without ``base`` counts as a conflict unless ``force`` is set.
         unit_mode (str): how number texts are parsed.
         force (bool): write even where Revit's value changed since ``base``.
         dry (bool): validate by writing and committing inside a transaction
@@ -335,7 +345,8 @@ def apply_edits(doc, edits, unit_mode, force=False, dry=False, column_formats=No
     Important:
         A failing cell does not stop the others, and the cells that succeeded
         are committed as one undo step. Revit's own commit-time errors never
-        open a dialog: they are attributed to the cells that caused them.
+        open a dialog: they are attributed to the cells that caused them, and
+        warnings are dismissed.
         Elements another user owns in a workshared model fail up front.
     """
     codec = CellCodec(doc, unit_mode)

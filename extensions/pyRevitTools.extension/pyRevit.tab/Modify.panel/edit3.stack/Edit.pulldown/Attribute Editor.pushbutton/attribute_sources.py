@@ -9,7 +9,8 @@ code does not care which one it reads.
 
 import itertools
 
-from pyrevit import DB, framework, revit, script
+from pyrevit import script
+from pyrevit import revit, DB, framework
 from pyrevit.compat import get_elementid_from_value_func
 from pyrevit.coreutils import get_enum_none
 

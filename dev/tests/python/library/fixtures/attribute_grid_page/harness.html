@@ -561,6 +561,31 @@
       return R;
     },
 
+    async grid_history_is_refused_while_a_fresh_reload_replaces_the_rows() {
+      const R = {};
+      mount();
+      await idle();
+      click(0, 0);
+      paste("N2");
+      key("z", { ctrlKey: true });
+      R.redo_available = window.__app.redoStack.length;
+      window.__backend.load = async (payload) => {
+        await wait(250);
+        return Object.assign(fixtureGrid(), { unitMode: payload.unitMode });
+      };
+      [...document.querySelectorAll(".ae-toolbar .ae-seg")].find((b) => b.textContent === "ui_unit_number").click();
+      await wait(40);
+      key("y", { ctrlKey: true });
+      R.cell_after_redo = cellText(0, 0);
+      R.redo_during = window.__app.redoStack.length;
+      key("z", { ctrlKey: true });
+      R.undo_during = window.__app.undoStack.length;
+      R.told = [...document.querySelectorAll(".ae-toast")].some((n) => n.textContent === "ui_reloading");
+      await idle();
+      R.dirty_after = dirty();
+      return R;
+    },
+
     async grid_markup_in_model_text_stays_text() {
       const R = {};
       const markup = '<img src="x" onerror="window.__injected = true">';

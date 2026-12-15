@@ -26,7 +26,9 @@ import json
 import os
 import uuid
 
-from pyrevit import DB, HOST_APP, forms, framework, revit, script
+from pyrevit import forms, script
+from pyrevit import HOST_APP
+from pyrevit import revit, DB, framework
 from pyrevit.compat import IRONPY, get_elementid_from_value_func
 from pyrevit.output.bridge import PageBridge
 
@@ -113,11 +115,17 @@ class AttributeSession(object):
         return True
 
     def has_unsent_edits(self):
-        """Whether the page holds edits that were never pushed and is still on screen."""
+        """Whether the page holds edits that were never pushed and is still on screen.
+
+        Note:
+            Reads ``supports_messages``, which is false once the user closed
+            the window and never opens one. ``is_closed_by_user`` would create
+            a blank window to answer.
+        """
         if not self.pending_edits:
             return False
         try:
-            return not self.output.is_closed_by_user
+            return bool(self.output.supports_messages)
         except Exception as ex:
             logger.debug("Cannot tell whether the window is open: %s", ex)
             return True

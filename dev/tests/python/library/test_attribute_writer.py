@@ -146,6 +146,7 @@ class Document(object):
         self.elements = {}
         self.failures = lambda doc: []
         self.commits = []
+        self.dismissed = []
 
     def add(self, element_id, type_id=None, **values):
         element = Element(self, element_id, type_id, **values)
@@ -192,7 +193,10 @@ class Transaction(object):
         if keep:
             messages = self.doc.failures(self.doc)
             if messages:
-                accessor = types.SimpleNamespace(GetFailureMessages=lambda: messages)
+                accessor = types.SimpleNamespace(
+                    GetFailureMessages=lambda: messages,
+                    DeleteWarning=self.doc.dismissed.append,
+                )
                 outcome = self.preprocessor.PreprocessFailures(accessor)
                 keep = outcome != "rollback"
         if not keep:
@@ -253,7 +257,10 @@ COMMENT = "bip|-2|i"
 FIRE = "bip|-3|t"
 
 
-def edit(row, text, key=MARK, base=None):
+CURRENT = object()
+
+
+def edit(row, text, key=MARK, base=CURRENT):
     change = {"row": row, "key": key, "text": text}
     if base is not None:
         change["base"] = base
@@ -279,8 +286,19 @@ class PushTestCase(unittest.TestCase):
             self.doc.add(element_id, **{MARK: "M{}".format(element_id), COMMENT: ""})
         self.codec = Codec()
 
+    def current_text(self, change):
+        element = self.doc.GetElement(change["row"])
+        parameter = Column(change["key"]).find(element) if element else None
+        return parameter.value if parameter is not None else ""
+
     def push(self, edits, force=False, blocked=None):
-        return self.writer._push(self.doc, edits, self.codec, {}, force, blocked or {})
+        based = [
+            dict(change, base=self.current_text(change))
+            if change.get("base") is CURRENT
+            else change
+            for change in edits
+        ]
+        return self.writer._push(self.doc, based, self.codec, {}, force, blocked or {})
 
     def marks(self):
         return [self.doc.value(element_id, MARK) for element_id in (1, 2, 3, 4, 5)]
@@ -310,6 +328,24 @@ class CommitTests(PushTestCase):
         results = self.push([edit(1, "A")])
         self.assertTrue(results[0]["ok"])
         self.assertEqual(self.doc.commits, [True])
+
+    @pytest.mark.regression
+    def test_warnings_are_dismissed_so_revit_opens_no_dialog(self):
+        """Regression for the warning finding of review comment 7484332352 on pull request #4242."""
+        warning = FailureMessage({1}, "Note", "warning")
+        self.doc.failures = lambda doc: [warning]
+        self.push([edit(1, "A")])
+        self.assertEqual(self.doc.dismissed, [warning])
+
+    def test_warnings_are_dismissed_only_on_the_attempt_that_commits(self):
+        warning = FailureMessage({1}, "Note", "warning")
+        error = FailureMessage({2}, "Duplicate value")
+        self.doc.failures = lambda doc: (
+            [warning, error] if self.doc.value(2, MARK) == "B" else [warning]
+        )
+        results = self.push([edit(1, "A"), edit(2, "B")])
+        self.assertFalse(results[1]["ok"])
+        self.assertEqual(self.doc.dismissed, [warning])
 
 
 class CellFailureTests(PushTestCase):
@@ -348,6 +384,20 @@ class ConflictTests(PushTestCase):
         self.assertEqual(results[0]["current"], "M1")
         self.assertTrue(results[1]["ok"])
         self.assertEqual(self.marks()[:2], ["M1", "B"])
+
+    @pytest.mark.regression
+    def test_an_edit_without_a_base_is_a_conflict(self):
+        """Regression for the missing-base finding of review comment 7484332352 on pull request #4242."""
+        results = self.push([edit(1, "A", base=None)])
+        self.assertFalse(results[0]["ok"])
+        self.assertTrue(results[0]["conflict"])
+        self.assertEqual(results[0]["current"], "M1")
+        self.assertEqual(self.marks()[0], "M1")
+
+    def test_force_writes_an_edit_without_a_base(self):
+        results = self.push([edit(1, "A", base=None)], force=True)
+        self.assertTrue(results[0]["ok"])
+        self.assertEqual(self.doc.value(1, MARK), "A")
 
     def test_force_writes_over_a_conflict(self):
         results = self.push([edit(1, "A", base="old")], force=True)

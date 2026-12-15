@@ -424,6 +424,19 @@ class AttributeGridPageTests(unittest.TestCase):
         self.assertEqual(result["dirty_after"], 0)
         self.assertEqual(result["cell_editable_again"], "N3")
 
+    @pytest.mark.regression
+    def test_undo_and_redo_are_refused_while_a_fresh_reload_replaces_the_rows(self):
+        """Regression for the Ctrl+Y finding of review comment 7484332352 on pull request #4242."""
+        result = self.scenario(
+            "grid_history_is_refused_while_a_fresh_reload_replaces_the_rows"
+        )
+        self.assertEqual(result["redo_available"], 1)
+        self.assertEqual(result["redo_during"], 1)
+        self.assertEqual(result["undo_during"], 0)
+        self.assertEqual(result["cell_after_redo"], "D1")
+        self.assertTrue(result["told"])
+        self.assertEqual(result["dirty_after"], 0)
+
     def test_markup_in_model_text_is_shown_as_text_and_never_runs(self):
         result = self.scenario("grid_markup_in_model_text_stays_text")
         markup = '<img src="x" onerror="window.__injected = true">'

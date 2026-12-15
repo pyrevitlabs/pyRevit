@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Reads a source into the rows and columns the Attribute Editor page shows."""
 
-from pyrevit import DB, script
+from pyrevit import script
+from pyrevit import DB
 
 from attribute_columns import KIND_BOOL, KIND_CHOICE, SCOPE_TYPE, ColumnSpec, id_value
 from attribute_values import CellCodec

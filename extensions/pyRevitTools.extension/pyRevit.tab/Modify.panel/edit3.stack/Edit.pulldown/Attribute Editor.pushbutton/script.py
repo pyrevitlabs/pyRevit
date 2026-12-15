@@ -7,7 +7,9 @@ categories and parameter columns without any schedule. Edits are staged in the
 page and written to the model, as one undo step, when you push them.
 """
 
-from pyrevit import EXEC_PARAMS, forms, revit, script
+from pyrevit import forms, script
+from pyrevit import EXEC_PARAMS
+from pyrevit import revit
 
 from attribute_columns import id_value
 from attribute_session import AttributeSession, supports_interactive_page
