@@ -46,6 +46,7 @@ public class CliHelpTests {
         Assert.DoesNotContain("pyrevit agent capture", output);
     }
 
+    /// <summary>agent -h still prints the agent page, which lists the skills commands and points to the skills help without its options.</summary>
     [Fact]
     public async Task AgentHelpStillPrintsTheAgentPage() {
         var output = await AssertHelpPrinted("agent", "-h");

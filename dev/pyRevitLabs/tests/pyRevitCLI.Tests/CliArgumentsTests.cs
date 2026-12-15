@@ -102,6 +102,7 @@ public class CliArgumentsTests {
         Assert.ThrowsAny<DocoptBaseException>(() => Parse("configs", "agent", "lock", "sessionstart", "bogus"));
     }
 
+    /// <summary>An install with options and no help flag is parsed as an install, not as a help request.</summary>
     [Fact]
     public void AgentSkillsInstallWithoutHelpIsNotTakenForHelp() {
         var arguments = Parse("agent", "skills", "install", "--target=claude");
@@ -111,6 +112,7 @@ public class CliArgumentsTests {
         Assert.False(arguments["-h"].IsTrue);
     }
 
+    /// <summary>install -h parses as both a verb and help, which is why dispatch has to let help win.</summary>
     [Fact]
     public void AgentSkillsInstallWithHelpParsesAsBothSoDispatchMustLetHelpWin() {
         var arguments = Parse("agent", "skills", "install", "-h");
@@ -119,6 +121,7 @@ public class CliArgumentsTests {
         Assert.True(arguments["-h"].IsTrue);
     }
 
+    /// <summary>Help, or no verb at all, wins over every skills verb, so a help request can never run an install.</summary>
     [Theory]
     [InlineData(true, true, false, false, "help")]
     [InlineData(true, false, true, false, "help")]

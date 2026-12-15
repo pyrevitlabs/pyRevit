@@ -141,7 +141,7 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Splits a comma-separated <c>--target</c> value into valid, distinct target names.
-        /// <c>all</c> stands for every name in <see cref="TargetNames"/>; combined with other names it is accepted and adds nothing.
+        /// <c>all</c> stands for every name in <see cref="TargetNames"/>; when it is among the names, every target is selected and the other names are redundant.
         /// </summary>
         /// <exception cref="PyRevitException">The value is empty or names an unknown target.</exception>
         internal static string[] ParseTargets(string text) {

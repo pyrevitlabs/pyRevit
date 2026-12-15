@@ -41,6 +41,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.True(File.Exists(Skills(project, ".claude", "skills", "alpha", "SKILL.md")));
     }
 
+    /// <summary>The value all, in any case or next to other names, selects every known target.</summary>
     [Theory]
     [InlineData("all")]
     [InlineData("ALL")]
@@ -49,6 +50,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Equal(SkillTargets.TargetNames.OrderBy(name => name), SkillTargets.ParseTargets(text).OrderBy(name => name));
     }
 
+    /// <summary>With all targets, install, status and uninstall act on every target folder and never warn about overlapping folders.</summary>
     [Fact]
     public void InstallStatusAndUninstallWithAllCoverEveryTargetFolderWithoutAnOverlapWarning() {
         var install = Install("all");
@@ -64,6 +66,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.All(new[] { ".agents", ".claude", ".github", ".opencode" }, folder => Assert.False(File.Exists(Skills(project, folder, "skills", "alpha", "SKILL.md"))));
     }
 
+    /// <summary>The project-scope pointer is offered for the user scope in any case and for no other scope.</summary>
     [Fact]
     public void ANothingFoundUserScopeRunPointsToTheProjectScope() {
         Assert.Contains("--scope=project", PyRevitCLIAgentCmds.ProjectScopePointer("user", "removed"));
@@ -71,6 +74,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Null(PyRevitCLIAgentCmds.ProjectScopePointer("project", "removed"));
     }
 
+    /// <summary>Uninstall suggests the project scope only when no user-scope copy exists, not when copies were found and kept.</summary>
     [Fact]
     public void UninstallPointsToTheProjectScopeOnlyWhenNoUserCopyWasFound() {
         Assert.Contains("--scope=project", PyRevitCLIAgentCmds.UninstallSummary("user", Uninstall(scope: "user")));
@@ -83,6 +87,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Equal("No pyRevit skills removed.", kept);
     }
 
+    /// <summary>An invalid target or scope fails with a message that lists the valid values, including all.</summary>
     [Fact]
     public void AnUnknownTargetOrScopeNamesTheValidValues() {
         var target = Assert.Throws<PyRevitException>(() => SkillTargets.ParseTargets("agents,nope"));
@@ -95,6 +100,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Contains("user", scope.Message);
     }
 
+    /// <summary>--path belongs to the project scope, and the project and profile folders must exist, with a hint toward the project scope when the profile is missing.</summary>
     [Fact]
     public void ThePathOptionBelongsToTheProjectScopeAndBothRootsMustExist() {
         var withPath = Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", "user", project, project, home, shipped));
@@ -139,6 +145,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Contains(report.Warnings, warning => warning.Contains("OpenCode reads 2 skills from 2 folders"));
     }
 
+    /// <summary>Every target appears in the skills help and with its folders in the docs table.</summary>
     [Fact]
     public void EveryTargetIsDocumentedInTheHelpTextAndTheDocs() {
         var help = PyRevitCLIAppHelps.HelpText(PyRevitCLICommandType.AgentSkills);
@@ -171,6 +178,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Contains(skillsFolder.Replace('/', Path.DirectorySeparatorChar), error.Message);
     }
 
+    /// <summary>Without --scope the user scope is used, and giving --path alone selects the project scope.</summary>
     [Fact]
     public void TheDefaultScopeIsUserAndAPathAloneSelectsProject() {
         Assert.Equal("user", PyRevitAgentSkillInstaller.ResolveScope(null, null));
@@ -180,6 +188,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Equal("user", PyRevitAgentSkillInstaller.ResolveScope("user", project));
     }
 
+    /// <summary>An install without --scope writes under the profile, and one with only --path writes under that project.</summary>
     [Fact]
     public void TheDefaultScopeWritesUnderTheProfileAndAPathAloneWritesUnderTheProject() {
         var defaultScope = PyRevitAgentSkillInstaller.ResolveScope(null, null);
@@ -192,6 +201,7 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.True(File.Exists(AgentsSkill("alpha", "SKILL.md")));
     }
 
+    /// <summary>An explicit user scope together with --path is still rejected.</summary>
     [Fact]
     public void AnExplicitUserScopeWithAPathStaysAnError() {
         var scope = PyRevitAgentSkillInstaller.ResolveScope("user", project);

@@ -33,6 +33,7 @@ public class McpModernProtocolTests : IDisposable {
         Assert.Null(result["protocolVersion"]);
     }
 
+    /// <summary>Results that depend on the profile are cached privately: server/discover always, skill-name lists once user skills are on.</summary>
     [Fact]
     public void ResultsListingUserSkillNamesAreCachedPrivately() {
         Assert.Equal("public", McpProtocol.SkillNamesCacheScope(false));
