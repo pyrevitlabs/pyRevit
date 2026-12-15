@@ -360,7 +360,7 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
+            "rocket_mode_compatible": "True",
             "name": "NdevTools",
             "description": "NdevTools is a pyRevit extension for Autodesk Revit featuring automated detailing, structural wall tracing, sheet and view management, crop region matching, and viewport positioning.",
             "author": "Nataraj Devaraj",
@@ -386,7 +386,7 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
+            "rocket_mode_compatible": "True",
             "name": "Emperor",
             "description": "Free toolkit for MEP and HVAC engineers: grille align, diffuser array, smart insulation, smart tag, view, link and room/space managers, Excel to drafting view, PDF/DWG exporter and a Claude connector",
             "author": "Yahya Morcy",
@@ -399,7 +399,7 @@
         {
             "builtin": "False",
             "type": "extension",
-            "rocket_mode_compatible": "False",
+            "rocket_mode_compatible": "True",
             "name": "BIMgenieria",
             "description": "MEP routing, editing, view and electrical tools for conduits, cable trays, pipes and ducts.",
             "author": "Ing. Arq. Antonio Rojas",
