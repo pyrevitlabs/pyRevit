@@ -11688,8 +11688,10 @@ added family and type, system types included), <code>modified</code> (the same f
 <code>lookup_revit_api</code> call to make, for example <code>'Collector' does not exist in
 Autodesk.Revit.DB</code> or <code>check the overloads of 'FilteredElementCollector.OfCategory'</code>.</p>
 <p>If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. When the run record could not be written, the result and output come back whole,
-over the inline limits, since <code>get_run</code> has nothing to page. The corresponding <code>get_run</code> record can be incomplete or unavailable.</p>
+and adds a warning. When the run record could not be written, the output and any result the host returned
+inline come back whole, over the inline limits, since <code>get_run</code> has nothing to page. A result too large for
+the host is in <code>result.json</code>, written before the record, so the response still sets <code>result_truncated</code>
+and <code>get_run</code> pages it. The corresponding <code>get_run</code> record can be incomplete or unavailable.</p>
 <p>Every tool that talks to Revit accepts an optional <code>revit</code> argument (a year such as
 <code>"2024"</code>, a process id or a clone name) for when several Revit sessions run.
 <code>pyrevit mcp --revit=&lt;year|pid|clone&gt;</code> sets a default, which an empty or <code>null</code> <code>revit</code> also uses. Its schema lists <code>null</code> as a type.</p>
