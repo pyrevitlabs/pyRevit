@@ -182,4 +182,17 @@ public class AgentSetupTests {
 
         Assert.Equal(new[] { "start claude", "register claude", "start cursor", "register cursor" }, probe.Events);
     }
+
+    /// <summary>Skills written with warnings keep the client connected and carry the warning in the detail.</summary>
+    [Fact]
+    public void SkillWarningsAreReportedWithoutFailingTheClient() {
+        var probe = new Probe();
+        var context = probe.Context(new[] { "claude" });
+        context.InstallSkills = _ => new SkillWarning("1 warning(s): Skipped gamma");
+        var result = PyRevitAgentSetup.Run(context).Single();
+
+        Assert.Equal(SetupOutcome.Connected, result.Outcome);
+        Assert.True(result.SkillsInstalled);
+        Assert.Equal("connected, skills installed, but 1 warning(s): Skipped gamma", result.Detail);
+    }
 }

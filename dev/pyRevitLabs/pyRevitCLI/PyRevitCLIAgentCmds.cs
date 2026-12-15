@@ -824,7 +824,8 @@ namespace pyRevitCLI {
                     () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
                     () => PyRevitConfigs.SetAgentEnabled(true))
                 : null;
-            Console.WriteLine(PyRevitAgentSetup.FormatReport(results, json, json ? null : hostNote));
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(
+                results, json, json ? null : hostNote, hostEnabledNow: hostNote == PyRevitAgentSetup.HostEnabledNote));
             Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
         }
 
@@ -875,6 +876,8 @@ namespace pyRevitCLI {
                 .ToList();
             if (notWritten.Count > 0)
                 throw new PyRevitException(string.Join(", ", notWritten.Concat(report.Warnings)));
+            if (report.Warnings.Count > 0)
+                throw new SkillWarning($"{report.Warnings.Count} warning(s): {string.Join(" ", report.Warnings)}");
         }
 
         /// <summary>

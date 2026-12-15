@@ -15,7 +15,7 @@ public class AgentSetupReportTests {
     [Fact]
     public void ConnectedClientsGetOneLineEachAndOneNextStep() {
         var text = PyRevitAgentSetup.FormatReport(new[] {
-            R("claude", SetupOutcome.Connected, "connected", true),
+            R("claude", SetupOutcome.Connected, "connected, skills installed", true),
             R("cursor", SetupOutcome.AlreadySetUp, "already set up"),
             R("codex", SetupOutcome.SkippedOtherInstall, "connected to a different install"),
             R("vscode", SetupOutcome.SkippedNotFound, "not found on this machine"),
@@ -66,14 +66,14 @@ public class AgentSetupReportTests {
     [Fact]
     public void JsonIsAnArrayOfClientOutcomeDetailAndSkills() {
         var array = JArray.Parse(PyRevitAgentSetup.FormatReport(new[] {
-            R("claude", SetupOutcome.Connected, "connected", true),
+            R("claude", SetupOutcome.Connected, "connected, skills installed", true),
             R("codex", SetupOutcome.Failed, "boom"),
         }, json: true));
 
         Assert.Equal(2, array.Count);
         Assert.Equal("claude", array[0].Value<string>("client"));
         Assert.Equal("Connected", array[0].Value<string>("outcome"));
-        Assert.Equal("connected", array[0].Value<string>("detail"));
+        Assert.Equal("connected, skills installed", array[0].Value<string>("detail"));
         Assert.True(array[0].Value<bool>("skillsInstalled"));
         Assert.Equal("Failed", array[1].Value<string>("outcome"));
         Assert.False(array[1].Value<bool>("skillsInstalled"));
@@ -92,7 +92,7 @@ public class AgentSetupReportTests {
 
     [Fact]
     public void AlreadySetUpReportsSkillsWhenInstalled() {
-        var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up", true) }, json: false);
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up, skills installed", true) }, json: false);
 
         Assert.StartsWith("Cursor          already set up, skills installed", text);
     }
@@ -106,7 +106,7 @@ public class AgentSetupReportTests {
 
     [Fact]
     public void HostNoteComesBeforeTheNextStepLine() {
-        var text = PyRevitAgentSetup.FormatReport(new[] { R("claude", SetupOutcome.Connected, "connected", true) }, json: false, hostNote: "Agent host enabled.");
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("claude", SetupOutcome.Connected, "connected, skills installed", true) }, json: false, hostNote: "Agent host enabled.");
         var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
 
         Assert.Equal("Agent host enabled.", lines[^2]);
@@ -119,5 +119,27 @@ public class AgentSetupReportTests {
 
         Assert.StartsWith("Claude Code     skipped: run it from a normal, non-elevated terminal", text);
         Assert.DoesNotContain("No supported AI app", text);
+    }
+
+    [Fact]
+    public void NextStepAsksToReloadRevitFirstWhenTheHostWasJustEnabled() {
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("claude", SetupOutcome.Connected, "connected, skills installed", true) }, json: false, hostNote: PyRevitAgentSetup.HostEnabledNote, hostEnabledNow: true);
+
+        Assert.Contains("Next: reload pyRevit or restart Revit, restart Claude Code, then ask the assistant about the open Revit model.", text);
+    }
+
+    [Fact]
+    public void NextStepForAlreadySetUpAlsoAsksToReloadWhenTheHostWasJustEnabled() {
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up") }, json: false, hostNote: PyRevitAgentSetup.HostEnabledNote, hostEnabledNow: true);
+
+        Assert.Contains("Next: reload pyRevit or restart Revit, then ask the assistant about the open Revit model.", text);
+    }
+
+    [Fact]
+    public void NextStepStaysSimpleWhenTheHostWasNotEnabledByThisRun() {
+        var text = PyRevitAgentSetup.FormatReport(new[] { R("claude", SetupOutcome.Connected, "connected") }, json: false, hostNote: "The agent host is disabled by your administrator.");
+
+        Assert.DoesNotContain("reload", text);
+        Assert.Contains("Next: restart Claude Code,", text);
     }
 }

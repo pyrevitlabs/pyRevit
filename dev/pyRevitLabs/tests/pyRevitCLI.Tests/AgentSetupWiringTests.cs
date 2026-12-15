@@ -167,4 +167,19 @@ public class AgentSetupWiringTests : IDisposable {
 
         Assert.Equal(SetupOutcome.Connected, Run("codex").Single().Outcome);
     }
+
+    [Fact]
+    public void ASkillSkippedForANameMismatchIsReportedWhileTheOthersInstall() {
+        var gamma = Directory.CreateDirectory(Path.Combine(shipped, "gamma")).FullName;
+        File.WriteAllText(Path.Combine(gamma, "SKILL.md"), "---\nname: other\ndescription: Use when testing gamma.\n---\nbody\n");
+
+        var result = Run("cursor").Single();
+
+        Assert.Equal(SetupOutcome.Connected, result.Outcome);
+        Assert.True(result.SkillsInstalled);
+        Assert.Contains("skills installed, but 1 warning(s)", result.Detail);
+        Assert.Contains("differs from its folder name", result.Detail);
+        Assert.True(File.Exists(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".agents", "skills", "gamma")));
+    }
 }

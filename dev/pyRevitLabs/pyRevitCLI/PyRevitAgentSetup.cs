@@ -34,6 +34,14 @@ namespace pyRevitCLI {
     internal record SetupResult(string Client, SetupOutcome Outcome, string Detail, bool SkillsInstalled);
 
     /// <summary>
+    /// Returned (not thrown) by <see cref="SetupContext.InstallSkills"/> when skills were written but the installer
+    /// also had something to say; the message ends up in the client's detail and the client is not a failure.
+    /// </summary>
+    internal sealed class SkillWarning : Exception {
+        public SkillWarning(string message) : base(message) { }
+    }
+
+    /// <summary>
     /// Injected detection and actions for <see cref="PyRevitAgentSetup.Run"/>; keeps the planner free of I/O.
     /// </summary>
     internal class SetupContext {
@@ -55,7 +63,7 @@ namespace pyRevitCLI {
         /// <summary>Called right before a client's registration starts, so slow clients show progress. Optional.</summary>
         public Action<string> Starting { get; set; }
 
-        /// <summary>Installs the client's skills; returns the failure instead of throwing, or null on success. Must be idempotent.</summary>
+        /// <summary>Installs the client's skills; returns the failure instead of throwing, or null on success; a <see cref="SkillWarning"/> means installed with a note. Must be idempotent.</summary>
         public Func<string, Exception> InstallSkills { get; set; }
 
         /// <summary>Replaces a registration that points at another pyrevit.exe.</summary>
@@ -126,9 +134,11 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Renders the results as plain lines with one next step, or as a JSON array when <paramref name="json"/> is set.
-        /// A <paramref name="hostNote"/> goes after the client lines and before the next step.
+        /// A <paramref name="hostNote"/> goes after the client lines and before the next step. When
+        /// <paramref name="hostEnabledNow"/> is set, the next step starts with reloading pyRevit or restarting Revit,
+        /// because the host starts only on the next pyRevit load.
         /// </summary>
-        public static string FormatReport(IReadOnlyList<SetupResult> results, bool json, string hostNote = null) {
+        public static string FormatReport(IReadOnlyList<SetupResult> results, bool json, string hostNote = null, bool hostEnabledNow = false) {
             if (json)
                 return new JArray(results.Select(r => new JObject {
                     ["client"] = r.Client,
@@ -141,10 +151,11 @@ namespace pyRevitCLI {
             if (hostNote != null)
                 lines.Add(hostNote);
             var connected = results.Where(r => r.Outcome == SetupOutcome.Connected).Select(r => DisplayName(r.Client)).ToList();
+            var reload = hostEnabledNow ? "reload pyRevit or restart Revit, " : string.Empty;
             if (connected.Count > 0)
-                lines.Add($"Next: restart {string.Join(", ", connected)}, then ask the assistant about the open Revit model.");
+                lines.Add($"Next: {reload}restart {string.Join(", ", connected)}, then ask the assistant about the open Revit model.");
             else if (results.Any(r => r.Outcome == SetupOutcome.AlreadySetUp))
-                lines.Add("Next: ask the assistant about the open Revit model.");
+                lines.Add($"Next: {reload}{(hostEnabledNow ? "then " : string.Empty)}ask the assistant about the open Revit model.");
             else if (results.All(r => r.Outcome == SetupOutcome.SkippedNotFound))
                 lines.Add("No supported AI app was found. Name one with --client=<" + string.Join("|", ClientIds)
                     + ">, or run 'pyrevit mcp install <client>'.");
@@ -166,6 +177,8 @@ namespace pyRevitCLI {
         /// A one-line note, or null when the host was already on. Never throws: an administrator-managed setting
         /// or a failing setter is reported in the note.
         /// </returns>
+        public const string HostEnabledNote = "Agent host enabled.";
+
         public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable) {
             if (isEnabled())
                 return null;
@@ -173,7 +186,7 @@ namespace pyRevitCLI {
                 return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
             try {
                 enable();
-                return "Agent host enabled.";
+                return HostEnabledNote;
             }
             catch (Exception ex) {
                 return "Could not enable the agent host (" + ex.Message + "). Run 'pyrevit configs agent enable'.";
@@ -187,9 +200,8 @@ namespace pyRevitCLI {
         private static string OutcomeText(SetupResult result) {
             switch (result.Outcome) {
                 case SetupOutcome.Connected:
-                    return result.SkillsInstalled ? "connected, skills installed" : result.Detail;
                 case SetupOutcome.AlreadySetUp:
-                    return result.SkillsInstalled ? "already set up, skills installed" : result.Detail;
+                    return result.Detail;
                 case SetupOutcome.Failed:
                     return "failed: " + result.Detail;
                 default:
@@ -224,11 +236,7 @@ namespace pyRevitCLI {
 
             var state = ctx.GetRegistration(client);
             if (state == RegistrationState.RegisteredHere) {
-                var refreshFailure = ctx.InstallSkills(client);
-                return refreshFailure == null
-                    ? new SetupResult(client, SetupOutcome.AlreadySetUp, "already set up", true)
-                    : new SetupResult(client, SetupOutcome.AlreadySetUp,
-                        "already set up, skills not installed: " + refreshFailure.Message, false);
+                return WithSkills(client, SetupOutcome.AlreadySetUp, "already set up", ctx.InstallSkills(client));
             }
             if (state == RegistrationState.RegisteredElsewhere && !ctx.Force)
                 return new SetupResult(client, SetupOutcome.SkippedOtherInstall,
@@ -243,11 +251,15 @@ namespace pyRevitCLI {
             if (failure != null)
                 return new SetupResult(client, SetupOutcome.Failed, failure.Message, false);
 
-            var skillsFailure = ctx.InstallSkills(client);
-            return skillsFailure == null
-                ? new SetupResult(client, SetupOutcome.Connected, "connected", true)
-                : new SetupResult(client, SetupOutcome.Connected,
-                    "connected, skills not installed: " + skillsFailure.Message, false);
+            return WithSkills(client, SetupOutcome.Connected, "connected", ctx.InstallSkills(client));
+        }
+
+        private static SetupResult WithSkills(string client, SetupOutcome outcome, string detail, Exception skills) {
+            if (skills == null)
+                return new SetupResult(client, outcome, detail + ", skills installed", true);
+            if (skills is SkillWarning)
+                return new SetupResult(client, outcome, detail + ", skills installed, but " + skills.Message, true);
+            return new SetupResult(client, outcome, detail + ", skills not installed: " + skills.Message, false);
         }
     }
 }
