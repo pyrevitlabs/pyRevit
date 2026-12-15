@@ -114,7 +114,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly string[] DefaultFamilyTemplateNames = { "Generic Model.rft", "Metric Generic Model.rft" };
 
-        private static bool IsFullyQualified(string path) {
+        internal static bool IsFullyQualified(string path) {
             try {
                 var root = System.IO.Path.GetPathRoot(path);
                 if (root == null || root.Length < 3)

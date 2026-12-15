@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
@@ -8,7 +9,8 @@ using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
-    /// Creates the project or family of a <c>create_project</c> or <c>create_family</c> request in Revit.
+    /// Creates the project or family of a <c>create_project</c> or <c>create_family</c> request, or opens the file of an
+    /// <c>open_document</c> request, in Revit.
     /// </summary>
     internal static class AgentDocumentCreator {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
@@ -49,6 +51,55 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static JToken CreateFamily(UIApplication app, AgentNewDocument family) {
             var template = family.ResolveFamilyTemplate(app.Application.FamilyTemplatePath);
             return Create(app, "family", template, family.Path, application => application.NewFamilyDocument(template));
+        }
+
+        /// <summary>
+        /// Opens an existing project or family file as the active document, or activates it when
+        /// this Revit already has it open.
+        /// </summary>
+        /// <remarks>
+        /// Important: the same fixed host operation, policy and consent as <see cref="CreateProject"/>.
+        /// A workshared project is refused before the user is asked. A document opened here joins the
+        /// current session as the agent's; one that was already open stays as it was, so the user adds
+        /// it to the session in the agent panel. Main thread only.
+        /// </remarks>
+        /// <exception cref="AgentException">
+        /// <c>policy_readonly</c>, <c>invalid_params</c> for a workshared project, <c>declined</c> when the
+        /// user answers No, or <c>open_failed</c> when Revit can't read or open the file.
+        /// </exception>
+        public static JToken Open(UIApplication app, AgentOpenDocument request) {
+            var policy = AgentRunService.PolicyInForce();
+            AgentPermissions.CheckDocumentOperation(policy, "opening a document", AgentRunService.ReadOnlySetByAdministrator());
+            var alreadyOpen = AgentDocuments.Snapshot(app.Application)
+                .FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
+            if (alreadyOpen == null)
+                RefuseWorkshared(request.Path);
+            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Path))
+                throw new AgentException("declined", "The user declined to open the document. Nothing was opened.");
+            if (alreadyOpen != null && AgentDocuments.IsSame(app.ActiveUIDocument?.Document, alreadyOpen))
+                return AgentContext.Describe(app);
+            UIDocument opened;
+            try {
+                opened = app.OpenAndActivateDocument(request.Path);
+            }
+            catch (Exception ex) when (IsOpenFailure(ex)) {
+                throw new AgentException("open_failed", $"Revit could not open '{request.Path}': {ex.Message}");
+            }
+            if (alreadyOpen == null)
+                AgentSessions.AdoptOpenedDocuments(new[] { opened.Document });
+            return AgentContext.Describe(app);
+        }
+
+        private static void RefuseWorkshared(string path) {
+            bool workshared;
+            try {
+                workshared = BasicFileInfo.Extract(path).IsWorkshared;
+            }
+            catch (Exception ex) when (IsOpenFailure(ex)) {
+                throw new AgentException("open_failed", $"Revit could not read '{path}', so it can't tell whether it is workshared: {ex.Message}");
+            }
+            if (workshared)
+                throw AgentOpenDocument.WorksharedRefusal(path);
         }
 
         private static JToken Create(
@@ -99,6 +150,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) {
                 logger.Warn(ex, "Could not close the unsaved new document after SaveAs failed.");
             }
+        }
+
+        private static bool IsOpenFailure(Exception ex) {
+            return IsRevitOrFileFailure(ex) || ex is ArgumentException || ex is InvalidOperationException;
         }
 
         private static bool IsRevitOrFileFailure(Exception ex) {

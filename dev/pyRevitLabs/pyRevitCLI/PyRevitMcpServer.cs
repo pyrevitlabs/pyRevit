@@ -1080,6 +1080,20 @@ namespace pyRevitCLI {
                         ["template"] = arguments["template"],
                     }))),
 
+                new McpTool("open_document", readOnly: false, destructive: false, new[] { "path", "title" },
+                    () => ("Open an existing .rvt project or .rfa family from 'path' and make it the active document, or activate it when it is already open. "
+                        + "Workshared projects are refused: the user opens those in Revit with Create New Local. The user's policy decides: readonly refuses, ask prompts the user, auto proceeds. "
+                        + "A document opened here joins the agent session. Returns the new context, like get_context.",
+                        new JObject {
+                            ["path"] = new JObject { ["type"] = "string", ["description"] = "Absolute path of an existing .rvt or .rfa file." },
+                            ["title"] = TitleProperty(),
+                            ["reason"] = ReasonProperty(),
+                            ["revit"] = RevitProperty(),
+                        }),
+                    arguments => CallRevit(arguments, "open_document", WithTitle(arguments, new JObject {
+                        ["path"] = arguments["path"],
+                    }))),
+
                 new McpTool("show_elements", readOnly: false, destructive: false, new[] { "title", "document" },
                     () => ("Show elements to the user in the active view, without an approval prompt and without changing model elements: "
                         + "select them, temporarily isolate or hide them (Revit's temporary hide/isolate), or reset that mode. "

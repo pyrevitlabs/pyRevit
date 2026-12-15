@@ -915,7 +915,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void DocumentCreationNeedsNoSessionOnlyUnderAsk() {
-            foreach (var kind in new[] { "create_project", "create_family" }) {
+            foreach (var kind in new[] { "create_project", "create_family", "open_document" }) {
                 Assert.True(AgentPermissions.OpensDocuments(kind));
                 Assert.True(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Ask));
                 Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Auto));

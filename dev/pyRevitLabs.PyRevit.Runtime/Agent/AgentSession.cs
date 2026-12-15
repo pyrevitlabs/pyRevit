@@ -912,7 +912,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// document open.
         /// </summary>
         public static bool OpensDocuments(string kind) {
-            return kind == "create_project" || kind == "create_family";
+            return kind == "create_project" || kind == "create_family" || kind == "open_document";
         }
 
         /// <summary>

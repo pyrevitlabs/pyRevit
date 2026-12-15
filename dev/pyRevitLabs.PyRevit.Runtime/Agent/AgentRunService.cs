@@ -645,6 +645,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return ShowPrompt(owner, text);
         }
 
+        /// <summary>
+        /// Asks the user whether an agent may open an existing project or family file; No is the default.
+        /// </summary>
+        /// <returns>True when the user answered Yes.</returns>
+        public static bool ConfirmOpenDocument(IntPtr owner, string path) {
+            var text = "An agent wants to open a document." + Environment.NewLine + Environment.NewLine
+                + "File: " + path + Environment.NewLine + Environment.NewLine
+                + "Open it? No opens nothing.";
+            return ShowPrompt(owner, text);
+        }
+
         public static bool ConfirmAutomaticSessions(IntPtr owner) {
             var text = "pyRevit agent sessions are set to start automatically." + Environment.NewLine + Environment.NewLine
                 + "An agent's first request then starts a session on every open document, without you starting one in the "

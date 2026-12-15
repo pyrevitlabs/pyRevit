@@ -17,7 +17,7 @@ public partial class McpServerTests : IDisposable {
 
     private static readonly string[] OpenWorldTools = { "run_query", "run_modify" };
 
-    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project", "create_family" };
+    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project", "create_family", "open_document" };
 
     private readonly FakeAgentHost host = new FakeAgentHost();
 
@@ -565,7 +565,7 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal(
             new[] {
                 "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api",
-                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "create_family", "show_elements", "navigate_revit_link",
+                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "create_family", "open_document", "show_elements", "navigate_revit_link",
                 "capture_view", "run_query", "run_modify", "get_run", "get_recording",
             },
             tools.Select(tool => tool.Value<string>("name")));
@@ -815,6 +815,17 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal("C:\\t\\door.rft", sent[0]["params"].Value<string>("template"));
         Assert.Equal("Start a door", sent[0]["params"].Value<string>("title"));
         Assert.Single(sent);
+    }
+
+    [Fact]
+    public void OpenDocumentForwardsThePathWithTheTitle() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["ok"] = true });
+
+        Serve(ToolCall(1, "open_document", new JObject { ["path"] = "C:\\m\\house.rvt", ["title"] = "Open the house" }));
+
+        var sent = Assert.Single(host.RequestsFor("open_document"))["params"];
+        Assert.Equal("C:\\m\\house.rvt", sent.Value<string>("path"));
+        Assert.Equal("Open the house", sent.Value<string>("title"));
     }
 
     [Fact]

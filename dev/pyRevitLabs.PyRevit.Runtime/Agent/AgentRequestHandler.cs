@@ -165,6 +165,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     return InvokeCapturingDialogs(
                         (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily), parameters, "create_family",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                case "open_document":
+                    var openDocument = ParseParameters(() => AgentOpenDocument.Parse(parameters));
+                    return InvokeCapturingDialogs(
+                        (app, _, __) => AgentDocumentCreator.Open(app, openDocument), parameters, "open_document",
+                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
                     var recordingReason = AgentRequestText.Reason(parameters);
