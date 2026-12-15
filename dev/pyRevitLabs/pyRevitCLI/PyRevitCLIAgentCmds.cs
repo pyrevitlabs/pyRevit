@@ -780,8 +780,20 @@ namespace pyRevitCLI {
             var report = PyRevitAgentSkillInstaller.Uninstall(context, force);
             PrintSkillsReport(report);
             ThrowOnFailures(report);
-            if (!report.Actions.Any(action => action.State == SkillState.Removed))
-                PrintSkillLine(ProjectScopePointer(scope, "removed") ?? "No pyRevit skills removed.");
+            var summary = UninstallSummary(scope, report);
+            if (summary != null)
+                PrintSkillLine(summary);
+        }
+
+        /// <summary>
+        /// The closing line of <c>uninstall</c>: null when something was removed, the project-scope pointer when a
+        /// user-scope run found no copy at all, else the plain "nothing removed" line (copies that were found but kept
+        /// already have their own warning).
+        /// </summary>
+        internal static string UninstallSummary(string scope, SkillsReport report) {
+            if (report.Actions.Any(action => action.State == SkillState.Removed))
+                return null;
+            return (report.Actions.Count == 0 ? ProjectScopePointer(scope, "removed") : null) ?? "No pyRevit skills removed.";
         }
 
         private static void PrintSkillsReport(SkillsReport report) {

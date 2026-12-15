@@ -72,6 +72,18 @@ public class AgentSkillTargetTests : SkillInstallFixture {
     }
 
     [Fact]
+    public void UninstallPointsToTheProjectScopeOnlyWhenNoUserCopyWasFound() {
+        Assert.Contains("--scope=project", PyRevitCLIAgentCmds.UninstallSummary("user", Uninstall(scope: "user")));
+
+        Install(scope: "user");
+        File.WriteAllText(Skills(home, ".agents", "skills", "alpha", "notes.txt"), "my notes");
+        File.WriteAllText(Skills(home, ".agents", "skills", "beta", "notes.txt"), "my notes");
+        var kept = PyRevitCLIAgentCmds.UninstallSummary("user", Uninstall(scope: "user"));
+
+        Assert.Equal("No pyRevit skills removed.", kept);
+    }
+
+    [Fact]
     public void AnUnknownTargetOrScopeNamesTheValidValues() {
         var target = Assert.Throws<PyRevitException>(() => SkillTargets.ParseTargets("agents,nope"));
         Assert.Contains("nope", target.Message);
