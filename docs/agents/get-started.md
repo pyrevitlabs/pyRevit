@@ -16,13 +16,16 @@ pyrevit agent setup
 ```
 
 It prints one line per app and what to do next: restart those apps, then ask the assistant about
-the open Revit model. Running it again does not change registrations or skills already in place;
-it installs any missing skills and turns the agent host on if it is off, in plain and `--json`
-mode alike. An app that is not found is skipped; name it with
-`--client=<claude|codex|cursor|vscode|opencode>` to set it up anyway. An app already connected to
-a different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
-never overwritten; the line for that app says so. `--json` prints the result for scripts. If an
-administrator locks the agent host setting, the command says so and leaves it as it is.
+the open Revit model. Running it again leaves registrations and skills already in place alone,
+installs any missing skills and turns the agent host on if it is off, also with `--json`. An app
+that is not found is skipped; use `--client` to set one up anyway. An app already connected to a
+different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
+never overwritten, and the line for that app says so. If an administrator locks the agent host
+setting, the plain output says so and the setting stays as it is; `--json` does not print that note.
+Claude Code and the other apps are set up from a normal, non-elevated terminal.
+
+Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
+Code is also set up. That is harmless.
 
 The steps below do the same by hand.
 
