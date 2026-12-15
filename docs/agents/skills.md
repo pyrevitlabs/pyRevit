@@ -44,9 +44,10 @@ pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets
 pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force]
 ```
 
-`--scope=project` (default) writes below `--path`, the project root (default: the current folder),
-and never into the skills folder itself. `--scope=user` writes into the user profile and cannot be
-combined with `--path`, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+`--scope=user` (default) writes into the user profile, so the skills apply to every project, and
+cannot be combined with `--path`. `--scope=project` writes below `--path`, the project root (default: the
+current folder), and never into the skills folder itself, which `--path` may not be. Giving `--path`
+without `--scope` selects the project scope. The user folder comes from the Windows profile API, so
 `USERPROFILE` or `HOME` overrides are ignored and a user-scope run always targets the real profile.
 `--target` takes a comma-separated list; the default is `agents`.
 

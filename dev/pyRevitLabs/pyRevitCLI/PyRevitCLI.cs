@@ -547,8 +547,8 @@ namespace pyRevitCLI {
             else if (all("agent") && !all("configs")) {
                 if (all("skills")) {
                     var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
-                    var skillScope = TryGetValue("--scope") ?? PyRevitAgentSkillInstaller.DefaultScope;
                     var skillPath = TryGetValue("--path");
+                    var skillScope = PyRevitAgentSkillInstaller.ResolveScope(TryGetValue("--scope"), skillPath);
                     if (IsHelpMode)
                         PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.AgentSkills);
                     else if (all("install"))

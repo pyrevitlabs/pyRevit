@@ -126,4 +126,34 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Contains("project folder", error.Message);
         Assert.Contains(skillsFolder.Replace('/', Path.DirectorySeparatorChar), error.Message);
     }
+
+    [Fact]
+    public void TheDefaultScopeIsUserAndAPathAloneSelectsProject() {
+        Assert.Equal("user", PyRevitAgentSkillInstaller.ResolveScope(null, null));
+        Assert.Equal("project", PyRevitAgentSkillInstaller.ResolveScope(null, project));
+        Assert.Equal("project", PyRevitAgentSkillInstaller.ResolveScope("project", null));
+        Assert.Equal("user", PyRevitAgentSkillInstaller.ResolveScope("user", null));
+        Assert.Equal("user", PyRevitAgentSkillInstaller.ResolveScope("user", project));
+    }
+
+    [Fact]
+    public void TheDefaultScopeWritesUnderTheProfileAndAPathAloneWritesUnderTheProject() {
+        var defaultScope = PyRevitAgentSkillInstaller.ResolveScope(null, null);
+        PyRevitAgentSkillInstaller.Install(SkillContext.Create("agents", defaultScope, null, project, home, shipped), new SkillOptions());
+        Assert.True(File.Exists(Skills(home, ".agents", "skills", "alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(Skills(project, ".agents")));
+
+        var pathScope = PyRevitAgentSkillInstaller.ResolveScope(null, project);
+        PyRevitAgentSkillInstaller.Install(SkillContext.Create("agents", pathScope, project, project, home, shipped), new SkillOptions());
+        Assert.True(File.Exists(AgentsSkill("alpha", "SKILL.md")));
+    }
+
+    [Fact]
+    public void AnExplicitUserScopeWithAPathStaysAnError() {
+        var scope = PyRevitAgentSkillInstaller.ResolveScope("user", project);
+
+        var error = Assert.Throws<PyRevitException>(() => SkillContext.Create("agents", scope, project, project, home, shipped));
+
+        Assert.Contains("--scope=user", error.Message);
+    }
 }
