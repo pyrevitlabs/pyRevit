@@ -294,7 +294,9 @@ public class McpRunResultsTests {
             var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputChars + 10);
 
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject {
-                ["result"] = result, ["output"] = output, ["record_written"] = false,
+                ["result"] = result,
+                ["output"] = output,
+                ["record_written"] = false,
             }));
 
             Assert.Equal(result, compact["result"]);
