@@ -547,6 +547,21 @@ func main() {
 							"--title":         complete.PredictNothing,
 						},
 					},
+					"new": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--revit":    complete.PredictNothing,
+							"--template": complete.PredictNothing,
+							"--title":    complete.PredictNothing,
+						},
+					},
+					"open": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--revit": complete.PredictNothing,
+							"--title": complete.PredictNothing,
+						},
+					},
 					"lookup": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
