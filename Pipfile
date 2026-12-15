@@ -14,7 +14,6 @@ ruff = "*"
 
 [packages]
 pyyaml = ">=6.0.4"
-black = "*"
 setuptools = "==84.2.1"
 mkdocs = "*"
 mkdocstrings = "*"
