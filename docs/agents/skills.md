@@ -107,8 +107,8 @@ committed to git and checked out with other line endings is not reported as `edi
   skills folder behind a link, hides the line and never fails the call.
 
 Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
-policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the
-fallback for every client.
+policy. The MCP tools `list_skills` and `get_skill` and the server instructions remain the
+fallback for every client; the instructions differ only by the install line above.
 
 ### Skills over MCP
 
@@ -121,7 +121,7 @@ fallback for every client.
   with `server/discover` and falls back to `initialize` when that fails. `supportedVersions` is exactly
   `["2026-07-28"]`; another requested version gets error -32022 with the supported list (the echoed `requested` value is cut to 256 characters), and a missing `_meta`
   key gets -32602. Results carry `resultType: "complete"`, and `server/discover`, `tools/list`, `resources/list`,
-  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover` and `tools/list`, which list skill names and are `private` once user skills are enabled).
+  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover`, which is always `private` because its instructions carry the install line, and `tools/list`, which lists skill names and is `private` once user skills are enabled).
   A request may carry the optional `io.modelcontextprotocol/clientInfo` in `_meta`; its `name` is sent to Revit with
   that request's calls, so the agent panel can show the client, and is never remembered for later requests.
   Progress and `notifications/cancelled` work as before. `ping` still answers; `subscriptions/listen` and
@@ -152,7 +152,7 @@ To a 2026-07-28 client the server always declares the Skills extension `io.model
   that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
   page of results; a non-empty `cursor` is refused.
   `resources/directory/read` is not offered (`directoryRead` stays false).
-- The tools `list_skills` and `get_skill` and the server `instructions` are unchanged and remain the fallback for
+- The tools `list_skills` and `get_skill` and the server `instructions` remain the fallback for
   every client, including those that only speak the older revisions. The `instructions` (in `initialize` and in
   `server/discover`) list every skill by name, with the description for shipped skills only; the name of a user
   skill appears there when user skills are enabled, its description never. The extension itself never serves

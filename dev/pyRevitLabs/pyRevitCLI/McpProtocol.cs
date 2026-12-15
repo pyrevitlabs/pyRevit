@@ -101,9 +101,11 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// The <c>server/discover</c> result: the one supported version, the capabilities (the skills extension is
-        /// always declared) and the same instructions legacy clients get from <c>initialize</c>.
+        /// always declared) and the same instructions legacy clients get from <c>initialize</c>. Always cached
+        /// <c>private</c>: the instructions embed the install hint, which depends on the server's working folder and
+        /// the user profile.
         /// </summary>
-        public static JObject Discover(string instructions, string cacheScope = "public") {
+        public static JObject Discover(string instructions) {
             return Complete(new JObject {
                 ["supportedVersions"] = new JArray(Version),
                 ["capabilities"] = new JObject {
@@ -112,7 +114,7 @@ namespace pyRevitCLI {
                     ["extensions"] = new JObject { [SkillsExtensionKey] = new JObject() },
                 },
                 ["instructions"] = instructions,
-            }, cacheable: true, cacheScope);
+            }, cacheable: true, cacheScope: "private");
         }
     }
 }

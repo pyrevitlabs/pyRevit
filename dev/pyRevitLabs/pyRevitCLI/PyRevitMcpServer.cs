@@ -168,7 +168,7 @@ namespace pyRevitCLI {
                             Write(Result(id, Envelope(modern, new JObject())));
                             break;
                         case "server/discover" when modern:
-                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.InstructionsForThisProcess(PyRevitAgentSkills.Load()), SkillNamesCacheScope())));
+                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.InstructionsForThisProcess(PyRevitAgentSkills.Load()))));
                             break;
                         case "skills/list" when modern:
                         case "skills/get" when modern:
