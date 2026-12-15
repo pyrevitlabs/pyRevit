@@ -11688,7 +11688,7 @@ added family and type, system types included), <code>modified</code> (the same f
 <code>lookup_revit_api</code> call to make, for example <code>'Collector' does not exist in
 Autodesk.Revit.DB</code> or <code>check the overloads of 'FilteredElementCollector.OfCategory'</code>.</p>
 <p>If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. When the run record could not be written, the MCP server skips its own inline limits
+and adds a warning. When the run record could not be written, the MCP server skips its result and output limits
 for that response, since <code>get_run</code> may have nothing to page; the host's limits still apply. The corresponding <code>get_run</code> record can be incomplete or unavailable.</p>
 <p>Every tool that talks to Revit accepts an optional <code>revit</code> argument (a year such as
 <code>"2024"</code>, a process id or a clone name) for when several Revit sessions run.
