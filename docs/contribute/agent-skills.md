@@ -12,7 +12,7 @@ The skills under `pyrevitlib/pyrevit/agent/skills` are read by an agent whenever
 
 An illustrative bullet that breaks rules 3 and 4, because the added sentences cover cases an agent meets rarely or can read from the error message:
 
-> Open a transaction with `revit.Transaction("name")` before any change. An exception inside the block rolls the transaction back and logs the error. Pass `swallow_errors=True` to suppress failure dialogs and `nested=True` to open a sub-transaction.
+> Open a transaction with `revit.Transaction("name")` before any change. An exception inside the block rolls the transaction back and logs the error. Pass `swallow_errors=True` to suppress failure dialogs.
 
 The same bullet after the rules:
 
