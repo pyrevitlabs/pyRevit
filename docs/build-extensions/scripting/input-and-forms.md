@@ -107,7 +107,7 @@ if selected_option == 'Option 2':
     do_stuff()
 ```
 
-The dialog shows `message`. `title` sets the window's `Title` property, which defaults to `Command Options`; the dialog has no caption bar, so it does not draw the title.
+The dialog shows `message`. `title` sets the window's `Title` property; the dialog has no caption bar, so it does not draw the title. The default is in the [`CommandSwitchWindow`](../../reference/pyrevit/forms/index.md#pyrevit.forms.CommandSwitchWindow) reference.
 
 ![](../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-22-03-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png)
 
