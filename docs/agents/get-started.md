@@ -22,7 +22,12 @@ installs any missing skills and turns the agent host on if it is off, also with 
 that is not found is skipped; use `--client` to set one up anyway. An app already connected to a
 different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
 never overwritten, and the line for that app says so. If an administrator locks the agent host
-setting, the plain output says so and the setting stays as it is; `--json` does not print that note.
+setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
+alone when run from an elevated terminal, because that can change the machine-wide setting; run
+`pyrevit configs agent enable` on purpose there. `--json` prints no host note, so check it with
+`pyrevit configs agent`. If `CODEX_HOME` is set, setup reads Codex's registration from it, and
+writes the config file directly only when it is an absolute folder inside your profile; otherwise
+use the `codex` command line tool.
 Claude Code and the other apps are set up from a normal, non-elevated terminal.
 
 Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
