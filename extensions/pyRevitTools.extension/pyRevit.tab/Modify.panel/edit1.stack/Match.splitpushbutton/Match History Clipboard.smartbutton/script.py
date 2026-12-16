@@ -1,9 +1,8 @@
-from pyrevit import DB, UI, forms
+from pyrevit import DB, UI
 from pyrevit.revit import events, ui
 from pyrevit.framework import Threading, System
 import pyrevit.extensions as exts
 from pyrevit.coreutils.ribbon import ICON_MEDIUM
-from panes.clipboard.pane import MatchHistoryClipboard
 
 _DOC_OPENED_SLOT = "pyRevitTools.MatchHistoryClipboard.DocumentOpened"
 _VISIBILITY_SLOT = "pyRevitTools.MatchHistoryClipboard.DockableFrameVisibilityChanged"
@@ -20,6 +19,9 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
         ui_button_cmp.set_icon(icon, icon_size=ICON_MEDIUM)
 
     def update_icon_from_pane():
+        from pyrevit import forms
+        from panes.clipboard.pane import MatchHistoryClipboard
+
         try:
             if forms.is_registered_dockable_panel(MatchHistoryClipboard):
                 dockable = forms.get_dockable_panel(MatchHistoryClipboard)
@@ -79,6 +81,9 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
 
 if __name__ == "__main__":
+    from pyrevit import forms
+    from panes.clipboard.pane import MatchHistoryClipboard
+
     if forms.is_registered_dockable_panel(MatchHistoryClipboard):
         dockable_panel = forms.get_dockable_panel(MatchHistoryClipboard)
         forms.toggle_dockable_panel(MatchHistoryClipboard, not dockable_panel.IsShown())
