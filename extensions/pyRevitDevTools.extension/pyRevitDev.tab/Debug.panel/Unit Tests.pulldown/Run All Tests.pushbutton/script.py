@@ -14,6 +14,7 @@ OPT_IN_MODULES = frozenset(
         "test_create_view_helpers",
         "test_dynamo_execution",
         "test_forms_parity",
+        "test_reload_gc",
         "test_revit_api_catalog",
         "test_ribbon_control_ids",
     ]
