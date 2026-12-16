@@ -59,6 +59,9 @@ def load(xlfile, sheets=[], columns=[], datatype=None, headers=True):
         (dict[str, dict[str, Any]]): Excel data grouped by worksheet.
             Each worksheet is a dictionary with `headers` and `rows`.
 
+    Raises:
+        xlrd.XLRDError: The file is empty or is not a readable workbook.
+
     Note:
         The file is read into memory and closed before parsing, so it can be
         renamed or deleted as soon as this returns. Opening it by path would
@@ -67,6 +70,8 @@ def load(xlfile, sheets=[], columns=[], datatype=None, headers=True):
     xldata = {}
     with open(xlfile, "rb") as xlstream:
         xlcontents = xlstream.read()
+    if not xlcontents:
+        raise xlrd.XLRDError("Excel file is empty: %s" % xlfile)
     xlwb = xlrd.open_workbook(file_contents=xlcontents)
     for xlsheet in xlwb.sheets():
         if sheets:

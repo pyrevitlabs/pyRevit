@@ -110,6 +110,16 @@ class ExcelInteropTests(unittest.TestCase):
             xl.load(path),
         )
 
+    def test_empty_file_raises_xlrd_error(self):
+        """A zero-byte file raises XLRDError naming the file, not a TypeError."""
+        path = os.path.join(self.tempdir, "empty.xlsx")
+        open(path, "wb").close()
+
+        with self.assertRaises(xlrd.XLRDError) as raised:
+            xl.load(path)
+
+        self.assertIn(path, str(raised.exception))
+
     def test_clock_shim_stays_inside_xlrd(self):
         """Only xlrd's book module gets a clock; the stdlib time module is unchanged."""
         self.assertTrue(callable(xlrd.book.time.clock))

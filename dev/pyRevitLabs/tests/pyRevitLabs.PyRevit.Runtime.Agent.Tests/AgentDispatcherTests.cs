@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 
 using Autodesk.Revit.UI;
@@ -12,7 +13,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private static readonly TimeSpan Long = TimeSpan.FromSeconds(10);
 
         private static AgentDispatcher StartDispatcher() {
-            var dispatcher = new AgentDispatcher(TimeSpan.Zero);
+            return StartDispatcherWith(new AgentDispatcher(TimeSpan.Zero));
+        }
+
+        private static AgentDispatcher StartDispatcherWithOpenDialogs(Func<IList<string>> openDialogs) {
+            return StartDispatcherWith(new AgentDispatcher(
+                TimeSpan.Zero, AgentWindows.IsModalDialogOpen, TimeSpan.FromSeconds(1.5), openDialogs));
+        }
+
+        private static AgentDispatcher StartDispatcherWith(AgentDispatcher dispatcher) {
             var mainThread = new object();
             dispatcher.Attach(new ExternalEvent {
                 OnRaise = () => {
@@ -92,6 +101,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 blockingCall.Set();
             }
             Assert.Equal("next", dispatcher.Invoke(app => "next", Long).Value<string>());
+        }
+
+        [Fact]
+        public void BusyErrorBlamesTheEarlierRunWhenNoDialogIsOpen() {
+            var dispatcher = StartDispatcherWithOpenDialogs(() => new string[0]);
+            using (var release = new ManualResetEventSlim())
+            using (var started = new ManualResetEventSlim()) {
+                var first = System.Threading.Tasks.Task.Run(() => dispatcher.Invoke(app => {
+                    started.Set();
+                    release.Wait();
+                    return "first";
+                }, Long));
+                Assert.True(started.Wait(Long));
+
+                var busy = Assert.Throws<AgentException>(
+                    () => dispatcher.Invoke(app => "later", TimeSpan.FromMilliseconds(300)));
+
+                Assert.Equal(AgentException.NotRunCode, busy.Code);
+                Assert.Contains("An earlier agent request has been running for", busy.Message);
+                Assert.Contains("Revit stays busy until it finishes", busy.Message);
+                Assert.DoesNotContain("waiting on", busy.Message);
+                release.Set();
+                Assert.Equal("first", first.GetAwaiter().GetResult().Value<string>());
+            }
         }
 
         [Fact]
