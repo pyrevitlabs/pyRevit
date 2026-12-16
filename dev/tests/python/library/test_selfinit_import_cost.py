@@ -10,6 +10,8 @@ TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
 import ast
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -32,8 +34,32 @@ def _selfinit_scripts():
     return scripts
 
 
+def _is_main_guard(node):
+    test = node.test
+    return (
+        isinstance(test, ast.Compare)
+        and isinstance(test.left, ast.Name)
+        and test.left.id == "__name__"
+    )
+
+
+def _load_time_statements(body):
+    for node in body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        yield node
+        for field in ("body", "orelse", "finalbody"):
+            if field == "body" and isinstance(node, ast.If) and _is_main_guard(node):
+                continue
+            children = getattr(node, field, None)
+            if isinstance(children, list):
+                yield from _load_time_statements(children)
+        for handler in getattr(node, "handlers", []):
+            yield from _load_time_statements(handler.body)
+
+
 def _module_level_imports(tree):
-    for node in tree.body:
+    for node in _load_time_statements(tree.body):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 yield alias.name
@@ -87,3 +113,37 @@ def test_selfinit_scripts_are_discovered():
 def test_selfinit_script_does_not_import_heavy_modules_at_load(script):
     found = _heavy_imports(script, _search_dirs(script), set())
     assert not found, found
+
+
+WINDOW_MODULES = (
+    ROOT
+    / "extensions/pyRevitCore.extension/pyRevit.tab/pyRevit.panel"
+    / "Settings.smartbutton/settings_ui.py",
+    ROOT
+    / "extensions/pyRevitCore.extension/pyRevit.tab/pyRevit.panel"
+    / "Extensions.smartbutton/extensions_ui.py",
+)
+
+
+@pytest.mark.parametrize("module", WINDOW_MODULES, ids=lambda path: path.name)
+def test_window_module_compiles(module):
+    compile(module.read_text(encoding="utf-8-sig"), str(module), "exec")
+
+
+@pytest.mark.parametrize("module", WINDOW_MODULES, ids=lambda path: path.name)
+def test_window_module_has_no_undefined_names(module):
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ruff",
+            "check",
+            "--select",
+            "F821",
+            "--no-cache",
+            str(module),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

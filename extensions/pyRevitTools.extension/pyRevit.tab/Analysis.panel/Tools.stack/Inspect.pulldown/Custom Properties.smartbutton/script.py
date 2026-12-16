@@ -33,10 +33,10 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
         ui_button_cmp.set_icon(icon, icon_size=ICON_MEDIUM)
 
     def update_icon_from_pane():
-        from pyrevit import forms
-        from panes.customprops.pane import CustomPropertiesPanel
-
         try:
+            from pyrevit import forms
+            from panes.customprops.pane import CustomPropertiesPanel
+
             dockable = forms.get_dockable_panel(CustomPropertiesPanel.panel_id)
             set_icon(dockable.IsShown())
         except Exception:
