@@ -82,6 +82,11 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
         File.WriteAllText(Path.Combine(ExtensionPath(name), ".git", "config"), "[core");
     }
 
+    private void CopyWithAnEmptyGitFolder(string name) {
+        CopyByHand(name);
+        Directory.CreateDirectory(Path.Combine(ExtensionPath(name), ".git"));
+    }
+
     private string InstalledContent(string name) => File.ReadAllText(FileIn(ExtensionPath(name))).Trim();
 
     private static string CliPath() {
@@ -159,6 +164,7 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
     public async Task UpdateAllContinuesAfterAFailedUpdate() {
         CloneThenLoseTheRemote("Broken");
         CloneThenDamageTheConfig("Damaged");
+        CopyWithAnEmptyGitFolder("Emptied");
         CloneThenPublish("Tracked");
 
         var (exitCode, output, error) = await UpdateAll();
@@ -166,6 +172,7 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
         Assert.True(exitCode == -1, output + error);
         Assert.Contains("Broken: could not update", error);
         Assert.Contains("Damaged: could not update", error);
+        Assert.Contains("Emptied: could not update", error);
         Assert.Equal(Published, InstalledContent("Tracked"));
     }
 
@@ -177,12 +184,14 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
     [Trait("Purpose", "Regression")]
     public async Task CheckAllContinuesAfterARepositoryThatCannotBeOpened() {
         CloneThenDamageTheConfig("Damaged");
+        CopyWithAnEmptyGitFolder("Emptied");
         CloneThenPublish("Tracked");
 
         var (exitCode, output, error) = await UpdateAll("--check");
 
         Assert.True(exitCode == -1, output + error);
         Assert.Contains("Damaged: could not check for updates", error);
+        Assert.Contains("Emptied: could not check for updates", error);
         Assert.Contains("Tracked: 1 commit behind origin/", output);
     }
 }

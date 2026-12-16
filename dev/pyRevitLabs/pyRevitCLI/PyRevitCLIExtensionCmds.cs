@@ -356,7 +356,7 @@ namespace pyRevitCLI {
         UpdateAllExtensions(GitInstallerCredentials credentials) {
             foreach (var ext in PyRevitExtensions.GetInstalledExtensions().OrderBy(x => x.Name)) {
                 try {
-                    if (GitInstaller.HasConfiguredUpstream(ext.InstallPath))
+                    if (TracksRemoteBranch(ext))
                         PyRevitExtensions.UpdateExtension(ext, credentials);
                     else
                         PrintSkippedExtension(ext);
@@ -366,6 +366,18 @@ namespace pyRevitCLI {
                     Environment.ExitCode = -1;
                 }
             }
+        }
+
+        /// <summary>
+        /// Tells whether the extension is on a branch that tracks a remote branch. A folder with no <c>.git</c>
+        /// does not; a <c>.git</c> that is not a repository throws, so that a damaged clone is not skipped.
+        /// </summary>
+        private static bool
+        TracksRemoteBranch(PyRevitExtension ext) {
+            var gitPath = Path.Combine(ext.InstallPath, ".git");
+            if ((Directory.Exists(gitPath) || File.Exists(gitPath)) && !GitInstaller.IsValidRepo(ext.InstallPath))
+                throw new PyRevitException(string.Format("\"{0}\" is not a valid Git repository", gitPath));
+            return GitInstaller.HasConfiguredUpstream(ext.InstallPath);
         }
 
         private static void
@@ -391,7 +403,7 @@ namespace pyRevitCLI {
             int exitCode = 0;
             foreach (var ext in extensions) {
                 try {
-                    if (all && !GitInstaller.HasConfiguredUpstream(ext.InstallPath)) {
+                    if (all && !TracksRemoteBranch(ext)) {
                         PrintSkippedExtension(ext);
                         continue;
                     }
