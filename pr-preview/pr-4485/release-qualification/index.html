@@ -12158,7 +12158,7 @@
 </tr>
 <tr>
 <td>Start Revit after the CLI <code>.msi</code> ran next to a verified full install</td>
-<td>The <code>.msi</code> runs <code>detach --all</code> without checking for a full install, so Revit starts without pyRevit and nothing is expected to load. Record this outcome</td>
+<td>The <code>.msi</code> runs <code>detach --all</code> without checking for a full install, so Revit starts without pyRevit and nothing is expected to load. This does not fail qualification; the outcome is recorded</td>
 </tr>
 <tr>
 <td>Uninstall, from an install whose add-in manifests are still present (not one the CLI <code>.msi</code> already detached)</td>
@@ -12166,7 +12166,7 @@
 </tr>
 </tbody>
 </table>
-<p>A silent install on a machine that had the development extensions must pass <code>/TYPE=custom /COMPONENTS="core,ext,dev"</code> (add <code>learn</code> for the tutorials extension), so that the installed components do not depend on a stored selection. <code>dev</code> and <code>learn</code> belong to the <code>custom</code> setup type only, so a silent install that selects them neither way does not reliably keep them.</p>
+<p>A silent pyRevit installer run on a machine that had the development extensions must pass <code>/TYPE=custom /COMPONENTS="core,ext,dev"</code> (add <code>learn</code> for the tutorials extension), so that the installed components do not depend on a stored selection. <code>dev</code> and <code>learn</code> belong to the <code>custom</code> setup type only, so a silent pyRevit installer run that selects them neither way does not reliably keep them.</p>
 <h3 id="revit-years">Revit years</h3>
 <p>pyRevit loads on every supported Revit year (see <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/AGENTS.md#supported-revit-versions">Supported Revit versions</a>). The integration workflow proves the load for 2022-2027. Revit 2021 is outside it and always needs a manual start.</p>
 <p>On each year that is installed: start a session, check that the startup log has no error, run <strong>Reload</strong>, and run one IronPython, one CPython and one C# button, for example from DevTools <strong>Bundle Tests</strong>. Passed when all of them complete. List the years that are not installed under <em>Not covered</em>.</p>
