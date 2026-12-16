@@ -468,10 +468,16 @@ namespace pyRevitCLI {
         /// The line with every quoted key-like token that denotes a bare-key name rewritten as that bare name, so
         /// <c>"\u0070yrevit"</c> and <c>'pyrevit'</c> compare equal to <c>pyrevit</c>. The one place key identity is
         /// normalised; every header and key regex runs on this form. A basic string whose escapes cannot be decoded
-        /// becomes <c>pyrevit</c>, so anything that might be pyrevit fails closed. Comments and multiline strings
+        /// is left as written (it never matches a name) and reported through <paramref name="undecodable"/>, which
+        /// readers treat as "might be pyrevit" and the writer as a reason to refuse. Comments and multiline strings
         /// are left alone.
         /// </summary>
         private static string KeyForm(string line) {
+            return KeyForm(line, out _);
+        }
+
+        private static string KeyForm(string line, out bool undecodable) {
+            undecodable = false;
             var result = new StringBuilder();
             var pos = 0;
             while (pos < line.Length) {
@@ -494,7 +500,8 @@ namespace pyRevitCLI {
                 }
                 var inner = line.Substring(pos + 1, close - pos - 1);
                 var name = c == '"' && inner.Contains('\\') ? TryDecodeBasicString(inner) : inner;
-                result.Append(name == null ? PyRevitCLIAgentCmds.McpServerName : BareKey.IsMatch(name) ? name : line.Substring(pos, close - pos + 1));
+                undecodable |= name == null;
+                result.Append(name != null && BareKey.IsMatch(name) ? name : line.Substring(pos, close - pos + 1));
                 pos = close + 1;
             }
             return result.ToString();
@@ -509,7 +516,20 @@ namespace pyRevitCLI {
 
         private static readonly Regex PyRevitKeyInInlineValue = new Regex(@"(?:^|[{,\s])" + PyRevitKey + @"\s*[.=]");
 
+        private static int FirstUndecodableLine(List<string> lines) {
+            var insideString = InsideStringMask(lines);
+            for (var i = 0; i < lines.Count; i++) {
+                KeyForm(lines[i], out var undecodable);
+                if (undecodable && !insideString[i])
+                    return i;
+            }
+            return -1;
+        }
+
         private static void RejectUnsupportedDefinition(List<string> lines) {
+            var undecodable = FirstUndecodableLine(lines);
+            if (undecodable >= 0)
+                throw new PyRevitException($"config.toml has a string with an escape pyrevit cannot read on line {undecodable + 1}, so it is not edited; fix it or register by hand.");
             var line = UnsupportedDefinitionLines(lines).DefaultIfEmpty(-1).First();
             if (line >= 0)
                 throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {line + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
@@ -641,7 +661,7 @@ namespace pyRevitCLI {
         /// Fails closed: whenever pyrevit is defined but the command cannot be fully understood, the result is
         /// <see cref="UnreadableCommand"/>, which never equals this install, so the registration counts as another
         /// install's and is never replaced or removed without force. That covers a missing or empty command, a
-        /// multiline, triple-quoted or non-string value, a bad or truncated escape, and a definition as a dotted key,
+        /// multiline, triple-quoted or non-string value, a bad or truncated escape anywhere in the file, and a definition as a dotted key,
         /// inline table or array of tables that mentions pyrevit (or cannot be shown not to). An inline
         /// <c>mcp_servers</c> table with no pyrevit key is absence (null); the writer still refuses to edit it, so
         /// setup reports that client as failed with the writer's message. The key may be bare or quoted, and the value a single-line basic string
@@ -649,7 +669,7 @@ namespace pyRevitCLI {
         /// </remarks>
         public static string ReadCommand(string text) {
             var lines = SplitLines(text.TrimStart('\uFEFF'));
-            if (UnsupportedDefinitionLines(lines).Any(line => MayDefinePyRevit(lines, line)))
+            if (FirstUndecodableLine(lines) >= 0 || UnsupportedDefinitionLines(lines).Any(line => MayDefinePyRevit(lines, line)))
                 return UnreadableCommand;
             if (!FindBlock(lines, out var start, out var end))
                 return null;
