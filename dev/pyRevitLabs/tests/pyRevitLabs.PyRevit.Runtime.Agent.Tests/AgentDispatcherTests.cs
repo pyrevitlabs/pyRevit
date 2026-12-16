@@ -104,7 +104,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal("next", dispatcher.Invoke(app => "next", Long).Value<string>());
         }
 
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4115: with no dialog open, the busy error blames the earlier run.
+        /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public async Task BusyErrorBlamesTheEarlierRunWhenNoDialogIsOpen() {
             var dispatcher = StartDispatcherWithOpenDialogs(() => new string[0]);
             using (var release = new ManualResetEventSlim())

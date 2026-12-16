@@ -20,6 +20,8 @@ import time
 import unittest
 import warnings
 
+import pytest
+
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), *[os.pardir] * 4))
 SITE_PACKAGES = os.path.join(REPO_ROOT, "site-packages")
 XL_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "interop", "xl.py")
@@ -110,8 +112,9 @@ class ExcelInteropTests(unittest.TestCase):
             xl.load(path),
         )
 
+    @pytest.mark.regression
     def test_empty_file_raises_xlrd_error(self):
-        """A zero-byte file raises XLRDError naming the file, not a TypeError."""
+        """A zero-byte file raises XLRDError naming the file, not a TypeError (issue #4115)."""
         path = os.path.join(self.tempdir, "empty.xlsx")
         open(path, "wb").close()
 

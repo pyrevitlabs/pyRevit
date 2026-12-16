@@ -148,7 +148,11 @@ public sealed class NotifyIssuesModuleTests
         }
     }
 
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4115: a deleted WIP comment is replaced by a fresh one.
+    /// </summary>
     [TestMethod]
+    [TestCategory("Regression")]
     public async Task NotifyTicketsAsync_posts_a_fresh_comment_when_the_previous_wip_comment_was_deleted()
     {
         var issues = new FakeIssueComments { UpdateFails = HttpStatusCode.NotFound };
