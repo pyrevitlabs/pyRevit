@@ -10,7 +10,7 @@ rebuild:
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and `list_skills` gives back a list cut short. Keep the first 512
   characters self-contained: Codex keeps only those. `{install_hint}` is replaced with one line,
-  "Skills are also available as files: run `pyrevit agent skills install`.", or with nothing.
+  "Skills are also available as files: run `pyrevit agent skills install` (add `--target=claude` for Claude Code).", or with nothing.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
   front matter, and may hold more markdown files. What a skill line may contain is set by
   [Agent skill content](../contribute/agent-skills.md).
@@ -40,9 +40,10 @@ Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skill
 can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
 
 ```
-pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix]
-pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>]
-pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force]
+pyrevit agent skills [(-h | --help)]
+pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [(-h | --help)]
+pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [(-h | --help)]
+pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [(-h | --help)]
 ```
 
 `--scope=user` (default) writes into the user profile, so the skills apply to every project, and
@@ -100,7 +101,7 @@ committed to git and checked out with other line endings is not reported as `edi
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
   `--target=claude`.
 - The server adds one line to its instructions, "Skills are also available as files: run
-  `pyrevit agent skills install`.", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the
+  `pyrevit agent skills install` (add `--target=claude` for Claude Code).", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the
   shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
   first 256 folders of each skills folder and reads no skill files, so a stale or edited copy counts as
   installed. The working folder is whatever the client launched the server with, often not your project, so
@@ -115,8 +116,9 @@ fallback for every client; the instructions differ only by the install line abov
 
 `pyrevit mcp` speaks two protocol revisions on one process, chosen per request:
 
-- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets exactly the
-  stateful behavior and output of earlier releases.
+- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets the
+  stateful behavior and result shape of earlier releases. Its `instructions` are the current text, which adds the
+  install line when no installed copy is found.
 - **2026-07-28**: a request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` and
   `io.modelcontextprotocol/clientCapabilities` is answered statelessly; there is no handshake. A client probes
   with `server/discover` and falls back to `initialize` when that fails. `supportedVersions` is exactly
