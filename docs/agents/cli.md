@@ -27,7 +27,7 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 | `pyrevit agent capture` | Saves a PNG of a view, like `capture_view` |
 | `pyrevit agent inspect` | Describes elements by id, like `inspect_elements` |
 | `pyrevit agent lookup` | Looks up a Revit API type or member, like `lookup_revit_api` |
-| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one. It prints the result and output within the same [inline limits](tools.md#calls-and-results) as the MCP tools. A script that needs a larger result reads it from `response.json` in the printed `run_dir`, the record `pyrevit agent show` prints for a person |
+| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one. It prints the result and output within the same [inline limits](tools.md#calls-and-results) as the MCP tools. A script that needs a larger result reads `result` from `response.json` in the printed `run_dir`, or the file `result_path` names when the result was over the host's 262,144-character limit. `response.json` also holds `os_user` and `revit_user`, so pass on only the fields you need |
 | `pyrevit agent runs` | Lists recent runs |
 | `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id |
 | `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
