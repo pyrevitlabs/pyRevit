@@ -35,7 +35,8 @@ namespace pyRevitCLI {
 
     /// <summary>
     /// Returned (not thrown) by <see cref="SetupContext.InstallSkills"/> when skills were written but the installer
-    /// also had something to say; the message ends up in the client's detail and the client is not a failure.
+    /// also had something to say; the message, which must start with "skills installed", is appended to the client's
+    /// detail and the client is not a failure.
     /// </summary>
     internal sealed class SkillWarning : Exception {
         public SkillWarning(string message) : base(message) { }
@@ -275,7 +276,7 @@ namespace pyRevitCLI {
             if (skills == null)
                 return new SetupResult(client, outcome, detail + ", skills installed", true);
             if (skills is SkillWarning)
-                return new SetupResult(client, outcome, detail + ", skills installed, but " + skills.Message, true);
+                return new SetupResult(client, outcome, detail + ", " + skills.Message, true);
             return new SetupResult(client, outcome, detail + ", skills not installed: " + skills.Message, false);
         }
     }

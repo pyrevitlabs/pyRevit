@@ -873,14 +873,21 @@ namespace pyRevitCLI {
             var context = SkillContext.Create(
                 PyRevitAgentSetup.SkillsTarget(kind), "user", null, Environment.CurrentDirectory, home, shippedSkillsDir);
             var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
+            var written = report.Actions.Count(action => action.State == SkillState.Installed || action.State == SkillState.Updated || action.State == SkillState.Current);
             var notWritten = report.Actions
                 .Where(action => action.State != SkillState.Installed && action.State != SkillState.Updated && action.State != SkillState.Current)
                 .Select(action => $"{action.Skill} ({action.State.Label()})")
                 .ToList();
+            var warnings = report.Warnings
+                .Select(warning => System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim())
+                .ToList();
+            var replaceCommand = $"To replace edited skills run 'pyrevit agent skills install --scope=user --target={PyRevitAgentSetup.SkillsTarget(kind)} --force'.";
+            if (notWritten.Count > 0 && written == 0)
+                throw new PyRevitException($"no skills installed ({string.Join(", ", notWritten)}): {string.Join(" ", warnings)} {replaceCommand}");
             if (notWritten.Count > 0)
-                throw new PyRevitException(string.Join(", ", notWritten.Concat(report.Warnings)));
-            if (report.Warnings.Count > 0)
-                throw new SkillWarning($"{report.Warnings.Count} warning(s): {string.Join(" ", report.Warnings)}");
+                throw new SkillWarning($"skills installed except {string.Join(", ", notWritten)}: {string.Join(" ", warnings)} {replaceCommand}");
+            if (warnings.Count > 0)
+                throw new SkillWarning($"skills installed, but {warnings.Count} warning(s): {string.Join(" ", warnings)}");
         }
 
         /// <summary>

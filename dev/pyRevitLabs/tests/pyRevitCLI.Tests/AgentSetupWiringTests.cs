@@ -127,7 +127,26 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Equal(SetupOutcome.AlreadySetUp, second.Outcome);
         Assert.False(second.SkillsInstalled);
         Assert.Contains("alpha", second.Detail);
+        Assert.Contains("pyrevit agent skills install --scope=user --target=agents --force", second.Detail);
+        Assert.DoesNotContain("Use --force to replace it", second.Detail);
         Assert.Equal("edited by hand\n", File.ReadAllText(skill));
+    }
+
+    [Fact]
+    public void OneEditedSkillIsNamedWhileTheOthersStayInstalled() {
+        var beta = Directory.CreateDirectory(Path.Combine(shipped, "beta")).FullName;
+        File.WriteAllText(Path.Combine(beta, "SKILL.md"), "---\nname: beta\ndescription: Use when testing beta.\n---\nbody\n");
+        Run("cursor");
+        File.WriteAllText(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md"), "edited by hand\n");
+
+        var second = Run("cursor").Single();
+
+        Assert.Equal(SetupOutcome.AlreadySetUp, second.Outcome);
+        Assert.True(second.SkillsInstalled);
+        Assert.Contains("skills installed except alpha (edited)", second.Detail);
+        Assert.DoesNotContain("beta (", second.Detail);
+        Assert.Contains("--target=agents --force", second.Detail);
+        Assert.DoesNotContain("Use --force to replace it", second.Detail);
     }
 
     [Fact]

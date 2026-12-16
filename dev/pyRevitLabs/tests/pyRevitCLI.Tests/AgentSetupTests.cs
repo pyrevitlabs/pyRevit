@@ -188,7 +188,7 @@ public class AgentSetupTests {
     public void SkillWarningsAreReportedWithoutFailingTheClient() {
         var probe = new Probe();
         var context = probe.Context(new[] { "claude" });
-        context.InstallSkills = _ => new SkillWarning("1 warning(s): Skipped gamma");
+        context.InstallSkills = _ => new SkillWarning("skills installed, but 1 warning(s): Skipped gamma");
         var result = PyRevitAgentSetup.Run(context).Single();
 
         Assert.Equal(SetupOutcome.Connected, result.Outcome);
