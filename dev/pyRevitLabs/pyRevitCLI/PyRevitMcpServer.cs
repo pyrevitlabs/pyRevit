@@ -713,8 +713,17 @@ namespace pyRevitCLI {
                 }
             }
             if (paging)
-                return new JObject { ["run_id"] = run.Value<string>("run_id") ?? runId, ["result_page"] = run["result_page"] ?? JValue.CreateNull() };
+                return new JObject { ["run_id"] = run.Value<string>("run_id") ?? RunIdOf(runDir), ["result_page"] = run["result_page"] ?? JValue.CreateNull() };
             return PageFirst(run);
+        }
+
+        /// <summary>
+        /// The run id a run folder is named after (<c>&lt;timestamp&gt;-&lt;run_id&gt;</c>), for a record that
+        /// lost its own, so a call by request id never echoes the request id as the run id.
+        /// </summary>
+        private static string RunIdOf(string runDir) {
+            var name = Path.GetFileName(runDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            return name.Substring(name.LastIndexOf('-') + 1);
         }
 
         /// <summary>Room left in a default page for its offset, length and total and the reply around it.</summary>

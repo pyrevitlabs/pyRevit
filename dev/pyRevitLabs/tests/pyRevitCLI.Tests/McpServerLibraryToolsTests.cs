@@ -947,6 +947,15 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void PagingByRequestIdARecordWithoutARunIdReturnsTheRunFoldersId() {
+        host.AddRun("abc123def456", response: "{\"result\":{\"x\":1}}", requestId: "req-0123456789ab");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "req-0123456789ab", ["offset"] = 0 })));
+
+        Assert.Equal("abc123def456", run.Value<string>("run_id"));
+    }
+
+    [Fact]
     public void GetRunLeavesOutTheUserNamesOfTheRecord() {
         host.AddRun("abc123def456", response: "{\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}");
 

@@ -135,7 +135,7 @@ namespace pyRevitCLI {
         internal const string McpReadResult = "Read it a page at a time with get_run(run_id, offset=0)";
 
         /// <summary>Where an MCP agent finds output <see cref="LimitInline"/> cut.</summary>
-        internal const string McpReadOutput = "get_run(run_id) returns the recorded output";
+        internal const string McpReadOutput = "get_run(run_id) holds the recorded output, up to 65,536 characters, after any result page; a client that cuts long replies may keep only its start";
 
         /// <summary>
         /// Where a shell caller reads a result <see cref="LimitInline"/> summarized: the record
