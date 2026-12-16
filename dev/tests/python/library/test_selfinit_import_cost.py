@@ -1,0 +1,89 @@
+"""Keep the heavy pyrevit imports out of the session-load selfinit scripts (#4334).
+
+Every smartbutton `__selfinit__` runs while the ribbon is built, in an engine
+that imports pyrevitlib from scratch. A module-level import of `pyrevit.forms`
+there, directly or through a bundle or extension lib module, is paid on every
+session even though forms are only needed once the button is clicked.
+"""
+
+TEST_ENVIRONMENT = "HostFree"
+TEST_LEVEL = "Unit"
+
+import ast
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[4]
+EXTENSIONS = (
+    ROOT / "extensions/pyRevitCore.extension",
+    ROOT / "extensions/pyRevitTools.extension",
+)
+HEAVY = ("pyrevit.forms", "pyrevit.revit.valuecodec")
+
+
+def _selfinit_scripts():
+    scripts = []
+    for extension in EXTENSIONS:
+        for script in sorted(extension.rglob("script.py")):
+            if "def __selfinit__" in script.read_text(encoding="utf-8-sig"):
+                scripts.append(script)
+    return scripts
+
+
+def _module_level_imports(tree):
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            yield node.module
+            for alias in node.names:
+                yield node.module + "." + alias.name
+
+
+def _local_module(name, search_dirs):
+    parts = name.split(".")
+    for directory in search_dirs:
+        for end in range(len(parts), 0, -1):
+            base = directory.joinpath(*parts[:end])
+            for candidate in (base.with_suffix(".py"), base / "__init__.py"):
+                if candidate.is_file():
+                    return candidate
+    return None
+
+
+def _heavy_imports(path, search_dirs, seen):
+    if path in seen:
+        return []
+    seen.add(path)
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+    found = []
+    for name in _module_level_imports(tree):
+        if name in HEAVY:
+            found.append("%s imports %s" % (path.name, name))
+            continue
+        local = _local_module(name, search_dirs)
+        if local is not None:
+            found.extend(_heavy_imports(local, search_dirs, seen))
+    return found
+
+
+def _search_dirs(script):
+    extension = next(e for e in EXTENSIONS if e in script.parents)
+    return [script.parent, extension / "lib"]
+
+
+def test_selfinit_scripts_are_discovered():
+    names = {script.parent.name for script in _selfinit_scripts()}
+    assert {"Extensions.smartbutton", "Settings.smartbutton"} <= names
+    assert "Update.smartbutton" in names
+
+
+@pytest.mark.parametrize(
+    "script", _selfinit_scripts(), ids=lambda path: path.parent.name
+)
+def test_selfinit_script_does_not_import_heavy_modules_at_load(script):
+    found = _heavy_imports(script, _search_dirs(script), set())
+    assert not found, found
