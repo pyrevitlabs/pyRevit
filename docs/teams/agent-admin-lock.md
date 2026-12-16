@@ -7,17 +7,7 @@ host off because model data must not leave the company. Pins live in the `[agent
 of the machine-wide config, `%ProgramData%\pyRevit\pyRevit_config.ini`, and override the user's
 `[agent]` values.
 
-```text
-pyrevit configs agent lock                          list the pinned settings
-pyrevit configs agent lock enabled (true | false)
-pyrevit configs agent lock policy (readonly | ask | auto)
-pyrevit configs agent lock engine (ironpython | cpython)
-pyrevit configs agent lock skills (true | false)
-pyrevit configs agent lock reckless (true | false)
-pyrevit configs agent lock sessionstart (user | auto)
-pyrevit configs agent lock recordingstart (user | auto)
-pyrevit configs agent unlock (enabled | policy | engine | skills | reckless | sessionstart | recordingstart | --all)
-```
+`pyrevit configs agent lock` without a setting lists the pinned settings, `lock <setting> <value>` pins one and `unlock <setting>` or `unlock --all` removes pins; the usage is in the [command reference](../cli/reference.md#configs).
 
 `lock` and `unlock` need an elevated prompt. `lock` also limits the machine config to
 Administrators and SYSTEM for writes, makes Administrators its owner, and leaves everyone else
@@ -32,8 +22,8 @@ A pin has the name of its `[agent]` key. The `lock` and `unlock` argument drops 
 | `engine` | Fixed. Also the default for runs that don't name one, and a run that names the other engine is refused with `engine_locked`. |
 | `user_skills` | Fixed. `false` stops the MCP server loading user-authored skills. |
 | `reckless` | Fixed. `false` keeps every run under the runner's in-script checks, and a run already in reckless mode returns to them at the next run. `true` turns [reckless mode](../agents/approval.md#reckless-mode) on for every user, who still has to confirm it in Revit before it applies. |
-| `session_start` | Fixed. `user` keeps sessions starting in the agent panel; in a running Revit it applies on the next agent request, without a reload, and ends a session that started automatically. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
-| `recording_start` | Fixed. `user` keeps recordings starting with the user's click in the agent panel; in a running Revit it applies on the next agent request, without a reload. `auto` applies on the next pyRevit load and, after Revit's first load, only once the user confirms it in Revit. |
+| `session_start` | Fixed. `user` keeps sessions starting in the agent panel and applies on the next agent request, without a reload. `auto` follows the rules of the user setting in [Configuration](../agents/configuration.md). |
+| `recording_start` | Fixed. `user` keeps recordings starting with the user's click in the agent panel and applies on the next agent request, without a reload. `auto` follows the rules of the user setting in [Configuration](../agents/configuration.md). |
 
 `tab_highlight` is cosmetic and can't be pinned. The pins are read from the machine config only, and
 the `[agent.admin]` section is not copied when that config seeds a new user's profile.

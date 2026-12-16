@@ -395,8 +395,7 @@ Then they end their session, close the projects without saving, reactivate the d
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
 automatically is ended for them. The settings tests change the real pyRevit config and
-put every value back. The pipe tests are skipped when the host is disabled, and the other tests have
-only been run with it enabled.
+put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
 Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
 an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip
 code meets a window Revit has just re-created, and nothing in Revit can catch the exception.

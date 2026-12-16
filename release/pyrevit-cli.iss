@@ -1,5 +1,6 @@
 #define MyAppName "pyRevit CLI"
 #define MyAppUUID "9557b432-cf79-4ece-91cf-b8f996c88b47"
+#define FullAppUUID "f2a3da53-6f34-41d5-abbd-389ffa7f4d5f"
 #define MyAppVersion "7.0.0.26278"
 #define MyAppPublisher "pyRevitLabs"
 #define MyAppURL "pyrevitlabs.io"
@@ -54,18 +55,26 @@ Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\bin\runtimes\*"; DestDir: "{app}\bin\runtimes"; Flags: ignoreversion recursesubdirs
 
 [Run]
-Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden; Check: not IsAdmin
-Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden; Check: not IsAdmin
+Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
+Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden
+Filename: "{sys}\cmd.exe"; RunOnceId: "ClearCaches"; Parameters: "/c exit 0"; Flags: runhidden
+Filename: "{sys}\cmd.exe"; RunOnceId: "DetachClones"; Parameters: "/c exit 0"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=user"; Flags: runhidden
 
 [Code]
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
+  FullInstallUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#FullAppUUID}_is1';
+
+function FullInstallRegistered: Boolean;
+begin
+  Result := RegKeyExists(HKCU, FullInstallUninstallKey) or RegKeyExists(HKLM32, FullInstallUninstallKey);
+  if not Result and IsWin64 then
+    Result := RegKeyExists(HKLM64, FullInstallUninstallKey);
+end;
 
 function FindAllUsersInstall(var Location: String): Boolean;
 begin
@@ -155,8 +164,23 @@ end;
 
 procedure RunElevatedUserPostInstallCommands;
 begin
+  if FullInstallRegistered then
+    Exit;
   RunPyRevitCommand('caches clear --all');
   RunPyRevitCommand('detach --all');
+end;
+
+<event('CurUninstallStepChanged')>
+procedure ResetExistingSetupBeforeUninstall(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+  PyRevitExe: String;
+begin
+  if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
+    Exit;
+  PyRevitExe := ExpandConstant('{app}\bin\pyrevit.exe');
+  Exec(PyRevitExe, 'caches clear --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(PyRevitExe, 'detach --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 function FindShadowingPyRevitExe: String;

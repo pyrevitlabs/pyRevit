@@ -12,7 +12,8 @@ rebuild:
   characters self-contained: Codex keeps only those. `{install_hint}` is replaced with one line,
   "Skills are also available as files: run `pyrevit agent skills install`.", or with nothing.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
-  front matter, and may hold more markdown files.
+  front matter, and may hold more markdown files. What a skill line may contain is set by
+  [Agent skill content](../contribute/agent-skills.md).
 
 The table lists the shipped skills by the people an agent works for. `revit-scripting`, the core
 contract for raw Revit API scripts, applies to every role.

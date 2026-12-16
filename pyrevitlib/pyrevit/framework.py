@@ -22,6 +22,8 @@ if NETCORE:
     clr.AddReference("System.Text.RegularExpressions")
     clr.AddReference("System.Diagnostics.Process")
     clr.AddReference("System.IO.FileSystem.DriveInfo")
+    clr.AddReference("System.Net.NameResolution")
+    clr.AddReference("System.Net.Primitives")
     clr.AddReference("System.Net.WebClient")
     clr.AddReference("System.Net.Requests")
     clr.AddReference("System.Net.WebProxy")

@@ -2,7 +2,7 @@
 
 This page is for users and agent authors whose MCP server does not connect, lists no tools, or answers `no_revit`.
 
-Claude Code was observed not to list a server's tools after a `/mcp` reconnect when the server had failed at session start (see [issue 4018](https://github.com/pyrevitlabs/pyRevit/issues/4018)). Restart the client session after a failed connect.
+A client can fail to list a server's tools after a reconnect when the server failed at session start; Claude Code does this after `/mcp`. Restart the client session after a failed connect.
 
 Stale `pyrevit.exe` processes lock `bin\` and can block a rebuild. List them with their command lines:
 
@@ -12,7 +12,7 @@ Get-CimInstance Win32_Process -Filter "Name='pyrevit.exe'" | Select-Object Proce
 
 If you have confirmed that no client is using an `mcp` process, stop it by its process ID (`Stop-Process -Id`). Before rebuilding a repository checkout, use `dev/scripts/Stop-McpServers.ps1` only if you want to stop all MCP servers running from that clone's `bin\` folder, including servers still in use (see [Testing agent skills and library changes through MCP](../testing.md#testing-agent-skills-and-library-changes-through-mcp)); the script lives under `dev/`, so it exists only in a checkout.
 
-Builds before 7.1.0 can leave `mcp` processes running after the client closes stdin. From 7.1.0 an idle server exits as soon as stdin closes; while tool calls are still running it waits for them at most 5 minutes, then cancels them and waits at most 10 more seconds before exiting.
+An idle `mcp` server exits as soon as the client closes stdin; while tool calls are still running it waits for them at most 5 minutes, then cancels them and waits at most 10 more seconds before exiting.
 
 To check the handshake by hand from the repository root (`.\bin\pyrevit.exe` is relative to it), pipe an `initialize` request into the server and read the returned JSON line. A banner or a corrupt first frame shows up here:
 

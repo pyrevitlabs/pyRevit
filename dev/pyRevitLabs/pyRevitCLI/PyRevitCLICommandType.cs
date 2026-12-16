@@ -34,6 +34,7 @@ namespace pyRevitCLI {
         Doctor,
         Agent,
         AgentSkills,
+        AgentSetup,
         Mcp,
         Launch,
     }

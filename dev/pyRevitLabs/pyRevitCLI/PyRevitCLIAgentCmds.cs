@@ -822,6 +822,108 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// <c>pyrevit agent setup</c>: registers the pyrevit MCP server with the AI apps found on this machine,
+        /// installs the user-scope skills for the ones that read skill folders and turns the agent host on.
+        /// </summary>
+        /// <param name="client">One client name from <see cref="PyRevitAgentSetup.ClientIds"/>, or null for every detected client.</param>
+        /// <param name="force">Replace a registration that points at another pyrevit.exe.</param>
+        /// <param name="json">Print a JSON array instead of plain lines; the agent host is still turned on, silently.</param>
+        /// <remarks>
+        /// An explicit <paramref name="client"/> skips detection, so a client whose tool is missing can still be
+        /// registered; registration state and <paramref name="force"/> still apply. The agent host is enabled when
+        /// any client ended up connected or already set up. Sets <see cref="Environment.ExitCode"/> per
+        /// <see cref="PyRevitAgentSetup.ExitCode"/>.
+        /// </remarks>
+        /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
+        public static void SetupAgent(string client, bool force, bool json) {
+            var context = BuildSetupContext(
+                client, force,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                PyRevitAgentSkills.ShippedSkillsDir);
+            if (!json)
+                context.Starting = id => Console.WriteLine($"Setting up {PyRevitAgentSetup.DisplayName(id)}...");
+
+            var results = PyRevitAgentSetup.Run(context);
+
+            var hostNote = results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
+                ? PyRevitAgentSetup.EnableAgentHost(
+                    PyRevitConfigs.GetAgentEnabled,
+                    () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
+                    () => PyRevitConfigs.SetAgentEnabled(true),
+                    McpClient.Elevated)
+                : null;
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(
+                results, json, json ? null : hostNote, hostEnabledNow: hostNote == PyRevitAgentSetup.HostEnabledNote));
+            Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
+        }
+
+        /// <summary>
+        /// Wires <see cref="PyRevitAgentSetup.Run"/> to the real client registrations and the skills installer,
+        /// resolving every user-level path below <paramref name="home"/> and <paramref name="appData"/>.
+        /// </summary>
+        /// <param name="client">One client name, which skips detection, or null for every client.</param>
+        /// <param name="shippedSkillsDir">The folder holding the shipped skills.</param>
+        /// <exception cref="PyRevitException">
+        /// <paramref name="client"/> is not a known client name, or <paramref name="home"/> or <paramref name="appData"/>
+        /// is empty or not an absolute path, which would otherwise make config paths relative to the current folder.
+        /// </exception>
+        internal static SetupContext BuildSetupContext(string client, bool force, string home, string appData, string shippedSkillsDir) {
+            RequireAbsoluteFolder(home, "user profile");
+            RequireAbsoluteFolder(appData, "AppData");
+            var explicitClient = client != null;
+            if (explicitClient)
+                PyRevitAgentSetup.ParseClient(client);
+
+            return new SetupContext {
+                Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
+                IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(home, appData),
+                GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(home, appData),
+                Blocked = id => {
+                    var mcpClient = McpClient.For(PyRevitAgentSetup.ParseClient(id));
+                    return mcpClient.BlockingProblem
+                        ?? (mcpClient.UsesClientCli && McpClient.Elevated() ? "run it from a normal, non-elevated terminal" : null);
+                },
+                Register = id => PyRevitAgentSetup.Quietly(() =>
+                    McpClient.For(PyRevitAgentSetup.ParseClient(id)).InstallToUserProfile(Environment.ProcessPath, home, appData)),
+                InstallSkills = id => PyRevitAgentSetup.Quietly(() =>
+                    InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id), home, shippedSkillsDir)),
+                Force = force,
+            };
+        }
+
+        private static void RequireAbsoluteFolder(string folder, string what) {
+            if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathRooted(folder))
+                throw new PyRevitException($"Could not resolve the {what} folder ({(string.IsNullOrWhiteSpace(folder) ? "empty" : folder)}), so nothing was changed.");
+        }
+
+        private static void InstallUserSkillsFor(McpClientKind kind, string home, string shippedSkillsDir) {
+            var context = SkillContext.Create(
+                PyRevitAgentSetup.SkillsTarget(kind), "user", null, Environment.CurrentDirectory, home, shippedSkillsDir);
+            var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
+            var written = report.Actions.Count(action => action.State == SkillState.Installed || action.State == SkillState.Updated || action.State == SkillState.Current);
+            var notWritten = report.Actions
+                .Where(action => action.State != SkillState.Installed && action.State != SkillState.Updated && action.State != SkillState.Current)
+                .Select(action => $"{action.Skill} ({action.State.Label()})")
+                .ToList();
+            var warnings = report.Warnings
+                .Select(warning => System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim())
+                .ToList();
+            var replaceCommand = $"To replace edited skills run 'pyrevit agent skills install --scope=user --target={PyRevitAgentSetup.SkillsTarget(kind)} --force'.";
+            if (notWritten.Count > 0 && written == 0)
+                throw new PyRevitException($"no skills installed ({string.Join(", ", notWritten)}): {string.Join(" ", warnings)} {replaceCommand}");
+            var notes = new List<string>();
+            if (notWritten.Count > 0)
+                notes.Add($"skills installed except {string.Join(", ", notWritten)}: {string.Join(" ", warnings)} {replaceCommand}");
+            else if (warnings.Count > 0)
+                notes.Add($"skills installed, but {warnings.Count} warning(s): {string.Join(" ", warnings)}");
+            if (kind == McpClientKind.Claude && ClaudeMcpClient.ConfigDirIsSet)
+                notes.Add("skills went to ~/.claude/skills, which Claude Code may not read while CLAUDE_CONFIG_DIR is set");
+            if (notes.Count > 0)
+                throw new SkillWarning((notes[0].StartsWith("skills installed") ? string.Empty : "skills installed, but ") + string.Join("; ", notes));
+        }
+
+        /// <summary>
         /// Registers <c>pyrevit mcp</c> with an MCP client.
         /// </summary>
         /// <remarks>

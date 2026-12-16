@@ -57,6 +57,11 @@ public class CliHelpTests {
         Assert.Contains("pyrevit agent skills --help", output);
     }
 
+    [Theory]
+    [InlineData("-h")]
+    [InlineData("--help")]
+    public Task AgentSetupHelpExitsSuccessfully(string flag) => AssertHelpPrinted("agent", "setup", flag);
+
     private static async Task<string> AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))

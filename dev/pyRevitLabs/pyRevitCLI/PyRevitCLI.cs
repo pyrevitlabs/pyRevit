@@ -476,6 +476,7 @@ namespace pyRevitCLI {
                     PyRevitCLIExtensionCmds.UpdateExtension(
                             all: arguments["--all"].IsTrue,
                             extName: TryGetValue("<extension_name>"),
+                            check: arguments["--check"].IsTrue,
                             credentials: TryGetCredentials()
                         );
 
@@ -566,7 +567,14 @@ namespace pyRevitCLI {
                 }
 
                 else if (IsHelpMode)
-                    PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
+                    PyRevitCLIAppHelps.PrintHelp(all("setup") ? PyRevitCLICommandType.AgentSetup : PyRevitCLICommandType.Agent);
+
+                else if (all("setup"))
+                    PyRevitCLIAgentCmds.SetupAgent(
+                        client: TryGetValue("--client"),
+                        force: arguments["--force"].IsTrue,
+                        json: arguments["--json"].IsTrue
+                        );
 
                 else if (all("session"))
                     PyRevitCLIAgentCmds.ControlSession(
