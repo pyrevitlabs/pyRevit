@@ -269,4 +269,24 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.DoesNotContain("jdoe", printed);
         Assert.DoesNotContain("John Doe", printed);
     }
+
+    [Fact]
+    public void AgentRunPrintsAResultTooLargeToReturnInlineAsASummary() {
+        var script = Path.Combine(outputFolder, "big.py");
+        File.WriteAllText(script, "result = 'x' * 40000");
+        host.Handler = request => FakeAgentHost.Result(request, new JObject {
+            ["status"] = "ok",
+            ["run_id"] = "abc123",
+            ["result"] = new string('r', PyRevitMcpRunResults.MaxInlineResultBytes + 10),
+            ["os_user"] = "jdoe",
+        });
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.RunScript(script, "query", null, "Big", null, null));
+
+        var output = JObject.Parse(printed);
+        Assert.True(output.Value<bool>("result_truncated"));
+        Assert.Contains("pyrevit agent show", output.Value<string>("result_note"));
+        Assert.Null(output["result"]);
+        Assert.Null(output["os_user"]);
+    }
 }

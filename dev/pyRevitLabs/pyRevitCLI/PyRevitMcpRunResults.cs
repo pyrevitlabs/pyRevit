@@ -13,17 +13,23 @@ namespace pyRevitCLI {
     /// Clients often truncate long tool results, so <c>status</c> and <c>error</c> must lead.
     /// The full record stays available through <c>get_run</c>, so nothing dropped here is lost.
     /// Invariant: the result and output returned inline stay within
-    /// <see cref="MaxInlineResultChars"/> and <see cref="MaxInlineOutputChars"/>, below what
-    /// clients cut, so a cut is always one this server reports with a way to read the rest.
+    /// <see cref="MaxInlineResultBytes"/> and <see cref="MaxInlineOutputBytes"/> of UTF-8, below
+    /// what clients cut, so a cut is always one this server reports with a way to read the rest.
+    /// The limits count UTF-8 bytes, not characters, so text outside ASCII can't triple them.
     /// The exception is a run whose host could not write its record (<c>record_written</c>
     /// false): <c>get_run</c> has nothing to page then, so the result and output come back whole.
     /// </remarks>
     internal static class PyRevitMcpRunResults {
-        /// <summary>Longest result, as compact JSON, returned inline; a longer one is summarized.</summary>
-        internal const int MaxInlineResultChars = 32 * 1024;
+        /// <summary>
+        /// Largest result, as compact JSON in UTF-8 bytes, returned inline; a larger one is summarized.
+        /// </summary>
+        internal const int MaxInlineResultBytes = 32 * 1024;
 
-        /// <summary>Longest script output returned inline.</summary>
-        internal const int MaxInlineOutputChars = 8 * 1024;
+        /// <summary>Largest script output, in UTF-8 bytes, returned inline.</summary>
+        internal const int MaxInlineOutputBytes = 8 * 1024;
+
+        /// <summary>Characters in a <c>get_run</c> result page when the call gives no length.</summary>
+        internal const int DefaultResultPageChars = 32 * 1024;
 
         /// <summary>
         /// Run record fields that name people. They stay in the local run records and are
@@ -32,7 +38,7 @@ namespace pyRevitCLI {
         internal static readonly string[] LocalOnlyFields = { "os_user", "revit_user" };
 
         private const int MaxSummaryFields = 50;
-        private const int MaxSummaryFieldChars = 4 * 1024;
+        private const int MaxSummaryFieldBytes = 4 * 1024;
         private const int MaxChangeIds = 20;
         private static readonly Regex MissingAttribute =
             new Regex(@"'(?<owner>[\w.]+)' object has no attribute '(?<member>\w+)'", RegexOptions.Compiled);
@@ -86,36 +92,21 @@ namespace pyRevitCLI {
             if (run["approval"] != null)
                 compact["approval"] = run["approval"];
 
-            var recordMissing = run.Value<bool?>("record_written") == false;
-            if (recordMissing)
+            if (run.Value<bool?>("record_written") == false)
                 compact["record_written"] = false;
-            var result = run["result"];
-            if (result != null && result.Type != JTokenType.Null) {
-                var resultLength = result.ToString(Formatting.None).Length;
-                if (resultLength <= MaxInlineResultChars || recordMissing) {
-                    compact["result"] = result;
-                }
-                else {
-                    compact["result_truncated"] = true;
-                    compact["result_summary"] = Summarize(result);
-                    compact["result_note"] = $"The result is {resultLength} characters, more than the {MaxInlineResultChars} returned inline; "
-                        + $"result_summary gives its shape. Page it with get_run(run_id, offset, length={MaxInlineResultChars}), or return less from the script.";
-                }
-            }
+            if (run["result"] != null && run["result"].Type != JTokenType.Null)
+                compact["result"] = run["result"];
             if (run.Value<bool?>("result_truncated") == true) {
                 compact["result_truncated"] = true;
                 compact["result_note"] = "The result was too large to return inline; page it with get_run(run_id, offset, length).";
             }
-
             var output = run.Value<string>("output");
             if (!string.IsNullOrEmpty(output)) {
-                var cut = output.Length > MaxInlineOutputChars && !recordMissing;
-                compact["output"] = cut ? Cut(output, MaxInlineOutputChars) : output;
-                if (cut || run.Value<bool?>("output_truncated") == true)
+                compact["output"] = output;
+                if (run.Value<bool?>("output_truncated") == true)
                     compact["output_truncated"] = true;
-                if (cut)
-                    compact["output_note"] = $"Only the first {MaxInlineOutputChars} characters of the output are returned inline; get_run(run_id) returns the recorded output.";
             }
+            LimitInline(compact, McpReadMore);
 
             if (run["changes"] is JObject changes && HasChanges(changes))
                 compact["changes"] = CompactChanges(changes);
@@ -140,6 +131,68 @@ namespace pyRevitCLI {
             return compact;
         }
 
+        /// <summary>How an MCP agent reads what <see cref="LimitInline"/> left out.</summary>
+        internal const string McpReadMore = "get_run(run_id)";
+
+        /// <summary>How a shell caller reads what <see cref="LimitInline"/> left out.</summary>
+        internal const string CliReadMore = "pyrevit agent show <run_id>";
+
+        /// <summary>
+        /// Keeps the <c>result</c> and <c>output</c> of a run response within the inline limits,
+        /// in place: a larger result is replaced by <c>result_truncated</c>, <c>result_summary</c>
+        /// and <c>result_note</c>, and a longer output is cut with <c>output_truncated</c> and
+        /// <c>output_note</c>. Both notes name <paramref name="readMore"/>.
+        /// </summary>
+        /// <remarks>
+        /// Leaves both whole when <c>record_written</c> is false, because then no record holds the rest.
+        /// Output is cut on a character boundary, never inside a surrogate pair.
+        /// </remarks>
+        internal static void LimitInline(JObject response, string readMore) {
+            if (response.Value<bool?>("record_written") == false)
+                return;
+            var result = response["result"];
+            if (result != null && result.Type != JTokenType.Null) {
+                var resultBytes = Utf8.GetByteCount(result.ToString(Formatting.None));
+                if (resultBytes > MaxInlineResultBytes) {
+                    response.Remove("result");
+                    response["result_truncated"] = true;
+                    response["result_summary"] = Summarize(result);
+                    response["result_note"] = $"The result is {resultBytes} bytes of JSON, more than the {MaxInlineResultBytes} returned inline; "
+                        + $"result_summary gives its shape. Read the rest with {readMore}, or return less from the script.";
+                }
+            }
+            var output = response.Value<string>("output");
+            if (!string.IsNullOrEmpty(output) && Utf8.GetByteCount(output) > MaxInlineOutputBytes) {
+                response["output"] = CutToBytes(output, MaxInlineOutputBytes);
+                response["output_truncated"] = true;
+                response["output_note"] = $"Only the first {MaxInlineOutputBytes} bytes of the output are returned inline; {readMore} returns the recorded output.";
+            }
+        }
+
+        private static readonly System.Text.Encoding Utf8 = new System.Text.UTF8Encoding(false);
+
+        internal static int Utf8Bytes(string text) {
+            return Utf8.GetByteCount(text);
+        }
+
+        /// <summary>
+        /// The longest start of <paramref name="text"/> whose UTF-8 encoding fits in
+        /// <paramref name="maxBytes"/>, never ending inside a surrogate pair.
+        /// </summary>
+        internal static string CutToBytes(string text, int maxBytes) {
+            var bytes = 0;
+            var index = 0;
+            while (index < text.Length) {
+                var pair = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]);
+                var size = pair ? 4 : text[index] < 0x80 ? 1 : text[index] < 0x800 ? 2 : 3;
+                if (bytes + size > maxBytes)
+                    break;
+                bytes += size;
+                index += pair ? 2 : 1;
+            }
+            return text.Substring(0, index);
+        }
+
         /// <summary>
         /// <paramref name="record"/> without <see cref="LocalOnlyFields"/>, for a run record or
         /// response that is returned to an agent. Changes and returns <paramref name="record"/>.
@@ -155,9 +208,9 @@ namespace pyRevitCLI {
         /// the type and size of each of its first fields, so the agent can page or narrow it.
         /// </summary>
         /// <remarks>
-        /// Invariant: the fields listed, names included, stay within
-        /// <see cref="MaxSummaryFieldChars"/>, so a summary of long key names can't itself
-        /// exceed the inline budget; <c>fields_note</c> says when keys were left out.
+        /// Invariant: the fields listed, names included as serialized JSON, stay within
+        /// <see cref="MaxSummaryFieldBytes"/> of UTF-8, so a summary of long or escaped key names
+        /// can't itself exceed the inline budget; <c>fields_note</c> says when keys were left out.
         /// </remarks>
         internal static JObject Summarize(JToken result) {
             if (result is JObject record) {
@@ -167,8 +220,8 @@ namespace pyRevitCLI {
                     if (fields.Count == MaxSummaryFields)
                         break;
                     var shape = Shape(field.Value);
-                    var size = field.Name.Length + shape.Length + 6;
-                    if (used + size > MaxSummaryFieldChars)
+                    var size = Utf8.GetByteCount(JsonConvert.ToString(field.Name)) + shape.Length + 4;
+                    if (used + size > MaxSummaryFieldBytes)
                         break;
                     fields[field.Name] = shape;
                     used += size;
@@ -198,11 +251,6 @@ namespace pyRevitCLI {
                 case JTokenType.Null: return "null";
                 default: return value.Type.ToString().ToLowerInvariant();
             }
-        }
-
-        private static string Cut(string text, int maxLength) {
-            var length = char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
-            return text.Substring(0, length);
         }
 
         /// <summary>

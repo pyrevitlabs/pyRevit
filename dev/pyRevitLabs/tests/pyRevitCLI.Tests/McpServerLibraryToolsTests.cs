@@ -832,7 +832,7 @@ public partial class McpServerTests {
 
     [Fact]
     public void GetRunPagesAnInlineResultTooLargeForTheToolResult() {
-        var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars + 10) };
+        var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.DefaultResultPageChars + 10) };
         host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
 
         var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 100 })));
@@ -845,7 +845,7 @@ public partial class McpServerTests {
 
     [Fact]
     public void GetRunPagesNeverSplitACharacterOutsideTheBasicPlane() {
-        var result = new JObject { ["text"] = "\U0001F6AA" + new string('a', PyRevitMcpRunResults.MaxInlineResultChars) };
+        var result = new JObject { ["text"] = "\U0001F6AA" + new string('a', PyRevitMcpRunResults.DefaultResultPageChars) };
         host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
 
         var ending = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 10 })));
@@ -862,7 +862,7 @@ public partial class McpServerTests {
 
         var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
 
-        Assert.Equal(PyRevitMcpRunResults.MaxInlineResultChars, run["result_page"].Value<int>("length"));
+        Assert.Equal(PyRevitMcpRunResults.DefaultResultPageChars, run["result_page"].Value<int>("length"));
         Assert.Equal(100 * 1024, run["result_page"].Value<int>("total_length"));
         Assert.Equal("result = big", run.Value<string>("script"));
     }
@@ -879,14 +879,14 @@ public partial class McpServerTests {
 
     [Fact]
     public void ResultFilePagesNeverSplitACharacterOutsideTheBasicPlane() {
-        var result = new string('a', PyRevitMcpRunResults.MaxInlineResultChars - 1) + "\U0001F6AA" + new string('b', 10);
+        var result = new string('a', PyRevitMcpRunResults.DefaultResultPageChars - 1) + "\U0001F6AA" + new string('b', 10);
         host.AddRun("abc123def456", response: "{}", result: result);
 
-        var first = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })))["result_page"];
-        var inside = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = PyRevitMcpRunResults.MaxInlineResultChars, ["length"] = 3 })))["result_page"];
+        var first = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["length"] = PyRevitMcpRunResults.DefaultResultPageChars })))["result_page"];
+        var inside = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = PyRevitMcpRunResults.DefaultResultPageChars, ["length"] = 3 })))["result_page"];
 
         Assert.EndsWith("\U0001F6AA", first.Value<string>("text"));
-        Assert.Equal(PyRevitMcpRunResults.MaxInlineResultChars - 1, inside.Value<int>("offset"));
+        Assert.Equal(PyRevitMcpRunResults.DefaultResultPageChars - 1, inside.Value<int>("offset"));
         Assert.Equal("\U0001F6AAb", inside.Value<string>("text"));
     }
 
@@ -898,6 +898,19 @@ public partial class McpServerTests {
 
         Assert.Equal(new[] { "run_id", "result_page" }, run.Properties().Select(property => property.Name));
         Assert.Equal(JTokenType.Null, run["result_page"].Type);
+    }
+
+    [Fact]
+    public void ADefaultGetRunPageOfTextOutsideAsciiStaysWithinTheInlineByteLimit() {
+        var result = new JObject { ["text"] = new string('\u6587', 12000) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var first = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })))["result_page"];
+        var next = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = first.Value<int>("length") })))["result_page"];
+
+        Assert.True(new System.Text.UTF8Encoding(false).GetByteCount(first.Value<string>("text")) <= PyRevitMcpRunResults.MaxInlineResultBytes);
+        Assert.True(first.Value<int>("length") < first.Value<int>("total_length"));
+        Assert.Equal(result.ToString(Formatting.None), first.Value<string>("text") + next.Value<string>("text"));
     }
 
     [Fact]

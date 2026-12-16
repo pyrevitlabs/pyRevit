@@ -258,7 +258,7 @@ public class McpRunResultsTests {
 
         [Fact]
         public void AResultWithinTheInlineBudgetIsReturnedWhole() {
-            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars - 20) };
+            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultBytes - 20) };
 
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["result"] = result }));
 
@@ -283,15 +283,15 @@ public class McpRunResultsTests {
 
             var summary = PyRevitMcpRunResults.Summarize(result);
 
-            Assert.True(summary.ToString(Formatting.None).Length < PyRevitMcpRunResults.MaxInlineResultChars / 4);
+            Assert.True(summary.ToString(Formatting.None).Length < PyRevitMcpRunResults.MaxInlineResultBytes / 4);
             Assert.Equal(50, summary.Value<int>("keys"));
             Assert.Contains("of 50 keys", summary.Value<string>("fields_note"));
         }
 
         [Fact]
         public void ARunWhoseRecordWasNotWrittenReturnsItsResultAndOutputWhole() {
-            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultChars + 10) };
-            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputChars + 10);
+            var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultBytes + 10) };
+            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputBytes + 10);
 
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject {
                 ["result"] = result,
@@ -306,12 +306,64 @@ public class McpRunResultsTests {
         }
 
         [Fact]
-        public void OutputOverTheInlineBudgetIsCutAndPointsToGetRun() {
-            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputChars + 100);
+        public void TheResultLimitCountsBytesSoTextOutsideAsciiIsSummarizedSooner() {
+            var result = new JObject { ["text"] = new string('\u6587', 12000) };
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["result"] = result }));
+
+            Assert.Null(compact["result"]);
+            Assert.True(compact.Value<bool>("result_truncated"));
+            Assert.Contains("bytes", compact.Value<string>("result_note"));
+        }
+
+        [Fact]
+        public void OutputIsCutByBytesWithoutSplittingACharacter() {
+            var output = new string('\u6587', 2730) + "\U0001F6AA" + new string('b', 100);
 
             var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = output }));
 
-            Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputChars, compact.Value<string>("output").Length);
+            Assert.Equal(new string('\u6587', 2730), compact.Value<string>("output"));
+            Assert.True(compact.Value<bool>("output_truncated"));
+        }
+
+        [Fact]
+        public void ASummaryCountsKeysAsEscapedJsonSoControlCharactersCantInflateIt() {
+            var result = new JObject();
+            for (var index = 0; index < 50; index++)
+                result[index + new string('\u0001', 200)] = 1;
+
+            var summary = PyRevitMcpRunResults.Summarize(result);
+
+            Assert.True(summary.ToString(Formatting.None).Length < 6 * 1024);
+            Assert.Contains("of 50 keys", summary.Value<string>("fields_note"));
+        }
+
+        [Fact]
+        public void TheCliLimitPointsToAgentShowAndKeepsTheRestOfTheResponse() {
+            var response = new JObject {
+                ["status"] = "ok",
+                ["run_id"] = "abc123",
+                ["result"] = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.MaxInlineResultBytes + 10) },
+                ["output"] = new string('x', PyRevitMcpRunResults.MaxInlineOutputBytes + 10),
+                ["timings_ms"] = new JObject { ["total"] = 5 },
+            };
+
+            PyRevitMcpRunResults.LimitInline(response, PyRevitMcpRunResults.CliReadMore);
+
+            Assert.Null(response["result"]);
+            Assert.Contains("pyrevit agent show", response.Value<string>("result_note"));
+            Assert.Contains("pyrevit agent show", response.Value<string>("output_note"));
+            Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputBytes, response.Value<string>("output").Length);
+            Assert.Equal(5, response["timings_ms"].Value<int>("total"));
+        }
+
+        [Fact]
+        public void OutputOverTheInlineBudgetIsCutAndPointsToGetRun() {
+            var output = new string('x', PyRevitMcpRunResults.MaxInlineOutputBytes + 100);
+
+            var compact = PyRevitMcpRunResults.Compact(Run(extra: new JObject { ["output"] = output }));
+
+            Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputBytes, compact.Value<string>("output").Length);
             Assert.True(compact.Value<bool>("output_truncated"));
             Assert.Contains("get_run", compact.Value<string>("output_note"));
         }

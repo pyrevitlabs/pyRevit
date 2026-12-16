@@ -240,8 +240,10 @@ namespace pyRevitCLI {
 
             var instance = PyRevitAgentClient.Resolve(revitSelector);
             var response = PyRevitAgentClient.Call(instance, "run", parameters);
-            if (response is JObject record)
+            if (response is JObject record) {
                 PyRevitMcpRunResults.WithoutLocalOnlyFields(record);
+                PyRevitMcpRunResults.LimitInline(record, PyRevitMcpRunResults.CliReadMore);
+            }
             Console.WriteLine(response.ToString(Formatting.Indented));
 
             var status = response.Value<string>("status");
