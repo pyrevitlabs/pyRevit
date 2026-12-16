@@ -49,7 +49,7 @@ cannot be combined with `--path`. `--scope=project` writes below `--path`, the p
 current folder), and never into the skills folder itself, which `--path` may not be. Giving `--path`
 without `--scope` selects the project scope. The user folder comes from the Windows profile API, so
 `USERPROFILE` or `HOME` overrides are ignored and a user-scope run always targets the real profile.
-`--target` takes a comma-separated list; the default is `agents`. `--target=all` means every target in the table below, including any added later; when `all` is among the names, every target is selected and the other names are redundant (`--target=claude,all` is the same as `--target=all`). With every target chosen, `install` and `status` do not warn that a client reads the same skills from several folders, because those copies are intended.
+`--target` takes a comma-separated list; the default is `agents`. `--target=all` means every target in the table below, including any added later; when `all` is among the names, every target is selected and the other names are redundant (`--target=claude,all` is the same as `--target=all`). `install` never warns about duplicate copies; run `status` for that warning, which names the skills a client would read from more than one selected folder. `status` skips it when every target is selected, because `all` installs those copies on purpose.
 
 | Target | Project folder | User folder | Read by |
 |---|---|---|---|
