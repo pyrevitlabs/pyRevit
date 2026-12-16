@@ -133,16 +133,73 @@ The Windows user name case needs a second Windows account or a virtual machine. 
 
 ### Performance
 
-Measure on one machine, one session at a time, with the same Revit year, engine and set of extensions for the candidate and for the previous release. A session that also loads DevTools is not comparable with one that does not; compare the per-extension lines in that case.
+Measure on one machine, one session at a time, with the same Revit year, engine, set of loaded extensions and config for the candidate and for the previous release. Record the numbers of both versions in the issue with the [results template](#results-template). A like-for-like measurement that is more than 10 % slower than the previous release needs an explanation there before the release is signed off.
 
-| Measurement | Source |
+#### Making the comparison fair
+
+- **Load the same extensions.** DevTools has `default_enabled` set to false in its `extension.json`, and the installer runs `pyrevit configs seedshippeddefaults`, which writes `[pyRevitDevTools.extension] disabled = true`. A shipped session does not load it, and a development clone often does. A session that also loads DevTools is not comparable with one that does not. For #4334 on one machine (Revit 2026, IronPython 2.7.12, no model open), DevTools added 24 to 32 % to the session load of a development clone, while a shipped-default session was 4 % slower than the previous release. Switch DevTools the same way for both versions with `pyrevit extensions disable pyRevitDevTools` or `pyrevit extensions enable pyRevitDevTools`, and check that both logs list the same extensions in their `- BuildUI` lines. When DevTools has to stay on, compare the per-extension lines, because its own `StartupScript` and `BuildUI` lines differ between versions. The same holds for every extension in `userextensions`: disable it with `[<name>.extension] disabled = true`, with the `.extension` suffix in the section name.
+- **Use the same config.** Both sessions need `[core] filelogging = true`, and the same values for `[agent] enabled` (the agent host adds `ConfigureAgentHost`), `rocketmode` and `loadbeta`.
+- **Use the same start state.** No model is open, no other Revit runs, and nothing else loads the machine. A large difference in `Revit running before pyRevit startup` between two runs says Revit itself started more slowly, not pyRevit.
+- **Compare cold with cold, or cached with cached.** A cold start has to compile the extension assemblies, and a cached start finds them. On the measured machine the difference was about 1.2 s on both versions, as the sum of the `<ext> - Build` times: about a second per extension when compiled and tens of milliseconds when cached. The assemblies are `%APPDATA%\pyRevit\<year>\pyRevit_<year>_<hash>_<extension>.dll`. The hash covers the loader version, the generator schema, the runtime assembly version, the build strategy, rocket mode, the declared Python engine, the library search paths, the extension content, the Revit year and the extension directory, so two installs, two versions or two paths never share a file. After every load, when it is the only Revit process, the session deletes the `pyRevit_<year>_*.dll` files that it did not load, so starting the other install between two runs leaves every run cold. For cached runs, start the same install twice in a row and measure the second start. A second Revit process stops that deletion.
+- **Repeat.** Run each side at least four times, alternating the sides, discard the first pair, and compare the medians. The tool below does this.
+
+`pyrevit caches clear --all` removes the cache to force a cold start. It ends the running Revit processes of every year without a save prompt (see [Caches](cli/caches.md)), and it deletes every folder under the pyRevit appdata folder whose name contains four digits, that is the whole `%APPDATA%\pyRevit\<year>` folder: the assembly cache, the generated sources, the runtime logs and the other per-year files. It leaves the config, the extensions, the agent folder and the other folders. `pyrevit caches clear <year>` does the same for one year. Copy the logs you need before running it.
+
+#### Reading the runtime log
+
+With `[core] filelogging = true`, each Revit process writes `%APPDATA%\pyRevit\<year>\pyRevit_<year>_<pid>_runtime.log`. Reloads append to the same file. The `[PERF]` lines are DEBUG entries that reach the file whatever the `debug` setting is. A session ends at its `Session loaded in <N>ms` line and has no start line, so its lines are the ones after the previous `Session loaded` line. A load whose Postload triggers a nested reload logs `Postload triggered a nested reload; skipping this load's timing summary.` and no `Session loaded` line, and the nested load that follows ends with its own.
+
+| Phase | Line, after the timestamp, level and logger |
 |---|---|
-| Cold load until the UI is built, and its preload part | `[PERF]` lines of the session's runtime log |
-| `BuildUI` of `pyRevitCore` and `pyRevitTools` | `[PERF]` lines |
-| **Reload** in the same session | `[PERF]` lines |
-| Agent engine warm-up | `[PERF] agent engine warm-up` line |
+| Session total, without the time Revit ran before pyRevit started | `Session loaded in <N>ms` |
+| Preload | `[PERF] Preload: <N>ms (<engine> <N>ms, execute <N>ms)` |
+| Parsing all extensions | `[PERF] ParseAllExtensions: <N>ms (<n> ui, <n> lib)`, then `[PERF]   parse '<ext>': <N>ms` |
+| Compiling and loading the extension assemblies | `[PERF] BuildAndLoadAllAssemblies: <N>ms` and `[PERF] <ext> - Build: <N>ms, Load: <N>ms` |
+| Startup script, for extensions that have one | `[PERF] <ext> - StartupScript: <N>ms (...)` |
+| Ribbon of one extension | `[PERF] <ext> - BuildUI: <N>ms (...)`, then `[PERF]   <ext>/SmartButton '<name>': <N>ms` |
+| Time Revit ran before pyRevit started | `[PERF] Revit running before pyRevit startup: <N>ms (not in total)` |
+| Agent engine warm-up | `[PERF] agent engine warm-up: exit code <n> in <N> ms` |
 
-Record the numbers of both versions in the issue. A like-for-like measurement that is more than 10 % slower than the previous release needs an explanation there before the release is signed off.
+Child lines of a step are written when they take at least 10 ms; cheaper ones are summed in a `[PERF]   <n> under 10ms: <N>ms` line. The leading steps that run before runtime logging is configured, `LoadAssembliesInFolder` among them, are written at the end of the session, just before `Unaccounted`.
+
+`dev/scripts/compare_perf_logs.py` reads the last session of each log, reduces several logs of one side to the median per phase, and prints the phases that differ most, with the percent delta. It needs only Python 3:
+
+```shell
+python dev/scripts/compare_perf_logs.py --a previous-1.log previous-2.log --b candidate-1.log candidate-2.log --min-ms 50
+```
+
+`--json` prints the rows for scripts. A phase that only one side has shows `-` for the other side. The phase names it prints, such as `BuildUI/pyRevitCore`, `StartupScript/pyRevitTools`, `Build+Load/pyRevitCore` and `SmartButton/pyRevitCore/Update`, are the ones to use in the results template.
+
+#### Limits of `pyrevit launch --isolated`
+
+[`pyrevit launch --isolated`](dev-guide.md#running-several-clones-at-the-same-time) is the way to start a candidate, with these limits for repeated measurements:
+
+- It stays in the foreground until Revit exits, so start it as a background process, and close Revit through its window.
+- It removes the launch directory when Revit exits. That directory holds the session's config folder, so settings changed in the session are lost.
+- It sets `PYREVIT_PATH_OVERRIDE` for the session, but only the config and the folders below that path follow it. The assembly cache and the runtime log are written to `%APPDATA%\pyRevit\<year>`, which `pyrevit launch` does not redirect. Take the log from there, by the process id that `pyrevit launch` prints, and run `pyrevit caches clear` in a shell where `PYREVIT_PATH_OVERRIDE` is not set.
+- The first load of a Revit process deletes the files of the form `pyRevit_<year>_<pid>_*` in that folder whose process is not running, and the runtime log has that form. Copy the log after `Session loaded` appears and before the next Revit starts.
+- The launched session starts from the seeded config, so `[core] filelogging = true` has to be in the config the launch seeds from, and both versions need the same extension settings there.
+
+#### Results template
+
+Paste this table into the qualification issue, one row per phase of the tool's output that is at least 50 ms in either version, and add a row for every extension whose `BuildUI` or `StartupScript` line differs by more than 10 %. The delta is candidate against previous release in percent.
+
+```markdown
+Machine, Revit year and build, engine, DevTools loaded (yes/no), start state (cold/cached), runs per side:
+
+| Phase | Previous release (ms) | Candidate (ms) | Delta | Explanation |
+|---|---|---|---|---|
+| Session loaded | | | | |
+| Preload | | | | |
+| ParseAllExtensions | | | | |
+| BuildUI/pyRevitCore | | | | |
+| BuildUI/pyRevitTools | | | | |
+| StartupScript/pyRevitTools | | | | |
+| Reload: Session loaded | | | | |
+| Agent warm-up | | | | |
+```
+
+The explanation names the cause of every delta over 10 % and of the `Session loaded` row, for example the extension and the line that changed, or the measurement difference. The `Session loaded` row never stays empty.
 
 ### Stability
 
@@ -209,7 +266,7 @@ git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyR
 - **Open a model before running hosted buttons.** A sample model that ships with Revit gives the tests the elements they expect. Never save it.
 - **An unsigned build raises the Unsigned Add-In dialog.** Answer **Load Once**. **Always Load** stores the decision and hides the dialog from later checks.
 - **`pyrevit run` uses the attached clone**, not a launched one. Use the DevTools buttons in a launched session, or attach the candidate, for `dev/tests/revit/run_dynamo.py`.
-- **Copy the runtime log while the session runs** when you need its `[PERF]` lines. The pyRevit user folder of an isolated session is removed when Revit exits.
+- **Copy the runtime log before the next Revit starts** when you need its `[PERF]` lines (see [Limits of `pyrevit launch --isolated`](#limits-of-pyrevit-launch-isolated)).
 - **When Revit hangs**, the last line of `%TEMP%\pyrevit-agent-tests.log` names the running agent test. Take a stack dump before ending the process; a hang without one can rarely be fixed.
 
 The in-Revit checks can be driven by a coding agent through the MCP server, as described in [Testing agent skills and library changes through MCP](testing.md#testing-agent-skills-and-library-changes-through-mcp). The install checks, the buttons that need a person and the visual checks stay manual.
