@@ -40,11 +40,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public AgentDispatcher() : this(DefaultHungGrace) {
         }
 
-        internal AgentDispatcher(TimeSpan hungGrace) : this(hungGrace, AgentWindows.IsModalDialogOpen, DefaultModalGrace) {
-        }
-
-        internal AgentDispatcher(TimeSpan hungGrace, Func<bool> modalDialogOpen, TimeSpan modalGrace)
-            : this(hungGrace, modalDialogOpen, modalGrace, () => AgentWindows.OpenDialogs()) {
+        internal AgentDispatcher(TimeSpan hungGrace) : this(hungGrace, AgentWindows.IsModalDialogOpen, DefaultModalGrace, () => AgentWindows.OpenDialogs()) {
         }
 
         internal AgentDispatcher(TimeSpan hungGrace, Func<bool> modalDialogOpen, TimeSpan modalGrace, Func<IList<string>> openDialogs) {

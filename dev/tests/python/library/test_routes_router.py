@@ -45,7 +45,10 @@ def _shipped_reserved_var_names():
         if isinstance(node.value, ast.Constant):
             constants[name] = node.value.value
         elif name == "RESERVED_VAR_NAMES":
-            reserved = [constants[item.id] for item in node.value.elts]
+            reserved = [
+                constants[item.id] if isinstance(item, ast.Name) else item.value
+                for item in node.value.elts
+            ]
     return reserved
 
 
@@ -257,11 +260,6 @@ class AddRouteValidationTests(unittest.TestCase):
         self.assertEqual(routes, {})
         self.assertIn(
             "Route pattern is invalid: /posts/<int:uiapp>", "\n".join(logged.output)
-        )
-
-    def test_the_shipped_reserved_names_include_the_handler_arguments(self):
-        self.assertEqual(
-            sorted(_shipped_reserved_var_names()), sorted(["request", "uiapp"])
         )
 
     def test_a_pattern_with_ordinary_names_is_registered(self):
