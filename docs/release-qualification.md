@@ -78,7 +78,8 @@ Run these on a machine or virtual machine that has no development clone attached
 | Installer, for pyRevit and for the CLI, run with `/DIR=` into an existing folder that is not a pyRevit install and holds `bin\keep-me.txt` | The file is still there after the install |
 | Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI | The installer stops with a message that names the existing install folder |
 | CLI installer, alone and next to a full install | `where pyrevit` lists the new CLI first and `pyrevit --version` shows the candidate version |
-| Start Revit after the CLI installer ran next to a full install, and after it ran alone | Next to a full install, Revit starts and loads pyRevit. Alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load |
+| Start Revit after the CLI `.exe` installer ran next to a full install, and after it ran alone | Next to a full install, Revit starts and loads pyRevit. Alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load |
+| Start Revit after the CLI `.msi` ran next to a full install | The `.msi` runs `detach --all` without checking for a full install, so Revit starts without pyRevit and nothing is expected to load. Record this outcome |
 | Uninstall | The `pyRevit.addin` manifests are gone and Revit starts without pyRevit |
 
 A silent install on a machine that had the development extensions must pass `/TYPE=custom /COMPONENTS="core,ext,dev"` (add `learn` for the tutorials extension), so that the installed components do not depend on a stored selection. `dev` and `learn` belong to the `custom` setup type only, so a silent install that selects them neither way does not reliably keep them.

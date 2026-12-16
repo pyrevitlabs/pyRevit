@@ -30,6 +30,9 @@ A typical entry in `extensions/extensions.json` looks like this:
         "dependencies": []
     }
 
+Use `"type": "extension"` for a UI extension and `"type": "lib"` for a library
+extension.
+
 ## Review Process
 
 Once you submit the PR, we'll review your extension and its metadata against the
