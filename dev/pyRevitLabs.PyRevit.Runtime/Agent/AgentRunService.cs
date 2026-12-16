@@ -199,8 +199,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 kept.Add("'" + doc.Title + "'");
             kept.AddRange(guard.ChangedSessionDocuments.Where(other => other.Kept).Select(other => "'" + other.Title + "'"));
             var lost = string.Join("; ", notKept.Select(other => $"'{other.Title}' ({other.KeepError})"));
+            var unreverted = guard.NotRolledBack;
             return $"Revit kept the run's changes in {(kept.Count == 0 ? "no document" : string.Join(", ", kept))} but not in {lost}. "
-                + "Those were rolled back: check them before running again, and redo only their part.";
+                + (unreverted.Count == 0
+                    ? "Those were rolled back: check them before running again, and redo only their part."
+                    : $"Changes may remain in {Titles(unreverted)}, so check the documents before running again.");
         }
 
         /// <summary>
@@ -399,12 +402,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
                     response["rollback_failure"] = guard.RollbackFailureReason;
+                    if (!guard.HasUnrevertedOtherDocumentChanges)
+                        warnings.Add($"Changes may remain in {Titles(guard.NotRolledBack)}. " + RecoveryAdvice(guard.NotRolledBack));
                     SetErrorIfMissing(context, "rollback_incomplete",
                         $"The host could not roll back the run, so its changes may remain in {Titles(guard.NotRolledBack)}. "
                         + RecoveryAdvice(guard.NotRolledBack));
                 }
 
-                if (doc != null && context.Started && !guard.RollbackFailed && response.Value<string>("decision") != "committed") {
+                if (doc != null && context.Started && response.Value<string>("decision") != "committed"
+                    && (!guard.RollbackFailed || !guard.Changes.LeavesTracesAfterRollback(doc))) {
                     var lostByRollback = AgentCommitSentinel.Check(doc, afterRollback: true);
                     if (lostByRollback != null) {
                         logger.Error("Agent run {0}: {1}", runId, lostByRollback);
