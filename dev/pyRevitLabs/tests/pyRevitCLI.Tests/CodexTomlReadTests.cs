@@ -93,6 +93,8 @@ public class CodexTomlReadTests : IDisposable {
         Row("multiline inline value with pyrevit after it", "mcp_servers = { other = { args = [\n  'a',\n], command = 'x' }, pyrevit = { command = 'C:\\other\\pyrevit.exe' } }\n", Elsewhere);
         Row("multiline inline value without pyrevit", "mcp_servers = { other = { args = [\n  'a',\n] } }\n", Not);
         Row("unfinished inline table", "mcp_servers = { other = {\n", Elsewhere);
+        Row("header key with a trailing newline escape", "[mcp_servers.\"pyrevit\\n\"]\ncommand = 'C:\\other\\pyrevit.exe'\n", Not);
+        Row("inline key with a trailing newline escape", "mcp_servers = { \"pyrevit\\n\" = { command = 'x' } }\n", Not);
         Row("other server only", $"[mcp_servers.other]\ncommand = {exe}\n", Not);
         Row("empty file", "", Not);
         Row("sub-table only", $"[mcp_servers.pyrevit.tools.x]\napproval_mode = 'approve'\n", Not);

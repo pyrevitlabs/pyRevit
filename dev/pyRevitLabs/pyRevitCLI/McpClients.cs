@@ -405,13 +405,13 @@ namespace pyRevitCLI {
         public const int ToolTimeoutSeconds = 3600;
 
         private const string TomlKey = @"(?:[A-Za-z0-9_-]+|""(?:[^""\\]|\\.)*""|'[^']*')";
-        private static readonly Regex HeaderLine = new Regex(@"^\s*\[\[?\s*" + TomlKey + @"(?:\s*\.\s*" + TomlKey + @")*\s*\]\]?\s*(#.*)?$", RegexOptions.Compiled);
+        private static readonly Regex HeaderLine = new Regex(@"^\s*\[\[?\s*" + TomlKey + @"(?:\s*\.\s*" + TomlKey + @")*\s*\]\]?\s*(#.*)?\z", RegexOptions.Compiled);
         private const string McpServersKey = @"(?:mcp_servers|""mcp_servers""|'mcp_servers')";
         private const string PyRevitKey = @"(?:pyrevit|""pyrevit""|'pyrevit')";
-        private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?$");
+        private static readonly Regex OwnHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\s*(#.*)?\z");
         private static readonly Regex OwnSubTableHeaderLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\.");
-        private static readonly Regex CommandLine = new Regex(@"^\s*(?:command|""command""|'command')\s*=\s*(?<value>.*)$");
-        private static readonly Regex CommandValue = new Regex(@"^(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')\s*(?:#.*)?$");
+        private static readonly Regex CommandLine = new Regex(@"^\s*(?:command|""command""|'command')\s*=\s*(?<value>.*)\z");
+        private static readonly Regex CommandValue = new Regex(@"^(?:""(?<basic>(?:[^""\\]|\\.)*)""|'(?<literal>[^']*)')\s*(?:#.*)?\z");
 
         /// <summary>
         /// Replaces the pyrevit table, or appends it when there is none.
@@ -462,7 +462,7 @@ namespace pyRevitCLI {
             return lines.Count == 0 ? string.Empty : string.Join(newline, lines) + newline;
         }
 
-        private static readonly Regex BareKey = new Regex(@"^[A-Za-z0-9_-]+$");
+        private static readonly Regex BareKey = new Regex(@"^[A-Za-z0-9_-]+\z");
 
         /// <summary>
         /// The line with every quoted key-like token that denotes a bare-key name rewritten as that bare name, so
@@ -500,7 +500,7 @@ namespace pyRevitCLI {
             return result.ToString();
         }
 
-        private static readonly Regex McpServersTableLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\]\s*(#.*)?$");
+        private static readonly Regex McpServersTableLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\]\s*(#.*)?\z");
         private static readonly Regex PyRevitInMcpServersLine = new Regex(@"^\s*" + PyRevitKey + @"\s*[.=]");
         private static readonly Regex RootDottedPyRevitLine = new Regex(@"^\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*[.=]");
         private static readonly Regex RootInlineMcpServersLine = new Regex(@"^\s*" + McpServersKey + @"\s*=");
