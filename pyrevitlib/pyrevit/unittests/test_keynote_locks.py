@@ -274,10 +274,13 @@ class ReadErrorMessageTests(unittest.TestCase):
         )
         headline, _ = describe(kdb.dfdb.ReadTimeoutException("Lecture impossible."))
         self.assertEqual("The keynote file could not be read.", headline)
-        headline, _ = describe(
-            kdb.dfdb.LockWaitTimeoutException("Lock deletion timeout.")
-        )
+        headline, _ = describe(kdb.dfdb.LockWaitTimeoutException("Attente expiree."))
         self.assertEqual("The keynote file is busy.", headline)
+
+    def test_lock_deletion_timeout_is_not_a_write_lock_wait(self):
+        """A failed deletion of the caller's own lock is not another user saving."""
+        describe = _load_error_description()
+        self.assertIsNone(describe(System.TimeoutException("Lock deletion timeout.")))
 
     def test_unlock_timeout_still_explains_saving(self):
         """Write-lock timeouts retain their save and padlock guidance."""

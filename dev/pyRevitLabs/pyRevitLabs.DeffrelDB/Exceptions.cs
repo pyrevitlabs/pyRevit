@@ -27,7 +27,9 @@ namespace pyRevitLabs.DeffrelDB {
     }
 
     /// <summary>
-    /// Thrown when a database lock could not be deleted or waited on within the I/O timeout.
+    /// Thrown when waiting for another writer's database lock to be released exceeds the I/O timeout.
+    /// Failing to delete the caller's own lock after a write is not this exception: the data
+    /// has already been written, so that failure stays a plain <see cref="TimeoutException"/>.
     /// Derives from <see cref="TimeoutException"/> so existing handlers keep working.
     /// </summary>
     public class LockWaitTimeoutException : TimeoutException {

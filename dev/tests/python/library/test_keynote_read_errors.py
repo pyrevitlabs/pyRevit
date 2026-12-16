@@ -150,9 +150,19 @@ class KeynoteReadErrorTests(unittest.TestCase):
         """The typed exception selects the busy-file explanation whatever its message."""
         self._use_typed_deffrel_exceptions()
         headline, _ = self.namespace["describe_lock_error"](
-            _TypedLockWaitTimeout("Lock deletion timeout.")
+            _TypedLockWaitTimeout("Attente expiree.")
         )
         self.assertEqual("The keynote file is busy.", headline)
+
+    def test_lock_deletion_timeout_is_not_a_write_lock_wait(self):
+        """A failed deletion of the caller's own lock is not another user saving."""
+        for typed in (False, True):
+            with self.subTest(typed=typed):
+                if typed:
+                    self._use_typed_deffrel_exceptions()
+                error = _TimeoutError("Lock deletion timeout.")
+                self.assertFalse(self.namespace["is_write_lock_timeout"](error))
+                self.assertIsNone(self.namespace["describe_lock_error"](error))
 
     def test_an_untyped_timeout_is_not_taken_for_a_typed_one(self):
         """With the typed classes present, a plain timeout needs its message marker."""

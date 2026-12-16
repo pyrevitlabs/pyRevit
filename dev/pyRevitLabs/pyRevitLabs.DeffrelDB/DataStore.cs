@@ -171,7 +171,7 @@ namespace pyRevitLabs.DeffrelDB {
                     Thread.Sleep(50);
                 }
             }
-            throw new LockWaitTimeoutException("Lock deletion timeout.", deleteError);
+            throw new TimeoutException("Lock deletion timeout.", deleteError);
         }
 
         private void WaitForLockRelease() {
