@@ -151,6 +151,16 @@ namespace pyRevitCLI {
             }
         }
 
+        /// <summary>
+        /// Stands for a pyrevit entry that exists but names no local command (a URL-based or empty entry), whose
+        /// owner cannot be known; it never equals this install, so it counts as another install's registration.
+        /// </summary>
+        protected const string UnknownOwnerCommand = "<unknown owner>";
+
+        protected static string CommandOrUnknownOwner(JToken entry, string command) {
+            return entry == null || !string.IsNullOrWhiteSpace(command) ? command : UnknownOwnerCommand;
+        }
+
         protected static bool IsThisInstall(string registered) {
             var current = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(registered) || string.IsNullOrWhiteSpace(current))
@@ -236,8 +246,9 @@ namespace pyRevitCLI {
         }
 
         protected override string ReadRegisteredCommand(string home) {
-            return PyRevitCLIAgentCmds.TryReadJson(Path.Combine(home, ".claude.json"))
-                ?["mcpServers"]?[PyRevitCLIAgentCmds.McpServerName]?.Value<string>("command");
+            var entry = PyRevitCLIAgentCmds.TryReadJson(Path.Combine(home, ".claude.json"))
+                ?["mcpServers"]?[PyRevitCLIAgentCmds.McpServerName];
+            return CommandOrUnknownOwner(entry, entry?.Value<string>("command"));
         }
 
         private static string Scope(bool project) {
@@ -814,7 +825,8 @@ namespace pyRevitCLI {
         }
 
         protected override string ReadUserRegisteredCommand(string home, string appData) {
-            return RegisteredCommand(PyRevitCLIAgentCmds.TryReadJson(UserConfigPath(home, appData))?[ServersKey]?[PyRevitCLIAgentCmds.McpServerName]);
+            var entry = PyRevitCLIAgentCmds.TryReadJson(UserConfigPath(home, appData))?[ServersKey]?[PyRevitCLIAgentCmds.McpServerName];
+            return CommandOrUnknownOwner(entry, RegisteredCommand(entry));
         }
 
         public override bool IsDetected(string home, string appData) {

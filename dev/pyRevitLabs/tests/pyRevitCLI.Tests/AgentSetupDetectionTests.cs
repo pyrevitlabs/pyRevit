@@ -112,7 +112,7 @@ public class AgentSetupDetectionTests : IDisposable {
         Assert.Equal(RegistrationState.NotRegistered, client.GetRegistration(home, appData));
 
         Write(Config("\"pyrevit\":{}"), file);
-        Assert.Equal(RegistrationState.NotRegistered, client.GetRegistration(home, appData));
+        Assert.Equal(RegistrationState.RegisteredElsewhere, client.GetRegistration(home, appData));
     }
 
     [Fact]
@@ -234,5 +234,23 @@ public class AgentSetupDetectionTests : IDisposable {
         Write("[mcp_servers.pyrevit]\ncommand = " + Quoted(Environment.ProcessPath) + " # mine\n", ".codex/config.toml");
 
         Assert.Equal(RegistrationState.RegisteredHere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("Cursor", ".cursor/mcp.json", "{\"mcpServers\":{\"pyrevit\":{\"url\":\"https://example.test/mcp\"}}}")]
+    [InlineData("Cursor", ".cursor/mcp.json", "{\"mcpServers\":{\"pyrevit\":{}}}")]
+    [InlineData("OpenCode", ".config/opencode/opencode.json", "{\"mcp\":{\"pyrevit\":{\"type\":\"remote\",\"url\":\"https://example.test/mcp\"}}}")]
+    [InlineData("Claude", ".claude.json", "{\"mcpServers\":{\"pyrevit\":{\"type\":\"http\",\"url\":\"https://example.test/mcp\"}}}")]
+    public void AnEntryWithoutALocalCommandHasUnknownOwnershipSoItIsAnotherInstall(string kind, string file, string json) {
+        Write(json, file);
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client(kind).GetRegistration(home, appData));
+    }
+
+    [Fact]
+    public void NoEntryAtAllIsStillNotRegistered() {
+        Write("{\"mcpServers\":{\"other\":{\"url\":\"x\"}}}", ".cursor/mcp.json");
+
+        Assert.Equal(RegistrationState.NotRegistered, Client("Cursor").GetRegistration(home, appData));
     }
 }
