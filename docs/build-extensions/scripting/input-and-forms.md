@@ -101,11 +101,14 @@ from pyrevit import forms
 selected_option = forms.CommandSwitchWindow.show(
     ['Option_1', 'Option 2', 'Option 3', 'Option 4', 'Option 5'],
      message='Select Option:',
+     title='Pick Option',
 )
 
 if selected_option == 'Option 2':
     do_stuff()
 ```
+
+Pass `title` to set the window title. It defaults to `Command Options`.
 
 ![](../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-22-03-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png)
 

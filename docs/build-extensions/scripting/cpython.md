@@ -56,3 +56,7 @@ For the mechanism, see [Forms across Python engines](../../architecture.md#forms
 - **No named indexers.** pythonnet does not support `element.Parameter[...]` or `element.Geometry[options]`. Call `element.get_Parameter(...)` and `element.get_Geometry(options)`.
 - **Interface-typed values.** A property typed as an interface returns the interface, not the concrete class. Read the object's `__implementation__` attribute to get the concrete object.
 - **Module search paths.** The engine adds every folder in the `PYTHONPATH` environment variable to `sys.path`.
+- **Handled events.** A `Button.Click` inside a `DataTemplate` runs after its ancestors' handlers. Mouse and key events keep the IronPython order. See [Forms across Python engines](../../architecture.md#forms-across-python-engines).
+- **Object equality.** Plain class instances and namedtuples passed to .NET `object` targets are proxied. Hashable ones compare with Python `==` and `hash()`, unhashable ones by identity.
+- **Dockable panels.** Registering a panel twice raises `PyRevitException`. `close_dockable_panel` on a pane without a window returns silently. `open_dockable_panel` on a pane Revit has not created yet shows it when Revit becomes idle.
+- **Equal items.** With equal items in a source, `SelectedItem` selects the same object first, then the first equal item.
