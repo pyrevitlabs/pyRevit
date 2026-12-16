@@ -242,7 +242,7 @@ namespace pyRevitCLI {
             var response = PyRevitAgentClient.Call(instance, "run", parameters);
             if (response is JObject record) {
                 PyRevitMcpRunResults.WithoutLocalOnlyFields(record);
-                PyRevitMcpRunResults.LimitInline(record, PyRevitMcpRunResults.CliReadMore);
+                PyRevitMcpRunResults.LimitInline(record, PyRevitMcpRunResults.CliReadResult, PyRevitMcpRunResults.CliReadOutput);
             }
             Console.WriteLine(response.ToString(Formatting.Indented));
 

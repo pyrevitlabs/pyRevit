@@ -106,7 +106,7 @@ namespace pyRevitCLI {
                 if (run.Value<bool?>("output_truncated") == true)
                     compact["output_truncated"] = true;
             }
-            LimitInline(compact, McpReadMore);
+            LimitInline(compact, McpReadResult, McpReadOutput);
 
             if (run["changes"] is JObject changes && HasChanges(changes))
                 compact["changes"] = CompactChanges(changes);
@@ -131,23 +131,33 @@ namespace pyRevitCLI {
             return compact;
         }
 
-        /// <summary>How an MCP agent reads what <see cref="LimitInline"/> left out.</summary>
-        internal const string McpReadMore = "get_run(run_id)";
+        /// <summary>How an MCP agent reads a result <see cref="LimitInline"/> summarized: the page alone.</summary>
+        internal const string McpReadResult = "Read it a page at a time with get_run(run_id, offset=0)";
 
-        /// <summary>How a shell caller reads what <see cref="LimitInline"/> left out.</summary>
-        internal const string CliReadMore = "pyrevit agent show <run_id>";
+        /// <summary>Where an MCP agent finds output <see cref="LimitInline"/> cut.</summary>
+        internal const string McpReadOutput = "get_run(run_id) holds the recorded output, up to 65,536 characters, after any result page; a client that cuts long replies may keep only its start";
+
+        /// <summary>
+        /// Where a shell caller reads a result <see cref="LimitInline"/> summarized: the record
+        /// file, which a script can parse, or <c>pyrevit agent show</c>, which prints it for a person.
+        /// </summary>
+        internal const string CliReadResult = "Read it from response.json in run_dir, or with pyrevit agent show <run_id>";
+
+        /// <summary>Where a shell caller finds output <see cref="LimitInline"/> cut.</summary>
+        internal const string CliReadOutput = "response.json in run_dir holds the recorded output, which pyrevit agent show <run_id> prints";
 
         /// <summary>
         /// Keeps the <c>result</c> and <c>output</c> of a run response within the inline limits,
         /// in place: a larger result is replaced by <c>result_truncated</c>, <c>result_summary</c>
         /// and <c>result_note</c>, and a longer output is cut with <c>output_truncated</c> and
-        /// <c>output_note</c>. Both notes name <paramref name="readMore"/>.
+        /// <c>output_note</c>. The notes end with <paramref name="readResult"/> and
+        /// <paramref name="readOutput"/>.
         /// </summary>
         /// <remarks>
         /// Leaves both whole when <c>record_written</c> is false, because then no record holds the rest.
         /// Output is cut on a character boundary, never inside a surrogate pair.
         /// </remarks>
-        internal static void LimitInline(JObject response, string readMore) {
+        internal static void LimitInline(JObject response, string readResult, string readOutput) {
             if (response.Value<bool?>("record_written") == false)
                 return;
             var result = response["result"];
@@ -158,14 +168,14 @@ namespace pyRevitCLI {
                     response["result_truncated"] = true;
                     response["result_summary"] = Summarize(result);
                     response["result_note"] = $"The result is {resultBytes} bytes of JSON, more than the {MaxInlineResultBytes} returned inline; "
-                        + $"result_summary gives its shape. Read the rest with {readMore}, or return less from the script.";
+                        + $"result_summary gives its shape. {readResult}, or return less from the script.";
                 }
             }
             var output = response.Value<string>("output");
             if (!string.IsNullOrEmpty(output) && Utf8.GetByteCount(output) > MaxInlineOutputBytes) {
                 response["output"] = CutToBytes(output, MaxInlineOutputBytes);
                 response["output_truncated"] = true;
-                response["output_note"] = $"Only the first {MaxInlineOutputBytes} bytes of the output are returned inline; {readMore} returns the recorded output.";
+                response["output_note"] = $"Only the first {MaxInlineOutputBytes} bytes of the output are returned inline; {readOutput}.";
             }
         }
 
@@ -180,17 +190,56 @@ namespace pyRevitCLI {
         /// <paramref name="maxBytes"/>, never ending inside a surrogate pair.
         /// </summary>
         internal static string CutToBytes(string text, int maxBytes) {
+            return CutToSize(text, maxBytes, escaped: false);
+        }
+
+        /// <summary>
+        /// The longest start of <paramref name="text"/> that, written as a JSON string value,
+        /// fits in <paramref name="maxBytes"/> of UTF-8, never ending inside a surrogate pair.
+        /// </summary>
+        /// <remarks>
+        /// Counts the escapes the JSON writer adds: two bytes for a quote, a backslash or a short
+        /// control escape, six for any other control character or U+0085, U+2028 and U+2029.
+        /// </remarks>
+        internal static string CutToJsonBytes(string text, int maxBytes) {
+            return CutToSize(text, maxBytes, escaped: true);
+        }
+
+        private static string CutToSize(string text, int maxBytes, bool escaped) {
             var bytes = 0;
             var index = 0;
             while (index < text.Length) {
                 var pair = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]);
-                var size = pair ? 4 : text[index] < 0x80 ? 1 : text[index] < 0x800 ? 2 : 3;
+                var size = pair ? 4 : escaped ? EscapedSize(text[index]) : Utf8Size(text[index]);
                 if (bytes + size > maxBytes)
                     break;
                 bytes += size;
                 index += pair ? 2 : 1;
             }
             return text.Substring(0, index);
+        }
+
+        private static int Utf8Size(char character) {
+            return character < 0x80 ? 1 : character < 0x800 ? 2 : 3;
+        }
+
+        private static int EscapedSize(char character) {
+            switch (character) {
+                case '"':
+                case '\\':
+                case '\b':
+                case '\f':
+                case '\n':
+                case '\r':
+                case '\t':
+                    return 2;
+                case '\u0085':
+                case '\u2028':
+                case '\u2029':
+                    return 6;
+                default:
+                    return character < 0x20 ? 6 : Utf8Size(character);
+            }
         }
 
         /// <summary>

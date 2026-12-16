@@ -253,7 +253,7 @@ public class McpRunResultsTests {
             Assert.Equal("object", compact["result_summary"].Value<string>("type"));
             Assert.Equal("array(2000)", compact["result_summary"]["fields"].Value<string>("rows"));
             Assert.Equal("number", compact["result_summary"]["fields"].Value<string>("count"));
-            Assert.Contains("get_run", compact.Value<string>("result_note"));
+            Assert.Contains("get_run(run_id, offset=0)", compact.Value<string>("result_note"));
         }
 
         [Fact]
@@ -348,9 +348,10 @@ public class McpRunResultsTests {
                 ["timings_ms"] = new JObject { ["total"] = 5 },
             };
 
-            PyRevitMcpRunResults.LimitInline(response, PyRevitMcpRunResults.CliReadMore);
+            PyRevitMcpRunResults.LimitInline(response, PyRevitMcpRunResults.CliReadResult, PyRevitMcpRunResults.CliReadOutput);
 
             Assert.Null(response["result"]);
+            Assert.Contains("response.json in run_dir", response.Value<string>("result_note"));
             Assert.Contains("pyrevit agent show", response.Value<string>("result_note"));
             Assert.Contains("pyrevit agent show", response.Value<string>("output_note"));
             Assert.Equal(PyRevitMcpRunResults.MaxInlineOutputBytes, response.Value<string>("output").Length);
