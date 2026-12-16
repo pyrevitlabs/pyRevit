@@ -309,8 +309,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return new JArray(others.Where(other => !other.Changes.IsEmpty).Select(other => other.Describe()));
         }
 
-        public bool HasUnrevertedOtherDocumentChanges => others.Any(other =>
-            !other.OpenedDuringRun && !other.Changes.IsEmpty && !other.ChangesReverted && !other.Kept);
+        public bool HasUnrevertedOtherDocumentChanges => others.Any(IsUnreverted);
+
+        /// <summary>
+        /// The documents whose changes a rollback left in place, the run's own first.
+        /// </summary>
+        public IList<Document> NotRolledBack =>
+            (RollbackFailed ? new[] { doc } : new Document[0])
+                .Concat(others.Where(IsUnreverted).Select(other => other.Document))
+                .ToList();
+
+        private static bool IsUnreverted(AgentOtherDocument other) {
+            return !other.OpenedDuringRun && !other.Changes.IsEmpty && !other.ChangesReverted && !other.Kept;
+        }
 
         private void RollBackOtherDocuments(Func<AgentOtherDocument, bool> which = null) {
             var errors = new List<Exception>();

@@ -145,9 +145,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case AgentRunVerdict.QueryModifiedModel:
                     guard.RollBack();
                     context.SetError("query_modified_model",
-                        guard.RollbackFailed
-                            ? $"A query run changed the model and the host could not roll the changes back, so they may remain in '{doc.Title}'. "
-                                + RecoveryAdvice(doc) + " Use mode 'dry_run' or 'modify' for changes."
+                        guard.NotRolledBack.Count > 0
+                            ? "A query run changed the model and the host could not roll the changes back, so they may remain in "
+                                + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
+                                + " Use mode 'dry_run' or 'modify' for changes."
                             : "A query run changed the model. The changes were rolled back; use mode 'dry_run' or 'modify'.",
                         null);
                     return verdict;
@@ -157,9 +158,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     }
                     finally {
                         context.SetError("policy_readonly",
-                            guard.RollbackFailed
-                                ? $"The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in '{doc.Title}'. "
-                                    + RecoveryAdvice(doc)
+                            guard.NotRolledBack.Count > 0
+                                ? "The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in "
+                                    + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
                                 : "The pyRevit agent policy changed to 'readonly' during the run; its changes were rolled back.",
                             null);
                     }
@@ -230,8 +231,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     context.ErrorTraceback);
         }
 
-        private static string RecoveryAdvice(Document doc) {
-            return AgentRunGuard.BorrowsFromCentral(doc)
+        private static string Titles(IEnumerable<Document> documents) {
+            return string.Join(", ", documents.Select(document => $"'{document?.Title}'"));
+        }
+
+        private static string RecoveryAdvice(IEnumerable<Document> documents) {
+            return documents.Any(AgentRunGuard.BorrowsFromCentral)
                 ? "Revit may have cleared its undo history, so ask the user to close the model without saving "
                     + "or synchronizing it, and to relinquish the elements the run borrowed."
                 : "Ask the user to undo them in Revit or close the document without saving.";
@@ -395,8 +400,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     response["decision"] = "rollback_incomplete";
                     response["rollback_failure"] = guard.RollbackFailureReason;
                     SetErrorIfMissing(context, "rollback_incomplete",
-                        $"The host could not roll back the run, so its changes may remain in '{doc?.Title}'. "
-                        + RecoveryAdvice(doc));
+                        $"The host could not roll back the run, so its changes may remain in {Titles(guard.NotRolledBack)}. "
+                        + RecoveryAdvice(guard.NotRolledBack));
                 }
 
                 if (doc != null && context.Started && !guard.RollbackFailed && response.Value<string>("decision") != "committed") {
@@ -459,10 +464,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (guard.HasUnrevertedOtherDocumentChanges) {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
-                    warnings.Add("Changes remain in another open document. Close it without saving to discard them. "
-                        + "See 'changes.other_documents' for the documents that were not reverted.");
+                    warnings.Add("Changes remain in another open document. " + RecoveryAdvice(guard.NotRolledBack)
+                        + " See 'changes.other_documents' for the documents that were not reverted.");
                     SetErrorIfMissing(context, "rollback_incomplete",
-                        "The host could not revert changes in another document. Close it without saving.");
+                        $"The host could not revert changes in {Titles(guard.NotRolledBack)}. "
+                        + RecoveryAdvice(guard.NotRolledBack));
                 }
                 response["warnings"] = warnings;
                 timings.Lap("cleanup");
@@ -617,9 +623,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private const string PromptCaption = "pyRevit Agent";
-        private const string BorrowedWarning =
-            "Workshared model: if the run borrowed elements from the central model, Revit can't roll it "
-            + "back. No then leaves the changes in the model, and the elements stay borrowed.";
+        private const string BorrowedQuestion =
+            "Keep these changes? Workshared model: if the run borrowed elements from the central model, "
+            + "Revit can't undo it. No then leaves the changes in the model and the elements borrowed, and "
+            + "Yes may not be undoable.";
+
+        private static string KeepQuestion(bool severalDocuments, bool mayHaveBorrowed) {
+            if (mayHaveBorrowed)
+                return BorrowedQuestion;
+            return (severalDocuments
+                    ? "Keep these changes? Yes commits them as one undoable operation in each document. "
+                    : "Keep these changes? Yes commits them as a single undoable operation. ")
+                + "No rolls the model back to its state before the run.";
+        }
 
         private delegate bool EnumThreadWindowsProc(IntPtr window, IntPtr parameter);
 
@@ -712,11 +728,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 + Environment.NewLine + Environment.NewLine
                 + BuildSummary(title, doc.Title, changes, otherDocuments, failures, preview.Description)
                 + Environment.NewLine + Environment.NewLine
-                + (several
-                    ? "Keep these changes? Yes commits them as one undoable operation in each document. "
-                    : "Keep these changes? Yes commits them as a single undoable operation. ")
-                + "No rolls the model back to its state before the run."
-                + (mayHaveBorrowed ? Environment.NewLine + Environment.NewLine + BorrowedWarning : string.Empty);
+                + KeepQuestion(several, mayHaveBorrowed);
             var dismissal = new PromptDismissal(GetCurrentThreadId());
             bool approved;
             using (callerGone.Register(() => Task.Run(dismissal.Run))) {

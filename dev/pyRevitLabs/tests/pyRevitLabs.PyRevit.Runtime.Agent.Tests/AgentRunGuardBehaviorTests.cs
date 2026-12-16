@@ -863,6 +863,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
                 Assert.True(guard.HasUnrevertedOtherDocumentChanges);
                 Assert.False(guard.RollbackFailed);
+                Assert.Equal(new[] { other }, guard.NotRolledBack);
             }
         }
 
