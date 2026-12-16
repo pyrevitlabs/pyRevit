@@ -17,6 +17,7 @@ public class AgentSetupWiringTests : IDisposable {
     private readonly string shipped;
     private readonly ClientCliRecorder cli = new ClientCliRecorder();
     private readonly Func<string> previousCodexHome = CodexMcpClient.CodexHomeOverride;
+    private readonly Func<string> previousClaudeDir = ClaudeMcpClient.ConfigDirOverride;
     private readonly Func<bool> previousElevated = McpClient.Elevated;
 
     public AgentSetupWiringTests() {
@@ -31,6 +32,7 @@ public class AgentSetupWiringTests : IDisposable {
 
     public void Dispose() {
         CodexMcpClient.CodexHomeOverride = previousCodexHome;
+        ClaudeMcpClient.ConfigDirOverride = previousClaudeDir;
         McpClient.Elevated = previousElevated;
         cli.Dispose();
         Directory.Delete(temp, recursive: true);
@@ -304,5 +306,62 @@ public class AgentSetupWiringTests : IDisposable {
         PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, appData);
 
         Assert.Equal(before, File.ReadAllBytes(config));
+    }
+
+    [Fact]
+    public void ClaudeConfigDirUnsetOrBlankKeepsTheDefaultBehaviorAndNoSkillsNote() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude";
+        foreach (var configured in new string[] { null, "", "  " }) {
+            ClaudeMcpClient.ConfigDirOverride = () => configured;
+            var result = Run("claude").Single();
+
+            Assert.Equal(SetupOutcome.Connected, result.Outcome);
+            Assert.DoesNotContain("CLAUDE_CONFIG_DIR", result.Detail);
+        }
+    }
+
+    [Fact]
+    public void ARelativeClaudeConfigDirBlocksSetupBeforeTheCli() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude";
+        ClaudeMcpClient.ConfigDirOverride = () => "relative-claude-dir";
+
+        foreach (var force in new[] { false, true }) {
+            var result = Run("claude", force).Single();
+
+            Assert.Equal(SetupOutcome.SkippedBlocked, result.Outcome);
+            Assert.Contains("CLAUDE_CONFIG_DIR is a relative path", result.Detail);
+        }
+        Assert.Empty(cli.Calls);
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Claude, project: false));
+    }
+
+    [Fact]
+    public void AnAbsoluteClaudeConfigDirIsReadForOwnershipAndTheSkillsNoteIsShown() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude";
+        var dir = Directory.CreateDirectory(Path.Combine(home, "claude-config")).FullName;
+        File.WriteAllText(Path.Combine(dir, ".claude.json"), "{\"mcpServers\":{\"pyrevit\":{\"command\":\"C:\\\\other\\\\pyrevit.exe\"}}}");
+        ClaudeMcpClient.ConfigDirOverride = () => dir;
+
+        Assert.Equal(SetupOutcome.SkippedOtherInstall, Run("claude").Single().Outcome);
+        Assert.Empty(cli.Calls);
+
+        var forced = Run("claude", force: true).Single();
+
+        Assert.Equal(SetupOutcome.Connected, forced.Outcome);
+        Assert.True(forced.SkillsInstalled);
+        Assert.Contains("CLAUDE_CONFIG_DIR", forced.Detail);
+        Assert.Contains("~/.claude/skills", forced.Detail);
+        Assert.True(File.Exists(Path.Combine(home, ".claude", "skills", "alpha", "SKILL.md")));
+        Assert.Contains(cli.Calls, call => call.StartsWith("claude mcp add"));
+    }
+
+    [Fact]
+    public void AnUnparsableClaudeConfigInTheConfigDirIsAnotherInstall() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "claude";
+        var dir = Directory.CreateDirectory(Path.Combine(home, "claude-config")).FullName;
+        File.WriteAllText(Path.Combine(dir, ".claude.json"), "{ not json");
+        ClaudeMcpClient.ConfigDirOverride = () => dir;
+
+        Assert.Equal(SetupOutcome.SkippedOtherInstall, Run("claude").Single().Outcome);
     }
 }

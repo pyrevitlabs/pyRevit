@@ -31,6 +31,9 @@ alone when run from an elevated terminal, because that can change the machine-wi
 writes the config file directly only when it is an absolute folder inside your profile; otherwise
 use the `codex` command line tool. A relative `CODEX_HOME` blocks Codex setup until you set an absolute
 folder or unset it.
+`CLAUDE_CONFIG_DIR` works the same way for Claude Code: an absolute folder is read for the existing
+registration, a relative one blocks Claude Code setup. Skills still go to `~/.claude/skills`, and
+the line for Claude Code says Claude Code may not read them while `CLAUDE_CONFIG_DIR` is set.
 Claude Code and the other apps are set up from a normal, non-elevated terminal.
 
 Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude

@@ -10,5 +10,6 @@ internal static class TestEnvironmentIsolation {
     [ModuleInitializer]
     internal static void ClearCodexHome() {
         CodexMcpClient.CodexHomeOverride = () => null;
+        ClaudeMcpClient.ConfigDirOverride = () => null;
     }
 }

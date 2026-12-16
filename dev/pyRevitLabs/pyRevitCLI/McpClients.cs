@@ -250,9 +250,52 @@ namespace pyRevitCLI {
             return $"mcp remove --scope {Scope(project)} {PyRevitCLIAgentCmds.McpServerName}";
         }
 
+        /// <summary>
+        /// The value of <c>CLAUDE_CONFIG_DIR</c>, which Claude Code uses as its configuration folder. Replaced by tests.
+        /// </summary>
+        /// <remarks>
+        /// The one rule, same as <c>CODEX_HOME</c> for Codex: unset or blank means <c>~/.claude.json</c>; an absolute
+        /// value moves the registration file to <c>&lt;dir&gt;/.claude.json</c>, which is read for ownership (an
+        /// unparsable one counts as another install's); a relative value cannot be resolved the way the claude CLI will,
+        /// so every Claude install and removal is blocked and its state reads as another install's
+        /// (<see cref="BlockingProblem"/>). Claude has no file edit path here: registration always goes through the CLI.
+        /// </remarks>
+        internal static Func<string> ConfigDirOverride = () => Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR");
+
+        /// <summary>Whether a non-blank <c>CLAUDE_CONFIG_DIR</c> is in effect, which may move where Claude Code reads skills.</summary>
+        internal static bool ConfigDirIsSet => !string.IsNullOrWhiteSpace(ConfigDirOverride());
+
+        private static bool ConfigDirIsRelative() {
+            return ConfigDirIsSet && !Path.IsPathRooted(ConfigDirOverride());
+        }
+
+        public override string BlockingProblem =>
+            ConfigDirIsRelative() ? $"CLAUDE_CONFIG_DIR is a relative path ({ConfigDirOverride()}); set it to an absolute folder or unset it." : null;
+
+        private void RejectRelativeConfigDir() {
+            var problem = BlockingProblem;
+            if (problem != null)
+                throw new PyRevitException(problem);
+        }
+
+        protected override void InstallRegistration(string command, bool project) {
+            RejectRelativeConfigDir();
+            base.InstallRegistration(command, project);
+        }
+
+        protected override void RemoveRegistration(bool project) {
+            RejectRelativeConfigDir();
+            base.RemoveRegistration(project);
+        }
+
         protected override string ReadRegisteredCommand(string home) {
-            var entry = PyRevitCLIAgentCmds.TryReadJson(Path.Combine(home, ".claude.json"))
-                ?["mcpServers"]?[PyRevitCLIAgentCmds.McpServerName];
+            if (ConfigDirIsRelative())
+                return UnknownOwnerCommand;
+            var path = ConfigDirIsSet ? Path.Combine(ConfigDirOverride(), ".claude.json") : Path.Combine(home, ".claude.json");
+            var config = PyRevitCLIAgentCmds.TryReadJson(path);
+            if (config == null && ConfigDirIsSet && File.Exists(path))
+                return UnknownOwnerCommand;
+            var entry = config?["mcpServers"]?[PyRevitCLIAgentCmds.McpServerName];
             return CommandOrUnknownOwner(entry, entry?.Value<string>("command"));
         }
 
