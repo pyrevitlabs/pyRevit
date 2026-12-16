@@ -547,7 +547,14 @@ namespace pyRevitCLI {
 
             else if (all("agent") && !all("configs")) {
                 if (IsHelpMode)
-                    PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
+                    PyRevitCLIAppHelps.PrintHelp(all("setup") ? PyRevitCLICommandType.AgentSetup : PyRevitCLICommandType.Agent);
+
+                else if (all("setup"))
+                    PyRevitCLIAgentCmds.SetupAgent(
+                        client: TryGetValue("--client"),
+                        force: arguments["--force"].IsTrue,
+                        json: arguments["--json"].IsTrue
+                        );
 
                 else if (all("session"))
                     PyRevitCLIAgentCmds.ControlSession(

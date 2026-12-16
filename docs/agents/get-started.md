@@ -7,6 +7,42 @@ Everything below is also available in Revit under **pyRevit → Settings → Age
 the host is listening, and has one button per MCP client to register the server. The agent
 runtime is independent of the Routes server and doesn't need it enabled.
 
+The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
+Codex, Cursor, VS Code, opencode), installs the skills for them in your user profile, and
+enables the agent host:
+
+```shell
+pyrevit agent setup
+```
+
+It prints one line per app and what to do next: reload pyRevit or restart Revit if setup just turned
+the agent host on (the host starts on the next pyRevit load), restart those apps, then ask the
+assistant about the open Revit model. Running it again leaves registrations and skills already in place alone,
+installs any missing skills and turns the agent host on if it is off, also with `--json`. An app
+that is not found is skipped; use `--client` to set one up anyway. An app already connected to a
+different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
+never overwritten, and the line for that app names it and the command that replaces it
+(`pyrevit agent skills install --scope=user --target=<claude|agents> --force`); `--force` on
+`agent setup` only replaces another install's registration. If an administrator locks the agent host
+setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
+alone when run from an elevated terminal, because that can change the machine-wide setting; run
+`pyrevit configs agent enable` on purpose there. `--json` prints no host note, so check it with
+`pyrevit configs agent`. If `CODEX_HOME` is set, setup reads Codex's registration from it, and
+writes the config file directly only when it is an absolute folder inside your profile; otherwise
+use the `codex` command line tool. A relative `CODEX_HOME` blocks Codex setup until you set an absolute
+folder or unset it.
+`CLAUDE_CONFIG_DIR` works the same way for Claude Code: an absolute folder is read for the existing
+registration, a relative one blocks Claude Code setup. Skills still go to `~/.claude/skills`, and
+the line for Claude Code says Claude Code may not read them while `CLAUDE_CONFIG_DIR` is set.
+Claude Code and the other apps are set up from a normal, non-elevated terminal.
+
+Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
+Code is also set up. That is harmless.
+
+The steps below do the same by hand. They register the server but do not install skills; for that
+run `pyrevit agent skills install --scope=user --target=claude` for Claude Code, or
+`--target=agents` for Codex, Cursor, VS Code and opencode.
+
 1. **Enable the agent host.** Run this with the `pyrevit.exe` of the clone you want the
    agent to use, then reload pyRevit or restart Revit.
 

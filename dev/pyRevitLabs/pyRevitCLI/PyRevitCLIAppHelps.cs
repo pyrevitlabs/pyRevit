@@ -372,6 +372,16 @@ namespace pyRevitCLI {
                                                         "Existing config file" },
                         });
 
+                case PyRevitCLICommandType.AgentSetup:
+                    return BuildHelp(
+                        new List<string>() { "agent setup" },
+                        header: "Connect pyRevit to the AI apps on this machine and install the skills for the ones that read skill folders",
+                        options: new Dictionary<string, string>() {
+                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode or opencode; skips detection" },
+                            { "--force",                "Replace a registration that points at a different pyRevit install" },
+                            { "--json",                 "Print the result per client as json" },
+                        });
+
                 case PyRevitCLICommandType.Agent:
                     return BuildHelp(
                         new List<string>() { "agent" },
@@ -388,6 +398,7 @@ namespace pyRevitCLI {
                             { "session",                "Show (status), request, pause or end the agent session; only Revit can start one" },
                             { "record",                 "Start, stop or check a recording of what happens in Revit; the user confirms a start in Revit" },
                             { "recordings",             "List recent recordings" },
+                            { "setup",                  "Connect pyRevit to the AI apps on this machine and install the skills" },
                             { "skills",                 "Install, check or remove the shipped agent skills in the skill folders of other coding agents" },
                         },
                         options: new Dictionary<string, string>() {

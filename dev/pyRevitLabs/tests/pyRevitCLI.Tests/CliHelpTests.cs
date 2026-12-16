@@ -26,6 +26,11 @@ public class CliHelpTests {
     [InlineData("support")]
     public Task LinkCommandHelpExitsSuccessfully(string command) => AssertHelpPrinted(command, "--help");
 
+    [Theory]
+    [InlineData("-h")]
+    [InlineData("--help")]
+    public Task AgentSetupHelpExitsSuccessfully(string flag) => AssertHelpPrinted("agent", "setup", flag);
+
     private static async Task AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))

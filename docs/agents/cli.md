@@ -32,6 +32,7 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 | `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id |
 | `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
 | `pyrevit agent record`, `pyrevit agent recordings` | Start, stop and list [recordings](records.md#recorder) |
+| `pyrevit agent setup` | Connects pyRevit to the AI apps on this machine in one step; see [Get started](get-started.md) |
 | `pyrevit mcp` | The MCP server on stdio, started by MCP clients |
 | `pyrevit mcp install`, `pyrevit mcp uninstall` | Register or remove the server in an MCP client's config; `--all --owned` keeps entries that point at another pyRevit install |
 
