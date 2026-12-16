@@ -7,7 +7,10 @@ _perfmark("startup.pyRevitCore:entry")
 
 import sys
 
+from System import InvalidOperationException
+
 from pyrevit import HOST_APP, framework
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.userconfig import user_config
 
@@ -67,6 +70,11 @@ try:
                 search_paths,
                 _get_shell_mode() == "Docked Editor",
             )
+except InvalidOperationException as mode_error:
+    if "already initialized" in get_exception_message(mode_error):
+        mlogger.warning(get_exception_message(mode_error))
+    else:
+        mlogger.exception("Failed to register dockable Python shell panel")
 except Exception:
     mlogger.exception("Failed to register dockable Python shell panel")
 
