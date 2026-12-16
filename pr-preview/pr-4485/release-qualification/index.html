@@ -12149,8 +12149,12 @@
 <td>The installer stops with a message that names the existing install folder</td>
 </tr>
 <tr>
-<td>CLI installer, alone and next to a full install, followed by starting Revit</td>
-<td><code>where pyrevit</code> lists the new CLI first, <code>pyrevit --version</code> shows the candidate version, and Revit starts and loads pyRevit</td>
+<td>CLI installer, alone and next to a full install</td>
+<td><code>where pyrevit</code> lists the new CLI first and <code>pyrevit --version</code> shows the candidate version</td>
+</tr>
+<tr>
+<td>Start Revit after the CLI installer ran next to a full install, and after it ran alone</td>
+<td>Next to a full install, Revit starts and loads pyRevit. Alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load</td>
 </tr>
 <tr>
 <td>Uninstall</td>
