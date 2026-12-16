@@ -8,7 +8,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 
 - `list_revit_instances` lists running Revit sessions with the agent host, each one's agent session state, and `busy` when the session is serving another call.
 - `request_session` opens the agent panel with the `reason` (at most 300 characters), at most once a minute. Only the user can start the session.
-- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says.
+- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one, and a key from an earlier Revit session is refused with `unknown_document`. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says.
 - `get_skill` and `list_skills` serve the guidance described under [Skills](skills.md#skills); the server's instructions tell agents which skill to read first.
 
 ### Reading the model
@@ -53,7 +53,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - `run_modify` takes a script or a reviewed `operation` id with its `inputs` (exactly one of the two). `dry_run=true` previews the change set and rolls back. A committed run needs the user's approval under policy `ask`; see [Approval and policy](approval.md).
 - `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order. A top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace, so give modules unique names. A workspace folder that is already on `sys.path` is moved last for the run and put back afterwards. Its modules are re-imported fresh every run.
 - `timeout_s` (default 300) stops a script that runs too long, except in [reckless mode](approval.md#reckless-mode); see the timeout rules in [Script contract](scripts.md#script-contract).
-- `get_run` returns a recorded run: response, script, and pages of a large result.
+- `get_run` returns a recorded run: response, script, and the first page of a result too large to return inline. With `offset` or `length` it returns only `run_id` and `result_page`, which is `null` when the run has no result. Without `length`, a page holds at most 32,768 bytes in UTF-8; with it, that many characters, at most 204,800. Pages are counted and offset in characters.
 - `get_recording` returns a [recording](records.md#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. It works without Revit.
 - `list_automation` works without Revit. `run_automation` runs an operation as a rolled-back query and accepts no Python source. See [Automation operations](#automation-operations).
 
@@ -98,6 +98,15 @@ should ask the user to approve each run call.
 failures, dialogs and blocked operations follow, and `exports` lists the files the run
 exported (the first 20, with `exports_note` when there are more).
 
+The result is returned inline when its JSON is at most 32,768 bytes in UTF-8. A larger one is
+replaced by `result_truncated: true`, a `result_summary` that gives its type and size (for an
+object, the type and size of its first fields, within 4,096 bytes) and a `result_note` that
+says to page it with `get_run`. A result over the host's 262,144-character limit is saved to
+`result.json` and never reaches the MCP server, so its response has `result_truncated` and
+`result_note` but no `result_summary`. Output is returned up to its first 8,192 bytes in UTF-8, with
+`output_truncated: true` and an `output_note` when there is more; `get_run` returns the output
+the host recorded.
+
 The change set starts with `summary`, one line the host builds from every change, for example
 `added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1
 element (Project Information), deleted 1 element`. It names up to 3 families and the 3 most
@@ -110,7 +119,9 @@ added family and type, system types included), `modified` (the same fields) and
 Autodesk.Revit.DB` or `check the overloads of 'FilteredElementCollector.OfCategory'`.
 
 If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. The corresponding `get_run` record can be incomplete or unavailable.
+and adds a warning. When the run record could not be written, the response carries
+`record_written: false` and the MCP server skips its result and output limits for it, since
+`get_run` may have nothing to page; the host's limits still apply. The corresponding `get_run` record can be incomplete or unavailable.
 
 Every tool that talks to Revit accepts an optional `revit` argument (a year such as
 `"2024"`, a process id or a clone name) for when several Revit sessions run.
@@ -168,7 +179,7 @@ marks it `run_modify_operation: true`, and `run_modify` runs it with `operation`
 and `inputs` set to its inputs:
 
 ```json
-{"document": "doc-1", "operation": "pyrevit.walls.create",
+{"document": "doc-3f9a1c27b4e0-1", "operation": "pyrevit.walls.create",
  "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
 ```
 
