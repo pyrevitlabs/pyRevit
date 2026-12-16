@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 using Autodesk.Revit.UI;
 
@@ -104,26 +105,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
-        public void BusyErrorBlamesTheEarlierRunWhenNoDialogIsOpen() {
+        public async Task BusyErrorBlamesTheEarlierRunWhenNoDialogIsOpen() {
             var dispatcher = StartDispatcherWithOpenDialogs(() => new string[0]);
             using (var release = new ManualResetEventSlim())
             using (var started = new ManualResetEventSlim()) {
-                var first = System.Threading.Tasks.Task.Run(() => dispatcher.Invoke(app => {
+                var first = Task.Run(() => dispatcher.Invoke(app => {
                     started.Set();
                     release.Wait();
                     return "first";
                 }, Long));
-                Assert.True(started.Wait(Long));
+                try {
+                    Assert.True(started.Wait(Long));
 
-                var busy = Assert.Throws<AgentException>(
-                    () => dispatcher.Invoke(app => "later", TimeSpan.FromMilliseconds(300)));
+                    var busy = Assert.Throws<AgentException>(
+                        () => dispatcher.Invoke(app => "later", TimeSpan.FromMilliseconds(300)));
 
-                Assert.Equal(AgentException.NotRunCode, busy.Code);
-                Assert.Contains("An earlier agent request has been running for", busy.Message);
-                Assert.Contains("Revit stays busy until it finishes", busy.Message);
-                Assert.DoesNotContain("waiting on", busy.Message);
-                release.Set();
-                Assert.Equal("first", first.GetAwaiter().GetResult().Value<string>());
+                    Assert.Equal(AgentException.NotRunCode, busy.Code);
+                    Assert.Contains("An earlier agent request has been running for", busy.Message);
+                    Assert.Contains("Revit stays busy until it finishes", busy.Message);
+                    Assert.DoesNotContain("waiting on", busy.Message);
+                }
+                finally {
+                    release.Set();
+                    await Task.WhenAny(first, Task.Delay(Long));
+                }
+                Assert.Equal("first", (await first).Value<string>());
             }
         }
 
