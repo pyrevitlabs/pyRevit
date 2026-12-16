@@ -145,5 +145,6 @@ def test_window_module_has_no_undefined_names(module):
         ],
         capture_output=True,
         text=True,
+        timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr
