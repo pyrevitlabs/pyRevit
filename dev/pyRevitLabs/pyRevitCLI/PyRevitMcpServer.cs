@@ -713,8 +713,22 @@ namespace pyRevitCLI {
                 }
             }
             if (paging)
-                return new JObject { ["run_id"] = runId, ["result_page"] = run["result_page"] ?? JValue.CreateNull() };
-            return run;
+                return new JObject { ["run_id"] = run.Value<string>("run_id") ?? runId, ["result_page"] = run["result_page"] ?? JValue.CreateNull() };
+            return PageFirst(run);
+        }
+
+        /// <remarks>
+        /// A client that cuts a long tool result keeps its start, so the page an agent was sent
+        /// for comes before the recorded output and script.
+        /// </remarks>
+        private static JObject PageFirst(JObject run) {
+            if (!(run["result_page"] is JToken page))
+                return run;
+            run.Remove("result_page");
+            var ordered = new JObject { ["result_page"] = page };
+            foreach (var property in run.Properties())
+                ordered[property.Name] = property.Value;
+            return ordered;
         }
 
         /// <summary>
