@@ -182,12 +182,19 @@ namespace pyRevitCLI {
         /// A one-line note, or null when the host was already on. Never throws: an administrator-managed setting
         /// or a failing setter is reported in the note.
         /// </returns>
-        public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable) {
+        /// <remarks>
+        /// From an elevated shell the setting is not written: on a machine-wide install the elevated config target is
+        /// the shared %ProgramData% config, which would turn the host on for every user, while setup is a per-account
+        /// command. The note then says how to do it on purpose.
+        /// </remarks>
+        public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable, Func<bool> isElevated = null) {
             try {
                 if (isEnabled())
                     return null;
                 if (isManaged())
                     return "The agent host is disabled by your administrator, so the connected apps will not reach Revit.";
+                if (isElevated != null && isElevated())
+                    return "The agent host is off. Setup does not change it from an elevated terminal because that can change the machine-wide setting; run 'pyrevit configs agent enable' on purpose.";
                 enable();
                 return HostEnabledNote;
             }

@@ -822,7 +822,8 @@ namespace pyRevitCLI {
                 ? PyRevitAgentSetup.EnableAgentHost(
                     PyRevitConfigs.GetAgentEnabled,
                     () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
-                    () => PyRevitConfigs.SetAgentEnabled(true))
+                    () => PyRevitConfigs.SetAgentEnabled(true),
+                    McpClient.Elevated)
                 : null;
             Console.WriteLine(PyRevitAgentSetup.FormatReport(
                 results, json, json ? null : hostNote, hostEnabledNow: hostNote == PyRevitAgentSetup.HostEnabledNote));

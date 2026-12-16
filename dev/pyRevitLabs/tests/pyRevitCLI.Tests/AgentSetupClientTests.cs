@@ -72,6 +72,22 @@ public class AgentSetupClientTests {
     }
 
     [Fact]
+    public void AgentHostIsNotChangedFromAnElevatedShell() {
+        var changed = false;
+
+        var note = PyRevitAgentSetup.EnableAgentHost(() => false, () => false, () => changed = true, () => true);
+
+        Assert.False(changed);
+        Assert.Contains("elevated", note);
+        Assert.Contains("pyrevit configs agent enable", note);
+    }
+
+    [Fact]
+    public void AnElevatedShellStillLeavesAnEnabledHostAlone() {
+        Assert.Null(PyRevitAgentSetup.EnableAgentHost(() => true, () => false, () => throw new InvalidOperationException(), () => true));
+    }
+
+    [Fact]
     public void AgentHostAlreadyOnIsLeftAloneSilently() {
         Assert.Null(PyRevitAgentSetup.EnableAgentHost(() => true, () => false, () => throw new InvalidOperationException()));
     }
