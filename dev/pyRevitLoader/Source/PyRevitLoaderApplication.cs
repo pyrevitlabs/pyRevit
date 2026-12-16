@@ -203,8 +203,6 @@ namespace PyRevitLoader
                 var heapBeforeMb = GC.GetTotalMemory(false) / 1048576;
                 GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
-                GC.WaitForPendingFinalizers();
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
                 logger.Debug($"Post-reload GC took {stopwatch.ElapsedMilliseconds}ms, managed heap {heapBeforeMb} -> {GC.GetTotalMemory(false) / 1048576} MB");
             }
             catch (Exception ex)
