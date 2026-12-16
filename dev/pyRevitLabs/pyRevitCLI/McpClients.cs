@@ -328,12 +328,33 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The folder holding Codex's <c>config.toml</c>: <c>CODEX_HOME</c> when set, otherwise <c>.codex</c> under
-        /// <paramref name="home"/>. The codex CLI inherits <c>CODEX_HOME</c>, so reading and writing must use the same folder.
+        /// The folder Codex reads <c>config.toml</c> from, for reading registration state: an absolute
+        /// <c>CODEX_HOME</c>, otherwise <c>.codex</c> under <paramref name="home"/>. A blank or relative
+        /// <c>CODEX_HOME</c> is ignored here.
         /// </summary>
         private static string CodexDirectory(string home) {
             var configured = CodexHomeOverride();
-            return string.IsNullOrWhiteSpace(configured) ? Path.Combine(home, ".codex") : configured;
+            return !string.IsNullOrWhiteSpace(configured) && Path.IsPathRooted(configured) ? configured : Path.Combine(home, ".codex");
+        }
+
+        /// <summary>
+        /// The folder this process may edit <c>config.toml</c> in. <c>CODEX_HOME</c> is honored only when it is an
+        /// absolute path inside <paramref name="home"/>; a relative one or one outside the profile is refused, so a
+        /// file write or an elevated cleanup never touches a config beyond the running account's profile. Reading
+        /// is not restricted.
+        /// </summary>
+        /// <exception cref="PyRevitException"><c>CODEX_HOME</c> is relative or outside the profile.</exception>
+        private static string WritableCodexDirectory(string home) {
+            var configured = CodexHomeOverride();
+            if (string.IsNullOrWhiteSpace(configured))
+                return Path.Combine(home, ".codex");
+            if (!Path.IsPathRooted(configured))
+                throw new PyRevitException($"CODEX_HOME ({configured}) is not an absolute path, so the Codex config is not edited; use an absolute path or register with the codex command line tool.");
+            var profile = Path.GetFullPath(home).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var target = Path.GetFullPath(configured).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!target.StartsWith(profile, StringComparison.OrdinalIgnoreCase))
+                throw new PyRevitException($"CODEX_HOME ({configured}) is outside your profile, so the Codex config is not edited; register with the codex command line tool or unset CODEX_HOME.");
+            return configured;
         }
 
         private static string ConfigPath(string home) {
@@ -341,7 +362,7 @@ namespace pyRevitCLI {
         }
 
         private static bool UpdateConfig(string home, Func<string, string> edit) {
-            var path = ConfigPath(home);
+            var path = Path.Combine(WritableCodexDirectory(home), "config.toml");
             var link = ReparsePoints.FindLink(path, home);
             if (link != null)
                 throw new PyRevitException($"{link} is a link or junction, so {path} is not changed; register by hand instead.");

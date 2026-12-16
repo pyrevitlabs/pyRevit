@@ -188,7 +188,7 @@ public class AgentSetupWiringTests : IDisposable {
 
     [Fact]
     public void CodexHomeDecidesWhereTheTomlFallbackWritesAndWhatCountsAsRegistered() {
-        var codexHome = Path.Combine(temp, "codex-home");
+        var codexHome = Path.Combine(home, "codex-data");
         Directory.CreateDirectory(codexHome);
         File.WriteAllText(Path.Combine(codexHome, "config.toml"), "[mcp_servers.pyrevit]\ncommand = 'C:\\other\\pyrevit.exe'\n");
         CodexMcpClient.CodexHomeOverride = () => codexHome;
@@ -213,6 +213,42 @@ public class AgentSetupWiringTests : IDisposable {
 
         Assert.Equal(SetupOutcome.Failed, result.Outcome);
         Assert.Contains("inline table", result.Detail);
+        Assert.Equal(before, File.ReadAllBytes(config));
+    }
+
+    [Fact]
+    public void ACodexHomeOutsideTheProfileIsNeverWritten() {
+        var outside = Directory.CreateDirectory(Path.Combine(temp, "outside-codex")).FullName;
+        CodexMcpClient.CodexHomeOverride = () => outside;
+
+        var result = Run("codex").Single();
+
+        Assert.Equal(SetupOutcome.Failed, result.Outcome);
+        Assert.Contains("CODEX_HOME", result.Detail);
+        Assert.Empty(Directory.GetFileSystemEntries(outside));
+    }
+
+    [Fact]
+    public void ARelativeCodexHomeIsRefusedAndCreatesNothingInTheCurrentFolder() {
+        CodexMcpClient.CodexHomeOverride = () => "pyrevit-relative-codex-home";
+
+        var result = Run("codex").Single();
+
+        Assert.Equal(SetupOutcome.Failed, result.Outcome);
+        Assert.Contains("absolute", result.Detail);
+        Assert.False(Directory.Exists(Path.Combine(Environment.CurrentDirectory, "pyrevit-relative-codex-home")));
+    }
+
+    [Fact]
+    public void OwnedCleanupNeverEditsACodexConfigOutsideTheProfile() {
+        var outside = Directory.CreateDirectory(Path.Combine(temp, "outside-codex")).FullName;
+        var config = Path.Combine(outside, "config.toml");
+        File.WriteAllText(config, $"[mcp_servers.pyrevit]\ncommand = '{Environment.ProcessPath}'\n");
+        var before = File.ReadAllBytes(config);
+        CodexMcpClient.CodexHomeOverride = () => outside;
+
+        PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, appData);
+
         Assert.Equal(before, File.ReadAllBytes(config));
     }
 }
