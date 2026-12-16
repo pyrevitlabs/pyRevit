@@ -444,6 +444,7 @@ namespace PythonConsoleControl
             }
             lock (scriptText)
             {
+                textEditor.EndInput();
                 textEditor.Write("\r\n");
                 ScriptSource scriptSource = commandLine.ScriptScope.Engine.CreateScriptSourceFromString(scriptText, SourceCodeKind.Statements);
                 string error = "";
@@ -686,7 +687,7 @@ namespace PythonConsoleControl
 
                 string currentLine = GetCurrentLine();
                 previousLines.Add(currentLine);
-                textEditor.EndLine();
+                textEditor.EndInput();
                 commandLineHistory.Add(currentLine);
 
                 lineReceivedEvent.Set();

@@ -23,7 +23,7 @@ namespace PythonConsoleControl
     {
         internal TextEditor textEditor;
         internal TextArea textArea;
-        StringBuilder writeBuffer = new StringBuilder();
+        readonly List<PendingWrite> writeBuffer = new List<PendingWrite>();
         volatile bool writeInProgress = false;
         PythonConsoleCompletionWindow completionWindow = null;
         int completionEventIndex = 0;
@@ -38,6 +38,19 @@ namespace PythonConsoleControl
         readonly ManualResetEvent disposedEvent = new ManualResetEvent(false);
         volatile bool disposed;
         volatile bool lineOpen;
+        volatile bool awaitingInput;
+        bool lineAbovePromptOpen;
+
+        sealed class PendingWrite
+        {
+            public PendingWrite(bool abovePrompt)
+            {
+                AbovePrompt = abovePrompt;
+            }
+
+            public bool AbovePrompt { get; }
+            public StringBuilder Text { get; } = new StringBuilder();
+        }
 
         public PythonTextEditor(TextEditor textEditor)
         {
@@ -116,12 +129,25 @@ namespace PythonConsoleControl
         {
             if (lineOpen) Write("\n");
             Write(prompt);
-            EndLine();
+            lineOpen = false;
+            awaitingInput = true;
         }
 
-        internal void EndLine()
+        internal void EndInput()
         {
             lineOpen = false;
+            awaitingInput = false;
+        }
+
+        internal void WriteScriptOutput(string text)
+        {
+            if (!awaitingInput)
+            {
+                Write(text);
+                return;
+            }
+            text = NormalizeText(text);
+            if (!disposed && text.Length > 0) Enqueue(text, true, true);
         }
 
         void TrackOpenLine(string text)
@@ -147,9 +173,7 @@ namespace PythonConsoleControl
         public void Write(string text, bool allowSynchronous, bool moveToEnd)
         {
             if (disposed) return;
-            text = text.Replace("\r\r\n", "\r\n");
-            text = text.Replace("\r\n", "\n");
-            text = text.Replace("\0", "");
+            text = NormalizeText(text);
             TrackOpenLine(text);
 
             if (allowSynchronous)
@@ -161,9 +185,21 @@ namespace PythonConsoleControl
                 PerformTextInput(text);
                 return;
             }
+            Enqueue(text, moveToEnd, false);
+        }
+
+        static string NormalizeText(string text)
+        {
+            return text.Replace("\r\r\n", "\r\n").Replace("\r\n", "\n").Replace("\0", "");
+        }
+
+        void Enqueue(string text, bool moveToEnd, bool abovePrompt)
+        {
             lock (writeBuffer)
             {
-                writeBuffer.Append(text);
+                if (writeBuffer.Count == 0 || writeBuffer[writeBuffer.Count - 1].AbovePrompt != abovePrompt)
+                    writeBuffer.Add(new PendingWrite(abovePrompt));
+                writeBuffer[writeBuffer.Count - 1].Text.Append(text);
             }
             if (!writeInProgress)
             {
@@ -181,14 +217,23 @@ namespace PythonConsoleControl
                 try
                 {
                     if (disposed) return;
-                    string toWrite;
+                    PendingWrite[] pending;
                     lock (writeBuffer)
                     {
-                        toWrite = writeBuffer.ToString();
-                        writeBuffer.Remove(0, writeBuffer.Length);
+                        pending = writeBuffer.ToArray();
+                        writeBuffer.Clear();
                     }
-                    if (moveToEnd) MoveToEnd();
-                    PerformTextInput(toWrite);
+                    foreach (var write in pending)
+                    {
+                        if (write.AbovePrompt)
+                        {
+                            InsertAbovePrompt(write.Text.ToString());
+                            continue;
+                        }
+                        lineAbovePromptOpen = false;
+                        if (moveToEnd) MoveToEnd();
+                        PerformTextInput(write.Text.ToString());
+                    }
                 }
                 finally { writeCompletedEvent.Set(); }
             });
@@ -198,13 +243,32 @@ namespace PythonConsoleControl
                 writeCompletedEvent.WaitOne();
                 lock (writeBuffer)
                 {
-                    if (writeBuffer.Length == 0)
+                    if (writeBuffer.Count == 0)
                     {
                         writeInProgress = false;
                         break;
                     }
                 }
             }
+        }
+
+        void InsertAbovePrompt(string text)
+        {
+            var document = textArea.Document;
+            var promptLine = document.Lines[document.LineCount - 1];
+            bool continuesLine = lineAbovePromptOpen;
+            lineAbovePromptOpen = !text.EndsWith("\n");
+            if (continuesLine)
+            {
+                if (!lineAbovePromptOpen) text = text.Substring(0, text.Length - 1);
+                document.Insert(promptLine.PreviousLine.EndOffset, text);
+            }
+            else
+            {
+                if (lineAbovePromptOpen) text += "\n";
+                document.Insert(promptLine.Offset, text);
+            }
+            textArea.Caret.BringCaretToView();
         }
 
         private void MoveToEnd()

@@ -82,6 +82,28 @@ namespace pyRevitLabs.PyRevit.Shell.Tests {
             });
         }
 
+        [Theory]
+        [Trait("Purpose", "Regression")]
+        [InlineData("Output")]
+        [InlineData("Error")]
+        public Task OutputArrivingAtThePromptStaysAboveTheTypedInputAsync(string stream) {
+            return WithConsoleAsync(async (host, readTextAsync) => {
+                await AssertEventuallyContainsAsync(readTextAsync, ">>> ");
+                await host.Editor.textArea.Dispatcher.InvokeAsync(() => host.Editor.textArea.PerformTextInput("typed"));
+                await Task.Run(() => {
+                    var writer = stream == "Output"
+                        ? host.Engine.Runtime.IO.OutputWriter
+                        : host.Engine.Runtime.IO.ErrorWriter;
+                    foreach (var chunk in new[] { "first-mark\n", "split-", "mark", "\n", "open-mark" }) {
+                        writer.Write(chunk);
+                        writer.Flush();
+                    }
+                });
+                await AssertEventuallyContainsAsync(readTextAsync, "first-mark\nsplit-mark\nopen-mark\n>>> typed");
+                Assert.EndsWith("\n>>> typed", await readTextAsync());
+            });
+        }
+
         static async Task AssertEventuallyContainsAsync(Func<Task<string>> readTextAsync, string expected) {
             var waited = Stopwatch.StartNew();
             var text = await readTextAsync();

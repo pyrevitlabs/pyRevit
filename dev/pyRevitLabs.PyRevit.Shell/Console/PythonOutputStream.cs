@@ -69,7 +69,7 @@ namespace PythonConsoleControl
         {
             string text = Encoding.UTF8.GetString(buffer, offset, count);
             text = DecodeUnicodeEscapes(text);
-            textEditor.Write(text);
+            textEditor.WriteScriptOutput(text);
         }
         private string DecodeUnicodeEscapes(string input)
         {

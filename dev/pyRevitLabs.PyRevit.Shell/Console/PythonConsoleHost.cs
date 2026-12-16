@@ -115,7 +115,8 @@ namespace PythonConsoleControl
         }
 
         /// <remarks>
-        /// Replaces standard output only after the runtime is available.
+        /// Redirects the runtime's output and error streams to the console, which needs the runtime
+        /// to exist. IronPython 3 names its streams earlier, through <c>Utf8StreamsScriptHost</c>.
         /// </remarks>
         protected override IConsole CreateConsole(ScriptEngine engine, CommandLine commandLine, ConsoleOptions options)
         {
