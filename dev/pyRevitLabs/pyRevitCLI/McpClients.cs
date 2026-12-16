@@ -462,6 +462,44 @@ namespace pyRevitCLI {
             return lines.Count == 0 ? string.Empty : string.Join(newline, lines) + newline;
         }
 
+        private static readonly Regex BareKey = new Regex(@"^[A-Za-z0-9_-]+$");
+
+        /// <summary>
+        /// The line with every quoted key-like token that denotes a bare-key name rewritten as that bare name, so
+        /// <c>"\u0070yrevit"</c> and <c>'pyrevit'</c> compare equal to <c>pyrevit</c>. The one place key identity is
+        /// normalised; every header and key regex runs on this form. A basic string whose escapes cannot be decoded
+        /// becomes <c>pyrevit</c>, so anything that might be pyrevit fails closed. Comments and multiline strings
+        /// are left alone.
+        /// </summary>
+        private static string KeyForm(string line) {
+            var result = new StringBuilder();
+            var pos = 0;
+            while (pos < line.Length) {
+                var c = line[pos];
+                if (c == '#' || string.CompareOrdinal(line, pos, "\"\"\"", 0, 3) == 0 || string.CompareOrdinal(line, pos, "'''", 0, 3) == 0) {
+                    result.Append(line, pos, line.Length - pos);
+                    break;
+                }
+                if (c != '"' && c != '\'') {
+                    result.Append(c);
+                    pos++;
+                    continue;
+                }
+                var close = pos + 1;
+                while (close < line.Length && line[close] != c)
+                    close += c == '"' && line[close] == '\\' ? 2 : 1;
+                if (close >= line.Length) {
+                    result.Append(line, pos, line.Length - pos);
+                    break;
+                }
+                var inner = line.Substring(pos + 1, close - pos - 1);
+                var name = c == '"' && inner.Contains('\\') ? TryDecodeBasicString(inner) : inner;
+                result.Append(name == null ? PyRevitCLIAgentCmds.McpServerName : BareKey.IsMatch(name) ? name : line.Substring(pos, close - pos + 1));
+                pos = close + 1;
+            }
+            return result.ToString();
+        }
+
         private static readonly Regex McpServersTableLine = new Regex(@"^\s*\[\s*" + McpServersKey + @"\s*\]\s*(#.*)?$");
         private static readonly Regex PyRevitInMcpServersLine = new Regex(@"^\s*" + PyRevitKey + @"\s*[.=]");
         private static readonly Regex RootDottedPyRevitLine = new Regex(@"^\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*[.=]");
@@ -478,9 +516,10 @@ namespace pyRevitCLI {
         }
 
         private static bool MayDefinePyRevit(string unsupportedLine) {
-            if (!RootInlineMcpServersLine.IsMatch(unsupportedLine))
+            var keyed = KeyForm(unsupportedLine);
+            if (!RootInlineMcpServersLine.IsMatch(keyed))
                 return true;
-            var value = unsupportedLine.Substring(unsupportedLine.IndexOf('=') + 1).Trim();
+            var value = keyed.Substring(keyed.IndexOf('=') + 1).Trim();
             return !value.StartsWith("{") || PyRevitKeyInInlineValue.IsMatch(value);
         }
 
@@ -491,13 +530,13 @@ namespace pyRevitCLI {
             for (var i = 0; i < lines.Count; i++) {
                 if (insideString[i])
                     continue;
-                if (HeaderLine.IsMatch(lines[i])) {
+                if (HeaderLine.IsMatch(KeyForm(lines[i]))) {
                     atRoot = false;
-                    inMcpServers = McpServersTableLine.IsMatch(lines[i]);
-                    if (OwnArrayHeaderLine.IsMatch(lines[i]))
+                    inMcpServers = McpServersTableLine.IsMatch(KeyForm(lines[i]));
+                    if (OwnArrayHeaderLine.IsMatch(KeyForm(lines[i])))
                         yield return i;
                 }
-                else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
+                else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(KeyForm(lines[i]))) || (atRoot && (RootDottedPyRevitLine.IsMatch(KeyForm(lines[i])) || RootInlineMcpServersLine.IsMatch(KeyForm(lines[i]))))) {
                     yield return i;
                 }
             }
@@ -510,7 +549,7 @@ namespace pyRevitCLI {
         private static int FindHeader(List<string> lines, Func<string, bool> isWanted) {
             var insideString = InsideStringMask(lines);
             for (var i = 0; i < lines.Count; i++) {
-                if (!insideString[i] && isWanted(lines[i]))
+                if (!insideString[i] && isWanted(KeyForm(lines[i])))
                     return i;
             }
             return -1;
@@ -593,8 +632,11 @@ namespace pyRevitCLI {
                 if (insideString[i])
                     continue;
                 var line = CommandLine.Match(lines[i]);
-                if (!line.Success)
+                if (!line.Success) {
+                    if (CommandLine.IsMatch(KeyForm(lines[i])))
+                        return UnreadableCommand;
                     continue;
+                }
                 var value = CommandValue.Match(line.Groups["value"].Value.Trim());
                 var command = !value.Success ? null
                     : value.Groups["literal"].Success ? value.Groups["literal"].Value
@@ -672,7 +714,7 @@ namespace pyRevitCLI {
         private static int BlockEnd(List<string> lines, int start) {
             var insideString = InsideStringMask(lines);
             var end = start + 1;
-            while (end < lines.Count && (insideString[end] || !HeaderLine.IsMatch(lines[end])))
+            while (end < lines.Count && (insideString[end] || !HeaderLine.IsMatch(KeyForm(lines[end]))))
                 end++;
             while (end > start + 1 && (lines[end - 1].Trim().Length == 0 || lines[end - 1].TrimStart().StartsWith("#")))
                 end--;

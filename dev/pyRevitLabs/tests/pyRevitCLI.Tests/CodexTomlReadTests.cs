@@ -76,6 +76,17 @@ public class CodexTomlReadTests : IDisposable {
         Row("spaced U escape", "[mcp_servers.pyrevit]\ncommand = \"\\U 0041\"\n", Elsewhere);
         Row("non hex u escape", "[mcp_servers.pyrevit]\ncommand = \"\\u00zz\"\n", Elsewhere);
         Row("underscore u escape", "[mcp_servers.pyrevit]\ncommand = \"\\u00_1\"\n", Elsewhere);
+        Row("escaped inline key", "mcp_servers = { \"\\u0070yrevit\" = { command = 'C:\\other\\pyrevit.exe' } }\n", Elsewhere);
+        Row("escaped table header elsewhere", "[mcp_servers.\"\\u0070yrevit\"]\ncommand = 'C:\\other\\pyrevit.exe'\n", Elsewhere);
+        Row("escaped table header here", $"[mcp_servers.\"\\u0070yrevit\"]\ncommand = {exe}\n", Here);
+        Row("escaped dotted key", "mcp_servers.\"\\u0070yrevit\".command = 'C:\\other\\pyrevit.exe'\n", Elsewhere);
+        Row("escaped pyrevit key in the table", "[mcp_servers]\n\"\\u0070yrevit\" = { command = 'C:\\other\\pyrevit.exe' }\n", Elsewhere);
+        Row("escaped mcp_servers key", "\"mcp_\\u0073ervers\" = { pyrevit = { command = 'x' } }\n", Elsewhere);
+        Row("undecodable inline key", "mcp_servers = { \"\\q\" = { command = 'x' } }\n", Elsewhere);
+        Row("undecodable table header", "[mcp_servers.\"\\q\"]\ncommand = 'C:\\other\\pyrevit.exe'\n", Elsewhere);
+        Row("quoted inline key merely containing pyrevit", "mcp_servers = { \"my pyrevit\" = { command = 'x' } }\n", Not);
+        Row("quoted header merely containing pyrevit", "[mcp_servers.\"pyrevit2\"]\ncommand = 'x'\n", Not);
+        Row("escaped other server key", "mcp_servers = { \"\\u006fther\" = { command = 'x' } }\n", Not);
         Row("other server only", $"[mcp_servers.other]\ncommand = {exe}\n", Not);
         Row("empty file", "", Not);
         Row("sub-table only", $"[mcp_servers.pyrevit.tools.x]\napproval_mode = 'approve'\n", Not);
@@ -112,5 +123,22 @@ public class CodexTomlReadTests : IDisposable {
         }
 
         Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [InlineData("mcp_servers = { \"\\u0070yrevit\" = { command = 'x' } }\n")]
+    [InlineData("mcp_servers.\"\\u0070yrevit\".command = 'x'\n")]
+    [InlineData("mcp_servers = { pyrevit = { command = 'x' } }\n")]
+    public void TheWriterRefusesToRewriteUnsupportedDefinitionsOfPyrevit(string toml) {
+        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, CodexToml.ToolTimeoutSeconds));
+        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Remove(toml));
+    }
+
+    [Fact]
+    public void TheWriterReplacesATableWhoseHeaderUsesAnEscapedPyrevitKey() {
+        var updated = CodexToml.Upsert("[mcp_servers.\"\\u0070yrevit\"]\ncommand = 'x'\n", Exe, CodexToml.ToolTimeoutSeconds);
+
+        Assert.Single(updated.Split('\n'), l => l.StartsWith("[mcp_servers."));
+        Assert.DoesNotContain("command = 'x'", updated);
     }
 }
