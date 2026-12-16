@@ -69,7 +69,7 @@ Then fill in the candidate commit and write the release-specific part from the m
 
 ### Install and upgrade
 
-Run these on a machine or virtual machine that has no development clone attached. They are the only checks that see what a user sees. Take a virtual machine snapshot (or another restore point) after each full install whose Revit load you verified, and start each check below from the one it names.
+Run these on a machine or virtual machine that has no development clone attached. They are the only checks that see what a user sees. Take a virtual machine snapshot (or another restore point) after each full install whose Revit load you verified. Start these checks from the snapshot of the same scope: the CLI installer next to a full install, Revit starting after the CLI `.exe` next to a full install or after the CLI `.msi`, and uninstall. The other checks, including the `.exe` run alone, start from a clean machine, or from the state their row describes.
 
 | Check | Passed when |
 |---|---|
