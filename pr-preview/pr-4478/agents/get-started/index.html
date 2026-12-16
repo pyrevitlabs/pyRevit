@@ -11368,7 +11368,9 @@ assistant about the open Revit model. Running it again leaves registrations and 
 installs any missing skills and turns the agent host on if it is off, also with <code>--json</code>. An app
 that is not found is skipped; use <code>--client</code> to set one up anyway. An app already connected to a
 different pyRevit install is left alone unless you add <code>--force</code>. A skill you edited by hand is
-never overwritten, and the line for that app says so. If an administrator locks the agent host
+never overwritten, and the line for that app names it and the command that replaces it
+(<code>pyrevit agent skills install --scope=user --target=&lt;claude|agents&gt; --force</code>); <code>--force</code> on
+<code>agent setup</code> only replaces another install's registration. If an administrator locks the agent host
 setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
 alone when run from an elevated terminal, because that can change the machine-wide setting; run
 <code>pyrevit configs agent enable</code> on purpose there. <code>--json</code> prints no host note, so check it with
@@ -11376,6 +11378,9 @@ alone when run from an elevated terminal, because that can change the machine-wi
 writes the config file directly only when it is an absolute folder inside your profile; otherwise
 use the <code>codex</code> command line tool. A relative <code>CODEX_HOME</code> blocks Codex setup until you set an absolute
 folder or unset it.
+<code>CLAUDE_CONFIG_DIR</code> works the same way for Claude Code: an absolute folder is read for the existing
+registration, a relative one blocks Claude Code setup. Skills still go to <code>~/.claude/skills</code>, and
+the line for Claude Code says Claude Code may not read them while <code>CLAUDE_CONFIG_DIR</code> is set.
 Claude Code and the other apps are set up from a normal, non-elevated terminal.</p>
 <p>Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
 Code is also set up. That is harmless.</p>
