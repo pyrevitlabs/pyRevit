@@ -11506,7 +11506,7 @@ rebuild:</p>
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and <code>list_skills</code> gives back a list cut short. Keep the first 512
   characters self-contained: Codex keeps only those. <code>{install_hint}</code> is replaced with one line,
-  "Skills are also available as files: run <code>pyrevit agent skills install</code>.", or with nothing.</li>
+  "Skills are also available as files: run <code>pyrevit agent skills install</code> (add <code>--target=claude</code> for Claude Code).", or with nothing.</li>
 <li>Each skill is a folder with a <code>SKILL.md</code> that starts with <code>name</code> and <code>description</code>
   front matter, and may hold more markdown files. What a skill line may contain is set by
   <a href="../../contribute/agent-skills/">Agent skill content</a>.</li>
@@ -11559,9 +11559,10 @@ Names, descriptions, files and paths are bounded and validated; reparse-point pa
 <h3 id="installing-the-skills-as-files">Installing the skills as files</h3>
 <p>Coding agents that read skill folders (<a href="https://opencode.ai/docs/skills/">opencode</a>, <a href="https://learn.chatgpt.com/docs/build-skills">Codex</a>, <a href="https://antigravity.google/docs/skills">Antigravity</a>, Cursor, <a href="https://code.visualstudio.com/docs/agent-customization/agent-skills">VS Code</a>, <a href="https://code.claude.com/docs/en/skills">Claude Code</a>)
 can load the shipped skills from disk instead of calling <code>get_skill</code>. Copy them with:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit agent skills install [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [--prefix]
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent skills status [--json] [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;]
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent skills uninstall [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit agent skills [(-h | --help)]
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent skills install [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [--prefix] [(-h | --help)]
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent skills status [--json] [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [(-h | --help)]
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pyrevit agent skills uninstall [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [(-h | --help)]
 </span></code></pre></div>
 <p><code>--scope=user</code> (default) writes into the user profile, so the skills apply to every project, and
 cannot be combined with <code>--path</code>. <code>--scope=project</code> writes below <code>--path</code>, the project root (default: the
@@ -11651,7 +11652,7 @@ committed to git and checked out with other line endings is not reported as <cod
 <li>The Antigravity CLI needs <code>/skills reload</code> after an install. Claude Code reads <code>.claude/skills</code>, so add
   <code>--target=claude</code>.</li>
 <li>The server adds one line to its instructions, "Skills are also available as files: run
-  <code>pyrevit agent skills install</code>.", when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of the
+  <code>pyrevit agent skills install</code> (add <code>--target=claude</code> for Claude Code).", when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of the
   shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
   first 256 folders of each skills folder and reads no skill files, so a stale or edited copy counts as
   installed. The working folder is whatever the client launched the server with, often not your project, so
@@ -11664,8 +11665,9 @@ fallback for every client; the instructions differ only by the install line abov
 <h3 id="skills-over-mcp">Skills over MCP</h3>
 <p><code>pyrevit mcp</code> speaks two protocol revisions on one process, chosen per request:</p>
 <ul>
-<li><strong>2025-06-18</strong> (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends <code>initialize</code> gets exactly the
-  stateful behavior and output of earlier releases.</li>
+<li><strong>2025-06-18</strong> (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends <code>initialize</code> gets the
+  stateful behavior and result shape of earlier releases. Its <code>instructions</code> are the current text, which adds the
+  install line when no installed copy is found.</li>
 <li><strong>2026-07-28</strong>: a request whose <code>params._meta</code> carries <code>io.modelcontextprotocol/protocolVersion</code> and
   <code>io.modelcontextprotocol/clientCapabilities</code> is answered statelessly; there is no handshake. A client probes
   with <code>server/discover</code> and falls back to <code>initialize</code> when that fails. <code>supportedVersions</code> is exactly
