@@ -27,7 +27,8 @@ public class AgentSkillHintTests : SkillInstallFixture {
         var with = PyRevitAgentSkills.Instructions(OneSkill(), suggestInstall: true);
         var without = PyRevitAgentSkills.Instructions(OneSkill(), suggestInstall: false);
 
-        Assert.Contains("Skills are also available as files: run `pyrevit agent skills install`.", with);
+        Assert.Contains(PyRevitAgentSkills.InstallHint, with);
+        Assert.Contains("--target=claude", PyRevitAgentSkills.InstallHint);
         Assert.DoesNotContain("pyrevit agent skills install", without);
         Assert.DoesNotContain("{install_hint}", with + without);
     }

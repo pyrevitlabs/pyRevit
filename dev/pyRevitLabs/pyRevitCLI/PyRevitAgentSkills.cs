@@ -158,10 +158,12 @@ namespace pyRevitCLI {
             return Render(template, skills, suggestInstall);
         }
 
+        internal const string InstallHint = "Skills are also available as files: run `pyrevit agent skills install` (add `--target=claude` for Claude Code).";
+
         internal static string Render(string template, List<AgentSkill> skills, bool suggestInstall) {
             var newline = template.Contains("\r\n") ? "\r\n" : "\n";
             var list = string.Join(newline, skills.Select(skill => $"- {Summary(skill)} ({skill.Source}, sha256:{skill.Hash})"));
-            var hint = suggestInstall ? "Skills are also available as files: run `pyrevit agent skills install`." + newline + newline : string.Empty;
+            var hint = suggestInstall ? InstallHint + newline + newline : string.Empty;
             return template.Replace("{install_hint}", hint).Replace("{skills}", list.Length > 0 ? list : "(no skills found)");
         }
 
