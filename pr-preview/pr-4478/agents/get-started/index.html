@@ -11374,7 +11374,8 @@ alone when run from an elevated terminal, because that can change the machine-wi
 <code>pyrevit configs agent enable</code> on purpose there. <code>--json</code> prints no host note, so check it with
 <code>pyrevit configs agent</code>. If <code>CODEX_HOME</code> is set, setup reads Codex's registration from it, and
 writes the config file directly only when it is an absolute folder inside your profile; otherwise
-use the <code>codex</code> command line tool.
+use the <code>codex</code> command line tool. A relative <code>CODEX_HOME</code> blocks Codex setup until you set an absolute
+folder or unset it.
 Claude Code and the other apps are set up from a normal, non-elevated terminal.</p>
 <p>Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
 Code is also set up. That is harmless.</p>
