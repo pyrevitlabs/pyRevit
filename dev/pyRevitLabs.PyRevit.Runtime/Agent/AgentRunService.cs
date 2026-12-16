@@ -25,7 +25,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <remarks>
     /// Invariants:
     /// <list type="bullet">
-    /// <item>A query or dry run never leaves a change in the model.</item>
+    /// <item>A query or dry run rolls the model back. Where Revit can't, as after it borrowed
+    /// elements from a central model, the run reports <c>rollback_incomplete</c>.</item>
     /// <item>A modify run changes the model only after the user approves it in Revit, unless the
     /// <c>[agent] policy</c> is <c>auto</c>, the user's explicit opt-in to skip the prompt.</item>
     /// <item>The policy is read before the script starts and again after it finishes, and the
@@ -146,7 +147,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     context.SetError("query_modified_model",
                         guard.RollbackFailed
                             ? $"A query run changed the model and the host could not roll the changes back, so they may remain in '{doc.Title}'. "
-                                + "Ask the user to undo them in Revit or close the document without saving; use mode 'dry_run' or 'modify' for changes."
+                                + RecoveryAdvice(doc) + " Use mode 'dry_run' or 'modify' for changes."
                             : "A query run changed the model. The changes were rolled back; use mode 'dry_run' or 'modify'.",
                         null);
                     return verdict;
@@ -158,7 +159,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         context.SetError("policy_readonly",
                             guard.RollbackFailed
                                 ? $"The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in '{doc.Title}'. "
-                                    + "Ask the user to undo them in Revit or close the document without saving."
+                                    + RecoveryAdvice(doc)
                                 : "The pyRevit agent policy changed to 'readonly' during the run; its changes were rolled back.",
                             null);
                     }
@@ -175,7 +176,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         answer = AgentApproval.Ask(
                             app.MainWindowHandle, uidoc, doc, request.Title, guard.Changes, changes,
                             guard.ChangedSessionDocuments.Select(other => other.Describe()).ToList(), guard.Failures,
-                            request.CallerGone);
+                            guard.MayHaveBorrowed, request.CallerGone);
                     timings.Lap("approval");
                     if (answer == AgentApprovalAnswer.Approved) {
                         Commit(guard, doc, request, runId);
@@ -227,6 +228,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     context.ErrorMessage + " The host could not roll back the run either, so its changes may remain "
                         + $"in '{doc?.Title}': " + guard.RollbackFailureReason,
                     context.ErrorTraceback);
+        }
+
+        private static string RecoveryAdvice(Document doc) {
+            return AgentRunGuard.BorrowsFromCentral(doc)
+                ? "Revit may have cleared its undo history, so ask the user to close the model without saving "
+                    + "or synchronizing it, and to relinquish the elements the run borrowed."
+                : "Ask the user to undo them in Revit or close the document without saving.";
         }
 
         private static void Commit(AgentRunGuard guard, Document doc, AgentRunRequest request, string runId) {
@@ -388,7 +396,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     response["rollback_failure"] = guard.RollbackFailureReason;
                     SetErrorIfMissing(context, "rollback_incomplete",
                         $"The host could not roll back the run, so its changes may remain in '{doc?.Title}'. "
-                        + "Ask the user to undo them in Revit or close the document without saving.");
+                        + RecoveryAdvice(doc));
                 }
 
                 if (doc != null && context.Started && !guard.RollbackFailed && response.Value<string>("decision") != "committed") {
@@ -609,6 +617,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private const string PromptCaption = "pyRevit Agent";
+        private const string BorrowedWarning =
+            "Workshared model: if the run borrowed elements from the central model, Revit can't roll it "
+            + "back. No then leaves the changes in the model, and the elements stay borrowed.";
 
         private delegate bool EnumThreadWindowsProc(IntPtr window, IntPtr parameter);
 
@@ -682,9 +693,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The other session documents the run changed, as <see cref="AgentOtherDocument.Describe"/>
         /// gives them; one answer keeps or discards every document's changes.
         /// </param>
+        /// <param name="mayHaveBorrowed">
+        /// Whether Revit may be unable to roll the run back, so the prompt must not promise it; see
+        /// <see cref="AgentRunGuard.MayHaveBorrowed"/>.
+        /// </param>
         public static AgentApprovalAnswer Ask(
             IntPtr owner, UIDocument uidoc, Document doc, string title, AgentChangeSet changeSet, JObject changes,
-            IList<JObject> otherDocuments, JArray failures, CancellationToken callerGone) {
+            IList<JObject> otherDocuments, JArray failures, bool mayHaveBorrowed, CancellationToken callerGone) {
             if (callerGone.IsCancellationRequested)
                 return AgentApprovalAnswer.CallerGone;
             var previousSelection = uidoc?.Selection.GetElementIds();
@@ -700,7 +715,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 + (several
                     ? "Keep these changes? Yes commits them as one undoable operation in each document. "
                     : "Keep these changes? Yes commits them as a single undoable operation. ")
-                + "No rolls the model back to its state before the run.";
+                + "No rolls the model back to its state before the run."
+                + (mayHaveBorrowed ? Environment.NewLine + Environment.NewLine + BorrowedWarning : string.Empty);
             var dismissal = new PromptDismissal(GetCurrentThreadId());
             bool approved;
             using (callerGone.Register(() => Task.Run(dismissal.Run))) {

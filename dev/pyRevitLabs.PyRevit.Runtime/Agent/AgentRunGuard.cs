@@ -101,9 +101,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// True when rolling back the group of the document the run works in threw, did not report
-        /// it rolled back, or left the model different from before the run (an element that existed
-        /// before and that the run deleted is still missing, or one it added is still there), so the
-        /// run's changes may still be in that model.
+        /// it rolled back, left the model different from before the run (an element that existed
+        /// before and that the run deleted is still missing, or one it added is still there), or
+        /// did not undo every transaction the run committed, so the run's changes may still be in
+        /// that model.
         /// </summary>
         /// <remarks>
         /// The model is checked even when the group already ended before the rollback was
@@ -154,6 +155,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static bool IsKeepable(AgentOtherDocument other) {
             return other.InSession && !other.Changes.IsEmpty;
+        }
+
+        /// <summary>
+        /// True when the run modified or deleted elements in a document it may keep that is
+        /// attached to a central model. Revit may then have borrowed them, which leaves it unable
+        /// to roll the changes back.
+        /// </summary>
+        public bool MayHaveBorrowed =>
+            MayHaveBorrowedIn(doc, changes)
+            || others.Where(IsKeepable).Any(other => MayHaveBorrowedIn(other.Document, other.Changes));
+
+        /// <summary>
+        /// Whether changing existing elements of <paramref name="document"/> can borrow them from
+        /// a central model.
+        /// </summary>
+        public static bool BorrowsFromCentral(Document document) {
+            return document != null && document.IsWorkshared && !document.IsDetached;
+        }
+
+        private static bool MayHaveBorrowedIn(Document document, AgentChangeSet changeSet) {
+            return BorrowsFromCentral(document) && changeSet.ChangesExistingElements;
         }
 
         public bool LeftTransactionOpenInOtherDocument => others.Any(other => other.HasOpenTransaction);
@@ -219,11 +241,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     var status = group.RollBack();
                     if (status != TransactionStatus.RolledBack)
                         FailRollback($"Revit returned {status} when rolling back the run's transaction group.");
-                    else if (changes.LeavesTracesAfterRollback(doc))
-                        FailRollback(TracesAfterRollback);
+                    else
+                        VerifyRolledBack();
                 }
-                else if (group != null && !assimilationRequested && changes.LeavesTracesAfterRollback(doc))
-                    FailRollback(TracesAfterRollback);
+                else if (group != null && !assimilationRequested)
+                    VerifyRolledBack();
             }
             catch (Exception ex) {
                 FailRollback("Revit refused to roll back the run's transaction group: " + ex.Message);
@@ -231,9 +253,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
+        private void VerifyRolledBack() {
+            if (changes.LeavesTracesAfterRollback(doc))
+                FailRollback(TracesAfterRollback);
+            else if (changes.HasUnrevertedCommits)
+                FailRollback(UnrevertedCommits);
+        }
+
         private const string TracesAfterRollback =
             "The model still shows the run's changes after the rollback: an element it deleted is "
             + "missing, or one it added is still there.";
+
+        private const string UnrevertedCommits =
+            "Revit did not undo every transaction the run committed. It clears its undo history when "
+            + "a change borrows elements from a central model, and can't roll back what came before.";
 
         private void FailRollback(string reason) {
             RollbackFailed = true;
@@ -597,7 +630,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public void RollBack() {
             try {
                 if (HasOpenGroup)
-                    rolledBack = group.RollBack() == TransactionStatus.RolledBack && !Changes.LeavesTracesAfterRollback(Document);
+                    rolledBack = group.RollBack() == TransactionStatus.RolledBack
+                        && !Changes.LeavesTracesAfterRollback(Document)
+                        && !Changes.HasUnrevertedCommits;
             }
             catch (Exception) {
                 if (Document.IsValidObject)
@@ -683,9 +718,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly HashSet<ElementId> modified = new HashSet<ElementId>();
         private readonly HashSet<ElementId> deleted = new HashSet<ElementId>();
         private readonly List<string> transactions = new List<string>();
+        private readonly Stack<string> unrevertedCommits = new Stack<string>();
         private bool recordedAddition;
 
         public bool IsEmpty => added.Count == 0 && modified.Count == 0 && deleted.Count == 0;
+
+        public bool ChangesExistingElements => modified.Count > 0 || deleted.Count > 0;
+
+        /// <summary>
+        /// True while a committed transaction has not been reported as rolled back by any
+        /// transaction group. After the run's group was rolled back, it means Revit left that
+        /// transaction in the model, even when it only modified elements.
+        /// </summary>
+        /// <remarks>
+        /// A group rollback lists the names it took back, newest first, and after a flushed undo
+        /// stack it lists only what was committed since, or raises no event at all. A group the
+        /// script assimilated is listed under its own name instead of its transactions' names; the
+        /// count is then unknown, so every commit before it is forgotten rather than reported.
+        /// </remarks>
+        public bool HasUnrevertedCommits => unrevertedCommits.Count > 0;
 
         public ICollection<ElementId> Added => added.ToList();
 
@@ -704,9 +755,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>RolledBack</c> and the run's changes stay in the model. Call it only after the
         /// rollback, and only for a document the change set was recorded from.
         /// <para>
-        /// Warning: modified elements are not verified. The run records no state from before
-        /// it, so a modification that survives a flushed undo stack is invisible here unless
-        /// the run also added or deleted an element.
+        /// Modified elements are not compared, because the run records no state from before it;
+        /// <see cref="HasUnrevertedCommits"/> covers a modification that survives.
         /// </para>
         /// <para>
         /// Invariant: <c>deleted</c> may hold elements the run created itself. Loading a family
@@ -752,6 +802,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (!added.Contains(id))
                     modified.Add(id);
             transactions.AddRange(e.GetTransactionNames());
+            TrackUndoHistory(e);
+        }
+
+        private void TrackUndoHistory(DocumentChangedEventArgs e) {
+            if (e.Operation == UndoOperation.TransactionCommitted) {
+                foreach (var name in e.GetTransactionNames())
+                    unrevertedCommits.Push(name);
+            }
+            else if (e.Operation == UndoOperation.TransactionGroupRolledBack)
+                ForgetReverted(e.GetTransactionNames());
+        }
+
+        private void ForgetReverted(IEnumerable<string> newestFirst) {
+            foreach (var name in newestFirst) {
+                if (unrevertedCommits.Count == 0 || unrevertedCommits.Peek() != name) {
+                    unrevertedCommits.Clear();
+                    return;
+                }
+                unrevertedCommits.Pop();
+            }
         }
 
         /// <summary>

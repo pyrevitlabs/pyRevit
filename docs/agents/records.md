@@ -21,7 +21,8 @@ Every run is recorded under `%APPDATA%\pyRevit\agent\runs\<timestamp>-<run_id>\`
   seconds, it rolls the run back and records `status` `rejected` with `decision`
   `discarded_caller_gone`. If the rollback fails, the record is `status` `error` with `decision`
   `rollback_incomplete` and changes may remain in the model: check the model, then have the user undo
-  them in Revit or close the document without saving. If the host does not find the prompt, it logs a
+  them in Revit or close the document without saving (see [Workshared models](approval.md#workshared-models)
+  where Undo is unavailable). If the host does not find the prompt, it logs a
   warning and leaves the prompt open; the user can still approve it and the run then commits, and the
   open prompt keeps blocking other requests until it is answered. Check the model before sending the run
   again. Under policy `ask`, sending it again gets a new prompt. Only a disconnect counts: a client that

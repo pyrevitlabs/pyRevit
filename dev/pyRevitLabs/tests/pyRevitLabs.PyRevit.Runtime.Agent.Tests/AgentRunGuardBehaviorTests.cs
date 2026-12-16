@@ -758,6 +758,140 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.False(guard.HasUnrevertedOtherDocumentChanges);
             }
         }
+
+        private static void Modify(UIApplication app, Document document, string transaction) {
+            app.Application.Change(
+                document, added: Array.Empty<ElementId>(), modified: new[] { new ElementId() }, transaction: transaction);
+        }
+
+        /// <summary>Regression tests for issue #4489: a modification left behind by a flushed undo stack.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AModificationThatSurvivesAClearedUndoHistoryFailsTheRun() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+                app.Application.ClearUndoHistory(document);
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+                Assert.Contains("undo history", guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ARollbackThatOnlyUndoesWhatCameAfterTheClearedHistoryFailsTheRun() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Borrowing rename");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "Later rename");
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void ARolledBackModificationPassesTheCheck() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "First");
+                Modify(app, document, "Second");
+
+                guard.RollBack();
+                guard.Dispose();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void ATransactionGroupTheScriptRolledBackNeedsNoSecondRollback() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "In the script's group");
+                app.Application.RollBackGroup(document, 1, "In the script's group");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void AnAssimilatedGroupListedUnderItsOwnNameIsNotReportedAsLeftBehind() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "First");
+                Modify(app, document, "Second");
+                app.Application.RollBackGroup(document, 2, "Assimilated group");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AnotherDocumentWhoseModificationSurvivesTheRollbackIsReportedAsNotReverted() {
+            var app = new UIApplication();
+            var active = new Document();
+            var other = new Document();
+            app.Application.Documents.Add(active);
+            app.Application.Documents.Add(other);
+            using (var guard = new AgentRunGuard(app, active)) {
+                guard.Arm("Test");
+                Modify(app, other, "Rename");
+                app.Application.ClearUndoHistory(other);
+
+                guard.RollBack();
+
+                Assert.True(guard.HasUnrevertedOtherDocumentChanges);
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]
+        [InlineData(false, false, false)]
+        public void OnlyAModelAttachedToACentralCanHaveBorrowed(bool workshared, bool detached, bool expected) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+
+                Assert.Equal(expected, guard.MayHaveBorrowed);
+            }
+        }
+
+        [Fact]
+        public void AddingElementsBorrowsNothing() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document);
+
+                Assert.False(guard.MayHaveBorrowed);
+            }
+        }
     }
 
     [Trait("Environment", "HostFree")]

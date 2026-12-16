@@ -26,6 +26,10 @@ namespace Autodesk.Revit.DB {
         public bool IsReadOnly { get; set; }
         public bool IsModifiable { get; set; }
         public bool IsModified { get; set; }
+        public bool IsWorkshared { get; set; }
+        public bool IsDetached { get; set; }
+        public Stack<string> UndoStack { get; } = new Stack<string>();
+        public Action<IList<string>> GroupRolledBack { get; set; }
         public bool HasView { get; set; }
         public bool CloseSucceeds { get; set; } = true;
         public bool ThrowOnRollback { get; set; }
@@ -68,6 +72,10 @@ namespace Autodesk.Revit.DB {
             document.RollbackCalls++;
             if (document.ThrowOnRollback)
                 throw new InvalidOperationException("Rollback failed.");
+            if (document.RollbackStatus == TransactionStatus.RolledBack && document.UndoStack.Count > 0) {
+                document.GroupRolledBack?.Invoke(new List<string>(document.UndoStack));
+                document.UndoStack.Clear();
+            }
             return status = document.RollbackStatus;
         }
         public TransactionStatus Assimilate() {
@@ -145,6 +153,9 @@ namespace Autodesk.Revit.Exceptions {
     }
 }
 namespace Autodesk.Revit.DB.Events {
+    internal enum UndoOperation {
+        TransactionCommitted, TransactionRolledBack, TransactionGroupRolledBack, TransactionUndone, TransactionRedone
+    }
     internal class RevitAPIPreEventArgs : EventArgs {
         public bool Cancellable { get; set; } = true;
         public bool Cancelled { get; private set; }
@@ -168,11 +179,13 @@ namespace Autodesk.Revit.DB.Events {
         public IEnumerable<ElementId> Added { get; set; } = new[] { new ElementId() };
         public IEnumerable<ElementId> Deleted { get; set; } = new ElementId[0];
         public IEnumerable<ElementId> Modified { get; set; } = new ElementId[0];
+        public UndoOperation Operation { get; set; } = UndoOperation.TransactionCommitted;
+        public IEnumerable<string> Names { get; set; } = new[] { "Test transaction" };
         public Document GetDocument() => Document;
         public IEnumerable<ElementId> GetAddedElementIds() => Added;
         public IEnumerable<ElementId> GetDeletedElementIds() => Deleted;
         public IEnumerable<ElementId> GetModifiedElementIds() => Modified;
-        public IEnumerable<string> GetTransactionNames() => new[] { "Test transaction" };
+        public IEnumerable<string> GetTransactionNames() => Names;
     }
     internal sealed class FailuresProcessingEventArgs : EventArgs {
         private readonly FailuresAccessor accessor;
@@ -212,12 +225,30 @@ namespace Autodesk.Revit.ApplicationServices {
             Document document,
             IEnumerable<ElementId> added = null,
             IEnumerable<ElementId> deleted = null,
-            IEnumerable<ElementId> modified = null) {
+            IEnumerable<ElementId> modified = null,
+            string transaction = "Test transaction") {
+            document.UndoStack.Push(transaction);
+            document.GroupRolledBack = names => RaiseGroupRolledBack(document, names);
             DocumentChanged?.Invoke(this, new DocumentChangedEventArgs {
                 Document = document,
                 Added = added ?? new[] { new ElementId() },
                 Deleted = deleted ?? new ElementId[0],
                 Modified = modified ?? new ElementId[0],
+                Names = new[] { transaction },
+            });
+        }
+        public void ClearUndoHistory(Document document) => document.UndoStack.Clear();
+        public void RollBackGroup(Document document, int transactions, params string[] listedAs) {
+            for (var index = 0; index < transactions; index++)
+                document.UndoStack.Pop();
+            RaiseGroupRolledBack(document, listedAs);
+        }
+        private void RaiseGroupRolledBack(Document document, IList<string> names) {
+            DocumentChanged?.Invoke(this, new DocumentChangedEventArgs {
+                Document = document,
+                Added = new ElementId[0],
+                Operation = UndoOperation.TransactionGroupRolledBack,
+                Names = names,
             });
         }
         public FailureProcessingResult? ProcessFailures(FailuresAccessor accessor) {

@@ -22,6 +22,20 @@ This page is for users who decide what agents may change. The `policy` setting i
     Unattended agents also need a session: start one before you leave, or set
     `[agent] session_start` to `auto`.
 
+## Workshared models
+
+In a workshared model attached to a central model, changing or deleting an element the local
+file doesn't own borrows it from the central model. Revit clears its undo history when that
+happens, so the run can't be rolled back: not by a dry run, not by a query that changes the
+model, and not by **No** at the approval prompt. The changes stay in the model and the
+elements stay borrowed.
+
+The host checks every rollback and reports such a run as `rollback_incomplete` with `status`
+`error`, and the approval prompt warns about it when a run changed or deleted elements of
+such a model. To recover, close the model without saving or synchronizing it, which also
+discards your other unsaved work, and relinquish the borrowed elements. To try a script
+without that risk, run it on a copy opened with **Detach from Central**.
+
 ## Run document tab
 
 The document captured at the start of a run has an amber pyRevit accent tab with black text throughout execution and the Keep/Discard prompt.
