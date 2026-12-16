@@ -862,7 +862,7 @@ public partial class McpServerTests {
 
         var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
 
-        Assert.Equal(PyRevitMcpRunResults.DefaultResultPageChars, run["result_page"].Value<int>("length"));
+        Assert.InRange(run["result_page"].Value<int>("length"), PyRevitMcpRunResults.MaxInlineResultBytes - 1024, PyRevitMcpRunResults.MaxInlineResultBytes);
         Assert.Equal(100 * 1024, run["result_page"].Value<int>("total_length"));
         Assert.Equal("result = big", run.Value<string>("script"));
     }
@@ -913,17 +913,30 @@ public partial class McpServerTests {
         Assert.Equal(result.ToString(Formatting.None), first.Value<string>("text") + next.Value<string>("text"));
     }
 
+    /// <summary>Regression for the #4473 review: a client that cuts a long reply kept neither the outcome nor the page.</summary>
     [Fact]
-    public void AGetRunWithoutOffsetPutsTheResultPageFirst() {
-        host.AddRun("abc123def456", response: "{\"status\":\"ok\",\"output\":\"printed\"}", script: "result = big", result: new string('r', 100 * 1024));
+    [Trait("Purpose", "Regression")]
+    public void AGetRunWithoutOffsetPutsTheOutcomeThenThePageBeforeTheOutputAndScript() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\",\"status\":\"ok\",\"decision\":\"rolled_back\"}", script: "result = big", result: new string('r', 100 * 1024));
 
         var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
 
-        Assert.Equal("result_page", run.Properties().First().Name);
-        Assert.Equal("ok", run.Value<string>("status"));
+        Assert.Equal(new[] { "status", "decision", "result_page", "output", "script" }, run.Properties().Select(property => property.Name));
     }
 
     [Fact]
+    public void ADefaultPageOfQuotedJsonStaysWithinTheInlineLimitOnceEscaped() {
+        var result = new JArray(Enumerable.Range(0, 4000).Select(index => new JObject { ["k"] = "v" + index }));
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var reply = Text(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0 })));
+
+        Assert.True(new System.Text.UTF8Encoding(false).GetByteCount(reply) <= PyRevitMcpRunResults.MaxInlineResultBytes);
+    }
+
+    /// <summary>Regression for the #4473 review: paging by request id echoed the request id as the run id.</summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
     public void PagingByRequestIdReturnsTheRunsOwnId() {
         host.AddRun("abc123def456", response: "{\"run_id\":\"abc123def456\",\"result\":{\"x\":1}}", requestId: "req-0123456789ab");
 

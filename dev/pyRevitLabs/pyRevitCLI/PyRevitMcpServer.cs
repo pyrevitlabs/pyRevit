@@ -717,17 +717,26 @@ namespace pyRevitCLI {
             return PageFirst(run);
         }
 
+        /// <summary>Room left in a default page for its offset, length and total and the reply around it.</summary>
+        private const int PageFieldsBytes = 512;
+
+        private static readonly string[] LongRecordFields = { "output", "script" };
+
         /// <remarks>
-        /// A client that cuts a long tool result keeps its start, so the page an agent was sent
-        /// for comes before the recorded output and script.
+        /// A client that cuts a long tool result keeps its start, so the short outcome fields
+        /// come first, then the page an agent was sent for, then the recorded output and script.
         /// </remarks>
         private static JObject PageFirst(JObject run) {
             if (!(run["result_page"] is JToken page))
                 return run;
-            run.Remove("result_page");
-            var ordered = new JObject { ["result_page"] = page };
+            var ordered = new JObject();
             foreach (var property in run.Properties())
-                ordered[property.Name] = property.Value;
+                if (property.Name != "result_page" && !LongRecordFields.Contains(property.Name))
+                    ordered[property.Name] = property.Value;
+            ordered["result_page"] = page;
+            foreach (var name in LongRecordFields)
+                if (run[name] != null)
+                    ordered[name] = run[name];
             return ordered;
         }
 
@@ -764,7 +773,7 @@ namespace pyRevitCLI {
                 count++;
             var page = window.Substring(at, count);
             if (maxBytes < int.MaxValue)
-                page = PyRevitMcpRunResults.CutToBytes(page, maxBytes);
+                page = PyRevitMcpRunResults.CutToJsonBytes(page, maxBytes - PageFieldsBytes);
             return new JObject {
                 ["offset"] = from,
                 ["length"] = page.Length,

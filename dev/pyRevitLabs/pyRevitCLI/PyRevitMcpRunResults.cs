@@ -190,17 +190,56 @@ namespace pyRevitCLI {
         /// <paramref name="maxBytes"/>, never ending inside a surrogate pair.
         /// </summary>
         internal static string CutToBytes(string text, int maxBytes) {
+            return CutToSize(text, maxBytes, escaped: false);
+        }
+
+        /// <summary>
+        /// The longest start of <paramref name="text"/> that, written as a JSON string value,
+        /// fits in <paramref name="maxBytes"/> of UTF-8, never ending inside a surrogate pair.
+        /// </summary>
+        /// <remarks>
+        /// Counts the escapes the JSON writer adds: two bytes for a quote, a backslash or a short
+        /// control escape, six for any other control character or U+0085, U+2028 and U+2029.
+        /// </remarks>
+        internal static string CutToJsonBytes(string text, int maxBytes) {
+            return CutToSize(text, maxBytes, escaped: true);
+        }
+
+        private static string CutToSize(string text, int maxBytes, bool escaped) {
             var bytes = 0;
             var index = 0;
             while (index < text.Length) {
                 var pair = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]);
-                var size = pair ? 4 : text[index] < 0x80 ? 1 : text[index] < 0x800 ? 2 : 3;
+                var size = pair ? 4 : escaped ? EscapedSize(text[index]) : Utf8Size(text[index]);
                 if (bytes + size > maxBytes)
                     break;
                 bytes += size;
                 index += pair ? 2 : 1;
             }
             return text.Substring(0, index);
+        }
+
+        private static int Utf8Size(char character) {
+            return character < 0x80 ? 1 : character < 0x800 ? 2 : 3;
+        }
+
+        private static int EscapedSize(char character) {
+            switch (character) {
+                case '"':
+                case '\\':
+                case '\b':
+                case '\f':
+                case '\n':
+                case '\r':
+                case '\t':
+                    return 2;
+                case '\u0085':
+                case '\u2028':
+                case '\u2029':
+                    return 6;
+                default:
+                    return character < 0x20 ? 6 : Utf8Size(character);
+            }
         }
 
         /// <summary>
