@@ -26,6 +26,10 @@ def _load_error_handlers():
     names = {
         "KeynoteSetupError",
         "describe_lock_error",
+        "is_read_timeout",
+        "is_write_lock_timeout",
+        "_is_deffrel_exception",
+        "_is_timeout",
         "alert_db_error",
         "lock_owner_label",
         "lock_target_label",
@@ -67,6 +71,14 @@ class _TimeoutError(Exception):
         super().__init__(message)
         self.Message = message
         self.InnerException = inner
+
+
+class _TypedReadTimeout(_TimeoutError):
+    """Stand in for DeffrelDB's ReadTimeoutException."""
+
+
+class _TypedLockWaitTimeout(_TimeoutError):
+    """Stand in for DeffrelDB's LockWaitTimeoutException."""
 
 
 class _AccessDeniedError(Exception):
@@ -117,6 +129,38 @@ class KeynoteReadErrorTests(unittest.TestCase):
         self.assertIn("Desktop Connector or OneDrive", details)
         self.assertNotIn("saving", details)
         self.assertNotIn("padlock", details)
+
+    def _use_typed_deffrel_exceptions(self):
+        self.namespace["kdb"] = SimpleNamespace(
+            dfdb=SimpleNamespace(
+                ReadTimeoutException=_TypedReadTimeout,
+                LockWaitTimeoutException=_TypedLockWaitTimeout,
+            )
+        )
+
+    def test_typed_read_timeout_is_recognised_without_the_message_text(self):
+        """The typed exception selects the read explanation whatever its message."""
+        self._use_typed_deffrel_exceptions()
+        headline, _ = self.namespace["describe_lock_error"](
+            _TypedReadTimeout("Lecture impossible.")
+        )
+        self.assertEqual("The keynote file could not be read.", headline)
+
+    def test_typed_lock_wait_timeout_is_recognised_without_the_message_text(self):
+        """The typed exception selects the busy-file explanation whatever its message."""
+        self._use_typed_deffrel_exceptions()
+        headline, _ = self.namespace["describe_lock_error"](
+            _TypedLockWaitTimeout("Lock deletion timeout.")
+        )
+        self.assertEqual("The keynote file is busy.", headline)
+
+    def test_an_untyped_timeout_is_not_taken_for_a_typed_one(self):
+        """With the typed classes present, a plain timeout needs its message marker."""
+        self._use_typed_deffrel_exceptions()
+        self.assertFalse(self.namespace["is_read_timeout"](_TimeoutError("other")))
+        self.assertFalse(
+            self.namespace["is_write_lock_timeout"](_TimeoutError("other"))
+        )
 
     def test_read_timeout_includes_underlying_file_error(self):
         """Read timeout details retain the original file exception message."""

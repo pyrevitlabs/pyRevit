@@ -171,7 +171,7 @@ namespace pyRevitLabs.DeffrelDB {
                     Thread.Sleep(50);
                 }
             }
-            throw new TimeoutException("Lock deletion timeout.", deleteError);
+            throw new LockWaitTimeoutException("Lock deletion timeout.", deleteError);
         }
 
         private void WaitForLockRelease() {
@@ -180,7 +180,7 @@ namespace pyRevitLabs.DeffrelDB {
             while (time.ElapsedMilliseconds < IOTimeOut)
                 if (!LockExists)
                     return;
-            throw new TimeoutException("Wait for unlock timeout.");
+            throw new LockWaitTimeoutException("Wait for unlock timeout.");
         }
 
         private void AcquireLock() {
@@ -459,7 +459,7 @@ namespace pyRevitLabs.DeffrelDB {
             }
             else {
                 logger.Debug("    READ FAILED | {0}", readError);
-                throw new TimeoutException("Read timeout.", readError);
+                throw new ReadTimeoutException("Read timeout.", readError);
             }
         }
 

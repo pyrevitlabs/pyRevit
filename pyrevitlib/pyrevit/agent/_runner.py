@@ -444,7 +444,10 @@ class _WorkspaceLoopGuard(object):
 
     def load_module(self, fullname):
         filename, is_package = self._locate(fullname, self._paths.pop(fullname, None))
-        module = types.ModuleType(fullname)
+        module = sys.modules.get(fullname)
+        created = module is None
+        if created:
+            module = types.ModuleType(fullname)
         module.__file__ = filename
         module.__loader__ = self
         if is_package:
@@ -456,7 +459,8 @@ class _WorkspaceLoopGuard(object):
         try:
             self.exec_module(module)
         except BaseException:
-            sys.modules.pop(fullname, None)
+            if created:
+                sys.modules.pop(fullname, None)
             raise
         return module
 
