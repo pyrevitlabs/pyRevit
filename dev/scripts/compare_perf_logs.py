@@ -15,6 +15,8 @@ Example:
     python dev/scripts/compare_perf_logs.py --a prev1.log prev2.log --b cand1.log cand2.log
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re

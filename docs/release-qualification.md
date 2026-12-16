@@ -141,7 +141,7 @@ Measure on one machine, one session at a time, with the same Revit year, engine,
 - **Use the same config.** Both sessions need `[core] filelogging = true`, and the same values for `[agent] enabled` (the agent host adds `ConfigureAgentHost`), `rocketmode` and `loadbeta`.
 - **Use the same start state.** No model is open, no other Revit runs, and nothing else loads the machine. A large difference in `Revit running before pyRevit startup` between two runs says Revit itself started more slowly, not pyRevit.
 - **Compare cold with cold, or cached with cached.** A cold start has to compile the extension assemblies, and a cached start finds them. On the measured machine the difference was about 1.2 s on both versions, as the sum of the `<ext> - Build` times: about a second per extension when compiled and tens of milliseconds when cached. The assemblies are `%APPDATA%\pyRevit\<year>\pyRevit_<year>_<hash>_<extension>.dll`. The hash covers the loader version, the generator schema, the runtime assembly version, the build strategy, rocket mode, the declared Python engine, the library search paths, the extension content, the Revit year and the extension directory, so two installs, two versions or two paths never share a file. After every load, when it is the only Revit process, the session deletes the `pyRevit_<year>_*.dll` files that it did not load, so starting the other install between two runs leaves every run cold. For cached runs, start the same install twice in a row and measure the second start. A second Revit process stops that deletion.
-- **Repeat.** Run each side at least four times, alternating the sides, discard the first pair, and compare the medians. The tool below does this.
+- **Repeat.** Run each side at least four times, alternating the sides, and discard the first pair. The tool below takes the median of the logs it is given.
 
 `pyrevit caches clear --all` removes the cache to force a cold start. It ends the running Revit processes of every year without a save prompt (see [Caches](cli/caches.md)), and it deletes every folder under the pyRevit appdata folder whose name contains four digits, that is the whole `%APPDATA%\pyRevit\<year>` folder: the assembly cache, the generated sources, the runtime logs and the other per-year files. It leaves the config, the extensions, the agent folder and the other folders. `pyrevit caches clear <year>` does the same for one year. Copy the logs you need before running it.
 
@@ -200,6 +200,8 @@ Machine, Revit year and build, engine, DevTools loaded (yes/no), start state (co
 ```
 
 The explanation names the cause of every delta over 10 % and of the `Session loaded` row, for example the extension and the line that changed, or the measurement difference. The `Session loaded` row never stays empty.
+
+The tool reads only the last session of a log, so a reload replaces what a log shows. Copy each log before triggering the reload, run the tool on those copies for the load rows, and run it again on the final logs for the `Reload: Session loaded` row.
 
 ### Stability
 
