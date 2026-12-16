@@ -41,8 +41,8 @@ How to run each check and when it counts as passed: [docs/release-qualification.
 - [ ] Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI: the installer stops and names the existing install folder
 - [ ] CLI installer, alone and next to a full install: the new `pyrevit` is first on `PATH`
 - [ ] Start Revit after the CLI `.exe` installer ran next to a full install, and after it ran alone: next to a full install, Revit starts and loads pyRevit; alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load
-- [ ] Start Revit after the CLI `.msi` ran next to a full install: the `.msi` runs `detach --all` without checking for a full install, so Revit starts without pyRevit and nothing is expected to load (record this outcome)
-- [ ] Uninstall removes the manifests and Revit starts without pyRevit
+- [ ] Start Revit after the CLI `.msi` ran next to a full install that loaded pyRevit before the `.msi`: the `.msi` runs `detach --all` without checking for a full install, so Revit starts without pyRevit and nothing is expected to load (record this outcome)
+- [ ] Uninstall, from an install whose add-in manifests are still present (not one the CLI `.msi` already detached): removes the manifests and Revit starts without pyRevit
 
 **Revit years**
 
