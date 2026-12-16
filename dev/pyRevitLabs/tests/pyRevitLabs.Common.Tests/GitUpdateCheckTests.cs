@@ -4,7 +4,8 @@ using pyRevitLabs.Common;
 
 namespace pyRevitLabs.Common.Tests {
     /// <summary>
-    /// Covers <see cref="GitInstaller.CheckForUpdates"/>, which backs <c>pyrevit extensions update --check</c>.
+    /// Covers <see cref="GitInstaller.CheckForUpdates"/>, which backs <c>pyrevit extensions update --check</c>,
+    /// and the <see cref="GitInstaller.ForcedUpdate"/> that follows it.
     /// </summary>
     /// <remarks>
     /// Each test clones a local "upstream" repository, so the fetch runs against a real remote without a network.
@@ -37,6 +38,10 @@ namespace pyRevitLabs.Common.Tests {
         private static void DeleteDirectory(string path) {
             GC.Collect();
             GC.WaitForPendingFinalizers();
+            DeleteDirectoryWithoutFinalizing(path);
+        }
+
+        private static void DeleteDirectoryWithoutFinalizing(string path) {
             foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
                 File.SetAttributes(file, FileAttributes.Normal);
             Directory.Delete(path, true);
@@ -83,6 +88,17 @@ namespace pyRevitLabs.Common.Tests {
             GitInstaller.ForcedUpdate(clonePath, null);
 
             Assert.That(GitInstaller.CheckForUpdates(clonePath, null).BehindBy, Is.EqualTo(0));
+        }
+
+        /// <summary>An update leaves no file of the clone open, so the clone can be deleted right away (PB-262).</summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_ReleasesTheFilesOfTheClone() {
+            CommitToUpstream("second");
+
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
         }
 
         [Test]
