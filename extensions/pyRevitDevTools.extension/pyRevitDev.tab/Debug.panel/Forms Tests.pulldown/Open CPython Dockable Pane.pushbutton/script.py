@@ -1,14 +1,16 @@
 #! python3
-"""Register and open the DevTools CPython dockable pane."""
+"""Open the DevTools CPython dockable pane when startup registered it."""
 
 from pyrevit import forms, script
 
 from cpython_dockable_panel import CPythonDockablePanel
-from cpython_dockable_panel import register
+from cpython_panel_switch import CONFIG_SECTION, OPTION
 
-if register():
+if forms.is_registered_dockable_panel(CPythonDockablePanel):
+    forms.open_dockable_panel(CPythonDockablePanel)
+else:
     script.get_logger().warning(
-        "startup.cpython.py did not register the CPython dockable pane; "
-        "registered it now. Check the pyRevit startup log."
+        "Skipped: the CPython dockable pane is not registered. It is off by "
+        "default because it slows startup. Set {} = true in the [{}] section "
+        "of the pyRevit config and restart Revit.".format(OPTION, CONFIG_SECTION)
     )
-forms.open_dockable_panel(CPythonDockablePanel)

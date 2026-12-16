@@ -1,7 +1,10 @@
 #! python3
-"""Register the DevTools CPython dockable panel during startup."""
+"""Register the DevTools CPython dockable panel during startup when opted in."""
 
-from cpython_dockable_panel import register
+from cpython_panel_switch import is_enabled
 
 
-register()
+if is_enabled():
+    from cpython_dockable_panel import register
+
+    register()
