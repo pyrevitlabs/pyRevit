@@ -12,6 +12,7 @@ from collections import deque
 from pyrevit.api import UI
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.coreutils import moduleutils as modutils
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import make_request
 
 from pyrevit.routes.server import exceptions as excp
@@ -273,10 +274,12 @@ class RequestHandler(UI.IExternalEventHandler):
                 tb_report = "".join(traceback.format_tb(exc_tb)[1:])
                 # wrap all the exception info
                 response = excp.RouteHandlerException(
-                    message=str(hndlr_ex),
+                    message=get_exception_message(hndlr_ex),
                     exception_type=exc_type,
                     exception_traceback=tb_report,
-                    clsx_message=clsx.Message if clsx else str(hndlr_ex),
+                    clsx_message=clsx.Message
+                    if clsx
+                    else get_exception_message(hndlr_ex),
                     clsx_source=clsx.Source if clsx else "",
                     clsx_stacktrace=clsx.StackTrace if clsx else tb_report,
                     clsx_targetsite=(clsx.TargetSite.ToString() if clsx else ""),
@@ -431,7 +434,9 @@ class RequestHandler(UI.IExternalEventHandler):
                 )
                 response = self.run_handler(item.handler, kwargs)
             except Exception as exec_ex:
-                response = excp.RouteHandlerExecException(message=str(exec_ex))
+                response = excp.RouteHandlerExecException(
+                    message=get_exception_message(exec_ex)
+                )
             finally:
                 item.complete(response)
                 self._notify_callback(item)

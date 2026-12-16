@@ -4,6 +4,7 @@
 from pyrevit import revit, DB
 from pyrevit import forms
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 
 
 logger = script.get_logger()
@@ -23,4 +24,4 @@ try:
             revit.doc.Create.NewDetailCurve(revit.active_view, line1)
             revit.doc.Create.NewDetailCurve(revit.active_view, line2)
 except Exception as ex:
-    forms.alert("You are not on a plan view.", sub_msg=str(ex))
+    forms.alert("You are not on a plan view.", sub_msg=get_exception_message(ex))

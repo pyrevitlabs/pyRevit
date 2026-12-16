@@ -9,6 +9,7 @@ in ``invisibility_checks``.
 
 from pyrevit import forms, revit, script
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import get_exception_message
 
 from invisibility_checks import collect_visible_ids, diagnose_invisibility, t
 from invisibility_report import (
@@ -73,7 +74,7 @@ def _print_plain_report(elements, views):
                     "- {} `{}`: {}".format(
                         t("status_error", "Error diagnosing element"),
                         get_elementid_value(element.Id),
-                        ex,
+                        get_exception_message(ex),
                     )
                 )
         output.insert_divider()

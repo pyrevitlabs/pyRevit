@@ -16,7 +16,7 @@ import pickle
 from pyrevit import forms, script
 from pyrevit import revit, PYREVIT_FILE_PREFIX
 from pyrevit.compat import get_elementid_from_value_func, get_elementid_value_func
-from pyrevit.coreutils import appdata, applocales
+from pyrevit.coreutils import appdata, applocales, get_exception_message
 
 logger = script.get_logger()
 
@@ -68,7 +68,9 @@ def _load(path, report_failure):
         with open(path, "rb") as data_file:
             return pickle.load(data_file)
     except Exception as load_err:
-        report_failure("{} could not be read. | {}".format(path, load_err))
+        report_failure(
+            "{} could not be read. | {}".format(path, get_exception_message(load_err))
+        )
         return None
 
 

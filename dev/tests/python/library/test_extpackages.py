@@ -57,6 +57,7 @@ def _load_extpackages():
     coreutils = types.ModuleType("pyrevit.coreutils")
     coreutils.git = types.SimpleNamespace()
     coreutils.fully_remove_dir = lambda path: None
+    coreutils.get_exception_message = str
     logger = types.ModuleType("pyrevit.coreutils.logger")
     logger.get_logger = logging.getLogger
     compat = types.ModuleType("pyrevit.compat")

@@ -615,7 +615,8 @@ class Extension(GenericUIContainer):
                         reported.add(manifest_file)
                         print(
                             "Can not parse ext manifest file: {} | {}".format(
-                                manifest_file, manfload_err
+                                manifest_file,
+                                coreutils.get_exception_message(manfload_err),
                             )
                         )
                     return

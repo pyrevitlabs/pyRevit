@@ -74,8 +74,11 @@ class RunnerFailureTests(unittest.TestCase):
             package = ModuleType("pyrevit.unittests")
             package.__path__ = [hosted_dir]
             package.runner = runner
+            coreutils = ModuleType("pyrevit.coreutils")
+            coreutils.get_exception_message = str
             modules = {
                 "pyrevit": ModuleType("pyrevit"),
+                "pyrevit.coreutils": coreutils,
                 "pyrevit.unittests": package,
                 "pyrevit.unittests.runner": runner,
                 "pyrevit.unittests.test_fixture": ModuleType(

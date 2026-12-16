@@ -23,6 +23,7 @@ import platform
 import sys
 
 from pyrevit import EXEC_PARAMS, HOST_APP, UI, revit, script
+from pyrevit.coreutils import get_exception_message
 from PyRevitLabs.PyRevit.Runtime import RevitAppResolver
 from System import Object
 
@@ -75,7 +76,7 @@ def _check_accessor(results, name, getter, predicate=None, detail=None):
     try:
         value = getter()
     except Exception as err:
-        _check(results, name, False, "raised: {}".format(err))
+        _check(results, name, False, "raised: {}".format(get_exception_message(err)))
         return None
 
     _check(results, name, predicate(value), detail(value))
@@ -148,7 +149,11 @@ def _collect(context):
 
         _info(results, "rpw binds uiapp", _typename(rpw_revit.uiapp))
     except Exception as rpw_err:
-        _info(results, "rpw binds uiapp", "unavailable: {}".format(rpw_err))
+        _info(
+            results,
+            "rpw binds uiapp",
+            "unavailable: {}".format(get_exception_message(rpw_err)),
+        )
 
     return results
 

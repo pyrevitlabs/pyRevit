@@ -267,6 +267,7 @@ class PurgeMemoryFileTests(unittest.TestCase):
                 "pyrevit.coreutils",
                 appdata=appdata,
                 applocales=types.SimpleNamespace(),
+                get_exception_message=str,
             ),
         }
         memory = _load(

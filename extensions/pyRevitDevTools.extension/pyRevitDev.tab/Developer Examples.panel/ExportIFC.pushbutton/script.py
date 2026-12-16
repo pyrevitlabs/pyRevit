@@ -8,6 +8,7 @@ Run from within an open Revit document.
 
 import os
 from pyrevit import forms, script, revit, EXEC_PARAMS
+from pyrevit.coreutils import get_exception_message
 from pyrevit.interop.ifc import IFCExporter
 
 output = script.get_output()
@@ -96,6 +97,10 @@ try:
         )
 
 except Exception as ex:
-    output.print_md("---\n**Error:** `{}`".format(str(ex)))
-    forms.alert("Export error:\n\n{}".format(str(ex)), title="Error", warn_icon=True)
+    output.print_md("---\n**Error:** `{}`".format(get_exception_message(ex)))
+    forms.alert(
+        "Export error:\n\n{}".format(get_exception_message(ex)),
+        title="Error",
+        warn_icon=True,
+    )
     raise

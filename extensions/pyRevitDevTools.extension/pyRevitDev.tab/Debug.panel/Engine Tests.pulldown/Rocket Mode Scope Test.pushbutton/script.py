@@ -5,6 +5,7 @@ the direct callback pattern reported in issue #3538 against a cached engine.
 """
 
 from pyrevit import DB, UI, forms, script
+from pyrevit.coreutils import get_exception_message
 from Autodesk.Revit.DB import FilteredElementCollector
 
 
@@ -112,7 +113,9 @@ class ScopeTestWindow(forms.WPFWindow):
 
     def record_failure(self, label, error):
         """Record a probe result that raised while Revit ran the event."""
-        message = "FAIL | {} | {}: {}".format(label, type(error).__name__, error)
+        message = "FAIL | {} | {}: {}".format(
+            label, type(error).__name__, get_exception_message(error)
+        )
         self.result.Text = message
         self.output.print_md("- **{}**".format(message))
 

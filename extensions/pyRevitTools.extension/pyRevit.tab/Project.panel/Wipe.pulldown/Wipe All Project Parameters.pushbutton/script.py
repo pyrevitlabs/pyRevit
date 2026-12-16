@@ -3,6 +3,7 @@ __doc__ = "This tool tries to remove all cutom project parameters in the file bu
 from pyrevit import HOST_APP
 from pyrevit import DB, revit
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import get_exception_message
 
 doc = revit.doc
 
@@ -79,7 +80,7 @@ while it.MoveNext():
                 for el in elements:
                     paramidlist.add(get_elementid_value(el.LookupParameter(p.Name).Id))
         except Exception as e:
-            print("---ERROR---\n", p.Name, cat.Name, cat.Id, e)
+            print("---ERROR---\n", p.Name, cat.Name, cat.Id, get_exception_message(e))
             continue
 
 with revit.Transaction("Remove all project parameters"):
@@ -87,7 +88,7 @@ with revit.Transaction("Remove all project parameters"):
         try:
             doc.Delete(DB.ElementId(pid))
         except Exception as e:
-            print(pid, e)
+            print(pid, get_exception_message(e))
             continue
     for p in deflist:
         pm.Remove(p)

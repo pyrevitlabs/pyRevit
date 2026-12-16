@@ -6,6 +6,7 @@ import unittest
 
 import pyrevit.unittests as tests_pkg
 from pyrevit.unittests.runner import run_module_tests, was_successful
+from pyrevit.coreutils import get_exception_message
 
 TEST_MODULE_PREFIX = "test_"
 OPT_IN_MODULES = frozenset(
@@ -84,7 +85,11 @@ for module_name in test_modules:
     except unittest.SkipTest as skip_err:
         print("{}: SKIPPED ({})".format(qualified_name, skip_err))
     except Exception as exec_err:
-        print("\nERROR running {}: {}".format(qualified_name, exec_err))
+        print(
+            "\nERROR running {}: {}".format(
+                qualified_name, get_exception_message(exec_err)
+            )
+        )
         failures.append((qualified_name, None))
 
 print("\n" + "=" * 40)
