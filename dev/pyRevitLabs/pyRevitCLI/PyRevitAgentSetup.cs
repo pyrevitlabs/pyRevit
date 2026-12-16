@@ -134,6 +134,7 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// Renders the results as plain lines with one next step, or as a JSON array when <paramref name="json"/> is set.
+        /// A multi-line detail shows only its first line in the plain report; the JSON keeps the full text.
         /// A <paramref name="hostNote"/> goes after the client lines and before the next step. When
         /// <paramref name="hostEnabledNow"/> is set, the next step starts with reloading pyRevit or restarting Revit,
         /// because the host starts only on the next pyRevit load.
@@ -212,14 +213,15 @@ namespace pyRevitCLI {
         }
 
         private static string OutcomeText(SetupResult result) {
+            var detail = result.Detail.Split('\n')[0].TrimEnd('\r');
             switch (result.Outcome) {
                 case SetupOutcome.Connected:
                 case SetupOutcome.AlreadySetUp:
-                    return result.Detail;
+                    return detail;
                 case SetupOutcome.Failed:
-                    return "failed: " + result.Detail;
+                    return "failed: " + detail;
                 default:
-                    return "skipped: " + result.Detail;
+                    return "skipped: " + detail;
             }
         }
 

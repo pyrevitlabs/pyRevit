@@ -141,4 +141,16 @@ public class AgentSetupReportTests {
         Assert.DoesNotContain("reload", text);
         Assert.Contains("Next: restart Claude Code,", text);
     }
+
+    [Fact]
+    public void AMultiLineDetailIsCollapsedToItsFirstLineInTheReportButKeptInJson() {
+        var results = new[] { R("vscode", SetupOutcome.Failed, "could not parse mcp.json\nadd this by hand:\n{ \"a\": 1 }") };
+
+        var text = PyRevitAgentSetup.FormatReport(results, json: false);
+        var json = PyRevitAgentSetup.FormatReport(results, json: true);
+
+        Assert.Equal("VS Code         failed: could not parse mcp.json", text.Split('\n')[0].TrimEnd('\r'));
+        Assert.DoesNotContain("add this by hand", text);
+        Assert.Contains("add this by hand", json);
+    }
 }
