@@ -256,8 +256,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private void VerifyRolledBack() {
             if (changes.LeavesTracesAfterRollback(doc))
                 FailRollback(TracesAfterRollback);
-            else if (changes.HasUnrevertedCommits)
+            else if (LeftCommitsBehind(doc, changes))
                 FailRollback(UnrevertedCommits);
+        }
+
+        /// <summary>
+        /// Whether a rollback left committed transactions of <paramref name="document"/> in
+        /// place. Only a document attached to a central model is checked: borrowing is what
+        /// makes Revit lose its undo history, and elsewhere the names Revit lists for a rollback
+        /// would only risk a false alarm.
+        /// </summary>
+        internal static bool LeftCommitsBehind(Document document, AgentChangeSet changeSet) {
+            return BorrowsFromCentral(document) && changeSet.HasUnrevertedCommits;
         }
 
         private const string TracesAfterRollback =
@@ -643,7 +653,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (HasOpenGroup)
                     rolledBack = group.RollBack() == TransactionStatus.RolledBack
                         && !Changes.LeavesTracesAfterRollback(Document)
-                        && !Changes.HasUnrevertedCommits;
+                        && !AgentRunGuard.LeftCommitsBehind(Document, Changes);
             }
             catch (Exception) {
                 if (Document.IsValidObject)

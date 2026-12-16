@@ -94,8 +94,8 @@ Honest limits:
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
   every missing deleted element.
-- The element check can't see a modification, so the host also follows the undo stack through
-  `DocumentChanged`: it notes each committed transaction and forgets those a
+- The element check can't see a modification, so in a model attached to a central the host also
+  follows the undo stack through `DocumentChanged`: it notes each committed transaction and forgets those a
   `TransactionGroupRolledBack` event lists, newest first. A transaction left after the run's
   rollback makes the run `rollback_incomplete` too. A flushed stack raises no event for what
   was committed before the flush, while later transactions are still rolled back and listed.

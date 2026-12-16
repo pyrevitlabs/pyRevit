@@ -786,7 +786,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Trait("Purpose", "Regression")]
         public void ARollbackThatOnlyUndoesWhatCameAfterTheClearedHistoryFailsTheRun() {
             var app = new UIApplication();
-            var document = new Document();
+            var document = new Document { IsWorkshared = true };
             using (var guard = new AgentRunGuard(app, document)) {
                 guard.Arm("Test");
                 Modify(app, document, "Borrowing rename");
@@ -851,7 +851,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         public void AnotherDocumentWhoseModificationSurvivesTheRollbackIsReportedAsNotReverted() {
             var app = new UIApplication();
             var active = new Document();
-            var other = new Document();
+            var other = new Document { IsWorkshared = true };
             app.Application.Documents.Add(active);
             app.Application.Documents.Add(other);
             using (var guard = new AgentRunGuard(app, active)) {
@@ -864,6 +864,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.True(guard.HasUnrevertedOtherDocumentChanges);
                 Assert.False(guard.RollbackFailed);
                 Assert.Equal(new[] { other }, guard.NotRolledBack);
+            }
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [Trait("Purpose", "Regression")]
+        public void AGroupNamedLikeItsLastTransactionRaisesNoAlarmAwayFromACentral(bool workshared, bool detached) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "pyRevit Transaction");
+                Modify(app, document, "pyRevit Transaction");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "pyRevit Transaction");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
             }
         }
 

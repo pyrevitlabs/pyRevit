@@ -464,6 +464,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (guard.HasUnrevertedOtherDocumentChanges) {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
+                    if (response["rollback_failure"] == null)
+                        response["rollback_failure"] = "Revit did not undo the run's changes in "
+                            + Titles(guard.NotRolledBack) + ".";
                     warnings.Add("Changes remain in another open document. " + RecoveryAdvice(guard.NotRolledBack)
                         + " See 'changes.other_documents' for the documents that were not reverted.");
                     SetErrorIfMissing(context, "rollback_incomplete",
