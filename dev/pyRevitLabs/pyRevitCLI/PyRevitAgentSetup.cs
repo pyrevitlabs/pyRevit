@@ -171,14 +171,17 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// The note <see cref="EnableAgentHost"/> returns when it turned the host on.
+        /// </summary>
+        public const string HostEnabledNote = "Agent host enabled.";
+
+        /// <summary>
         /// Turns the agent host on when it is off, and says what happened.
         /// </summary>
         /// <returns>
         /// A one-line note, or null when the host was already on. Never throws: an administrator-managed setting
         /// or a failing setter is reported in the note.
         /// </returns>
-        public const string HostEnabledNote = "Agent host enabled.";
-
         public static string EnableAgentHost(Func<bool> isEnabled, Func<bool> isManaged, Action enable) {
             try {
                 if (isEnabled())
