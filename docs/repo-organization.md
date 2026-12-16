@@ -13,6 +13,7 @@ The pyRevit repository is organized in the following folders:
 - `release` contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers).
 - `site-packages` is the collection of third-party Python packages that pyRevit makes available to scripts. The default engine is IronPython 2.7.12, so the packages must be compatible with it.
 - `.github` holds the GitHub Actions workflows, issue and pull request templates, and the agent skills under `.github/skills`.
+- `.claude` holds only `rules/`, the path-scoped agent rules, such as the one for the shipped agent skills; git ignores the rest of the folder.
 - `.cursor` configures Cursor cloud agents: the docs server, the toolchain bootstrap and the worktree setup commands.
 
 The root of the repository also holds these files:

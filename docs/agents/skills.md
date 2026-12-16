@@ -10,7 +10,8 @@ rebuild:
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
   server's instructions, and `list_skills` gives back a list cut short.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
-  front matter, and may hold more markdown files.
+  front matter, and may hold more markdown files. What a skill line may contain is set by
+  [Agent skill content](../contribute/agent-skills.md).
 
 The table lists the shipped skills by the people an agent works for. `revit-scripting`, the core
 contract for raw Revit API scripts, applies to every role.
