@@ -12125,7 +12125,7 @@
 </tbody>
 </table>
 <h3 id="install-and-upgrade">Install and upgrade</h3>
-<p>Run these on a machine or virtual machine that has no development clone attached. They are the only checks that see what a user sees.</p>
+<p>Run these on a machine or virtual machine that has no development clone attached. They are the only checks that see what a user sees. Take a virtual machine snapshot (or another restore point) after each full install whose Revit load you verified. Start these checks from the snapshot of the same scope: the CLI installer next to a full install, Revit starting after the CLI <code>.exe</code> next to a full install or after the CLI <code>.msi</code>, and uninstall. The other checks, including the <code>.exe</code> run alone, start from a clean machine, or from the state their row describes.</p>
 <table>
 <thead>
 <tr>
@@ -12155,11 +12155,20 @@
 <td><code>where pyrevit</code> lists the new CLI first and <code>pyrevit --version</code> shows the candidate version</td>
 </tr>
 <tr>
-<td>Uninstall</td>
+<td>Start Revit after the CLI <code>.exe</code> installer ran next to a full install, and after it ran alone</td>
+<td>Next to a full install, Revit starts and loads pyRevit. Alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load</td>
+</tr>
+<tr>
+<td>Start Revit after the CLI <code>.msi</code> ran next to a verified full install</td>
+<td>The <code>.msi</code> runs <code>detach --all</code> without checking for a full install, so Revit starts without pyRevit and nothing is expected to load. This does not fail qualification; the outcome is recorded</td>
+</tr>
+<tr>
+<td>Uninstall, from an install whose add-in manifests are still present (not one the CLI <code>.msi</code> already detached)</td>
 <td>The <code>pyRevit.addin</code> manifests are gone and Revit starts without pyRevit</td>
 </tr>
 </tbody>
 </table>
+<p>A silent pyRevit installer run on a machine that had the development extensions must pass <code>/TYPE=custom /COMPONENTS="core,ext,dev"</code> (add <code>learn</code> for the tutorials extension), so that the installed components do not depend on a stored selection. <code>dev</code> and <code>learn</code> belong to the <code>custom</code> setup type only, so a silent pyRevit installer run that selects them neither way does not reliably keep them.</p>
 <h3 id="revit-years">Revit years</h3>
 <p>pyRevit loads on every supported Revit year (see <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/AGENTS.md#supported-revit-versions">Supported Revit versions</a>). The integration workflow proves the load for 2022-2027. Revit 2021 is outside it and always needs a manual start.</p>
 <p>On each year that is installed: start a session, check that the startup log has no error, run <strong>Reload</strong>, and run one IronPython, one CPython and one C# button, for example from DevTools <strong>Bundle Tests</strong>. Passed when all of them complete. List the years that are not installed under <em>Not covered</em>.</p>

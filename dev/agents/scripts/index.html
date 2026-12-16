@@ -11764,6 +11764,8 @@ Runs nest only as a depth count: an inner run that ends leaves the outer run's f
 in place.</p>
 <p>These guards stop library calls, not .NET calls. A direct <code>uiapp.PostCommand(...)</code>, a handler attached
 straight to a Revit event (<code>uiapp.Idling += handler</code>) or any other direct .NET call is invisible to them.
+Posting a command directly inside a run is not supported: nothing in the run waits for it, rolls it back or
+asks for its approval.
 <code>run_active()</code> is state of the engine's module, so a thread the script leaves running is not guarded once
 the run has ended.</p>
 <p>The names a run should avoid are listed in <code>pyrevitlib/pyrevit/agent/unsafe_symbols.json</code>: a qualified
