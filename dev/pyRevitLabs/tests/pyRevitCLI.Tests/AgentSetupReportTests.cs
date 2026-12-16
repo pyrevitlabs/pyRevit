@@ -56,11 +56,10 @@ public class AgentSetupReportTests {
     }
 
     [Fact]
-    public void OnlyAlreadySetUpHasNoRestartStep() {
+    public void OnlyAlreadySetUpKeepsAConditionalRestartStepSoARetryStaysValid() {
         var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up") }, json: false);
 
-        Assert.DoesNotContain("restart", text);
-        Assert.Contains("open Revit model", text);
+        Assert.Contains("Next: if the assistant does not see pyRevit yet, restart Cursor, then ask the assistant about the open Revit model.", text);
     }
 
     [Fact]
@@ -132,7 +131,7 @@ public class AgentSetupReportTests {
     public void NextStepForAlreadySetUpAlsoAsksToReloadWhenTheHostWasJustEnabled() {
         var text = PyRevitAgentSetup.FormatReport(new[] { R("cursor", SetupOutcome.AlreadySetUp, "already set up") }, json: false, hostNote: PyRevitAgentSetup.HostEnabledNote, hostEnabledNow: true);
 
-        Assert.Contains("Next: reload pyRevit or restart Revit, then ask the assistant about the open Revit model.", text);
+        Assert.Contains("Next: reload pyRevit or restart Revit, restart Cursor, then ask the assistant about the open Revit model.", text);
     }
 
     [Fact]

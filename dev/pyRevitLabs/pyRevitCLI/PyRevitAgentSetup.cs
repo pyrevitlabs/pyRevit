@@ -154,8 +154,12 @@ namespace pyRevitCLI {
             var reload = hostEnabledNow ? "reload pyRevit or restart Revit, " : string.Empty;
             if (connected.Count > 0)
                 lines.Add($"Next: {reload}restart {string.Join(", ", connected)}, then ask the assistant about the open Revit model.");
-            else if (results.Any(r => r.Outcome == SetupOutcome.AlreadySetUp))
-                lines.Add($"Next: {reload}{(hostEnabledNow ? "then " : string.Empty)}ask the assistant about the open Revit model.");
+            else if (results.Any(r => r.Outcome == SetupOutcome.AlreadySetUp)) {
+                var already = string.Join(", ", results.Where(r => r.Outcome == SetupOutcome.AlreadySetUp).Select(r => DisplayName(r.Client)));
+                lines.Add(hostEnabledNow
+                    ? $"Next: {reload}restart {already}, then ask the assistant about the open Revit model."
+                    : $"Next: if the assistant does not see pyRevit yet, restart {already}, then ask the assistant about the open Revit model.");
+            }
             else if (results.All(r => r.Outcome == SetupOutcome.SkippedNotFound))
                 lines.Add("No supported AI app was found. Name one with --client=<" + string.Join("|", ClientIds)
                     + ">, or run 'pyrevit mcp install <client>'.");
