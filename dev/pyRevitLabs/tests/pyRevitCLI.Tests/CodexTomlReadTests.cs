@@ -11,7 +11,7 @@ namespace pyRevitCLI.Tests;
 /// </summary>
 [Collection(CliGlobalState.Name)]
 [Trait("Environment", "HostFree")]
-[Trait("Level", "Unit")]
+[Trait("Level", "Integration")]
 public class CodexTomlReadTests : IDisposable {
     private const string Here = "Here";
     private const string Elsewhere = "Elsewhere";
@@ -65,6 +65,17 @@ public class CodexTomlReadTests : IDisposable {
         Row("inline mcp_servers", $"mcp_servers = {{ pyrevit = {{ command = {exe} }} }}\n", Elsewhere);
         Row("inline pyrevit in table", $"[mcp_servers]\npyrevit = {{ command = {exe} }}\n", Elsewhere);
         Row("array of tables", $"[[mcp_servers.pyrevit]]\ncommand = {exe}\n", Elsewhere);
+        Row("inline mcp_servers without pyrevit", "mcp_servers = { other = { command = 'other.exe' } }\n", Not);
+        Row("inline other server in the table", "[mcp_servers]\nother = { command = 'other.exe' }\n", Not);
+        Row("dotted key for another server", "mcp_servers.other.command = 'other.exe'\n", Not);
+        Row("inline mcp_servers with a pyrevit path but no pyrevit key", "mcp_servers = { other = { command = 'C:\\pyrevit\\x.exe' } }\n", Not);
+        Row("inline mcp_servers that is not a table", "mcp_servers = 5\n", Elsewhere);
+        Row("FFFFFFFF escape", "[mcp_servers.pyrevit]\ncommand = \"\\UFFFFFFFF\"\n", Elsewhere);
+        Row("80000000 escape", "[mcp_servers.pyrevit]\ncommand = \"\\U80000000\"\n", Elsewhere);
+        Row("signed u escape", "[mcp_servers.pyrevit]\ncommand = \"\\u+041\"\n", Elsewhere);
+        Row("spaced U escape", "[mcp_servers.pyrevit]\ncommand = \"\\U 0041\"\n", Elsewhere);
+        Row("non hex u escape", "[mcp_servers.pyrevit]\ncommand = \"\\u00zz\"\n", Elsewhere);
+        Row("underscore u escape", "[mcp_servers.pyrevit]\ncommand = \"\\u00_1\"\n", Elsewhere);
         Row("other server only", $"[mcp_servers.other]\ncommand = {exe}\n", Not);
         Row("empty file", "", Not);
         Row("sub-table only", $"[mcp_servers.pyrevit.tools.x]\napproval_mode = 'approve'\n", Not);

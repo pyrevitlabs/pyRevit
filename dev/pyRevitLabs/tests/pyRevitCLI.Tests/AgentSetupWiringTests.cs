@@ -201,4 +201,18 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Contains(Path.GetFileName(Environment.ProcessPath), File.ReadAllText(Path.Combine(codexHome, "config.toml")));
         Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
     }
+
+    [Fact]
+    public void AnInlineMcpServersTableWithoutPyrevitIsNotAnotherInstallButTheWriterStillRefuses() {
+        var config = Path.Combine(home, ".codex", "config.toml");
+        Directory.CreateDirectory(Path.GetDirectoryName(config));
+        File.WriteAllText(config, "mcp_servers = { other = { command = 'other.exe' } }\n");
+        var before = File.ReadAllBytes(config);
+
+        var result = Run("codex").Single();
+
+        Assert.Equal(SetupOutcome.Failed, result.Outcome);
+        Assert.Contains("inline table", result.Detail);
+        Assert.Equal(before, File.ReadAllBytes(config));
+    }
 }

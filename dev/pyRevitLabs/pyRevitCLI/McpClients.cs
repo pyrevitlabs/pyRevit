@@ -469,13 +469,22 @@ namespace pyRevitCLI {
 
         private static readonly Regex OwnArrayHeaderLine = new Regex(@"^\s*\[\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\]\s*(#.*)?$");
 
+        private static readonly Regex PyRevitKeyInInlineValue = new Regex(@"(?:^|[{,\s])" + PyRevitKey + @"\s*[.=]");
+
         private static void RejectUnsupportedDefinition(List<string> lines) {
-            var line = FindUnsupportedDefinition(lines);
+            var line = UnsupportedDefinitionLines(lines).DefaultIfEmpty(-1).First();
             if (line >= 0)
                 throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {line + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
         }
 
-        private static int FindUnsupportedDefinition(List<string> lines) {
+        private static bool MayDefinePyRevit(string unsupportedLine) {
+            if (!RootInlineMcpServersLine.IsMatch(unsupportedLine))
+                return true;
+            var value = unsupportedLine.Substring(unsupportedLine.IndexOf('=') + 1).Trim();
+            return !value.StartsWith("{") || PyRevitKeyInInlineValue.IsMatch(value);
+        }
+
+        private static IEnumerable<int> UnsupportedDefinitionLines(List<string> lines) {
             var insideString = InsideStringMask(lines);
             var atRoot = true;
             var inMcpServers = false;
@@ -486,13 +495,12 @@ namespace pyRevitCLI {
                     atRoot = false;
                     inMcpServers = McpServersTableLine.IsMatch(lines[i]);
                     if (OwnArrayHeaderLine.IsMatch(lines[i]))
-                        return i;
+                        yield return i;
                 }
                 else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
-                    return i;
+                    yield return i;
                 }
             }
-            return -1;
         }
 
         private static int FindSubTable(List<string> lines) {
@@ -569,12 +577,14 @@ namespace pyRevitCLI {
         /// <see cref="UnreadableCommand"/>, which never equals this install, so the registration counts as another
         /// install's and is never replaced or removed without force. That covers a missing or empty command, a
         /// multiline, triple-quoted or non-string value, a bad or truncated escape, and a definition as a dotted key,
-        /// inline table or array of tables. The key may be bare or quoted, and the value a single-line basic string
+        /// inline table or array of tables that mentions pyrevit (or cannot be shown not to). An inline
+        /// <c>mcp_servers</c> table with no pyrevit key is absence (null); the writer still refuses to edit it, so
+        /// setup reports that client as failed with the writer's message. The key may be bare or quoted, and the value a single-line basic string
         /// (TOML escapes decoded) or literal string. Lines inside multiline strings are never read as keys.
         /// </remarks>
         public static string ReadCommand(string text) {
             var lines = SplitLines(text.TrimStart('\uFEFF'));
-            if (FindUnsupportedDefinition(lines) >= 0)
+            if (UnsupportedDefinitionLines(lines).Any(line => MayDefinePyRevit(lines[line])))
                 return UnreadableCommand;
             if (!FindBlock(lines, out var start, out var end))
                 return null;
@@ -588,10 +598,19 @@ namespace pyRevitCLI {
                 var value = CommandValue.Match(line.Groups["value"].Value.Trim());
                 var command = !value.Success ? null
                     : value.Groups["literal"].Success ? value.Groups["literal"].Value
-                    : DecodeBasicString(value.Groups["basic"].Value);
+                    : TryDecodeBasicString(value.Groups["basic"].Value);
                 return string.IsNullOrEmpty(command) ? UnreadableCommand : command;
             }
             return UnreadableCommand;
+        }
+
+        private static string TryDecodeBasicString(string raw) {
+            try {
+                return DecodeBasicString(raw);
+            }
+            catch (Exception) {
+                return null;
+            }
         }
 
         private static string DecodeBasicString(string raw) {
@@ -617,12 +636,12 @@ namespace pyRevitCLI {
                         if (i + digits >= raw.Length)
                             return null;
                         var hex = raw.Substring(i + 1, digits);
-                        if (!int.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var code)
-                            || hex.Any(c => !Uri.IsHexDigit(c)))
+                        if (!hex.All(Uri.IsHexDigit))
                             return null;
+                        var code = Convert.ToUInt32(hex, 16);
                         if (code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF))
                             return null;
-                        result.Append(char.ConvertFromUtf32(code));
+                        result.Append(char.ConvertFromUtf32((int)code));
                         i += digits;
                         break;
                     default:
