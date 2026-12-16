@@ -8,7 +8,9 @@ rebuild:
 - `pyrevitlib/pyrevit/agent/skills/INSTRUCTIONS.md` is the short entry text the MCP
   server sends on `initialize`. `{skills}` is replaced with the list of skills. Keep it last,
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
-  server's instructions, and `list_skills` gives back a list cut short.
+  server's instructions, and `list_skills` gives back a list cut short. Keep the first 512
+  characters self-contained: Codex keeps only those. `{install_hint}` is replaced with one line,
+  "Skills are also available as files: run `pyrevit agent skills install` (add `--target=claude` for Claude Code).", or with nothing.
 - Each skill is a folder with a `SKILL.md` that starts with `name` and `description`
   front matter, and may hold more markdown files. What a skill line may contain is set by
   [Agent skill content](../contribute/agent-skills.md).
@@ -38,16 +40,18 @@ Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skill
 can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
 
 ```
-pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix]
-pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>]
-pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force]
+pyrevit agent skills [(-h | --help)]
+pyrevit agent skills install [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [(-h | --help)]
+pyrevit agent skills status [--json] [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [(-h | --help)]
+pyrevit agent skills uninstall [--scope=<project|user>] [--target=<targets>] [--path=<folder>] [--force] [(-h | --help)]
 ```
 
-`--scope=project` (default) writes below `--path`, the project root (default: the current folder),
-and never into the skills folder itself. `--scope=user` writes into the user profile and cannot be
-combined with `--path`, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+`--scope=user` (default) writes into the user profile, so the skills apply to every project, and
+cannot be combined with `--path`. `--scope=project` writes below `--path`, the project root (default: the
+current folder), and never into the skills folder itself, which `--path` may not be. Giving `--path`
+without `--scope` selects the project scope. The user folder comes from the Windows profile API, so
 `USERPROFILE` or `HOME` overrides are ignored and a user-scope run always targets the real profile.
-`--target` takes a comma-separated list; the default is `agents`.
+`--target` takes a comma-separated list; the default is `agents`. `--target=all` means every target in the table below, including any added later; when `all` is among the names, every target is selected and the other names are redundant (`--target=claude,all` is the same as `--target=all`). `install` never warns about duplicate copies; run `status` for that warning. For each of OpenCode, Cursor and VS Code, `status` scans every skills folder that client reads in the chosen scope, not only the selected targets, and reports how many skills it would read from more than one folder, with the folder paths (it does not name the skills). `status` skips it when every target is selected, because `all` installs those copies on purpose.
 
 | Target | Project folder | User folder | Read by |
 |---|---|---|---|
@@ -96,23 +100,31 @@ committed to git and checked out with other line endings is not reported as `edi
   and may shorten or drop longer ones; `install` and `status` warn about longer ones.
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
   `--target=claude`.
+- The server adds one line to its instructions, "Skills are also available as files: run
+  `pyrevit agent skills install` (add `--target=claude` for Claude Code).", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the
+  shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
+  first 256 folders of each skills folder and reads no skill files, so a stale or edited copy counts as
+  installed. The working folder is whatever the client launched the server with, often not your project, so
+  the line can be shown or hidden wrongly: it is a hint, not a check. A check that fails, for example on a
+  skills folder behind a link, hides the line and never fails the call.
 
 Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
-policy. The MCP tools `list_skills` and `get_skill` and the server instructions are unchanged and remain the
-fallback for every client.
+policy. The MCP tools `list_skills` and `get_skill` and the server instructions remain the
+fallback for every client; the instructions differ only by the install line above.
 
 ### Skills over MCP
 
 `pyrevit mcp` speaks two protocol revisions on one process, chosen per request:
 
-- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets exactly the
-  stateful behavior and output of earlier releases.
+- **2025-06-18** (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends `initialize` gets the
+  stateful behavior and result shape of earlier releases. Its `instructions` are the current text, which adds the
+  install line when no installed copy is found.
 - **2026-07-28**: a request whose `params._meta` carries `io.modelcontextprotocol/protocolVersion` and
   `io.modelcontextprotocol/clientCapabilities` is answered statelessly; there is no handshake. A client probes
   with `server/discover` and falls back to `initialize` when that fails. `supportedVersions` is exactly
   `["2026-07-28"]`; another requested version gets error -32022 with the supported list (the echoed `requested` value is cut to 256 characters), and a missing `_meta`
   key gets -32602. Results carry `resultType: "complete"`, and `server/discover`, `tools/list`, `resources/list`,
-  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover` and `tools/list`, which list skill names and are `private` once user skills are enabled).
+  `resources/read` and the skills results also carry `ttlMs` (300000) and `cacheScope` (`public`, except `server/discover`, which is always `private` because its instructions carry the install line, and `tools/list`, which lists skill names and is `private` once user skills are enabled).
   A request may carry the optional `io.modelcontextprotocol/clientInfo` in `_meta`; its `name` is sent to Revit with
   that request's calls, so the agent panel can show the client, and is never remembered for later requests.
   Progress and `notifications/cancelled` work as before. `ping` still answers; `subscriptions/listen` and
@@ -143,7 +155,7 @@ To a 2026-07-28 client the server always declares the Skills extension `io.model
   that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
   page of results; a non-empty `cursor` is refused.
   `resources/directory/read` is not offered (`directoryRead` stays false).
-- The tools `list_skills` and `get_skill` and the server `instructions` are unchanged and remain the fallback for
+- The tools `list_skills` and `get_skill` and the server `instructions` remain the fallback for
   every client, including those that only speak the older revisions. The `instructions` (in `initialize` and in
   `server/discover`) list every skill by name, with the description for shipped skills only; the name of a user
   skill appears there when user skills are enabled, its description never. The extension itself never serves

@@ -673,7 +673,7 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The follow-up hints after an install: Claude Code reads another folder, and the Antigravity CLI needs a reload.
+        /// The follow-up hints after an install: Claude Code and, for a user-scope agents install, the Antigravity CLI read other folders, and the Antigravity CLI needs a reload.
         /// Empty when nothing was installed or updated.
         /// </summary>
         internal static List<string> SkillsAdvice(SkillContext context, SkillsReport report) {
@@ -682,6 +682,8 @@ namespace pyRevitCLI {
                 return advice;
             if (!context.Includes("claude"))
                 advice.Add("Claude Code reads .claude/skills (add --target=claude).");
+            if (context.Scope == SkillScope.User && context.Includes("agents") && !context.Includes("antigravity"))
+                advice.Add("The Antigravity CLI reads ~/.gemini/config/skills (add --target=antigravity).");
             if (context.Includes("antigravity") || (context.Scope == SkillScope.Project && context.Includes("agents")))
                 advice.Add("The Antigravity CLI needs '/skills reload' after an install.");
             return advice;
@@ -778,6 +780,30 @@ namespace pyRevitCLI {
             PrintSkillsReport(report);
             if (report.Actions.Any(action => action.State == SkillState.Stale))
                 PrintSkillLine(StaleWarning(scope, targets, path));
+            var pointer = StatusPointer(scope, report);
+            if (pointer != null)
+                PrintSkillLine(pointer);
+        }
+
+        /// <summary>
+        /// Which <c>agent skills</c> verb to run: <c>install</c>, <c>status</c> or <c>uninstall</c>, or <c>help</c> when help
+        /// was asked for (even next to a verb) or no verb was given. Help must win, because <c>install -h</c> must write nothing.
+        /// </summary>
+        internal static string SkillsVerb(bool helpMode, bool install, bool status, bool uninstall) =>
+            helpMode ? "help" : install ? "install" : status ? "status" : uninstall ? "uninstall" : "help";
+
+        /// <summary>
+        /// The closing line of <c>status</c>: the project-scope pointer when a user-scope run found every skill missing, else null.
+        /// </summary>
+        internal static string StatusPointer(string scope, SkillsReport report) {
+            return report.Actions.All(action => action.State == SkillState.Missing) ? ProjectScopePointer(scope, "installed") : null;
+        }
+
+        /// <summary>
+        /// A one-line pointer to <c>--scope=project</c> for a user-scope run that found nothing, or null for any other scope.
+        /// </summary>
+        internal static string ProjectScopePointer(string scope, string what) {
+            return string.Equals(scope, "user", StringComparison.OrdinalIgnoreCase) ? $"No pyRevit skills {what} in the user profile; use --scope=project for a project folder." : null;
         }
 
         /// <summary>
@@ -789,8 +815,20 @@ namespace pyRevitCLI {
             var report = PyRevitAgentSkillInstaller.Uninstall(context, force);
             PrintSkillsReport(report);
             ThrowOnFailures(report);
-            if (!report.Actions.Any(action => action.State == SkillState.Removed))
-                PrintSkillLine("No pyRevit skills removed.");
+            var summary = UninstallSummary(scope, report);
+            if (summary != null)
+                PrintSkillLine(summary);
+        }
+
+        /// <summary>
+        /// The closing line of <c>uninstall</c>: null when something was removed, the project-scope pointer when a
+        /// user-scope run found no copy at all, else the plain "nothing removed" line (copies that were found but kept
+        /// already have their own warning).
+        /// </summary>
+        internal static string UninstallSummary(string scope, SkillsReport report) {
+            if (report.Actions.Any(action => action.State == SkillState.Removed))
+                return null;
+            return (report.Actions.Count == 0 ? ProjectScopePointer(scope, "removed") : null) ?? "No pyRevit skills removed.";
         }
 
         private static void PrintSkillsReport(SkillsReport report) {

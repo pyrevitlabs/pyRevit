@@ -430,12 +430,19 @@ namespace pyRevitCLI {
                             { "--max-screenshots=<count>", "Most screenshots in one recording, 0 to 100 (default 20)" },
                             { "--max-events=<count>",   "Most events in one recording, 1 to 20000 (default 5000)" },
                             { "--max-duration=<seconds>", "Stop the recording after this long, 1 to 14400 (default 1800)" },
-                            { "--scope=<scope>",        "project (default) or user, for 'agent skills'" },
-                            { "--target=<targets>",     "Comma-separated agents (default), antigravity, claude, copilot, opencode, for 'agent skills'" },
-                            { "--path=<folder>",        "Project folder for the project scope (default: current folder); never the skills folder itself" },
-                            { "--force",                "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write" },
-                            { "--prefix",               "Install a skill whose name is taken by another folder as pyrevit-<name>" },
-                        });
+                        },
+                        footer: "    Run 'pyrevit agent skills --help' for the options of the skills commands.");
+
+                case PyRevitCLICommandType.AgentSkills:
+                    return BuildHelp(
+                        new List<string>() { "agent skills" },
+                        header: "Install, check or remove the shipped agent skills in the skill folders of other coding agents",
+                        commands: new Dictionary<string, string>() {
+                            { "install",                "Copy the shipped skills into the skills folder of each target; refreshes stale copies" },
+                            { "status",                 "Report each skill per target as current, stale, edited, missing, foreign or failed" },
+                            { "uninstall",              "Remove the skills pyRevit installed; a folder pyRevit did not write is never touched" },
+                        },
+                        options: SkillsOptions());
 
                 case PyRevitCLICommandType.Mcp:
                     return BuildHelp(
@@ -575,6 +582,20 @@ namespace pyRevitCLI {
             }
 
             return null;
+        }
+
+        private static IDictionary<string, string> SkillsOptions() {
+            var options = new Dictionary<string, string>() {
+                { "--scope=<scope>",        "user (default): in your user profile, not combinable with --path; project: below --path, which selects it when --scope is omitted" },
+                { "--target=<targets>",     "Comma-separated targets or 'all' for every target (default: agents); see below" },
+            };
+            foreach (var target in SkillTargets.Describe())
+                options[target.Name] = $"Project {target.Project}, user {target.User}; read by {target.ReadBy}";
+            options["--path=<folder>"] = "Project folder; implies --scope=project (--scope=project alone uses the current folder); never the skills folder itself";
+            options["--force"] = "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write";
+            options["--prefix"] = "Install a skill whose name is taken by another folder as pyrevit-<name>";
+            options["--json"] = "Print status as json";
+            return options;
         }
 
         private static string BuildHelp(IEnumerable<string> docoptKeywords,

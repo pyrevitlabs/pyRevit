@@ -546,7 +546,27 @@ namespace pyRevitCLI {
             }
 
             else if (all("agent") && !all("configs")) {
-                if (IsHelpMode)
+                if (all("skills")) {
+                    var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
+                    var skillPath = TryGetValue("--path");
+                    var skillScope = PyRevitAgentSkillInstaller.ResolveScope(TryGetValue("--scope"), skillPath);
+                    switch (PyRevitCLIAgentCmds.SkillsVerb(IsHelpMode, all("install"), all("status"), all("uninstall"))) {
+                        case "install":
+                            PyRevitCLIAgentCmds.InstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue, arguments["--prefix"].IsTrue);
+                            break;
+                        case "status":
+                            PyRevitCLIAgentCmds.PrintSkillsStatus(skillScope, skillTargets, skillPath, arguments["--json"].IsTrue);
+                            break;
+                        case "uninstall":
+                            PyRevitCLIAgentCmds.UninstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue);
+                            break;
+                        default:
+                            PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.AgentSkills);
+                            break;
+                    }
+                }
+
+                else if (IsHelpMode)
                     PyRevitCLIAppHelps.PrintHelp(all("setup") ? PyRevitCLICommandType.AgentSetup : PyRevitCLICommandType.Agent);
 
                 else if (all("setup"))
@@ -565,18 +585,6 @@ namespace pyRevitCLI {
                         reason: TryGetValue("--reason"),
                         revitSelector: TryGetValue("--revit")
                         );
-
-                else if (all("skills")) {
-                    var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
-                    var skillScope = TryGetValue("--scope") ?? PyRevitAgentSkillInstaller.DefaultScope;
-                    var skillPath = TryGetValue("--path");
-                    if (all("install"))
-                        PyRevitCLIAgentCmds.InstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue, arguments["--prefix"].IsTrue);
-                    else if (all("status"))
-                        PyRevitCLIAgentCmds.PrintSkillsStatus(skillScope, skillTargets, skillPath, arguments["--json"].IsTrue);
-                    else if (all("uninstall"))
-                        PyRevitCLIAgentCmds.UninstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue);
-                }
 
                 else if (all("status"))
                     PyRevitCLIAgentCmds.PrintStatus(json: arguments["--json"].IsTrue);

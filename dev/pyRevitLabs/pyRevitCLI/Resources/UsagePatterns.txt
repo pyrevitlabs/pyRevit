@@ -94,9 +94,10 @@ Usage:
 	pyrevit agent recordings [--limit=<count>]
 	pyrevit agent setup (-h | --help)
 	pyrevit agent setup [--client=<client>] [--force] [--json] [--log=<log_file>]
-	pyrevit agent skills install [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [--log=<log_file>]
-	pyrevit agent skills status [--json] [--scope=<scope>] [--target=<targets>] [--path=<folder>]
-	pyrevit agent skills uninstall [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force]
+	pyrevit agent skills [(-h | --help)]
+	pyrevit agent skills install [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force] [--prefix] [--log=<log_file>] [(-h | --help)]
+	pyrevit agent skills status [--json] [--scope=<scope>] [--target=<targets>] [--path=<folder>] [(-h | --help)]
+	pyrevit agent skills uninstall [--scope=<scope>] [--target=<targets>] [--path=<folder>] [--force] [(-h | --help)]
 	pyrevit mcp (-h | --help)
 	pyrevit mcp [--revit=<year|pid|clone>]
 	pyrevit mcp install (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]

@@ -21,5 +21,5 @@ When a response includes `since_last_call`, the user changed the model, the acti
 
 On `document_not_in_session`, work in the session's documents, or ask the user to add the one you need to the session in the agent panel. On `unknown_document`, the document was closed or Revit restarted: call `get_context` and drop its ids. On `wrong_document`, ask the user to switch to the document; when the message says the document has no window, it can't be shown or captured, so read or change it with a run instead.
 
-Available skills (call `list_skills` for the full list, user skills included):
+{install_hint}Available skills (call `list_skills` for the full list, user skills included):
 {skills}
