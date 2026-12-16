@@ -15,7 +15,7 @@ namespace pyRevitLabs.Common.Tests {
     [TestFixture]
     [NonParallelizable]
     [Category("HostFree")]
-    [Category("Unit")]
+    [Category("Integration")]
     public class DownloadFileTests {
         private HttpClient _originalClient;
         private Func<bool> _originalCheck;
