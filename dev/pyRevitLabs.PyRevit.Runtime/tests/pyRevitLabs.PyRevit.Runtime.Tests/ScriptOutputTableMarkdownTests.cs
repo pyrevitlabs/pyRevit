@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -134,7 +135,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
 
             Assert.That(BodyRows(html), Is.EqualTo(new[] { new[] { "1" } }));
             Assert.That(html, Does.Contain("</table>"));
-            Assert.That(html.IndexOf("<p>after <strong>bold</strong></p>"), Is.GreaterThan(html.IndexOf("</table>")));
+            Assert.That(html.IndexOf("<p>after <strong>bold</strong></p>", StringComparison.Ordinal), Is.GreaterThan(html.IndexOf("</table>", StringComparison.Ordinal)));
         }
 
         [Test]
