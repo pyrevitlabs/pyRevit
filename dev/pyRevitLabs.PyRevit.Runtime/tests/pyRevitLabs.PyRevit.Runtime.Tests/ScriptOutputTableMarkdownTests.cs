@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 using NUnit.Framework;
@@ -125,6 +126,24 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
                 new[] { "1", "2" },
                 new[] { "3" },
             }));
+        }
+
+        [Test]
+        public void MarkdownAfterATable_RendersOutsideTheTable() {
+            var html = ScriptOutput.MarkdownToHtml("| A |\n| --- |\n| 1 |\n\nafter **bold**");
+
+            Assert.That(BodyRows(html), Is.EqualTo(new[] { new[] { "1" } }));
+            Assert.That(html, Does.Contain("</table>"));
+            Assert.That(html.IndexOf("<p>after <strong>bold</strong></p>"), Is.GreaterThan(html.IndexOf("</table>")));
+        }
+
+        [Test]
+        public void TwoTablesSeparatedByText_RenderAsTwoTables() {
+            var html = ScriptOutput.MarkdownToHtml("| A |\n| --- |\n| 1 |\n\nbetween\n\n| B |\n| --- |\n| 2 |");
+
+            Assert.That(Regex.Matches(html, "<table").Count, Is.EqualTo(2));
+            Assert.That(html, Does.Contain("<p>between</p>"));
+            Assert.That(Regex.Matches(html, "<td[^>]*>(.*?)</td>").Cast<Match>().Select(m => m.Groups[1].Value), Is.EqualTo(new[] { "1", "2" }));
         }
 
         private static string RenderTable(List<List<string>> rows, List<string> columns) {

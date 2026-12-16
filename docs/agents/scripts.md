@@ -241,6 +241,8 @@ in place.
 
 These guards stop library calls, not .NET calls. A direct `uiapp.PostCommand(...)`, a handler attached
 straight to a Revit event (`uiapp.Idling += handler`) or any other direct .NET call is invisible to them.
+Posting a command directly inside a run is not supported: nothing in the run waits for it, rolls it back or
+asks for its approval.
 `run_active()` is state of the engine's module, so a thread the script leaves running is not guarded once
 the run has ended.
 
