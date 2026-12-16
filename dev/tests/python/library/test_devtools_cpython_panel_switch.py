@@ -43,9 +43,9 @@ class FakeUserConfig(object):
         return FakeSection(self._sections[name])
 
 
-def _modules(sections, panel):
+def _modules(sections, panel, user_config=None):
     userconfig = ModuleType("pyrevit.userconfig")
-    userconfig.user_config = FakeUserConfig(sections)
+    userconfig.user_config = user_config or FakeUserConfig(sections)
     pyrevit = ModuleType("pyrevit")
     pyrevit.userconfig = userconfig
     return {
@@ -74,6 +74,24 @@ class CPythonPanelSwitchTests(unittest.TestCase):
     def test_panel_is_registered_when_opted_in(self):
         sections = {"devtools_examples": {"register_cpython_panel": True}}
         self._run_startup(sections).assert_called_once_with()
+
+    def test_missing_option_in_existing_section_is_off(self):
+        self._run_startup({"devtools_examples": {}}).assert_not_called()
+
+    def test_quoted_string_value_is_off(self):
+        for value in ("false", "true", "1"):
+            sections = {"devtools_examples": {"register_cpython_panel": value}}
+            self._run_startup(sections).assert_not_called()
+
+    def test_missing_user_config_is_off(self):
+        panel = ModuleType("cpython_dockable_panel")
+        panel.register = mock.Mock()
+        modules = _modules({}, panel)
+        modules["pyrevit.userconfig"].user_config = None
+        with mock.patch.dict(sys.modules, modules):
+            with mock.patch.object(sys, "path", [LIB_DIR] + sys.path):
+                runpy.run_path(STARTUP)
+        panel.register.assert_not_called()
 
     def test_disabled_startup_never_imports_the_panel_module(self):
         modules = _modules({}, None)
