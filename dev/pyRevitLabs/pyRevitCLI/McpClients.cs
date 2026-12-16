@@ -467,7 +467,15 @@ namespace pyRevitCLI {
         private static readonly Regex RootDottedPyRevitLine = new Regex(@"^\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*[.=]");
         private static readonly Regex RootInlineMcpServersLine = new Regex(@"^\s*" + McpServersKey + @"\s*=");
 
+        private static readonly Regex OwnArrayHeaderLine = new Regex(@"^\s*\[\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\]\s*(#.*)?$");
+
         private static void RejectUnsupportedDefinition(List<string> lines) {
+            var line = FindUnsupportedDefinition(lines);
+            if (line >= 0)
+                throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {line + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
+        }
+
+        private static int FindUnsupportedDefinition(List<string> lines) {
             var insideString = InsideStringMask(lines);
             var atRoot = true;
             var inMcpServers = false;
@@ -477,11 +485,14 @@ namespace pyRevitCLI {
                 if (HeaderLine.IsMatch(lines[i])) {
                     atRoot = false;
                     inMcpServers = McpServersTableLine.IsMatch(lines[i]);
+                    if (OwnArrayHeaderLine.IsMatch(lines[i]))
+                        return i;
                 }
                 else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(lines[i])) || (atRoot && (RootDottedPyRevitLine.IsMatch(lines[i]) || RootInlineMcpServersLine.IsMatch(lines[i])))) {
-                    throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {i + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
+                    return i;
                 }
             }
+            return -1;
         }
 
         private static int FindSubTable(List<string> lines) {
@@ -551,29 +562,74 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The <c>command</c> of the pyrevit table, or null when there is no such table.
+        /// The <c>command</c> of the pyrevit table, or null when pyrevit is not defined at all.
         /// </summary>
         /// <remarks>
-        /// The key may be bare or quoted. A table whose command cannot be read (another key form, no command line, an empty value, a
-        /// triple-quoted or non-string value) returns
-        /// <see cref="UnreadableCommand"/>, which never equals this install, so it counts as another install's
-        /// registration instead of being replaced silently.
+        /// Fails closed: whenever pyrevit is defined but the command cannot be fully understood, the result is
+        /// <see cref="UnreadableCommand"/>, which never equals this install, so the registration counts as another
+        /// install's and is never replaced or removed without force. That covers a missing or empty command, a
+        /// multiline, triple-quoted or non-string value, a bad or truncated escape, and a definition as a dotted key,
+        /// inline table or array of tables. The key may be bare or quoted, and the value a single-line basic string
+        /// (TOML escapes decoded) or literal string. Lines inside multiline strings are never read as keys.
         /// </remarks>
         public static string ReadCommand(string text) {
-            var lines = SplitLines(text);
+            var lines = SplitLines(text.TrimStart('\uFEFF'));
+            if (FindUnsupportedDefinition(lines) >= 0)
+                return UnreadableCommand;
             if (!FindBlock(lines, out var start, out var end))
                 return null;
+            var insideString = InsideStringMask(lines);
             for (var i = start + 1; i < end; i++) {
+                if (insideString[i])
+                    continue;
                 var line = CommandLine.Match(lines[i]);
                 if (!line.Success)
                     continue;
                 var value = CommandValue.Match(line.Groups["value"].Value.Trim());
                 var command = !value.Success ? null
                     : value.Groups["literal"].Success ? value.Groups["literal"].Value
-                    : Regex.Unescape(value.Groups["basic"].Value);
+                    : DecodeBasicString(value.Groups["basic"].Value);
                 return string.IsNullOrEmpty(command) ? UnreadableCommand : command;
             }
             return UnreadableCommand;
+        }
+
+        private static string DecodeBasicString(string raw) {
+            var result = new StringBuilder();
+            for (var i = 0; i < raw.Length; i++) {
+                if (raw[i] != '\\') {
+                    result.Append(raw[i]);
+                    continue;
+                }
+                if (++i >= raw.Length)
+                    return null;
+                switch (raw[i]) {
+                    case 'b': result.Append('\b'); break;
+                    case 't': result.Append('\t'); break;
+                    case 'n': result.Append('\n'); break;
+                    case 'f': result.Append('\f'); break;
+                    case 'r': result.Append('\r'); break;
+                    case '"': result.Append('"'); break;
+                    case '\\': result.Append('\\'); break;
+                    case 'u':
+                    case 'U':
+                        var digits = raw[i] == 'u' ? 4 : 8;
+                        if (i + digits >= raw.Length)
+                            return null;
+                        var hex = raw.Substring(i + 1, digits);
+                        if (!int.TryParse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var code)
+                            || hex.Any(c => !Uri.IsHexDigit(c)))
+                            return null;
+                        if (code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF))
+                            return null;
+                        result.Append(char.ConvertFromUtf32(code));
+                        i += digits;
+                        break;
+                    default:
+                        return null;
+                }
+            }
+            return result.ToString();
         }
 
         public const string UnreadableCommand = "<unreadable command>";
