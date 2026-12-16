@@ -95,6 +95,8 @@ $ pyrevit extensions update --all       # update all installed extension
 $ pyrevit extensions update pyApex      # update pyApex extension
 ```
 
+`--all` skips an extension that is not on a branch tracking a remote branch, such as a copied folder or a clone checked out at a tag, and continues after a failed update. The exit code is `-1` when an update fails. A single named extension in that state is an error.
+
 For a private repository, pass `--token`, or `--username` and `--password`. Without them, the command uses the credential stored for the extension, which `pyrevit extend --persist-credentials` and the extension manager in Revit write. The stored credential is encrypted with Windows DPAPI, so only the Windows user who stored it can use it. When it cannot be decrypted, the command stops and asks for `--token`.
 
 To see whether an extension is behind its repository without changing it, add `--check`:
@@ -110,7 +112,7 @@ pyApex: 2 commits behind origin/main
 - `1`: at least one checked extension is behind.
 - `-1`: a check failed, for example because the repository could not be reached or the credential was refused.
 
-`pyrevit extensions update --all --check` checks every installed extension. It skips an extension that is not on a branch tracking a remote branch, such as one checked out at a tag, and continues after a failed check. A single named extension in that state is an error.
+`pyrevit extensions update --all --check` checks every installed extension, and skips and continues the same way.
 
 #### Managing Extensions Lookup Sources
 

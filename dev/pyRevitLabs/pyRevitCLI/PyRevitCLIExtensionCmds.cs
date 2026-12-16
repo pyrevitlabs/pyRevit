@@ -339,10 +339,38 @@ namespace pyRevitCLI {
             if (check)
                 CheckExtensionUpdates(all, extName, credentials);
             else if (all)
-                PyRevitExtensions.UpdateAllInstalledExtensions(credentials);
+                UpdateAllExtensions(credentials);
             else if (extName != null)
                 PyRevitExtensions.UpdateExtension(extName, credentials);
         }
+
+        /// <summary>
+        /// Force updates every installed extension that is on a branch tracking a remote branch, and sets the
+        /// process exit code to -1 when at least one update fails.
+        /// </summary>
+        /// <remarks>
+        /// Any other extension is reported as skipped and does not count as a failure. A failed update does not
+        /// stop the others.
+        /// </remarks>
+        private static void
+        UpdateAllExtensions(GitInstallerCredentials credentials) {
+            foreach (var ext in PyRevitExtensions.GetInstalledExtensions().OrderBy(x => x.Name)) {
+                try {
+                    if (GitInstaller.HasConfiguredUpstream(ext.InstallPath))
+                        PyRevitExtensions.UpdateExtension(ext, credentials);
+                    else
+                        PrintSkippedExtension(ext);
+                }
+                catch (Exception ex) {
+                    logger.Error("{0}: could not update | {1}", ext.Name, ex.Message);
+                    Environment.ExitCode = -1;
+                }
+            }
+        }
+
+        private static void
+        PrintSkippedExtension(PyRevitExtension ext) =>
+            Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", ext.Name));
 
         /// <summary>
         /// Prints how far each requested extension is behind its remote and sets the process exit code:
@@ -362,18 +390,18 @@ namespace pyRevitCLI {
 
             int exitCode = 0;
             foreach (var ext in extensions) {
-                if (all && !GitInstaller.HasConfiguredUpstream(ext.InstallPath)) {
-                    Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", ext.Name));
-                    continue;
-                }
-
                 try {
+                    if (all && !GitInstaller.HasConfiguredUpstream(ext.InstallPath)) {
+                        PrintSkippedExtension(ext);
+                        continue;
+                    }
+
                     var result = PyRevitExtensions.CheckExtensionUpdate(ext, credentials);
                     Console.WriteLine(PyRevitCLIUpdateCheck.Describe(ext.Name, result));
                     if (result.UpdateAvailable && exitCode == 0)
                         exitCode = PyRevitCLIUpdateCheck.ExitCodeUpdateAvailable;
                 }
-                catch (PyRevitException ex) when (all) {
+                catch (Exception ex) when (all) {
                     logger.Error("{0}: could not check for updates | {1}", ext.Name, ex.Message);
                     exitCode = -1;
                 }
