@@ -37,6 +37,7 @@ namespace PythonConsoleControl
         readonly PythonExecution completionExecution = new PythonExecution();
         readonly ManualResetEvent disposedEvent = new ManualResetEvent(false);
         volatile bool disposed;
+        volatile bool lineOpen;
 
         public PythonTextEditor(TextEditor textEditor)
         {
@@ -111,6 +112,23 @@ namespace PythonConsoleControl
         /// </summary>
         public bool UseDarkCompletionTheme { get; set; }
 
+        internal void WritePrompt(string prompt)
+        {
+            if (lineOpen) Write("\n");
+            Write(prompt);
+            EndLine();
+        }
+
+        internal void EndLine()
+        {
+            lineOpen = false;
+        }
+
+        void TrackOpenLine(string text)
+        {
+            if (text.Length > 0) lineOpen = !text.EndsWith("\n");
+        }
+
         public bool WriteInProgress
         {
             get { return writeInProgress; }
@@ -132,6 +150,7 @@ namespace PythonConsoleControl
             text = text.Replace("\r\r\n", "\r\n");
             text = text.Replace("\r\n", "\n");
             text = text.Replace("\0", "");
+            TrackOpenLine(text);
 
             if (allowSynchronous)
             {

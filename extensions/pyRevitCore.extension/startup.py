@@ -55,7 +55,7 @@ try:
             else None
         )
         if shell_dll and File.Exists(shell_dll):
-            framework.add_reference_to_file(shell_dll)
+            framework.clr.AddReference(framework.Assembly.LoadFrom(shell_dll))
             from PyRevitLabs.PyRevit.Shell import Shell
         else:
             Shell = None

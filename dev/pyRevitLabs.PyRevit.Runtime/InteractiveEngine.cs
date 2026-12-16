@@ -11,6 +11,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Applies the standard pyRevit environment to an interactive engine.
         /// </summary>
+        /// <remarks>
+        /// Messages from pyRevit loggers go to the engine's error stream, not to an output window.
+        /// </remarks>
         public static void ConfigureIronPythonEngine(Microsoft.Scripting.Hosting.ScriptEngine engine, UIApplication uiapp, IList<string> searchPaths) {
             var scriptData = new ScriptData {
                 ScriptPath = "interactive_shell.py",
@@ -28,6 +31,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 Arguments = new List<string>(),
                 Variables = new Dictionary<string, object>(),
                 EngineConfigs = "{\"clean\":false,\"full_frame\":false,\"persistent\":true}",
+                LogSink = entry => WriteLogEntry(engine, entry),
             };
 
             var runtime = new ScriptRuntime(scriptData, configs);
@@ -45,6 +49,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
             engine.SetSearchPaths(configs.SearchPaths);
 
             IronPythonEngine.InjectBuiltins(engine, runtime, recoveredFromCache: false, typeId: "pyrevit-interactive-shell");
+        }
+
+        private static void WriteLogEntry(Microsoft.Scripting.Hosting.ScriptEngine engine, string entry) {
+            var console = engine.Runtime.IO.ErrorWriter;
+            console.WriteLine(entry);
+            console.Flush();
         }
     }
 }

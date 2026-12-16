@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -127,6 +128,7 @@ namespace PythonConsoleControl {
                         finally {
                             StopWindow?.End();
                             engine.SetTrace(null);
+                            FlushLineBufferedStreams(engine);
                         }
                     }
                     finally { Monitor.Exit(engineLock); }
@@ -146,6 +148,18 @@ namespace PythonConsoleControl {
                 }
             }
             return true;
+        }
+
+        static void FlushLineBufferedStreams(ScriptEngine engine) {
+            foreach (var name in new[] { "stdout", "stderr" }) {
+                try {
+                    var stream = engine.GetSysModule().GetVariable<object>(name);
+                    engine.Operations.Invoke(engine.Operations.GetMember<object>(stream, "flush"));
+                }
+                catch (Exception exception) {
+                    Debug.WriteLine("Failed to flush sys." + name + ": " + exception.Message);
+                }
+            }
         }
 
         public void Dispose() {

@@ -61,6 +61,25 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        [Category("Regression")]
+        public void RuntimeLogSinkReceivesPlainEntriesFromBoundAndForwardedRecords() {
+            ScriptLoggerService.GetDefault().SetMinimumLevel((int)ScriptLogLevel.Warning);
+            var entries = new System.Collections.Generic.List<string>();
+            var runtime = CreateRuntime();
+            runtime.ScriptRuntimeConfigs.LogSink = entries.Add;
+            var service = ScriptLoggerService.GetForRuntime(runtime);
+
+            service.Log("bound", (int)ScriptLogLevel.Warning, "careful");
+            service.Log("forwarded", (int)ScriptLogLevel.Error, "failed", allowWindowCreation: false);
+            service.Log("hidden", (int)ScriptLogLevel.Info, "below the level");
+
+            Assert.That(entries, Is.EqualTo(new[] {
+                "WARNING [bound] careful",
+                "ERROR [forwarded] failed"
+            }));
+        }
+
+        [Test]
         public void ErrorsAreTrackedByTheRuntimeService() {
             var path = Path.Combine(_tempDirectory, "errors.log");
             var runtime = CreateRuntime(suppressOutput: true, logFilePath: path);

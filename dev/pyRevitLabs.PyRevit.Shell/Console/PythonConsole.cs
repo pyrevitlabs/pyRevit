@@ -197,7 +197,7 @@ namespace PythonConsoleControl
                 catch (KeyboardInterruptException exception)
                 {
                     textEditor.Write(ScriptScope.Engine.GetService<ExceptionOperations>().FormatException(exception) + Environment.NewLine);
-                    textEditor.Write(prompt);
+                    textEditor.WritePrompt(prompt);
                 }
             });
         }
@@ -479,7 +479,7 @@ namespace PythonConsoleControl
                     error = eo.FormatException(exception) + System.Environment.NewLine;
                 }
                 if (error != "") textEditor.Write(error);
-                textEditor.Write(prompt);
+                textEditor.WritePrompt(prompt);
             }
         }
 
@@ -509,15 +509,17 @@ namespace PythonConsoleControl
         /// </summary>
         public void Write(string text, Style style)
         {
-            textEditor.Write(text);
-            if (style == Style.Prompt)
+            if (style != Style.Prompt)
             {
-                promptLength = text.Length;
-                if (!consoleInitialized)
-                {
-                    consoleInitialized = true;
-                    if (ConsoleInitialized != null) ConsoleInitialized(this, EventArgs.Empty);
-                }
+                textEditor.Write(text);
+                return;
+            }
+            textEditor.WritePrompt(text);
+            promptLength = text.Length;
+            if (!consoleInitialized)
+            {
+                consoleInitialized = true;
+                if (ConsoleInitialized != null) ConsoleInitialized(this, EventArgs.Empty);
             }
         }
 
@@ -684,6 +686,7 @@ namespace PythonConsoleControl
 
                 string currentLine = GetCurrentLine();
                 previousLines.Add(currentLine);
+                textEditor.EndLine();
                 commandLineHistory.Add(currentLine);
 
                 lineReceivedEvent.Set();

@@ -9,6 +9,8 @@ namespace PythonConsoleControl
 {
     public class PythonOutputStream : Stream
     {
+        internal static readonly Encoding TextEncoding = new UTF8Encoding(false);
+
         PythonTextEditor textEditor;
 
         public PythonOutputStream(PythonTextEditor textEditor)

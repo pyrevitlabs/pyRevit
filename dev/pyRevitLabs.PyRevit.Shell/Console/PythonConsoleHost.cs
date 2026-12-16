@@ -2,6 +2,7 @@
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -143,7 +144,8 @@ namespace PythonConsoleControl
 
         protected virtual void SetOutput(PythonOutputStream stream)
         {
-            Runtime.IO.SetOutput(stream, Encoding.UTF8);
+            Runtime.IO.SetOutput(stream, PythonOutputStream.TextEncoding);
+            Runtime.IO.SetErrorOutput(stream, PythonOutputStream.TextEncoding);
         }
 
         /// <summary>
@@ -164,6 +166,9 @@ namespace PythonConsoleControl
                     langSetup.Options["SearchPaths"] = new string[0];
                 }
             }
+#if IPY342
+            srs.HostType = typeof(Utf8StreamsScriptHost);
+#endif
             return srs;
         }
 
@@ -183,4 +188,24 @@ namespace PythonConsoleControl
             base.ExecuteInternal();
         }
     }
+
+#if IPY342
+    /// <summary>
+    /// Gives the runtime UTF-8 standard streams before its engine is created.
+    /// </summary>
+    /// <remarks>
+    /// Important: IronPython 3 fixes the encoding name of <c>sys.stdout</c>, <c>sys.stderr</c> and
+    /// <c>sys.stdin</c> while the engine is created. Revit has no console, so the name would be
+    /// <c>codepage___0</c> and every write would fail. Redirecting the streams later does not rename it.
+    /// </remarks>
+    internal sealed class Utf8StreamsScriptHost : ScriptHost
+    {
+        protected override void RuntimeAttached()
+        {
+            Runtime.IO.SetOutput(Stream.Null, Encoding.UTF8);
+            Runtime.IO.SetErrorOutput(Stream.Null, Encoding.UTF8);
+            Runtime.IO.SetInput(Stream.Null, Encoding.UTF8);
+        }
+    }
+#endif
 }
