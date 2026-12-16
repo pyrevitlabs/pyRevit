@@ -11504,7 +11504,9 @@ rebuild:</p>
 <li><code>pyrevitlib/pyrevit/agent/skills/INSTRUCTIONS.md</code> is the short entry text the MCP
   server sends on <code>initialize</code>. <code>{skills}</code> is replaced with the list of skills. Keep it last,
   and the text before it under 4,096 characters: Claude Code keeps only that much of a
-  server's instructions, and <code>list_skills</code> gives back a list cut short.</li>
+  server's instructions, and <code>list_skills</code> gives back a list cut short. Keep the first 512
+  characters self-contained: Codex keeps only those. <code>{install_hint}</code> is replaced with one line,
+  "Skills are also available as files: run <code>pyrevit agent skills install</code> (add <code>--target=claude</code> for Claude Code).", or with nothing.</li>
 <li>Each skill is a folder with a <code>SKILL.md</code> that starts with <code>name</code> and <code>description</code>
   front matter, and may hold more markdown files. What a skill line may contain is set by
   <a href="../../contribute/agent-skills/">Agent skill content</a>.</li>
@@ -11557,15 +11559,17 @@ Names, descriptions, files and paths are bounded and validated; reparse-point pa
 <h3 id="installing-the-skills-as-files">Installing the skills as files</h3>
 <p>Coding agents that read skill folders (<a href="https://opencode.ai/docs/skills/">opencode</a>, <a href="https://learn.chatgpt.com/docs/build-skills">Codex</a>, <a href="https://antigravity.google/docs/skills">Antigravity</a>, Cursor, <a href="https://code.visualstudio.com/docs/agent-customization/agent-skills">VS Code</a>, <a href="https://code.claude.com/docs/en/skills">Claude Code</a>)
 can load the shipped skills from disk instead of calling <code>get_skill</code>. Copy them with:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit agent skills install [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [--prefix]
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent skills status [--json] [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;]
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent skills uninstall [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit agent skills [(-h | --help)]
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pyrevit agent skills install [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [--prefix] [(-h | --help)]
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pyrevit agent skills status [--json] [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [(-h | --help)]
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pyrevit agent skills uninstall [--scope=&lt;project|user&gt;] [--target=&lt;targets&gt;] [--path=&lt;folder&gt;] [--force] [(-h | --help)]
 </span></code></pre></div>
-<p><code>--scope=project</code> (default) writes below <code>--path</code>, the project root (default: the current folder),
-and never into the skills folder itself. <code>--scope=user</code> writes into the user profile and cannot be
-combined with <code>--path</code>, which may not be a skills folder itself. The user folder comes from the Windows profile API, so
+<p><code>--scope=user</code> (default) writes into the user profile, so the skills apply to every project, and
+cannot be combined with <code>--path</code>. <code>--scope=project</code> writes below <code>--path</code>, the project root (default: the
+current folder), and never into the skills folder itself, which <code>--path</code> may not be. Giving <code>--path</code>
+without <code>--scope</code> selects the project scope. The user folder comes from the Windows profile API, so
 <code>USERPROFILE</code> or <code>HOME</code> overrides are ignored and a user-scope run always targets the real profile.
-<code>--target</code> takes a comma-separated list; the default is <code>agents</code>.</p>
+<code>--target</code> takes a comma-separated list; the default is <code>agents</code>. <code>--target=all</code> means every target in the table below, including any added later; when <code>all</code> is among the names, every target is selected and the other names are redundant (<code>--target=claude,all</code> is the same as <code>--target=all</code>). <code>install</code> never warns about duplicate copies; run <code>status</code> for that warning. For each of OpenCode, Cursor and VS Code, <code>status</code> scans every skills folder that client reads in the chosen scope, not only the selected targets, and reports how many skills it would read from more than one folder, with the folder paths (it does not name the skills). <code>status</code> skips it when every target is selected, because <code>all</code> installs those copies on purpose.</p>
 <table>
 <thead>
 <tr>
@@ -11647,21 +11651,29 @@ committed to git and checked out with other line endings is not reported as <cod
   and may shorten or drop longer ones; <code>install</code> and <code>status</code> warn about longer ones.</li>
 <li>The Antigravity CLI needs <code>/skills reload</code> after an install. Claude Code reads <code>.claude/skills</code>, so add
   <code>--target=claude</code>.</li>
+<li>The server adds one line to its instructions, "Skills are also available as files: run
+  <code>pyrevit agent skills install</code> (add <code>--target=claude</code> for Claude Code).", when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of the
+  shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
+  first 256 folders of each skills folder and reads no skill files, so a stale or edited copy counts as
+  installed. The working folder is whatever the client launched the server with, often not your project, so
+  the line can be shown or hidden wrongly: it is a hint, not a check. A check that fails, for example on a
+  skills folder behind a link, hides the line and never fails the call.</li>
 </ul>
 <p>Installed copies are guidance, not policy: they cannot carry or change approvals and cannot change host
-policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions are unchanged and remain the
-fallback for every client.</p>
+policy. The MCP tools <code>list_skills</code> and <code>get_skill</code> and the server instructions remain the
+fallback for every client; the instructions differ only by the install line above.</p>
 <h3 id="skills-over-mcp">Skills over MCP</h3>
 <p><code>pyrevit mcp</code> speaks two protocol revisions on one process, chosen per request:</p>
 <ul>
-<li><strong>2025-06-18</strong> (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends <code>initialize</code> gets exactly the
-  stateful behavior and output of earlier releases.</li>
+<li><strong>2025-06-18</strong> (with the fallbacks 2025-03-26 and 2024-11-05): a client that sends <code>initialize</code> gets the
+  stateful behavior and result shape of earlier releases. Its <code>instructions</code> are the current text, which adds the
+  install line when no installed copy is found.</li>
 <li><strong>2026-07-28</strong>: a request whose <code>params._meta</code> carries <code>io.modelcontextprotocol/protocolVersion</code> and
   <code>io.modelcontextprotocol/clientCapabilities</code> is answered statelessly; there is no handshake. A client probes
   with <code>server/discover</code> and falls back to <code>initialize</code> when that fails. <code>supportedVersions</code> is exactly
   <code>["2026-07-28"]</code>; another requested version gets error -32022 with the supported list (the echoed <code>requested</code> value is cut to 256 characters), and a missing <code>_meta</code>
   key gets -32602. Results carry <code>resultType: "complete"</code>, and <code>server/discover</code>, <code>tools/list</code>, <code>resources/list</code>,
-  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code> and <code>tools/list</code>, which list skill names and are <code>private</code> once user skills are enabled).
+  <code>resources/read</code> and the skills results also carry <code>ttlMs</code> (300000) and <code>cacheScope</code> (<code>public</code>, except <code>server/discover</code>, which is always <code>private</code> because its instructions carry the install line, and <code>tools/list</code>, which lists skill names and is <code>private</code> once user skills are enabled).
   A request may carry the optional <code>io.modelcontextprotocol/clientInfo</code> in <code>_meta</code>; its <code>name</code> is sent to Revit with
   that request's calls, so the agent panel can show the client, and is never remembered for later requests.
   Progress and <code>notifications/cancelled</code> work as before. <code>ping</code> still answers; <code>subscriptions/listen</code> and
@@ -11692,7 +11704,7 @@ fallback for every client.</p>
   that skill, because its manifest must be complete; <code>list_skills</code> and <code>get_skill</code> keep serving it. There is one
   page of results; a non-empty <code>cursor</code> is refused.
   <code>resources/directory/read</code> is not offered (<code>directoryRead</code> stays false).</li>
-<li>The tools <code>list_skills</code> and <code>get_skill</code> and the server <code>instructions</code> are unchanged and remain the fallback for
+<li>The tools <code>list_skills</code> and <code>get_skill</code> and the server <code>instructions</code> remain the fallback for
   every client, including those that only speak the older revisions. The <code>instructions</code> (in <code>initialize</code> and in
   <code>server/discover</code>) list every skill by name, with the description for shipped skills only; the name of a user
   skill appears there when user skills are enabled, its description never. The extension itself never serves
