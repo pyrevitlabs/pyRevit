@@ -133,6 +133,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                     release.Set();
                     await Task.WhenAny(first, Task.Delay(Long));
                 }
+                Assert.True(first.IsCompleted, "The earlier request did not finish after it was released.");
                 Assert.Equal("first", (await first).Value<string>());
             }
         }
