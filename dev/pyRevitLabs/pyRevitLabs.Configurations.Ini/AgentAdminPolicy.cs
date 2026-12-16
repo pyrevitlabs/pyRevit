@@ -97,7 +97,8 @@ public sealed class AgentAdminPolicy {
     /// Invariant: only a file owned by Administrators, SYSTEM or a service can loosen a setting
     /// (<see cref="IsTrustedOwner"/>). Any other file, which a standard user may have created, keeps
     /// only its tightening pins, so it can't force the host on or turn reckless runs on.
-    /// A missing folder or file pins nothing. A file that cannot be read or parsed, or a folder that
+    /// A missing folder or file pins nothing, and a file without pins is never judged by its owner,
+    /// since there is nothing to loosen. A file that cannot be read or parsed, or a folder that
     /// cannot be listed, fails closed (see <see cref="Load"/>) and is not cached, so the next read
     /// tries again.
     /// </remarks>
@@ -177,7 +178,7 @@ public sealed class AgentAdminPolicy {
             AgentAdminPolicy policy = Load(path);
             if (policy.ReadFailed)
                 return policy;
-            loaded.Add(IsTrustedFile(path) ? policy : policy.WithoutLoosening(path));
+            loaded.Add(policy.IsEmpty || IsTrustedFile(path) ? policy : policy.WithoutLoosening(path));
         }
         AgentAdminPolicy merged = Merge(loaded);
         WarnAboutConflictingEngines(paths, loaded, merged.Engine);

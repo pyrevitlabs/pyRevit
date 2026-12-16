@@ -209,7 +209,7 @@ namespace pyRevitCLI {
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
-                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later e.g. by the in-Revit extension manager" }
+                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later by `pyrevit extensions update` or the in-Revit extension manager" }
                         }
                     );
 
@@ -229,7 +229,7 @@ namespace pyRevitCLI {
                             { "delete",                 "Delete an installed extension" },
                             { "origin",                 "Get/Set head origin of an extension deployed from git repo" },
                             { "enable | disable",       "Enable/Disable loading of an extension" },
-                            { "update",                 "Update an installed extension" }
+                            { "update",                 "Update an installed extension, using its stored credential when no --token or --username is given" }
                         },
                         options: new Dictionary<string, string>() {
                             { "<search_pattern>",       "Search pattern for extension name (regex)" },
@@ -238,6 +238,7 @@ namespace pyRevitCLI {
                             { "<origin_url>",           "New extension remote origin url" },
                             { "--reset",                "Reset remote origin url to default" },
                             { "--all",                  "All extensions" },
+                            { "--check",                "With update: only fetch and report how many commits behind each extension is, without changing it. Exit code 0 when none is behind, 1 when at least one is, -1 on error" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },

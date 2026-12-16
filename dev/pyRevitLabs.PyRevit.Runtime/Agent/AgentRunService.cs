@@ -550,7 +550,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 try {
                     if (context.ResultJson.Length > MaxResultChars) {
                         var resultPath = Path.Combine(runDir, "result.json");
-                        File.WriteAllText(resultPath, context.ResultJson, Utf8);
+                        AgentAtomicFile.WriteAllText(resultPath, context.ResultJson, Utf8);
                         response["result_truncated"] = true;
                         response["result_path"] = resultPath;
                     }

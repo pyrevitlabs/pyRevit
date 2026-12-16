@@ -4,7 +4,7 @@ This page is for contributors who change the agent runtime. Users and agent auth
 
 The guard around each run, the decisions behind it and its known limits are on [The guarded run and known limits](agent-runtime-guard.md). To test a change, see [Testing agent skills and library changes through MCP](testing.md#testing-agent-skills-and-library-changes-through-mcp) and [In-Revit agent tests](testing.md#in-revit-agent-tests).
 
-## Architecture
+## <span id="design"></span>Architecture
 
 ```text
  Claude Code / Codex / Cursor / VS Code / OpenCode
@@ -169,7 +169,7 @@ A missing record does not prove that resending is safe. A request waits to start
 leaves no record until it starts or is refused, so it may still run. Look the request up again
 after that wait has passed, and send it again only if there is still no record.
 
-## Where the other topics are
+## <span id="reference"></span>Where the other topics are
 
 The agent runtime topics that are not about its design are on these pages.
 

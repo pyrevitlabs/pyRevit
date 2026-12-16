@@ -476,6 +476,7 @@ namespace pyRevitCLI {
                     PyRevitCLIExtensionCmds.UpdateExtension(
                             all: arguments["--all"].IsTrue,
                             extName: TryGetValue("<extension_name>"),
+                            check: arguments["--check"].IsTrue,
                             credentials: TryGetCredentials()
                         );
 
