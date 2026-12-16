@@ -26,7 +26,7 @@ from typing import NamedTuple
 
 ENTRY = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} \w+ \[[^\]]*\] (.*)$")
 SESSION_LOADED = re.compile(r"^Session loaded in (\d+)ms$")
-NESTED_RELOAD = re.compile(r"^Postload triggered a nested reload")
+RELOAD_START = re.compile(r"^Loading session using C# LoadSession method\.\.\.")
 STEP = re.compile(r"^\[PERF\] (\S.*?): (\d+)ms(?: \((.*)\))?$")
 CHILD = re.compile(r"^\[PERF\]   (.+?): (\d+)ms$")
 BUILD_LOAD = re.compile(r"^\[PERF\] (.+?) - Build: (\d+)ms, Load: (\d+)ms$")
@@ -35,7 +35,7 @@ BUILD_UI = re.compile(r"^(.+) - BuildUI$")
 SMART_BUTTON = re.compile(r"^(.+?)/SmartButton '(.+)'$")
 PARSE = re.compile(r"^parse '(.+)'$")
 PRELOAD_PART = re.compile(r"(new engine|cached engine|execute) (\d+)ms")
-WARM_UP = re.compile(r"^\[PERF\] agent engine warm-up: exit code -?\d+ in (\d+) ms")
+WARM_UP = re.compile(r"^\[PERF\] agent engine warm-up: exit code (-?\d+) in (\d+) ms")
 
 
 class Row(NamedTuple):
@@ -68,9 +68,12 @@ def read_messages(path):
 def last_session(messages):
     """Split off the last session that ended with a `Session loaded` line.
 
-    A session starts after the previous `Session loaded` line, or after a
-    `Postload triggered a nested reload` line, which marks a load that has no
-    summary line of its own.
+    A session starts after the previous `Session loaded` line. A reload logs
+    `Loading session using C# LoadSession method...` before its load, so the
+    session starts after the last such line. A load that Postload replaced by a
+    nested reload writes `Postload triggered a nested reload` only after the
+    nested load has finished and logged its own `Session loaded` line, so that
+    marker belongs to no session.
 
     Returns:
         A tuple of the session's messages up to and including its summary line,
@@ -83,7 +86,7 @@ def last_session(messages):
     end = ends[-1]
     start = ends[-2] + 1 if len(ends) > 1 else 0
     for i in range(start, end):
-        if NESTED_RELOAD.match(messages[i]):
+        if RELOAD_START.match(messages[i]):
             start = i + 1
     return messages[start : end + 1], messages[end + 1 :]
 
@@ -96,7 +99,8 @@ def session_phases(messages, trailing=()):
     `StartupScript/<ext>`, `BuildUI/<ext>`, `Build+Load/<ext>` and
     `SmartButton/<ext>/<name>`. `Agent warm-up` is read from the session and from
     `trailing`, because the warm-up finishes asynchronously, possibly after the
-    summary line.
+    summary line. A warm-up with a nonzero exit code is not a timing: it is
+    reported as its own phase, `Agent warm-up failed (exit code <n>)`.
     """
     phases = {}
     for message in messages:
@@ -120,7 +124,13 @@ def session_phases(messages, trailing=()):
     for message in [*messages, *trailing]:
         match = WARM_UP.match(message)
         if match:
-            phases["Agent warm-up"] = int(match.group(1))
+            exit_code = int(match.group(1))
+            name = (
+                "Agent warm-up"
+                if exit_code == 0
+                else "Agent warm-up failed (exit code %d)" % exit_code
+            )
+            phases[name] = int(match.group(2))
     return phases
 
 

@@ -20,36 +20,36 @@ SPEC.loader.exec_module(tool)
 DEBUG = "2026-01-01 10:00:00,000 DEBUG [pyRevitAssemblyBuilder.SessionManager.LoggingHelper] "
 INFO = "2026-01-01 10:00:00,000 INFO [pyRevitAssemblyBuilder.SessionManager.LoggingHelper] "
 
+RELOAD_START = "Loading session using C# LoadSession method..."
 
-def debug(message):
-    """Debug."""
+
+def _debug(message):
     return DEBUG + message
 
 
-def session(total, preload=6000, build_ui=1700, extras=()):
-    """Session."""
+def _session(total, preload=6000, build_ui=1700, extras=()):
     lines = [
-        debug("[PERF] SeedEnvironmentDictionary: 50ms"),
-        debug(
+        _debug("[PERF] SeedEnvironmentDictionary: 50ms"),
+        _debug(
             "[PERF] Preload: %dms (new engine 200ms, execute %dms)"
             % (preload, preload - 200)
         ),
-        debug("[PERF] ParseAllExtensions: 400ms (2 ui, 0 lib)"),
-        debug("[PERF]   parse 'pyRevitCore': 120ms"),
-        debug("[PERF]   1 under 10ms: 5ms"),
-        debug("[PERF] pyRevitCore - Build: 70ms, Load: 3ms"),
-        debug(
+        _debug("[PERF] ParseAllExtensions: 400ms (2 ui, 0 lib)"),
+        _debug("[PERF]   parse 'pyRevitCore': 120ms"),
+        _debug("[PERF]   1 under 10ms: 5ms"),
+        _debug("[PERF] pyRevitCore - Build: 70ms, Load: 3ms"),
+        _debug(
             "[PERF] pyRevitTools - StartupScript: 1400ms (cached engine 0ms, execute 1400ms)"
         ),
-        debug(
+        _debug(
             "[PERF] pyRevitCore - BuildUI: %dms (ribbon layout 179ms, smartbuttons 1510ms (x1))"
             % build_ui
         ),
-        debug("[PERF]   pyRevitCore/SmartButton 'Update': 1210ms"),
-        debug("[PERF]   pyRevitCore/Post: 12ms (x4)"),
-        debug("[PERF] pyRevitTools - BuildUI: 600ms"),
-        debug("[PERF] Revit running before pyRevit startup: 49000ms (not in total)"),
-        debug("[PERF] Unaccounted: 120ms"),
+        _debug("[PERF]   pyRevitCore/SmartButton 'Update': 1210ms"),
+        _debug("[PERF]   pyRevitCore/Post: 12ms (x4)"),
+        _debug("[PERF] pyRevitTools - BuildUI: 600ms"),
+        _debug("[PERF] Revit running before pyRevit startup: 49000ms (not in total)"),
+        _debug("[PERF] Unaccounted: 120ms"),
         *extras,
         INFO + "Session loaded in %dms" % total,
     ]
@@ -59,14 +59,13 @@ def session(total, preload=6000, build_ui=1700, extras=()):
 class ParsingTests(unittest.TestCase):
     """The patterns match the lines the loader emits."""
 
-    def phases(self, lines, trailing=()):
-        """Phases."""
+    def _phases(self, lines, trailing=()):
         return tool.session_phases(lines, trailing)
 
     def test_every_phase_kind_is_extracted(self):
         """Every phase kind is extracted."""
-        phases = self.phases(
-            [tool.ENTRY.match(line).group(1) for line in session(14000)]
+        phases = self._phases(
+            [tool.ENTRY.match(line).group(1) for line in _session(14000)]
         )
         self.assertEqual(14000, phases["Session loaded"])
         self.assertEqual(6000, phases["Preload"])
@@ -84,7 +83,7 @@ class ParsingTests(unittest.TestCase):
 
     def test_cached_engine_detail_is_split(self):
         """Cached engine detail is split."""
-        phases = self.phases(
+        phases = self._phases(
             ["[PERF] Preload: 2000ms (cached engine 0ms, execute 2000ms)"]
         )
         self.assertEqual(0, phases["Preload/cached engine"])
@@ -92,7 +91,7 @@ class ParsingTests(unittest.TestCase):
 
     def test_rollup_icons_and_python_checkpoints_are_not_phases(self):
         """Rollup icons and python checkpoints are not phases."""
-        phases = self.phases(
+        phases = self._phases(
             [
                 "[PERF]   5 under 10ms: 22ms",
                 "[PERF]   pyRevitCore/Icons: hits=3, misses=0, decode=0ms",
@@ -103,18 +102,26 @@ class ParsingTests(unittest.TestCase):
 
     def test_agent_warm_up_may_follow_the_summary_line(self):
         """Agent warm up may follow the summary line."""
-        phases = self.phases(
+        phases = self._phases(
             ["Session loaded in 5ms"],
             ["[PERF] agent engine warm-up: exit code 0 in 1234 ms"],
         )
         self.assertEqual(1234, phases["Agent warm-up"])
 
+    def test_failed_warm_up_is_not_a_timing(self):
+        """A warm-up with a nonzero exit code is reported separately."""
+        phases = self._phases(
+            ["Session loaded in 5ms"],
+            ["[PERF] agent engine warm-up: exit code 1 in 40 ms"],
+        )
+        self.assertNotIn("Agent warm-up", phases)
+        self.assertEqual(40, phases["Agent warm-up failed (exit code 1)"])
+
 
 class SessionSelectionTests(unittest.TestCase):
     """The last session of a log is the one that is measured."""
 
-    def write(self, directory, name, lines):
-        """Write."""
+    def _write(self, directory, name, lines):
         path = Path(directory) / name
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return str(path)
@@ -122,41 +129,70 @@ class SessionSelectionTests(unittest.TestCase):
     def test_last_of_two_sessions_is_used(self):
         """Last of two sessions is used."""
         reload_lines = [
-            debug("[PERF] Preload: 2000ms (cached engine 0ms, execute 2000ms)"),
+            _debug("[PERF] Preload: 2000ms (cached engine 0ms, execute 2000ms)"),
             INFO + "Session loaded in 5000ms",
         ]
         with tempfile.TemporaryDirectory() as directory:
-            path = self.write(directory, "a.log", [*session(14000), *reload_lines])
+            path = self._write(directory, "a.log", [*_session(14000), *reload_lines])
             phases = tool.parse_log(path)
         self.assertEqual(5000, phases["Session loaded"])
         self.assertEqual(2000, phases["Preload"])
         self.assertNotIn("BuildUI/pyRevitCore", phases)
 
-    def test_reload_without_summary_line_is_skipped(self):
-        """Reload without summary line is skipped."""
+    def test_nested_reload_selects_the_nested_load(self):
+        """The nested load finishes before the outer load logs its marker."""
         outer = [
-            debug("[PERF] Preload: 9999ms (cached engine 0ms, execute 9999ms)"),
-            debug(
+            _debug("[PERF] Preload: 9999ms (cached engine 0ms, execute 9999ms)"),
+            _debug("[PERF] Gone - BuildUI: 700ms"),
+            INFO + RELOAD_START,
+        ]
+        nested = [
+            _debug("[PERF] Preload: 2500ms (cached engine 0ms, execute 2500ms)"),
+            INFO + "Session loaded in 4000ms",
+            _debug(
                 "Postload triggered a nested reload; skipping this load's timing summary."
             ),
         ]
-        inner = [
-            debug("[PERF] Preload: 2500ms (cached engine 0ms, execute 2500ms)"),
-            INFO + "Session loaded in 4000ms",
-        ]
         with tempfile.TemporaryDirectory() as directory:
-            path = self.write(directory, "a.log", [*session(14000), *outer, *inner])
+            path = self._write(directory, "a.log", [*_session(14000), *outer, *nested])
             phases = tool.parse_log(path)
         self.assertEqual(4000, phases["Session loaded"])
         self.assertEqual(2500, phases["Preload"])
+        self.assertNotIn("BuildUI/Gone", phases)
+
+    def test_reload_after_a_nested_reload_keeps_its_own_lines(self):
+        """The outer marker does not cut off a later reload."""
+        marker = _debug("Postload triggered a nested reload; skipping.")
+        later = [
+            INFO + RELOAD_START,
+            _debug("[PERF] Preload: 1500ms (cached engine 0ms, execute 1500ms)"),
+            _debug("[PERF] Late - BuildUI: 300ms"),
+            INFO + "Session loaded in 3000ms",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, "a.log", [*_session(14000), marker, *later])
+            phases = tool.parse_log(path)
+        self.assertEqual(3000, phases["Session loaded"])
+        self.assertEqual(300, phases["BuildUI/Late"])
+
+    def test_reload_session_excludes_the_previous_session(self):
+        """A reload starts at its LoadSession line."""
+        reload_lines = [
+            INFO + RELOAD_START,
+            INFO + "Session loaded in 2000ms",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, "a.log", [*_session(14000), *reload_lines])
+            phases = tool.parse_log(path)
+        self.assertEqual({"Session loaded": 2000}, phases)
 
     def test_unfinished_trailing_session_is_ignored(self):
         """Unfinished trailing session is ignored."""
         with tempfile.TemporaryDirectory() as directory:
-            path = self.write(
+            path = self._write(
                 directory,
                 "a.log",
-                [*session(14000), debug("[PERF] Preload: 1ms (execute 1ms)")],
+                [*_session(14000), _debug("[PERF] Preload: 1ms (execute 1ms)")],
             )
             phases = tool.parse_log(path)
         self.assertEqual(6000, phases["Preload"])
@@ -171,14 +207,14 @@ class SessionSelectionTests(unittest.TestCase):
             "continuation of a multi-line message",
         ]
         with tempfile.TemporaryDirectory() as directory:
-            path = self.write(directory, "a.log", [*junk, *session(14000), *junk])
+            path = self._write(directory, "a.log", [*junk, *_session(14000), *junk])
             phases = tool.parse_log(path)
         self.assertEqual(6000, phases["Preload"])
 
     def test_log_without_a_finished_session_is_an_error(self):
         """Log without a finished session is an error."""
         with tempfile.TemporaryDirectory() as directory:
-            path = self.write(directory, "a.log", [debug("[PERF] Preload: 1ms")])
+            path = self._write(directory, "a.log", [_debug("[PERF] Preload: 1ms")])
             with self.assertRaises(SystemExit):
                 tool.parse_log(path)
 
@@ -192,7 +228,7 @@ class ComparisonTests(unittest.TestCase):
             paths = []
             for index, total in enumerate((10000, 30000, 12000)):
                 path = Path(directory) / ("a%d.log" % index)
-                path.write_text("\n".join(session(total)) + "\n", encoding="utf-8")
+                path.write_text("\n".join(_session(total)) + "\n", encoding="utf-8")
                 paths.append(str(path))
             phases = tool.median_phases(paths)
         self.assertEqual(12000, phases["Session loaded"])
@@ -235,9 +271,9 @@ class CommandLineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             a = Path(directory) / "a.log"
             b = Path(directory) / "b.log"
-            a.write_text("\n".join(session(10000)) + "\n", encoding="utf-8")
+            a.write_text("\n".join(_session(10000)) + "\n", encoding="utf-8")
             b.write_text(
-                "\n".join(session(12000, build_ui=2200)) + "\n", encoding="utf-8"
+                "\n".join(_session(12000, build_ui=2200)) + "\n", encoding="utf-8"
             )
             out = StringIO()
             with redirect_stdout(out):
@@ -245,7 +281,7 @@ class CommandLineTests(unittest.TestCase):
         return code, out.getvalue()
 
     def test_table(self):
-        """Table."""
+        """The table keeps phases at or above --min-ms and shows percent deltas."""
         code, output = self.run_main("--min-ms", "100")
         self.assertEqual(0, code)
         self.assertIn("Session loaded", output)
@@ -253,7 +289,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertNotIn("SeedEnvironmentDictionary", output)
 
     def test_json(self):
-        """Json."""
+        """The JSON rows carry both medians and the percent delta."""
         code, output = self.run_main("--json", "--min-ms", "100")
         rows = {row["phase"]: row for row in json.loads(output)}
         self.assertEqual(0, code)
