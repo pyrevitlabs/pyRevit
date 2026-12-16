@@ -48,6 +48,11 @@ namespace pyRevitCLI {
         public virtual bool UsesClientCli => false;
 
         /// <summary>
+        /// A reason registering this client must not be attempted now, or null. Setup skips a client that has one.
+        /// </summary>
+        public virtual string BlockingProblem => null;
+
+        /// <summary>
         /// Whether this shell is elevated. Replaced by tests.
         /// </summary>
         internal static Func<bool> Elevated = IsElevated;
@@ -284,6 +289,7 @@ namespace pyRevitCLI {
         }
 
         protected override void InstallRegistration(string command, bool project) {
+            RejectRelativeCodexHome();
             if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
                 base.InstallRegistration(command, project);
                 return;
@@ -297,6 +303,7 @@ namespace pyRevitCLI {
         public override bool UsesClientCli => PyRevitCLIAgentCmds.ClientToolFound(Tool);
 
         public override void InstallToUserProfile(string command, string home, string appData) {
+            RejectRelativeCodexHome();
             if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
                 base.InstallRegistration(command, project: false);
                 return;
@@ -305,6 +312,7 @@ namespace pyRevitCLI {
         }
 
         protected override void RemoveRegistration(bool project) {
+            RejectRelativeCodexHome();
             if (PyRevitCLIAgentCmds.ClientToolFound(Tool)) {
                 base.RemoveRegistration(project);
                 return;
@@ -334,33 +342,49 @@ namespace pyRevitCLI {
         }
 
         protected override string ReadRegisteredCommand(string home) {
+            if (CodexHomeIsRelative())
+                return UnknownOwnerCommand;
             var path = ConfigPath(home);
             return File.Exists(path) ? CodexToml.ReadCommand(File.ReadAllText(path)) : null;
         }
 
         /// <summary>
-        /// The folder Codex reads <c>config.toml</c> from, for reading registration state: an absolute
-        /// <c>CODEX_HOME</c>, otherwise <c>.codex</c> under <paramref name="home"/>. A blank or relative
-        /// <c>CODEX_HOME</c> is ignored here.
+        /// The one rule for <c>CODEX_HOME</c>. Unset or blank means <c>.codex</c> under the profile. An absolute value
+        /// is honored for reading; file edits additionally require it to be inside the profile. A relative value is
+        /// unusable: the codex CLI would resolve it against its own working folder, which this process cannot know,
+        /// so every Codex install, removal and ownership read fails closed instead of guessing
+        /// (<see cref="BlockingProblem"/>, <see cref="RejectRelativeCodexHome"/>, <see cref="ReadRegisteredCommand"/>).
         /// </summary>
+        private static bool CodexHomeIsRelative() {
+            var configured = CodexHomeOverride();
+            return !string.IsNullOrWhiteSpace(configured) && !Path.IsPathRooted(configured);
+        }
+
+        private static string RelativeCodexHomeMessage() {
+            return $"CODEX_HOME is a relative path ({CodexHomeOverride()}); set it to an absolute folder or unset it.";
+        }
+
+        public override string BlockingProblem => CodexHomeIsRelative() ? RelativeCodexHomeMessage() : null;
+
+        private static void RejectRelativeCodexHome() {
+            if (CodexHomeIsRelative())
+                throw new PyRevitException(RelativeCodexHomeMessage());
+        }
+
         private static string CodexDirectory(string home) {
             var configured = CodexHomeOverride();
-            return !string.IsNullOrWhiteSpace(configured) && Path.IsPathRooted(configured) ? configured : Path.Combine(home, ".codex");
+            return string.IsNullOrWhiteSpace(configured) ? Path.Combine(home, ".codex") : configured;
         }
 
         /// <summary>
-        /// The folder this process may edit <c>config.toml</c> in. <c>CODEX_HOME</c> is honored only when it is an
-        /// absolute path inside <paramref name="home"/>; a relative one or one outside the profile is refused, so a
-        /// file write or an elevated cleanup never touches a config beyond the running account's profile. Reading
-        /// is not restricted.
+        /// The folder this process may edit <c>config.toml</c> in: <see cref="CodexDirectory"/> when it is inside
+        /// <paramref name="home"/>, so a file write or an elevated cleanup never touches a config beyond the running
+        /// account's profile. Reading is not restricted.
         /// </summary>
         /// <exception cref="PyRevitException"><c>CODEX_HOME</c> is relative or outside the profile.</exception>
         private static string WritableCodexDirectory(string home) {
-            var configured = CodexHomeOverride();
-            if (string.IsNullOrWhiteSpace(configured))
-                return Path.Combine(home, ".codex");
-            if (!Path.IsPathRooted(configured))
-                throw new PyRevitException($"CODEX_HOME ({configured}) is not an absolute path, so the Codex config is not edited; use an absolute path or register with the codex command line tool.");
+            RejectRelativeCodexHome();
+            var configured = CodexDirectory(home);
             var profile = Path.GetFullPath(home).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var target = Path.GetFullPath(configured).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!target.StartsWith(profile, StringComparison.OrdinalIgnoreCase))

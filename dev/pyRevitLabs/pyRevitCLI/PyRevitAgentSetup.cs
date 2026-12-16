@@ -227,7 +227,8 @@ namespace pyRevitCLI {
         /// Sets up each client in order and returns one result per client.
         /// </summary>
         /// <remarks>
-        /// Undetected clients are never registered. A registration pointing at another pyrevit.exe is replaced
+        /// Undetected clients are never registered. A client with a <see cref="SetupContext.Blocked"/> reason is
+        /// skipped before its registration state is even read. A registration pointing at another pyrevit.exe is replaced
         /// only when <see cref="SetupContext.Force"/> is set. A registration already pointing here is not registered
         /// again, but its skills are still installed (idempotent). A skills failure keeps the client <see cref="SetupOutcome.Connected"/>.
         /// </remarks>
@@ -248,6 +249,10 @@ namespace pyRevitCLI {
             if (!ctx.IsDetected(client))
                 return new SetupResult(client, SetupOutcome.SkippedNotFound, "not found on this machine", false);
 
+            var blocked = ctx.Blocked?.Invoke(client);
+            if (blocked != null)
+                return new SetupResult(client, SetupOutcome.SkippedBlocked, blocked, false);
+
             var state = ctx.GetRegistration(client);
             if (state == RegistrationState.RegisteredHere) {
                 return WithSkills(client, SetupOutcome.AlreadySetUp, "already set up", ctx.InstallSkills(client));
@@ -255,10 +260,6 @@ namespace pyRevitCLI {
             if (state == RegistrationState.RegisteredElsewhere && !ctx.Force)
                 return new SetupResult(client, SetupOutcome.SkippedOtherInstall,
                     "already connected to a different pyRevit install; use --force to replace it", false);
-
-            var blocked = ctx.Blocked?.Invoke(client);
-            if (blocked != null)
-                return new SetupResult(client, SetupOutcome.SkippedBlocked, blocked, false);
 
             ctx.Starting?.Invoke(client);
             var failure = ctx.Register(client);

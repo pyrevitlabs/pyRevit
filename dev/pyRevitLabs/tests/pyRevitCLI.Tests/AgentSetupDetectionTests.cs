@@ -253,4 +253,11 @@ public class AgentSetupDetectionTests : IDisposable {
 
         Assert.Equal(RegistrationState.NotRegistered, Client("Cursor").GetRegistration(home, appData));
     }
+
+    [Fact]
+    public void ARelativeCodexHomeIsReadAsAnotherInstallSoNothingIsReplacedOnAGuess() {
+        CodexMcpClient.CodexHomeOverride = () => "some-relative-folder";
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Codex").GetRegistration(home, appData));
+    }
 }

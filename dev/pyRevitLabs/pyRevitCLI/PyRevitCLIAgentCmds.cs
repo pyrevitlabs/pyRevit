@@ -851,9 +851,11 @@ namespace pyRevitCLI {
                 Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
                 IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(home, appData),
                 GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(home, appData),
-                Blocked = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).UsesClientCli && McpClient.Elevated()
-                    ? "run it from a normal, non-elevated terminal"
-                    : null,
+                Blocked = id => {
+                    var mcpClient = McpClient.For(PyRevitAgentSetup.ParseClient(id));
+                    return mcpClient.BlockingProblem
+                        ?? (mcpClient.UsesClientCli && McpClient.Elevated() ? "run it from a normal, non-elevated terminal" : null);
+                },
                 Register = id => PyRevitAgentSetup.Quietly(() =>
                     McpClient.For(PyRevitAgentSetup.ParseClient(id)).InstallToUserProfile(Environment.ProcessPath, home, appData)),
                 InstallSkills = id => PyRevitAgentSetup.Quietly(() =>

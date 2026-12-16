@@ -228,15 +228,50 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Empty(Directory.GetFileSystemEntries(outside));
     }
 
-    [Fact]
-    public void ARelativeCodexHomeIsRefusedAndCreatesNothingInTheCurrentFolder() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARelativeCodexHomeBlocksSetupBeforeAnyCliCallOrFile(bool force) {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "codex";
         CodexMcpClient.CodexHomeOverride = () => "pyrevit-relative-codex-home";
 
-        var result = Run("codex").Single();
+        var result = Run("codex", force).Single();
 
-        Assert.Equal(SetupOutcome.Failed, result.Outcome);
-        Assert.Contains("absolute", result.Detail);
+        Assert.Equal(SetupOutcome.SkippedBlocked, result.Outcome);
+        Assert.Contains("CODEX_HOME is a relative path", result.Detail);
+        Assert.Empty(cli.Calls);
         Assert.False(Directory.Exists(Path.Combine(Environment.CurrentDirectory, "pyrevit-relative-codex-home")));
+    }
+
+    [Fact]
+    public void ARelativeCodexHomeWithTheFileFallbackCreatesNothing() {
+        CodexMcpClient.CodexHomeOverride = () => "pyrevit-relative-codex-home";
+
+        var result = Run("codex", force: true).Single();
+
+        Assert.Equal(SetupOutcome.SkippedBlocked, result.Outcome);
+        Assert.False(Directory.Exists(Path.Combine(Environment.CurrentDirectory, "pyrevit-relative-codex-home")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
+    }
+
+    [Fact]
+    public void ARelativeCodexHomeAlsoBlocksMcpInstallCodex() {
+        PyRevitCLIAgentCmds.ClientToolFound = tool => tool == "codex";
+        CodexMcpClient.CodexHomeOverride = () => "pyrevit-relative-codex-home";
+
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false));
+        Assert.Empty(cli.Calls);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void ABlankOrUnsetCodexHomeUsesTheDefaultFolder(string configured) {
+        CodexMcpClient.CodexHomeOverride = () => configured;
+
+        Assert.Equal(SetupOutcome.Connected, Run("codex").Single().Outcome);
+        Assert.True(File.Exists(Path.Combine(home, ".codex", "config.toml")));
     }
 
     [Fact]
