@@ -83,7 +83,7 @@ Common keys:
 
 - `title`, `tooltip` — either a plain string or a map of locale (`en_us`, `fr_fr`, `ko`, ...) to string, for translations.
 - `author` / `authors`, `help_url`.
-- `context` — restricts when the button is enabled (active view, selected category, workset, etc.); see the context grammar in `pyrevit.extensions.genericcomps._parse_context_directives` or human friendly [here](build-extensions/bundles/context.md).
+- `context` — restricts when the button is enabled (active view, selected category, workset, etc.); see the context grammar in `pyrevit.extensions.genericcomps._parse_context_directives` or in the [bundle context reference](build-extensions/bundles/context.md).
 - `min_revit_version` / `max_revit_version`.
 - `is_beta`, `highlight` (`new` or `updated`), `collapsed`.
 - `shortcuts` — Revit keyboard shortcuts for push, smart, invoke, URL and link buttons, as a string or a list. Applied by the C# loader (`ShortcutRegistrar`); the Python `shortcuts` attribute is metadata only. Invalid keys and keys another command owns are skipped with a warning. See [Keyboard Shortcuts](build-extensions/bundles/metadata.md#keyboard-shortcuts).
@@ -191,7 +191,7 @@ This is different from the entry an extension gets in `extensions/extensions.jso
 
 A `hooks/` folder (at the bundle, tab, panel, or extension level) can hold Python scripts named after a Revit/pyRevit event, e.g. `doc-opened.py`, `view-activated.py`, `command-before-exec[ID_INPLACE_COMPONENT].py` (the bracketed suffix scopes the hook to one command id). Each script runs whenever that event fires while the extension is loaded.
 
-There is no exhaustive published list of event names — `extensions/pyRevitDevHooks.extension/hooks/` has one example script per supported event and is the most complete reference. Hook registration is handled by `pyrevitlib/pyrevit/loader/hooks.py`. A more detailed list of event names is published [here](build-extensions/extensions/hooks.md).
+There is no exhaustive published list of event names — `extensions/pyRevitDevHooks.extension/hooks/` has one example script per supported event and is the most complete reference. Hook registration is handled by `pyrevitlib/pyrevit/loader/hooks.py`. A more detailed list of event names is published in the [hooks reference](build-extensions/extensions/hooks.md).
 
 ## Runner commands
 
