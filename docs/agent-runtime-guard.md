@@ -67,8 +67,9 @@ Honest limits:
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.
 - ExternalEvents only fire while Revit is idle, so a busy Revit returns `revit_busy`
   after 30 seconds. The error names Revit's open windows and whether an earlier agent
-  request is still running: a modal dialog Revit shows while idle, such as the save
-  reminder, isn't part of any run and blocks every request until the user answers it.
+  request is still running, and says it may be waiting on a window only when one is open.
+  A modal dialog Revit shows while idle, such as the save reminder, isn't part of any run and
+  blocks every request until the user answers it.
   `get_context` doesn't wait the full timeout for that: once Revit's main window is disabled by a
   modal dialog and the request has not started for about 1.5 seconds, it answers `revit_busy`, says
   that a modal dialog is open and names the open windows. This also covers a dialog that has no
