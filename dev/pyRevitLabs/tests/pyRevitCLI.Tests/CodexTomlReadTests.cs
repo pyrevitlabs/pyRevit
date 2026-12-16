@@ -87,6 +87,12 @@ public class CodexTomlReadTests : IDisposable {
         Row("quoted inline key merely containing pyrevit", "mcp_servers = { \"my pyrevit\" = { command = 'x' } }\n", Not);
         Row("quoted header merely containing pyrevit", "[mcp_servers.\"pyrevit2\"]\ncommand = 'x'\n", Not);
         Row("escaped other server key", "mcp_servers = { \"\\u006fther\" = { command = 'x' } }\n", Not);
+        Row("array of tables mcp_servers with pyrevit", "[[mcp_servers]]\npyrevit = { command = 'C:\\other\\pyrevit.exe' }\n", Elsewhere);
+        Row("array of tables mcp_servers", "[[mcp_servers]]\nname = 'a'\n", Elsewhere);
+        Row("array of tables under mcp_servers", "[[mcp_servers.other]]\ncommand = 'x'\n", Elsewhere);
+        Row("multiline inline value with pyrevit after it", "mcp_servers = { other = { args = [\n  'a',\n], command = 'x' }, pyrevit = { command = 'C:\\other\\pyrevit.exe' } }\n", Elsewhere);
+        Row("multiline inline value without pyrevit", "mcp_servers = { other = { args = [\n  'a',\n] } }\n", Not);
+        Row("unfinished inline table", "mcp_servers = { other = {\n", Elsewhere);
         Row("other server only", $"[mcp_servers.other]\ncommand = {exe}\n", Not);
         Row("empty file", "", Not);
         Row("sub-table only", $"[mcp_servers.pyrevit.tools.x]\napproval_mode = 'approve'\n", Not);
@@ -129,6 +135,8 @@ public class CodexTomlReadTests : IDisposable {
     [InlineData("mcp_servers = { \"\\u0070yrevit\" = { command = 'x' } }\n")]
     [InlineData("mcp_servers.\"\\u0070yrevit\".command = 'x'\n")]
     [InlineData("mcp_servers = { pyrevit = { command = 'x' } }\n")]
+    [InlineData("[[mcp_servers]]\npyrevit = { command = 'x' }\n")]
+    [InlineData("mcp_servers = { other = { args = [\n 'a',\n] }, pyrevit = { command = 'x' } }\n")]
     public void TheWriterRefusesToRewriteUnsupportedDefinitionsOfPyrevit(string toml) {
         Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, CodexToml.ToolTimeoutSeconds));
         Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Remove(toml));

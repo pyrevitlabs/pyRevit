@@ -505,7 +505,7 @@ namespace pyRevitCLI {
         private static readonly Regex RootDottedPyRevitLine = new Regex(@"^\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*[.=]");
         private static readonly Regex RootInlineMcpServersLine = new Regex(@"^\s*" + McpServersKey + @"\s*=");
 
-        private static readonly Regex OwnArrayHeaderLine = new Regex(@"^\s*\[\[\s*" + McpServersKey + @"\s*\.\s*" + PyRevitKey + @"\s*\]\]\s*(#.*)?$");
+        private static readonly Regex McpServersArrayHeaderLine = new Regex(@"^\s*\[\[\s*" + McpServersKey + @"\s*(?:\.|\]\])");
 
         private static readonly Regex PyRevitKeyInInlineValue = new Regex(@"(?:^|[{,\s])" + PyRevitKey + @"\s*[.=]");
 
@@ -515,12 +515,38 @@ namespace pyRevitCLI {
                 throw new PyRevitException($"config.toml defines mcp_servers as a dotted key or inline table on line {line + 1}, which pyrevit does not edit; move it into [mcp_servers.pyrevit] tables or register by hand.");
         }
 
-        private static bool MayDefinePyRevit(string unsupportedLine) {
-            var keyed = KeyForm(unsupportedLine);
+        private static bool MayDefinePyRevit(List<string> lines, int index) {
+            var keyed = KeyForm(lines[index]);
             if (!RootInlineMcpServersLine.IsMatch(keyed))
                 return true;
             var value = keyed.Substring(keyed.IndexOf('=') + 1).Trim();
-            return !value.StartsWith("{") || PyRevitKeyInInlineValue.IsMatch(value);
+            if (!value.StartsWith("{") || value.Contains("\"\"\"") || value.Contains("'''"))
+                return true;
+            for (var next = index + 1; BracketDepth(value) > 0; next++) {
+                if (next >= lines.Count)
+                    return true;
+                value += " " + KeyForm(lines[next]).Trim();
+            }
+            return PyRevitKeyInInlineValue.IsMatch(value);
+        }
+
+        private static int BracketDepth(string value) {
+            var depth = 0;
+            for (var i = 0; i < value.Length; i++) {
+                var c = value[i];
+                if (c == '#')
+                    break;
+                if (c == '"' || c == '\'') {
+                    i++;
+                    while (i < value.Length && value[i] != c)
+                        i += c == '"' && value[i] == '\\' ? 2 : 1;
+                }
+                else if (c == '{' || c == '[')
+                    depth++;
+                else if (c == '}' || c == ']')
+                    depth--;
+            }
+            return depth;
         }
 
         private static IEnumerable<int> UnsupportedDefinitionLines(List<string> lines) {
@@ -533,7 +559,7 @@ namespace pyRevitCLI {
                 if (HeaderLine.IsMatch(KeyForm(lines[i]))) {
                     atRoot = false;
                     inMcpServers = McpServersTableLine.IsMatch(KeyForm(lines[i]));
-                    if (OwnArrayHeaderLine.IsMatch(KeyForm(lines[i])))
+                    if (McpServersArrayHeaderLine.IsMatch(KeyForm(lines[i])))
                         yield return i;
                 }
                 else if ((inMcpServers && PyRevitInMcpServersLine.IsMatch(KeyForm(lines[i]))) || (atRoot && (RootDottedPyRevitLine.IsMatch(KeyForm(lines[i])) || RootInlineMcpServersLine.IsMatch(KeyForm(lines[i]))))) {
@@ -623,7 +649,7 @@ namespace pyRevitCLI {
         /// </remarks>
         public static string ReadCommand(string text) {
             var lines = SplitLines(text.TrimStart('\uFEFF'));
-            if (UnsupportedDefinitionLines(lines).Any(line => MayDefinePyRevit(lines[line])))
+            if (UnsupportedDefinitionLines(lines).Any(line => MayDefinePyRevit(lines, line)))
                 return UnreadableCommand;
             if (!FindBlock(lines, out var start, out var end))
                 return null;
