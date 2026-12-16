@@ -74,6 +74,13 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.Null(PyRevitCLIAgentCmds.ProjectScopePointer("project", "removed"));
     }
 
+    /// <summary>Status offers the project-scope pointer for an empty user scope only, and prints nothing for the project scope.</summary>
+    [Fact]
+    public void StatusPrintsAPointerOnlyForAnEmptyUserScope() {
+        Assert.Contains("--scope=project", PyRevitCLIAgentCmds.StatusPointer("user", Status(scope: "user")));
+        Assert.Null(PyRevitCLIAgentCmds.StatusPointer("project", Status(scope: "project")));
+    }
+
     /// <summary>Uninstall suggests the project scope only when no user-scope copy exists, not when copies were found and kept.</summary>
     [Fact]
     public void UninstallPointsToTheProjectScopeOnlyWhenNoUserCopyWasFound() {

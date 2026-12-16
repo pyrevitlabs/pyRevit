@@ -648,7 +648,7 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// The follow-up hints after an install: Claude Code reads another folder, and the Antigravity CLI needs a reload.
+        /// The follow-up hints after an install: Claude Code and, for a user-scope agents install, the Antigravity CLI read other folders, and the Antigravity CLI needs a reload.
         /// Empty when nothing was installed or updated.
         /// </summary>
         internal static List<string> SkillsAdvice(SkillContext context, SkillsReport report) {
@@ -657,6 +657,8 @@ namespace pyRevitCLI {
                 return advice;
             if (!context.Includes("claude"))
                 advice.Add("Claude Code reads .claude/skills (add --target=claude).");
+            if (context.Scope == SkillScope.User && context.Includes("agents") && !context.Includes("antigravity"))
+                advice.Add("The Antigravity CLI reads ~/.gemini/config/skills (add --target=antigravity).");
             if (context.Includes("antigravity") || (context.Scope == SkillScope.Project && context.Includes("agents")))
                 advice.Add("The Antigravity CLI needs '/skills reload' after an install.");
             return advice;
@@ -753,8 +755,9 @@ namespace pyRevitCLI {
             PrintSkillsReport(report);
             if (report.Actions.Any(action => action.State == SkillState.Stale))
                 PrintSkillLine(StaleWarning(scope, targets, path));
-            if (report.Actions.All(action => action.State == SkillState.Missing))
-                PrintSkillLine(ProjectScopePointer(scope, "installed"));
+            var pointer = StatusPointer(scope, report);
+            if (pointer != null)
+                PrintSkillLine(pointer);
         }
 
         /// <summary>
@@ -763,6 +766,13 @@ namespace pyRevitCLI {
         /// </summary>
         internal static string SkillsVerb(bool helpMode, bool install, bool status, bool uninstall) =>
             helpMode ? "help" : install ? "install" : status ? "status" : uninstall ? "uninstall" : "help";
+
+        /// <summary>
+        /// The closing line of <c>status</c>: the project-scope pointer when a user-scope run found every skill missing, else null.
+        /// </summary>
+        internal static string StatusPointer(string scope, SkillsReport report) {
+            return report.Actions.All(action => action.State == SkillState.Missing) ? ProjectScopePointer(scope, "installed") : null;
+        }
 
         /// <summary>
         /// A one-line pointer to <c>--scope=project</c> for a user-scope run that found nothing, or null for any other scope.
