@@ -24,7 +24,7 @@ dev/**/packages
 # ignore standard python and os temp files
 __py*
 *.pyc
-*.db
+Thumbs.db
 .DS_Store
 Icon?
 
@@ -40,11 +40,11 @@ release/Prerequisites/*
 dist/
 *.back*.aip
 
-# resilio sync
-.sync
+# editor settings
+.idea
+.vscode/settings.json
 
 # misc
-.idea
 site/
 *.pdb
 *.deps.json
@@ -56,7 +56,6 @@ bin/**/*.xml
 # claude
 .claude/*
 !.claude/rules/
-.vscode/settings.json
 
 # build bin (modular pipelines)
 build/bin/*
