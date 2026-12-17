@@ -48,6 +48,23 @@ def _copies_loaded_from(path):
 class ModalFormsTests(unittest.TestCase):
     """Exercise shared input-dialog behavior on the actual Revit UI thread."""
 
+    @classmethod
+    def tearDownClass(cls):
+        """Drain finalizers left by dialogs that were built but never shown.
+
+        Warning:
+            The dialogs get a window handle without ever being shown, so WPF
+            leaves UI-thread COM wrappers to the finalizer thread. Revit 2022
+            drops posted messages during LoadFamily, so a finalizer call posted
+            then never returns and Revit hangs in its end-of-command garbage
+            collection (pyRevit #4391). Collecting here, while the UI thread
+            can still serve the finalizer, prevents that.
+        """
+        from System import GC
+
+        GC.Collect()
+        GC.WaitForPendingFinalizers()
+
     def test_string_validation_and_xaml_callback(self):
         """The shipped XAML wires edits and accept on both Python engines."""
         from pyrevit import forms, framework
