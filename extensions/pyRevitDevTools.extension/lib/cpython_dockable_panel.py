@@ -28,8 +28,7 @@ class CPythonDockablePanel(forms.WPFPanel):
 def register():
     """Register the panel with Revit unless it is already registered.
 
-    ``startup.cpython.py`` calls this during startup, only when
-    ``cpython_panel_switch.panel_enabled()`` is true.
+    ``startup.cpython.py`` calls this during startup.
 
     Revit cannot unregister panes, so after a pyRevit reload the pane keeps the
     page and callbacks registered at startup until Revit restarts.
