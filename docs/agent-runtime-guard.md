@@ -102,7 +102,8 @@ Honest limits:
   can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
   element before the group is assimilated, and the element is never reported as a change. In a
   `rollback_incomplete` run it stays in the model with the other changes. When
-  Revit refuses to create it, the run goes on without this check, and a script that lists all
+  Revit refuses to create it, the run goes on without this check and the response warns that the
+  rollback was not verified, and a script that lists all
   `DataStorage` elements of an attached model sees it while the run is active.
 - Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only

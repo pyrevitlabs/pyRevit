@@ -448,6 +448,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var finalOtherDocuments = guard.DescribeOtherDocuments();
                 foreach (var failure in guard.CleanupFailures)
                     warnings.Add("Guard cleanup failed: " + failure);
+                if (guard.RollbackUnverifiedTitles.Count > 0)
+                    warnings.Add("Revit refused the host's rollback check in " + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
+                        + ", so a rollback of a modification there is not verified. Check the model before relying on it.");
                 try {
                     var exports = AgentExportCollector.Collect(exportDir);
                     if (exports.Length > 0)

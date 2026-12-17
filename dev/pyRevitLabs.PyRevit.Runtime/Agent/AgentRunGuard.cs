@@ -60,6 +60,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly Func<Document, bool> inSession;
         private TransactionGroup group;
         private AgentRollbackMarker marker;
+        private bool ownRollbackUnverified;
         private bool assimilationRequested;
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
@@ -93,6 +94,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public JArray Blocked => blocked;
 
         public List<string> CleanupFailures { get; } = new List<string>();
+
+        /// <summary>
+        /// Titles of the documents attached to a central model whose rollback the host could not
+        /// check, because Revit refused its marker element. The run still happens; a modification
+        /// that survives a flushed undo history goes unnoticed there.
+        /// </summary>
+        public IList<string> RollbackUnverifiedTitles =>
+            (ownRollbackUnverified ? new[] { doc.Title } : new string[0])
+                .Concat(others.Where(other => other.RollbackUnverified).Select(other => other.Title))
+                .ToList();
         public bool HasOpenGroup => group != null && group.HasStarted() && !group.HasEnded();
 
         /// <summary>
@@ -222,8 +233,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (group.Start() != TransactionStatus.Started)
                 throw new InvalidOperationException(
                     $"Revit did not start the run's transaction group on '{doc.Title}', so the run could not be rolled back; the script was not run.");
-            if (BorrowsFromCentral(doc))
+            if (BorrowsFromCentral(doc)) {
                 marker = AgentRollbackMarker.Place(doc);
+                ownRollbackUnverified = marker == null;
+            }
         }
 
         private void DisarmDialogCapture() {
@@ -303,6 +316,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 other.Keep();
                 if (other.Kept)
                     Committed = true;
+                if (other.MarkerNotRemoved)
+                    CleanupFailures.Add($"Could not delete the marker element the host placed in '{other.Title}' to check the rollback.");
             }
             assimilationRequested = true;
         }
@@ -402,6 +417,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private void OnFailuresProcessing(object sender, FailuresProcessingEventArgs e) {
+            if (AgentRollbackMarker.IsWriting)
+                return;
             var accessor = e.GetFailuresAccessor();
             var failing = accessor.GetDocument();
             if (failing == null || failing.IsLinked)
@@ -594,6 +611,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private TransactionGroup group;
         private AgentRollbackMarker marker;
 
+        /// <summary>
+        /// Whether the document is attached to a central model but Revit refused the marker
+        /// element, so its rollback is not checked.
+        /// </summary>
+        public bool RollbackUnverified { get; private set; }
+
+        /// <summary>Whether Revit refused to delete the marker when the changes were kept.</summary>
+        public bool MarkerNotRemoved { get; private set; }
+
         public AgentOtherDocument(Document document, bool openedDuringRun, bool openedFromDisk = false) {
             Document = document;
             OpenedDuringRun = openedDuringRun;
@@ -640,8 +666,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     group.Dispose();
                     group = null;
                 }
-                else if (AgentRunGuard.BorrowsFromCentral(Document))
+                else if (AgentRunGuard.BorrowsFromCentral(Document)) {
                     marker = AgentRollbackMarker.Place(Document);
+                    RollbackUnverified = marker == null;
+                }
             }
             catch (Exception) {
                 group?.Dispose();
@@ -681,7 +709,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             var status = TransactionStatus.Uninitialized;
             try {
-                marker?.Remove(Document);
+                if (marker != null && !marker.Remove(Document))
+                    MarkerNotRemoved = true;
                 status = group.Assimilate();
                 if (status != TransactionStatus.Committed)
                     KeepError = $"Revit did not commit the changes (status {status}).";
@@ -991,8 +1020,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// after the flush, and the transaction names Revit lists for it can't show how many it
     /// covered. The marker is the first transaction in the group, so it survives exactly when
     /// the rollback missed something committed before the flush.
-    /// Invariant: placing and removing it raise <c>DocumentChanged</c>; <see cref="IsWriting"/>
-    /// tells the guard not to record those as changes the script made. Only touched on the
+    /// Invariant: placing and removing it raise <c>DocumentChanged</c> and can raise failures;
+    /// <see cref="IsWriting"/> tells the guard not to record those as changes or failures of the
+    /// script. Only touched on the
     /// Revit main thread.
     /// </remarks>
     internal sealed class AgentRollbackMarker {

@@ -35,7 +35,10 @@ namespace Autodesk.Revit.DB {
         public bool ThrowOnDataStorageCreate { get; set; }
         public int DataStorageCreated { get; set; }
         public Action<ElementId> OnDataStorageCreated { get; set; }
+        public bool ThrowOnDelete { get; set; }
         public ICollection<ElementId> Delete(ElementId id) {
+            if (ThrowOnDelete)
+                throw new InvalidOperationException("Delete failed.");
             Deleted.Add(id);
             return new[] { id };
         }

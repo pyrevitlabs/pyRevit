@@ -881,6 +881,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
+        [Fact]
+        public void AFailureWhilePlacingTheMarkerIsNotCountedAgainstTheScript() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            document.OnDataStorageCreated = id =>
+                app.Application.ProcessFailures(new FailuresAccessor(document, new FailureMessage()));
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(0, guard.ErrorRollbacks);
+                Assert.Empty(guard.Failures);
+            }
+        }
+
         [Theory]
         [InlineData(false, false)]
         [InlineData(true, true)]
@@ -895,7 +909,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
-        public void ARunWhoseMarkerCannotBePlacedStillRunsAndSkipsTheCheck() {
+        public void ARunWhoseMarkerCannotBePlacedStillRunsAndReportsTheCheckAsUnavailable() {
             var app = new UIApplication();
             var document = new Document { IsWorkshared = true, ThrowOnDataStorageCreate = true };
             using (var guard = new AgentRunGuard(app, document)) {
@@ -906,6 +920,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 guard.RollBack();
 
                 Assert.False(guard.RollbackFailed);
+                Assert.Equal(new[] { document.Title }, guard.RollbackUnverifiedTitles);
+            }
+        }
+
+        [Fact]
+        public void AMarkerThatCannotBeDeletedInAnotherSessionDocumentIsReportedAsACleanupFailure() {
+            var app = new UIApplication();
+            var active = new Document { Title = "Active" };
+            var other = new Document { Title = "Other", IsWorkshared = true };
+            app.Application.Documents.Add(active);
+            app.Application.Documents.Add(other);
+            using (var guard = new AgentRunGuard(app, active, inSession: document => true)) {
+                guard.Arm("Test");
+                Modify(app, other, "Rename");
+                other.ThrowOnDelete = true;
+
+                guard.Assimilate();
+
+                Assert.Single(guard.CleanupFailures);
+                Assert.Contains("Other", guard.CleanupFailures[0]);
             }
         }
 
