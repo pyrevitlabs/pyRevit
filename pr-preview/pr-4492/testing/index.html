@@ -9409,6 +9409,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_revit_api_catalog/" class="md-nav__link">
         
   
@@ -12572,7 +12600,7 @@
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pyrevit</span> <span class="n">clones</span> <span class="n">add</span> <span class="n">dev</span> <span class="p">&lt;</span><span class="n">path-to-repo</span><span class="p">&gt;</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">pyrevit</span> <span class="n">attach</span> <span class="n">dev</span> <span class="k">default</span> <span class="p">-</span><span class="n">-installed</span>
 </span></code></pre></div>
-<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. IronPython 3 needs a separate clone attachment.</p>
+<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>), <code>test_reload_gc</code> (<strong>Reload GC Tests</strong>, it reloads the live session) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. IronPython 3 needs a separate clone attachment.</p>
 <p>Set <code>PYREVIT_TEST_JUNIT_PATH</code> before launching Revit for XML evidence. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.</p>
 <p><strong>C# host setup remains fixture-specific:</strong> installing Revit does not make <code>dotnet test</code> a Revit host. API-dependent fixtures need suitable assembly resolution; live document/UI scenarios need execution inside Revit. There is no C# in-Revit runner yet. Document a validated invocation before claiming a fixture passed.</p>
 <p>For local load/signing smoke checks, launch the intended Revit year and inspect its journal and dialogs. Loading successfully does not prove functional correctness or contribute to CI coverage. Never publish locally test-signed binaries.</p>

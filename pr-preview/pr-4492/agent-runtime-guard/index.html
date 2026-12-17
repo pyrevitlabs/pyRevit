@@ -9409,6 +9409,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_revit_api_catalog/" class="md-nav__link">
         
   
@@ -11660,16 +11688,16 @@ approves inside Revit, and no agent tool can approve a run.</p>
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
   every missing deleted element.</li>
-<li>The element check can't see a modification, so in a model attached to a central the host also
-  follows the undo stack through <code>DocumentChanged</code>: it notes each committed transaction and forgets those a
-  <code>TransactionGroupRolledBack</code> event lists, newest first. A transaction left after the run's
-  rollback makes the run <code>rollback_incomplete</code> too. A flushed stack raises no event for what
-  was committed before the flush, while later transactions are still rolled back and listed.
-  A group the script assimilated is listed under the group's name, so the host can't tell how
-  many transactions it took back and stops expecting any of the earlier ones. This leaves two
-  gaps: a borrow followed by a transaction group the script assimilated goes unreported, and
-  several default-named transactions inside one assimilated group can raise a false
-  <code>rollback_incomplete</code>. The absence of <code>rollback_incomplete</code> is therefore not proof that the model was restored.</li>
+<li>The element check can't see a modification, so in a model attached to a central the host
+  commits one unused <code>DataStorage</code> element at the start of the run, inside the run's group, in
+  every such document it tracks. A flushed undo stack leaves the earlier transactions in place,
+  that element included, so one still in the model after the rollback makes the run
+  <code>rollback_incomplete</code>. The check does not depend on transaction names, so assimilated groups
+  can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
+  element before the group is assimilated, and the element is never reported as a change. In a
+  <code>rollback_incomplete</code> run it stays in the model with the other changes. When
+  Revit refuses to create it, the run goes on without this check, and a script that lists all
+  <code>DataStorage</code> elements of an attached model sees it while the run is active.</li>
 <li>Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

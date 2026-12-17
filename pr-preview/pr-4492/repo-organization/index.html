@@ -9409,6 +9409,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_revit_api_catalog/" class="md-nav__link">
         
   
@@ -11421,11 +11449,12 @@
 <li><code>extras</code> holds auxiliary scripts: the dark mode icon generator (<code>dark_mode</code>) and the bundle translation scripts (<code>bundle_translations</code>).</li>
 <li><code>licenses</code> contains the licenses of the included third party projects.</li>
 <li><code>pyrevitlib</code> contains pyRevit's Python libraries and related projects'. It is the library user scripts import to ease Revit API development.</li>
-<li><code>release</code> contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers).</li>
+<li><code>release</code> contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers), including <code>LICENSE.rtf</code>, the copy of the license that the CLI MSI installer shows.</li>
 <li><code>site-packages</code> is the collection of third-party Python packages that pyRevit makes available to scripts. The default engine is IronPython 2.7.12, so the packages must be compatible with it.</li>
 <li><code>.github</code> holds the GitHub Actions workflows, issue and pull request templates, and the agent skills under <code>.github/skills</code>.</li>
 <li><code>.claude</code> holds only <code>rules/</code>, the path-scoped agent rules, such as the one for the shipped agent skills; git ignores the rest of the folder.</li>
 <li><code>.cursor</code> configures Cursor cloud agents: the docs server, the toolchain bootstrap and the worktree setup commands.</li>
+<li><code>.vscode</code> holds VS Code snippets for pyRevit scripts and <code>bundle.yaml</code> files under <code>snippets/</code>. Its <code>settings.json</code> is personal: git ignores it.</li>
 </ul>
 <p>The root of the repository also holds these files:</p>
 <ul>
