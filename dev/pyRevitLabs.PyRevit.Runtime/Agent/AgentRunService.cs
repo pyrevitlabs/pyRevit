@@ -149,7 +149,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                             ? "A query run changed the model and the host could not roll the changes back, so they may remain in "
                                 + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
                                 + " Use mode 'dry_run' or 'modify' for changes."
-                            : "A query run changed the model. The changes were rolled back; use mode 'dry_run' or 'modify'.",
+                            : "A query run changed the model; " + RolledBackClaim(guard, "the changes were rolled back") + ". Use mode 'dry_run' or 'modify'.",
                         null);
                     return verdict;
                 case AgentRunVerdict.PolicyReadOnly:
@@ -161,7 +161,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                             guard.NotRolledBack.Count > 0
                                 ? "The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in "
                                     + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
-                                : "The pyRevit agent policy changed to 'readonly' during the run; its changes were rolled back.",
+                                : "The pyRevit agent policy changed to 'readonly' during the run; " + RolledBackClaim(guard, "its changes were rolled back") + ".",
                             null);
                     }
                     return verdict;
@@ -232,6 +232,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     context.ErrorMessage + " The host could not roll back the run either, so its changes may remain "
                         + $"in '{doc?.Title}': " + guard.RollbackFailureReason,
                     context.ErrorTraceback);
+        }
+
+        private static string RolledBackClaim(AgentRunGuard guard, string confirmed) {
+            return guard.RollbackUnverifiedTitles.Count == 0
+                ? confirmed
+                : "the host asked Revit to roll them back but could not verify it in "
+                    + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
+                    + ", so check the model";
         }
 
         private static string Titles(IEnumerable<Document> documents) {
