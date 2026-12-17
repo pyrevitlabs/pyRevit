@@ -100,7 +100,10 @@ Honest limits:
   rollback makes the run `rollback_incomplete` too. A flushed stack raises no event for what
   was committed before the flush, while later transactions are still rolled back and listed.
   A group the script assimilated is listed under the group's name, so the host can't tell how
-  many transactions it took back and stops expecting any of the earlier ones.
+  many transactions it took back and stops expecting any of the earlier ones. This leaves two
+  gaps: a borrow followed by a transaction group the script assimilated goes unreported, and
+  several default-named transactions inside one assimilated group can raise a false
+  `rollback_incomplete`. The absence of `rollback_incomplete` is therefore not proof that the model was restored.
 - Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

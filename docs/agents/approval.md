@@ -32,7 +32,9 @@ elements stay borrowed.
 
 The host checks every rollback and reports such a run as `rollback_incomplete` with `status`
 `error`, and the approval prompt warns about it when a run changed or deleted elements of
-such a model. To recover, close the model without saving or synchronizing it, which also
+such a model. The check can miss a borrow that is followed by a transaction group the script
+assimilated, so a run without `rollback_incomplete` is not proof that the model was restored.
+To recover, close the model without saving or synchronizing it, which also
 discards your other unsaved work, and relinquish the borrowed elements. To try a script
 without that risk, run it on a copy opened with **Detach from Central**.
 
