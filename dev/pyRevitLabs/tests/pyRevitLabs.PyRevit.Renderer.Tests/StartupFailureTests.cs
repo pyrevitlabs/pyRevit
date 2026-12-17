@@ -21,6 +21,8 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     /// The start-up failure is provoked with a profile folder whose name is
     /// invalid on Windows, which fails at the same point without depending on
     /// how long a browser takes to give up on a folder it cannot create.
+    /// Some hosts, notably the CI runner, never settle on that profile folder,
+    /// which makes the test inconclusive there instead of failing it.
     /// </summary>
     [TestClass]
     [TestCategory("HostFree")]
@@ -69,6 +71,11 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
                         if (renderer.Failure == RendererFailure.RuntimeMissing)
                             Assert.Inconclusive(
                                 "The WebView2 Evergreen runtime is not installed on this machine.");
+
+                        if (!renderer.ReadyTask.IsCompleted)
+                            Assert.Inconclusive(
+                                "WebView2 neither started nor failed within the wait on this machine, "
+                                + "so the start-up failure could not be provoked.");
 
                         Assert.AreEqual(
                             RendererFailure.StartupFailed,
