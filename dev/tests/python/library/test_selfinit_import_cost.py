@@ -8,16 +8,21 @@ session even though forms are only needed once the button is clicked.
 The loader executes a smartbutton script in a scope whose `__name__` is not
 `__main__` (checked against the IronPython 2.7 engine), so the click-only
 `if __name__ == "__main__":` block is skipped and its imports do not count.
+Imports inside `__selfinit__` itself count, since it runs at load.
 The scan follows imports into the bundle, the extension `lib` folder and
 pyrevitlib, including parent package `__init__` files. Limits: it is static
-and only sees module-level imports; `pyrevit.revit` importing
-`pyrevit.revit.valuecodec` eagerly is a library cost, not checked here.
+and only sees module-level imports and those in the `__selfinit__` body,
+not in helpers it calls; `pyrevit.revit` importing `pyrevit.revit.valuecodec`
+eagerly is a library cost, not checked here. Discovery covers only the
+pyRevitCore and pyRevitTools extensions and `script.py` files that define
+`__selfinit__`.
 """
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
 import ast
+import functools
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +37,15 @@ EXTENSIONS = (
 )
 HEAVY = ("pyrevit.forms",)
 PYREVITLIB = ROOT / "pyrevitlib"
+
+
+@functools.lru_cache(maxsize=None)
+def _parse(path):
+    return ast.parse(path.read_text(encoding="utf-8-sig"))
+
+
+def _is_heavy(name):
+    return any(name == heavy or name.startswith(heavy + ".") for heavy in HEAVY)
 
 
 def _selfinit_scripts():
@@ -54,6 +68,9 @@ def _is_main_guard(node):
 
 def _load_time_statements(body):
     for node in body:
+        if isinstance(node, ast.FunctionDef) and node.name == "__selfinit__":
+            yield from _load_time_statements(node.body)
+            continue
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
         yield node
@@ -78,6 +95,7 @@ def _module_level_imports(tree):
                 yield node.module + "." + alias.name
 
 
+@functools.lru_cache(maxsize=None)
 def _local_modules(name, search_dirs):
     parts = name.split(".")
     for directory in search_dirs:
@@ -93,14 +111,18 @@ def _local_modules(name, search_dirs):
     return []
 
 
+@functools.lru_cache(maxsize=None)
+def _file_imports(path):
+    return tuple(_module_level_imports(_parse(path)))
+
+
 def _heavy_imports(path, search_dirs, seen):
     if path in seen:
         return []
     seen.add(path)
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     found = []
-    for name in _module_level_imports(tree):
-        if name in HEAVY:
+    for name in _file_imports(path):
+        if _is_heavy(name):
             found.append("%s imports %s" % (path.name, name))
             continue
         for local in _local_modules(name, search_dirs):
@@ -110,7 +132,7 @@ def _heavy_imports(path, search_dirs, seen):
 
 def _search_dirs(script):
     extension = next(e for e in EXTENSIONS if e in script.parents)
-    return [script.parent, extension / "lib", PYREVITLIB]
+    return (script.parent, extension / "lib", PYREVITLIB)
 
 
 def test_selfinit_scripts_are_discovered():
@@ -161,3 +183,24 @@ def test_window_module_has_no_undefined_names(module):
         timeout=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _imports(source):
+    return list(_module_level_imports(ast.parse(source)))
+
+
+def test_submodule_imports_of_forms_are_heavy():
+    names = _imports(
+        "import pyrevit.forms.dockable\nfrom pyrevit.forms.base import X\n"
+    )
+    assert all(_is_heavy(name) for name in names)
+    assert not _is_heavy("pyrevit.formsx")
+
+
+def test_imports_inside_selfinit_count_but_other_functions_do_not():
+    source = (
+        "def helper():\n    from pyrevit import forms\n"
+        "def __selfinit__(a, b, c):\n    from pyrevit import forms\n"
+    )
+    assert _imports(source) == ["pyrevit", "pyrevit.forms"]
+    assert _imports("def helper():\n    from pyrevit import forms\n") == []
