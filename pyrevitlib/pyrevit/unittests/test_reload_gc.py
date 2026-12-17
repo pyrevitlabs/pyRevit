@@ -39,7 +39,16 @@ class ReloadGarbageCollectionTests(unittest.TestCase):
     """Regression tests for #4094."""
 
     def setUp(self):
-        """Enable the runtime log file, which is off by default, until cleanup."""
+        """Enable the runtime log file, which is off by default, until cleanup.
+
+        Skips on a read-only admin config, where the setting cannot be saved
+        and the reload would re-read it from disk and switch the log off.
+        """
+        if user_config.is_readonly:
+            self.skipTest(
+                "the config is read-only (admin), so file logging would be "
+                "switched off again by the reload"
+            )
         file_logging_before = user_config.file_logging
         self.addCleanup(self._restore_file_logging, file_logging_before)
         self._set_file_logging(True)
