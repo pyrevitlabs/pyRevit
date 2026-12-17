@@ -263,6 +263,30 @@ class ComparisonTests(unittest.TestCase):
         self.assertIsNone(rows[0].delta_pct)
 
 
+class FailedWarmUpReportTests(unittest.TestCase):
+    """A failed warm-up shows in the default output whatever its duration."""
+
+    def test_fast_failure_survives_the_default_cutoff(self):
+        """A 40 ms failure is kept by the default --min-ms in text and JSON."""
+        failure = "[PERF] agent engine warm-up: exit code 1 in 40 ms"
+        with tempfile.TemporaryDirectory() as directory:
+            a = Path(directory) / "a.log"
+            b = Path(directory) / "b.log"
+            a.write_text("\n".join(_session(10000)) + "\n", encoding="utf-8")
+            b.write_text(
+                "\n".join([*_session(10000), _debug(failure)]) + "\n", encoding="utf-8"
+            )
+            out = StringIO()
+            with redirect_stdout(out):
+                tool.main(["--a", str(a), "--b", str(b)])
+            as_json = StringIO()
+            with redirect_stdout(as_json):
+                tool.main(["--a", str(a), "--b", str(b), "--json"])
+        self.assertIn("Agent warm-up failed (exit code 1)", out.getvalue())
+        phases = [row["phase"] for row in json.loads(as_json.getvalue())]
+        self.assertIn("Agent warm-up failed (exit code 1)", phases)
+
+
 class CommandLineTests(unittest.TestCase):
     """The command line prints the table and the JSON form."""
 

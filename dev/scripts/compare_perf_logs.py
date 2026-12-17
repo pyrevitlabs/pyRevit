@@ -34,6 +34,7 @@ STARTUP_SCRIPT = re.compile(r"^(.+) - StartupScript$")
 BUILD_UI = re.compile(r"^(.+) - BuildUI$")
 SMART_BUTTON = re.compile(r"^(.+?)/SmartButton '(.+)'$")
 PARSE = re.compile(r"^parse '(.+)'$")
+FAILED_WARM_UP = "Agent warm-up failed"
 PRELOAD_PART = re.compile(r"(new engine|cached engine|execute) (\d+)ms")
 WARM_UP = re.compile(r"^\[PERF\] agent engine warm-up: exit code (-?\d+) in (\d+) ms")
 
@@ -128,7 +129,7 @@ def session_phases(messages, trailing=()):
             name = (
                 "Agent warm-up"
                 if exit_code == 0
-                else "Agent warm-up failed (exit code %d)" % exit_code
+                else "%s (exit code %d)" % (FAILED_WARM_UP, exit_code)
             )
             phases[name] = int(match.group(2))
     return phases
@@ -187,14 +188,18 @@ def median_phases(paths):
 def compare(a, b, min_ms):
     """Compare two phase maps.
 
-    Phases whose larger value is under `min_ms` are left out. Rows come sorted
+    Phases whose larger value is under `min_ms` are left out, except failed
+    agent warm-ups, which are always kept. Rows come sorted
     by the absolute difference in milliseconds, largest first, where a phase
     that one side lacks counts as zero there.
     """
     rows = []
     for phase in set(a) | set(b):
         x, y = a.get(phase), b.get(phase)
-        if max(v for v in (x, y) if v is not None) < min_ms:
+        if (
+            not phase.startswith(FAILED_WARM_UP)
+            and max(v for v in (x, y) if v is not None) < min_ms
+        ):
             continue
         pct = (y - x) / x * 100.0 if x and y is not None else None
         rows.append(Row(phase, x, y, pct))
