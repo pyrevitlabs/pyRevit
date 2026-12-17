@@ -47,12 +47,16 @@ class Row(NamedTuple):
         a: Median milliseconds of side A, or None when A has no such phase.
         b: Median milliseconds of side B, or None when B has no such phase.
         delta_pct: B against A in percent, or None when a side is missing or A is zero.
+        a_samples: Number of logs of side A that have the phase, or None when unknown.
+        b_samples: Number of logs of side B that have the phase, or None when unknown.
     """
 
     phase: str
     a: float | None
     b: float | None
     delta_pct: float | None
+    a_samples: int | None = None
+    b_samples: int | None = None
 
 
 def read_messages(path):
@@ -142,7 +146,8 @@ def _record_child(phases, name, ms):
         return
     match = PARSE.match(name)
     if match:
-        phases["ParseAllExtensions/" + match.group(1)] = ms
+        extension = match.group(1).removesuffix(".extension")
+        phases["ParseAllExtensions/" + extension] = ms
 
 
 def _record_step(phases, name, ms, detail):
@@ -163,21 +168,36 @@ def _record_step(phases, name, ms, detail):
 def parse_log(path):
     """Return the phases of the last session of a runtime log.
 
+    A reload that started after the last `Session loaded` line and never
+    logged its own is reported on stderr, because the phases then belong to
+    the previous load.
+
     Raises:
         SystemExit: The log holds no `Session loaded` line.
     """
     session, trailing = last_session(read_messages(path))
     if not session:
         raise SystemExit("no 'Session loaded' line in " + path)
+    if any(RELOAD_START.match(message) for message in trailing):
+        print(
+            "warning: %s: a reload started after the last 'Session loaded' line "
+            "and did not finish; the previous load is reported" % path,
+            file=sys.stderr,
+        )
     return session_phases(session, trailing)
 
 
-def median_phases(paths):
-    """Reduce the last sessions of several logs to the median per phase.
+def parse_logs(paths):
+    """Return the phases of the last session of each log."""
+    return [parse_log(path) for path in paths]
 
-    A phase that only some logs have is the median of those logs.
+
+def median_phases(sessions):
+    """Reduce per-log phase maps to the median per phase.
+
+    A phase that only some logs have is the median of those logs; see
+    `sample_counts` for how many.
     """
-    sessions = [parse_log(path) for path in paths]
     names = {name for session in sessions for name in session}
     return {
         name: statistics.median(s[name] for s in sessions if name in s)
@@ -185,13 +205,20 @@ def median_phases(paths):
     }
 
 
-def compare(a, b, min_ms):
+def sample_counts(sessions):
+    """Return, per phase, the number of per-log phase maps that have it."""
+    names = {name for session in sessions for name in session}
+    return {name: sum(name in s for s in sessions) for name in names}
+
+
+def compare(a, b, min_ms, a_counts=None, b_counts=None):
     """Compare two phase maps.
 
     Phases whose larger value is under `min_ms` are left out, except failed
     agent warm-ups, which are always kept. Rows come sorted
     by the absolute difference in milliseconds, largest first, where a phase
-    that one side lacks counts as zero there.
+    that one side lacks counts as zero there. The optional counts, from
+    `sample_counts`, fill in how many logs each median is taken over.
     """
     rows = []
     for phase in set(a) | set(b):
@@ -202,22 +229,36 @@ def compare(a, b, min_ms):
         ):
             continue
         pct = (y - x) / x * 100.0 if x and y is not None else None
-        rows.append(Row(phase, x, y, pct))
+        rows.append(
+            Row(
+                phase,
+                x,
+                y,
+                pct,
+                a_counts.get(phase) if a_counts else None,
+                b_counts.get(phase) if b_counts else None,
+            )
+        )
     rows.sort(key=lambda row: (-abs((row.b or 0) - (row.a or 0)), row.phase))
     return rows
 
 
 def render(rows):
     """Format rows as a fixed-width text table."""
-    lines = ["%-64s %10s %10s %9s" % ("phase", "A ms", "B ms", "delta %")]
+    lines = ["%-64s %10s %10s %9s %7s" % ("phase", "A ms", "B ms", "delta %", "n A/B")]
     for row in rows:
         lines.append(
-            "%-64s %10s %10s %9s"
+            "%-64s %10s %10s %9s %7s"
             % (
                 row.phase,
                 "-" if row.a is None else "%.0f" % row.a,
                 "-" if row.b is None else "%.0f" % row.b,
                 "n/a" if row.delta_pct is None else "%+.1f" % row.delta_pct,
+                "%s/%s"
+                % (
+                    "-" if row.a_samples is None else row.a_samples,
+                    "-" if row.b_samples is None else row.b_samples,
+                ),
             )
         )
     return "\n".join(lines)
@@ -250,7 +291,15 @@ def main(argv=None):
     )
     parser.add_argument("--json", action="store_true", help="print the rows as JSON")
     args = parser.parse_args(argv)
-    rows = compare(median_phases(args.a), median_phases(args.b), args.min_ms)
+    a_sessions = parse_logs(args.a)
+    b_sessions = parse_logs(args.b)
+    rows = compare(
+        median_phases(a_sessions),
+        median_phases(b_sessions),
+        args.min_ms,
+        sample_counts(a_sessions),
+        sample_counts(b_sessions),
+    )
     if args.json:
         print(json.dumps([row._asdict() for row in rows], indent=2))
     else:

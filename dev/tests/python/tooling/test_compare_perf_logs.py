@@ -8,7 +8,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -35,7 +35,7 @@ def _session(total, preload=6000, build_ui=1700, extras=()):
             % (preload, preload - 200)
         ),
         _debug("[PERF] ParseAllExtensions: 400ms (2 ui, 0 lib)"),
-        _debug("[PERF]   parse 'pyRevitCore': 120ms"),
+        _debug("[PERF]   parse 'pyRevitCore.extension': 120ms"),
         _debug("[PERF]   1 under 10ms: 5ms"),
         _debug("[PERF] pyRevitCore - Build: 70ms, Load: 3ms"),
         _debug(
@@ -186,6 +186,26 @@ class SessionSelectionTests(unittest.TestCase):
             phases = tool.parse_log(path)
         self.assertEqual({"Session loaded": 2000}, phases)
 
+    def test_unfinished_reload_warns_on_stderr(self):
+        """A reload that never logged Session loaded is reported on stderr."""
+        trailing = [INFO + RELOAD_START, _debug("[PERF] Preload: 1ms (execute 1ms)")]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, "a.log", [*_session(14000), *trailing])
+            err = StringIO()
+            with redirect_stderr(err):
+                phases = tool.parse_log(path)
+        self.assertEqual(14000, phases["Session loaded"])
+        self.assertIn("did not finish", err.getvalue())
+
+    def test_finished_log_does_not_warn(self):
+        """A log whose last load finished prints no warning."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, "a.log", _session(14000))
+            err = StringIO()
+            with redirect_stderr(err):
+                tool.parse_log(path)
+        self.assertEqual("", err.getvalue())
+
     def test_unfinished_trailing_session_is_ignored(self):
         """Unfinished trailing session is ignored."""
         with tempfile.TemporaryDirectory() as directory:
@@ -230,8 +250,33 @@ class ComparisonTests(unittest.TestCase):
                 path = Path(directory) / ("a%d.log" % index)
                 path.write_text("\n".join(_session(total)) + "\n", encoding="utf-8")
                 paths.append(str(path))
-            phases = tool.median_phases(paths)
+            phases = tool.median_phases(tool.parse_logs(paths))
         self.assertEqual(12000, phases["Session loaded"])
+
+    def test_sample_counts_show_phases_missing_from_some_logs(self):
+        """A median over a subset of the logs reports how many logs it used."""
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            for index, extras in enumerate(([], [], [_debug("[PERF] Odd: 90ms")])):
+                path = Path(directory) / ("a%d.log" % index)
+                path.write_text(
+                    "\n".join(_session(10000, extras=extras)) + "\n", encoding="utf-8"
+                )
+                paths.append(str(path))
+            sessions = tool.parse_logs(paths)
+        counts = tool.sample_counts(sessions)
+        self.assertEqual(3, counts["Session loaded"])
+        self.assertEqual(1, counts["Odd"])
+        rows = tool.compare(
+            tool.median_phases(sessions),
+            tool.median_phases(sessions),
+            0,
+            counts,
+            counts,
+        )
+        row = next(row for row in rows if row.phase == "Odd")
+        self.assertEqual((1, 1), (row.a_samples, row.b_samples))
+        self.assertIn("1/1", tool.render([row]))
 
     def test_percent_delta_and_order(self):
         """Percent delta and order."""
@@ -249,7 +294,7 @@ class ComparisonTests(unittest.TestCase):
         rows = tool.compare({"a": 100}, {"b": 300}, 0)
         self.assertEqual(
             [("b", None, 300, None), ("a", 100, None, None)],
-            [tuple(row) for row in rows],
+            [tuple(row)[:4] for row in rows],
         )
 
     def test_min_ms_hides_small_phases_on_both_sides(self):
