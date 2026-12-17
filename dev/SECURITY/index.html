@@ -11317,6 +11317,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported Versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reporting-a-vulnerability" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11398,6 +11409,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported Versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reporting-a-vulnerability" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11474,12 +11496,34 @@
 
 
 <h1 id="security-policy">Security Policy</h1>
-<blockquote>
-<p>Note that the most up to date code is located in the develop branch. Every 6 months to 12 months, the develop branch is merged to the master branch and new releases are integrated.</p>
-</blockquote>
+<h2 id="supported-versions">Supported Versions</h2>
+<p>Security fixes are made on the <code>develop</code> branch and ship with the next release. Earlier releases do not receive fixes.</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Supported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latest <a href="https://github.com/pyrevitlabs/pyRevit/releases">release</a></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>WIP builds from <code>develop</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Earlier releases</td>
+<td>No, upgrade to the latest release</td>
+</tr>
+</tbody>
+</table>
+<p><a href="../ci-cd/">CI/CD and release flow</a> describes how <code>develop</code> and <code>master</code> turn into WIP builds and releases.</p>
 <h2 id="reporting-a-vulnerability">Reporting a Vulnerability</h2>
 <p><strong>Please do not report security vulnerabilities through public pyRevit GitHub issues, discussions, or pull requests.</strong></p>
-<p>Instead, please send an email to eirannejad+pyrevitsecurity[@]gmail.com .</p>
+<p>Instead, report it privately with the <a href="https://github.com/pyrevitlabs/pyRevit/security/advisories/new">vulnerability report form</a> of the repository. If you can not use GitHub, send an email to hello@pyrevitlabs.io.</p>
 <p>Please include as much of the information listed below as you can to help us better understand and resolve the issue:</p>
 <ul>
 <li>The type of issue (e.g., buffer overflow, SQL injection, or cross-site scripting)</li>

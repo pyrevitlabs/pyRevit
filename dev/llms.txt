@@ -4,9 +4,10 @@
 - [pyRevit Output Window](https://docs.pyrevitlabs.io/dev/reference/pyrevit/output/): Access and utilize the output window in pyRevit commands.
 - [User Configuration Management](https://docs.pyrevitlabs.io/dev/reference/pyrevit/userconfig/): Manage user configurations for pyRevit with examples.
 - [pyRevit Architecture Guide](https://docs.pyrevitlabs.io/dev/architecture/): Overview of pyRevit architecture for contributors and users.
-- [Security Policy](https://docs.pyrevitlabs.io/dev/SECURITY/): Report security vulnerabilities via email, not GitHub issues.
+- [Security Policy](https://docs.pyrevitlabs.io/dev/SECURITY/): Report security vulnerabilities privately, not in public GitHub issues.
 - [Contributing to pyRevit](https://docs.pyrevitlabs.io/dev/CONTRIBUTING/): Guide for contributing to the pyRevit project effectively.
 - [Code of Conduct](https://docs.pyrevitlabs.io/dev/CODE_OF_CONDUCT/): A guide for maintaining a respectful and inclusive community.
+- [Credits](https://docs.pyrevitlabs.io/dev/CREDITS/): The people, supporters and open source projects behind pyRevit.
 - [pyRevit Repository Structure](https://docs.pyrevitlabs.io/dev/repo-organization/): Overview of pyRevit repository structure and organization.
 - [pyRevit Developer Guide](https://docs.pyrevitlabs.io/dev/dev-guide/): Guide for setting up pyRevit development environment and contributions.
 - [Extensions](https://docs.pyrevitlabs.io/dev/extensions/): Bundle structure, bundle.yaml keys, script engines, hooks and the __revit__ handle.
