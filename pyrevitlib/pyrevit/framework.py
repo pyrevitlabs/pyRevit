@@ -143,10 +143,17 @@ def _resolve_assembly_file(asm_file):
 
 
 def _find_loaded_assembly(asm_path):
+    from System.Runtime.Loader import AssemblyLoadContext
+
     full_path = op.normpath(asm_path)
     for assembly in AppDomain.CurrentDomain.GetAssemblies():
-        if not assembly.IsDynamic and System.String.Equals(
-            assembly.Location, full_path, System.StringComparison.OrdinalIgnoreCase
+        if (
+            not assembly.IsDynamic
+            and System.String.Equals(
+                assembly.Location, full_path, System.StringComparison.OrdinalIgnoreCase
+            )
+            and AssemblyLoadContext.GetLoadContext(assembly)
+            == AssemblyLoadContext.Default
         ):
             return assembly
     return None
@@ -157,8 +164,9 @@ def _add_ipy_file_reference(asm_file):
 
     ``clr.AddReferenceToFileAndPath`` ends in ``Assembly.LoadFile``, which on
     .NET 8 and later loads a second copy of a file the pyRevit loader already
-    loaded, so there a loaded file is referenced as it is. .NET Framework
-    hands back the loaded copy by itself.
+    loaded, so there a file loaded in the default load context is referenced
+    as it is. Copies in other load contexts, such as the isolated Roslyn one,
+    are never reused. .NET Framework hands back the loaded copy by itself.
 
     Note: appends the file's folder to ``sys.path`` without deduplicating it.
     """

@@ -247,6 +247,7 @@ class ImportTests(unittest.TestCase):
         from pyrevit import framework
 
         path = framework.get_dll_file("pyRevitLabs.Emojis")
+        self.assertEqual(1, _copies_loaded_from(path), "not preloaded by the loader")
 
         framework.add_reference_to_file(path)
 
@@ -256,10 +257,11 @@ class ImportTests(unittest.TestCase):
         """The engine DLLs the framework references are not duplicated. PB-281."""
         from pyrevit import framework
 
-        for name in ("ipy_dllpath", "wpf_dllpath", "sqlite3_dllpath"):
-            path = getattr(framework, name, None)
-            if path:
-                self.assertLessEqual(_copies_loaded_from(path), 1, path)
+        paths = [framework.ipy_dllpath, framework.sqlite3_dllpath]
+        if IRONPY:
+            paths.append(framework.wpf_dllpath)
+        for path in paths:
+            self.assertEqual(1, _copies_loaded_from(path), path)
 
     def test_interop_native_module_imports(self):
         """Interop modules that load native/external binaries (opt-in)."""
