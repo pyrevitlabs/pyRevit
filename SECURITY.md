@@ -16,7 +16,7 @@ Security fixes are made on the `develop` branch and ship with the next release. 
 
 **Please do not report security vulnerabilities through public pyRevit GitHub issues, discussions, or pull requests.**
 
-Instead, report it privately with the **Report a vulnerability** button on the [Security tab](https://github.com/pyrevitlabs/pyRevit/security) of the repository. If you can not use GitHub, send an email to hello@pyrevitlabs.io.
+Instead, report it privately with the [vulnerability report form](https://github.com/pyrevitlabs/pyRevit/security/advisories/new) of the repository. If you can not use GitHub, send an email to hello@pyrevitlabs.io.
 
 Please include as much of the information listed below as you can to help us better understand and resolve the issue:
 
