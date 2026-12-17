@@ -78,7 +78,9 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(1700, phases["BuildUI/pyRevitCore"])
         self.assertEqual(600, phases["BuildUI/pyRevitTools"])
         self.assertEqual(1210, phases["SmartButton/pyRevitCore/Update"])
-        self.assertEqual(49000, phases["Revit running before pyRevit startup"])
+        self.assertEqual(
+            49000, phases["Revit running before pyRevit startup (not in total)"]
+        )
         self.assertEqual(120, phases["Unaccounted"])
 
     def test_cached_engine_detail_is_split(self):
@@ -196,6 +198,27 @@ class SessionSelectionTests(unittest.TestCase):
                 phases = tool.parse_log(path)
         self.assertEqual(14000, phases["Session loaded"])
         self.assertIn("did not finish", err.getvalue())
+
+    def test_warm_up_after_an_unfinished_reload_is_ignored(self):
+        """A warm-up logged after the unfinished reload's start is not used."""
+        warm_up = "[PERF] agent engine warm-up: exit code 0 in %d ms"
+        trailing = [
+            _debug(warm_up % 1000),
+            INFO + RELOAD_START,
+            _debug(warm_up % 5),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write(directory, "a.log", [*_session(14000), *trailing])
+            with redirect_stderr(StringIO()):
+                phases = tool.parse_log(path)
+        self.assertEqual(1000, phases["Agent warm-up"])
+
+    def test_missing_log_is_a_clean_error(self):
+        """A log path that does not exist ends in a message and a nonzero exit."""
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(SystemExit) as raised:
+                tool.parse_log(str(Path(directory) / "absent.log"))
+        self.assertIn("cannot read", str(raised.exception))
 
     def test_finished_log_does_not_warn(self):
         """A log whose last load finished prints no warning."""

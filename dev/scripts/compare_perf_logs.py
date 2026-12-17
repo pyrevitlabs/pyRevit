@@ -7,9 +7,10 @@ per phase, and prints the phases of side A (the baseline) against side B (the
 candidate) with the percent delta.
 
 The line formats come from `SessionManagerService.cs`, `UIManagerService.cs`
-and `SmartButtonScriptInitializer.cs` in `dev/pyRevitLoader`, and the agent
-warm-up line from `AgentHost.cs`. A change to one of those emitters needs the
-matching change to the patterns here.
+and `SmartButtonScriptInitializer.cs` in `dev/pyRevitLoader`, the reload line
+from `pyrevitlib/pyrevit/loader/sessionmgr.py`, and the agent warm-up line from
+`AgentHost.cs`. A change to one of those emitters needs the matching change to
+the patterns here.
 
 Example:
     python dev/scripts/compare_perf_logs.py --a prev1.log prev2.log --b cand1.log cand2.log
@@ -159,7 +160,7 @@ def _record_step(phases, name, ms, detail):
     if match:
         phases["BuildUI/" + match.group(1)] = ms
         return
-    phases[name] = ms
+    phases[name + (" (not in total)" if detail == "not in total" else "")] = ms
     if name == "Preload" and detail:
         for part, part_ms in PRELOAD_PART.findall(detail):
             phases["Preload/" + part] = int(part_ms)
@@ -170,18 +171,28 @@ def parse_log(path):
 
     A reload that started after the last `Session loaded` line and never
     logged its own is reported on stderr, because the phases then belong to
-    the previous load.
+    the previous load. Warm-up lines after that reload's start belong to the
+    unfinished load and are ignored.
 
     Raises:
-        SystemExit: The log holds no `Session loaded` line.
+        SystemExit: The log cannot be read or holds no `Session loaded` line.
     """
-    session, trailing = last_session(read_messages(path))
+    try:
+        messages = read_messages(path)
+    except OSError as error:
+        raise SystemExit("cannot read %s: %s" % (path, error.strerror or error))
+    session, trailing = last_session(messages)
     if not session:
         raise SystemExit("no 'Session loaded' line in " + path)
-    if any(RELOAD_START.match(message) for message in trailing):
+    unfinished = next(
+        (i for i, message in enumerate(trailing) if RELOAD_START.match(message)), None
+    )
+    if unfinished is not None:
+        trailing = trailing[:unfinished]
         print(
             "warning: %s: a reload started after the last 'Session loaded' line "
-            "and did not finish; the previous load is reported" % path,
+            "and did not finish; the previous load is reported, and warm-up "
+            "lines after the reload start are ignored" % path,
             file=sys.stderr,
         )
     return session_phases(session, trailing)
