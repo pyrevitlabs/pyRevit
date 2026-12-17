@@ -13,6 +13,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         /// <remarks>
         /// Messages from pyRevit loggers go to the engine's error stream, not to an output window.
+        /// Loggers may write from any thread, so entries are serialized on the error writer.
         /// </remarks>
         public static void ConfigureIronPythonEngine(Microsoft.Scripting.Hosting.ScriptEngine engine, UIApplication uiapp, IList<string> searchPaths) {
             var scriptData = new ScriptData {
@@ -31,7 +32,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 Arguments = new List<string>(),
                 Variables = new Dictionary<string, object>(),
                 EngineConfigs = "{\"clean\":false,\"full_frame\":false,\"persistent\":true}",
-                LogSink = entry => WriteLogEntry(engine, entry),
+                LogSink = entry => WriteLogEntry(engine.Runtime.IO.ErrorWriter, entry),
             };
 
             var runtime = new ScriptRuntime(scriptData, configs);
@@ -51,10 +52,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             IronPythonEngine.InjectBuiltins(engine, runtime, recoveredFromCache: false, typeId: "pyrevit-interactive-shell");
         }
 
-        private static void WriteLogEntry(Microsoft.Scripting.Hosting.ScriptEngine engine, string entry) {
-            var console = engine.Runtime.IO.ErrorWriter;
-            console.WriteLine(entry);
-            console.Flush();
+        internal static void WriteLogEntry(System.IO.TextWriter writer, string entry) {
+            lock (writer) {
+                writer.WriteLine(entry);
+                writer.Flush();
+            }
         }
     }
 }
