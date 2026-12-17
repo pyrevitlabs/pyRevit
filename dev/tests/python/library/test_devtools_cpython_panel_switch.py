@@ -1,4 +1,4 @@
-"""Host-free checks that DevTools registers its CPython pane only on opt-in."""
+"""Host-free checks that DevTools registers its CPython pane only on opt-in (issue #4334)."""
 
 import os
 import runpy
@@ -6,6 +6,8 @@ import sys
 import unittest
 from types import ModuleType
 from unittest import mock
+
+import pytest
 
 
 TEST_ENVIRONMENT = "HostFree"
@@ -55,6 +57,7 @@ def _modules(sections, panel, user_config=None):
     }
 
 
+@pytest.mark.regression
 class CPythonPanelSwitchTests(unittest.TestCase):
     def _run_startup(self, sections):
         panel = ModuleType("cpython_dockable_panel")
