@@ -123,6 +123,8 @@ class ParsingTests(unittest.TestCase):
 class SessionSelectionTests(unittest.TestCase):
     """The last session of a log is the one that is measured."""
 
+    TEST_LEVEL = "Integration"
+
     def _write(self, directory, name, lines):
         path = Path(directory) / name
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -265,6 +267,41 @@ class SessionSelectionTests(unittest.TestCase):
 class ComparisonTests(unittest.TestCase):
     """Medians, percent deltas and filtering."""
 
+    def test_percent_delta_and_order(self):
+        """Percent delta and order."""
+        rows = tool.compare(
+            {"Session loaded": 10000, "Preload": 5000},
+            {"Session loaded": 12500, "Preload": 5050},
+            0,
+        )
+        self.assertEqual(["Session loaded", "Preload"], [row.phase for row in rows])
+        self.assertAlmostEqual(25.0, rows[0].delta_pct)
+        self.assertAlmostEqual(1.0, rows[1].delta_pct)
+
+    def test_phase_on_one_side_has_no_percent(self):
+        """Phase on one side has no percent."""
+        rows = tool.compare({"a": 100}, {"b": 300}, 0)
+        self.assertEqual(
+            [("b", None, 300, None), ("a", 100, None, None)],
+            [tuple(row)[:4] for row in rows],
+        )
+
+    def test_min_ms_hides_small_phases_on_both_sides(self):
+        """Min ms hides small phases on both sides."""
+        rows = tool.compare({"small": 10, "big": 100}, {"small": 20, "big": 100}, 50)
+        self.assertEqual(["big"], [row.phase for row in rows])
+
+    def test_zero_baseline_has_no_percent(self):
+        """Zero baseline has no percent."""
+        rows = tool.compare({"x": 0}, {"x": 80}, 0)
+        self.assertIsNone(rows[0].delta_pct)
+
+
+class ComparisonFromLogsTests(unittest.TestCase):
+    """Medians and sample counts over log files."""
+
+    TEST_LEVEL = "Integration"
+
     def test_median_across_logs(self):
         """Median across logs."""
         with tempfile.TemporaryDirectory() as directory:
@@ -301,38 +338,11 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual((1, 1), (row.a_samples, row.b_samples))
         self.assertIn("1/1", tool.render([row]))
 
-    def test_percent_delta_and_order(self):
-        """Percent delta and order."""
-        rows = tool.compare(
-            {"Session loaded": 10000, "Preload": 5000},
-            {"Session loaded": 12500, "Preload": 5050},
-            0,
-        )
-        self.assertEqual(["Session loaded", "Preload"], [row.phase for row in rows])
-        self.assertAlmostEqual(25.0, rows[0].delta_pct)
-        self.assertAlmostEqual(1.0, rows[1].delta_pct)
-
-    def test_phase_on_one_side_has_no_percent(self):
-        """Phase on one side has no percent."""
-        rows = tool.compare({"a": 100}, {"b": 300}, 0)
-        self.assertEqual(
-            [("b", None, 300, None), ("a", 100, None, None)],
-            [tuple(row)[:4] for row in rows],
-        )
-
-    def test_min_ms_hides_small_phases_on_both_sides(self):
-        """Min ms hides small phases on both sides."""
-        rows = tool.compare({"small": 10, "big": 100}, {"small": 20, "big": 100}, 50)
-        self.assertEqual(["big"], [row.phase for row in rows])
-
-    def test_zero_baseline_has_no_percent(self):
-        """Zero baseline has no percent."""
-        rows = tool.compare({"x": 0}, {"x": 80}, 0)
-        self.assertIsNone(rows[0].delta_pct)
-
 
 class FailedWarmUpReportTests(unittest.TestCase):
     """A failed warm-up shows in the default output whatever its duration."""
+
+    TEST_LEVEL = "Integration"
 
     def test_fast_failure_survives_the_default_cutoff(self):
         """A 40 ms failure is kept by the default --min-ms in text and JSON."""
@@ -357,6 +367,8 @@ class FailedWarmUpReportTests(unittest.TestCase):
 
 class CommandLineTests(unittest.TestCase):
     """The command line prints the table and the JSON form."""
+
+    TEST_LEVEL = "Integration"
 
     def run_main(self, *extra):
         """Run main."""
