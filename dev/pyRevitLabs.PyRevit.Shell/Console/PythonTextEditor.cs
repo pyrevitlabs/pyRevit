@@ -40,15 +40,18 @@ namespace PythonConsoleControl
         volatile bool lineOpen;
         volatile bool awaitingInput;
         bool lineAbovePromptOpen;
+        readonly object promptStateLock = new object();
 
         sealed class PendingWrite
         {
-            public PendingWrite(bool abovePrompt)
+            public PendingWrite(bool abovePrompt, bool moveToEnd)
             {
                 AbovePrompt = abovePrompt;
+                MoveToEnd = moveToEnd;
             }
 
             public bool AbovePrompt { get; }
+            public bool MoveToEnd { get; }
             public StringBuilder Text { get; } = new StringBuilder();
         }
 
@@ -127,27 +130,36 @@ namespace PythonConsoleControl
 
         internal void WritePrompt(string prompt)
         {
-            if (lineOpen) Write("\n");
-            Write(prompt);
-            lineOpen = false;
-            awaitingInput = true;
+            lock (promptStateLock)
+            {
+                if (lineOpen) Write("\n");
+                Write(prompt);
+                lineOpen = false;
+                awaitingInput = true;
+            }
         }
 
         internal void EndInput()
         {
-            lineOpen = false;
-            awaitingInput = false;
+            lock (promptStateLock)
+            {
+                lineOpen = false;
+                awaitingInput = false;
+            }
         }
 
         internal void WriteScriptOutput(string text)
         {
-            if (!awaitingInput)
+            lock (promptStateLock)
             {
-                Write(text);
-                return;
+                if (!awaitingInput)
+                {
+                    Write(text);
+                    return;
+                }
+                text = NormalizeText(text);
+                if (!disposed && text.Length > 0) Enqueue(text, true, true);
             }
-            text = NormalizeText(text);
-            if (!disposed && text.Length > 0) Enqueue(text, true, true);
         }
 
         void TrackOpenLine(string text)
@@ -155,9 +167,16 @@ namespace PythonConsoleControl
             if (text.Length > 0) lineOpen = !text.EndsWith("\n");
         }
 
+        /// <summary>
+        /// Whether text is queued that will land on the input line. Output queued above the prompt
+        /// does not count: the typed command stays on the last line and can be submitted meanwhile.
+        /// </summary>
         public bool WriteInProgress
         {
-            get { return writeInProgress; }
+            get
+            {
+                lock (writeBuffer) return writeBuffer.Exists(write => !write.AbovePrompt);
+            }
         }
 
         public ICollection<CommandBinding> CommandBindings
@@ -197,20 +216,20 @@ namespace PythonConsoleControl
         {
             lock (writeBuffer)
             {
-                if (writeBuffer.Count == 0 || writeBuffer[writeBuffer.Count - 1].AbovePrompt != abovePrompt)
-                    writeBuffer.Add(new PendingWrite(abovePrompt));
+                var last = writeBuffer.Count == 0 ? null : writeBuffer[writeBuffer.Count - 1];
+                if (last == null || last.AbovePrompt != abovePrompt || last.MoveToEnd != moveToEnd)
+                    writeBuffer.Add(new PendingWrite(abovePrompt, moveToEnd));
                 writeBuffer[writeBuffer.Count - 1].Text.Append(text);
             }
             if (!writeInProgress)
             {
                 writeInProgress = true;
-                ThreadPool.QueueUserWorkItem(new WaitCallback(CheckAndOutputWriteBuffer), moveToEnd);
+                ThreadPool.QueueUserWorkItem(new WaitCallback(CheckAndOutputWriteBuffer));
             }
         }
 
         private void CheckAndOutputWriteBuffer(Object stateInfo)
         {
-            bool moveToEnd = (bool)stateInfo;
             using var writeCompletedEvent = new AutoResetEvent(false);
             Action action = new Action(delegate()
             {
@@ -231,7 +250,7 @@ namespace PythonConsoleControl
                             continue;
                         }
                         lineAbovePromptOpen = false;
-                        if (moveToEnd) MoveToEnd();
+                        if (write.MoveToEnd) MoveToEnd();
                         PerformTextInput(write.Text.ToString());
                     }
                 }

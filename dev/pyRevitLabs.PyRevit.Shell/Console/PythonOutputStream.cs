@@ -77,6 +77,7 @@ namespace PythonConsoleControl
             {
                 var hex = match.Value.Substring(2);
                 int charValue = Convert.ToInt32(hex, 16);
+                if (charValue >= 0xD800 && charValue <= 0xDFFF) return match.Value;
                 return char.ConvertFromUtf32(charValue);
             });
         }

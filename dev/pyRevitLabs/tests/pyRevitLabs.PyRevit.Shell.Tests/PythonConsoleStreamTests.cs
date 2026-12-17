@@ -104,6 +104,35 @@ namespace pyRevitLabs.PyRevit.Shell.Tests {
             });
         }
 
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public Task SurrogateEscapesInOutputStayLiteralAsync() {
+            return WithConsoleAsync(async (host, readTextAsync) => {
+                await Task.Run(() => {
+                    host.Engine.Runtime.IO.ErrorWriter.Write("payload: \\ud83d\\ude00 end-mark");
+                    host.Engine.Runtime.IO.ErrorWriter.Flush();
+                });
+                await AssertEventuallyContainsAsync(readTextAsync, "payload: \\ud83d\\ude00 end-mark");
+            });
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public Task OnlyWritesToTheInputLineBlockSubmittingAsync() {
+            return WithConsoleAsync(async (host, readTextAsync) => {
+                await AssertEventuallyContainsAsync(readTextAsync, ">>> ");
+                var blocked = await host.Editor.textArea.Dispatcher.InvokeAsync(() => {
+                    host.Engine.Runtime.IO.OutputWriter.Write("background-mark\n");
+                    host.Engine.Runtime.IO.OutputWriter.Flush();
+                    var afterOutputAbovePrompt = host.Editor.WriteInProgress;
+                    host.Editor.Write("pasted");
+                    return new[] { afterOutputAbovePrompt, host.Editor.WriteInProgress };
+                });
+                Assert.False(blocked[0]);
+                Assert.True(blocked[1]);
+            });
+        }
+
         static async Task AssertEventuallyContainsAsync(Func<Task<string>> readTextAsync, string expected) {
             var waited = Stopwatch.StartNew();
             var text = await readTextAsync();

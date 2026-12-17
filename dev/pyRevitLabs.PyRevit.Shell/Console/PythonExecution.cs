@@ -126,9 +126,11 @@ namespace PythonConsoleControl {
                         });
                         try { command(); }
                         finally {
-                            StopWindow?.End();
-                            engine.SetTrace(null);
-                            FlushLineBufferedStreams(engine);
+                            try { FlushLineBufferedStreams(engine); }
+                            finally {
+                                StopWindow?.End();
+                                engine.SetTrace(null);
+                            }
                         }
                     }
                     finally { Monitor.Exit(engineLock); }
