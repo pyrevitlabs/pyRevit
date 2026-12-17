@@ -41,7 +41,11 @@ class CatalogDataTests(unittest.TestCase):
     def test_partial_years_never_overlap_available_years(self):
         """A year cannot be both fully available and only partially available."""
         catalog = checker.Catalog(self.catalog)
-        overlaps = []
+        overlaps = [
+            "instance member " + name
+            for name, entry in catalog.instance_members.items()
+            if catalog.partial(entry) & catalog.avail(entry)
+        ]
         for type_name, type_entry in catalog.types.items():
             entries = {type_name: type_entry}
             for member, member_entry in type_entry.get("members", {}).items():
