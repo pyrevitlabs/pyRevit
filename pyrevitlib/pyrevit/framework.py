@@ -8,6 +8,7 @@ Examples:
 
 # pylint: disable=W0703,C0302,C0103,W0614,E0401,W0611,C0413,ungrouped-imports
 import os.path as op
+import sys
 from pyrevit.compat import IRONPY, NETCORE, PY2
 from pyrevit._perf import mark as _perfmark
 
@@ -133,10 +134,56 @@ ASSEMBLY_FILE_TYPE = "dll"
 ASSEMBLY_FILE_EXT = ".dll"
 
 
+def _resolve_assembly_file(asm_file):
+    # assembly names can contain dots (IxMilia.Dxf), so detect the
+    # extension by suffix, not by splitext
+    if not op.isfile(asm_file) and not asm_file.lower().endswith(ASSEMBLY_FILE_EXT):
+        asm_file += ASSEMBLY_FILE_EXT
+    return asm_file
+
+
+def _find_loaded_assembly(asm_path):
+    from System.Runtime.Loader import AssemblyLoadContext
+
+    full_path = op.normpath(asm_path)
+    for assembly in AppDomain.CurrentDomain.GetAssemblies():
+        if (
+            not assembly.IsDynamic
+            and System.String.Equals(
+                assembly.Location, full_path, System.StringComparison.OrdinalIgnoreCase
+            )
+            and AssemblyLoadContext.GetLoadContext(assembly)
+            == AssemblyLoadContext.Default
+        ):
+            return assembly
+    return None
+
+
+def _add_ipy_file_reference(asm_file):
+    """Reference an assembly file on IronPython, keeping one copy of it loaded.
+
+    ``clr.AddReferenceToFileAndPath`` ends in ``Assembly.LoadFile``, which on
+    .NET 8 and later loads a second copy of a file the pyRevit loader already
+    loaded, so there a file loaded in the default load context is referenced
+    as it is. Copies in other load contexts, such as the isolated Roslyn one,
+    are never reused. .NET Framework hands back the loaded copy by itself.
+
+    Note: appends the file's folder to ``sys.path`` without deduplicating it.
+    """
+    loaded = None
+    if NETCORE:
+        loaded = _find_loaded_assembly(_resolve_assembly_file(asm_file))
+    if loaded is None:
+        clr.AddReferenceToFileAndPath(asm_file)
+    else:
+        clr.AddReference(loaded)
+        sys.path.append(op.dirname(loaded.Location))
+
+
 ipy_assmname = "{prefix}IronPython".format(prefix=eng.EnginePrefix)
 ipy_dllpath = op.join(eng.EnginePath, ipy_assmname + ASSEMBLY_FILE_EXT)
 if IRONPY:
-    clr.AddReferenceToFileAndPath(ipy_dllpath)
+    _add_ipy_file_reference(ipy_dllpath)
 else:
     clr.AddReference(ipy_assmname)
 
@@ -146,7 +193,7 @@ import IronPython
 if IRONPY:
     wpf_assmname = "{prefix}IronPython.Wpf".format(prefix=eng.EnginePrefix)
     wpf_dllpath = op.join(eng.EnginePath, wpf_assmname + ASSEMBLY_FILE_EXT)
-    clr.AddReferenceToFileAndPath(wpf_dllpath)
+    _add_ipy_file_reference(wpf_dllpath)
     import wpf
 else:
     from pyrevit import _cpython_wpf as wpf
@@ -157,7 +204,7 @@ sqlite3 = None
 sqlite3_assmname = "{prefix}IronPython.SQLite".format(prefix=eng.EnginePrefix)
 sqlite3_dllpath = op.join(eng.EnginePath, sqlite3_assmname + ASSEMBLY_FILE_EXT)
 if IRONPY:
-    clr.AddReferenceToFileAndPath(sqlite3_dllpath)
+    _add_ipy_file_reference(sqlite3_dllpath)
 else:
     clr.AddReference(sqlite3_dllpath)
 import sqlite3
@@ -210,7 +257,8 @@ def add_reference_to_file(asm_file):
     Engine-portable replacement for IronPython's
     ``clr.AddReferenceToFileAndPath``, which does not exist under
     CPython/pythonnet. Accepts a path with or without the ``.dll``
-    extension.
+    extension. On IronPython a file that is already loaded is not loaded a
+    second time.
 
     Args:
         asm_file (str): path to the assembly file
@@ -224,14 +272,10 @@ def add_reference_to_file(asm_file):
     folder once per assembly. #3687.
     """
     if IRONPY:
-        assembly = clr.AddReferenceToFileAndPath(asm_file)
+        _add_ipy_file_reference(asm_file)
         dedupe_sys_path()
-        return assembly
-    # assembly names can contain dots (IxMilia.Dxf), so detect the
-    # extension by suffix, not by splitext
-    if not op.isfile(asm_file) and not asm_file.lower().endswith(ASSEMBLY_FILE_EXT):
-        asm_file += ASSEMBLY_FILE_EXT
-    return Assembly.LoadFrom(asm_file)
+        return None
+    return Assembly.LoadFrom(_resolve_assembly_file(asm_file))
 
 
 def get_current_thread_id():

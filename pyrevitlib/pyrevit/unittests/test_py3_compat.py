@@ -21,6 +21,7 @@ TEST_LEVEL = "Integration"
 
 import importlib
 import datetime
+import os
 import unittest
 
 from pyrevit.compat import IRONPY, IRONPY3, NETCORE
@@ -30,6 +31,18 @@ from pyrevit.compat import IRONPY, IRONPY3, NETCORE
 # with pyrevitlib. Tests skip when unset.
 FAMILY_FILE = None
 FAMILY_UTILS_FILE = None
+
+
+def _copies_loaded_from(path):
+    """Return how many loaded assemblies come from the given file."""
+    from System import AppDomain
+
+    key = os.path.normcase(os.path.normpath(path))
+    return sum(
+        1
+        for assembly in AppDomain.CurrentDomain.GetAssemblies()
+        if not assembly.IsDynamic and os.path.normcase(assembly.Location) == key
+    )
 
 
 class ModalFormsTests(unittest.TestCase):
@@ -228,6 +241,27 @@ class ImportTests(unittest.TestCase):
 
         framework.add_reference_to_file(op.join(BIN_DIR, "pyRevitLabs.Json"))
         import pyRevitLabs.Json  # noqa pylint: disable=import-error,unused-import
+
+    def test_framework_asm_file_reference_reuses_loaded_assembly(self):
+        """Referencing a preloaded file does not load it again. PB-281."""
+        from pyrevit import framework
+
+        path = framework.get_dll_file("pyRevitLabs.Emojis")
+        self.assertEqual(1, _copies_loaded_from(path), "not preloaded by the loader")
+
+        framework.add_reference_to_file(path)
+
+        self.assertEqual(1, _copies_loaded_from(path))
+
+    def test_engine_assemblies_are_loaded_once(self):
+        """The engine DLLs the framework references are not duplicated. PB-281."""
+        from pyrevit import framework
+
+        paths = [framework.ipy_dllpath, framework.sqlite3_dllpath]
+        if IRONPY:
+            paths.append(framework.wpf_dllpath)
+        for path in paths:
+            self.assertEqual(1, _copies_loaded_from(path), path)
 
     def test_interop_native_module_imports(self):
         """Interop modules that load native/external binaries (opt-in)."""
