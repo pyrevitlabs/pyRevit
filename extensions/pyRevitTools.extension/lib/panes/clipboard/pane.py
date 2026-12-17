@@ -7,6 +7,7 @@ from pyrevit import DB
 from pyrevit.revit.events import execute_in_revit_context
 from pyrevit.compat import get_elementid_value_func
 
+from panes.panel_ids import MATCH_HISTORY_CLIPBOARD_PANEL_ID
 from match.match_utils import (
     PropKeyValue,
     get_source_properties,
@@ -467,7 +468,7 @@ class MatchHistoryClipboard(_ClipboardLogic, forms.WPFPanel):
     """
 
     panel_title = "pyRevit MatchHistory Clipboard"
-    panel_id = "0f3a0866-0123-4178-9f2c-121961bd292c"
+    panel_id = MATCH_HISTORY_CLIPBOARD_PANEL_ID
     panel_source = _PAGE_XAML
     resolve_theme = True
 

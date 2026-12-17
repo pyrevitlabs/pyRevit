@@ -164,46 +164,47 @@ namespace pyRevitLabs.Common {
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
-                var repo = new Repository(repoPath);
-                var options = new PullOptions();
-                var fetchOpts = new FetchOptions();
+                using (var repo = new Repository(repoPath)) {
+                    var options = new PullOptions();
+                    var fetchOpts = new FetchOptions();
 
-                // add username and password to clone options, if provided by user
-                if (creds is GitInstallerCredentials && creds.IsValid())
-                    fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
+                    // add username and password to clone options, if provided by user
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
-                options.FetchOptions = fetchOpts;
+                    options.FetchOptions = fetchOpts;
 
-                // before updating, let's first
-                // forced checkout to overwrite possible local changes
-                // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
-                var checkoutOptions = new CheckoutOptions();
-                checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
-                Commands.Checkout(repo, repo.Head, checkoutOptions);
+                    // before updating, let's first
+                    // forced checkout to overwrite possible local changes
+                    // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
+                    var checkoutOptions = new CheckoutOptions();
+                    checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
+                    Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                // now let's pull from the tracked remote
-                var res = Commands.Pull(repo,
-                                        new Signature("GitInstaller",
-                                                      commiterEmail,
-                                                      new DateTimeOffset(DateTime.Now)),
-                                        options);
+                    // now let's pull from the tracked remote
+                    var res = Commands.Pull(repo,
+                                            new Signature("GitInstaller",
+                                                          commiterEmail,
+                                                          new DateTimeOffset(DateTime.Now)),
+                                            options);
 
-                // process the results and let user know
-                if (res.Status == MergeStatus.FastForward) {
-                    logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.FastForward;
+                    // process the results and let user know
+                    if (res.Status == MergeStatus.FastForward) {
+                        logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.FastForward;
+                    }
+                    else if (res.Status == MergeStatus.NonFastForward) {
+                        logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.NonFastForward;
+                    }
+                    else if (res.Status == MergeStatus.Conflicts) {
+                        logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
+                        return UpdateStatus.Conflicts;
+                    }
+
+                    logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
+                    return UpdateStatus.UpToDate;
                 }
-                else if (res.Status == MergeStatus.NonFastForward) {
-                    logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.NonFastForward;
-                }
-                else if (res.Status == MergeStatus.Conflicts) {
-                    logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                    return UpdateStatus.Conflicts;
-                }
-
-                logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
-                return UpdateStatus.UpToDate;
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
