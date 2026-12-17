@@ -87,6 +87,18 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        [Category("Regression")]
+        public void FailingLogSinkStillWritesTheConfiguredLogFile() {
+            var path = Path.Combine(_tempDirectory, "sink-failure.log");
+            var runtime = CreateRuntime(debugMode: true, logFilePath: path);
+            runtime.ScriptRuntimeConfigs.LogSink = _ => throw new InvalidOperationException("sink failed");
+
+            ScriptLoggerService.GetForRuntime(runtime).Log("sink", (int)ScriptLogLevel.Warning, "kept");
+
+            Assert.That(File.ReadAllText(path), Does.Contain("WARNING [<Test Command> sink] kept"));
+        }
+
+        [Test]
         public void ErrorsAreTrackedByTheRuntimeService() {
             var path = Path.Combine(_tempDirectory, "errors.log");
             var runtime = CreateRuntime(suppressOutput: true, logFilePath: path);

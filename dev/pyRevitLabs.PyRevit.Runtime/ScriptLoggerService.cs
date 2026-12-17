@@ -219,7 +219,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             string message,
             bool allowWindowCreation) {
             if (_logSink != null) {
-                _logSink(FormatPlainEntry(level, loggerName, message));
+                try {
+                    _logSink(FormatPlainEntry(level, loggerName, message));
+                }
+                catch {
+                }
                 return;
             }
 

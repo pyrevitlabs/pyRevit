@@ -39,7 +39,7 @@ namespace PythonConsoleControl
         volatile bool disposed;
         volatile bool lineOpen;
         volatile bool awaitingInput;
-        bool lineAbovePromptOpen;
+        TextAnchor aboveOutputEnd;
         readonly object promptStateLock = new object();
 
         sealed class PendingWrite
@@ -249,8 +249,11 @@ namespace PythonConsoleControl
                             InsertAbovePrompt(write.Text.ToString());
                             continue;
                         }
-                        lineAbovePromptOpen = false;
-                        if (write.MoveToEnd) MoveToEnd();
+                        if (write.MoveToEnd)
+                        {
+                            aboveOutputEnd = null;
+                            MoveToEnd();
+                        }
                         PerformTextInput(write.Text.ToString());
                     }
                 }
@@ -274,18 +277,18 @@ namespace PythonConsoleControl
         void InsertAbovePrompt(string text)
         {
             var document = textArea.Document;
-            var promptLine = document.Lines[document.LineCount - 1];
-            bool continuesLine = lineAbovePromptOpen;
-            lineAbovePromptOpen = !text.EndsWith("\n");
-            if (continuesLine)
+            bool endsLine = text.EndsWith("\n");
+            if (aboveOutputEnd != null && !aboveOutputEnd.IsDeleted)
             {
-                if (!lineAbovePromptOpen) text = text.Substring(0, text.Length - 1);
-                document.Insert(promptLine.PreviousLine.EndOffset, text);
+                document.Insert(aboveOutputEnd.Offset, endsLine ? text.Substring(0, text.Length - 1) : text);
+                if (endsLine) aboveOutputEnd = null;
             }
             else
             {
-                if (lineAbovePromptOpen) text += "\n";
-                document.Insert(promptLine.Offset, text);
+                int start = document.Lines[document.LineCount - 1].Offset;
+                document.Insert(start, endsLine ? text : text + "\n");
+                aboveOutputEnd = endsLine ? null : document.CreateAnchor(start + text.Length);
+                if (aboveOutputEnd != null) aboveOutputEnd.MovementType = AnchorMovementType.AfterInsertion;
             }
             textArea.Caret.BringCaretToView();
         }

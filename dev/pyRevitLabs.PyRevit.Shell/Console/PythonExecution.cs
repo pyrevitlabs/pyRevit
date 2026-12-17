@@ -126,7 +126,7 @@ namespace PythonConsoleControl {
                         });
                         try { command(); }
                         finally {
-                            try { FlushLineBufferedStreams(engine); }
+                            try { FlushLineBufferedStreams(engine, source.Token); }
                             finally {
                                 StopWindow?.End();
                                 engine.SetTrace(null);
@@ -152,8 +152,9 @@ namespace PythonConsoleControl {
             return true;
         }
 
-        static void FlushLineBufferedStreams(ScriptEngine engine) {
+        static void FlushLineBufferedStreams(ScriptEngine engine, CancellationToken token) {
             foreach (var name in new[] { "stdout", "stderr" }) {
+                if (token.IsCancellationRequested) return;
                 try {
                     var stream = engine.GetSysModule().GetVariable<object>(name);
                     engine.Operations.Invoke(engine.Operations.GetMember<object>(stream, "flush"));

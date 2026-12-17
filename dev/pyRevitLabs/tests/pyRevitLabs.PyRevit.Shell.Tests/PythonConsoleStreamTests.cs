@@ -133,6 +133,42 @@ namespace pyRevitLabs.PyRevit.Shell.Tests {
             });
         }
 
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public Task PastingBetweenOutputChunksKeepsTheOutputLineOpenAsync() {
+            return WithConsoleAsync(async (host, readTextAsync) => {
+                await AssertEventuallyContainsAsync(readTextAsync, ">>> ");
+                await Task.Run(() => WriteAndFlush(host.Engine.Runtime.IO.OutputWriter, "split-"));
+                await AssertEventuallyContainsAsync(readTextAsync, "split-\n>>> ");
+                await host.Editor.textArea.Dispatcher.InvokeAsync(() => host.Editor.Write("pasted", false, false));
+                await Task.Run(() => WriteAndFlush(host.Engine.Runtime.IO.OutputWriter, "mark\n"));
+                await AssertEventuallyContainsAsync(readTextAsync, "split-mark\n>>> pasted");
+            });
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public Task SubmittingBeforeQueuedOutputDrainsKeepsOutputAboveTheCommandAsync() {
+            return WithConsoleAsync(async (host, readTextAsync) => {
+                await AssertEventuallyContainsAsync(readTextAsync, ">>> ");
+                await host.Editor.textArea.Dispatcher.InvokeAsync(() => host.Editor.textArea.PerformTextInput("cmd"));
+                await Task.Run(() => WriteAndFlush(host.Engine.Runtime.IO.OutputWriter, "partial"));
+                await AssertEventuallyContainsAsync(readTextAsync, "partial\n>>> cmd");
+                await host.Editor.textArea.Dispatcher.InvokeAsync(() => {
+                    WriteAndFlush(host.Engine.Runtime.IO.OutputWriter, "more\n");
+                    host.Editor.EndInput();
+                    var document = host.Editor.textArea.Document;
+                    document.Insert(document.TextLength, "\n");
+                });
+                await AssertEventuallyContainsAsync(readTextAsync, "partialmore\n>>> cmd\n");
+            });
+        }
+
+        static void WriteAndFlush(System.IO.TextWriter writer, string text) {
+            writer.Write(text);
+            writer.Flush();
+        }
+
         static async Task AssertEventuallyContainsAsync(Func<Task<string>> readTextAsync, string expected) {
             var waited = Stopwatch.StartNew();
             var text = await readTextAsync();
