@@ -175,6 +175,7 @@ public class ScriptConsoleSourceTests {
     /// plain text from its ready task, because the failure arrives with no flush pending.
     /// </summary>
     [Fact]
+    [Trait("Purpose", "Regression")]
     public void StartupFailure_SwitchesTheWindowToPlainText() {
         var create = CSharpSource.MemberBody(Source, "private void CreateRenderer(");
         Assert.Contains("WatchForStartupFailure(_renderer);", create);
@@ -188,6 +189,10 @@ public class ScriptConsoleSourceTests {
         Assert.Contains("RendererFailure.StartupFailed", notice);
         Assert.True(CSharpSource.IsInBlockOf(notice, "RendererFailure.StartupFailed", "return"));
         Assert.True(notice.IndexOf("RendererFailure.StartupFailed", StringComparison.Ordinal) < notice.IndexOf("RuntimeDownloadUrl", StringComparison.Ordinal));
+        var engine = CSharpSource.MemberBody(Source, "public string RendererEngine");
+        var start = engine.IndexOf("EnsureDocumentReadyBlocking();", StringComparison.Ordinal);
+        var read = engine.IndexOf("_renderer.Failure", StringComparison.Ordinal);
+        Assert.True(start >= 0 && read > start);
     }
 
     /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>
