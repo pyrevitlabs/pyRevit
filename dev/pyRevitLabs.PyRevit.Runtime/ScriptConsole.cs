@@ -650,13 +650,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>
-        /// Engine identity of the renderer, e.g. "WebView2/Chromium". Initializes
-        /// the renderer when necessary, because a failure to start is only known
-        /// once it has started.
+        /// Engine identity of the renderer, e.g. "WebView2/Chromium".
+        ///
+        /// Warning: never starts or waits for the renderer, so it is safe during
+        /// session load, and reports "WebView2/Chromium" until a failure is
+        /// known. A caller that needs the final answer waits first with
+        /// <see cref="WaitReadyBrowser"/>.
         /// </summary>
         public string RendererEngine {
             get {
-                EnsureDocumentReadyBlocking();
                 switch (_renderer.Failure) {
                     case RendererFailure.RuntimeMissing:
                         return "WebView2 (runtime missing)";
