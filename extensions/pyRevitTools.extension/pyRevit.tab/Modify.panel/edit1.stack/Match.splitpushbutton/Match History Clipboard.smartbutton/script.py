@@ -1,20 +1,12 @@
-from pyrevit import DB, UI, coreutils
+from pyrevit import DB, UI
 from pyrevit.revit import events, ui
 from pyrevit.framework import Threading, System
 import pyrevit.extensions as exts
 from pyrevit.coreutils.ribbon import ICON_MEDIUM
-from panes.panel_ids import MATCH_HISTORY_CLIPBOARD_PANEL_ID
+from panes.panel_ids import MATCH_HISTORY_CLIPBOARD_PANEL_ID, is_pane_shown
 
 _DOC_OPENED_SLOT = "pyRevitTools.MatchHistoryClipboard.DocumentOpened"
 _VISIBILITY_SLOT = "pyRevitTools.MatchHistoryClipboard.DockableFrameVisibilityChanged"
-
-
-def _is_pane_shown(uiapp):
-    pane_id = UI.DockablePaneId(coreutils.Guid.Parse(MATCH_HISTORY_CLIPBOARD_PANEL_ID))
-    return (
-        UI.DockablePane.PaneIsRegistered(pane_id)
-        and uiapp.GetDockablePane(pane_id).IsShown()
-    )
 
 
 def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
@@ -29,7 +21,7 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
     def update_icon_from_pane():
         try:
-            set_icon(_is_pane_shown(__rvt__))
+            set_icon(is_pane_shown(__rvt__, MATCH_HISTORY_CLIPBOARD_PANEL_ID))
         except Exception:
             set_icon(False)
 

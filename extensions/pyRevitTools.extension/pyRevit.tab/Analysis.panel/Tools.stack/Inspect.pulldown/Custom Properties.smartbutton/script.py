@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Toggle the Custom Properties dockable pane."""
 
-from pyrevit import DB, UI, coreutils, script
+from pyrevit import DB, UI, script
 from pyrevit.coreutils import applocales
 from pyrevit.revit import events, ui
 from pyrevit.framework import Threading, System
 import pyrevit.extensions as exts
 from pyrevit.coreutils.ribbon import ICON_MEDIUM
 
-from panes.panel_ids import CUSTOM_PROPERTIES_PANEL_ID
+from panes.panel_ids import CUSTOM_PROPERTIES_PANEL_ID, is_pane_shown
 
 _DOC_OPENED_SLOT = "pyRevitTools.CustomProperties.DocumentOpened"
 _VISIBILITY_SLOT = "pyRevitTools.CustomProperties.DockableFrameVisibilityChanged"
@@ -24,14 +24,6 @@ TOOL_DISABLED = {
 }
 
 
-def _is_pane_shown(uiapp):
-    pane_id = UI.DockablePaneId(coreutils.Guid.Parse(CUSTOM_PROPERTIES_PANEL_ID))
-    return (
-        UI.DockablePane.PaneIsRegistered(pane_id)
-        and uiapp.GetDockablePane(pane_id).IsShown()
-    )
-
-
 def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
     def set_icon(is_shown):
         if is_shown:
@@ -44,7 +36,7 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
     def update_icon_from_pane():
         try:
-            set_icon(_is_pane_shown(__rvt__))
+            set_icon(is_pane_shown(__rvt__, CUSTOM_PROPERTIES_PANEL_ID))
         except Exception:
             set_icon(False)
 
