@@ -11666,7 +11666,10 @@ approves inside Revit, and no agent tool can approve a run.</p>
   rollback makes the run <code>rollback_incomplete</code> too. A flushed stack raises no event for what
   was committed before the flush, while later transactions are still rolled back and listed.
   A group the script assimilated is listed under the group's name, so the host can't tell how
-  many transactions it took back and stops expecting any of the earlier ones.</li>
+  many transactions it took back and stops expecting any of the earlier ones. This leaves two
+  gaps: a borrow followed by a transaction group the script assimilated goes unreported, and
+  several default-named transactions inside one assimilated group can raise a false
+  <code>rollback_incomplete</code>. The absence of <code>rollback_incomplete</code> is therefore not proof that the model was restored.</li>
 <li>Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

@@ -11586,7 +11586,7 @@
 </tr>
 <tr>
 <td><code>pyrevit agent run</code></td>
-<td>Runs a script file in a Revit session, as <code>query</code>, <code>dry_run</code> or <code>modify</code>; the document defaults to the active one. It prints the result and output within the same <a href="../tools/#calls-and-results">inline limits</a> as the MCP tools, pointing to <code>pyrevit agent show</code> for the rest</td>
+<td>Runs a script file in a Revit session, as <code>query</code>, <code>dry_run</code> or <code>modify</code>; the document defaults to the active one. It prints the result and output within the same <a href="../tools/#calls-and-results">inline limits</a> as the MCP tools. A script that needs a larger result reads <code>result</code> from <code>response.json</code> in the printed <code>run_dir</code>, or the file <code>result_path</code> names when the result was over the host's 262,144-character limit. <code>response.json</code> also holds <code>os_user</code> and <code>revit_user</code>, so pass on only the fields you need</td>
 </tr>
 <tr>
 <td><code>pyrevit agent runs</code></td>

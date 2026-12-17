@@ -11569,7 +11569,9 @@ model, and not by <strong>No</strong> at the approval prompt. The changes stay i
 elements stay borrowed.</p>
 <p>The host checks every rollback and reports such a run as <code>rollback_incomplete</code> with <code>status</code>
 <code>error</code>, and the approval prompt warns about it when a run changed or deleted elements of
-such a model. To recover, close the model without saving or synchronizing it, which also
+such a model. The check can miss a borrow that is followed by a transaction group the script
+assimilated, so a run without <code>rollback_incomplete</code> is not proof that the model was restored.
+To recover, close the model without saving or synchronizing it, which also
 discards your other unsaved work, and relinquish the borrowed elements. To try a script
 without that risk, run it on a copy opened with <strong>Detach from Central</strong>.</p>
 <h2 id="run-document-tab">Run document tab</h2>
