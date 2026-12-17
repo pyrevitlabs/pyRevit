@@ -23,6 +23,14 @@ namespace PythonConsoleControl {
         internal PythonStatementStopWindow StopWindow { get; set; }
 
         /// <summary>
+        /// Gets or sets whether sys.stdout and sys.stderr are flushed after each run, inside the traced and cancellable section.
+        /// </summary>
+        /// <remarks>
+        /// Statement executions enable this so unterminated output reaches the console; completion lookups must not, because they have no Stop window.
+        /// </remarks>
+        internal bool FlushStreamsAfterRun { get; set; }
+
+        /// <summary>
         /// Gets cancellation for the dispatch request being submitted on the current thread.
         /// </summary>
         /// <remarks>
@@ -126,7 +134,7 @@ namespace PythonConsoleControl {
                         });
                         try { command(); }
                         finally {
-                            try { FlushLineBufferedStreams(engine, source.Token); }
+                            try { if (FlushStreamsAfterRun) FlushLineBufferedStreams(engine, source.Token); }
                             finally {
                                 StopWindow?.End();
                                 engine.SetTrace(null);

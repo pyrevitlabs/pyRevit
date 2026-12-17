@@ -82,7 +82,7 @@ namespace PythonConsoleControl
         CommandLineHistory commandLineHistory = new CommandLineHistory();
 
         bool executing => execution.IsRunning;
-        readonly PythonExecution execution = new PythonExecution();
+        readonly PythonExecution execution = new PythonExecution { FlushStreamsAfterRun = true };
         int disposed;
 
         // The dedicated dispatcher allows commands to be interrupted without blocking the REPL or control.
