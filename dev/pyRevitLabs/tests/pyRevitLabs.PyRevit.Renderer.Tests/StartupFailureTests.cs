@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -18,11 +19,10 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     /// controller is created. That failure used to leave
     /// <see cref="IScriptRenderer.Failure"/> at <see cref="RendererFailure.None"/>,
     /// so the owner discarded the output instead of showing it as plain text.
-    /// The start-up failure is provoked with a profile folder whose name is
-    /// invalid on Windows, which fails at the same point without depending on
-    /// how long a browser takes to give up on a folder it cannot create.
-    /// Some hosts, notably the CI runner, never settle on that profile folder,
-    /// which makes the test inconclusive there instead of failing it.
+    /// The start-up failure is provoked through the renderer's test seam,
+    /// which throws before the environment is created. A real browser is not
+    /// involved because its behavior on a folder it cannot use differs between
+    /// hosts, and on some it neither starts nor fails.
     /// </summary>
     [TestClass]
     [TestCategory("HostFree")]
@@ -30,7 +30,8 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     [TestCategory("Regression")]
     public class StartupFailureTests {
         private const string RendererTypeName = "PyRevitLabs.PyRevit.WebView2.WebView2ScriptRenderer";
-        private const string InvalidProfileFolder = @"C:\<>|invalid-profile";
+        private const string ProfileFolder = "start-up-failure-test";
+        private const string SeamFieldName = "BeforeEnvironmentCreated";
 
         private IsolatedRendererFixture _fixture;
         private WebView2LoadContext _context;
@@ -72,11 +73,6 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
                             Assert.Inconclusive(
                                 "The WebView2 Evergreen runtime is not installed on this machine.");
 
-                        if (!renderer.ReadyTask.IsCompleted)
-                            Assert.Inconclusive(
-                                "WebView2 neither started nor failed within the wait on this machine, "
-                                + "so the start-up failure could not be provoked.");
-
                         Assert.AreEqual(
                             RendererFailure.StartupFailed,
                             renderer.Failure,
@@ -100,8 +96,16 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
             var assembly = _context.LoadFromAssemblyPath(
                 Path.Combine(_fixture.IsolatedDirectory, IsolatedRendererFixture.RendererAssemblyFileName));
             var type = assembly.GetType(RendererTypeName, throwOnError: true);
-            return (IScriptRenderer)Activator.CreateInstance(
-                type, Dispatcher.CurrentDispatcher, InvalidProfileFolder);
+            var renderer = (IScriptRenderer)Activator.CreateInstance(
+                type, Dispatcher.CurrentDispatcher, ProfileFolder);
+            var seam = type.GetField(
+                SeamFieldName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            Assert.IsNotNull(seam, "The renderer must keep its start-up test seam.");
+            Action failure = () => {
+                throw new InvalidOperationException("The WebView2 environment could not be created.");
+            };
+            seam.SetValue(renderer, failure);
+            return renderer;
         }
     }
 }
