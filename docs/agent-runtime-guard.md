@@ -94,16 +94,16 @@ Honest limits:
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
   every missing deleted element.
-- The element check can't see a modification, so in a model attached to a central the host also
-  follows the undo stack through `DocumentChanged`: it notes each committed transaction and forgets those a
-  `TransactionGroupRolledBack` event lists, newest first. A transaction left after the run's
-  rollback makes the run `rollback_incomplete` too. A flushed stack raises no event for what
-  was committed before the flush, while later transactions are still rolled back and listed.
-  A group the script assimilated is listed under the group's name, so the host can't tell how
-  many transactions it took back and stops expecting any of the earlier ones. This leaves two
-  gaps: a borrow followed by a transaction group the script assimilated goes unreported, and
-  several default-named transactions inside one assimilated group can raise a false
-  `rollback_incomplete`. The absence of `rollback_incomplete` is therefore not proof that the model was restored.
+- The element check can't see a modification, so in a model attached to a central the host
+  commits one unused `DataStorage` element at the start of the run, inside the run's group, in
+  every such document it tracks. A flushed undo stack leaves the earlier transactions in place,
+  that element included, so one still in the model after the rollback makes the run
+  `rollback_incomplete`. The check does not depend on transaction names, so assimilated groups
+  can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
+  element before the group is assimilated, and the element is never reported as a change. In a
+  `rollback_incomplete` run it stays in the model with the other changes. When
+  Revit refuses to create it, the run goes on without this check, and a script that lists all
+  `DataStorage` elements of an attached model sees it while the run is active.
 - Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

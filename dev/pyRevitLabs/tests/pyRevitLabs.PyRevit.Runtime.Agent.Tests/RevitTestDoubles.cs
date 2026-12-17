@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.DB.ExtensibleStorage;
 using pyRevitLabs.Json.Linq;
 
 namespace Autodesk.Revit.DB {
@@ -11,6 +12,7 @@ namespace Autodesk.Revit.DB {
     internal sealed class ElementId { public long Value { get; set; } = 1; }
     internal sealed class Category { public string Name { get; set; } }
     internal class Element {
+        public ElementId Id { get; set; }
         public Category Category { get; set; }
         public string Name { get; set; }
     }
@@ -29,6 +31,14 @@ namespace Autodesk.Revit.DB {
         public bool IsWorkshared { get; set; }
         public bool IsDetached { get; set; }
         public Stack<string> UndoStack { get; } = new Stack<string>();
+        public Dictionary<string, ElementId> CreatedByUndoEntry { get; } = new Dictionary<string, ElementId>();
+        public bool ThrowOnDataStorageCreate { get; set; }
+        public int DataStorageCreated { get; set; }
+        public Action<ElementId> OnDataStorageCreated { get; set; }
+        public ICollection<ElementId> Delete(ElementId id) {
+            Deleted.Add(id);
+            return new[] { id };
+        }
         public Action<IList<string>> GroupRolledBack { get; set; }
         public bool HasView { get; set; }
         public bool CloseSucceeds { get; set; } = true;
@@ -73,6 +83,9 @@ namespace Autodesk.Revit.DB {
             if (document.ThrowOnRollback)
                 throw new InvalidOperationException("Rollback failed.");
             if (document.RollbackStatus == TransactionStatus.RolledBack && document.UndoStack.Count > 0) {
+                foreach (var entry in document.UndoStack)
+                    if (document.CreatedByUndoEntry.TryGetValue(entry, out var created))
+                        document.Deleted.Add(created);
                 document.GroupRolledBack?.Invoke(new List<string>(document.UndoStack));
                 document.UndoStack.Clear();
             }
@@ -145,6 +158,22 @@ namespace Autodesk.Revit.DB {
         public IEnumerable<FailureMessage> GetFailureMessages() => messages;
         public string GetTransactionName() => "Test transaction";
         public void DeleteWarning(FailureMessage message) { DeletedWarnings.Add(message); }
+    }
+}
+namespace Autodesk.Revit.DB.ExtensibleStorage {
+    internal sealed class DataStorage : Element {
+        public static DataStorage Create(Document document) {
+            if (document.ThrowOnDataStorageCreate)
+                throw new InvalidOperationException("DataStorage creation failed.");
+            var element = new DataStorage { Id = new ElementId() };
+            document.Elements[element.Id] = element;
+            var undoEntry = "DataStorage " + document.Elements.Count;
+            document.UndoStack.Push(undoEntry);
+            document.CreatedByUndoEntry[undoEntry] = element.Id;
+            document.DataStorageCreated++;
+            document.OnDataStorageCreated?.Invoke(element.Id);
+            return element;
+        }
     }
 }
 namespace Autodesk.Revit.Exceptions {

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
@@ -799,10 +800,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
-        [Fact]
-        public void ARolledBackModificationPassesTheCheck() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ARolledBackModificationPassesTheCheck(bool workshared) {
             var app = new UIApplication();
-            var document = new Document();
+            var document = new Document { IsWorkshared = workshared };
             using (var guard = new AgentRunGuard(app, document)) {
                 guard.Arm("Test");
                 Modify(app, document, "First");
@@ -831,18 +834,94 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
-        public void AnAssimilatedGroupListedUnderItsOwnNameIsNotReportedAsLeftBehind() {
+        [Trait("Purpose", "Regression")]
+        public void SeveralDefaultNamedTransactionsInOneAssimilatedGroupAreNotReportedAsLeftBehind() {
             var app = new UIApplication();
-            var document = new Document();
+            var document = new Document { IsWorkshared = true };
             using (var guard = new AgentRunGuard(app, document)) {
                 guard.Arm("Test");
-                Modify(app, document, "First");
-                Modify(app, document, "Second");
-                app.Application.RollBackGroup(document, 2, "Assimilated group");
+                Modify(app, document, "pyRevit Transaction");
+                Modify(app, document, "pyRevit Transaction");
+                app.Application.RollBackGroup(document, 2, "pyRevit Transaction");
 
                 guard.RollBack();
 
                 Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ABorrowFollowedByAnAssimilatedGroupListedUnderItsOwnNameIsReportedAsLeftBehind() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Borrowing rename");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "Inner");
+                app.Application.RollBackGroup(document, 1, "Assimilated group");
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void ARunInAModelAttachedToACentralPlacesOneMarkerWithoutRecordingItAsAChange() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            document.OnDataStorageCreated = id => app.Application.Change(document, added: new[] { id });
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(1, document.DataStorageCreated);
+                Assert.True(guard.Changes.IsEmpty);
+            }
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        public void NoMarkerIsPlacedAwayFromACentral(bool workshared, bool detached) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(0, document.DataStorageCreated);
+            }
+        }
+
+        [Fact]
+        public void ARunWhoseMarkerCannotBePlacedStillRunsAndSkipsTheCheck() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true, ThrowOnDataStorageCreate = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+                app.Application.ClearUndoHistory(document);
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void KeepingTheRunDeletesTheMarker() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+
+                guard.Assimilate();
+
+                var marker = document.Elements.Values.OfType<DataStorage>().Single();
+                Assert.Contains(marker.Id, document.Deleted);
+                Assert.Empty(guard.CleanupFailures);
             }
         }
 
