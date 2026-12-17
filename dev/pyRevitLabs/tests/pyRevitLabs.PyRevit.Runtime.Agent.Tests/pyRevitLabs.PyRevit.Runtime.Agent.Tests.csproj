@@ -73,4 +73,9 @@
         <Compile Include="..\..\pyRevitLabs.Common\JsonText.cs" Link="Sources\JsonText.cs"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPanel.View.xaml" Link="Sources\AgentPanel.View.xaml" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPanel.Strings_en_us.xaml" Link="Sources\AgentPanel.Strings_en_us.xaml" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
 </Project>

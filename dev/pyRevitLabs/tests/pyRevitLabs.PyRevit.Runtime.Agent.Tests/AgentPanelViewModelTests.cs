@@ -121,6 +121,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void TheChoiceCheckboxIsNamedWithTheTitleAndTheNoteItShows() {
+            var panel = Panel();
+
+            Assert.Equal("Tower.rvt (active)", Assert.Single(panel.ChoiceDocuments).AutomationName);
+            Assert.Equal("Annex.rvt", new AgentPanelDocumentRow("annex", "Annex.rvt", null).AutomationName);
+        }
+
+        [Fact]
         public void WithoutADocumentNothingCanBeStarted() {
             OpenOnly();
 
