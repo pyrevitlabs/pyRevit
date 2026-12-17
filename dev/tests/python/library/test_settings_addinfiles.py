@@ -15,7 +15,7 @@ TEST_LEVEL = "Unit"
 SCRIPT = (
     Path(__file__).resolve().parents[4]
     / "extensions/pyRevitCore.extension/pyRevit.tab/pyRevit.panel"
-    / "Settings.smartbutton/script.py"
+    / "Settings.smartbutton/settings_ui.py"
 )
 
 NAMES = ("RevitVersionCB", "addinfile_checkbox_state", "plan_addinfile_calls")
