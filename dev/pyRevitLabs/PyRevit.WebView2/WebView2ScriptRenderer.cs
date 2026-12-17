@@ -400,6 +400,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 RaiseDocumentReady();
             }
             catch (Exception ex) {
+                _failure = RendererFailure.StartupFailed;
                 _initFailed = true;
                 _readyTcs.TrySetResult(false);
                 ScriptRendererLog.Error(
