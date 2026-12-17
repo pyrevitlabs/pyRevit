@@ -18,8 +18,9 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     /// controller is created. That failure used to leave
     /// <see cref="IScriptRenderer.Failure"/> at <see cref="RendererFailure.None"/>,
     /// so the owner discarded the output instead of showing it as plain text.
-    /// The start-up failure is provoked with a profile folder that cannot be
-    /// created, which fails at the same point and leaves the runtime untouched.
+    /// The start-up failure is provoked with a profile folder whose name is
+    /// invalid on Windows, which fails at the same point without depending on
+    /// how long a browser takes to give up on a folder it cannot create.
     /// </summary>
     [TestClass]
     [TestCategory("HostFree")]
@@ -27,18 +28,15 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     [TestCategory("Regression")]
     public class StartupFailureTests {
         private const string RendererTypeName = "PyRevitLabs.PyRevit.WebView2.WebView2ScriptRenderer";
+        private const string InvalidProfileFolder = @"C:\<>|invalid-profile";
 
         private IsolatedRendererFixture _fixture;
         private WebView2LoadContext _context;
-        private string _blockedProfileFolder;
 
         [TestInitialize]
         public void SetUp() {
             _fixture = IsolatedRendererFixture.Create();
             _context = new WebView2LoadContext(_fixture.IsolatedDirectory);
-            var blocker = Path.Combine(_fixture.Root, "profile-blocker");
-            File.WriteAllText(blocker, "a file where the profile folder would have to be created");
-            _blockedProfileFolder = Path.Combine(blocker, "profile");
         }
 
         [TestCleanup]
@@ -96,7 +94,7 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
                 Path.Combine(_fixture.IsolatedDirectory, IsolatedRendererFixture.RendererAssemblyFileName));
             var type = assembly.GetType(RendererTypeName, throwOnError: true);
             return (IScriptRenderer)Activator.CreateInstance(
-                type, Dispatcher.CurrentDispatcher, _blockedProfileFolder);
+                type, Dispatcher.CurrentDispatcher, InvalidProfileFolder);
         }
     }
 }
