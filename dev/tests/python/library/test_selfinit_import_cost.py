@@ -130,6 +130,7 @@ def test_window_module_compiles(module):
     compile(module.read_text(encoding="utf-8-sig"), str(module), "exec")
 
 
+@pytest.mark.level("Integration")
 @pytest.mark.parametrize("module", WINDOW_MODULES, ids=lambda path: path.name)
 def test_window_module_has_no_undefined_names(module):
     result = subprocess.run(
