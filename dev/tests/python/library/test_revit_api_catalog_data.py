@@ -6,6 +6,8 @@ import unittest
 
 import pytest
 
+from dev.checks import check_revit_api_compat as checker
+
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -14,10 +16,6 @@ CATALOG = (
     Path(__file__).resolve().parents[4]
     / "pyrevitlib/pyrevit/agent/revit_api_catalog.json"
 )
-
-
-def _years(ranges):
-    return {year for first, last in ranges or [] for year in range(first, last + 1)}
 
 
 class CatalogDataTests(unittest.TestCase):
@@ -42,12 +40,13 @@ class CatalogDataTests(unittest.TestCase):
 
     def test_partial_years_never_overlap_available_years(self):
         """A year cannot be both fully available and only partially available."""
+        catalog = checker.Catalog(self.catalog)
         overlaps = []
-        for type_name, type_entry in self.catalog["types"].items():
+        for type_name, type_entry in catalog.types.items():
             entries = {type_name: type_entry}
             for member, member_entry in type_entry.get("members", {}).items():
                 entries["{}.{}".format(type_name, member)] = member_entry
             for name, entry in entries.items():
-                if _years(entry.get("partial")) & _years(entry.get("avail")):
+                if catalog.partial(entry) & catalog.avail(entry):
                     overlaps.append(name)
         self.assertEqual([], overlaps)
