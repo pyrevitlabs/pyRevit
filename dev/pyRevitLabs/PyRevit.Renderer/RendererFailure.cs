@@ -17,5 +17,13 @@ namespace PyRevitLabs.PyRevit.Renderer {
 
         /// <summary>The renderer or one of its dependencies could not be loaded.</summary>
         BrokenDeployment,
+
+        /// <summary>
+        /// The runtime is installed but the browser could not be brought up, for
+        /// example because a policy disables it or its profile folder cannot be
+        /// created. Neither installing the runtime nor reinstalling pyRevit fixes
+        /// this; the cause is in the runtime log.
+        /// </summary>
+        StartupFailed,
     }
 }

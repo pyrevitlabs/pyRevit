@@ -170,6 +170,30 @@ public class ScriptConsoleSourceTests {
         Assert.True(skip >= 0 && drain > skip);
     }
 
+    /// <summary>
+    /// Regression for #4503: a renderer that fails after the runtime probe switches the window to
+    /// plain text from its ready task, because the failure arrives with no flush pending.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void StartupFailure_SwitchesTheWindowToPlainText() {
+        var create = CSharpSource.MemberBody(Source, "private void CreateRenderer(");
+        Assert.Contains("WatchForStartupFailure(_renderer);", create);
+        var watch = CSharpSource.MemberBody(Source, "private void WatchForStartupFailure(");
+        Assert.Contains("renderer.ReadyTask.ContinueWith", watch);
+        Assert.Contains("RendererFailure.StartupFailed", watch);
+        var ensure = watch.IndexOf("EnsureDocumentReady();", StringComparison.Ordinal);
+        var flush = watch.IndexOf("QueueFlush();", StringComparison.Ordinal);
+        Assert.True(ensure >= 0 && flush > ensure);
+        var notice = CSharpSource.MemberBody(Source, "private string BuildPlainTextFallbackNotice()");
+        Assert.Contains("RendererFailure.StartupFailed", notice);
+        Assert.True(CSharpSource.IsInBlockOf(notice, "RendererFailure.StartupFailed", "return"));
+        Assert.True(notice.IndexOf("RendererFailure.StartupFailed", StringComparison.Ordinal) < notice.IndexOf("RuntimeDownloadUrl", StringComparison.Ordinal));
+        var engine = CSharpSource.MemberBody(Source, "public string RendererEngine");
+        Assert.DoesNotContain("EnsureDocumentReady", engine);
+        Assert.Contains("RendererFailure.StartupFailed", engine);
+    }
+
     /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>
     [Fact]
     public void ScriptOutput_Unfreeze_FlushesPrintStreamFirst() {

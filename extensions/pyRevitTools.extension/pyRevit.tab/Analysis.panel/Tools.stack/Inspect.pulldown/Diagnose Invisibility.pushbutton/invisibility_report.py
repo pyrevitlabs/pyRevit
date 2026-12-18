@@ -974,10 +974,14 @@ def _close_previews(ghost, reveal):
 def supports_interactive_report(output):
     """Return True when ``output`` can show the interactive report.
 
-    It needs IronPython and the WebView2 output renderer.
+    It needs IronPython and the WebView2 output renderer. Waits for the
+    renderer to start, because a failure to start is only known afterwards.
     """
     try:
-        return IRONPY and output.renderer_engine == _WEBVIEW2_ENGINE
+        if not IRONPY:
+            return False
+        output.window.WaitReadyBrowser()
+        return output.renderer_engine == _WEBVIEW2_ENGINE
     except Exception:
         return False
 

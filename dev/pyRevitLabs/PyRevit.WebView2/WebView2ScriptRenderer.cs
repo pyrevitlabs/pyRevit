@@ -49,6 +49,14 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private string _viewLossReason;
 
         /// <summary>
+        /// Test seam: runs first in the asynchronous initialization, and an
+        /// exception it throws is handled like any other start-up failure. It
+        /// lets tests provoke the failure without a browser, whose behavior on
+        /// a folder it cannot use varies between hosts.
+        /// </summary>
+        internal Action BeforeEnvironmentCreated;
+
+        /// <summary>
         /// Creates the renderer.
         /// </summary>
         /// <param name="ownerDispatcher">Dispatcher owning the renderer control.</param>
@@ -341,6 +349,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         /// </summary>
         private async Task InitializeCoreAsync(Func<string> firstNavigationProvider) {
             try {
+                BeforeEnvironmentCreated?.Invoke();
                 Task<CoreWebView2Environment> envTask;
                 lock (EnvironmentLock) {
                     if (_sharedEnvironment == null) {
@@ -400,6 +409,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 RaiseDocumentReady();
             }
             catch (Exception ex) {
+                _failure = RendererFailure.StartupFailed;
                 _initFailed = true;
                 _readyTcs.TrySetResult(false);
                 ScriptRendererLog.Error(
