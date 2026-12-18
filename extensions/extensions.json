@@ -377,6 +377,18 @@
             "website": "https://github.com/AntonioReventoneRojas/BIMgenieria",
             "image": "",
             "dependencies": []
+        },
+        {
+            "builtin": "False",
+            "type": "extension",
+            "name": "RevitTextTools",
+            "description": "Find and replace wording in Revit sheet names and non-template view names, plus launch Revit's native Find & Replace.",
+            "author": "Rohit Jain | Collab Studio LLP",
+            "author_profile": "https://github.com/itsrohitjain",
+            "url": "https://github.com/itsrohitjain/RevitTextTools.git",
+            "website": "https://github.com/itsrohitjain/RevitTextTools",
+            "image": "",
+            "dependencies": []
         }
     ]
 }
