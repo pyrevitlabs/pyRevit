@@ -2,9 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls.Primitives;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
 using System.Xml;
 using System.Xml.Linq;
+using pyRevitLabs.Json.Linq;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     /// <summary>
@@ -115,12 +124,123 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.True(missing.Count == 0, "Automation names use undefined strings: " + string.Join(", ", missing));
         }
 
+        [Fact]
+        public void RenderedRowsResolveTheirNamesAndIdsFromTheirOwnItem() {
+            RunOnStaThread(() => {
+                var strings = (ResourceDictionary)LoadXaml("AgentPanel.Strings_en_us.xaml");
+                var log = RenderedLog(strings, out var first, out var second);
+                var data = new RenderedPanelData {
+                    ChoiceDocuments = { new AgentPanelDocumentRow("doc-a", "Tower.rvt", "(active)"), new AgentPanelDocumentRow("doc-b", "Annex.rvt", null) },
+                    SessionDocuments = { new AgentPanelDocumentRow("doc-a", "Tower.rvt", null), new AgentPanelDocumentRow("doc-b", "Annex.rvt", null) },
+                    Log = log,
+                };
+
+                var controls = Render(strings, data);
+
+                Assert.Equal(
+                    new[] { ("AgentPanel.Documents.Choose.doc-a", "Tower.rvt (active)"), ("AgentPanel.Documents.Choose.doc-b", "Annex.rvt") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Documents.Choose.", StringComparison.Ordinal)));
+                Assert.Equal(
+                    new[] { ("AgentPanel.Documents.Remove.doc-a", "Remove"), ("AgentPanel.Documents.Remove.doc-b", "Remove") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Documents.Remove.", StringComparison.Ordinal)));
+                Assert.Equal(
+                    new[] { ("AgentPanel.Log.Entry." + second.Id, second.Title + " (expanded)"), ("AgentPanel.Log.Entry." + first.Id, first.Title + " (expanded)") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Log.Entry.", StringComparison.Ordinal)));
+                Assert.Equal(
+                    new[] { ("AgentPanel.Log.Element." + second.Id + ".101", "Walls 101"), ("AgentPanel.Log.Element." + first.Id + ".101", "Walls 101") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Log.Element.", StringComparison.Ordinal)));
+                Assert.Empty(controls.Where(control => control.Id.Length > 0).GroupBy(control => control.Id).Where(group => group.Count() > 1));
+            });
+        }
+
+        private static AgentLogViewModel RenderedLog(ResourceDictionary strings, out AgentLogEntryViewModel first, out AgentLogEntryViewModel second) {
+            var activity = new AgentActivity();
+            var now = new DateTime(2026, 10, 5, 14, 5, 30, DateTimeKind.Utc);
+            foreach (var title in new[] { "Add walls", "Move walls" }) {
+                var record = activity.Arrive("modify", title, null, ("s1", "Tower.rvt"), now);
+                activity.Start(record, now);
+                activity.Finish(record, "committed", now.AddSeconds(1), new JObject {
+                    ["document"] = "Tower.rvt",
+                    ["elements"] = new JArray(new JObject { ["id"] = 101, ["category"] = "Walls" }),
+                });
+            }
+            var log = new AgentLogViewModel(key => strings[key] as string, _ => { }, new AgentLogImages(_ => null, _ => { }));
+            log.Update(activity.History);
+            var entries = log.Groups.Single().Entries;
+            foreach (var entry in entries)
+                entry.IsExpanded = true;
+            second = entries[0];
+            first = entries[1];
+            return log;
+        }
+
+        private static List<(string Id, string Name)> Render(ResourceDictionary strings, RenderedPanelData data) {
+            var view = (FrameworkElement)LoadXaml("AgentPanel.View.xaml");
+            view.Resources.MergedDictionaries.Add(strings);
+            view.DataContext = data;
+            view.Measure(new Size(480, 4000));
+            view.Arrange(new Rect(0, 0, 480, 4000));
+            view.UpdateLayout();
+            var idle = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => idle.Continue = false));
+            Dispatcher.PushFrame(idle);
+            return Descendants(view)
+                .Where(element => element is ButtonBase)
+                .Select(element => (AutomationProperties.GetAutomationId(element) ?? string.Empty, AutomationProperties.GetName(element) ?? string.Empty))
+                .ToList();
+        }
+
+        private static IEnumerable<DependencyObject> Descendants(DependencyObject parent) {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++) {
+                var child = VisualTreeHelper.GetChild(parent, index);
+                yield return child;
+                foreach (var descendant in Descendants(child))
+                    yield return descendant;
+            }
+        }
+
+        private static void RunOnStaThread(Action test) {
+            Exception failure = null;
+            var thread = new Thread(() => {
+                try {
+                    test();
+                }
+                catch (Exception exception) {
+                    failure = exception;
+                }
+                finally {
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            if (failure != null)
+                ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
+        /// <summary>The parts of the panel's view model that its repeated rows bind to.</summary>
+        internal sealed class RenderedPanelData {
+            public List<AgentPanelDocumentRow> ChoiceDocuments { get; } = new List<AgentPanelDocumentRow>();
+            public List<AgentPanelDocumentRow> SessionDocuments { get; } = new List<AgentPanelDocumentRow>();
+            public AgentLogViewModel Log { get; set; }
+        }
+
         private static IEnumerable<XElement> Controls() {
             return Load("AgentPanel.View.xaml").Descendants().Where(element => ActionableControls.Contains(element.Name.LocalName));
         }
 
         private static XDocument Load(string fileName) {
-            return XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Sources", fileName), LoadOptions.SetLineInfo);
+            return XDocument.Load(SourcePath(fileName), LoadOptions.SetLineInfo);
+        }
+
+        private static object LoadXaml(string fileName) {
+            using (var stream = File.OpenRead(SourcePath(fileName)))
+                return XamlReader.Load(stream);
+        }
+
+        private static string SourcePath(string fileName) {
+            return Path.Combine(AppContext.BaseDirectory, "Sources", fileName);
         }
 
         private static string IdMarkup(XElement control) {
