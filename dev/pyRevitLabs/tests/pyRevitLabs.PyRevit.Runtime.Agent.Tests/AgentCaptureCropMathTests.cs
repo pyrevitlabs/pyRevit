@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     /// <summary>
-    /// Covers the crop-overflow test that decides whether a capture clips annotation.
+    /// Covers the crop-overflow test that decides whether a capture clips annotation, and the
+    /// segment clip that trims grids and levels to a viewport crop.
     /// </summary>
     [Trait("Environment", "HostFree")]
     [Trait("Level", "Unit")]
