@@ -12656,8 +12656,8 @@
 </tr>
 <tr>
 <td><code>forms.alert</code></td>
-<td><strong>Test CPython Forms Manual</strong>, and a script that calls <code>forms.alert</code></td>
-<td>The native dialog opens over Revit, each button returns its value, Escape returns the cancel value</td>
+<td>The script below, which <strong>Test CPython Forms Manual</strong> does not cover</td>
+<td>The native dialog opens over Revit, OK prints <code>True</code>, Cancel and Escape print <code>False</code></td>
 </tr>
 <tr>
 <td>Modeless window</td>
@@ -12666,16 +12666,22 @@
 </tr>
 <tr>
 <td>Clicks in a CPython dockable pane</td>
-<td><strong>Open CPython Dockable Pane</strong>, then click its button</td>
+<td><code>register_cpython_panel = true</code> under <code>[devtools_examples]</code> in the pyRevit config and a Revit restart, then <strong>Open CPython Dockable Pane</strong> and click its button</td>
 <td>The counter increases on every click and the pane keeps working after a dock, undock and a view change</td>
 </tr>
 </tbody>
 </table>
+<p>Run this in a CPython script to check the alert buttons. The pane row is off by default: without the config option the button shows a warning instead of opening the pane.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="ch">#! python3</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="s2">"Alert check"</span><span class="p">,</span> <span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cancel</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span></code></pre></div>
 <p>Open <strong>Debug &gt; Forms Tests &gt; Test CPython Forms Manual</strong> for the picker, ownership and theme checks, and keep the known defects <a href="https://github.com/pyrevitlabs/pyRevit/issues/4154">#4154</a> and <a href="https://github.com/pyrevitlabs/pyRevit/issues/4155">#4155</a> in mind when an IronPython 3.4.2 run misbehaves.</p>
 <h3 id="dynamo-execution-check">Dynamo execution check</h3>
 <p>Use <strong>DevTools &gt; Debug &gt; Unit Tests &gt; Dynamo Module Tests</strong> in a disposable project. The test starts Dynamo headlessly and requires a newly generated DesignScript token from the engine's evaluated output. A successful command return is insufficient. The graph has no Python nodes, external packages, or model geometry, and the test rolls back Dynamo's startup preview materials. An existing user Dynamo workspace is never replaced.</p>
 <p>For a reproducible local matrix, use an absolute script path:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
 </span></code></pre></div>
 <p>The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to <code>.test-results/dynamo/&lt;year&gt;/&lt;run-id&gt;/result.json</code>, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; <code>--purge</code> deletes that directory after Revit exits and releases file locks. Omit <code>--purge</code> only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.</p>
 <p>Invoke this entry point once per journal process; its cold/repeat checks share one project. Use a fresh <code>pyrevit run</code> process for retries. Invoking it twice in one Revit process is not supported: the second invocation can fail graph-output verification after a new document is activated.</p>
@@ -12697,10 +12703,10 @@ wrong:</p>
    A build started while either runs fails with "The process cannot access the file ... because it
    is being used by another process", for example on <code>pyRevitLabs.Language.dll</code> (Revit) or
    <code>Colorful.Console.dll</code> (a server). Servers of other client sessions count too.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
 </span></code></pre></div>
 <p><code>--trust-cert</code> is needed once per Windows user and again after the certificate is renewed (about
 a year after it was created, within 30 days of expiry): <code>local</code> refuses to start until the developer
