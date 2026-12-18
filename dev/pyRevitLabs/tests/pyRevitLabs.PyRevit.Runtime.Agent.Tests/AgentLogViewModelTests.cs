@@ -384,7 +384,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.False(entry.IsExpanded);
         }
 
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4433: the row header's UI Automation name says
+        /// whether the row is expanded, and changes when it is toggled.
+        /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void RowHeaderNameAnnouncesTheTitleAndTheExpandedState() {
             Finish("query", "Read", "s1");
             log.Update(activity.History);

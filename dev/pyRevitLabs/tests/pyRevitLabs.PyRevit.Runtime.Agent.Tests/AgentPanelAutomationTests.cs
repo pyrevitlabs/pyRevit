@@ -8,16 +8,20 @@ using System.Xml.Linq;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     /// <summary>
-    /// Pins the UI Automation names and ids of the agent panel's controls, so screen readers can
-    /// announce them and UI Automation tests can find them.
+    /// Regression for pyrevitlabs/pyRevit#4433: pins the UI Automation names and ids of the agent
+    /// panel's controls, so screen readers can announce them and UI Automation tests can find them.
     /// </summary>
     /// <remarks>
     /// The panel's XAML is loaded with <c>XamlReader</c> at runtime, so a control without a name or
     /// a name that points at a missing string only shows up in Revit. These tests read the file
     /// that ships.
+    /// Invariant: a control repeated by an item template takes its id from its item. Revit 2021 to
+    /// 2024 run WPF in legacy accessibility mode, where an <c>ItemsControl</c> adds no element per
+    /// item, so the repeated controls are siblings and a fixed id would not tell them apart.
     /// </remarks>
     [Trait("Environment", "HostFree")]
     [Trait("Level", "Unit")]
+    [Trait("Purpose", "Regression")]
     public sealed class AgentPanelAutomationTests {
         private const string NameProperty = "AutomationProperties.Name";
         private const string IdProperty = "AutomationProperties.AutomationId";
@@ -33,11 +37,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static readonly Regex MarkupName = new Regex(@"^\{(DynamicResource|Binding)\s+[^\s{}]+\s*\}$");
         private static readonly Regex DynamicResourceKey = new Regex(@"^\{DynamicResource\s+([^\s}]+)\s*\}$");
+        private static readonly Regex IdStemPattern = new Regex(@"AgentPanel(\.[A-Za-z]+)+");
 
         [Fact]
         public void EveryActionableControlHasAnAutomationNameAndId() {
             var unnamed = Controls()
-                .Where(control => IsBlank(control.Attribute(NameProperty)) || IsBlank(control.Attribute(IdProperty)))
+                .Where(control => IsBlank(control.Attribute(NameProperty)) || IdMarkup(control).Length == 0)
                 .Select(Describe)
                 .ToList();
 
@@ -47,14 +52,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void AutomationIdsAreUnique() {
             var repeated = Controls()
-                .Select(control => (string)control.Attribute(IdProperty))
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .GroupBy(id => id)
+                .Select(IdStem)
+                .Where(stem => stem.Length > 0)
+                .GroupBy(stem => stem)
                 .Where(group => group.Count() > 1)
                 .Select(group => group.Key)
                 .ToList();
 
             Assert.True(repeated.Count == 0, "Repeated automation ids: " + string.Join(", ", repeated));
+        }
+
+        [Fact]
+        public void RepeatedControlsTakeTheirIdFromTheirItem() {
+            var wrong = Controls()
+                .Where(control => IsRepeated(control) ? !IsBound(control) : IdMarkup(control) != IdStem(control))
+                .Select(Describe)
+                .ToList();
+
+            Assert.True(wrong.Count == 0, "Ids that are bound outside an item template, or fixed inside one: " + string.Join(", ", wrong));
         }
 
         [Fact]
@@ -70,7 +85,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void AutomationNamesMatchTheVisibleText() {
             var mismatched = Controls()
-                .Where(control => !NamesOtherThanTheVisibleText.ContainsKey((string)control.Attribute(IdProperty) ?? string.Empty))
+                .Where(control => !NamesOtherThanTheVisibleText.ContainsKey(IdStem(control)))
                 .Where(control => !ShowsItsName(control))
                 .Select(Describe)
                 .ToList();
@@ -80,9 +95,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void NamesOtherThanTheVisibleTextBelongToControlsThatStillExist() {
-            var ids = new HashSet<string>(Controls().Select(control => (string)control.Attribute(IdProperty) ?? string.Empty));
+            var stems = new HashSet<string>(Controls().Select(IdStem));
 
-            Assert.Empty(NamesOtherThanTheVisibleText.Keys.Where(id => !ids.Contains(id)));
+            Assert.Empty(NamesOtherThanTheVisibleText.Keys.Where(stem => !stems.Contains(stem)));
         }
 
         [Fact]
@@ -106,6 +121,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static XDocument Load(string fileName) {
             return XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Sources", fileName), LoadOptions.SetLineInfo);
+        }
+
+        private static string IdMarkup(XElement control) {
+            var attribute = control.Attribute(IdProperty);
+            if (!IsBlank(attribute))
+                return attribute.Value.Trim();
+            var element = control.Elements().FirstOrDefault(child => child.Name.LocalName == IdProperty);
+            return element == null ? string.Empty : string.Concat(element.Nodes()).Trim();
+        }
+
+        private static string IdStem(XElement control) {
+            var match = IdStemPattern.Match(IdMarkup(control));
+            return match.Success ? match.Value : string.Empty;
+        }
+
+        private static bool IsBound(XElement control) {
+            var markup = IdMarkup(control);
+            return markup.StartsWith("{Binding", StringComparison.Ordinal)
+                || markup.Contains("MultiBinding");
+        }
+
+        private static bool IsRepeated(XElement control) {
+            return control.Ancestors().Any(ancestor => ancestor.Name.LocalName == "DataTemplate");
         }
 
         private static bool ShowsItsName(XElement control) {

@@ -120,7 +120,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.False(panel.CanPause || panel.CanResume || panel.CanEnd || panel.HasChooseHint);
         }
 
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4433: the document checkbox's UI Automation name
+        /// keeps the note it shows, such as which document is the active one.
+        /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void TheChoiceCheckboxIsNamedWithTheTitleAndTheNoteItShows() {
             var panel = Panel();
 

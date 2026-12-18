@@ -254,7 +254,7 @@
                                     <CheckBox IsChecked="{Binding IsChosen, Mode=TwoWay}"
                                               Margin="0,0,0,6"
                                               AutomationProperties.Name="{Binding AutomationName}"
-                                              AutomationProperties.AutomationId="AgentPanel.Documents.Choose">
+                                              AutomationProperties.AutomationId="{Binding Key, StringFormat='AgentPanel.Documents.Choose.{0}'}">
                                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                                             <Run Text="{Binding Title, Mode=OneWay}" />
                                             <Run Text="{Binding Note, Mode=OneWay}" Foreground="{DynamicResource AgentPanel.Muted}" />
@@ -278,7 +278,7 @@
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding RemoveCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Remove}"
-                                                AutomationProperties.AutomationId="AgentPanel.Documents.Remove"
+                                                AutomationProperties.AutomationId="{Binding Key, StringFormat='AgentPanel.Documents.Remove.{0}'}"
                                                 Visibility="{Binding CanRemove, Converter={StaticResource Shown}}">
                                             <TextBlock Text="{DynamicResource AgentPanel.Remove}" />
                                         </Button>
@@ -286,7 +286,7 @@
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding CloseCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Close}"
-                                                AutomationProperties.AutomationId="AgentPanel.Documents.Close"
+                                                AutomationProperties.AutomationId="{Binding Key, StringFormat='AgentPanel.Documents.Close.{0}'}"
                                                 Visibility="{Binding CanClose, Converter={StaticResource Shown}}">
                                             <TextBlock Text="{DynamicResource AgentPanel.Close}" />
                                         </Button>
@@ -310,7 +310,7 @@
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding AddCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Add}"
-                                                AutomationProperties.AutomationId="AgentPanel.Documents.Add">
+                                                AutomationProperties.AutomationId="{Binding Key, StringFormat='AgentPanel.Documents.Add.{0}'}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" />
                                                 <TextBlock Text="{DynamicResource AgentPanel.Add}" />
@@ -549,7 +549,7 @@
                                                 <Button Style="{StaticResource RowHeader}"
                                                         Command="{Binding ToggleCommand}"
                                                         AutomationProperties.Name="{Binding HeaderName}"
-                                                        AutomationProperties.AutomationId="AgentPanel.Log.Entry">
+                                                        AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Entry.{0}'}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -590,7 +590,7 @@
                                                 <Button Style="{StaticResource RowHeader}"
                                                         Command="{Binding Capture.OpenCommand}"
                                                         AutomationProperties.Name="{Binding Capture.Caption}"
-                                                        AutomationProperties.AutomationId="AgentPanel.Log.Capture"
+                                                        AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Capture.{0}'}"
                                                         HorizontalAlignment="Left"
                                                         Margin="16,6,0,0"
                                                         Visibility="{Binding HasCapture, Converter={StaticResource Shown}}">
@@ -622,8 +622,13 @@
                                                                 <DataTemplate>
                                                                     <Button Style="{StaticResource Chip}"
                                                                             Command="{Binding SelectCommand}"
-                                                                            AutomationProperties.Name="{Binding Label}"
-                                                                            AutomationProperties.AutomationId="AgentPanel.Log.Element">
+                                                                            AutomationProperties.Name="{Binding Label}">
+                                                                            <AutomationProperties.AutomationId>
+                                                                                <MultiBinding StringFormat="AgentPanel.Log.Element.{0}.{1}">
+                                                                                    <Binding Path="DataContext.Id" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                                                    <Binding Path="Id" />
+                                                                                </MultiBinding>
+                                                                            </AutomationProperties.AutomationId>
                                                                         <TextBlock Text="{Binding Label}" />
                                                                     </Button>
                                                                 </DataTemplate>
