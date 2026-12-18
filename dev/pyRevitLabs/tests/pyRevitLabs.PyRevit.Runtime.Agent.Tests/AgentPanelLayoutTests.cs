@@ -41,6 +41,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private const string OtherTitle = "Snowdon Towers Sample Structural Coordination.rvt";
         private static readonly DateTime Started = new DateTime(2026, 10, 5, 14, 2, 0, DateTimeKind.Utc);
 
+        /// <summary>
+        /// In each panel state, the docked panel wraps its text instead of cutting it off: no
+        /// layout clip hides part of a visible text block's width. Vertical clipping is the scroll
+        /// viewer's and is not checked. The document checkbox and the Start and Accept labels were
+        /// cut off before #4432 was fixed.
+        /// </summary>
         [Theory]
         [InlineData("host off")]
         [InlineData("no session, with a session and a recording request")]
