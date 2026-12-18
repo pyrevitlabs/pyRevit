@@ -11580,7 +11580,8 @@
   seconds, it rolls the run back and records <code>status</code> <code>rejected</code> with <code>decision</code>
   <code>discarded_caller_gone</code>. If the rollback fails, the record is <code>status</code> <code>error</code> with <code>decision</code>
   <code>rollback_incomplete</code> and changes may remain in the model: check the model, then have the user undo
-  them in Revit or close the document without saving. If the host does not find the prompt, it logs a
+  them in Revit or close the document without saving (see <a href="../approval/#workshared-models">Workshared models</a>
+  where Undo is unavailable). If the host does not find the prompt, it logs a
   warning and leaves the prompt open; the user can still approve it and the run then commits, and the
   open prompt keeps blocking other requests until it is answered. Check the model before sending the run
   again. Under policy <code>ask</code>, sending it again gets a new prompt. Only a disconnect counts: a client that
