@@ -81,10 +81,10 @@ Honest limits:
   `UndoElement::simplify PROBLEMS`). The host remembers a sample of the elements each
   committed run created and checks them after every rollback and before every run; a
   loss comes back as `warnings` in the run result.
-- A rollback can report success and still leave the model changed. In a workshared local
-  bound to a central model, deleting or changing elements the local doesn't own makes Revit
-  borrow them while the script's transaction commits. That flushes Revit's undo stack under
-  the run's open group, whose `RollBack()` then still returns `RolledBack`.
+- A rollback can report success and still leave the model changed. In a
+  [workshared model](agents/approval.md#workshared-models), borrowing an element while the
+  script's transaction commits flushes Revit's undo stack under the run's open group, whose
+  `RollBack()` then still returns `RolledBack`.
   After every rollback the
   host therefore checks the run's change set against the model: an element the run deleted
   that is still missing, or one it added that is still there, makes the run
@@ -94,12 +94,18 @@ Honest limits:
   added, and overwriting the family later reports them as deleted. When the run reported
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
-  every missing deleted element. The host can't undo the
-  changes then, and the borrowed ownership stays with the local; the user has to
-  undo in Revit or close the document without saving. The check does not cover
-  modifications: the host records no state from before the run, so a script that only
-  changes elements it doesn't own is reported `rolled_back` even if the changes stay. Run
-  dry runs of destructive or modifying scripts on a detached or non-workshared copy.
+  every missing deleted element.
+- The element check can't see a modification, so in a model attached to a central the host
+  commits one unused `DataStorage` element at the start of the run, inside the run's group, in
+  every such document it tracks. A flushed undo stack leaves the earlier transactions in place,
+  that element included, so one still in the model after the rollback makes the run
+  `rollback_incomplete`. The check does not depend on transaction names, so assimilated groups
+  can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
+  element before the group is assimilated, and the element is never reported as a change. In a
+  `rollback_incomplete` run it stays in the model with the other changes. When
+  Revit refuses to create it, the run goes on without this check and the response warns that the
+  rollback was not verified, and a script that lists all
+  `DataStorage` elements of an attached model sees it while the run is active.
 - Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

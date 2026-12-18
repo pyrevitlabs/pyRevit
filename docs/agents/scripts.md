@@ -131,12 +131,13 @@ Rules the host enforces:
   `not_run` when it failed before the script started (for example when Revit refused to start
   the run's transaction group, or the script engine failed to start), or
   `committed` when the change set had already been kept, or `rollback_incomplete` when the
-  run's rollback failed, or left the model different from before the run (an element the
-  run deleted is still missing, or one it added is still there), so its changes may remain
-  in the active document. A script engine that reports a failure (`engine_error`) before the
+  run's rollback failed, left the model different from before the run (an element the
+  run deleted is still missing, or one it added is still there), or didn't undo every
+  transaction the run committed, so its changes may remain in the active document; see
+  [Workshared models](approval.md#workshared-models). A script engine that reports a failure (`engine_error`) before the
   script's first statement ran is `not_run` too.
 - Every `rollback_incomplete` run, in any mode, carries `rollback_failure`: the exception
-  Revit threw, the status it returned, or the element check that found the changes still in
+  Revit threw, the status it returned, or the check that found the changes still in
   the model. The MCP tools return it with the compact result.
 - A script that runs past `timeout_s` (default 300 seconds, a finite number above 0, at
   most 3600) is stopped and fails with `timeout`. A watchdog thread flags the deadline, and
