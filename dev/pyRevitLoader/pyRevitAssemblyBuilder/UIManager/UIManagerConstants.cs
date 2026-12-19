@@ -58,6 +58,11 @@ namespace pyRevitAssemblyBuilder.UIManager
         /// Must match PYREVIT_TAB_IDENTIFIER in pyrevit.coreutils.ribbon.
         /// </summary>
         public const string PyRevitTabIdentifier = "pyrevit_tab";
+
+        /// <summary>
+        /// Name of the hidden tab on which native tab panel items are built before they are moved into the native tab.
+        /// </summary>
+        public const string NativeStagingTabName = "pyrevit_native_staging";
         #endregion
 
         #region DPI Settings

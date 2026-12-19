@@ -195,6 +195,12 @@ namespace pyRevitExtensionParser
                 case "modules":
                     ParseModules(valueNode, parsed);
                     return;
+                case "categories":
+                    ParseCategories(valueNode, parsed);
+                    return;
+                case "native":
+                    parsed.Native = ParseBool(valueNode);
+                    return;
                 case "members":
                     ParseMembers(valueNode, parsed);
                     return;
@@ -513,6 +519,19 @@ namespace pyRevitExtensionParser
                 var value = GetScalar(child);
                 if (!string.IsNullOrEmpty(value))
                     parsed.Modules.Add(value);
+            }
+        }
+
+        private static void ParseCategories(YamlNode node, ParsedBundle parsed)
+        {
+            if (!(node is YamlSequenceNode seq))
+                return;
+
+            foreach (var child in seq.Children)
+            {
+                var value = GetScalar(child)?.Trim();
+                if (!string.IsNullOrEmpty(value))
+                    parsed.Categories.Add(value);
             }
         }
 

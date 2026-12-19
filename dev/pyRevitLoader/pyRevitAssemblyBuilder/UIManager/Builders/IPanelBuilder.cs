@@ -36,5 +36,14 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// <param name="component">The component containing color settings.</param>
         /// <param name="tabName">The name of the tab containing this panel.</param>
         void ApplyPanelBackgroundColors(RibbonPanel revitPanel, ParsedComponent component, string tabName);
+
+        /// <summary>
+        /// Applies background colors to an AdWindows panel that was inserted outside the Revit panel API,
+        /// such as a panel added to a native tab.
+        /// </summary>
+        /// <param name="adwPanel">The final AdWindows panel shown in the ribbon.</param>
+        /// <param name="component">The component containing color settings.</param>
+        /// <param name="tabName">The name of the tab containing this panel.</param>
+        void ApplyPanelBackgroundColors(Autodesk.Windows.RibbonPanel adwPanel, ParsedComponent component, string tabName);
     }
 }
