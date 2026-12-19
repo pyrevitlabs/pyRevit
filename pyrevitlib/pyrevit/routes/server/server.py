@@ -110,7 +110,9 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
             if content_type_header:
                 content_type = content_type_header.split(";")[0].strip()
                 if content_type == "application/json":
-                    data = json.loads(data)
+                    # IronPython 3.4's json rejects bytes. utf-8-sig also accepts a
+                    # leading BOM, which CPython's json accepts in bytes.
+                    data = json.loads(data.decode("utf-8-sig"))
 
         # parse query string into a dictionary
         query_params = {}
