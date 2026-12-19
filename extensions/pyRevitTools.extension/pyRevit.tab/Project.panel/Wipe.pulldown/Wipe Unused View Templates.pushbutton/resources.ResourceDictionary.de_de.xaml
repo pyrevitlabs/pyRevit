@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="all_in_use">Alle Ansichtsvorlagen werden verwendet. Es gibt nichts zu löschen.</sys:String>
+    <sys:String x:Key="select_title">Zu löschende Ansichtsvorlagen auswählen</sys:String>
+    <sys:String x:Key="select_button">Ansichtsvorlagen löschen</sys:String>
+    <sys:String x:Key="transaction">Nicht verwendete Ansichtsvorlagen löschen</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgesetzt. Es wurde keine Ansichtsvorlage gelöscht.</sys:String>
+    <sys:String x:Key="report_title">Gelöschte Ansichtsvorlagen</sys:String>
+    <sys:String x:Key="column_template">Ansichtsvorlage</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_failed">Nicht gelöscht: {}</sys:String>
+</ResourceDictionary>

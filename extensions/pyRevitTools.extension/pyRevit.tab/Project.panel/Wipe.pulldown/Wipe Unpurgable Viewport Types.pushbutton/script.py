@@ -1,12 +1,24 @@
-import sys
+# -*- coding: utf-8 -*-
+"""Move every viewport off the picked viewport types so Purge Unused can delete them.
 
-from pyrevit import framework
-from pyrevit import forms
-from pyrevit import revit, DB, UI
-from pyrevit import script
+Viewport types that duplicated themselves during a project can stay in use by
+viewports that are not visible on any sheet, so Purge Unused never offers them.
+"""
+
+from pyrevit import forms, script
+from pyrevit import revit, DB
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import applocales
+
+get_elementid_value = get_elementid_value_func()
 
 logger = script.get_logger()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+
+
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
 class ViewPortType:
@@ -17,7 +29,6 @@ class ViewPortType:
         return revit.query.get_name(self._rvt_type)
 
     def __repr__(self):
-        get_elementid_value = get_elementid_value_func()
         return "<{} Name:{} Id:{}>".format(
             self.__class__.__name__,
             revit.query.get_name(self._rvt_type),
@@ -43,119 +54,131 @@ class ViewPortType:
         return linked_element_ids
 
 
-# Collect viewport types
-all_element_types = (
-    DB.FilteredElementCollector(revit.doc)
-    .OfClass(framework.get_type(DB.ElementType))
-    .ToElements()
-)
+def get_viewport_types():
+    """Return every viewport type of the document.
 
-all_viewport_types = [
-    ViewPortType(x) for x in all_element_types if x.FamilyName == "Viewport"
-]
-
-logger.debug("Viewport types: {}".format(all_viewport_types))
-
-# Ask user for viewport types to be purged
-purge_vp_types = forms.SelectFromList.show(
-    sorted(all_viewport_types), title="Select Types to be Converted", multiselect=True
-)
-
-if not purge_vp_types:
-    sys.exit()
-
-for purged_vp_type in purge_vp_types:
-    logger.debug("Viewport type to be purged: {}".format(repr(purged_vp_type)))
-
-# Ask user for replacement viewport type
-dest_vp_types = forms.SelectFromList.show(
-    sorted([x for x in all_viewport_types if x not in purge_vp_types]),
-    title="Select Replacement Type",
-    multiselect=False,
-)
-
-if dest_vp_types:
-    dest_vp_typeid = dest_vp_types.get_rvt_obj().Id
-else:
-    sys.exit()
-
-
-# Collect all elements that are somehow linked to the
-# viewport types to be purged
-purge_dict = {}
-for purge_vp_type in purge_vp_types:
-    logger.info("Finding all viewports of type: {}".format(purge_vp_type.name))
-    logger.debug("Purging: {}".format(repr(purge_vp_type)))
-    linked_elements = purge_vp_type.find_linked_elements()
-    logger.debug(
-        "{} elements are linked to this viewport type.".format(len(linked_elements))
+    Viewport types are plain ElementTypes without a category, and their family
+    name is localized ("Viewport", "Ansichtsfenster"), so the family name is
+    taken from the document's default viewport type instead of a literal.
+    """
+    default_type = revit.doc.GetElement(
+        revit.doc.GetDefaultElementTypeId(DB.ElementTypeGroup.ViewportType)
     )
-    purge_dict[purge_vp_type.name] = linked_elements
+    if not default_type:
+        return []
+    return [
+        ViewPortType(x)
+        for x in revit.query.get_types_by_class(DB.ElementType, doc=revit.doc)
+        if x.FamilyName == default_type.FamilyName
+    ]
 
 
-# Perform cleanup
-with revit.TransactionGroup("Fixed Unpurgable Viewport Types"):
-    # Correct all existing viewports that use the viewport types to be purged
-    # Collect viewports and find the ones that use the purging viewport types
-    all_viewports = (
-        DB.FilteredElementCollector(revit.doc)
-        .OfClass(framework.get_type(DB.Viewport))
-        .ToElements()
-    )
+def change_type(viewport, purge_type_ids, replacement_type_id):
+    """Move one viewport to the replacement type; return True when it changed."""
+    if get_elementid_value(viewport.GetTypeId()) not in purge_type_ids:
+        return False
+    logger.debug("Changing viewport type for viewport with id: %s", viewport.Id)
+    viewport.ChangeTypeId(replacement_type_id)
+    return True
 
-    purge_vp_ids = [x.get_rvt_obj().Id for x in purge_vp_types]
-    with revit.Transaction("Correct Viewport Types"):
-        for vp in all_viewports:
-            if vp.GetTypeId() in purge_vp_ids:
-                try:
-                    # change their type to the destination type
-                    logger.debug(
-                        "Changing viewport type for viewport with id: {}".format(vp.Id)
-                    )
-                    vp.ChangeTypeId(dest_vp_typeid)
-                except Exception as change_err:
-                    logger.debug(
-                        "Can not change type for viewport with id: {} | {}".format(
-                            vp.Id, change_err
-                        )
-                    )
 
-    # Correct all hidden viewport elements that use
-    # the viewport types to be purged
-    with revit.Transaction("Correct Hidden Viewport Types"):
-        for vp_type_name, linked_elements in purge_dict.items():
+def change_visible_viewports(purge_type_ids, replacement_type_id):
+    changed = 0
+    viewports = revit.query.get_elements_by_class(DB.Viewport, doc=revit.doc)
+    with revit.Transaction(_t("transaction_visible")):
+        for viewport in viewports:
+            try:
+                if change_type(viewport, purge_type_ids, replacement_type_id):
+                    changed += 1
+            except Exception as change_err:
+                logger.debug(
+                    "Can not change type for viewport with id: %s | %s",
+                    viewport.Id,
+                    change_err,
+                )
+    return changed
+
+
+def change_hidden_viewports(linked_elements, purge_type_ids, replacement_type_id):
+    """Change the viewports the dry-run delete found that are on no sheet.
+
+    Returns:
+        (tuple[int, list[str]]): the number of changed viewports and the names
+            of the viewport types where a viewport could not be changed
+    """
+    changed = 0
+    types_with_errors = []
+    with revit.Transaction(_t("transaction_hidden")):
+        for vp_type, linked_ids in linked_elements:
             has_error = False
-            logger.info("Converting all viewports of type: {}".format(vp_type_name))
-
-            for linked_elid in linked_elements:
+            for linked_elid in linked_ids:
                 linked_el = revit.doc.GetElement(linked_elid)
+                if not isinstance(linked_el, DB.Viewport):
+                    continue
                 try:
-                    if (
-                        isinstance(linked_el, DB.Viewport)
-                        and linked_el.GetTypeId() in purge_vp_ids
-                    ):
-                        logger.debug(
-                            "Changing viewport type for "
-                            "hidden viewport with id: {}".format(linked_el.Id)
-                        )
-                        linked_el.ChangeTypeId(dest_vp_typeid)
+                    if change_type(linked_el, purge_type_ids, replacement_type_id):
+                        changed += 1
                 except Exception as change_err:
                     has_error = True
                     logger.debug(
-                        "Can not change type for hidden "
-                        "viewport with id: {} | {}".format(linked_el.Id, change_err)
+                        "Can not change type for hidden viewport with id: %s | %s",
+                        linked_el.Id,
+                        change_err,
                     )
             if has_error:
-                logger.warning(
-                    "Exceptions occured while converting "
-                    "viewport type: {}\n"
-                    "This is minor and the type "
-                    "might still be purgable.".format(vp_type_name)
-                )
+                types_with_errors.append(vp_type.name)
+    return changed, types_with_errors
 
 
-forms.alert(
-    "Conversion Completed.\n"
-    "Now you can remove the unused viewport "
-    "types using Purge tool."
-)
+def main():
+    viewport_types = sorted(get_viewport_types())
+    logger.debug("Viewport types: %s", viewport_types)
+    if len(viewport_types) < 2:
+        forms.alert(_t("too_few_types"), exitscript=True)
+
+    purge_vp_types = forms.SelectFromList.show(
+        viewport_types, title=_t("select_purge_title"), multiselect=True
+    )
+    if not purge_vp_types:
+        script.exit()
+    for purged_vp_type in purge_vp_types:
+        logger.debug("Viewport type to be purged: %r", purged_vp_type)
+
+    replacement_types = [x for x in viewport_types if x not in purge_vp_types]
+    if not replacement_types:
+        forms.alert(_t("no_replacement_left"), exitscript=True)
+    dest_vp_type = forms.SelectFromList.show(
+        replacement_types, title=_t("select_replacement_title"), multiselect=False
+    )
+    if not dest_vp_type:
+        script.exit()
+    dest_vp_typeid = dest_vp_type.get_rvt_obj().Id
+
+    linked_elements = []
+    for purge_vp_type in purge_vp_types:
+        linked_ids = purge_vp_type.find_linked_elements()
+        logger.debug(
+            "%s elements are linked to viewport type %r.",
+            len(linked_ids),
+            purge_vp_type,
+        )
+        linked_elements.append((purge_vp_type, linked_ids))
+
+    purge_type_ids = {get_elementid_value(x.get_rvt_obj().Id) for x in purge_vp_types}
+    with revit.TransactionGroup(_t("transaction_group")):
+        visible_count = change_visible_viewports(purge_type_ids, dest_vp_typeid)
+        hidden_count, types_with_errors = change_hidden_viewports(
+            linked_elements, purge_type_ids, dest_vp_typeid
+        )
+
+    notes = [_t("purge_hint")]
+    if types_with_errors:
+        notes.append(_t("types_with_errors").format(", ".join(types_with_errors)))
+    forms.alert(
+        _t("conversion_done").format(visible_count + hidden_count),
+        sub_msg="\n\n".join(notes),
+    )
+
+
+if __name__ == "__main__":
+    main()

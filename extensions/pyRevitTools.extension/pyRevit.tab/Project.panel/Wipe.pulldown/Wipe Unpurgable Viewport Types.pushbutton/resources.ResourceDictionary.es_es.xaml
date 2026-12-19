@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">El modelo necesita al menos dos tipos de ventana gráfica: uno que convertir y otro de sustitución.</sys:String>
+    <sys:String x:Key="select_purge_title">Seleccionar los tipos de ventana gráfica que convertir</sys:String>
+    <sys:String x:Key="no_replacement_left">Se eligieron todos los tipos de ventana gráfica. Deje al menos un tipo de sustitución.</sys:String>
+    <sys:String x:Key="select_replacement_title">Seleccionar el tipo de ventana gráfica de sustitución</sys:String>
+    <sys:String x:Key="transaction_group">Convertir tipos de ventana gráfica</sys:String>
+    <sys:String x:Key="transaction_visible">Cambiar tipos de ventana gráfica</sys:String>
+    <sys:String x:Key="transaction_hidden">Cambiar tipos de ventanas gráficas ocultas</sys:String>
+    <sys:String x:Key="conversion_done">Conversión completada. Ventanas gráficas que usan ahora el tipo de sustitución: {}.</sys:String>
+    <sys:String x:Key="purge_hint">Ahora puede eliminar los tipos de ventana gráfica no utilizados con Limpiar no utilizados.</sys:String>
+    <sys:String x:Key="types_with_errors">No se pudieron cambiar algunas ventanas gráficas ocultas de estos tipos. Es menor, los tipos quizá se puedan limpiar igualmente: {}</sys:String>
+</ResourceDictionary>

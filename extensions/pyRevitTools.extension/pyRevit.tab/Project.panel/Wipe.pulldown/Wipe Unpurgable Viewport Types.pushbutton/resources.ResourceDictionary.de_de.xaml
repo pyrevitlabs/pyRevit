@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">Das Modell braucht mindestens zwei Ansichtsfenstertypen: einen zum Umstellen und einen als Ersatz.</sys:String>
+    <sys:String x:Key="select_purge_title">Umzustellende Ansichtsfenstertypen auswählen</sys:String>
+    <sys:String x:Key="no_replacement_left">Es wurden alle Ansichtsfenstertypen gewählt. Lassen Sie mindestens einen Typ als Ersatz übrig.</sys:String>
+    <sys:String x:Key="select_replacement_title">Ersatz-Ansichtsfenstertyp auswählen</sys:String>
+    <sys:String x:Key="transaction_group">Ansichtsfenstertypen umstellen</sys:String>
+    <sys:String x:Key="transaction_visible">Ansichtsfenstertypen ändern</sys:String>
+    <sys:String x:Key="transaction_hidden">Typen verborgener Ansichtsfenster ändern</sys:String>
+    <sys:String x:Key="conversion_done">Umstellung abgeschlossen. Ansichtsfenster mit dem Ersatztyp: {}.</sys:String>
+    <sys:String x:Key="purge_hint">Jetzt können Sie die nicht verwendeten Ansichtsfenstertypen mit Nicht verwendete bereinigen entfernen.</sys:String>
+    <sys:String x:Key="types_with_errors">Einige verborgene Ansichtsfenster dieser Typen konnten nicht geändert werden. Das ist unkritisch, die Typen lassen sich eventuell trotzdem bereinigen: {}</sys:String>
+</ResourceDictionary>

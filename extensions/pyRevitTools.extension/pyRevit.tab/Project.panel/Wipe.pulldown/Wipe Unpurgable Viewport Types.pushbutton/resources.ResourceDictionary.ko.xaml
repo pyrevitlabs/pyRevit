@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="too_few_types">모델에 뷰포트 유형이 두 개 이상 있어야 합니다. 하나는 변환할 유형, 하나는 대체할 유형입니다.</sys:String>
+    <sys:String x:Key="select_purge_title">변환할 뷰포트 유형 선택</sys:String>
+    <sys:String x:Key="no_replacement_left">모든 뷰포트 유형을 선택했습니다. 대체할 유형을 하나 이상 남겨 두십시오.</sys:String>
+    <sys:String x:Key="select_replacement_title">대체 뷰포트 유형 선택</sys:String>
+    <sys:String x:Key="transaction_group">뷰포트 유형 변환</sys:String>
+    <sys:String x:Key="transaction_visible">뷰포트 유형 변경</sys:String>
+    <sys:String x:Key="transaction_hidden">숨겨진 뷰포트 유형 변경</sys:String>
+    <sys:String x:Key="conversion_done">변환이 완료되었습니다. 이제 {}개의 뷰포트가 대체 유형을 사용합니다.</sys:String>
+    <sys:String x:Key="purge_hint">이제 사용하지 않는 항목 소거로 사용하지 않는 뷰포트 유형을 제거할 수 있습니다.</sys:String>
+    <sys:String x:Key="types_with_errors">이 유형의 일부 숨겨진 뷰포트를 변경하지 못했습니다. 큰 문제는 아니며 유형은 여전히 소거할 수 있을 수 있습니다: {}</sys:String>
+</ResourceDictionary>
