@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_scope">Select search option:</sys:String>
+    <sys:String x:Key="option_current_view">In Current View</sys:String>
+    <sys:String x:Key="option_model">In Model</sys:String>
+    <sys:String x:Key="report_title">Linked and imported DWG files</sys:String>
+    <sys:String x:Key="table_linked">Linked DWGs</sys:String>
+    <sys:String x:Key="table_imported">Imported DWGs</sys:String>
+    <sys:String x:Key="column_name">DWG name</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_creator">Created by</sys:String>
+    <sys:String x:Key="column_workset">Workset</sys:String>
+    <sys:String x:Key="column_level">Level</sys:String>
+    <sys:String x:Key="column_offset">Offset from level</sys:String>
+    <sys:String x:Key="no_cad_in_view">No DWG file is placed in the active view with Current View Only.</sys:String>
+    <sys:String x:Key="no_cad_in_model">The model has no linked or imported DWG files.</sys:String>
+</ResourceDictionary>
