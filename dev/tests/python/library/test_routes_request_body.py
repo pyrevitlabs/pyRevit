@@ -11,6 +11,8 @@ import unittest
 from unittest import mock
 from urllib.parse import urlparse
 
+import pytest
+
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -65,6 +67,7 @@ def _load_server():
     return server
 
 
+@pytest.mark.regression
 class RequestBodyTests(unittest.TestCase):
     """The request data a route handler receives for a request body."""
 
