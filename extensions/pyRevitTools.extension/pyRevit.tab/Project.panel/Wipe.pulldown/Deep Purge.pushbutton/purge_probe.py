@@ -406,12 +406,15 @@ def find_unused(doc, candidates, progress_bar=None):
         Logs a warning when checks committed but no `DocumentChanged` event
         was ever recorded, since then every candidate silently counts as in
         use (for example when the handler itself raises).
+
+    Note:
+        Attached through the event's `EventInfo`, as `revit.events` does, not
+        `DocumentChanged +=`: `doc.Application` returns a new wrapper on every
+        access, and on CPython `-=` only finds a handler added through the
+        same wrapper.
     """
     recorder = _ChangeRecorder(doc)
     handler = events.create_handler(recorder.record, DB.Events.DocumentChangedEventArgs)
-    # Attached through the EventInfo, as revit.events does: doc.Application
-    # returns a new wrapper on every access, and on CPython `-=` only finds a
-    # handler added through the same wrapper.
     source = doc.Application
     clr_event = source.GetType().GetEvent("DocumentChanged")
     clr_event.AddEventHandler(source, handler)
