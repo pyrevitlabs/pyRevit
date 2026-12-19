@@ -103,9 +103,10 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
         """Build the request passed to the route handler.
 
         Note:
-            A JSON body is decoded before parsing because IronPython 3.4's
-            ``json`` rejects bytes, and as ``utf-8-sig`` because CPython's
-            accepts bytes that start with a byte order mark.
+            A JSON body must be UTF-8, as RFC 8259 requires. It is decoded
+            before parsing because IronPython 3.4's ``json`` rejects bytes, and
+            as ``utf-8-sig`` because CPython's accepts bytes that start with a
+            byte order mark.
         """
         # process request data
         data = None
