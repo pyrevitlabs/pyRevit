@@ -8,34 +8,15 @@ title:
   de_de: FamSlide
   pt_br: FamSlide
 tooltip:
-  en_us: |
-    Live parameter sliders for the Family Editor - preview shape changes and
-    catch constraint errors without the Family Types dialog.
-  ko: |
-    패밀리 편집기용 실시간 매개변수 슬라이더 - Family Types 대화상자 없이
-    형태 변화와 제약 조건 오류를 미리 확인하세요.
-  fr_fr: |
-    Curseurs de paramètres en direct pour l'éditeur de famille - visualisez
-    les changements de forme et les erreurs de contrainte sans passer par la
-    boîte de dialogue Types de famille.
-  ru: |
-    Ползунки параметров в реальном времени для редактора семейств -
-    отслеживайте изменения формы и ошибки ограничений без диалога
-    Типоразмеры семейства.
-  chinese_s: |
-    族编辑器的实时参数滑块 - 无需打开"族类型"对话框即可预览形状变化并
-    发现约束错误。
-  es_es: |
-    Controles deslizantes de parámetros en vivo para el Editor de familias -
-    visualice cambios de forma y errores de restricción sin pasar por el
-    cuadro de diálogo Tipos de familia.
-  de_de: |
-    Live-Parameter-Schieberegler für den Familieneditor - Formänderungen und
-    Beschränkungsfehler ohne den Dialog "Familientypen" prüfen.
-  pt_br: |
-    Controles deslizantes de parâmetros em tempo real para o Editor de
-    Famílias - veja mudanças de forma e erros de restrição sem abrir a
-    caixa de diálogo Tipos de Família.
+  en_us: Open a panel with a slider, checkbox or value box for every parameter of the family being edited. Each change is applied to the current family type when you release the slider or press Enter, so you see the shape update or the constraint error without the Family Types dialog. Right-click a parameter to rename it or switch it between instance and type.
+  ko: 편집 중인 패밀리의 모든 매개변수에 대한 슬라이더, 체크박스 또는 값 상자가 있는 패널을 엽니다. 슬라이더를 놓거나 Enter 키를 누르면 변경 사항이 현재 패밀리 유형에 적용되므로, 패밀리 유형 대화상자 없이 형태 변화나 구속조건 오류를 확인할 수 있습니다. 매개변수를 마우스 오른쪽 버튼으로 클릭하면 이름을 바꾸거나 인스턴스와 유형 사이에서 전환할 수 있습니다.
+  fr_fr: Ouvrir un panneau avec un curseur, une case à cocher ou une zone de valeur pour chaque paramètre de la famille en cours de modification. Chaque modification est appliquée au type de famille courant dès que le curseur est relâché ou que la touche Entrée est pressée, ce qui montre le changement de forme ou l'erreur de contrainte sans la boîte de dialogue Types de famille. Clic droit sur un paramètre pour le renommer ou le basculer entre instance et type.
+  ru: Открыть панель с ползунком, флажком или полем значения для каждого параметра редактируемого семейства. Изменение применяется к текущему типоразмеру семейства, как только вы отпускаете ползунок или нажимаете Enter, поэтому изменение формы или ошибка зависимости видны без диалога «Типоразмеры в семействе». Щёлкните параметр правой кнопкой мыши, чтобы переименовать его или переключить между экземпляром и типом.
+  chinese_s: 打开一个面板，为正在编辑的族的每个参数提供滑块、复选框或数值框。松开滑块或按 Enter 后，更改会立即应用到当前族类型，因此无需打开"族类型"对话框即可看到形状变化或约束错误。右键单击参数可将其重命名，或在实例和类型之间切换。
+  es_es: Abra un panel con un control deslizante, una casilla o un cuadro de valor para cada parámetro de la familia que se está editando. Cada cambio se aplica al tipo de familia actual al soltar el control deslizante o pulsar Intro, de modo que verá el cambio de forma o el error de restricción sin el cuadro de diálogo Tipos de familia. Haga clic derecho en un parámetro para cambiarle el nombre o alternarlo entre ejemplar y tipo.
+  de_de: Ein Fenster mit einem Schieberegler, Kontrollkästchen oder Wertfeld für jeden Parameter der bearbeiteten Familie öffnen. Jede Änderung wird auf den aktuellen Familientyp angewendet, sobald der Schieberegler losgelassen oder die Eingabetaste gedrückt wird; so zeigen sich Formänderungen und Abhängigkeitsfehler ohne den Dialog "Familientypen". Mit einem Rechtsklick einen Parameter umbenennen oder zwischen Exemplar und Typ umschalten.
+  pt_br: Abra um painel com um controle deslizante, uma caixa de seleção ou uma caixa de valor para cada parâmetro da família em edição. Cada alteração é aplicada ao tipo de família atual ao soltar o controle deslizante ou pressionar Enter, para que você veja a mudança de forma ou o erro de restrição sem a caixa de diálogo Tipos de Família. Clique com o botão direito em um parâmetro para renomeá-lo ou alterná-lo entre instância e tipo.
+help_url: https://docs.pyrevitlabs.io/tools/famslide/
 authors: Archilizer Ltd / dnenov (original concept), wurschdhaud (migration)
 context: doc-family
 min_revit_version: 2022
