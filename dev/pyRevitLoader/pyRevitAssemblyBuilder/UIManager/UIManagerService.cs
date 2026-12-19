@@ -189,6 +189,8 @@ namespace pyRevitAssemblyBuilder.UIManager
                         RecursivelyBuildUI(component, null, null, extension.Name, assemblyInfo);
                 }
 
+                CollectFlaggedRibbonButtons(extension, assemblyInfo);
+
                 _postProcessorStats = _buttonPostProcessor.ResetAndGetStats();
                 _addItemStats = _buttonPostProcessor.ResetAndGetAddItemStats();
                 _iconStats = _buttonPostProcessor.IconManager?.ResetAndGetStats() ?? (0, 0, 0L);
@@ -208,6 +210,15 @@ namespace pyRevitAssemblyBuilder.UIManager
             _contextMenus.Add(
                 ContextMenuModelBuilder.MenuText(ExtensionParser.GetComponentTitle(component)),
                 ContextMenuModelBuilder.Build(component, _buildContext.CurrentSettings, assemblyInfo.Location, _logger));
+        }
+
+        private void CollectFlaggedRibbonButtons(ParsedExtension extension, ExtensionAssemblyInfo assemblyInfo)
+        {
+            var groups = ContextMenuModelBuilder.CollectFlaggedButtons(
+                extension.Children, _buildContext.CurrentSettings, assemblyInfo.Location, _logger);
+
+            foreach (var (title, nodes) in groups)
+                _contextMenus.Add(title, nodes);
         }
 
         /// <inheritdoc/>

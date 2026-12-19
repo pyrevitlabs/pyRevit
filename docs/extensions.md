@@ -40,7 +40,7 @@ Supported bundle types (folder postfix): `pushbutton`, `smartbutton`, `pulldown`
 
     `contextmenu` bundles are not part of pyRevit 7.2.0.
 
-A `contextmenu` bundle sits directly in the extension folder, next to the tabs, and adds its commands to Revit's right-click menu on Revit 2025 and newer. See [Context-Menu UI Bundle](build-extensions/bundles/ui-bundles.md#context-menu-ui-bundle).
+A `contextmenu` bundle sits directly in the extension folder, next to the tabs, and adds its commands to Revit's right-click menu on Revit 2025 and newer. See [Context-Menu UI Bundle](build-extensions/bundles/ui-bundles.md#context-menu-ui-bundle). A ribbon button can also be added to the menu with the [`context_menu`](build-extensions/bundles/metadata.md#right-click-menu) key.
 
 A `checkbox` bundle adds a ribbon checkbox. Its `script.py` can define `__chk_init__(ctx)`, which runs when the ribbon loads, and `__chk_on_change__(sender, args, ctx)`, which runs each time `ctx.is_checked` changes after `__chk_init__` returns. If `__chk_init__` raises or calls `sys.exit()`, `__chk_on_change__` is not connected until pyRevit reloads. If `script.py` or `__chk_init__` raises, the checkbox is also disabled; after `sys.exit()` it stays enabled but does nothing. Both run outside Revit API context, so they must not start transactions. All checkboxes run in one IronPython engine, but each keeps its own copy of the modules it imports from its bundle's `lib` folders and from library extensions, so two checkboxes can ship modules with the same name; pyRevit and the standard library are shared. Checkboxes stack only with other checkboxes: in a `stack` that also holds other items, the checkboxes are placed beside the stack and a warning is logged.
 
