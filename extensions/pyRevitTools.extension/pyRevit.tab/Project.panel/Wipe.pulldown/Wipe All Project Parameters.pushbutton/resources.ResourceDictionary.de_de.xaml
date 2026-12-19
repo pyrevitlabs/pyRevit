@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_parameters">Dieses Modell hat keine Projektparameter.</sys:String>
+    <sys:String x:Key="confirm">Alle {} Projektparameter löschen?</sys:String>
+    <sys:String x:Key="confirm_details">Ihre Werte werden mit gelöscht, und Bauteillisten verlieren die Felder, die sie verwenden. Ein Rückgängig stellt sie wieder her.</sys:String>
+    <sys:String x:Key="transaction">Alle Projektparameter löschen</sys:String>
+    <sys:String x:Key="binding_instance">Exemplar</sys:String>
+    <sys:String x:Key="binding_type">Typ</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_failed">Fehlgeschlagen, siehe Fehler oben</sys:String>
+    <sys:String x:Key="table_title">Projektparameter</sys:String>
+    <sys:String x:Key="column_parameter">Parameter</sys:String>
+    <sys:String x:Key="column_binding">Zuordnung</sys:String>
+    <sys:String x:Key="column_type">Parametertyp</sys:String>
+    <sys:String x:Key="column_group">Gruppe</sys:String>
+    <sys:String x:Key="column_categories">Kategorien</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+</ResourceDictionary>

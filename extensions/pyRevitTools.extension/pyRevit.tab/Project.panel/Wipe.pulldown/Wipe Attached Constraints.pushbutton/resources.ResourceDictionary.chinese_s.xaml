@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_constraints">所选图元上没有附着的约束。</sys:String>
+    <sys:String x:Key="table_title">图元 {1} 上附着 {0} 个约束</sys:String>
+    <sys:String x:Key="column_constraint">约束</sys:String>
+    <sys:String x:Key="column_constraint_type">约束类型</sys:String>
+    <sys:String x:Key="column_reference_type">参照类型</sys:String>
+    <sys:String x:Key="column_category">关联类别</sys:String>
+    <sys:String x:Key="column_element">关联图元</sys:String>
+    <sys:String x:Key="this_element">本图元</sys:String>
+    <sys:String x:Key="unknown_category">未知</sys:String>
+    <sys:String x:Key="transaction">删除附着约束</sys:String>
+    <sys:String x:Key="summary">已删除 {} 个约束（共 {} 个）。</sys:String>
+</ResourceDictionary>

@@ -1,56 +1,117 @@
 # -*- coding: utf-8 -*-
-from pyrevit import revit, script, DB, forms
+from pyrevit import forms, script
+from pyrevit import revit, DB
+from pyrevit.coreutils import applocales, escape_for_output
 
-doc = revit.doc
-
-# takes care of closing previous output windows
+logger = script.get_logger()
 output = script.get_output()
-output.close_others()
 
-arrowhead_types, arrowhead_types_names, deleted, not_deleted = [], [], "", ""
+RESOURCES = script.get_bundle_file("resources.xaml")
 
-# collect arrowhead types
-element_types = (
-    DB.FilteredElementCollector(doc).OfClass(DB.ElementType).WhereElementIsElementType()
-)
 
-for element_type in element_types:
-    # check if element type is arrowhead
-    if (
-        element_type.get_Parameter(DB.BuiltInParameter.ARROW_CLOSED)
-        and element_type.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM).AsString()
-        != ""
-    ):
-        # collect arrowhead types and arrowhead types names separately
-        arrowhead_types_names.append(
-            element_type.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM).AsString()
-        )
-        arrowhead_types.append(element_type)
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
-# The selection form
-selection = forms.SelectFromList.show(
-    arrowhead_types_names,
-    "Select arrowhead types you wand to delete",
-    multiselect=True,
-    infopanel="Select arrowhead type you wish to delete",
-)
 
-# checking if there is a selection
-if selection:
-    with revit.Transaction("Delete Arrowheads"):
-        # get arrowhead_type from arrowhead_types_names selected
-        for e_name, e_type in zip(arrowhead_types_names, arrowhead_types):
-            if e_name in selection:
-                try:
-                    # delete arrowhead_type
-                    doc.Delete(e_type.Id)
-                    deleted = deleted + "- " + e_name + "\n"
-                except:
-                    # not deleted - BECASUE YOU CANNOT DELETE ALL OF THEM
-                    not_deleted = not_deleted + "- " + e_name + "\n"
-    # show results
-    output.set_width(200)
-    output.print_md("#Deleted arrowheads: \n{}\n".format(deleted))
-    output.print_md("#Not deleted arrowheads: \n{}\n".format(not_deleted))
-else:
-    script.exit()
+class ArrowheadOption(forms.TemplateListItem):
+    @property
+    def name(self):
+        return arrowhead_name(self.item)
+
+
+def arrowhead_name(element_type):
+    return element_type.get_Parameter(DB.BuiltInParameter.SYMBOL_NAME_PARAM).AsString()
+
+
+def collect_arrowhead_types():
+    arrowhead_types = [
+        element_type
+        for element_type in revit.query.get_types_by_class(DB.ElementType)
+        if element_type.get_Parameter(DB.BuiltInParameter.ARROW_CLOSED)
+        and arrowhead_name(element_type)
+    ]
+    return sorted(arrowhead_types, key=arrowhead_name)
+
+
+def pick_arrowhead_types(arrowhead_types):
+    return forms.SelectFromList.show(
+        [ArrowheadOption(element_type) for element_type in arrowhead_types],
+        title=_t("picker_title"),
+        button_name=_t("picker_button"),
+        multiselect=True,
+    )
+
+
+def is_part_of_arrowhead(element):
+    return isinstance(element, DB.GraphicsStyle) or type(element) is DB.Element
+
+
+def find_users(type_id):
+    """Return the types and other elements Revit would delete with the arrowhead.
+
+    Deleting an arrowhead that is in use also deletes the dimension types using it
+    and every dimension of those types. The deletion is tried in a sub-transaction
+    and rolled back, so the deleted elements can be read back and counted.
+    """
+    sub_transaction = DB.SubTransaction(revit.doc)
+    sub_transaction.Start()
+    try:
+        deleted_ids = list(revit.doc.Delete(type_id))
+    finally:
+        sub_transaction.RollBack()
+    dependents = [
+        revit.doc.GetElement(deleted_id)
+        for deleted_id in deleted_ids
+        if deleted_id != type_id
+    ]
+    dependents = [
+        element
+        for element in dependents
+        if element is not None and not is_part_of_arrowhead(element)
+    ]
+    dependent_types = [
+        element for element in dependents if isinstance(element, DB.ElementType)
+    ]
+    return len(dependent_types), len(dependents) - len(dependent_types)
+
+
+def wipe(element_type):
+    name = escape_for_output(arrowhead_name(element_type))
+    type_id = element_type.Id
+    try:
+        type_count, element_count = find_users(type_id)
+        if type_count or element_count:
+            return [
+                name,
+                output.linkify(type_id),
+                _t("result_in_use").format(type_count, element_count),
+            ]
+        revit.doc.Delete(type_id)
+        return [name, "", _t("result_deleted")]
+    except Exception:
+        logger.exception("Failed deleting arrowhead type {}".format(name))
+        return [name, output.linkify(type_id), _t("result_failed")]
+
+
+def main():
+    arrowhead_types = collect_arrowhead_types()
+    if not arrowhead_types:
+        forms.alert(_t("no_arrowheads"), exitscript=True)
+
+    selection = pick_arrowhead_types(arrowhead_types)
+    if not selection:
+        script.exit()
+
+    output.close_others()
+    with revit.Transaction(_t("transaction")):
+        rows = [wipe(element_type) for element_type in selection]
+
+    output.print_table(
+        rows,
+        title=_t("table_title"),
+        columns=[_t("column_arrowhead"), _t("column_id"), _t("column_result")],
+    )
+
+
+if __name__ == "__main__":
+    main()

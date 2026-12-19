@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="picker_title">Sélectionner les vues en plan dont enlever les étiquettes vides</sys:String>
+    <sys:String x:Key="picker_button">Enlever les étiquettes vides</sys:String>
+    <sys:String x:Key="no_empty_tags">Aucune étiquette vide n'a été trouvée.</sys:String>
+    <sys:String x:Key="transaction">Enlever les étiquettes vides</sys:String>
+    <sys:String x:Key="table_title">Étiquettes vides enlevées</sys:String>
+    <sys:String x:Key="column_view">Vue</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_removed">Étiquettes enlevées</sys:String>
+</ResourceDictionary>

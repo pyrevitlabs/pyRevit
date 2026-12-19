@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="picker_title">Seleccione las vistas de planta de las que eliminar etiquetas vacías</sys:String>
+    <sys:String x:Key="picker_button">Eliminar etiquetas vacías</sys:String>
+    <sys:String x:Key="no_empty_tags">No se encontraron etiquetas vacías.</sys:String>
+    <sys:String x:Key="transaction">Eliminar etiquetas vacías</sys:String>
+    <sys:String x:Key="table_title">Etiquetas vacías eliminadas</sys:String>
+    <sys:String x:Key="column_view">Vista</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_removed">Etiquetas eliminadas</sys:String>
+</ResourceDictionary>

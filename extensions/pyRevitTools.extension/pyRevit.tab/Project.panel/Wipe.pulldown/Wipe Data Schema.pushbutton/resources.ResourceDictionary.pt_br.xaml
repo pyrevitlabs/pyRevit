@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_schemas">Nenhum esquema de dados está carregado.</sys:String>
+    <sys:String x:Key="picker_title">Selecione os esquemas de dados a apagar</sys:String>
+    <sys:String x:Key="picker_button">Apagar Esquemas Selecionados</sys:String>
+    <sys:String x:Key="transaction">Apagar esquemas de dados</sys:String>
+    <sys:String x:Key="result_erased">Apagado</sys:String>
+    <sys:String x:Key="result_failed">Falhou: {}</sys:String>
+    <sys:String x:Key="table_title">Esquemas de dados</sys:String>
+    <sys:String x:Key="column_schema">Esquema</sys:String>
+    <sys:String x:Key="column_guid">GUID</sys:String>
+    <sys:String x:Key="column_vendor">Fornecedor</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+</ResourceDictionary>

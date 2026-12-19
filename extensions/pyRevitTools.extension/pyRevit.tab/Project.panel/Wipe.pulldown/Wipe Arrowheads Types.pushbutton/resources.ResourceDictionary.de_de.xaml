@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_arrowheads">Dieses Modell hat keine Pfeilspitzentypen.</sys:String>
+    <sys:String x:Key="picker_title">Zu löschende Pfeilspitzentypen wählen</sys:String>
+    <sys:String x:Key="picker_button">Ausgewählte Pfeilspitzen löschen</sys:String>
+    <sys:String x:Key="transaction">Pfeilspitzentypen löschen</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_in_use">Nicht gelöscht, wird verwendet (würde auch löschen: Typen: {}, weitere Elemente wie Bemaßungen: {})</sys:String>
+    <sys:String x:Key="result_failed">Fehlgeschlagen, siehe Fehler oben</sys:String>
+    <sys:String x:Key="table_title">Pfeilspitzentypen</sys:String>
+    <sys:String x:Key="column_arrowhead">Pfeilspitzentyp</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+</ResourceDictionary>

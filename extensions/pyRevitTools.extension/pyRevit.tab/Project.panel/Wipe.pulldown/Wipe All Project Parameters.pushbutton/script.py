@@ -1,93 +1,117 @@
-__doc__ = "This tool tries to remove all cutom project parameters in the file but sometimes fails."
-
+# -*- coding: utf-8 -*-
+from pyrevit import forms, script
 from pyrevit import HOST_APP
-from pyrevit import DB, revit
-from pyrevit.compat import get_elementid_value_func
+from pyrevit import revit, DB
+from pyrevit.coreutils import applocales, escape_for_output
 
-doc = revit.doc
+logger = script.get_logger()
+output = script.get_output()
 
-pm = doc.ParameterBindings
-it = pm.ForwardIterator()
-it.Reset()
+RESOURCES = script.get_bundle_file("resources.xaml")
 
-deflist = []
-paramidlist = set()
-while it.MoveNext():
-    p = it.Key
-    b = pm[p]
 
-    if isinstance(b, DB.InstanceBinding):
-        BIND = "Instance"
-    elif isinstance(b, DB.TypeBinding):
-        BIND = "Type"
-    else:
-        BIND = "Unknown"
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
-    name = p.Name
-    if HOST_APP.is_exactly("2022"):
-        ut = str(p.GetSpecTypeId().TypeId)
-        tp = str(p.ParameterType)
-        pg = str(p.ParameterGroup)
-    elif HOST_APP.is_newer_than("2022"):
-        ut = str(p.GetDataType().TypeId)
-        tp = str(p.GetDataType().TypeId.split(".")[-3])
-        pg = str(p.GetGroupTypeId().TypeId)
-    else:
-        ut = str(p.UnitType)
-        tp = str(p.ParameterType)
-        pg = str(p.ParameterGroup)
 
-    print("\n")
-    print("-" * 100)
-    print(
-        "PARAM: {0:<30} UNIT: {1:<10} TYPE: {2:<10} GROUP: {3:<20} BINDING: {4:<10} VISIBLE: {6}\n"
-        "APPLIED TO: {5}\n".format(
-            name, ut, tp, pg, BIND, [cat.Name for cat in b.Categories], p.Visible
-        )
-    )
-    deflist.append(p)
+def collect_project_parameters():
+    """Return (definition, binding) for every project parameter, sorted by name."""
+    parameters = []
+    iterator = revit.doc.ParameterBindings.ForwardIterator()
+    iterator.Reset()
+    while iterator.MoveNext():
+        parameters.append((iterator.Key, iterator.Current))
+    return sorted(parameters, key=lambda parameter: parameter[0].Name)
 
-    for cat in b.Categories:
-        try:
-            get_elementid_value = get_elementid_value_func()
-            elements = (
-                DB.FilteredElementCollector(doc)
-                .OfCategoryId(cat.Id)
-                .WhereElementIsNotElementType()
+
+def binding_label(binding):
+    if isinstance(binding, DB.InstanceBinding):
+        return _t("binding_instance")
+    if isinstance(binding, DB.TypeBinding):
+        return _t("binding_type")
+    return ""
+
+
+def data_type_label(definition):
+    try:
+        if HOST_APP.is_newer_than(2021):
+            return DB.LabelUtils.GetLabelForSpec(definition.GetDataType())
+        return DB.LabelUtils.GetLabelFor(definition.ParameterType)
+    except Exception:
+        logger.debug("No data type label for parameter {}".format(definition.Name))
+        return ""
+
+
+def group_label(definition):
+    try:
+        if HOST_APP.is_newer_than(2021):
+            return DB.LabelUtils.GetLabelForGroup(definition.GetGroupTypeId())
+        return DB.LabelUtils.GetLabelFor(definition.ParameterGroup)
+    except Exception:
+        logger.debug("No group label for parameter {}".format(definition.Name))
+        return ""
+
+
+def describe(definition, binding):
+    """Read everything the report shows before the parameter is deleted."""
+    return [
+        escape_for_output(definition.Name),
+        binding_label(binding),
+        escape_for_output(data_type_label(definition)),
+        escape_for_output(group_label(definition)),
+        escape_for_output(", ".join(sorted(cat.Name for cat in binding.Categories))),
+    ]
+
+
+def delete_parameter(definition):
+    """Delete the parameter element, which also removes its binding and values.
+
+    ParameterBindings.Remove only works for shared parameters, so the element
+    behind the definition is deleted instead.
+    """
+    try:
+        revit.doc.Delete(definition.Id)
+        return True
+    except Exception:
+        logger.exception("Failed deleting project parameter {}".format(definition.Name))
+        return False
+
+
+def main():
+    parameters = collect_project_parameters()
+    if not parameters:
+        forms.alert(_t("no_parameters"), exitscript=True)
+
+    if not forms.alert(
+        _t("confirm").format(len(parameters)),
+        sub_msg=_t("confirm_details"),
+        yes=True,
+        no=True,
+    ):
+        script.exit()
+
+    rows = []
+    with revit.Transaction(_t("transaction")):
+        for definition, binding in parameters:
+            row = describe(definition, binding)
+            deleted = delete_parameter(definition)
+            rows.append(
+                row + [_t("result_deleted") if deleted else _t("result_failed")]
             )
-            if BIND == "Type" and p.Visible:
-                elementTypes = (
-                    DB.FilteredElementCollector(doc)
-                    .OfCategoryId(cat.Id)
-                    .WhereElementIsElementType()
-                )
-                print(
-                    "Searching through {0} ElementTypes of Category {1}".format(
-                        len(list(elements)), cat.Name
-                    )
-                )
-                for elType in elementTypes:
-                    paramidlist.add(
-                        get_elementid_value(elType.LookupParameter(p.Name).Id)
-                    )
-            elif p.Visible:
-                print(
-                    "Searching through {0} Elements of Category {1}".format(
-                        len(list(elements)), cat.Name
-                    )
-                )
-                for el in elements:
-                    paramidlist.add(get_elementid_value(el.LookupParameter(p.Name).Id))
-        except Exception as e:
-            print("---ERROR---\n", p.Name, cat.Name, cat.Id, e)
-            continue
 
-with revit.Transaction("Remove all project parameters"):
-    for pid in paramidlist:
-        try:
-            doc.Delete(DB.ElementId(pid))
-        except Exception as e:
-            print(pid, e)
-            continue
-    for p in deflist:
-        pm.Remove(p)
+    output.print_table(
+        rows,
+        title=_t("table_title"),
+        columns=[
+            _t("column_parameter"),
+            _t("column_binding"),
+            _t("column_type"),
+            _t("column_group"),
+            _t("column_categories"),
+            _t("column_result"),
+        ],
+    )
+
+
+if __name__ == "__main__":
+    main()

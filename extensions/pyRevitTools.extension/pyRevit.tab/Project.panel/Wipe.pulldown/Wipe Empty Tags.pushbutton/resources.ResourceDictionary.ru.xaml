@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="picker_title">Выберите планы для удаления пустых марок</sys:String>
+    <sys:String x:Key="picker_button">Удалить пустые марки</sys:String>
+    <sys:String x:Key="no_empty_tags">Пустые марки не найдены.</sys:String>
+    <sys:String x:Key="transaction">Удалить пустые марки</sys:String>
+    <sys:String x:Key="table_title">Удалённые пустые марки</sys:String>
+    <sys:String x:Key="column_view">Вид</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_removed">Удалено марок</sys:String>
+</ResourceDictionary>

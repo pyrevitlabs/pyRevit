@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_markers">Пустые марки фасадов не найдены.</sys:String>
+    <sys:String x:Key="transaction">Удалить пустые марки фасадов</sys:String>
+    <sys:String x:Key="result_deleted">Удалена</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, см. сообщение выше</sys:String>
+    <sys:String x:Key="table_title">Пустые марки фасадов</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_type">Тип марки фасада</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+</ResourceDictionary>
