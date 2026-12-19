@@ -7,6 +7,8 @@ import types
 import unittest
 from pathlib import Path
 
+import pytest
+
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Integration"
@@ -524,12 +526,14 @@ class FindUnusedTests(unittest.TestCase):
         recorder.record(None, _ChangedArgs(other, [5], [6], []))
         self.assertFalse(recorder.changed)
 
+    @pytest.mark.regression
     def test_handler_is_removed_after_checking(self):
         """Unsubscribe from DocumentChanged after a normal run."""
         doc = _FakeDoc({10: {"deleted": [10]}})
         self.probe.find_unused(doc, [self._candidate(10)])
         self.assertEqual(doc.document_changed.handlers, [])
 
+    @pytest.mark.regression
     def test_handler_is_removed_when_a_check_raises(self):
         """Unsubscribe from DocumentChanged even when checking raises."""
         doc = _FakeDoc({10: {"deleted": [10]}})

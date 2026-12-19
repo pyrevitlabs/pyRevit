@@ -5,6 +5,8 @@ from pathlib import Path
 import types
 import unittest
 
+import pytest
+
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -59,6 +61,7 @@ def _load_query(doors):
     return types.SimpleNamespace(**namespace)
 
 
+@pytest.mark.regression
 class DoorRoomsTests(unittest.TestCase):
     """Rooms are read for the phase the door was created in."""
 
