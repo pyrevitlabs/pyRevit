@@ -52,8 +52,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Invariant: every stricter value the host acts on is recorded through
     /// <see cref="Start"/> or <see cref="Tighten"/>, so loosening from it later is always
     /// confirmed. Nothing is trusted at launch: the value in force starts at the default, so a
-    /// looser value found in the config on the first read is confirmed like any later change. A declined value isn't asked about
-    /// again until the config names a different one. Not thread-safe; the host uses it on the
+    /// looser value found in the config on the first read is confirmed like any later change.
+    /// A declined value isn't asked about again until the config names a different one. Not thread-safe; the host uses it on the
     /// Revit main thread only.
     /// </remarks>
     internal class AgentSettingInForce<T> where T : struct {

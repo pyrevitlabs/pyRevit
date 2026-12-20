@@ -259,8 +259,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Applies how sessions start. The first mode a tracker is given is taken as it is. After
-        /// that <see cref="AgentSessionStart.Auto"/> takes effect only once the tracker's
+        /// Applies how sessions start. <see cref="AgentSessionStart.Auto"/> takes effect only once the tracker's
         /// confirmation says yes; a no is kept until the mode asked for changes. Going back to
         /// <see cref="AgentSessionStart.User"/> ends a session that started automatically; one
         /// the user started carries on.

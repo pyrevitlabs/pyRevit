@@ -99,8 +99,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Applies how recordings start. The first mode a consent is given is taken as it is.
-        /// After that <see cref="AgentRecordingStart.Auto"/> takes effect only once the consent's
+        /// Applies how recordings start. <see cref="AgentRecordingStart.Auto"/> takes effect only once the consent's
         /// confirmation says yes; a no is kept until the mode asked for changes.
         /// </summary>
         /// <remarks>

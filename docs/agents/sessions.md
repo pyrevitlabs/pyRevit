@@ -26,7 +26,7 @@ open one.
 - Closing the panel pauses a session the user started. Reopening the panel shows why, and only
   the user resumes it.
 
-With `[agent] session_start` set to `auto`, the session starts with the first model request and
+With `[agent] session_start` set to `auto`, and confirmed in the Revit prompt shown each time pyRevit loads, the session starts with the first model request and
 each document opened or created after that joins it. The panel shows the
 activity as usual, without **Start**, **Add** or **End**: **Pause** is how to stop agents, and
 closing the panel doesn't pause. Agents and the CLI can't end the session either. It ends when

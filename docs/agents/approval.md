@@ -16,11 +16,11 @@ This page is for users who decide what agents may change. The `policy` setting i
     Revit's taskbar button flashes (`FlashWindowEx`) until the prompt closes, and it can
     also stop earlier when Revit comes to the front. The prompt holds Revit's main thread, so other
     ExternalEvent add-ins such as Routes wait until it is answered, and other agent requests wait
-    or get `revit_busy`. For unattended automation, set `policy = auto` before starting Revit.
-    Switching from `ask` to `auto` while Revit is running makes the next modify run ask you to
-    confirm the change, so answer that before leaving Revit unattended.
+    or get `revit_busy`. For unattended automation, set `policy = auto`.
+    Revit asks you to confirm `auto` on the first modify run after each launch, and again
+    after any switch from `ask` to `auto`, so answer that before leaving Revit unattended.
     Unattended agents also need a session: start one before you leave, or set
-    `[agent] session_start` to `auto`.
+    `[agent] session_start` to `auto` and answer its prompt when pyRevit loads.
 
 ## Workshared models
 

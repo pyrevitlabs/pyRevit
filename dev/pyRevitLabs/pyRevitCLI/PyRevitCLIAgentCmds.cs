@@ -493,7 +493,7 @@ namespace pyRevitCLI {
             if (policy != null) {
                 PyRevitConfigs.SetAgentPolicy(policy);
                 if (policy == PyRevitConsts.ConfigsAgentPolicyAuto)
-                    Console.WriteLine("Warning: auto commits model changes without asking. Revit asks you to confirm before it applies, on the next modify run after each launch.");
+                    Console.WriteLine("Warning: auto commits model changes without the per-run approval prompt. Revit asks you once to confirm it, on the first modify run after each launch.");
             }
             else
                 Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy()
@@ -615,7 +615,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentSessionStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentSessionStartAuto
-                    ? "Agent sessions start automatically, on every open document. Revit asks you to confirm before it applies."
+                    ? "Agent sessions start automatically, on every open document. Reload pyRevit or restart Revit to apply; Revit then asks you to confirm."
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
@@ -631,7 +631,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentRecordingStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentRecordingStartAuto
-                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Revit asks you to confirm before it applies."
+                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Reload pyRevit or restart Revit to apply; Revit then asks you to confirm."
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else

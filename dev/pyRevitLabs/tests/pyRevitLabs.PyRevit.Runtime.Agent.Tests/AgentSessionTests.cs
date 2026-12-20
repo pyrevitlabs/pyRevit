@@ -192,8 +192,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AnAdminPinEndsAnAutomaticSessionWithoutAsking() {
-            var confirmedOnce = true;
-            var pinned = new AgentSessionTracker(null, () => confirmedOnce ? !(confirmedOnce = false) : throw new Xunit.Sdk.XunitException("asked"));
+            var answers = new Queue<bool>(new[] { true });
+            var pinned = new AgentSessionTracker(null, () => answers.Dequeue());
             pinned.SetStartMode(AgentSessionStart.Auto, Now);
             pinned.StartAutomatically(new[] { Tower }, Now);
 

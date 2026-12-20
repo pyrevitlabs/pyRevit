@@ -253,8 +253,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// enabled.
         /// </summary>
         /// <remarks>
-        /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
-        /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
+        /// <c>user</c> is in force when Revit starts, so <c>auto</c> takes effect only once the user
+        /// confirms it in a Revit prompt, on the first load too, as a looser policy does; No keeps
         /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
         /// agent run neither asks nor loosens; that refusal is logged and never thrown, so the
         /// rest of the host's configuration still runs. Going back to <c>user</c> ends a session

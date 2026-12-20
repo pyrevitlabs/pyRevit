@@ -293,8 +293,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// <c>[agent] session_start</c> and <c>[agent] recording_start</c> are applied here only,
         /// so a config edit from outside Revit can't make sessions or recordings start
-        /// automatically while Revit runs. A change to <c>auto</c> after the first load of the
-        /// Revit session takes effect only once the user confirms it in a prompt this call shows.
+        /// automatically while Revit runs. Either setting at <c>auto</c>, on the first load of the
+        /// Revit session too, takes effect only once the user confirms it in a prompt this call shows.
         /// An administrator pin of <c>user</c> also applies between loads, on the next agent
         /// request (see <see cref="ApplyAdminStartPins"/>).
         /// The agent panel is registered here on the first load, even when the host is disabled:
