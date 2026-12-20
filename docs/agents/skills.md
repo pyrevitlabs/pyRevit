@@ -99,7 +99,8 @@ committed to git and checked out with other line endings is not reported as `edi
 - Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
   and may shorten or drop longer ones; `install` and `status` warn about longer ones.
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
-  `--target=claude`.
+  `--target=claude`. The `claude` target always writes to `~/.claude/skills`; while `CLAUDE_CONFIG_DIR` is set,
+  Claude Code may read another folder, and the user-scope `install`, `status` and `uninstall` say so.
 - The server adds one line to its instructions, "Skills are also available as files: run
   `pyrevit agent skills install` (add `--target=claude` for Claude Code).", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the
   shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
@@ -150,7 +151,7 @@ To a 2026-07-28 client the server always declares the Skills extension `io.model
 - Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
   standard error (standard output carries only the protocol), when its folder name differs from its `name`,
   its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
-  anything other than listed markdown files (links, other file types). A stray file such as `.DS_Store`,
+  anything other than listed markdown files (links such as junctions and symlinks, other file types). A stray file such as `.DS_Store`,
   `Thumbs.db`, `desktop.ini` or a `__pycache__` folder inside a shipped skill therefore makes the extension skip
   that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
   page of results; a non-empty `cursor` is refused.

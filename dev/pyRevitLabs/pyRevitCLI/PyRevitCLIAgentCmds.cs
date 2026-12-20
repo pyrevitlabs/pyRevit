@@ -670,6 +670,24 @@ namespace pyRevitCLI {
             ThrowOnFailures(report);
             foreach (var line in SkillsAdvice(context, report))
                 PrintSkillLine(line);
+            PrintClaudeConfigDirNote(context);
+        }
+
+        /// <summary>
+        /// The warning for a user-scope <c>claude</c> target while <c>CLAUDE_CONFIG_DIR</c> is set: the
+        /// target writes to <c>~/.claude/skills</c>, and Claude Code's docs say that variable replaces
+        /// <c>~/.claude</c>. Null otherwise.
+        /// </summary>
+        internal static string ClaudeConfigDirNote(SkillContext context) {
+            return context.Scope == SkillScope.User && context.Includes("claude") && ClaudeMcpClient.ConfigDirIsSet
+                ? "CLAUDE_CONFIG_DIR is set, so Claude Code may not read ~/.claude/skills, where the claude target writes."
+                : null;
+        }
+
+        private static void PrintClaudeConfigDirNote(SkillContext context) {
+            var note = ClaudeConfigDirNote(context);
+            if (note != null)
+                PrintSkillLine(note);
         }
 
         /// <summary>
@@ -771,7 +789,8 @@ namespace pyRevitCLI {
         /// missing or blocked by a folder pyRevit did not write. A stale copy is a warning, not an error.
         /// </summary>
         public static void PrintSkillsStatus(string scope, string targets, string path, bool json) {
-            var report = PyRevitAgentSkillInstaller.Status(SkillsContext(scope, targets, path));
+            var context = SkillsContext(scope, targets, path);
+            var report = PyRevitAgentSkillInstaller.Status(context);
             report.Warnings.AddRange(PyRevitAgentSkillInstaller.UserSkillWarnings(UserSkillsToCheck()));
             if (json) {
                 Console.WriteLine(SkillsJson(report));
@@ -783,6 +802,7 @@ namespace pyRevitCLI {
             var pointer = StatusPointer(scope, report);
             if (pointer != null)
                 PrintSkillLine(pointer);
+            PrintClaudeConfigDirNote(context);
         }
 
         /// <summary>
@@ -818,6 +838,7 @@ namespace pyRevitCLI {
             var summary = UninstallSummary(scope, report);
             if (summary != null)
                 PrintSkillLine(summary);
+            PrintClaudeConfigDirNote(context);
         }
 
         /// <summary>
