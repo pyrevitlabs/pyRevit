@@ -113,16 +113,32 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return new JObject { ["closed"] = closed, ["failed"] = failed };
         }
 
-        public static JArray Describe(UIApplication uiApp) {
+        /// <summary>
+        /// Lists every open document, linked models included, for <c>get_context</c>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a document outside the session is listed by key and title only, with
+        /// <c>in_session</c> false. Its file path stays out, so the user's consent to a session
+        /// doesn't also hand over where other models live. <paramref name="isInSession"/> says which
+        /// documents the session holds. Pass <paramref name="withPaths"/> only
+        /// for the host's own matching, never for output an agent reads.
+        /// </remarks>
+        public static JArray Describe(UIApplication uiApp, Func<Document, bool> isInSession, bool withPaths = false) {
             var active = uiApp.ActiveUIDocument?.Document;
-            return new JArray(uiApp.Application.Documents.Cast<Document>().Select(open => new JObject {
-                ["key"] = Keys.KeyOf(open),
-                ["title"] = open.Title,
-                ["path"] = open.PathName,
-                ["active"] = active != null && active.Equals(open),
-                ["linked"] = open.IsLinked,
-                ["background"] = IsBackground(open),
-                ["modified"] = open.IsModified,
+            return new JArray(uiApp.Application.Documents.Cast<Document>().Select(open => {
+                var inSession = isInSession(open);
+                var described = new JObject {
+                    ["key"] = Keys.KeyOf(open),
+                    ["title"] = open.Title,
+                    ["in_session"] = inSession,
+                };
+                if (inSession || withPaths)
+                    described["path"] = open.PathName;
+                described["active"] = active != null && active.Equals(open);
+                described["linked"] = open.IsLinked;
+                described["background"] = IsBackground(open);
+                described["modified"] = open.IsModified;
+                return described;
             }));
         }
     }

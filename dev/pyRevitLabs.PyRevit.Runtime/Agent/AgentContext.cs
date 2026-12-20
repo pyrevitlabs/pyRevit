@@ -57,7 +57,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Invariant: the active view, selection and levels come only from a document in the
         /// session. When the active document is outside it, <c>document</c> still names it, with
         /// <c>in_session</c> false, so the agent can ask the user to add it, and the rest stays
-        /// null: the user hasn't let agents read that model. Must run on the Revit main thread.
+        /// null: the user hasn't let agents read that model. That includes its path, and the
+        /// path of every other document outside the session. Must run on the Revit main thread.
         /// </remarks>
         public static JToken Describe(UIApplication app) {
             var env = new EnvDictionary();
@@ -71,7 +72,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["pyrevit"] = DescribePyRevit(env, app.Application.VersionNumber),
                 ["agent"] = DescribeAgent(),
                 ["scripting"] = AgentScripting.Describe(env, app.Application.VersionNumber),
-                ["open_documents"] = AgentDocuments.Describe(app),
+                ["open_documents"] = AgentDocuments.Describe(app, AgentSessions.IsInSession),
                 ["document"] = null,
                 ["active_view"] = null,
                 ["selection"] = null,
@@ -87,7 +88,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             context["document"] = new JObject {
                 ["key"] = AgentDocuments.Keys.KeyOf(doc),
                 ["title"] = doc.Title,
-                ["path"] = doc.PathName,
                 ["in_session"] = inSession,
                 ["is_family"] = doc.IsFamilyDocument,
                 ["is_workshared"] = doc.IsWorkshared,
@@ -96,6 +96,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             };
             if (!inSession)
                 return context;
+            ((JObject)context["document"])["path"] = doc.PathName;
 
             var view = uidoc.ActiveView;
             if (view != null) {

@@ -449,7 +449,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// caller can send the key instead; a title or path never selects a document itself.
         /// </summary>
         private static AgentException UnknownDocument(Autodesk.Revit.UI.UIApplication app, string key) {
-            var open = AgentDocuments.Describe(app)
+            var open = AgentDocuments.Describe(app, AgentSessions.IsInSession, withPaths: true)
                 .OfType<JObject>()
                 .Where(document => document.Value<bool?>("linked") != true)
                 .Select(document => (Key: document.Value<string>("key"), Title: document.Value<string>("title"), Path: document.Value<string>("path")));
