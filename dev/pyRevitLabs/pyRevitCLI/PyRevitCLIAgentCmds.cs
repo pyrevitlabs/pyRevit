@@ -490,8 +490,11 @@ namespace pyRevitCLI {
         }
 
         public static void ConfigurePolicy(string policy) {
-            if (policy != null)
+            if (policy != null) {
                 PyRevitConfigs.SetAgentPolicy(policy);
+                if (policy == PyRevitConsts.ConfigsAgentPolicyAuto)
+                    Console.WriteLine("Warning: auto commits model changes without asking. Revit asks you to confirm before it applies, on the next modify run after each launch.");
+            }
             else
                 Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy()
                     + ManagedNote(PyRevitConsts.ConfigsAgentPolicyKey));
@@ -612,7 +615,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentSessionStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentSessionStartAuto
-                    ? "Agent sessions start automatically, on every open document. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
+                    ? "Agent sessions start automatically, on every open document. Revit asks you to confirm before it applies."
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
@@ -628,7 +631,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentRecordingStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentRecordingStartAuto
-                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
+                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Revit asks you to confirm before it applies."
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else
@@ -644,7 +647,7 @@ namespace pyRevitCLI {
             if (enable.HasValue) {
                 PyRevitConfigs.SetAgentReckless(enable.Value);
                 Console.WriteLine(enable.Value
-                    ? "Reckless agent runs enabled: scripts run without the timeout and per-line transaction checks. Applies to the next run once confirmed in Revit."
+                    ? "Reckless agent runs enabled: scripts run without the timeout and per-line transaction checks. Revit asks you to confirm before the next run, after each launch."
                     : "Reckless agent runs disabled. Applies to the next run.");
             }
             else

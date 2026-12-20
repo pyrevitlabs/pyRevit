@@ -62,7 +62,7 @@ It is off by default. Turn it on with `pyrevit configs agent reckless enable` an
 The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
 you confirm it in a Revit prompt before the next run of any mode, so a script that rewrites
-the config doesn't make later runs reckless; No keeps it off until the setting is turned off
+the config doesn't make later runs reckless, and a config already set to `true` asks on the first run after Revit starts; No keeps it off until the setting is turned off
 and on again or Revit restarts. A script that rewrites the config doesn't turn it on for its own run. A reckless run's
 response, its `response.json` record and the compact MCP result carry `"reckless": true`,
 and `get_context` reports `agent.reckless: true` while it is in force. An administrator can

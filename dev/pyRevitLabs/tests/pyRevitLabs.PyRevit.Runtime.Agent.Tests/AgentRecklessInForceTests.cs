@@ -11,16 +11,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private static bool NeverAsked(bool inForce, bool configured) => throw new Xunit.Sdk.XunitException("asked");
 
         [Fact]
-        public void TheFirstSettingReadIsTrustedWithoutAsking() {
+        public void RecklessOnTheFirstReadNeedsConfirmingLikeAnyOther() {
+            var declined = new AgentRecklessInForce();
+            var accepted = new AgentRecklessInForce();
+
+            Assert.False(declined.Start(true, Refuse));
+            Assert.False(declined.Tighten(true));
+            Assert.True(accepted.Start(true, Accept));
+        }
+
+        [Fact]
+        public void RecklessOffOnTheFirstReadAppliesWithoutAsking() {
             var reckless = new AgentRecklessInForce();
 
-            Assert.True(reckless.Start(true, NeverAsked));
+            Assert.False(reckless.Start(false, NeverAsked));
         }
 
         [Fact]
         public void TurningRecklessOffAppliesWithoutAsking() {
             var reckless = new AgentRecklessInForce();
-            reckless.Start(true, Refuse);
+            reckless.Start(true, Accept);
 
             Assert.False(reckless.Start(false, NeverAsked));
         }
@@ -55,7 +65,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void RecklessOffSeenOutsideAStartStillNeedsConfirmingToTurnOn() {
             var reckless = new AgentRecklessInForce();
-            reckless.Start(true, Refuse);
+            reckless.Start(true, Accept);
             var asked = 0;
 
             reckless.Tighten(false);

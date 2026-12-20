@@ -221,12 +221,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
-        public void TheFirstRecordingStartModeIsTakenWithoutAsking() {
-            var first = new AgentRecordingConsent(() => false, null, () => throw new Xunit.Sdk.XunitException("asked"));
+        public void AnAutomaticRecordingStartOnTheFirstReadNeedsTheConfirmation() {
+            var asked = 0;
+            var first = new AgentRecordingConsent(() => false, null, () => {
+                asked++;
+                return false;
+            });
 
             first.SetStartMode(AgentRecordingStart.Auto);
 
-            Assert.Equal(AgentRecordingStart.Auto, first.StartMode);
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentRecordingStart.User, first.StartMode);
         }
     }
 }

@@ -17,7 +17,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// so <c>auto</c> needs the user's confirmation like a looser policy.
     /// </summary>
     internal sealed class AgentRecordingStartInForce : AgentSettingInForce<AgentRecordingStart> {
-        public AgentRecordingStartInForce() : base((first, second) => first <= second ? first : second) { }
+        public AgentRecordingStartInForce() : base((first, second) => first <= second ? first : second, AgentRecordingStart.User) { }
     }
 
     /// <summary>

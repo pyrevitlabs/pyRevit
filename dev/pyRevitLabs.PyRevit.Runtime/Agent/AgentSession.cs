@@ -25,7 +25,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// value, so <c>auto</c> needs the user's confirmation like a looser policy.
     /// </summary>
     internal sealed class AgentSessionStartInForce : AgentSettingInForce<AgentSessionStart> {
-        public AgentSessionStartInForce() : base((first, second) => first <= second ? first : second) { }
+        public AgentSessionStartInForce() : base((first, second) => first <= second ? first : second, AgentSessionStart.User) { }
     }
 
     internal static class AgentSessionEndReasons {
