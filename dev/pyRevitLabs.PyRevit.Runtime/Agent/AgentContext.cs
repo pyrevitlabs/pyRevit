@@ -53,6 +53,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return agent;
         }
 
+        /// <summary>
+        /// Which documents <c>get_context</c> may give a path for: those in the session and the
+        /// models linked into them, which scripts reach through the host.
+        /// </summary>
+        private static Func<Document, bool> PathShownFor(UIApplication app) {
+            var linkedFromSession = app.Application.Documents.Cast<Document>()
+                .Where(document => !document.IsLinked && AgentSessions.IsInSession(document))
+                .SelectMany(document => new FilteredElementCollector(document)
+                    .OfClass(typeof(RevitLinkInstance))
+                    .Cast<RevitLinkInstance>()
+                    .Select(instance => instance.GetLinkDocument())
+                    .Where(link => link != null))
+                .ToList();
+            return document => AgentSessions.IsInSession(document)
+                || linkedFromSession.Any(link => AgentDocuments.IsSame(link, document));
+        }
+
         /// <remarks>
         /// Invariant: the active view, selection and levels come only from a document in the
         /// session. When the active document is outside it, <c>document</c> still names it, with
@@ -72,7 +89,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["pyrevit"] = DescribePyRevit(env, app.Application.VersionNumber),
                 ["agent"] = DescribeAgent(),
                 ["scripting"] = AgentScripting.Describe(env, app.Application.VersionNumber),
-                ["open_documents"] = AgentDocuments.Describe(app, AgentSessions.IsInSession),
+                ["open_documents"] = AgentDocuments.Describe(app, AgentSessions.IsInSession, PathShownFor(app)),
                 ["document"] = null,
                 ["active_view"] = null,
                 ["selection"] = null,
@@ -85,7 +102,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             var doc = uidoc.Document;
             var inSession = AgentSessions.IsInSession(doc);
-            context["document"] = new JObject {
+            var described = new JObject {
                 ["key"] = AgentDocuments.Keys.KeyOf(doc),
                 ["title"] = doc.Title,
                 ["in_session"] = inSession,
@@ -94,9 +111,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["is_read_only"] = doc.IsReadOnly,
                 ["is_modified"] = doc.IsModified,
             };
+            context["document"] = described;
             if (!inSession)
                 return context;
-            ((JObject)context["document"])["path"] = doc.PathName;
+            described["path"] = doc.PathName;
 
             var view = uidoc.ActiveView;
             if (view != null) {

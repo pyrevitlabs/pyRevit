@@ -56,7 +56,7 @@ pyRevit's non-public state through reflection can also write the session's state
 entry at all. Connect only agents you trust.
 
 While a document outside the session, or none, is active, the panel says so, and `get_context`
-names an active document outside the session without its view, selection or levels. Agents still work in the session's
+names an active document outside the session without its path, view, selection or levels. Agents still work in the session's
 documents by their keys; only `show_elements` and `capture_view` need the
 document to be active, and get `wrong_document` until the user switches to it.
 

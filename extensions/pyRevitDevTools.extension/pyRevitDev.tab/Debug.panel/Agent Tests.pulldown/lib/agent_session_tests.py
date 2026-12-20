@@ -110,6 +110,20 @@ class SessionTests(TestCase):
         self.assertIn(scratch.project.Title, harness.session_titles())
         self.assertIn(scratch.other.Title, harness.session_titles())
 
+    def test_get_context_gives_a_path_only_for_documents_in_the_session(self):
+        """A document outside the session is listed without its path."""
+        scratch = harness.session()
+        documents = dict(
+            (document["title"], document)
+            for document in harness.request("get_context")["open_documents"]
+        )
+        inside = documents[scratch.project.Title]
+        outside = documents[scratch.other.Title]
+        self.assertTrue(inside["in_session"])
+        self.assertIn("path", inside)
+        self.assertFalse(outside["in_session"])
+        self.assertNotIn("path", outside)
+
     def test_a_request_for_another_document_is_refused(self):
         """A run named for, or defaulting to, a document outside the session is refused."""
         scratch = harness.session()

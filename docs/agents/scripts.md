@@ -73,7 +73,7 @@ Rules the host enforces:
   ends. After a query, a dry run, or a run that fails or is discarded, the background ones (no
   view in Revit) are closed without saving and listed in `closed_documents`. The host blocks
   their save and save-as operations while a run is active.
-  `get_context.open_documents` lists every open document and marks the background ones. It gives a document's file path only when the document is in the session; others show a key, title and `in_session: false`.
+  `get_context.open_documents` lists every open document and marks the background ones.
 - While a run is active, the host cancels Revit operations exposed through cancellable save,
   save-as, synchronize-with-central, file-export (except exports into the run's `export_dir`,
   see the next rule), view-export and printing events. The response lists a cancelled
