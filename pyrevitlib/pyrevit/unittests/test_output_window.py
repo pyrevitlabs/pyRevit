@@ -18,7 +18,10 @@ TEST_LEVEL = "Integration"
 
 import unittest
 
+from pyrevit.unittests.environment import skip_in_agent_run
 
+
+@skip_in_agent_run("agent run uses the headless RunOutput stand-in")
 class OutputWindowMetadataTests(unittest.TestCase):
     """Window identity, title, size, and debug-mode handling."""
 
@@ -40,6 +43,7 @@ class OutputWindowMetadataTests(unittest.TestCase):
 
     def test_title_round_trip(self):
         """A stored title is retrievable via get_title."""
+        self.addCleanup(self.output.set_title, self.output.get_title())
         self.output.set_title("pyRevit Output Window Tests")
         self.assertEqual("pyRevit Output Window Tests", self.output.get_title())
 
@@ -115,6 +119,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         """Divider insertion completes without error."""
         self.assertIsNone(self.output.insert_divider())
 
+    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
     def test_linkify_returns_html_str(self):
         """Linkified element ids render as clickable html anchors."""
         from pyrevit import DB
@@ -126,6 +131,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn(PROTOCOL_NAME, link)
         self.assertIn("element[]=", link)
 
+    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
     def test_linkify_registers_ids_that_do_not_fit_in_a_link(self):
         """Element ids beyond the url limit resolve through the output window."""
         from pyrevit.compat import get_elementid_from_value_func
@@ -140,6 +146,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn("elements=", link)
         self.assertIn("500 elements", link)
 
+    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
     def test_registered_link_selects_the_original_elements(self):
         """Clicking a token link selects every registered element, and only those."""
         import re
@@ -248,6 +255,7 @@ class OutputWindowLogPanelTests(unittest.TestCase):
         self.assertIsNone(self.output.log_error("test error"))
 
 
+@skip_in_agent_run("agent run uses the headless RunOutput stand-in")
 class OutputWindowChartFactoryTests(unittest.TestCase):
     """Chart factory methods produce configurable chart objects."""
 

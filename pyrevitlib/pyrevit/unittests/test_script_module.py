@@ -14,7 +14,10 @@ TEST_LEVEL = "Integration"
 import os
 import unittest
 
+from pyrevit.unittests.environment import skip_in_agent_run
 
+
+@skip_in_agent_run("agent run has no command bundle")
 class ScriptInfoTests(unittest.TestCase):
     """Command metadata exposed to running scripts."""
 
@@ -133,6 +136,7 @@ class BundleFileTests(unittest.TestCase):
             "definitely_missing_folder/",
         )
 
+    @skip_in_agent_run("agent run has no command bundle")
     def test_get_bundle_file_existing(self):
         """Bundle metadata file resolves to an existing path."""
         filepath = self.script.get_bundle_file("bundle.yaml")
