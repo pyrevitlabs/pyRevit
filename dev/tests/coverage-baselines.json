@@ -305,6 +305,12 @@
     "line": 0.958005249343832,
     "lines": 381
   },
+  "python/pyrevitlib/pyrevit/unittests/agent_run.py": {
+    "branch": 1.0,
+    "branches": 6,
+    "line": 1.0,
+    "lines": 24
+  },
   "python/pyrevitlib/pyrevit/unittests/junit.py": {
     "branch": 0.8235294117647058,
     "branches": 34,
@@ -316,6 +322,12 @@
     "branches": 34,
     "line": 0.06134969325153374,
     "lines": 163
+  },
+  "python/pyrevitlib/pyrevit/unittests/summary.py": {
+    "branch": 1.0,
+    "branches": 2,
+    "line": 1.0,
+    "lines": 26
   },
   "python/pyrevitlib/pyrevit_automation.py": {
     "branch": 0.7,
