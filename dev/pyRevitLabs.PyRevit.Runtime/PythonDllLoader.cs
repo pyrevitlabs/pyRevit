@@ -43,8 +43,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <exception cref="InvalidOperationException">
         /// Another module of the same file name is loaded and the volume has no short path for
         /// <paramref name="dllPath"/>, so no ANSI name selects the configured DLL. The message names
-        /// both DLLs, and the configured one is not left loaded.
+        /// both DLLs.
         /// </exception>
+        /// <remarks>
+        /// The DLL stays loaded only when a value is returned: any failure after the load releases it.
+        /// </remarks>
         internal static string Prepare(string dllPath) {
             if (SurvivesAnsiMarshaling(dllPath))
                 return dllPath;
@@ -56,20 +59,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     string.Format("Could not load the Python DLL at {0}", dllPath));
             }
 
-            var fileName = Path.GetFileName(dllPath);
-            var sameNamed = OtherLoadedModuleNamed(fileName, loaded);
-            if (sameNamed == null)
-                return HandOver(fileName, dllPath);
-
-            var shortPath = WithBuffer(buffer => GetShortPathNameW(dllPath, buffer, (uint)buffer.Capacity));
-            if (shortPath != null && SurvivesAnsiMarshaling(shortPath))
-                return HandOver(shortPath, dllPath);
-
-            FreeLibrary(loaded);
-            throw new InvalidOperationException(string.Format(
-                "Another {0} is already loaded in this process from {1}, and the configured one at {2} "
-                    + "has no name the Windows code page can represent.",
-                fileName, sameNamed, dllPath));
+            try {
+                return HandOver(AnsiNameSelecting(dllPath, loaded), dllPath);
+            }
+            catch {
+                FreeLibrary(loaded);
+                throw;
+            }
         }
 
         /// <summary>
@@ -92,6 +88,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     Path.GetFileName(configuredPath), running, StringComparison.OrdinalIgnoreCase);
             }
             return string.Equals(LongPath(configuredPath), LongPath(running), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string AnsiNameSelecting(string dllPath, IntPtr loaded) {
+            var fileName = Path.GetFileName(dllPath);
+            var sameNamed = OtherLoadedModuleNamed(fileName, loaded);
+            if (sameNamed == null)
+                return fileName;
+
+            var shortPath = WithBuffer(buffer => GetShortPathNameW(dllPath, buffer, (uint)buffer.Capacity));
+            if (shortPath != null && SurvivesAnsiMarshaling(shortPath))
+                return shortPath;
+
+            throw new InvalidOperationException(string.Format(
+                "Another {0} is already loaded in this process from {1}, and the configured one at {2} "
+                    + "has no name the Windows code page can represent.",
+                fileName, sameNamed, dllPath));
         }
 
         private static string HandOver(string value, string dllPath) {
