@@ -1,3 +1,4 @@
+using System.Reflection;
 using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.PyRevit;
 using pyRevitLabs.TargetApps.Revit;
@@ -28,6 +29,25 @@ public class PyRevitRunnerLoaderManifestTests {
             Directory.Delete(_root, recursive: true);
     }
 
+    private static RevitProduct FakeRevit2026(string installPath) {
+        var hostInfo = new HostProductInfo {
+            meta = new HostProductInfoMeta { schema = "1.0" },
+            product = "Autodesk Revit",
+            release = "2026 First Customer Ship",
+            version = "26.0.4.409",
+            build = "20250101_0000",
+            target = "x64"
+        };
+        var product = (RevitProduct)Activator.CreateInstance(
+            typeof(RevitProduct),
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            null,
+            new object[] { hostInfo, false },
+            null)!;
+        product.InstallLocation = installPath;
+        return product;
+    }
+
     private PyRevitRunnerExecEnv BeginRun(PyRevitAttachmentType type, string? importPath = null) {
         var cloneRoot = Path.Combine(_root, "clone");
         var engineDirectory = Path.Combine(cloneRoot, "bin", "netfx", "engines", "2712");
@@ -40,12 +60,8 @@ public class PyRevitRunnerLoaderManifestTests {
         var engine = clone.GetEngines().Single();
         var manifest = new RevitAddonManifest(PyRevitConsts.AddinName, engine.AssemblyPath, PyRevitConsts.AddinId,
                                               PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
-        var hostRecord = RevitProductData.GetAllProductInfo()
-            .FirstOrDefault(info => RevitProductData.GetProductYearFromVersionString(info.version) == 2026);
-        Assert.That(hostRecord, Is.Not.Null, "No Revit 2026 product record");
-        var product = RevitProduct.LookupRevitProduct(hostRecord.release, @"C:\Program Files\Autodesk\Revit 2026");
-        Assert.That(product, Is.Not.Null, "Revit 2026 product lookup failed");
-        var attachment = new PyRevitAttachment(manifest, product!, type);
+        var product = FakeRevit2026(Path.Combine(_root, "Revit 2026"));
+        var attachment = new PyRevitAttachment(manifest, product, type);
         attachment.SetClone(clone);
 
         _env = new PyRevitRunnerExecEnv(attachment);
