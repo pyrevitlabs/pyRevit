@@ -80,6 +80,37 @@ public class PyRevitRunnerLoaderManifestTests {
     }
 
     /// <summary>
+    ///     Verifies that a run on an explicit clone tells the Revit it starts to resolve that clone's loader manifest
+    ///     as its attachment, not the clone attached to the same Revit.
+    /// </summary>
+    [Test]
+    public void ARunOnAnExplicitCloneNamesItsLoaderManifestInTheRevitEnvironment() {
+        var env = BeginRun(PyRevitAttachmentType.PerRun);
+        var startInfo = new System.Diagnostics.ProcessStartInfo("revit.exe") { UseShellExecute = false };
+
+        env.ConfigureEnvironment(startInfo);
+
+        Assert.That(startInfo.EnvironmentVariables[PyRevitConsts.LaunchManifestEnvVar], Is.EqualTo(env.LoaderManifestFile));
+        Assert.That(startInfo.EnvironmentVariables[PyRevitConsts.LaunchRevitYearEnvVar], Is.EqualTo("2026"));
+    }
+
+    /// <summary>
+    ///     Verifies that a run on the attached clone leaves the Revit environment alone.
+    /// </summary>
+    [Test]
+    public void ARunOnTheAttachedCloneLeavesTheRevitEnvironmentAlone() {
+        var env = BeginRun(PyRevitAttachmentType.CurrentUser);
+        var startInfo = new System.Diagnostics.ProcessStartInfo("revit.exe") { UseShellExecute = false };
+        startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchManifestEnvVar);
+        startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchRevitYearEnvVar);
+
+        env.ConfigureEnvironment(startInfo);
+
+        Assert.That(startInfo.EnvironmentVariables.ContainsKey(PyRevitConsts.LaunchManifestEnvVar), Is.False);
+        Assert.That(startInfo.EnvironmentVariables.ContainsKey(PyRevitConsts.LaunchRevitYearEnvVar), Is.False);
+    }
+
+    /// <summary>
     ///     Verifies that an imported add-ins folder cannot overwrite the generated manifests.
     /// </summary>
     [Test]

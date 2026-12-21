@@ -135,6 +135,19 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
 
         public bool Purged { get; private set; } = false;
 
+        /// <summary>
+        /// Names this run's loader manifest and Revit year in the environment of the Revit being started, as
+        /// <c>pyrevit launch</c> does, so the loaded clone reports itself as the attached one. Does nothing
+        /// when the run has no loader manifest.
+        /// </summary>
+        internal void ConfigureEnvironment(ProcessStartInfo startInfo) {
+            if (LoaderManifestFile == null)
+                return;
+
+            startInfo.EnvironmentVariables[PyRevitConsts.LaunchManifestEnvVar] = LoaderManifestFile;
+            startInfo.EnvironmentVariables[PyRevitConsts.LaunchRevitYearEnvVar] = Revit.ProductYear.ToString();
+        }
+
         // private
 
         // MDJ added code to copy all .addin files and subdirs into the batch running context.
@@ -300,6 +313,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
+                execEnv.ConfigureEnvironment(revitProcessInfo);
                 logger.Debug("Running Revit in playback mode with journal: \"{0}\"", execEnv.JournalFile);
                 var revitProcess = Process.Start(revitProcessInfo);
                 revitProcess.WaitForExit();
