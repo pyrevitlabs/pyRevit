@@ -1,13 +1,19 @@
 """Run all hosted test modules from pyrevit.unittests at any level, except the opt-in modules."""
 
+import json
+import os
 import pkgutil
+import tempfile
 import traceback
 import unittest
 
 import pyrevit.unittests as tests_pkg
+from pyrevit.unittests.junit import PATH_ENV_VAR
 from pyrevit.unittests.runner import run_module_tests, was_successful
 
 TEST_MODULE_PREFIX = "test_"
+JUNIT_FILE_NAME = "pyrevit-unit-tests.xml"
+SUMMARY_FILE_NAME = "pyrevit-unit-tests-summary.json"
 OPT_IN_MODULES = frozenset(
     [
         "test_config_roundtrip",
@@ -57,6 +63,39 @@ def _print_result_details(module_name, result):
             print(_format_exception_info(exc_info))
 
 
+def _prepare_junit_path():
+    junit_path = os.path.join(tempfile.gettempdir(), JUNIT_FILE_NAME)
+    if os.environ.get(PATH_ENV_VAR, junit_path) == junit_path:
+        if os.path.exists(junit_path):
+            os.remove(junit_path)
+        os.environ[PATH_ENV_VAR] = junit_path
+
+
+def _write_summary(module_count, failed_modules, totals):
+    summary = {
+        "modules": module_count,
+        "failed_modules": failed_modules,
+        "tests": totals["tests"],
+        "failures": totals["failures"],
+        "errors": totals["errors"],
+        "skipped": totals["skipped"],
+        "passed": not failed_modules,
+    }
+    summary_path = os.path.join(tempfile.gettempdir(), SUMMARY_FILE_NAME)
+    with open(summary_path, "w") as summary_file:
+        json.dump(summary, summary_file)
+    print(
+        "UNIT TESTS {} tests={} failures={} errors={} skipped={} summary={}".format(
+            "PASSED" if summary["passed"] else "FAILED",
+            summary["tests"],
+            summary["failures"],
+            summary["errors"],
+            summary["skipped"],
+            summary_path,
+        )
+    )
+
+
 test_modules = _discover_test_modules()
 if not test_modules:
     raise RuntimeError(
@@ -70,13 +109,19 @@ print("Running all pyRevit unit tests:")
 for module_name in test_modules:
     print(" - {}".format(module_name))
 
+_prepare_junit_path()
 failures = []
+totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
 for module_name in test_modules:
     qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
     print("\nRunning {}".format(qualified_name))
     try:
         module = __import__(qualified_name, fromlist=["*"])
         result = run_module_tests(module)
+        totals["tests"] += result.testsRun
+        totals["failures"] += len(result.failures)
+        totals["errors"] += len(result.errors)
+        totals["skipped"] += len(getattr(result, "skipped", []))
         if not was_successful(result):
             _print_result_details(qualified_name, result)
             failures.append((qualified_name, result))
@@ -89,8 +134,9 @@ for module_name in test_modules:
         failures.append((qualified_name, None))
 
 print("\n" + "=" * 40)
+failed_names = [name for name, _ in failures]
+_write_summary(len(test_modules), failed_names, totals)
 if failures:
-    failed_names = [name for name, _ in failures]
     raise AssertionError("Unit test failures: {}".format(", ".join(failed_names)))
 
 print("All {} unit test modules passed.".format(len(test_modules)))

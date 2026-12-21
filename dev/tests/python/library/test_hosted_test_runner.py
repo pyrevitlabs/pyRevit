@@ -2,6 +2,7 @@
 
 import ast
 import io
+import json
 import os
 from pathlib import Path
 import sys
@@ -65,6 +66,7 @@ class RunnerFailureTests(unittest.TestCase):
             failures=[],
             errors=[],
             skipped=[],
+            testsRun=1,
         )
         runner = ModuleType("pyrevit.unittests.runner")
         runner.run_module_tests = lambda module: result
@@ -74,16 +76,24 @@ class RunnerFailureTests(unittest.TestCase):
             package = ModuleType("pyrevit.unittests")
             package.__path__ = [hosted_dir]
             package.runner = runner
+            junit = ModuleType("pyrevit.unittests.junit")
+            junit.PATH_ENV_VAR = "PYREVIT_TEST_JUNIT_PATH"
             modules = {
                 "pyrevit": ModuleType("pyrevit"),
                 "pyrevit.unittests": package,
                 "pyrevit.unittests.runner": runner,
+                "pyrevit.unittests.junit": junit,
                 "pyrevit.unittests.test_fixture": ModuleType(
                     "pyrevit.unittests.test_fixture"
                 ),
             }
             modules["pyrevit"].unittests = package
-            with patch.dict(sys.modules, modules):
+            with (
+                patch.dict(sys.modules, modules),
+                patch.dict(os.environ),
+                patch.object(tempfile, "tempdir", hosted_dir),
+            ):
+                os.environ.pop("PYREVIT_TEST_JUNIT_PATH", None)
                 with self.assertRaisesRegex(AssertionError, "test_fixture"):
                     exec(
                         compile(
@@ -93,6 +103,14 @@ class RunnerFailureTests(unittest.TestCase):
                         ),
                         {"__name__": "__main__"},
                     )
+            summary = json.loads(
+                Path(hosted_dir, "pyrevit-unit-tests-summary.json").read_text()
+            )
+            self.assertFalse(summary["passed"])
+            self.assertEqual(
+                summary["failed_modules"], ["pyrevit.unittests.test_fixture"]
+            )
+            self.assertEqual(summary["tests"], 1)
 
     def test_report_write_failure_is_propagated(self):
         """An explicitly requested report is required evidence."""
