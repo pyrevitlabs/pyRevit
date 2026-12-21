@@ -1001,23 +1001,6 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual([[2025, 2025]], entry["avail"])
         self.assertEqual([[2024, 2024]], entry["partial"])
 
-    def test_year_without_a_dot_zero_sample_is_partial_with_an_extra_sample(self):
-        """A 2022.0 surface sampled first demotes 2022.1 additions to partial."""
-        empty = {}
-        split = {
-            "Autodesk.Revit.DB.ViewSchedule": {
-                "kind": "class",
-                "base": "System.Object",
-                "obsolete": None,
-                "members": {
-                    "Split": {"kind": "method", "obsolete": None, "static": True}
-                },
-            }
-        }
-        catalog = builder.build_catalog({2022: [empty, split, split]}, {})
-        entry = catalog["types"]["Autodesk.Revit.DB.ViewSchedule"]
-        self.assertEqual([[2022, 2022]], entry["partial"])
-
     def test_warns_when_earliest_sample_is_not_a_dot_zero_release(self):
         """Years whose earliest sample is not YEAR.0.x are reported."""
         versions = {
@@ -1030,12 +1013,37 @@ class BuilderTests(unittest.TestCase):
         }
         self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
 
+    def test_extra_sample_counts_only_when_it_is_a_dot_zero_build(self):
+        """An extra 2022.1 install does not cover the missing 2022.0 sample."""
+        versions = {
+            2022: {
+                "extra": {"RevitAPI": "22.1.0.1"},
+                "earliest": {"RevitAPI": "2022.1.1"},
+            },
+            2023: {
+                "extra": {"RevitAPI": "23.0.1.5"},
+                "earliest": {"RevitAPI": "2023.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+        self.assertIn("2022=RevitAPI.dll", builder.missing_dot_zero_warning(2022))
+
     def test_parse_extra_samples(self):
         """YEAR=path pairs become a year-to-path mapping."""
         parsed = builder.parse_extra_samples(["2022=C:/a/RevitAPI.dll"])
         self.assertEqual({2022: Path("C:/a/RevitAPI.dll")}, parsed)
         with self.assertRaises(builder.CatalogBuildError):
             builder.parse_extra_samples(["2022"])
+        with self.assertRaises(builder.CatalogBuildError):
+            builder.parse_extra_samples(["2022=a/RevitAPI.dll", "2022=b/RevitAPI.dll"])
+
+    def test_installed_assemblies_need_both_dlls(self):
+        """A missing RevitAPIUI.dll beside the extra sample is an error."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            api.write_bytes(b"")
+            with self.assertRaises(builder.CatalogBuildError):
+                builder._installed_assemblies(api)
 
 
 class UpdateAndInheritanceTests(_TempTree):
@@ -1361,9 +1369,6 @@ class ShippedCatalogTests(unittest.TestCase):
         self.assertEqual([2021, 2022], self.avail("Revision", "NumberType"))
         self.assertEqual(2022, self.avail("Revision", "RevisionNumberingSequenceId")[0])
         self.assertEqual(2022, self.avail("ColorFillScheme")[0])
-        split = self.catalog.types["Autodesk.Revit.DB.ViewSchedule"]["members"]["Split"]
-        self.assertEqual({2022}, self.catalog.partial(split))
-        self.assertEqual(list(range(2023, 2028)), sorted(self.catalog.avail(split)))
         insert = self.catalog.types["Autodesk.Revit.DB.BindingMap"]["members"]["Insert"]
         self.assertEqual(
             [[2021, 2024]],

@@ -200,25 +200,32 @@ Regeneration is a maintenance step, never part of a lint run. Do it when a
 new Revit release (or an update that deprecates API) ships:
 
 ```bash
-pip install dnfile
+pip install dnfile pefile
 python dev/checks/build_revit_api_catalog.py --extra-sample "2022=C:/Program Files/Autodesk/Revit 2022/RevitAPI.dll"
 python -m pytest dev/tests/python/tooling/test_check_revit_api_compat.py
 python dev/checks/check_revit_api_compat.py --baseline
 ```
 
 It downloads about 100 MB of packages (cached under the system temp dir,
-`--cache-dir` to change) and takes a few minutes. `dnfile` is deliberately
-not in the Pipfile because only this step needs it.
+`--cache-dir` to change) and takes a few minutes. `dnfile` and `pefile` are deliberately
+not in the Pipfile because only this step needs them.
 
 NuGet has no Revit 2022.0.x package, so the earliest 2022 sample would be
 2022.1 and members added in 2022.1 (for example `ViewSchedule.Split`) would
-look available for all of 2022. `--extra-sample YEAR=path` samples the real
+look available for all of 2022. `--extra-sample YEAR=path` (one per year) samples the real
 `RevitAPI.dll` of a 2022.0.x install first (`RevitAPIUI.dll` is read from the
 same folder) and records its file version under `packages["2022"]["extra"]`.
-The generator warns about any year whose earliest sample is not `YEAR.0.x`.
+The generator warns about any year without a `YEAR.0.x` sample. A maintainer
+without Revit 2022 installed sees that warning for 2022 and gets 2022.1
+additions marked available all year, so do not regenerate from scratch without
+that DLL.
+
 Regeneration also drops the manual 2026 `partial` of
-`ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`); re-apply it
-until a 2026.5 package exists. Review the
+`ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`). Re-apply it
+by hand until a 2026.5 package exists: in `types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]`
+set `"partial": [[2024, 2024], [2026, 2026]]`, leaving `"avail": [[2027, 2027]]`.
+`test_revit_api_catalog_data.py` fails the build if it is dropped.
+Review the
 `revit_api_catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
 a surprising change there fails loudly.
 

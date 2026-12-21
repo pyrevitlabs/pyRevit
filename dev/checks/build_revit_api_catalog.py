@@ -134,41 +134,83 @@ def parse_extra_samples(values):
     """Parse ``YEAR=path/to/RevitAPI.dll`` options into ``{year: Path}``.
 
     Raises:
-        CatalogBuildError: a value is not ``YEAR=path``.
+        CatalogBuildError: a value is not ``YEAR=path`` or a year repeats.
     """
     parsed = {}
     for value in values or []:
         year, separator, path = value.partition("=")
         if not separator or not year.strip().isdigit() or not path:
             raise CatalogBuildError("--extra-sample expects YEAR=path, got " + value)
+        if int(year) in parsed:
+            raise CatalogBuildError("one --extra-sample per year, got two for " + year)
         parsed[int(year)] = Path(path)
     return parsed
 
 
-def years_missing_a_dot_zero_sample(package_versions):
-    """Return the years whose earliest sample is not ``YEAR.0.x``.
+def _installed_assemblies(api_dll):
+    """Return the RevitAPI/RevitAPIUI paths beside ``api_dll``, all of which must exist."""
+    dlls = {assembly: api_dll.with_name(assembly + ".dll") for assembly in PACKAGES}
+    for dll in dlls.values():
+        if not dll.exists():
+            raise CatalogBuildError("missing " + str(dll))
+    return dlls
 
-    Years with an ``extra`` sample are covered and not reported.
+
+def _dot_zero_prefixes(year):
+    return ("{}.0.".format(year), "{}.0.".format(year - 2000))
+
+
+def years_missing_a_dot_zero_sample(package_versions):
+    """Return the years with no ``YEAR.0.x`` sample, extra samples included.
+
+    NuGet versions read ``2022.0.x``; an installed assembly's file version
+    reads ``22.0.x.y``.
     """
     return [
         year
         for year, versions in sorted(package_versions.items())
-        if "extra" not in versions
-        and not any(
-            v.startswith("{}.0.".format(year)) for v in versions["earliest"].values()
+        if not any(
+            v.startswith(_dot_zero_prefixes(year))
+            for label in ("extra", "earliest")
+            for v in versions.get(label, {}).values()
         )
     ]
 
 
-def _file_version(dll_path):
-    """Return the Win32 file version string of an assembly."""
-    import pefile
+def missing_dot_zero_warning(year):
+    """Return the warning text for a year with no ``YEAR.0.x`` sample."""
+    return (
+        "warning: earliest {0} sample is not {0}.0.x; members added in later "
+        "updates look available all year. Pass --extra-sample {0}=RevitAPI.dll"
+    ).format(year)
 
-    pe = pefile.PE(str(dll_path), fast_load=True)
-    pe.parse_data_directories(
-        directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]]
-    )
-    info = pe.VS_FIXEDFILEINFO[0]
+
+def _file_version(dll_path):
+    """Return the Win32 file version string of an assembly.
+
+    Raises:
+        CatalogBuildError: pefile is missing or the file has no version info.
+    """
+    try:
+        import pefile
+    except ImportError:
+        raise CatalogBuildError(
+            "reading an installed assembly needs the 'pefile' package: "
+            "pip install pefile"
+        )
+    try:
+        pe = pefile.PE(str(dll_path), fast_load=True)
+    except pefile.PEFormatError as err:
+        raise CatalogBuildError("not a PE file: {} ({})".format(dll_path, err))
+    try:
+        pe.parse_data_directories(
+            directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]]
+        )
+        info = pe.VS_FIXEDFILEINFO[0]
+    except (AttributeError, IndexError):
+        raise CatalogBuildError("no file version in " + str(dll_path))
+    finally:
+        pe.close()
     return "{}.{}.{}.{}".format(
         info.FileVersionMS >> 16,
         info.FileVersionMS & 0xFFFF,
@@ -181,10 +223,7 @@ def _load_installed_surface(api_dll):
     """Merged surface and file versions of an installed RevitAPI/RevitAPIUI pair."""
     merged = {}
     versions = {}
-    for assembly in PACKAGES:
-        dll = api_dll.with_name(assembly + ".dll")
-        if not dll.exists():
-            raise CatalogBuildError("missing " + str(dll))
+    for assembly, dll in _installed_assemblies(api_dll).items():
         merged.update(read_surface(dll.read_bytes()))
         versions[assembly] = _file_version(dll)
     return merged, versions
@@ -931,13 +970,16 @@ def main():
         action="append",
         metavar="YEAR=RevitAPI.dll",
         help="installed RevitAPI.dll sampled first for that year (RevitAPIUI.dll "
-        "is read beside it); use it for YEAR.0 builds that are not on NuGet",
+        "is read beside it); use it for YEAR.0 builds that are not on NuGet; "
+        "one per year",
     )
     parser.add_argument("--output", type=Path, default=CATALOG_PATH)
     args = parser.parse_args()
 
     try:
         extra_samples = parse_extra_samples(args.extra_sample)
+        for api_dll in extra_samples.values():
+            _installed_assemblies(api_dll)
     except CatalogBuildError as err:
         print("error: {}".format(err), file=sys.stderr)
         return 2
@@ -960,6 +1002,16 @@ def main():
     years = sorted(set.intersection(*(set(v) for v in per_package.values())))
     if not years:
         print("error: no Revit API packages found", file=sys.stderr)
+        return 2
+
+    unknown = sorted(set(extra_samples) - set(years))
+    if unknown:
+        print(
+            "error: --extra-sample year not generated: {}".format(
+                ", ".join(map(str, unknown))
+            ),
+            file=sys.stderr,
+        )
         return 2
 
     samples = {}
@@ -988,13 +1040,7 @@ def main():
             samples[year].append(_load_surface(versions, args.cache_dir))
 
     for year in years_missing_a_dot_zero_sample(package_versions):
-        print(
-            "warning: earliest {0} sample is not {0}.0.x; members added in later "
-            "updates look available all year. Pass --extra-sample {0}=RevitAPI.dll".format(
-                year
-            ),
-            file=sys.stderr,
-        )
+        print(missing_dot_zero_warning(year), file=sys.stderr)
 
     print(".NET {} reference packs:".format(BCL_MAJOR), file=sys.stderr)
     try:
