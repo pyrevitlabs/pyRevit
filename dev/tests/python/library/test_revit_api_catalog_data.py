@@ -1,4 +1,4 @@
-"""Check the shipped Revit API catalog marks 2026.5 additions as partial without loading Revit (issue #4334)."""
+"""Check the shipped Revit API catalog marks 2025.5 and 2026.5 additions as partial without loading Revit (issue #4334)."""
 
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ CATALOG = (
 
 
 class CatalogDataTests(unittest.TestCase):
-    """Data pinned by the Revit API Catalog Tests run on 2026.5."""
+    """Data pinned by the Revit API Catalog Tests runs on 2025.5 and 2026.5."""
 
     @classmethod
     def setUpClass(cls):
@@ -28,6 +28,15 @@ class CatalogDataTests(unittest.TestCase):
 
     def _members(self, type_name):
         return self.catalog["types"][type_name]["members"]
+
+    @pytest.mark.regression
+    def test_region_code_check_is_partial_in_2025(self):
+        """The 2025.5 update added the method; earlier 2025 updates lack it."""
+        entry = self._members("Autodesk.Revit.DB.ParameterUtils").get(
+            "IsValidRegionCode"
+        )
+        self.assertIsNotNone(entry, "ParameterUtils.IsValidRegionCode left the catalog")
+        self.assertIn([2025, 2025], entry["partial"])
 
     @pytest.mark.regression
     def test_region_code_check_is_partial_in_2026(self):

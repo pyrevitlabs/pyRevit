@@ -220,11 +220,11 @@ without Revit 2022 installed sees that warning for 2022 and gets 2022.1
 additions marked available all year, so do not regenerate from scratch without
 that DLL.
 
-Regeneration also drops the manual 2026 `partial` of
-`ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`). Re-apply it
-by hand until a 2026.5 package exists: in `types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]`
-set `"partial": [[2024, 2024], [2026, 2026]]`, leaving `"avail": [[2027, 2027]]`.
-`test_revit_api_catalog_data.py` fails the build if it is dropped.
+Regeneration also drops the manual 2025 and 2026 `partial` of
+`ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`). Re-apply both
+by hand until a 2025.5 and a 2026.5 package exist: in `types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]`
+set `"partial": [[2024, 2024], [2025, 2025], [2026, 2026]]`, leaving `"avail": [[2027, 2027]]`.
+`test_revit_api_catalog_data.py` fails the build if either is dropped.
 Review the
 `revit_api_catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
 a surprising change there fails loudly.
