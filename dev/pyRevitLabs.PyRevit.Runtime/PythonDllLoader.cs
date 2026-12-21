@@ -26,8 +26,20 @@ namespace PyRevitLabs.PyRevit.Runtime {
     internal static class PythonDllLoader {
         private const int PathCapacity = 32768;
 
-        private static string _handedOver;
-        private static string _handedOverPath;
+        private const string HandedOverKey = "PyRevitCPythonHandedOverDll";
+
+        /// <summary>
+        /// The value <see cref="Prepare"/> handed to pythonnet, then the full path it stands for.
+        /// </summary>
+        /// <remarks>
+        /// A Reload can load a new copy of this assembly, whose statics start empty, while the
+        /// interpreter the value selected keeps running. The pair therefore lives in AppDomain data,
+        /// which every copy of this assembly reads and writes alike.
+        /// </remarks>
+        private static string[] HandedOver {
+            get { return AppDomain.CurrentDomain.GetData(HandedOverKey) as string[]; }
+            set { AppDomain.CurrentDomain.SetData(HandedOverKey, value); }
+        }
 
         /// <summary>
         /// Returns the value to assign to <c>Runtime.PythonDLL</c> for <paramref name="dllPath"/>.
@@ -74,14 +86,16 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         /// <remarks>
         /// A bare name or a short path that <see cref="Prepare"/> handed over compares as the full
-        /// path it was handed over for, because Windows does not say which module a bare name finds
-        /// once several of that name are loaded. Any other value is resolved to the module it names,
-        /// and compared as text when it names none: by file name when it is one, which still tells
-        /// Python versions apart.
+        /// path it was handed over for, also after a Reload, because Windows does not say which
+        /// module a bare name finds once several of that name are loaded. Any other value is
+        /// resolved to the module it names, and compared as text when it names none: by file name
+        /// when it is one, which still tells Python versions apart.
         /// </remarks>
         internal static bool Matches(string configuredPath, string runtimeValue) {
-            var running = string.Equals(runtimeValue, _handedOver, StringComparison.OrdinalIgnoreCase)
-                ? _handedOverPath
+            var handedOver = HandedOver;
+            var running = handedOver != null
+                    && string.Equals(runtimeValue, handedOver[0], StringComparison.OrdinalIgnoreCase)
+                ? handedOver[1]
                 : LoadedModulePath(runtimeValue) ?? runtimeValue;
             if (!Path.IsPathRooted(running)) {
                 return string.Equals(
@@ -107,8 +121,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static string HandOver(string value, string dllPath) {
-            _handedOver = value;
-            _handedOverPath = dllPath;
+            HandedOver = new[] { value, dllPath };
             return value;
         }
 

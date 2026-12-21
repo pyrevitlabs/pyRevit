@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -182,6 +183,29 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             finally {
                 Unload(running);
             }
+        }
+
+        /// <summary>
+        /// A Reload can load a new copy of the runtime assembly while the interpreter keeps running.
+        /// The copy compares a handed-over value as the DLL it was handed over for, without asking
+        /// Windows which module has that file name by then.
+        /// </summary>
+        [Test]
+        public void Matches_KeepsWhatWasHandedOver_InANewCopyOfTheAssembly() {
+            var name = UniqueDllName();
+            var running = CopyDll(FolderNoLegacyCodePageRepresents, name);
+            var elsewhere = CopyDll("elsewhere", name);
+
+            var prepared = PythonDllLoader.Prepare(running);
+            Unload(running);
+
+            var copy = Assembly.Load(File.ReadAllBytes(typeof(PythonDllLoader).Assembly.Location));
+            var matches = copy.GetType(typeof(PythonDllLoader).FullName!)!
+                .GetMethod(nameof(PythonDllLoader.Matches), BindingFlags.Static | BindingFlags.NonPublic)!;
+
+            Assert.That(copy, Is.Not.SameAs(typeof(PythonDllLoader).Assembly));
+            Assert.That(matches.Invoke(null, new object[] { running, prepared }), Is.True);
+            Assert.That(matches.Invoke(null, new object[] { elsewhere, prepared }), Is.False);
         }
 
         private static string UniqueDllName() {
