@@ -38,6 +38,24 @@ class CatalogDataTests(unittest.TestCase):
         self.assertIsNotNone(entry, "ParameterUtils.IsValidRegionCode left the catalog")
         self.assertIn([2026, 2026], entry["partial"])
 
+    @pytest.mark.regression
+    def test_members_added_in_2022_1_are_partial_in_2022(self):
+        """NuGet has no 2022.0 package; a real 2022.0.2 surface is sampled first."""
+        for type_name, member in (
+            ("Autodesk.Revit.DB.ViewSchedule", "Split"),
+            ("Autodesk.Revit.DB.ViewSheet", "CanBeDuplicated"),
+            ("Autodesk.Revit.DB.BoundingBoxXYZ", "IsSet"),
+            ("Autodesk.Revit.DB.WorksetTable", "DeleteWorkset"),
+        ):
+            entry = self._members(type_name).get(member)
+            self.assertIsNotNone(entry, type_name + "." + member + " left the catalog")
+            self.assertEqual([[2022, 2022]], entry["partial"], member)
+            self.assertEqual([[2023, 2027]], entry["avail"], member)
+
+    def test_2022_records_the_extra_sample(self):
+        """The 2022.0.2 file version stays recorded for reproducibility."""
+        self.assertIn("extra", self.catalog["packages"]["2022"])
+
     def test_partial_years_never_overlap_available_years(self):
         """A year cannot be both fully available and only partially available."""
         catalog = checker.Catalog(self.catalog)

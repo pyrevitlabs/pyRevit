@@ -1001,6 +1001,42 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual([[2025, 2025]], entry["avail"])
         self.assertEqual([[2024, 2024]], entry["partial"])
 
+    def test_year_without_a_dot_zero_sample_is_partial_with_an_extra_sample(self):
+        """A 2022.0 surface sampled first demotes 2022.1 additions to partial."""
+        empty = {}
+        split = {
+            "Autodesk.Revit.DB.ViewSchedule": {
+                "kind": "class",
+                "base": "System.Object",
+                "obsolete": None,
+                "members": {
+                    "Split": {"kind": "method", "obsolete": None, "static": True}
+                },
+            }
+        }
+        catalog = builder.build_catalog({2022: [empty, split, split]}, {})
+        entry = catalog["types"]["Autodesk.Revit.DB.ViewSchedule"]
+        self.assertEqual([[2022, 2022]], entry["partial"])
+
+    def test_warns_when_earliest_sample_is_not_a_dot_zero_release(self):
+        """Years whose earliest sample is not YEAR.0.x are reported."""
+        versions = {
+            2022: {"earliest": {"RevitAPI": "2022.1.1"}},
+            2023: {"earliest": {"RevitAPI": "2023.0.1"}},
+            2024: {
+                "extra": {"RevitAPI": "24.0.2.419"},
+                "earliest": {"RevitAPI": "2024.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+
+    def test_parse_extra_samples(self):
+        """YEAR=path pairs become a year-to-path mapping."""
+        parsed = builder.parse_extra_samples(["2022=C:/a/RevitAPI.dll"])
+        self.assertEqual({2022: Path("C:/a/RevitAPI.dll")}, parsed)
+        with self.assertRaises(builder.CatalogBuildError):
+            builder.parse_extra_samples(["2022"])
+
 
 class UpdateAndInheritanceTests(_TempTree):
     """Partial years and inherited members in the linter."""
@@ -1325,6 +1361,9 @@ class ShippedCatalogTests(unittest.TestCase):
         self.assertEqual([2021, 2022], self.avail("Revision", "NumberType"))
         self.assertEqual(2022, self.avail("Revision", "RevisionNumberingSequenceId")[0])
         self.assertEqual(2022, self.avail("ColorFillScheme")[0])
+        split = self.catalog.types["Autodesk.Revit.DB.ViewSchedule"]["members"]["Split"]
+        self.assertEqual({2022}, self.catalog.partial(split))
+        self.assertEqual(list(range(2023, 2028)), sorted(self.catalog.avail(split)))
         insert = self.catalog.types["Autodesk.Revit.DB.BindingMap"]["members"]["Insert"]
         self.assertEqual(
             [[2021, 2024]],
