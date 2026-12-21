@@ -59,7 +59,7 @@ class RunnerFailureTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "unexpected successes=1"):
             assertion(SimpleNamespace(__name__="fixture"))
 
-    def _run_button(self, temp_dir, hosted_dir):
+    def _run_button(self, temp_dir, hosted_dir, write_error=None):
         result = SimpleNamespace(
             wasSuccessful=lambda: True,
             unexpectedSuccesses=["case"],
@@ -69,7 +69,14 @@ class RunnerFailureTests(unittest.TestCase):
             testsRun=1,
         )
         runner = ModuleType("pyrevit.unittests.runner")
-        runner.run_module_tests = lambda module: result
+
+        def run_module_tests(module):
+            if write_error is not None:
+                write_error.result = result
+                raise write_error
+            return result
+
+        runner.run_module_tests = run_module_tests
         _load_function("was_successful", runner.__dict__)
         Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
         package = ModuleType("pyrevit.unittests")
@@ -141,6 +148,23 @@ class RunnerFailureTests(unittest.TestCase):
             output = self._run_button(missing_dir, hosted_dir)
             self.assertIn("UNIT TESTS FAILED tests=1", output)
             self.assertIn("Could not write the summary", output)
+
+    def test_run_all_button_keeps_counts_when_the_report_write_fails(self):
+        """A module that ran keeps its counts when only its report failed."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            output = self._run_button(
+                hosted_dir, hosted_dir, write_error=OSError("cannot write")
+            )
+            summary = json.loads(
+                Path(hosted_dir, "pyrevit-unit-tests-summary.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+        self.assertEqual(summary["tests"], 1)
+        self.assertEqual(summary["unexpected_successes"], 1)
+        self.assertEqual(summary["errors"], 1)
+        self.assertEqual(summary["failed_modules"], ["pyrevit.unittests.test_fixture"])
+        self.assertIn("cannot write", output)
 
     def test_report_write_failure_is_propagated(self):
         """An explicitly requested report is required evidence."""
@@ -222,3 +246,23 @@ class ExpectedOutcomeReportTests(unittest.TestCase):
         self.assertFalse(runner.was_successful(result))
         self.assertEqual(suite.get("failures"), "1")
         self.assertEqual(suite.get("skipped"), "1")
+
+
+@pytest.mark.regression
+class ReportWriteFailureTests(unittest.TestCase):
+    """A report that cannot be written still hands back the executed results."""
+
+    def test_write_failure_carries_the_completed_result(self):
+        """The raised error exposes the result so its counts are not lost."""
+        with tempfile.TemporaryDirectory() as folder:
+            runner, _ = _run_with_report(os.path.join(folder, "report.xml"))
+            suite = unittest.TestLoader().loadTestsFromTestCase(
+                _expected_outcomes_case()
+            )
+            with patch.object(
+                runner.junit.JUnitReport, "write", side_effect=OSError("cannot write")
+            ):
+                with self.assertRaisesRegex(OSError, "cannot write") as raised:
+                    runner.PyRevitTestRunner(suite_name="expected").run(suite)
+        self.assertEqual(raised.exception.result.testsRun, 2)
+        self.assertEqual(len(raised.exception.result.unexpectedSuccesses), 1)

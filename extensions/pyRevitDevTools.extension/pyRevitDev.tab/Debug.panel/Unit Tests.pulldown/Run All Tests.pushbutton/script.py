@@ -132,25 +132,28 @@ totals = {
 for module_name in test_modules:
     qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
     print("\nRunning {}".format(qualified_name))
+    result = None
     try:
         module = __import__(qualified_name, fromlist=["*"])
         result = run_module_tests(module)
-        totals["tests"] += result.testsRun
-        totals["failures"] += len(result.failures)
-        totals["errors"] += len(result.errors)
-        totals["unexpected_successes"] += len(result.unexpectedSuccesses)
-        totals["skipped"] += len(getattr(result, "skipped", []))
-        if not was_successful(result):
-            _print_result_details(qualified_name, result)
-            failures.append((qualified_name, result))
-        else:
-            _print_result_details(qualified_name, result)
     except unittest.SkipTest as skip_err:
         print("{}: SKIPPED ({})".format(qualified_name, skip_err))
     except Exception as exec_err:
         print("\nERROR running {}: {}".format(qualified_name, exec_err))
         totals["errors"] += 1
         failures.append((qualified_name, None))
+        result = getattr(exec_err, "result", None)
+    if result is not None:
+        totals["tests"] += result.testsRun
+        totals["failures"] += len(result.failures)
+        totals["errors"] += len(result.errors)
+        totals["unexpected_successes"] += len(result.unexpectedSuccesses)
+        totals["skipped"] += len(getattr(result, "skipped", []))
+        _print_result_details(qualified_name, result)
+        if not was_successful(result) and qualified_name not in [
+            name for name, _ in failures
+        ]:
+            failures.append((qualified_name, result))
 
 print("\n" + "=" * 40)
 failed_names = [name for name, _ in failures]
