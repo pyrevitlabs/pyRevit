@@ -151,9 +151,22 @@ def _installed_assemblies(api_dll):
     """Return the RevitAPI/RevitAPIUI paths beside ``api_dll``, all of which must exist."""
     dlls = {assembly: api_dll.with_name(assembly + ".dll") for assembly in PACKAGES}
     for dll in dlls.values():
-        if not dll.exists():
+        if not dll.is_file():
             raise CatalogBuildError("missing " + str(dll))
     return dlls
+
+
+def validate_extra_sample(year, api_dll):
+    """Check an ``--extra-sample`` pair exists and is a build of ``year``.
+
+    Raises:
+        CatalogBuildError: a DLL is missing or its file version major is not
+            ``year - 2000``.
+    """
+    for dll in _installed_assemblies(api_dll).values():
+        major = _file_version(dll).split(".")[0]
+        if major != str(year - 2000):
+            raise CatalogBuildError("{} is Revit {}.x, not {}".format(dll, major, year))
 
 
 def _dot_zero_prefixes(year):
@@ -170,9 +183,11 @@ def years_missing_a_dot_zero_sample(package_versions):
         year
         for year, versions in sorted(package_versions.items())
         if not any(
-            v.startswith(_dot_zero_prefixes(year))
+            versions.get(label)
+            and all(
+                v.startswith(_dot_zero_prefixes(year)) for v in versions[label].values()
+            )
             for label in ("extra", "earliest")
-            for v in versions.get(label, {}).values()
         )
     ]
 
@@ -978,8 +993,8 @@ def main():
 
     try:
         extra_samples = parse_extra_samples(args.extra_sample)
-        for api_dll in extra_samples.values():
-            _installed_assemblies(api_dll)
+        for year, api_dll in extra_samples.items():
+            validate_extra_sample(year, api_dll)
     except CatalogBuildError as err:
         print("error: {}".format(err), file=sys.stderr)
         return 2

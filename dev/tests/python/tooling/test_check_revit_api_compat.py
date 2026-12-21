@@ -1037,6 +1037,36 @@ class BuilderTests(unittest.TestCase):
         with self.assertRaises(builder.CatalogBuildError):
             builder.parse_extra_samples(["2022=a/RevitAPI.dll", "2022=b/RevitAPI.dll"])
 
+    def test_mixed_assembly_versions_do_not_count_as_a_dot_zero_sample(self):
+        """RevitAPI 22.1 beside RevitAPIUI 22.0 is not a dot-zero build."""
+        versions = {
+            2022: {
+                "extra": {"RevitAPI": "22.1.0.1", "RevitAPIUI": "22.0.2.392"},
+                "earliest": {"RevitAPI": "2022.1.1", "RevitAPIUI": "2022.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+
+    def test_installed_assemblies_reject_directories(self):
+        """A directory named RevitAPIUI.dll fails the preflight."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            api.write_bytes(b"")
+            (Path(folder) / "RevitAPIUI.dll").mkdir()
+            with self.assertRaises(builder.CatalogBuildError):
+                builder._installed_assemblies(api)
+
+    def test_extra_sample_must_match_its_year(self):
+        """A 22.x assembly cannot be the extra sample for 2023."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            for name in ("RevitAPI.dll", "RevitAPIUI.dll"):
+                (Path(folder) / name).write_bytes(b"")
+            with mock.patch.object(builder, "_file_version", return_value="22.0.2.392"):
+                builder.validate_extra_sample(2022, api)
+                with self.assertRaises(builder.CatalogBuildError):
+                    builder.validate_extra_sample(2023, api)
+
     def test_installed_assemblies_need_both_dlls(self):
         """A missing RevitAPIUI.dll beside the extra sample is an error."""
         with tempfile.TemporaryDirectory() as folder:
