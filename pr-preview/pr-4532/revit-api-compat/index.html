@@ -11938,11 +11938,11 @@ The generator warns about any year without a <code>YEAR.0.x</code> sample. A mai
 without Revit 2022 installed sees that warning for 2022 and gets 2022.1
 additions marked available all year, so do not regenerate from scratch without
 that DLL.</p>
-<p>Regeneration also drops the manual 2026 <code>partial</code> of
-<code>ParameterUtils.IsValidRegionCode</code> (see <code>dev/checks/README.md</code>). Re-apply it
-by hand until a 2026.5 package exists: in <code>types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]</code>
-set <code>"partial": [[2024, 2024], [2026, 2026]]</code>, leaving <code>"avail": [[2027, 2027]]</code>.
-<code>test_revit_api_catalog_data.py</code> fails the build if it is dropped.
+<p>Regeneration also drops the manual 2025 and 2026 <code>partial</code> of
+<code>ParameterUtils.IsValidRegionCode</code> (see <code>dev/checks/README.md</code>). Re-apply both
+by hand until a 2025.5 and a 2026.5 package exist: in <code>types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]</code>
+set <code>"partial": [[2024, 2024], [2025, 2025], [2026, 2026]]</code>, leaving <code>"avail": [[2027, 2027]]</code>.
+<code>test_revit_api_catalog_data.py</code> fails the build if either is dropped.
 Review the
 <code>revit_api_catalog.json</code> diff like code. <code>ShippedCatalogTests</code> pins the known breaks, so
 a surprising change there fails loudly.</p>
