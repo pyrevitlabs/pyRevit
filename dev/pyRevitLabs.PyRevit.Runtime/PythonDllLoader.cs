@@ -25,6 +25,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
     internal static class PythonDllLoader {
         private const int PathCapacity = 32768;
 
+        private static string _handedOver;
+        private static string _handedOverPath;
+
         /// <summary>
         /// Returns the value to assign to <c>Runtime.PythonDLL</c> for <paramref name="dllPath"/>.
         /// </summary>
@@ -53,12 +56,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             var fileName = Path.GetFileName(dllPath);
             if (GetModuleHandleW(fileName) == loaded)
-                return fileName;
+                return HandOver(fileName, dllPath);
 
             var shortPath = WithBuffer(buffer => GetShortPathNameW(dllPath, buffer, (uint)buffer.Capacity));
             if (shortPath != null && SurvivesAnsiMarshaling(shortPath))
-                return shortPath;
+                return HandOver(shortPath, dllPath);
 
+            FreeLibrary(loaded);
             throw new InvalidOperationException(string.Format(
                 "Another {0} is already loaded in this process, and the configured one at {1} has no "
                     + "name the Windows code page can represent.",
@@ -70,17 +74,27 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// earlier in this process, stands for the DLL at <paramref name="configuredPath"/>.
         /// </summary>
         /// <remarks>
-        /// The value is resolved to the path of the module it loaded, so a bare name or a short path
-        /// compares as the full path it stands for. A value that names no loaded module is compared
-        /// as text: by file name when it is one, which still tells Python versions apart.
+        /// A bare name or a short path that <see cref="Prepare"/> handed over compares as the full
+        /// path it was handed over for, because Windows does not say which module a bare name finds
+        /// once several of that name are loaded. Any other value is resolved to the module it names,
+        /// and compared as text when it names none: by file name when it is one, which still tells
+        /// Python versions apart.
         /// </remarks>
         internal static bool Matches(string configuredPath, string runtimeValue) {
-            var running = LoadedModulePath(runtimeValue) ?? runtimeValue;
+            var running = string.Equals(runtimeValue, _handedOver, StringComparison.OrdinalIgnoreCase)
+                ? _handedOverPath
+                : LoadedModulePath(runtimeValue) ?? runtimeValue;
             if (!Path.IsPathRooted(running)) {
                 return string.Equals(
                     Path.GetFileName(configuredPath), running, StringComparison.OrdinalIgnoreCase);
             }
             return string.Equals(LongPath(configuredPath), LongPath(running), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string HandOver(string value, string dllPath) {
+            _handedOver = value;
+            _handedOverPath = dllPath;
+            return value;
         }
 
         internal static bool SurvivesAnsiMarshaling(string text) {
@@ -112,6 +126,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
         private static extern IntPtr LoadLibraryW(string path);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool FreeLibrary(IntPtr module);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         private static extern IntPtr GetModuleHandleW(string nameOrPath);

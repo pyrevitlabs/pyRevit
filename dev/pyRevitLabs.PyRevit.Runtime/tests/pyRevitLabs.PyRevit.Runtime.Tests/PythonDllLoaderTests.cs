@@ -88,6 +88,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
                 }
                 catch (InvalidOperationException collision) {
                     Assert.That(collision.Message, Does.Contain(configured));
+                    Assert.That(GetModuleHandleW(configured), Is.EqualTo(IntPtr.Zero), "the rejected DLL stayed loaded");
                     return;
                 }
 
