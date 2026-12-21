@@ -19,6 +19,7 @@ TEST_LEVEL = "Unit"
 REPO = Path(__file__).resolve().parents[4]
 RUNNER = REPO / "pyrevitlib/pyrevit/unittests/runner.py"
 JUNIT = REPO / "pyrevitlib/pyrevit/unittests/junit.py"
+SUMMARY = REPO / "pyrevitlib/pyrevit/unittests/summary.py"
 RUN_ALL_SCRIPT = (
     REPO
     / "extensions/pyRevitDevTools.extension/pyRevitDev.tab/Debug.panel"
@@ -58,8 +59,7 @@ class RunnerFailureTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "unexpected successes=1"):
             assertion(SimpleNamespace(__name__="fixture"))
 
-    def test_run_all_button_fails_on_unexpected_success(self):
-        """The Run All Tests button judges a module like the assertion does."""
+    def _run_button(self, temp_dir, hosted_dir):
         result = SimpleNamespace(
             wasSuccessful=lambda: True,
             unexpectedSuccesses=["case"],
@@ -71,46 +71,73 @@ class RunnerFailureTests(unittest.TestCase):
         runner = ModuleType("pyrevit.unittests.runner")
         runner.run_module_tests = lambda module: result
         _load_function("was_successful", runner.__dict__)
+        Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
+        package = ModuleType("pyrevit.unittests")
+        package.__path__ = [hosted_dir]
+        package.runner = runner
+        modules = {
+            "pyrevit": ModuleType("pyrevit"),
+            "pyrevit.unittests": package,
+            "pyrevit.unittests.runner": runner,
+            "pyrevit.unittests.test_fixture": ModuleType(
+                "pyrevit.unittests.test_fixture"
+            ),
+        }
+        modules["pyrevit"].unittests = package
+        for name, path in (("junit", JUNIT), ("summary", SUMMARY)):
+            module = ModuleType("pyrevit.unittests." + name)
+            modules[module.__name__] = module
+            setattr(package, name, module)
+        for name, path in (("junit", JUNIT), ("summary", SUMMARY)):
+            module = modules["pyrevit.unittests." + name]
+            module.__file__ = str(path)
+            with io.open(str(path), encoding="utf-8") as source:
+                with patch.dict(sys.modules, modules):
+                    exec(compile(source.read(), str(path), "exec"), module.__dict__)
+        stdout = io.StringIO()
+        with (
+            patch.dict(sys.modules, modules),
+            patch.dict(os.environ),
+            patch.object(tempfile, "tempdir", temp_dir),
+            patch.object(sys, "stdout", stdout),
+        ):
+            os.environ.pop("PYREVIT_TEST_JUNIT_PATH", None)
+            with self.assertRaisesRegex(AssertionError, "test_fixture"):
+                exec(
+                    compile(
+                        RUN_ALL_SCRIPT.read_text(encoding="utf-8"),
+                        str(RUN_ALL_SCRIPT),
+                        "exec",
+                    ),
+                    {"__name__": "__main__"},
+                )
+        return stdout.getvalue()
+
+    def test_run_all_button_fails_on_unexpected_success(self):
+        """The Run All Tests button judges a module like the assertion does."""
         with tempfile.TemporaryDirectory() as hosted_dir:
-            Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
-            package = ModuleType("pyrevit.unittests")
-            package.__path__ = [hosted_dir]
-            package.runner = runner
-            junit = ModuleType("pyrevit.unittests.junit")
-            junit.PATH_ENV_VAR = "PYREVIT_TEST_JUNIT_PATH"
-            modules = {
-                "pyrevit": ModuleType("pyrevit"),
-                "pyrevit.unittests": package,
-                "pyrevit.unittests.runner": runner,
-                "pyrevit.unittests.junit": junit,
-                "pyrevit.unittests.test_fixture": ModuleType(
-                    "pyrevit.unittests.test_fixture"
-                ),
-            }
-            modules["pyrevit"].unittests = package
-            with (
-                patch.dict(sys.modules, modules),
-                patch.dict(os.environ),
-                patch.object(tempfile, "tempdir", hosted_dir),
-            ):
-                os.environ.pop("PYREVIT_TEST_JUNIT_PATH", None)
-                with self.assertRaisesRegex(AssertionError, "test_fixture"):
-                    exec(
-                        compile(
-                            RUN_ALL_SCRIPT.read_text(encoding="utf-8"),
-                            str(RUN_ALL_SCRIPT),
-                            "exec",
-                        ),
-                        {"__name__": "__main__"},
-                    )
-            summary = json.loads(
-                Path(hosted_dir, "pyrevit-unit-tests-summary.json").read_text()
-            )
+            stale_summary = Path(hosted_dir, "pyrevit-unit-tests-summary.json")
+            stale_summary.write_text('{"passed": true}', encoding="utf-8")
+            stale_report = Path(hosted_dir, "pyrevit-unit-tests.xml")
+            stale_report.write_text("stale", encoding="utf-8")
+            output = self._run_button(hosted_dir, hosted_dir)
+            summary = json.loads(stale_summary.read_text(encoding="utf-8"))
             self.assertFalse(summary["passed"])
             self.assertEqual(
                 summary["failed_modules"], ["pyrevit.unittests.test_fixture"]
             )
             self.assertEqual(summary["tests"], 1)
+            self.assertIn("finished_at", summary)
+            self.assertFalse(stale_report.exists())
+            self.assertIn("UNIT TESTS FAILED tests=1", output)
+
+    def test_run_all_button_keeps_the_verdict_when_summary_is_unwritable(self):
+        """A temp folder that rejects the summary must not hide the failure."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            missing_dir = str(Path(hosted_dir, "missing"))
+            output = self._run_button(missing_dir, hosted_dir)
+            self.assertIn("UNIT TESTS FAILED tests=1", output)
+            self.assertIn("Could not write the summary", output)
 
     def test_report_write_failure_is_propagated(self):
         """An explicitly requested report is required evidence."""

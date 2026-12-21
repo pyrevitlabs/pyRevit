@@ -1,6 +1,5 @@
 """Run all hosted test modules from pyrevit.unittests at any level, except the opt-in modules."""
 
-import json
 import os
 import pkgutil
 import tempfile
@@ -10,10 +9,15 @@ import unittest
 import pyrevit.unittests as tests_pkg
 from pyrevit.unittests.junit import PATH_ENV_VAR
 from pyrevit.unittests.runner import run_module_tests, was_successful
+from pyrevit.unittests.summary import (
+    build_summary,
+    clear_summary,
+    summary_path,
+    write_summary,
+)
 
 TEST_MODULE_PREFIX = "test_"
 JUNIT_FILE_NAME = "pyrevit-unit-tests.xml"
-SUMMARY_FILE_NAME = "pyrevit-unit-tests-summary.json"
 OPT_IN_MODULES = frozenset(
     [
         "test_config_roundtrip",
@@ -64,26 +68,24 @@ def _print_result_details(module_name, result):
 
 
 def _prepare_junit_path():
+    """Points the JUnit report at the temp folder unless the caller chose a path."""
     junit_path = os.path.join(tempfile.gettempdir(), JUNIT_FILE_NAME)
-    if os.environ.get(PATH_ENV_VAR, junit_path) == junit_path:
-        if os.path.exists(junit_path):
-            os.remove(junit_path)
+    chosen_path = os.environ.get(PATH_ENV_VAR) or junit_path
+    if os.path.normcase(chosen_path) == os.path.normcase(junit_path):
+        try:
+            if os.path.exists(junit_path):
+                os.remove(junit_path)
+        except OSError as remove_err:
+            print(
+                "Could not remove the stale report {}: {}".format(
+                    junit_path, remove_err
+                )
+            )
         os.environ[PATH_ENV_VAR] = junit_path
 
 
-def _write_summary(module_count, failed_modules, totals):
-    summary = {
-        "modules": module_count,
-        "failed_modules": failed_modules,
-        "tests": totals["tests"],
-        "failures": totals["failures"],
-        "errors": totals["errors"],
-        "skipped": totals["skipped"],
-        "passed": not failed_modules,
-    }
-    summary_path = os.path.join(tempfile.gettempdir(), SUMMARY_FILE_NAME)
-    with open(summary_path, "w") as summary_file:
-        json.dump(summary, summary_file)
+def _report_summary(module_count, failed_modules, totals):
+    summary = build_summary(module_count, failed_modules, totals)
     print(
         "UNIT TESTS {} tests={} failures={} errors={} skipped={} summary={}".format(
             "PASSED" if summary["passed"] else "FAILED",
@@ -91,9 +93,13 @@ def _write_summary(module_count, failed_modules, totals):
             summary["failures"],
             summary["errors"],
             summary["skipped"],
-            summary_path,
+            summary_path(),
         )
     )
+    try:
+        write_summary(summary)
+    except (IOError, OSError) as write_err:
+        print("Could not write the summary: {}".format(write_err))
 
 
 test_modules = _discover_test_modules()
@@ -110,6 +116,10 @@ for module_name in test_modules:
     print(" - {}".format(module_name))
 
 _prepare_junit_path()
+try:
+    clear_summary()
+except OSError as clear_err:
+    print("Could not remove the stale summary: {}".format(clear_err))
 failures = []
 totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
 for module_name in test_modules:
@@ -131,11 +141,12 @@ for module_name in test_modules:
         print("{}: SKIPPED ({})".format(qualified_name, skip_err))
     except Exception as exec_err:
         print("\nERROR running {}: {}".format(qualified_name, exec_err))
+        totals["errors"] += 1
         failures.append((qualified_name, None))
 
 print("\n" + "=" * 40)
 failed_names = [name for name, _ in failures]
-_write_summary(len(test_modules), failed_names, totals)
+_report_summary(len(test_modules), failed_names, totals)
 if failures:
     raise AssertionError("Unit test failures: {}".format(", ".join(failed_names)))
 

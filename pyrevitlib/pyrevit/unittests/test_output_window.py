@@ -18,10 +18,14 @@ TEST_LEVEL = "Integration"
 
 import unittest
 
-from pyrevit.unittests.environment import skip_in_agent_run
+from pyrevit.unittests.agent_run import skip_in_agent_run
+
+skip_headless_output = skip_in_agent_run(
+    "agent run uses the headless RunOutput stand-in"
+)
 
 
-@skip_in_agent_run("agent run uses the headless RunOutput stand-in")
+@skip_headless_output
 class OutputWindowMetadataTests(unittest.TestCase):
     """Window identity, title, size, and debug-mode handling."""
 
@@ -119,7 +123,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         """Divider insertion completes without error."""
         self.assertIsNone(self.output.insert_divider())
 
-    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
+    @skip_headless_output
     def test_linkify_returns_html_str(self):
         """Linkified element ids render as clickable html anchors."""
         from pyrevit import DB
@@ -131,7 +135,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn(PROTOCOL_NAME, link)
         self.assertIn("element[]=", link)
 
-    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
+    @skip_headless_output
     def test_linkify_registers_ids_that_do_not_fit_in_a_link(self):
         """Element ids beyond the url limit resolve through the output window."""
         from pyrevit.compat import get_elementid_from_value_func
@@ -146,7 +150,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn("elements=", link)
         self.assertIn("500 elements", link)
 
-    @skip_in_agent_run("agent run uses the headless RunOutput stand-in")
+    @skip_headless_output
     def test_registered_link_selects_the_original_elements(self):
         """Clicking a token link selects every registered element, and only those."""
         import re
@@ -255,7 +259,6 @@ class OutputWindowLogPanelTests(unittest.TestCase):
         self.assertIsNone(self.output.log_error("test error"))
 
 
-@skip_in_agent_run("agent run uses the headless RunOutput stand-in")
 class OutputWindowChartFactoryTests(unittest.TestCase):
     """Chart factory methods produce configurable chart objects."""
 
@@ -273,6 +276,7 @@ class OutputWindowChartFactoryTests(unittest.TestCase):
         self.assertIsNotNone(chart.options)
         self.assertTrue(callable(chart.draw))
 
+    @skip_headless_output
     def test_make_line_chart(self):
         """Line charts are created with the line chart type."""
         from pyrevit.coreutils.charts import LINE_CHART
