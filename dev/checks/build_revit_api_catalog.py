@@ -5,7 +5,7 @@ linter reads the committed ``pyrevitlib/pyrevit/agent/revit_api_catalog.json`` a
 offline. Rerun this when a new Revit release (or a point release that
 deprecates API) ships, then commit the regenerated catalog:
 
-    pip install dnfile
+    pip install dnfile pefile
     python dev/checks/build_revit_api_catalog.py
 
 Ground truth is the shipped API itself, not scraped documentation: for every
