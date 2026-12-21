@@ -22,6 +22,10 @@ namespace PyRevitLabs.PyRevit.WebView2 {
     /// terminates the host. Only the explicitly synchronous read API
     /// (<see cref="WaitUntilReady"/>, <see cref="EvalScript"/>) pumps, and only
     /// from user commands.
+    ///
+    /// From the start of its initialization until it is disposed, the renderer
+    /// holds a <see cref="MessagePumpWatchdog"/>, because Revit 2021-2024 can
+    /// discard the message the browser's message pump runs on.
     /// </summary>
     public sealed class WebView2ScriptRenderer : IScriptRenderer {
         private static readonly object EnvironmentLock = new object();
@@ -47,6 +51,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private volatile bool _lastNavigationCompleted = true;
         private bool _disposed;
         private string _viewLossReason;
+        private MessagePumpWatchdog _pumpWatchdog;
 
         /// <summary>
         /// Test seam: runs first in the asynchronous initialization, and an
@@ -234,6 +239,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             _readyTcs.TrySetResult(false);
             try {
                 InvokeOnUi(() => {
+                    if (_pumpWatchdog != null)
+                        _pumpWatchdog.Dispose();
                     DetachCoreEvents();
                     _control.Dispose();
                 });
@@ -293,6 +300,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 }
                 return;
             }
+
+            _pumpWatchdog = MessagePumpWatchdog.Acquire();
 
             ScriptRendererLog.Debug(
                 "init requested: loaded={0} size={1}x{2} visible={3}",
