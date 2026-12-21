@@ -83,6 +83,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             ModelPaths = modelPaths;
             AllowDialogs = opts.AllowDialogs;
             InputsJson = opts.InputsJson;
+            ReplacesAttachedLoader = opts.ReplaceAttachedLoader;
 
             // generate journal and manifest file
             GenerateJournal();
@@ -126,6 +127,19 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             get { return Path.Combine(WorkingDirectory, ManifestNameTemplate); }
         }
 
+        /// <summary>
+        /// Whether the working directory also carries a <c>pyRevit.addin</c> with the standard AddInId, so the
+        /// loader of <see cref="Clone"/> replaces the loader of any clone attached to the same Revit.
+        /// </summary>
+        public bool ReplacesAttachedLoader { get; private set; }
+
+        /// <summary>
+        /// The loader manifest written when <see cref="ReplacesAttachedLoader"/> is set.
+        /// </summary>
+        public string LoaderManifestFile {
+            get { return Path.Combine(WorkingDirectory, PyRevitConsts.AddinFileName + ".addin"); }
+        }
+
         public bool Purged { get; private set; } = false;
 
         // private
@@ -166,6 +180,16 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
                                       "PyRevitRunner.PyRevitRunnerApplication",
                                       PyRevitConsts.VendorId,
                                       addinPath: WorkingDirectory);
+
+            if (ReplacesAttachedLoader)
+                RevitAddons.CreateManifestFile(Revit.ProductYear,
+                                          Path.GetFileName(LoaderManifestFile),
+                                          PyRevitConsts.AddinName,
+                                          Engine.AssemblyPath,
+                                          PyRevitConsts.AddinId,
+                                          PyRevitConsts.AddinClassName,
+                                          PyRevitConsts.VendorId,
+                                          addinPath: WorkingDirectory);
         }
 
         private static void CopyAll(DirectoryInfo source, DirectoryInfo target) {
@@ -199,6 +223,12 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
         public bool PurgeTempFiles { get; set; } = false;
         public bool AllowDialogs { get; set; } = false;
         public string ImportPath { get; set; }
+
+        /// <summary>
+        /// Writes the run's clone loader under the standard AddInId so Revit does not also load the loader
+        /// of a different clone attached to the same version. Set for runs on an explicit clone.
+        /// </summary>
+        public bool ReplaceAttachedLoader { get; set; }
 
         /// <summary>
         /// The JSON object the script receives as <c>__inputs__</c>, as produced by
