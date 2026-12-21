@@ -15,7 +15,7 @@ using pyRevitLabs.PyRevit.Runtime.Shared;
 namespace PyRevitLabs.PyRevit.Renderer.Tests {
     /// <summary>
     /// The output view on a host that discards posted messages, as Revit 2021-2024 do while a
-    /// family loads.
+    /// family loads. Regression for #4334: every output window stayed blank after such a load.
     /// </summary>
     [TestClass]
     [TestCategory("HostFree")]
