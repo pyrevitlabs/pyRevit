@@ -280,8 +280,6 @@ namespace pyRevitCLI {
                         string.Format("Run command not found: \"{0}\"", commandName)
                         );
 
-                runOptions.ReplaceAttachedLoader = cloneNameOrPath != null;
-
                 // RUN!
                 var execEnv = PyRevitRunner.Run(
                     attachment,
@@ -300,7 +298,7 @@ namespace pyRevitCLI {
                 Console.WriteLine(string.Format("Working Directory: \"{0}\"", execEnv.WorkingDirectory));
                 Console.WriteLine(string.Format("Journal File: \"{0}\"", execEnv.JournalFile));
                 Console.WriteLine(string.Format("Manifest File: \"{0}\"", execEnv.PyRevitRunnerManifestFile));
-                if (execEnv.ReplacesAttachedLoader)
+                if (execEnv.LoaderManifestFile != null)
                     Console.WriteLine(string.Format("Loader Manifest File: \"{0}\"", execEnv.LoaderManifestFile));
                 Console.WriteLine(string.Format("Log File: \"{0}\"", execEnv.LogFile));
                 // report whether the env was purge or not

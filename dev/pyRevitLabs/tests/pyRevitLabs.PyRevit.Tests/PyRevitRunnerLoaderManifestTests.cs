@@ -7,10 +7,10 @@ namespace pyRevitLabs.PyRevit.Tests;
 /// <summary>
 ///     Verifies the add-in manifests a <c>pyrevit run</c> writes into its working directory, so a run on an explicit
 ///     clone does not load that clone next to the loader of a different clone attached to the same Revit.
+///     Regression for #4334.
 /// </summary>
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
-[NonParallelizable]
 [Category("HostFree")]
 [Category("Unit")]
 [Category("Regression")]
@@ -28,7 +28,7 @@ public class PyRevitRunnerLoaderManifestTests {
             Directory.Delete(_root, recursive: true);
     }
 
-    private PyRevitRunnerExecEnv BeginRun(bool replaceAttachedLoader) {
+    private PyRevitRunnerExecEnv BeginRun(PyRevitAttachmentType type, string? importPath = null) {
         var cloneRoot = Path.Combine(_root, "clone");
         var engineDirectory = Path.Combine(cloneRoot, "bin", "netfx", "engines", "2712");
         Directory.CreateDirectory(Path.Combine(cloneRoot, "pyrevitlib", "pyrevit"));
@@ -41,13 +41,15 @@ public class PyRevitRunnerLoaderManifestTests {
         var manifest = new RevitAddonManifest(PyRevitConsts.AddinName, engine.AssemblyPath, PyRevitConsts.AddinId,
                                               PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
         var hostRecord = RevitProductData.GetAllProductInfo()
-            .First(info => RevitProductData.GetProductYearFromVersionString(info.version) == 2026);
-        var product = RevitProduct.LookupRevitProduct(hostRecord.release, @"C:\Program Files\Autodesk\Revit 2026")!;
-        var attachment = new PyRevitAttachment(manifest, product, PyRevitAttachmentType.PerRun);
+            .FirstOrDefault(info => RevitProductData.GetProductYearFromVersionString(info.version) == 2026);
+        Assert.That(hostRecord, Is.Not.Null, "No Revit 2026 product record");
+        var product = RevitProduct.LookupRevitProduct(hostRecord.release, @"C:\Program Files\Autodesk\Revit 2026");
+        Assert.That(product, Is.Not.Null, "Revit 2026 product lookup failed");
+        var attachment = new PyRevitAttachment(manifest, product!, type);
         attachment.SetClone(clone);
 
         _env = new PyRevitRunnerExecEnv(attachment);
-        _env.Begin("script.py", Array.Empty<string>(), new PyRevitRunnerOptions { ReplaceAttachedLoader = replaceAttachedLoader });
+        _env.Begin("script.py", Array.Empty<string>(), new PyRevitRunnerOptions { ImportPath = importPath });
         return _env;
     }
 
@@ -55,8 +57,8 @@ public class PyRevitRunnerLoaderManifestTests {
     ///     Verifies that a run on an explicit clone also writes the standard pyRevit loader manifest, from that clone.
     /// </summary>
     [Test]
-    public void ARunThatReplacesTheAttachedLoaderWritesTheStandardLoaderManifest() {
-        var env = BeginRun(replaceAttachedLoader: true);
+    public void ARunOnAnExplicitCloneWritesTheStandardLoaderManifest() {
+        var env = BeginRun(PyRevitAttachmentType.PerRun);
 
         var runner = new RevitAddonManifest(env.PyRevitRunnerManifestFile);
         var loader = new RevitAddonManifest(env.LoaderManifestFile);
@@ -67,13 +69,29 @@ public class PyRevitRunnerLoaderManifestTests {
     }
 
     /// <summary>
-    ///     Verifies that a run that does not replace the attached loader writes only the runner manifest.
+    ///     Verifies that a run on the attached clone writes only the runner manifest.
     /// </summary>
     [Test]
-    public void ARunThatKeepsTheAttachedLoaderWritesOnlyTheRunnerManifest() {
-        var env = BeginRun(replaceAttachedLoader: false);
+    public void ARunOnTheAttachedCloneWritesOnlyTheRunnerManifest() {
+        var env = BeginRun(PyRevitAttachmentType.CurrentUser);
 
         var manifests = Directory.GetFiles(env.WorkingDirectory, "*.addin").Select(Path.GetFileName);
         Assert.That(manifests, Is.EqualTo(new[] { "PyRevitRunner.addin" }));
+    }
+
+    /// <summary>
+    ///     Verifies that an imported add-ins folder cannot overwrite the generated manifests.
+    /// </summary>
+    [Test]
+    public void AnImportedFolderDoesNotOverwriteTheGeneratedManifests() {
+        var importPath = Path.Combine(_root, "import");
+        Directory.CreateDirectory(importPath);
+        File.WriteAllText(Path.Combine(importPath, "pyRevit.addin"), "foreign");
+        File.WriteAllText(Path.Combine(importPath, "PyRevitRunner.addin"), "foreign");
+
+        var env = BeginRun(PyRevitAttachmentType.PerRun, importPath);
+
+        Assert.That(new RevitAddonManifest(env.LoaderManifestFile).AddInId, Is.EqualTo(PyRevitConsts.AddinId));
+        Assert.That(new RevitAddonManifest(env.PyRevitRunnerManifestFile).AddInId, Is.EqualTo(RunnerAddInId));
     }
 }

@@ -1,7 +1,7 @@
 """Journal entry point for #2992 validation in a disposable Revit process.
 
 Run with ``pyrevit run <absolute-script-path> --revit=<year> --purge``, adding ``--clone=<clone>``
-to test a clone that is not attached (its loader replaces the attached one for the run). The journal owns
+to test a clone that is not attached (Revit should use its loader instead of the attached one). The journal owns
 the process and exits it afterward. Reports remain under .test-results/dynamo;
 this script must never be executed in an existing user session.
 """
