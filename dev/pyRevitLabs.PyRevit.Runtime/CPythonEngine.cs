@@ -83,10 +83,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// around .NET calls, so a start reached from a CPython script's callback (a hook, an
         /// <c>Idling</c> handler, a nested command) would otherwise touch <c>sys</c> without it and
         /// crash Revit. Nothing that can block runs while it is held.
+        /// <para>
+        /// Invariant: a cached engine sets the interpreter up again while it is not up, which is the
+        /// case after a start that failed before it came up. Skipping that would hand pythonnet no
+        /// Python DLL, and pythonnet then binds to any Python DLL another add-in loaded.
+        /// </para>
         /// </remarks>
         public override void Start(ref ScriptRuntime runtime) {
             // if this is the first run
-            if (!RecoveredFromCache) {
+            if (!RecoveredFromCache || !PythonEngine.IsInitialized) {
                 if (!PythonEngine.IsInitialized) {
                     // load Python DLL
                     CpyRuntime.PythonDLL = PythonDllLoader.Prepare(GetPythonDll(runtime));

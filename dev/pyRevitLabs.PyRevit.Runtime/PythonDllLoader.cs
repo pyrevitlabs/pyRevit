@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -35,13 +36,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <returns>
         /// <paramref name="dllPath"/> when the ANSI code page represents it. Otherwise the DLL is
         /// loaded here by its full path and the result is a name pythonnet's own load resolves to
-        /// that module: the file name, or the short (8.3) path when another module of that file
-        /// name was loaded first, since Windows resolves a bare name to the first one loaded.
+        /// that module: the file name while no other loaded module has it, or the short (8.3) path,
+        /// since Windows does not say which module a bare name selects once several share it.
         /// </returns>
         /// <exception cref="Win32Exception">Windows could not load the DLL by its full path.</exception>
         /// <exception cref="InvalidOperationException">
         /// Another module of the same file name is loaded and the volume has no short path for
-        /// <paramref name="dllPath"/>, so no ANSI name selects the configured DLL.
+        /// <paramref name="dllPath"/>, so no ANSI name selects the configured DLL. The message names
+        /// both DLLs, and the configured one is not left loaded.
         /// </exception>
         internal static string Prepare(string dllPath) {
             if (SurvivesAnsiMarshaling(dllPath))
@@ -55,7 +57,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
 
             var fileName = Path.GetFileName(dllPath);
-            if (GetModuleHandleW(fileName) == loaded)
+            var sameNamed = OtherLoadedModuleNamed(fileName, loaded);
+            if (sameNamed == null)
                 return HandOver(fileName, dllPath);
 
             var shortPath = WithBuffer(buffer => GetShortPathNameW(dllPath, buffer, (uint)buffer.Capacity));
@@ -64,9 +67,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             FreeLibrary(loaded);
             throw new InvalidOperationException(string.Format(
-                "Another {0} is already loaded in this process, and the configured one at {1} has no "
-                    + "name the Windows code page can represent.",
-                fileName, dllPath));
+                "Another {0} is already loaded in this process from {1}, and the configured one at {2} "
+                    + "has no name the Windows code page can represent.",
+                fileName, sameNamed, dllPath));
         }
 
         /// <summary>
@@ -95,6 +98,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _handedOver = value;
             _handedOverPath = dllPath;
             return value;
+        }
+
+        private static string OtherLoadedModuleNamed(string fileName, IntPtr module) {
+            using (var process = Process.GetCurrentProcess()) {
+                foreach (ProcessModule candidate in process.Modules) {
+                    if (candidate.BaseAddress != module
+                            && string.Equals(candidate.ModuleName, fileName, StringComparison.OrdinalIgnoreCase))
+                        return candidate.FileName;
+                }
+            }
+            return null;
         }
 
         internal static bool SurvivesAnsiMarshaling(string text) {

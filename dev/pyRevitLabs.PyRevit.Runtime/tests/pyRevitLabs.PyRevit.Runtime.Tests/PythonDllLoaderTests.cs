@@ -88,6 +88,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
                 }
                 catch (InvalidOperationException collision) {
                     Assert.That(collision.Message, Does.Contain(configured));
+                    Assert.That(collision.Message, Does.Contain(other).IgnoreCase);
                     Assert.That(GetModuleHandleW(configured), Is.EqualTo(IntPtr.Zero), "the rejected DLL stayed loaded");
                     return;
                 }
@@ -95,6 +96,42 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
                 var module = LoadLibraryThroughAnsiImport(prepared);
                 Assert.That(module, Is.Not.EqualTo(IntPtr.Zero), "the ANSI import could not load \"" + prepared + "\"");
                 Assert.That(ModulePath(module), Is.EqualTo(configured).IgnoreCase);
+            }
+            finally {
+                Unload(configured);
+                Unload(other);
+            }
+        }
+
+        /// <summary>
+        /// With another DLL of the same file name loaded after the configured one, the bare file
+        /// name is not handed over: Windows does not say which of the two it selects.
+        /// </summary>
+        [Test]
+        public void Prepare_NeverHandsOverAFileNameTwoLoadedDllsShare() {
+            var name = UniqueDllName();
+            var configured = CopyDll(FolderNoLegacyCodePageRepresents, name);
+            var other = CopyDll("other", name);
+            if (PythonDllLoader.SurvivesAnsiMarshaling(configured)) {
+                Assert.That(PythonDllLoader.Prepare(configured), Is.EqualTo(configured));
+                return;
+            }
+
+            try {
+                Assert.That(PythonDllLoader.Prepare(configured), Is.EqualTo(name));
+                Assert.That(LoadLibraryW(other), Is.Not.EqualTo(IntPtr.Zero));
+
+                string prepared;
+                try {
+                    prepared = PythonDllLoader.Prepare(configured);
+                }
+                catch (InvalidOperationException collision) {
+                    Assert.That(collision.Message, Does.Contain(other).IgnoreCase);
+                    return;
+                }
+
+                Assert.That(prepared, Is.Not.EqualTo(name));
+                Assert.That(ModulePath(LoadLibraryThroughAnsiImport(prepared)), Is.EqualTo(configured).IgnoreCase);
             }
             finally {
                 Unload(configured);
