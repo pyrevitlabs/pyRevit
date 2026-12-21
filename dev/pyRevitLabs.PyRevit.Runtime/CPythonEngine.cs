@@ -89,7 +89,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (!RecoveredFromCache) {
                 if (!PythonEngine.IsInitialized) {
                     // load Python DLL
-                    CpyRuntime.PythonDLL = GetPythonDll(runtime);
+                    CpyRuntime.PythonDLL = PythonDllLoader.Prepare(GetPythonDll(runtime));
                     // initialize
                     PythonEngine.ProgramName = "pyrevit";
                     try {
@@ -403,7 +403,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             try {
                 configured = GetPythonDll(runtime);
                 if (!string.IsNullOrEmpty(CpyRuntime.PythonDLL)
-                        && !string.Equals(configured, CpyRuntime.PythonDLL, StringComparison.OrdinalIgnoreCase)) {
+                        && !PythonDllLoader.Matches(configured, CpyRuntime.PythonDLL)) {
                     logger.Warn(
                         "CPython is configured for \"{0}\" but this Revit process is running \"{1}\". "
                             + "The change takes effect the next time Revit starts.",
