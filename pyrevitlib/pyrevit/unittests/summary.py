@@ -40,7 +40,8 @@ def build_summary(module_count, failed_modules, totals):
     Args:
         module_count (int): number of modules the run attempted.
         failed_modules (list): qualified names of the modules that failed.
-        totals (dict): `tests`, `failures`, `errors` and `skipped` counts.
+        totals (dict): `tests`, `failures`, `errors`, `unexpected_successes` and
+            `skipped` counts.
 
     Returns:
         dict: the summary, stamped with `finished_at` and `passed`.

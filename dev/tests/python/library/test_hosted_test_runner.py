@@ -130,6 +130,9 @@ class RunnerFailureTests(unittest.TestCase):
             self.assertIn("finished_at", summary)
             self.assertFalse(stale_report.exists())
             self.assertIn("UNIT TESTS FAILED tests=1", output)
+            self.assertEqual(summary["failures"], 0)
+            self.assertEqual(summary["unexpected_successes"], 1)
+            self.assertIn("failures=0 errors=0 unexpected=1", output)
 
     def test_run_all_button_keeps_the_verdict_when_summary_is_unwritable(self):
         """A temp folder that rejects the summary must not hide the failure."""

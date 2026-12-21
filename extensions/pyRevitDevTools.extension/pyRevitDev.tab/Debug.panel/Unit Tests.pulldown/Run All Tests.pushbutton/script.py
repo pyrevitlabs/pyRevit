@@ -87,11 +87,12 @@ def _prepare_junit_path():
 def _report_summary(module_count, failed_modules, totals):
     summary = build_summary(module_count, failed_modules, totals)
     print(
-        "UNIT TESTS {} tests={} failures={} errors={} skipped={} summary={}".format(
+        "UNIT TESTS {} tests={} failures={} errors={} unexpected={} skipped={} summary={}".format(
             "PASSED" if summary["passed"] else "FAILED",
             summary["tests"],
             summary["failures"],
             summary["errors"],
+            summary["unexpected_successes"],
             summary["skipped"],
             summary_path(),
         )
@@ -121,7 +122,13 @@ try:
 except OSError as clear_err:
     print("Could not remove the stale summary: {}".format(clear_err))
 failures = []
-totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+totals = {
+    "tests": 0,
+    "failures": 0,
+    "errors": 0,
+    "unexpected_successes": 0,
+    "skipped": 0,
+}
 for module_name in test_modules:
     qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
     print("\nRunning {}".format(qualified_name))
@@ -131,6 +138,7 @@ for module_name in test_modules:
         totals["tests"] += result.testsRun
         totals["failures"] += len(result.failures)
         totals["errors"] += len(result.errors)
+        totals["unexpected_successes"] += len(result.unexpectedSuccesses)
         totals["skipped"] += len(getattr(result, "skipped", []))
         if not was_successful(result):
             _print_result_details(qualified_name, result)
