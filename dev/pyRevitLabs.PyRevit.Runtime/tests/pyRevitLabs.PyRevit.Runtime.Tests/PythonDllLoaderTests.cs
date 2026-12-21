@@ -10,12 +10,13 @@ using PyRevitLabs.PyRevit.Runtime;
 namespace pyRevitLabs.PyRevit.Runtime.Tests {
     /// <summary>
     /// Verifies that the CPython DLL stays loadable through pythonnet's ANSI import when pyRevit sits
-    /// in a folder the Windows code page cannot represent.
+    /// in a folder the Windows code page cannot represent (pyRevit#4334).
     /// </summary>
     [TestFixture]
     [NonParallelizable]
     [Category("HostFree")]
-    [Category("Unit")]
+    [Category("Integration")]
+    [Category("Regression")]
     public class PythonDllLoaderTests {
         private const string FolderNoLegacyCodePageRepresents =
             "\u043a\u043b\u043e\u043d-\u514b\u9686-\u0e44\u0e17\u0e22-\u05e2\u05d1\u05e8";
@@ -29,7 +30,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             Directory.CreateDirectory(Path.Combine(_root, FolderNoLegacyCodePageRepresents));
         }
 
-        /// <summary>Removes the folder once the copied DLL is unloaded.</summary>
+        /// <summary>Removes the folder once the copied DLLs are unloaded.</summary>
         [TearDown]
         public void RemoveFolder() {
             try {
@@ -55,8 +56,7 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         /// </summary>
         [Test]
         public void Prepare_LetsAnAnsiImportLoadTheDll_FromAFolderOutsideTheCodePage() {
-            var dll = Path.Combine(_root, FolderNoLegacyCodePageRepresents, "pyrevit-probe-" + Guid.NewGuid().ToString("N") + ".dll");
-            File.Copy(Path.Combine(Environment.SystemDirectory, "msimg32.dll"), dll);
+            var dll = CopyDll(FolderNoLegacyCodePageRepresents, UniqueDllName());
 
             var prepared = PythonDllLoader.Prepare(dll);
             var module = LoadLibraryThroughAnsiImport(prepared);
@@ -71,18 +71,51 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             }
         }
 
-        /// <summary>Windows cannot load a missing DLL, and the failure names the path.</summary>
+        /// <summary>
+        /// With another DLL of the same file name loaded first, the value handed to pythonnet still
+        /// selects the configured DLL, or no value is handed over at all.
+        /// </summary>
+        [Test]
+        public void Prepare_NeverSelectsAnotherLoadedDllOfTheSameName() {
+            var name = UniqueDllName();
+            var other = CopyDll("other", name);
+            var configured = CopyDll(FolderNoLegacyCodePageRepresents, name);
+            Assert.That(LoadLibraryW(other), Is.Not.EqualTo(IntPtr.Zero));
+            try {
+                string prepared;
+                try {
+                    prepared = PythonDllLoader.Prepare(configured);
+                }
+                catch (InvalidOperationException collision) {
+                    Assert.That(collision.Message, Does.Contain(configured));
+                    return;
+                }
+
+                var module = LoadLibraryThroughAnsiImport(prepared);
+                Assert.That(module, Is.Not.EqualTo(IntPtr.Zero), "the ANSI import could not load \"" + prepared + "\"");
+                Assert.That(ModulePath(module), Is.EqualTo(configured).IgnoreCase);
+            }
+            finally {
+                Unload(configured);
+                Unload(other);
+            }
+        }
+
+        /// <summary>A DLL Windows cannot load fails with its path, unless the path needed no help.</summary>
         [Test]
         public void Prepare_NamesThePath_WhenTheDllIsMissing() {
             var missing = Path.Combine(_root, FolderNoLegacyCodePageRepresents, "missing.dll");
-            Assume.That(PythonDllLoader.SurvivesAnsiMarshaling(missing), Is.False, "the code page represents every character");
+
+            if (PythonDllLoader.SurvivesAnsiMarshaling(missing)) {
+                Assert.That(PythonDllLoader.Prepare(missing), Is.EqualTo(missing));
+                return;
+            }
 
             var failure = Assert.Throws<System.ComponentModel.Win32Exception>(() => PythonDllLoader.Prepare(missing));
-
             Assert.That(failure!.Message, Does.Contain(missing));
         }
 
-        /// <summary>The version check compares full paths, or file names once a bare name was handed over.</summary>
+        /// <summary>Values that name no loaded module compare as text, by file name for a bare name.</summary>
         [TestCase(@"C:\pyRevit\bin\cengines\CPY3123\python312.dll", @"c:\pyrevit\bin\cengines\cpy3123\PYTHON312.DLL", true)]
         [TestCase(@"C:\pyRevit\bin\cengines\CPY3123\python312.dll", "python312.dll", true)]
         [TestCase(@"C:\pyRevit\bin\cengines\CPY3133\python313.dll", "python312.dll", false)]
@@ -91,10 +124,47 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             Assert.That(PythonDllLoader.Matches(configuredPath, runtimeValue), Is.EqualTo(expected));
         }
 
+        /// <summary>
+        /// A bare name stands for the DLL it loaded, so the same file name in another folder is a
+        /// different DLL and still raises the restart warning.
+        /// </summary>
+        [Test]
+        public void Matches_TellsFoldersApart_ForAValueThatNamesALoadedDll() {
+            var name = UniqueDllName();
+            var running = CopyDll(FolderNoLegacyCodePageRepresents, name);
+            var elsewhere = CopyDll("elsewhere", name);
+
+            var prepared = PythonDllLoader.Prepare(running);
+            var module = LoadLibraryThroughAnsiImport(prepared);
+            try {
+                Assert.That(module, Is.Not.EqualTo(IntPtr.Zero));
+                Assert.That(PythonDllLoader.Matches(running, prepared), Is.True);
+                Assert.That(PythonDllLoader.Matches(elsewhere, prepared), Is.False);
+            }
+            finally {
+                Unload(running);
+            }
+        }
+
+        private static string UniqueDllName() {
+            return "pyrevit-probe-" + Guid.NewGuid().ToString("N") + ".dll";
+        }
+
+        private string CopyDll(string folder, string name) {
+            var directory = Path.Combine(_root, folder);
+            Directory.CreateDirectory(directory);
+            var dll = Path.Combine(directory, name);
+            File.Copy(Path.Combine(Environment.SystemDirectory, "msimg32.dll"), dll);
+            return dll;
+        }
+
         private static string ModulePath(IntPtr module) {
             var buffer = new StringBuilder(1024);
             GetModuleFileNameW(module, buffer, (uint)buffer.Capacity);
-            return buffer.ToString();
+            var longPath = new StringBuilder(1024);
+            return GetLongPathNameW(buffer.ToString(), longPath, (uint)longPath.Capacity) == 0
+                ? buffer.ToString()
+                : longPath.ToString();
         }
 
         private static void Unload(string dll) {
@@ -109,8 +179,14 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         [DllImport("kernel32.dll", EntryPoint = "LoadLibrary", SetLastError = true)]
         private static extern IntPtr LoadLibraryThroughAnsiImport(string dllToLoad);
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        private static extern IntPtr LoadLibraryW(string path);
+
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         private static extern uint GetModuleFileNameW(IntPtr module, StringBuilder path, uint size);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern uint GetLongPathNameW(string path, StringBuilder longPath, uint size);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         private static extern IntPtr GetModuleHandleW(string path);

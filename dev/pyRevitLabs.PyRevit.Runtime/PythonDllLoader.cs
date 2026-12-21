@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace PyRevitLabs.PyRevit.Runtime {
     /// <summary>
@@ -22,25 +23,46 @@ namespace PyRevitLabs.PyRevit.Runtime {
     /// </para>
     /// </remarks>
     internal static class PythonDllLoader {
+        private const int PathCapacity = 32768;
+
         /// <summary>
         /// Returns the value to assign to <c>Runtime.PythonDLL</c> for <paramref name="dllPath"/>.
         /// </summary>
         /// <param name="dllPath">Full path of the CPython DLL of the configured engine.</param>
         /// <returns>
-        /// <paramref name="dllPath"/> when the ANSI code page represents it. Otherwise the DLL's file
-        /// name, after the DLL was loaded here by its full path: Windows resolves a load by bare name
-        /// to a module that is already in the process, so pythonnet's own load finds this one.
+        /// <paramref name="dllPath"/> when the ANSI code page represents it. Otherwise the DLL is
+        /// loaded here by its full path and the result is a name pythonnet's own load resolves to
+        /// that module: the file name, or the short (8.3) path when another module of that file
+        /// name was loaded first, since Windows resolves a bare name to the first one loaded.
         /// </returns>
         /// <exception cref="Win32Exception">Windows could not load the DLL by its full path.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// Another module of the same file name is loaded and the volume has no short path for
+        /// <paramref name="dllPath"/>, so no ANSI name selects the configured DLL.
+        /// </exception>
         internal static string Prepare(string dllPath) {
             if (SurvivesAnsiMarshaling(dllPath))
                 return dllPath;
-            if (LoadLibraryW(dllPath) == IntPtr.Zero) {
+
+            var loaded = LoadLibraryW(dllPath);
+            if (loaded == IntPtr.Zero) {
                 throw new Win32Exception(
                     Marshal.GetLastWin32Error(),
                     string.Format("Could not load the Python DLL at {0}", dllPath));
             }
-            return Path.GetFileName(dllPath);
+
+            var fileName = Path.GetFileName(dllPath);
+            if (GetModuleHandleW(fileName) == loaded)
+                return fileName;
+
+            var shortPath = WithBuffer(buffer => GetShortPathNameW(dllPath, buffer, (uint)buffer.Capacity));
+            if (shortPath != null && SurvivesAnsiMarshaling(shortPath))
+                return shortPath;
+
+            throw new InvalidOperationException(string.Format(
+                "Another {0} is already loaded in this process, and the configured one at {1} has no "
+                    + "name the Windows code page can represent.",
+                fileName, dllPath));
         }
 
         /// <summary>
@@ -48,12 +70,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// earlier in this process, stands for the DLL at <paramref name="configuredPath"/>.
         /// </summary>
         /// <remarks>
-        /// A bare file name is compared with the file name of <paramref name="configuredPath"/>,
-        /// which is enough to tell Python versions apart: each has its own DLL name.
+        /// The value is resolved to the path of the module it loaded, so a bare name or a short path
+        /// compares as the full path it stands for. A value that names no loaded module is compared
+        /// as text: by file name when it is one, which still tells Python versions apart.
         /// </remarks>
         internal static bool Matches(string configuredPath, string runtimeValue) {
-            var expected = Path.IsPathRooted(runtimeValue) ? configuredPath : Path.GetFileName(configuredPath);
-            return string.Equals(expected, runtimeValue, StringComparison.OrdinalIgnoreCase);
+            var running = LoadedModulePath(runtimeValue) ?? runtimeValue;
+            if (!Path.IsPathRooted(running)) {
+                return string.Equals(
+                    Path.GetFileName(configuredPath), running, StringComparison.OrdinalIgnoreCase);
+            }
+            return string.Equals(LongPath(configuredPath), LongPath(running), StringComparison.OrdinalIgnoreCase);
         }
 
         internal static bool SurvivesAnsiMarshaling(string text) {
@@ -66,7 +93,36 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        private static string LoadedModulePath(string nameOrPath) {
+            var module = GetModuleHandleW(nameOrPath);
+            if (module == IntPtr.Zero)
+                return null;
+            return WithBuffer(buffer => GetModuleFileNameW(module, buffer, (uint)buffer.Capacity));
+        }
+
+        private static string LongPath(string path) {
+            return WithBuffer(buffer => GetLongPathNameW(path, buffer, (uint)buffer.Capacity)) ?? path;
+        }
+
+        private static string WithBuffer(Func<StringBuilder, uint> fill) {
+            var buffer = new StringBuilder(PathCapacity);
+            var length = fill(buffer);
+            return length == 0 || length >= buffer.Capacity ? null : buffer.ToString();
+        }
+
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
         private static extern IntPtr LoadLibraryW(string path);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern IntPtr GetModuleHandleW(string nameOrPath);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern uint GetModuleFileNameW(IntPtr module, StringBuilder path, uint capacity);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern uint GetShortPathNameW(string path, StringBuilder shortPath, uint capacity);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern uint GetLongPathNameW(string path, StringBuilder longPath, uint capacity);
     }
 }
