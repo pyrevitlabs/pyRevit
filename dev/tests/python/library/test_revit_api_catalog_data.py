@@ -59,6 +59,10 @@ class CatalogDataTests(unittest.TestCase):
             ("Autodesk.Revit.DB.ViewSheet", "CanBeDuplicated"),
             ("Autodesk.Revit.DB.BoundingBoxXYZ", "IsSet"),
             ("Autodesk.Revit.DB.WorksetTable", "DeleteWorkset"),
+            (
+                "Autodesk.Revit.DB.BuiltInFailures.ImportFailures",
+                "ImportedModelIsEmpty",
+            ),
         ):
             entry = self._members(type_name).get(member)
             self.assertIsNotNone(entry, type_name + "." + member + " left the catalog")
@@ -67,7 +71,7 @@ class CatalogDataTests(unittest.TestCase):
             self.assertTrue(_covers(entry["avail"], 2023), member)
 
     def test_2022_records_the_extra_sample(self):
-        """The 2022.0.2 file version stays recorded for reproducibility."""
+        """The 2022.0.0 file version stays recorded for reproducibility."""
         self.assertIn("extra", self.catalog["packages"]["2022"])
 
     def test_partial_years_never_overlap_available_years(self):

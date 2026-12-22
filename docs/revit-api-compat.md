@@ -215,6 +215,9 @@ earliest 2022 sample would be 2022.1 and members added in 2022.1 (for example `V
 look available for all of 2022. `--extra-sample YEAR=path` (one per year) samples the real
 `RevitAPI.dll` of a 2022.0.x install first (`RevitAPIUI.dll` is read from the
 same folder) and records its file version under `packages["2022"]["extra"]`.
+The committed sample is the lowest 2022 build, 2022.0.0 (22.0.0.348), so the catalog
+holds for every 2022.x; the public `Autodesk.Revit.SDK` 2022.0.0 NuGet package ships
+those signed DLLs.
 The generator warns about any year without a `YEAR.0.x` sample. A maintainer
 without Revit 2022 installed sees that warning for 2022 and gets 2022.1
 additions marked available all year, so do not regenerate from scratch without

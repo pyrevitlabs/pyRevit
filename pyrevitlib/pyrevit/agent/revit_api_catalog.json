@@ -13317,8 +13317,8 @@
     "RevitAPIUI": "2022.1.1"
    },
    "extra": {
-    "RevitAPI": "22.0.2.392",
-    "RevitAPIUI": "22.0.2.392"
+    "RevitAPI": "22.0.0.348",
+    "RevitAPIUI": "22.0.0.348"
    },
    "latest": {
     "RevitAPI": "2022.1.80",
@@ -18107,11 +18107,17 @@
     "ImportedModelIsEmpty": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "ImportedModelWithDifferentLengthUnits": {
