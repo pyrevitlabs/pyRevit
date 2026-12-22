@@ -71,8 +71,10 @@ class CatalogDataTests(unittest.TestCase):
             self.assertTrue(_covers(entry["avail"], 2023), member)
 
     def test_2022_records_the_extra_sample(self):
-        """The 2022.0.0 file version stays recorded for reproducibility."""
-        self.assertIn("extra", self.catalog["packages"]["2022"])
+        """The lowest 2022 build, 2022.0.0 (22.0.0.348), stays recorded for reproducibility."""
+        extra = self.catalog["packages"]["2022"]["extra"]
+        self.assertEqual("22.0.0.348", extra["RevitAPI"])
+        self.assertEqual("22.0.0.348", extra["RevitAPIUI"])
 
     def test_partial_years_never_overlap_available_years(self):
         """A year cannot be both fully available and only partially available."""
