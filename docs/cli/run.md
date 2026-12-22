@@ -31,6 +31,7 @@ Without `--clone`, pyRevit uses the clone and engine version that is attached to
 If it is not attached to that Revit version, the command prints an error and exits with a non-zero exit code without running the script.
 
 - `--clone=<clone_name_or_path>`: Run on another clone instead, given as the name of a registered clone or the path of a clone. The run uses that clone's default engine and its `pyRevitRunner.dll`, and neither reads nor changes the attachment, so pyRevit does not have to be attached to the Revit version. This is the way to try a runner or loader change from a git worktree. The run also writes a `pyRevit.addin` for that clone into its working directory (printed as `Loader Manifest File:`). It has the standard add-in id, so Revit loads that clone's loader and runner and does not load the attached clone of that Revit version. The run also names that manifest in the environment of the Revit it starts, as `pyrevit launch` does, so the code running in Revit, such as the agent host, reports that clone as the attached one. The shared config is not changed.
+- `--import=<import_path>`: Copy the content of this folder into the run's working directory. The folder must not contain another pyRevit add-in manifest: a differently named `.addin` with the standard pyRevit add-in id is copied next to the generated manifests and can bring the attached clone's loader back.
 
 All the pyrevit modules are accessible inside the script.
 
