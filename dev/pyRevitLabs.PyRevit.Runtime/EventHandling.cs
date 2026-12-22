@@ -1591,8 +1591,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
     /// RibbonTab data object. When Revit sets IsVisible=true during a
     /// view switch, the callback fires synchronously and overrides it
     /// back to false — before the WPF layout pass renders.
-    /// Listed tabs added to the ribbon while hiding is active, such as
-    /// tabs built later during startup, are hidden as well.
+    /// Tabs added to the ribbon or retitled while hiding is active, such as
+    /// tabs built later during startup, are hidden when their title is listed.
     /// 
     /// Called from MinifyUI smartbutton via pyrevit.runtime.types.
     /// </summary>
@@ -1600,8 +1600,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public static bool IsHidingTabs { get; private set; }
 
         private static HashSet<string> _hiddenTabTitles = new HashSet<string>();
-        private static List<Autodesk.Windows.RibbonTab> _hookedTabs
-            = new List<Autodesk.Windows.RibbonTab>();
+        private static HashSet<Autodesk.Windows.RibbonTab> _watchedTabs
+            = new HashSet<Autodesk.Windows.RibbonTab>();
+        private static HashSet<Autodesk.Windows.RibbonTab> _hiddenTabs
+            = new HashSet<Autodesk.Windows.RibbonTab>();
 
         public static void StartHidingTabs(IEnumerable<string> tabTitles) {
             StopHidingTabs();
@@ -1615,7 +1617,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var ribbonTabs = Autodesk.Windows.ComponentManager.Ribbon.Tabs;
             ribbonTabs.CollectionChanged += OnTabsCollectionChanged;
             foreach (var tab in ribbonTabs)
-                HideIfListed(tab);
+                WatchTab(tab);
         }
 
         public static void StopHidingTabs() {
@@ -1623,29 +1625,39 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 Autodesk.Windows.ComponentManager.Ribbon.Tabs.CollectionChanged
                     -= OnTabsCollectionChanged;
 
-            foreach (var tab in _hookedTabs) {
+            foreach (var tab in _watchedTabs) {
                 try {
                     var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
                     if (inpc != null)
                         inpc.PropertyChanged -= OnTabPropertyChanged;
+                }
+                catch { }
+            }
+            foreach (var tab in _hiddenTabs) {
+                try {
                     tab.IsVisible = true;
                 }
                 catch { }
             }
-            _hookedTabs.Clear();
+            _watchedTabs.Clear();
+            _hiddenTabs.Clear();
             _hiddenTabTitles.Clear();
             IsHidingTabs = false;
+        }
+
+        private static void WatchTab(Autodesk.Windows.RibbonTab tab) {
+            var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
+            if (inpc != null && _watchedTabs.Add(tab))
+                inpc.PropertyChanged += OnTabPropertyChanged;
+            HideIfListed(tab);
         }
 
         private static void HideIfListed(Autodesk.Windows.RibbonTab tab) {
             if (!_hiddenTabTitles.Contains(tab.Title)) return;
 
-            var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
-            if (inpc != null && !_hookedTabs.Contains(tab)) {
-                inpc.PropertyChanged += OnTabPropertyChanged;
-                _hookedTabs.Add(tab);
-            }
-            tab.IsVisible = false;
+            _hiddenTabs.Add(tab);
+            if (tab.IsVisible)
+                tab.IsVisible = false;
         }
 
         private static void OnTabsCollectionChanged(
@@ -1653,21 +1665,18 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
             if (e.NewItems == null) return;
             foreach (Autodesk.Windows.RibbonTab tab in e.NewItems)
-                HideIfListed(tab);
+                WatchTab(tab);
         }
 
         private static void OnTabPropertyChanged(
                 object sender,
                 System.ComponentModel.PropertyChangedEventArgs e) {
             if (!IsHidingTabs) return;
-            if (e.PropertyName != "IsVisible") return;
+            if (e.PropertyName != "IsVisible" && e.PropertyName != "Title") return;
 
             var tab = sender as Autodesk.Windows.RibbonTab;
-            if (tab == null) return;
-            if (!_hiddenTabTitles.Contains(tab.Title)) return;
-
-            if (tab.IsVisible)
-                tab.IsVisible = false;
+            if (tab != null)
+                HideIfListed(tab);
         }
     }
 }
