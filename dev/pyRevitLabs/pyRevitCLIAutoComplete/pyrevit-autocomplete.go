@@ -798,8 +798,9 @@ func main() {
 							"clear": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
-									"--all": complete.PredictNothing,
-									"--log": complete.PredictNothing,
+									"--all":   complete.PredictNothing,
+									"--force": complete.PredictNothing,
+									"--log":   complete.PredictNothing,
 								},
 							},
 						},

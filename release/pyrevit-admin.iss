@@ -85,7 +85,7 @@ Source: "..\release\.pyrevitargs"; DestDir: "{app}"; Flags: ignoreversion; Compo
 Source: "..\pyRevitfile"; DestDir: "{app}"; Flags: ignoreversion; Components: core dev learn
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden
+Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all --force"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=machine"; Flags: runhidden
@@ -189,7 +189,7 @@ begin
       'You may need to manually add the following folder to the machine PATH:' + #13#10 +
       '  ' + ExpandConstant('{app}\bin'),
       mbError, MB_OK, MB_OK);
-  RunPyRevitCommand('caches clear --all', True);
+  RunPyRevitCommand('caches clear --all --force', True);
   RunPyRevitCommand('detach --all', True);
   if not RunPyRevitCommand('clones add this master --force', False) then
     SuppressibleMsgBox(

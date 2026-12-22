@@ -104,7 +104,7 @@ Usage:
 	pyrevit mcp uninstall (claude | codex | chatgpt | cursor | vscode | opencode) [--project] [--log=<log_file>]
 	pyrevit mcp uninstall --all [--owned] [--log=<log_file>]
 	pyrevit caches (-h | --help)
-	pyrevit caches [bim360] clear (--all | <revit_year>) [--log=<log_file>]
+	pyrevit caches [bim360] clear (--all | <revit_year>) [--force] [--log=<log_file>]
 	pyrevit config (-h | --help)
 	pyrevit config --from=<template_config_path> [--log=<log_file>]
 	pyrevit configs [<config_words>...] (-h | --help)

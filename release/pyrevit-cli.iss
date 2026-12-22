@@ -55,7 +55,7 @@ Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\bin\runtimes\*"; DestDir: "{app}\bin\runtimes"; Flags: ignoreversion recursesubdirs
 
 [Run]
-Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
+Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all --force"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
 Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden; Check: not IsAdmin and not FullInstallRegistered
 
 [UninstallRun]
@@ -166,7 +166,7 @@ procedure RunElevatedUserPostInstallCommands;
 begin
   if FullInstallRegistered then
     Exit;
-  RunPyRevitCommand('caches clear --all');
+  RunPyRevitCommand('caches clear --all --force');
   RunPyRevitCommand('detach --all');
 end;
 
@@ -179,7 +179,7 @@ begin
   if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
     Exit;
   PyRevitExe := ExpandConstant('{app}\bin\pyrevit.exe');
-  Exec(PyRevitExe, 'caches clear --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(PyRevitExe, 'caches clear --all --force', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(PyRevitExe, 'detach --all', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 

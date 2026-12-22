@@ -9,9 +9,17 @@ $ pyrevit caches clear --all    # clear all caches for all Revits
 $ pyrevit caches clear 2026     # clear all caches for Revit 2026
 ```
 
+Revit keeps the cache files locked while it runs, so save your work and close Revit before clearing its caches. While a Revit of an affected year is running, `caches clear` names its processes, deletes nothing, and exits with an error. With `--all`, the affected years are those that have a cache folder.
+
+`--force` ends those processes and then clears, for example in an unattended script:
+
+```powershell
+$ pyrevit caches clear 2026 --force
+```
+
 !!! warning ""
 
-    Revit keeps the cache files locked while it runs, so `caches clear` first ends the running Revit processes of that year, without giving users a chance to save. With `--all`, that is every year that has a cache folder. Save and close Revit before clearing its caches.
+    `--force` ends the Revit processes without giving users a chance to save.
 
 ### Clearing BIM360 Caches
 
@@ -22,6 +30,4 @@ $ pyrevit caches bim360 clear --all    # clear all bim360 caches for all Revits
 $ pyrevit caches bim360 clear 2026     # clear all bim360 caches for Revit 2026
 ```
 
-!!! warning ""
-
-    Like `caches clear`, `caches bim360 clear` ends the running Revit processes of each year whose cache it deletes, without giving users a chance to save. It ends only the processes of that year, so when several Revit years name the same cache folder, close every Revit that uses it before clearing.
+Like `caches clear`, `caches bim360 clear` refuses while a Revit of an affected year is running, and takes `--force`. The affected years are those whose cache folder exists. It checks and ends only the processes of those years, so when several Revit years name the same cache folder, close every Revit that uses it before clearing.
