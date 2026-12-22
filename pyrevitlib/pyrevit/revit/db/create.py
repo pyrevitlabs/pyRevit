@@ -410,6 +410,20 @@ def create_revision_sheetset(
     return myviewset
 
 
+def _drain_finalizers_before_family_load():
+    """Run pending .NET finalizers before a family load on Revit 2024 and older.
+
+    Important:
+        Call this immediately before every Revit family load. These releases
+        discard posted messages while a family loads, so a finalizer that needs
+        the UI thread to release a COM object then waits forever, and Revit
+        freezes in its end-of-command garbage collection (pyRevit #4500).
+    """
+    if HOST_APP.is_older_than(2025):
+        framework.System.GC.Collect()
+        framework.System.GC.WaitForPendingFinalizers()
+
+
 def load_family(family_file, doc=None):
     """Loads Family from specified file.
 
@@ -468,6 +482,7 @@ def load_family_with_result(family_file, doc=None):
     mlogger.debug("Loading family from: %s", family_file)
 
     fam_symbols = []
+    _drain_finalizers_before_family_load()
     # LoadFamily's out-param needs engine-specific marshaling: an explicit
     # clr.Reference under IronPython, a return tuple under pythonnet
     if IRONPY:
@@ -525,6 +540,7 @@ def load_family_symbol(family_file, symbol_name, doc=None):
     """
     doc = doc or DOCS.doc
     load_options = FamilyLoaderOptionsHandler()
+    _drain_finalizers_before_family_load()
     if IRONPY:
         symbol_ref = clr.Reference[DB.FamilySymbol]()
         return doc.LoadFamilySymbol(family_file, symbol_name, load_options, symbol_ref)
@@ -2281,6 +2297,7 @@ def load_family_document(family_doc, doc=None, name=None):
                 "Loading would overwrite the existing family {!r} and rename it. "
                 "Load without a name to update that family.".format(family_doc.Title)
             )
+    _drain_finalizers_before_family_load()
     family = family_doc.LoadFamily(doc, FamilyLoaderOptionsHandler())
     if name and family.Name != name:
         rename = DB.Transaction(doc, "Rename loaded family")
