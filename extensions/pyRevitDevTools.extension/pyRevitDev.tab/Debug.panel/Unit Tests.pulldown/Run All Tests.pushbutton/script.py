@@ -2,12 +2,13 @@
 
 import os
 import pkgutil
+import sys
 import tempfile
 import traceback
 import unittest
 
 import pyrevit.unittests as tests_pkg
-from pyrevit.unittests.junit import PATH_ENV_VAR
+from pyrevit.unittests.junit import PATH_ENV_VAR, JUnitReport
 from pyrevit.unittests.runner import run_module_tests, was_successful
 from pyrevit.unittests.summary import (
     build_summary,
@@ -18,6 +19,7 @@ from pyrevit.unittests.summary import (
 
 TEST_MODULE_PREFIX = "test_"
 JUNIT_FILE_NAME = "pyrevit-unit-tests.xml"
+JUNIT_PATH_BEFORE_RUN = [None]
 OPT_IN_MODULES = frozenset(
     [
         "test_config_roundtrip",
@@ -70,7 +72,9 @@ def _print_result_details(module_name, result):
 def _prepare_junit_path():
     """Points the JUnit report at the temp folder unless the caller chose a path."""
     junit_path = os.path.join(tempfile.gettempdir(), JUNIT_FILE_NAME)
-    chosen_path = os.environ.get(PATH_ENV_VAR) or junit_path
+    previous_path = os.environ.get(PATH_ENV_VAR)
+    JUNIT_PATH_BEFORE_RUN[:] = [previous_path]
+    chosen_path = previous_path or junit_path
     if os.path.normcase(chosen_path) == os.path.normcase(junit_path):
         try:
             if os.path.exists(junit_path):
@@ -84,7 +88,29 @@ def _prepare_junit_path():
         os.environ[PATH_ENV_VAR] = junit_path
 
 
-def _report_summary(module_count, failed_modules, totals):
+def _restore_junit_path():
+    previous_path = JUNIT_PATH_BEFORE_RUN[0]
+    if previous_path is None:
+        os.environ.pop(PATH_ENV_VAR, None)
+    else:
+        os.environ[PATH_ENV_VAR] = previous_path
+
+
+def _record_import_failure(qualified_name, error):
+    report = JUnitReport(name=qualified_name)
+    report.add_error(
+        "import",
+        str(error),
+        _format_exception_info(sys.exc_info()),
+        classname=qualified_name,
+    )
+    try:
+        report.write()
+    except (IOError, OSError, ValueError) as write_err:
+        print("Could not record the import failure: {}".format(write_err))
+
+
+def _report_summary(module_count, failed_modules, totals, result):
     summary = build_summary(module_count, failed_modules, totals)
     print(
         "UNIT TESTS {} tests={} failures={} errors={} unexpected={} skipped={} summary={}".format(
@@ -101,6 +127,7 @@ def _report_summary(module_count, failed_modules, totals):
         write_summary(summary)
     except (IOError, OSError) as write_err:
         print("Could not write the summary: {}".format(write_err))
+    result.update(summary)
 
 
 test_modules = _discover_test_modules()
@@ -121,6 +148,7 @@ try:
     clear_summary()
 except OSError as clear_err:
     print("Could not remove the stale summary: {}".format(clear_err))
+result = {}
 failures = []
 totals = {
     "tests": 0,
@@ -129,36 +157,55 @@ totals = {
     "unexpected_successes": 0,
     "skipped": 0,
 }
-for module_name in test_modules:
-    qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
-    print("\nRunning {}".format(qualified_name))
-    result = None
-    try:
-        module = __import__(qualified_name, fromlist=["*"])
-        result = run_module_tests(module)
-    except unittest.SkipTest as skip_err:
-        print("{}: SKIPPED ({})".format(qualified_name, skip_err))
-    except Exception as exec_err:
-        print("\nERROR running {}: {}".format(qualified_name, exec_err))
-        totals["errors"] += 1
-        failures.append((qualified_name, None))
-        result = getattr(exec_err, "result", None)
-    if result is not None:
-        totals["tests"] += result.testsRun
-        totals["failures"] += len(result.failures)
-        totals["errors"] += len(result.errors)
-        totals["unexpected_successes"] += len(result.unexpectedSuccesses)
-        totals["skipped"] += len(getattr(result, "skipped", []))
-        _print_result_details(qualified_name, result)
-        if not was_successful(result) and qualified_name not in [
-            name for name, _ in failures
-        ]:
-            failures.append((qualified_name, result))
+try:
+    for module_name in test_modules:
+        qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
+        print("\nRunning {}".format(qualified_name))
+        module_result = None
+        try:
+            try:
+                module = __import__(qualified_name, fromlist=["*"])
+            except unittest.SkipTest:
+                raise
+            except Exception as import_err:
+                _record_import_failure(qualified_name, import_err)
+                raise
+            module_result = run_module_tests(module)
+        except unittest.SkipTest as skip_err:
+            print("{}: SKIPPED ({})".format(qualified_name, skip_err))
+        except Exception as exec_err:
+            print("\nERROR running {}: {}".format(qualified_name, exec_err))
+            totals["errors"] += 1
+            failures.append((qualified_name, None))
+            module_result = getattr(exec_err, "result", None)
+        if module_result is not None:
+            totals["tests"] += module_result.testsRun
+            totals["failures"] += len(module_result.failures)
+            totals["errors"] += len(module_result.errors)
+            totals["unexpected_successes"] += len(module_result.unexpectedSuccesses)
+            totals["skipped"] += len(getattr(module_result, "skipped", []))
+            _print_result_details(qualified_name, module_result)
+            if not was_successful(module_result) and qualified_name not in [
+                name for name, _ in failures
+            ]:
+                failures.append((qualified_name, module_result))
+finally:
+    _restore_junit_path()
 
 print("\n" + "=" * 40)
 failed_names = [name for name, _ in failures]
-_report_summary(len(test_modules), failed_names, totals)
+_report_summary(len(test_modules), failed_names, totals, result)
 if failures:
-    raise AssertionError("Unit test failures: {}".format(", ".join(failed_names)))
+    raise AssertionError(
+        "Unit test failures: {} (tests={} failures={} errors={} unexpected={} skipped={} summary={})".format(
+            ", ".join(failed_names),
+            result["tests"],
+            result["failures"],
+            result["errors"],
+            result["unexpected_successes"],
+            result["skipped"],
+            summary_path(),
+        )
+    )
 
 print("All {} unit test modules passed.".format(len(test_modules)))
