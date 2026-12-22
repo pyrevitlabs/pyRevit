@@ -8,6 +8,7 @@ from .listdialog import SelectFromList
 from .native import alert
 from ._reactive import ParamDef
 from ._reactive import TemplateListItem
+from ._lazy import colors
 from collections import OrderedDict
 from pyrevit import DB
 from pyrevit import DOCS
@@ -17,7 +18,6 @@ from pyrevit import framework
 from pyrevit import revit
 from pyrevit.compat import get_elementid_value_func
 from pyrevit.coreutils import applocales
-from pyrevit.coreutils import colors
 from pyrevit.forms import utils
 import os
 import re
