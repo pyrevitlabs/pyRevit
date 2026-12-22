@@ -63,6 +63,20 @@ public class AttachmentManifestTests : IDisposable {
     }
 
     /// <summary>
+    ///     Verifies that a manifest value holding XML special characters stays well-formed and round-trips.
+    /// </summary>
+    [Fact]
+    public void ManifestEscapesXmlSpecialCharactersInTheAssemblyPath() {
+        var assemblyPath = @"C:\R&D <x>\it's ""q""\pyRevit\loader.dll";
+
+        RevitAddons.CreateManifestFile(2026, "pyRevit.addin", PyRevitConsts.AddinName, assemblyPath,
+                                      "test-id", "Loader.Application", "TEST", addinPath: directory);
+
+        var document = System.Xml.Linq.XDocument.Load(Path.Combine(directory, "pyRevit.addin"));
+        Assert.Equal(assemblyPath, document.Descendants("Assembly").Single().Value);
+    }
+
+    /// <summary>
     ///     Verifies that expired-clone attachments are removed only after staging closes and before installation.
     /// </summary>
     [Fact]
