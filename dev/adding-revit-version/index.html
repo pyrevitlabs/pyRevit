@@ -12648,31 +12648,29 @@ involved; add the missing record to the registry rather than relying on a guess.
 <h3 id="python-scripts-refresh-the-api-catalog">Python scripts: refresh the API catalog</h3>
 <p>The Python-side counterpart is the <a href="../revit-api-compat/">Revit API compatibility lint</a>.
 Once the new year's <code>Nice3point.Revit.Api.RevitAPI</code> package is on NuGet, regenerate
-its catalog so CI knows the new year's additions and removals (the build fails
-until the catalog's years match the <code>REVIT&lt;year&gt;</code> constants):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pip<span class="w"> </span>install<span class="w"> </span>dnfile
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>python<span class="w"> </span>dev/checks/build_revit_api_catalog.py
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>python<span class="w"> </span>dev/checks/check_revit_api_compat.py<span class="w"> </span>--baseline
-</span></code></pre></div>
+its catalog following
+<a href="../revit-api-compat/#regenerating-on-demand">Regenerating</a> (the build fails until
+the catalog's years match the <code>REVIT&lt;year&gt;</code> constants). Do not run the generator
+without its <code>--extra-sample</code> DLL: the 2022 catalog tests then fail.</p>
 <p>Then run <strong>Revit API Catalog Tests</strong> from DevTools in the new Revit to confirm the
 catalog against the live API.</p>
 <h3 id="adding-new-version-constants">Adding new version constants</h3>
 <p>If needed, add new <code>_OR_GREATER</code> constants in <code>dev/Directory.Build.targets</code>:</p>
-<div class="language-xml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">&lt;PropertyGroup</span><span class="w"> </span><span class="na">Condition=</span><span class="s">"'$(RevitVersion)' == '2028'"</span><span class="nt">&gt;</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="nt">&lt;DefineConstants&gt;</span>$(DefineConstants);REVIT2028;REVIT2021_OR_GREATER;REVIT2022_OR_GREATER;REVIT2028_OR_GREATER<span class="nt">&lt;/DefineConstants&gt;</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nt">&lt;/PropertyGroup&gt;</span>
+<div class="language-xml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">&lt;PropertyGroup</span><span class="w"> </span><span class="na">Condition=</span><span class="s">"'$(RevitVersion)' == '2028'"</span><span class="nt">&gt;</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="nt">&lt;DefineConstants&gt;</span>$(DefineConstants);REVIT2028;REVIT2021_OR_GREATER;REVIT2022_OR_GREATER;REVIT2028_OR_GREATER<span class="nt">&lt;/DefineConstants&gt;</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">&lt;/PropertyGroup&gt;</span>
 </span></code></pre></div>
 <hr />
 <h2 id="step-8-build-and-test">Step 8: Build and Test</h2>
 <h3 id="81-build-the-products">8.1 Build the products</h3>
 <p>The build is driven by the C# ModularPipelines project under <code>build/</code>. Run from <code>build/</code>:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>ci
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">cd</span><span class="w"> </span>..
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>ci
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">cd</span><span class="w"> </span>..
 </span></code></pre></div>
 <p>For Release stamping on the new Revit version, run with <code>Build__Channel=release</code> (or <code>wip</code>) instead of the default <code>none</code>. See <a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/build/README.md"><code>build/README.md</code></a> for full options.</p>
 <h3 id="82-attach-and-test">8.2 Attach and test</h3>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>.<span class="se">\b</span>in<span class="se">\p</span>yrevit.exe<span class="w"> </span>attach<span class="w"> </span>dev<span class="w"> </span>default<span class="w"> </span>--installed
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>.<span class="se">\b</span>in<span class="se">\p</span>yrevit.exe<span class="w"> </span>attach<span class="w"> </span>dev<span class="w"> </span>default<span class="w"> </span>--installed
 </span></code></pre></div>
 <h3 id="83-verify-in-revit">8.3 Verify in Revit</h3>
 <ol>
