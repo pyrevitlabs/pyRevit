@@ -8,7 +8,6 @@ from .listdialog import SelectFromList
 from .native import alert
 from ._reactive import ParamDef
 from ._reactive import TemplateListItem
-from ._lazy import colors
 from collections import OrderedDict
 from pyrevit import DB
 from pyrevit import DOCS
@@ -736,6 +735,8 @@ def select_swatch(title="Select Color Swatch", button_name="Select"):
         <RGB #CD8800>
         ```
     """
+    from pyrevit.coreutils import colors
+
     itemplate = utils.load_ctrl_template(
         os.path.join(XAML_FILES_DIR, "SwatchContainerStyle.xaml")
     )

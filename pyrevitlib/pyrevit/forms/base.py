@@ -15,7 +15,6 @@ from pyrevit.framework import Uri, UriKind, ResourceDictionary
 from . import _backend
 from . import _theme
 from . import utils
-from ._lazy import webbrowser
 from ._theme import (  # noqa: F401
     _BRAND_ACCENT,
     _BRAND_DARK,
@@ -484,6 +483,8 @@ class _WPFMixin(object):
 
         Wire up in XAML with:  RequestNavigate="handle_url_click"
         """
+        import webbrowser
+
         return webbrowser.open_new_tab(sender.NavigateUri.AbsoluteUri)
 
 
