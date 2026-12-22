@@ -135,7 +135,8 @@
 .ae-panel[hidden],
 .ae-empty[hidden],
 .ae-fill[hidden],
-.ae-editor[hidden] {
+.ae-editor[hidden],
+.ae-menu[hidden] {
   display: none;
 }
 
@@ -594,6 +595,34 @@
   overflow: hidden;
   white-space: pre;
   line-height: 22px;
+}
+
+.ae-menu {
+  position: absolute;
+  z-index: 9;
+  max-width: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ae-bg);
+  border: 1px solid var(--ae-border);
+  box-shadow: var(--ae-shadow);
+}
+
+.ae-option {
+  padding: 4px 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.ae-option:hover {
+  background: var(--ae-select);
+}
+
+.ae-option.active {
+  background: var(--ae-accent);
+  color: var(--ae-accent-text);
 }
 
 .ae-clip {

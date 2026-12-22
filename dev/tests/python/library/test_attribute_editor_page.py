@@ -241,6 +241,27 @@ class AttributeGridPageTests(unittest.TestCase):
         self.assertEqual(result["negative"], ["-5", "-7"])
         self.assertEqual(result["hyphen_id"], ["A-6", "A-7"])
 
+    def test_a_cell_with_choices_drops_down_all_of_them(self):
+        result = self.scenario("grid_dropdown")
+        everything = ["D1", "D2", "D3", "D10", "<b>X</b>"]
+        self.assertEqual(result["all_options"], everything)
+        self.assertEqual(result["current"], ["D1"])
+        self.assertEqual(result["markup_children"], 0)
+        self.assertEqual(result["arrowed"], ["D3"])
+        self.assertEqual(result["picked_with_keys"], "D3")
+        self.assertEqual(result["filtered"], ["D1", "D10"])
+        self.assertEqual(result["no_guess_between_two"], [])
+        self.assertEqual(result["typed_text_is_kept"], "d1")
+        self.assertEqual(result["only_match"], ["D10"])
+        self.assertEqual(result["picked_only_match"], "D10")
+        self.assertEqual(result["cleared"], "")
+        self.assertEqual(result["picked_with_mouse"], "D2")
+        self.assertTrue(result["menu_closed"])
+        self.assertEqual(result["escape_keeps"], "D2")
+        self.assertTrue(result["closed_after_escape"])
+        self.assertEqual(result["opened_by_typing"], ["D1", "D2", "D3", "D10"])
+        self.assertEqual(result["no_list_for_other_category"], [True, "TEXTAREA"])
+
     @pytest.mark.regression
     def test_fill_copies_numbers_written_with_an_exponent(self):
         """Regression for review comment r4985693703 on pull request #4242."""

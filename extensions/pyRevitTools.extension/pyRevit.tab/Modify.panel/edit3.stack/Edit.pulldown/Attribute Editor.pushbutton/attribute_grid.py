@@ -4,7 +4,15 @@
 from pyrevit import script
 from pyrevit import DB
 
-from attribute_columns import KIND_BOOL, KIND_CHOICE, SCOPE_TYPE, ColumnSpec, id_value
+from attribute_columns import (
+    KIND_BOOL,
+    KIND_CHOICE,
+    KIND_INTEGER,
+    KIND_REFERENCE,
+    SCOPE_TYPE,
+    ColumnSpec,
+    id_value,
+)
 from attribute_values import CellCodec
 
 logger = script.get_logger()
@@ -30,12 +38,36 @@ def _cell(codec, column, element, type_cache):
     return type_cache[cache_key]
 
 
-def _choices(codec, column):
+def _category_name(element):
+    category = element.Category
+    return category.Name if category is not None else ""
+
+
+def _choices_by_category(codec, column, elements):
+    choices = {}
+    for element in elements:
+        category = _category_name(element)
+        if category in choices:
+            continue
+        parameter = column.find(element)
+        if parameter is None:
+            continue
+        try:
+            if codec.is_editable(column, parameter):
+                choices[category] = codec.values.named_choices(parameter)
+        except Exception as ex:
+            logger.debug("Cannot list the choices of %s: %s", column.key, ex)
+    return choices
+
+
+def _choices(codec, column, elements):
     kind = column.cell_kind()
     if kind == KIND_BOOL:
         return [codec.values.yes_label, codec.values.no_label]
     if kind == KIND_CHOICE:
         return codec.workset_names()
+    if kind in (KIND_REFERENCE, KIND_INTEGER):
+        return _choices_by_category(codec, column, elements)
     return None
 
 
@@ -60,7 +92,9 @@ def build_grid(doc, source, column_keys, unit_mode):
         decimal symbol), ``columns``, ``rows`` and ``sort``. A row is
         ``{id, t, c, v, x}``: element id, type id (the element's own id for a
         type row), category name, cell texts and the indexes of cells that
-        cannot be edited.
+        cannot be edited. A column's ``choices`` are the texts to offer in its
+        cells: a list for all rows, a dict of lists by category name where they
+        depend on the category, or None.
     """
     defaults = source.default_columns()
     if column_keys is None:
@@ -89,12 +123,11 @@ def build_grid(doc, source, column_keys, unit_mode):
             values.append(text)
             if not editable:
                 locked.append(index)
-        category = element.Category
         rows.append(
             {
                 "id": id_value(element.Id),
                 "t": _type_id(element),
-                "c": category.Name if category is not None else "",
+                "c": _category_name(element),
                 "v": values,
                 "x": locked,
             }
@@ -104,7 +137,9 @@ def build_grid(doc, source, column_keys, unit_mode):
         "title": source.title,
         "unitMode": codec.unit_mode,
         "decimal": codec.values.decimal,
-        "columns": [column.to_json(_choices(codec, column)) for column in columns],
+        "columns": [
+            column.to_json(_choices(codec, column, elements)) for column in columns
+        ],
         "rows": rows,
         "sort": source.sort_hints([column.key for column in columns]),
     }

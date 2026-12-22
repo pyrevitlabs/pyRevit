@@ -211,6 +211,13 @@ def _is_workset_parameter(definition):
     )
 
 
+def _is_phase_parameter(definition):
+    return isinstance(definition, DB.InternalDefinition) and (
+        definition.BuiltInParameter
+        in (DB.BuiltInParameter.PHASE_CREATED, DB.BuiltInParameter.PHASE_DEMOLISHED)
+    )
+
+
 def _same_parameter(element, parameter):
     definition = parameter.Definition
     if (
@@ -232,8 +239,8 @@ def _names_of(element):
         else None
     )
     if family:
-        names.append("{} : {}".format(family, name))
         names.append("{}: {}".format(family, name))
+        names.append("{} : {}".format(family, name))
     return names
 
 
@@ -287,6 +294,8 @@ class ValueCodec(object):
         self._labels = {}
         self._reference_samples = {}
         self._named_elements = {}
+        self._spelling = {}
+        self._choices = {}
 
     @property
     def units(self):
@@ -429,6 +438,35 @@ class ValueCodec(object):
                 revit_units.REFUSED_UNSUPPORTED,
                 "this kind of parameter cannot be written",
             )
+
+    def named_choices(self, parameter):
+        """Return the names to offer for a parameter that is set by name.
+
+        Args:
+            parameter (DB.Parameter): the parameter
+
+        Returns:
+            (list): sorted texts. For an element reference, one name per element
+                that :meth:`write` can find. For a whole number that Revit shows
+                as a word, the words shown on elements of the category. Empty
+                for every other parameter, including Yes/No and worksets.
+
+        Note:
+            Revit can still refuse a listed element, for example a phase
+            demolished that comes before the phase created. The result is shared
+            by all parameters of one definition, category and element kind.
+        """
+        storage = parameter.StorageType
+        if storage == DB.StorageType.ElementId:
+            find = self._reference_choices
+        elif storage == DB.StorageType.Integer and self._reads_words(parameter):
+            find = self._integer_choices
+        else:
+            return []
+        key = self._peer_key(parameter)
+        if key not in self._choices:
+            self._choices[key] = find(parameter)
+        return self._choices[key]
 
     @staticmethod
     def _require(accepted):
@@ -610,22 +648,91 @@ class ValueCodec(object):
         return matches[0]
 
     def _named(self, parameter, name):
+        by_name = self._names_like(parameter)
+        if by_name is None:
+            _refuse(
+                revit_units.REFUSED_REFERENCE,
+                "cannot tell which kind of element this empty parameter references",
+            )
+        return by_name.get(name.lower(), [])
+
+    def _names_like(self, parameter):
         sample = self.doc.GetElement(parameter.AsElementId())
         if sample is None:
             sample = self._reference_sample(parameter)
         if sample is not None:
-            return self._elements_like(sample).get(name.lower(), [])
+            return self._elements_like(sample)
         if _is_material_parameter(parameter.Definition):
-            materials = DB.FilteredElementCollector(self.doc).OfClass(DB.Material)
-            return [
-                material.Id
-                for material in materials
-                if query.get_name(material).lower() == name.lower()
-            ]
-        _refuse(
-            revit_units.REFUSED_REFERENCE,
-            "cannot tell which kind of element this empty parameter references",
+            return self._elements_of(DB.Material)
+        if _is_phase_parameter(parameter.Definition):
+            return self._elements_of(DB.Phase)
+        return None
+
+    def _elements_of(self, element_class):
+        key = (element_class, None)
+        if key not in self._named_elements:
+            by_name = {}
+            for element in DB.FilteredElementCollector(self.doc).OfClass(element_class):
+                self._add_name(by_name, query.get_name(element), element.Id)
+            self._named_elements[key] = by_name
+        return self._named_elements[key]
+
+    def _add_name(self, by_name, name, element_id):
+        self._spelling.setdefault(name.lower(), name)
+        matches = by_name.setdefault(name.lower(), [])
+        if element_id not in matches:
+            matches.append(element_id)
+
+    def _reads_words(self, parameter):
+        return (
+            self.unit_mode != UNIT_INTERNAL
+            and not is_yesno_parameter(parameter.Definition)
+            and not _is_workset_parameter(parameter.Definition)
         )
+
+    def _integer_choices(self, parameter):
+        words = []
+        for label in self._integer_labels(parameter):
+            try:
+                revit_units.parse_number(label, self.decimal)
+            except revit_units.ValueRefused:
+                words.append(self._spelling[label])
+        return sorted(words, key=lambda word: word.lower())
+
+    def _reference_choices(self, parameter):
+        shown = self._reference_labels(parameter)
+        try:
+            named = self._names_like(parameter) or {}
+        except Exception as list_error:
+            mlogger.debug(
+                "Cannot list the elements for '%s': %s",
+                parameter.Definition.Name,
+                list_error,
+            )
+            named = {}
+        choices = {}
+        for label, targets in shown.items():
+            if len(targets) == 1:
+                choices[get_elementid_value(targets[0])] = self._spelling[label]
+        qualified = any(": " in choice for choice in choices.values())
+        for targets in named.values():
+            for target in targets:
+                value = get_elementid_value(target)
+                if value in choices:
+                    continue
+                name = self._unique_name(target, shown, named, qualified)
+                if name is not None:
+                    choices[value] = name
+        return sorted(choices.values(), key=lambda choice: choice.lower())
+
+    def _unique_name(self, target, shown, named, qualified):
+        names = _names_of(self.doc.GetElement(target))
+        if qualified:
+            names = names[1:] + names[:1]
+        for name in names:
+            if (shown.get(name.lower()) or named.get(name.lower())) == [target]:
+                return name
+        return None
 
     def _peers(self, parameter):
         owner = parameter.Element
@@ -660,6 +767,7 @@ class ValueCodec(object):
             for peer in self._peers(parameter):
                 label = peer.AsValueString() if peer.HasValue else None
                 if label:
+                    self._spelling.setdefault(label.lower(), label)
                     found.setdefault(label.lower(), set()).add(peer.AsInteger())
             self._labels[key] = dict(
                 (label, next(iter(values)))
@@ -676,6 +784,7 @@ class ValueCodec(object):
                 target = peer.AsElementId()
                 label = peer.AsValueString()
                 if label and target != DB.ElementId.InvalidElementId:
+                    self._spelling.setdefault(label.lower(), label)
                     targets = found.setdefault(label.lower(), [])
                     if target not in targets:
                         targets.append(target)
@@ -707,8 +816,6 @@ class ValueCodec(object):
                 if not _in_category(element, category):
                     continue
                 for name in _names_of(element):
-                    matches = by_name.setdefault(name.lower(), [])
-                    if element.Id not in matches:
-                        matches.append(element.Id)
+                    self._add_name(by_name, name, element.Id)
             self._named_elements[key] = by_name
         return self._named_elements[key]

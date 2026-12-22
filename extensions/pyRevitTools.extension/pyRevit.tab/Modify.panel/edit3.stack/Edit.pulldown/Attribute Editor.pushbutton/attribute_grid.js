@@ -24,6 +24,7 @@
   const BUFFER_ROWS = 6;
   const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
   const EDITOR_MAX_LINES = 6;
+  const MENU_MAX_HEIGHT = 260;
 
   function listen() {
     if (listening || !(window.chrome && window.chrome.webview)) return;
@@ -222,13 +223,16 @@
       this.choiceEditor = h("input", { class: "ae-editor choice", type: "text", hidden: true, autocomplete: "off" });
       this.editor = this.textEditor;
       this.fillHandle = h("div", { class: "ae-fill", hidden: true });
+      this.menu = h("div", { class: "ae-menu", role: "listbox", hidden: true });
+      this.choices = [];
+      this.shownChoices = [];
+      this.highlight = -1;
       this.emptyNote = h("div", { class: "ae-empty", hidden: true });
-      this.sizer = h("div", { class: "ae-sizer", role: "presentation" }, this.header, this.body, this.textEditor, this.choiceEditor, this.fillHandle);
+      this.sizer = h("div", { class: "ae-sizer", role: "presentation" }, this.header, this.body, this.textEditor, this.choiceEditor, this.menu, this.fillHandle);
       this.scroll = h("div", { class: "ae-scroll", role: "grid", "aria-label": "grid" }, this.sizer);
       this.clip = h("textarea", { class: "ae-clip", tabindex: "0", "aria-label": "grid" });
       this.status = h("div", { class: "ae-status" });
       this.toasts = h("div", { class: "ae-toasts" });
-      this.lists = h("div", { class: "ae-lists" });
       this.grid = h("div", { class: "ae-gridwrap" }, this.scroll, this.emptyNote, this.clip);
       this.root.append(
         this.toolbar,
@@ -236,8 +240,7 @@
         this.findBar,
         h("div", { class: "ae-main" }, this.panel, this.grid),
         this.status,
-        this.toasts,
-        this.lists
+        this.toasts
       );
       this.buildToolbar();
       this.buildPanel();
@@ -717,9 +720,10 @@
       this.clip.addEventListener("paste", (event) => this.onPaste(event));
       for (const editor of [this.textEditor, this.choiceEditor]) {
         editor.addEventListener("keydown", (event) => this.onEditorKeyDown(event));
-        editor.addEventListener("input", () => this.editing && this.positionEditor());
+        editor.addEventListener("input", () => this.onEditorInput());
         editor.addEventListener("blur", () => this.commitEdit(null));
       }
+      this.menu.addEventListener("mousedown", (event) => this.onMenuMouseDown(event));
       this.onWindowResize = () => this.queueRender();
       window.addEventListener("resize", this.onWindowResize);
     }
@@ -947,11 +951,13 @@
       }
       this.setSelection({ r: vi, c: ci }, { r: vi, c: ci });
       this.editing = { vi, ci, original: row.cur[ci], untouched: null };
-      this.editor = column.choices && column.choices.length ? this.choiceEditor : this.textEditor;
+      this.choices = this.choicesFor(column, row);
+      this.editor = this.choices.length ? this.choiceEditor : this.textEditor;
       this.editor.hidden = false;
       this.editor.value = initial !== undefined ? initial : row.cur[ci];
       if (initial === undefined) this.editing.untouched = this.editor.value;
-      this.setEditorChoices(column);
+      if (initial === undefined) this.showChoices(this.choices, this.choices.indexOf(row.cur[ci]));
+      else this.filterChoices();
       this.positionEditor();
       this.editor.focus({ preventScroll: true });
       if (initial === undefined) this.editor.select();
@@ -961,15 +967,77 @@
     hideEditors() {
       this.textEditor.hidden = true;
       this.choiceEditor.hidden = true;
+      this.menu.hidden = true;
     }
 
-    setEditorChoices(column) {
-      this.lists.replaceChildren();
-      this.choiceEditor.removeAttribute("list");
-      if (!column.choices || !column.choices.length) return;
-      const id = "ae-list-" + this.data.channel;
-      this.lists.append(h("datalist", { id }, column.choices.map((choice) => h("option", { value: choice }))));
-      this.choiceEditor.setAttribute("list", id);
+    choicesFor(column, row) {
+      const choices = column.choices;
+      if (!choices) return [];
+      return (Array.isArray(choices) ? choices : choices[row.c]) || [];
+    }
+
+    showChoices(choices, highlight) {
+      this.shownChoices = choices;
+      this.highlight = highlight;
+      this.menu.replaceChildren(...choices.map((choice) => h("div", { class: "ae-option", role: "option", title: choice }, choice)));
+      this.menu.hidden = !choices.length;
+    }
+
+    filterChoices() {
+      if (this.editor !== this.choiceEditor) return this.showChoices([], -1);
+      const typed = this.editor.value.trim().toLowerCase();
+      const matching = this.choices.filter((choice) => choice.toLowerCase().includes(typed));
+      this.showChoices(matching, typed && matching.length === 1 ? 0 : -1);
+    }
+
+    markHighlight() {
+      [...this.menu.children].forEach((option, index) => {
+        option.classList.toggle("active", index === this.highlight);
+        option.setAttribute("aria-selected", String(index === this.highlight));
+      });
+      const active = this.menu.children[this.highlight];
+      if (!active) return;
+      const overshoot = active.offsetTop + active.offsetHeight - this.menu.clientHeight;
+      this.menu.scrollTop = clamp(this.menu.scrollTop, Math.max(overshoot, 0), active.offsetTop);
+    }
+
+    moveHighlight(step) {
+      const last = this.shownChoices.length - 1;
+      const from = this.highlight < 0 && step < 0 ? this.shownChoices.length : this.highlight;
+      this.highlight = clamp(from + step, 0, last);
+      this.markHighlight();
+    }
+
+    takeHighlight() {
+      if (!this.menu.hidden && this.highlight >= 0) this.editor.value = this.shownChoices[this.highlight];
+    }
+
+    positionMenu(left, top, height) {
+      if (this.menu.hidden) return;
+      const above = top - this.scroll.scrollTop - HEAD_HEIGHT - FILTER_HEIGHT;
+      const below = this.scroll.scrollTop + this.scroll.clientHeight - top - height;
+      this.menu.style.maxHeight = MENU_MAX_HEIGHT + "px";
+      const upward = below < this.menu.offsetHeight && above > below;
+      const room = Math.max(upward ? above : below, ROW_HEIGHT * 3);
+      this.menu.style.maxHeight = Math.min(room, MENU_MAX_HEIGHT) + "px";
+      this.menu.style.left = left + "px";
+      this.menu.style.minWidth = this.editor.style.width;
+      this.menu.style.top = (upward ? top - this.menu.offsetHeight : top + height) + "px";
+      this.markHighlight();
+    }
+
+    onEditorInput() {
+      if (!this.editing) return;
+      this.filterChoices();
+      this.positionEditor();
+    }
+
+    onMenuMouseDown(event) {
+      event.preventDefault();
+      const option = event.target.closest(".ae-option");
+      if (!option || event.button !== 0) return;
+      this.editor.value = option.textContent;
+      this.commitEdit(null);
     }
 
     positionEditor() {
@@ -977,10 +1045,13 @@
       const column = this.columns[ci];
       const shift = ci < this.frozen ? this.scroll.scrollLeft : 0;
       const lines = this.editor === this.textEditor ? clamp(this.editor.value.split("\n").length, 1, EDITOR_MAX_LINES) : 1;
-      this.editor.style.left = shift + this.offsets[ci] + "px";
-      this.editor.style.top = HEAD_HEIGHT + FILTER_HEIGHT + vi * ROW_HEIGHT + "px";
+      const left = shift + this.offsets[ci];
+      const top = HEAD_HEIGHT + FILTER_HEIGHT + vi * ROW_HEIGHT;
+      this.editor.style.left = left + "px";
+      this.editor.style.top = top + "px";
       this.editor.style.width = Math.max(this.columnWidth(column), 120) + "px";
       this.editor.style.height = lines * ROW_HEIGHT + "px";
+      this.positionMenu(left, top, lines * ROW_HEIGHT);
     }
 
     commitEdit(move) {
@@ -1007,7 +1078,10 @@
     }
 
     onEditorKeyDown(event) {
-      if (event.key === "Enter" && event.altKey && this.editor === this.textEditor) {
+      if (!this.menu.hidden && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        this.moveHighlight(event.key === "ArrowDown" ? 1 : -1);
+      } else if (event.key === "Enter" && event.altKey && this.editor === this.textEditor) {
         event.preventDefault();
         const { selectionStart, selectionEnd, value } = this.editor;
         this.editor.value = value.slice(0, selectionStart) + "\n" + value.slice(selectionEnd);
@@ -1015,9 +1089,11 @@
         this.positionEditor();
       } else if (event.key === "Enter") {
         event.preventDefault();
+        this.takeHighlight();
         this.commitEdit([event.shiftKey ? -1 : 1, 0]);
       } else if (event.key === "Tab") {
         event.preventDefault();
+        this.takeHighlight();
         this.commitEdit([0, event.shiftKey ? -1 : 1]);
       } else if (event.key === "Escape") {
         event.preventDefault();

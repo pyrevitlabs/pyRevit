@@ -29,7 +29,12 @@ BUNDLE = (
     / "Edit.pulldown"
     / "Attribute Editor.pushbutton"
 )
-BUNDLE_MODULES = ("attribute_columns", "attribute_values", "attribute_sources")
+BUNDLE_MODULES = (
+    "attribute_columns",
+    "attribute_values",
+    "attribute_sources",
+    "attribute_grid",
+)
 
 
 def _load_file(name, path):
@@ -97,6 +102,7 @@ class GridTestCase(unittest.TestCase):
             self.columns,
             self.values,
             self.sources,
+            self.grid,
         ) = load_modules()
 
     def codec(self, mode="display", **document):
@@ -235,6 +241,53 @@ class WorksetChoiceTests(GridTestCase):
     def test_the_choices_are_the_sorted_user_worksets(self):
         codec = self.codec(worksets=("Shell", "Core"))
         self.assertEqual(codec.workset_names(), ["Core", "Shell"])
+
+
+class GridChoiceTests(GridTestCase):
+    def test_reference_columns_list_choices_for_each_category(self):
+        document = self.fakes.Document()
+        categories = [
+            types.SimpleNamespace(Id=number, Name=name)
+            for number, name in ((1, "Walls"), (2, "Doors"), (3, "Roofs"))
+        ]
+        definition = self.fakes.InternalDefinition("reference")
+        elements = []
+        for number, category, level, read_only in (
+            (1, categories[0], "L1", False),
+            (2, categories[1], "L2", False),
+            (3, categories[2], "L1", True),
+        ):
+            target = 20 if level == "L1" else 21
+            element = document.add(self.fakes.Element(number, category=category))
+            parameter = self.fakes.Parameter(
+                "ElementId",
+                owner=element,
+                definition=definition,
+                value=target,
+                shown=level,
+                read_only=read_only,
+            )
+            element.LookupParameter = lambda name, found=parameter: found
+            element.GetTypeId = lambda: 0
+            elements.append(element)
+        document.add(self.fakes.Level(20, "L1"))
+        document.add(self.fakes.Level(21, "L2"))
+        column = self.columns.ColumnSpec("name|Base|i")
+        source = types.SimpleNamespace(
+            default_columns=lambda: [column],
+            elements=lambda: elements,
+            to_json=lambda: {},
+            title="Levels",
+            sort_hints=lambda keys: [],
+        )
+        definition.Name = "Base"
+
+        grid = self.grid.build_grid(document, source, None, "display")
+
+        self.assertEqual(
+            grid["columns"][0]["choices"],
+            {"Walls": ["L1", "L2"], "Doors": ["L1", "L2"]},
+        )
 
 
 class ParameterDiscoveryTests(GridTestCase):

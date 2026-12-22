@@ -21,6 +21,7 @@ Calculated, combined and count fields of the schedule are not shown.
 ## Editing
 
 - Type to replace a cell, press **F2** or double-click to edit its text, and press **Enter** or **Tab** to confirm and move on. **Alt+Enter** adds a line break to a multi-line text. **Esc** cancels. **Delete** clears the selected cells.
+- Yes/No, workset and element reference cells (such as **Phase Created**, a level or a type), and cells whose number Revit shows as a word, open a list of values. Type to narrow it, pick with the arrow keys and **Enter**, or click an entry. A cell with nothing to list is edited as text.
 - Select a range by dragging or with **Shift** and the arrow keys. Click a column heading to select the column and a row number to select the row.
 - **Ctrl+C**, **Ctrl+X** and **Ctrl+V** work with Excel in both directions. Paste a table copied from Excel into the grid: it lands with its top-left corner on the selected cell. Pasting one value into a larger selection fills the whole selection.
 - Drag the small square at the bottom-right corner of the selection to fill cells, as in Excel. Text that ends in a number continues counting (`Door 1`, `Door 2`, ...), two or more numbers continue their step, and anything else is copied. A number written with digit grouping, such as `1,000` in a project that uses a decimal point, is copied too, so that filling never counts on from only a part of it. Hold **Ctrl** to switch between copying and counting. **Ctrl+D** and **Ctrl+R** fill down and right from the first row or column of the selection.
@@ -82,7 +83,9 @@ The page uses pyRevit's colors: navy for the toolbar, amber for the main action,
 - Needs Revit 2022 or later, and a project document.
 - Schedule filters, sorting and grouping are not written back to the schedule; only the column set and order are.
 - Elements hidden by the schedule's own filters are not in the grid.
-- Parameters that reference other elements (such as a level or a type) are edited by typing the name the grid shows. An element that no row of the category uses yet is found by its name, or by `Family: Type` for a type. Parameters that Revit shows as a word for a whole number (the function of a wall, for example) accept that word when an element in the same category shows it, or the plain number.
+- A list of values names each element once, and a type whose name is used more than once as `Family: Type`. An element that no name tells apart from another is not listed. Revit can still refuse a listed value, for example a demolition phase that comes before the creation phase.
+- The list of a word for a whole number (the function of a wall, for example) holds only the words that elements of the category show. The plain number is accepted too.
+- A reference that no element of the category has a value for yet has no list, unless it takes a phase or a material.
 - A parameter without a value shows an empty cell. Number and Yes/No cells cannot be cleared back to empty, because Revit has no way to do that.
 - Opening the Attribute Editor again replaces the open one. If it holds unsent edits, you are asked first.
 - A conflict is detected by comparing the text Revit shows, so a change in Revit smaller than a cell's display accuracy is not flagged.

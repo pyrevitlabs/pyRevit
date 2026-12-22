@@ -273,6 +273,72 @@
       return R;
     },
 
+    async grid_dropdown() {
+      const R = {};
+      const grid = fixtureGrid();
+      grid.columns[0].kind = "reference";
+      grid.columns[0].choices = { Doors: ["D1", "D2", "D3", "D10", "<b>X</b>"] };
+      grid.rows[4].c = "Windows";
+      mount({ grid });
+      await idle();
+      const menu = () => document.querySelector(".ae-menu");
+      const options = () => (menu().hidden ? [] : [...menu().children].map((n) => n.textContent));
+      const active = () => [...menu().querySelectorAll(".ae-option.active")].map((n) => n.textContent);
+      const editor = () => document.querySelector(".ae-editor:not([hidden])");
+      const press = (name) => editor().dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+      const type = (text) => {
+        editor().value = text;
+        editor().dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      click(0, 0);
+      key("F2");
+      R.all_options = options();
+      R.current = active();
+      R.markup_children = menu().querySelectorAll(".ae-option *").length;
+      press("ArrowDown");
+      press("ArrowDown");
+      R.arrowed = active();
+      press("Enter");
+      R.picked_with_keys = cellText(0, 0);
+      click(1, 0);
+      key("F2");
+      type("d1");
+      R.filtered = options();
+      R.no_guess_between_two = active();
+      press("Enter");
+      R.typed_text_is_kept = cellText(1, 0);
+      click(1, 0);
+      key("F2");
+      type("10");
+      R.only_match = active();
+      press("Tab");
+      R.picked_only_match = cellText(1, 0);
+      click(2, 0);
+      key("F2");
+      type("");
+      press("Enter");
+      R.cleared = cellText(2, 0);
+      click(3, 0);
+      key("F2");
+      mouse([...menu().children][1], "mousedown", { button: 0 });
+      R.picked_with_mouse = cellText(3, 0);
+      R.menu_closed = menu().hidden && !editor();
+      click(3, 0);
+      key("F2");
+      press("ArrowDown");
+      press("Escape");
+      R.escape_keeps = cellText(3, 0);
+      R.closed_after_escape = menu().hidden;
+      click(0, 0);
+      key("d");
+      R.opened_by_typing = options();
+      press("Escape");
+      click(4, 0);
+      key("F2");
+      R.no_list_for_other_category = [menu().hidden, editor().tagName];
+      return R;
+    },
+
     async grid_edit_keyboard() {
       const R = {};
       mount();
