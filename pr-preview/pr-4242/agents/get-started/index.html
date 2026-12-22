@@ -9004,6 +9004,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9068,6 +9096,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9180,6 +9236,34 @@
     
   
     test_coreutils_escape
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_coreutils_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_coreutils_network
   
 
     
@@ -9404,6 +9488,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -10937,6 +11049,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contribute/agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent skill content
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -11385,21 +11525,51 @@
 (MCP)</strong>. That section enables the host, sets the policy and default engine, shows whether
 the host is listening, and has one button per MCP client to register the server. The agent
 runtime is independent of the Routes server and doesn't need it enabled.</p>
+<p>The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
+Codex, Cursor, VS Code, opencode), installs the skills for them in your user profile, and
+enables the agent host:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>setup
+</span></code></pre></div>
+<p>It prints one line per app and what to do next: reload pyRevit or restart Revit if setup just turned
+the agent host on (the host starts on the next pyRevit load), restart those apps, then ask the
+assistant about the open Revit model. Running it again leaves registrations and skills already in place alone,
+installs any missing skills and turns the agent host on if it is off, also with <code>--json</code>. An app
+that is not found is skipped; use <code>--client</code> to set one up anyway. An app already connected to a
+different pyRevit install is left alone unless you add <code>--force</code>. A skill you edited by hand is
+never overwritten, and the line for that app names it and the command that replaces it
+(<code>pyrevit agent skills install --scope=user --target=&lt;claude|agents&gt; --force</code>); <code>--force</code> on
+<code>agent setup</code> only replaces another install's registration. If an administrator locks the agent host
+setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
+alone when run from an elevated terminal, because that can change the machine-wide setting; run
+<code>pyrevit configs agent enable</code> on purpose there. <code>--json</code> prints no host note, so check it with
+<code>pyrevit configs agent</code>. If <code>CODEX_HOME</code> is set, setup reads Codex's registration from it, and
+writes the config file directly only when it is an absolute folder inside your profile; otherwise
+use the <code>codex</code> command line tool. A relative <code>CODEX_HOME</code> blocks Codex setup until you set an absolute
+folder or unset it.
+<code>CLAUDE_CONFIG_DIR</code> works the same way for Claude Code: an absolute folder is read for the existing
+registration, a relative one blocks Claude Code setup. Skills still go to <code>~/.claude/skills</code>, and
+the line for Claude Code says Claude Code may not read them while <code>CLAUDE_CONFIG_DIR</code> is set.
+Claude Code and the other apps are set up from a normal, non-elevated terminal.</p>
+<p>Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
+Code is also set up. That is harmless.</p>
+<p>The steps below do the same by hand. They register the server but do not install skills; for that
+run <code>pyrevit agent skills install --scope=user --target=claude</code> for Claude Code, or
+<code>--target=agents</code> for Codex, Cursor, VS Code and opencode.</p>
 <ol>
 <li>
 <p><strong>Enable the agent host.</strong> Run this with the <code>pyrevit.exe</code> of the clone you want the
    agent to use, then reload pyRevit or restart Revit.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span><span class="nb">enable</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit<span class="w"> </span>configs<span class="w"> </span>agent<span class="w"> </span><span class="nb">enable</span>
 </span></code></pre></div>
 </li>
 <li>
 <p><strong>Register the MCP server with your client.</strong> The registration command does not change
    whether the host is enabled.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>claude<span class="w">        </span><span class="c1"># Claude Code, user scope</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex (alias: chatgpt)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>cursor<span class="w">        </span><span class="c1"># Cursor (~/.cursor/mcp.json)</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>vscode<span class="w">        </span><span class="c1"># VS Code (user mcp.json)</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>opencode<span class="w">      </span><span class="c1"># OpenCode (~/.config/opencode/opencode.json[c])</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>claude<span class="w">        </span><span class="c1"># Claude Code, user scope</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>codex<span class="w">         </span><span class="c1"># OpenAI Codex (alias: chatgpt)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>cursor<span class="w">        </span><span class="c1"># Cursor (~/.cursor/mcp.json)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>vscode<span class="w">        </span><span class="c1"># VS Code (user mcp.json)</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>opencode<span class="w">      </span><span class="c1"># OpenCode (~/.config/opencode/opencode.json[c])</span>
 </span></code></pre></div>
 <p>Add <code>--project</code> to register for the current directory instead (Claude Code:
 <code>.mcp.json</code>, Cursor: <code>.cursor/mcp.json</code>, VS Code: <code>.vscode/mcp.json</code>, OpenCode:
@@ -11448,7 +11618,7 @@ a project file before you commit it.</p>
    On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session (see <a href="../configuration/">Configuration</a>).</li>
 <li>
 <p><strong>Check the connection:</strong></p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
 </span></code></pre></div>
 </li>
 <li>
