@@ -684,13 +684,15 @@ class ReportData:
     def export_to_csv(self, export_file_path=EXPORT_FILE_PATH, headers=None):
         """
         Exports the current data to a CSV file.
-        If the CSV file does not exist, it creates a new file and writes the headers and data.
-        If the CSV file exists, it appends the data only if a row with the same date and document
-        name does not already exist.
+        If the CSV file does not exist or is empty, it creates a new file and writes the headers
+        and data. An empty file counts as new because a failed export on IronPython 3 left
+        0-byte logs behind. If the CSV file has content, it appends the data only if a row with
+        the same date and document name does not already exist.
 
         The file is written as UTF-8 text on every engine, with a BOM at the start of a new file
-        so Excel opens it as UTF-8. Existing rows are read as UTF-8, or as Latin-1 when an
-        earlier IronPython export wrote them that way, and are never rewritten.
+        so Excel opens it as UTF-8. The BOM is written once by hand, because IronPython 2.7's
+        "utf-8-sig" text writer repeats it on every write. Existing rows are read as UTF-8, or as
+        Latin-1 when an earlier IronPython export wrote them that way, and are never rewritten.
 
         Args:
             export_file_path (str): The path to the CSV file. Defaults to EXPORT_FILE_PATH.
@@ -703,13 +705,10 @@ class ReportData:
             headers = self.COLUMNS
         if export_file_path is None:
             return
-        # An empty file is treated as new: a failed export on IronPython 3 left 0-byte logs.
         if not isfile(export_file_path) or not os.path.getsize(export_file_path):
             with io.open(
                 export_file_path, "w", encoding="utf-8", newline=""
             ) as csv_file:
-                # A BOM lets Excel read the file as UTF-8. It is written by hand, once:
-                # IronPython 2.7's "utf-8-sig" text writer repeats it on every write.
                 csv_file.write(u"\ufeff")
                 w = writer(csv_file, lineterminator="\n")
                 w.writerow(headers)
