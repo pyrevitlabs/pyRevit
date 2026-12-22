@@ -325,7 +325,7 @@ namespace pyRevitCLI {
                             { "--models=<model_list_file>",
                                                         "Text file listing the model files to run the script on; requires --revit" },
                             { "--clone=<clone_name_or_path>",
-                                                        "Run on this clone's default engine instead of the attached clone, without attaching it" },
+                                                        "Run on this clone's default engine instead of the attached clone, without attaching it; writes a loader manifest with the standard add-in id, so Revit loads that clone's loader and not the attached one" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as JSON text in `__inputs__`" },
                             { "--inputs-file=<inputs_file>",
                                                         "Path of a JSON file whose object is exposed to the script as JSON text in `__inputs__`" },
