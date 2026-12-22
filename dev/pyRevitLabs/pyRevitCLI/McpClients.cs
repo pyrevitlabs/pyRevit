@@ -1106,6 +1106,7 @@ namespace pyRevitCLI {
     /// refused there. The project registration stays out of <c>.mcp.json</c> because that file is Claude Code's
     /// project config, where the two entries would replace and remove each other. For the same reason a project
     /// uninstall only reports an entry there, and fails while either project file still lists one Copilot reads.
+    /// Important: the entry printed for <c>.mcp.json</c> has type <c>stdio</c>; Claude Code skips a <c>local</c> one.
     /// <para>
     /// <c>COPILOT_HOME</c> follows the <c>CODEX_HOME</c> rule: unset or blank means <c>~/.copilot</c>; an absolute
     /// value is read, and edited only when it is inside the profile; a relative value blocks the user-level
@@ -1165,9 +1166,15 @@ namespace pyRevitCLI {
                 return;
             var server = PyRevitCLIAgentCmds.McpServerName;
             throw new PyRevitException(
-                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, add this "
-                + $"under \"mcpServers\", or copy its \"command\" and \"timeout\" into the \"{server}\" entry already there, which Claude Code reads too:\n"
-                + $"\"{server}\": {Entry(command).ToString(Formatting.Indented)}");
+                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, set "
+                + $"\"{server}\" under \"mcpServers\" to this entry, replacing one already there; Claude Code reads it too:\n"
+                + $"\"{server}\": {SharedProjectEntry(command).ToString(Formatting.Indented)}");
+        }
+
+        private JObject SharedProjectEntry(string command) {
+            var entry = Entry(command);
+            entry["type"] = "stdio";
+            return entry;
         }
 
         protected override void RemoveRegistration(bool project) {

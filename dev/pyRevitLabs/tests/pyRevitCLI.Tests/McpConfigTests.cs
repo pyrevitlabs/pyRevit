@@ -338,6 +338,7 @@ public class McpProjectConfigTests : IDisposable {
         var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true));
 
         Assert.Contains("\"timeout\": 3600000", refused.Message);
+        Assert.Contains("\"type\": \"stdio\"", refused.Message);
         Assert.False(Directory.Exists(Path.Combine(project, ".github")));
         Assert.Equal(claude, File.ReadAllText(Path.Combine(project, ".mcp.json")));
     }
