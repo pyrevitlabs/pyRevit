@@ -1,4 +1,3 @@
-using System.Reflection;
 using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.PyRevit;
 using pyRevitLabs.TargetApps.Revit;
@@ -29,38 +28,13 @@ public class PyRevitRunnerLoaderManifestTests {
             Directory.Delete(_root, recursive: true);
     }
 
-    private static RevitProduct FakeRevit2026(string installPath) {
-        var hostInfo = new HostProductInfo {
-            meta = new HostProductInfoMeta { schema = "1.0" },
-            product = "Autodesk Revit",
-            release = "2026 First Customer Ship",
-            version = "26.0.4.409",
-            build = "20250101_0000",
-            target = "x64"
-        };
-        var product = (RevitProduct)Activator.CreateInstance(
-            typeof(RevitProduct),
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            null,
-            new object[] { hostInfo, false },
-            null)!;
-        product.InstallLocation = installPath;
-        return product;
-    }
-
     private PyRevitRunnerExecEnv BeginRun(PyRevitAttachmentType type, string? importPath = null) {
         var cloneRoot = Path.Combine(_root, "clone");
-        var engineDirectory = Path.Combine(cloneRoot, "bin", "netfx", "engines", "2712");
-        Directory.CreateDirectory(Path.Combine(cloneRoot, "pyrevitlib", "pyrevit"));
-        Directory.CreateDirectory(Path.Combine(cloneRoot, "bin", "netcore", "engines"));
-        Directory.CreateDirectory(engineDirectory);
-        File.WriteAllText(Path.Combine(engineDirectory, "pyRevitRunner.dll"), string.Empty);
-
-        var clone = new PyRevitClone(cloneRoot, name: "fake");
+        var clone = TestRevitProducts.MakeClone(cloneRoot, "fake");
         var engine = clone.GetEngines().Single();
         var manifest = new RevitAddonManifest(PyRevitConsts.AddinName, engine.AssemblyPath, PyRevitConsts.AddinId,
                                               PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
-        var product = FakeRevit2026(Path.Combine(_root, "Revit 2026"));
+        var product = TestRevitProducts.Fake2026(Path.Combine(_root, "Revit 2026"));
         var attachment = new PyRevitAttachment(manifest, product, type);
         attachment.SetClone(clone);
 
@@ -111,14 +85,14 @@ public class PyRevitRunnerLoaderManifestTests {
     }
 
     /// <summary>
-    ///     Verifies that a run on the attached clone leaves the Revit environment alone.
+    ///     Verifies that a run on the attached clone removes the launch variables inherited from a launched Revit.
     /// </summary>
     [Test]
-    public void ARunOnTheAttachedCloneLeavesTheRevitEnvironmentAlone() {
+    public void ARunOnTheAttachedCloneRemovesInheritedLaunchVariables() {
         var env = BeginRun(PyRevitAttachmentType.CurrentUser);
         var startInfo = new System.Diagnostics.ProcessStartInfo("revit.exe") { UseShellExecute = false };
-        startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchManifestEnvVar);
-        startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchRevitYearEnvVar);
+        startInfo.EnvironmentVariables[PyRevitConsts.LaunchManifestEnvVar] = "inherited.addin";
+        startInfo.EnvironmentVariables[PyRevitConsts.LaunchRevitYearEnvVar] = "2026";
 
         env.ConfigureEnvironment(startInfo);
 

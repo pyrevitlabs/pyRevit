@@ -137,12 +137,16 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
 
         /// <summary>
         /// Names this run's loader manifest and Revit year in the environment of the Revit being started, as
-        /// <c>pyrevit launch</c> does, so the loaded clone reports itself as the attached one. Does nothing
-        /// when the run has no loader manifest.
+        /// <c>pyrevit launch</c> does, so the loaded clone reports itself as the attached one. When the run has
+        /// no loader manifest, removes both variables so ones inherited from a launched Revit do not name a
+        /// clone other than the attached one that loads.
         /// </summary>
         internal void ConfigureEnvironment(ProcessStartInfo startInfo) {
-            if (LoaderManifestFile == null)
+            if (LoaderManifestFile == null) {
+                startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchManifestEnvVar);
+                startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchRevitYearEnvVar);
                 return;
+            }
 
             startInfo.EnvironmentVariables[PyRevitConsts.LaunchManifestEnvVar] = LoaderManifestFile;
             startInfo.EnvironmentVariables[PyRevitConsts.LaunchRevitYearEnvVar] = Revit.ProductYear.ToString();

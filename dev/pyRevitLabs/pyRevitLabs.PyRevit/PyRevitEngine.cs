@@ -81,7 +81,7 @@ namespace pyRevitLabs.PyRevit {
         /// Writes the standard pyRevit loader manifest for this engine into <paramref name="directory"/>.
         /// </summary>
         /// <returns>The path of the written <c>pyRevit.addin</c>.</returns>
-        public string WriteLoaderManifest(int revitYear, string directory) {
+        internal string WriteLoaderManifest(int revitYear, string directory) {
             var fileName = PyRevitConsts.AddinFileName + ".addin";
             RevitAddons.CreateManifestFile(
                 revitYear,

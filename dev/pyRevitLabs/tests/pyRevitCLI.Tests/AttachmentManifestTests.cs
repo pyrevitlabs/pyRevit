@@ -77,6 +77,20 @@ public class AttachmentManifestTests : IDisposable {
     }
 
     /// <summary>
+    ///     Verifies that the per-year manifest of a clone path containing an ampersand reads back as that path.
+    /// </summary>
+    [Fact]
+    public void AnAttachedManifestReadsBackAnAssemblyPathWithAnAmpersand() {
+        var assemblyPath = Path.Combine(directory, "R&D", "pyRevit", "pyRevitLoader.dll");
+
+        RevitAddons.CreateManifestFile(2026, PyRevitConsts.AddinFileName, PyRevitConsts.AddinName, assemblyPath,
+                                      PyRevitConsts.AddinId, PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
+
+        var attached = RevitAddons.GetAttachedManifest(PyRevitConsts.AddinName, 2026, allUsers: false);
+        Assert.Equal(assemblyPath, attached.Assembly);
+    }
+
+    /// <summary>
     ///     Verifies that expired-clone attachments are removed only after staging closes and before installation.
     /// </summary>
     [Fact]
