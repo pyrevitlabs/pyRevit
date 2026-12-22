@@ -11579,6 +11579,8 @@ the folder. It ignores <code>.github/mcp.json</code> when the same folder has a 
 one <code>pyrevit mcp install claude --project</code> writes, so the Copilot project install is refused
 there and prints what to add to <code>.mcp.json</code> by hand. A <code>pyrevit</code> entry in <code>.mcp.json</code> also
 wins over the user-level one, and without <code>timeout</code> it keeps the 30-second default.
+<code>pyrevit mcp uninstall copilot --project</code> removes only the <code>.github/mcp.json</code> entry and fails
+while <code>.mcp.json</code> lists <code>pyrevit</code>, so remove that one by hand.
 <code>agent setup</code> counts Copilot as installed when it finds the desktop app or the <code>copilot</code>
 command; the <code>copilot</code> launcher that VS Code puts on <code>PATH</code> doesn't count.</p>
 <p>A project install is refused when the current folder or the client's config folder is a
