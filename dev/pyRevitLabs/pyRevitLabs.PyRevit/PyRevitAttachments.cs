@@ -340,9 +340,21 @@ namespace pyRevitLabs.PyRevit {
             return null;
         }
 
-        private static void ResolveRegisteredClone(PyRevitAttachment attachment, IEnumerable<PyRevitClone> registeredClones) {
+        /// <summary>
+        /// Replaces the clone an attachment read from its manifest with the registered clone it belongs to.
+        /// </summary>
+        /// <remarks>
+        /// A per-year manifest may sit anywhere under a registered clone, so any registered ancestor matches.
+        /// A launch attachment names the exact clone the launcher selected, so only the registered clone at
+        /// that same path matches; an unregistered clone nested in a registered one stays as it is.
+        /// </remarks>
+        internal static void ResolveRegisteredClone(PyRevitAttachment attachment, IEnumerable<PyRevitClone> registeredClones) {
+            var launchClonePath = attachment.AttachmentType == PyRevitAttachmentType.PerLaunch ? attachment.Clone?.ClonePath : null;
             foreach (var clone in registeredClones) {
-                if (attachment.Clone != null && attachment.Clone.ClonePath.IsPathWithin(clone.ClonePath)) {
+                var matches = launchClonePath != null
+                    ? launchClonePath.IsSamePathAs(clone.ClonePath)
+                    : attachment.Clone != null && attachment.Clone.ClonePath.IsPathWithin(clone.ClonePath);
+                if (matches) {
                     attachment.SetClone(clone);
                     return;
                 }
