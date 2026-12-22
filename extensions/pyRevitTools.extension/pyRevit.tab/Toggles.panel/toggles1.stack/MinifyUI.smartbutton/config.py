@@ -8,5 +8,5 @@ import minifyui
 config = script.get_config()
 
 
-minifyui.config_minifyui(config)
+minifyui.config_minifyui_options(config)
 minifyui.update_ui(config)

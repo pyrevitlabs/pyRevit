@@ -1591,6 +1591,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
     /// RibbonTab data object. When Revit sets IsVisible=true during a
     /// view switch, the callback fires synchronously and overrides it
     /// back to false — before the WPF layout pass renders.
+    /// Listed tabs added to the ribbon while hiding is active, such as
+    /// tabs built later during startup, are hidden as well.
     /// 
     /// Called from MinifyUI smartbutton via pyrevit.runtime.types.
     /// </summary>
@@ -1610,19 +1612,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
             IsHidingTabs = true;
 
-            foreach (var tab in Autodesk.Windows.ComponentManager.Ribbon.Tabs) {
-                if (_hiddenTabTitles.Contains(tab.Title)) {
-                    var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
-                    if (inpc != null) {
-                        inpc.PropertyChanged += OnTabPropertyChanged;
-                        _hookedTabs.Add(tab);
-                    }
-                    tab.IsVisible = false;
-                }
-            }
+            var ribbonTabs = Autodesk.Windows.ComponentManager.Ribbon.Tabs;
+            ribbonTabs.CollectionChanged += OnTabsCollectionChanged;
+            foreach (var tab in ribbonTabs)
+                HideIfListed(tab);
         }
 
         public static void StopHidingTabs() {
+            if (IsHidingTabs)
+                Autodesk.Windows.ComponentManager.Ribbon.Tabs.CollectionChanged
+                    -= OnTabsCollectionChanged;
+
             foreach (var tab in _hookedTabs) {
                 try {
                     var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
@@ -1635,6 +1635,25 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _hookedTabs.Clear();
             _hiddenTabTitles.Clear();
             IsHidingTabs = false;
+        }
+
+        private static void HideIfListed(Autodesk.Windows.RibbonTab tab) {
+            if (!_hiddenTabTitles.Contains(tab.Title)) return;
+
+            var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
+            if (inpc != null && !_hookedTabs.Contains(tab)) {
+                inpc.PropertyChanged += OnTabPropertyChanged;
+                _hookedTabs.Add(tab);
+            }
+            tab.IsVisible = false;
+        }
+
+        private static void OnTabsCollectionChanged(
+                object sender,
+                System.Collections.Specialized.NotifyCollectionChangedEventArgs e) {
+            if (e.NewItems == null) return;
+            foreach (Autodesk.Windows.RibbonTab tab in e.NewItems)
+                HideIfListed(tab);
         }
 
         private static void OnTabPropertyChanged(

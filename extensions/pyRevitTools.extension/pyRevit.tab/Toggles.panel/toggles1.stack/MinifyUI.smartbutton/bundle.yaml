@@ -13,39 +13,47 @@ tooltip:
 
     Shift-click:
     Choose which tabs are hidden when the interface is minimized.
+    Turn on Remember State to keep the minimized layout after Revit restarts.
   ko: |-
     Revit 탭 레이아웃을 최소화하거나 복원합니다.
 
     Shift 키를 누르고 클릭:
     인터페이스를 최소화할 때 숨길 탭을 선택합니다.
+    Remember State를 켜면 Revit을 다시 시작해도 최소화 상태가 유지됩니다.
   fr_fr: |-
     Réduire la liste des onglets Revit ouverts
 
     Maj+clic :
     Personnalisez les onglets à masquer en mode minimisé
+    Activez Remember State pour conserver le mode minimisé après le redémarrage de Revit.
   ru: |-
     Минимизирует список открытых вкладок Revit.
 
     Shift + Щелчок:
     Настроить, какие вкладки должны быть скрыты в мини-режиме.
+    Включите Remember State, чтобы мини-режим сохранялся после перезапуска Revit.
   chinese_s: |-
     切换 Revit 选项卡的最小化布局。
 
     按住 Shift 键单击：
     选择界面最小化时隐藏的选项卡。
+    开启 Remember State 后，重启 Revit 仍保持最小化状态。
   es_es: |-
     Reduce the list of open Revit tabs
 
     Mayús-clic:
     Customize which tabs should be hidden in minified mode
+    Turn on Remember State to keep the minified mode after Revit restarts
   de_de: |-
     Die Aktivierung reduziert die Anzahl der Registerkarten der Revit Multifunktionsleiste. Welche Registerkarten dabei ausgeblendet werden, wird in den Einstellungen festgelegt. Diese öffnet man, indem man bei gedrückter Umschalttaste auf das Werkzeug klickt.
 
     Bei gedrückter Umschalttaste klicken:
     Es öffnet sich ein Auswahldialog mit allen verfügbaren Registerkarten.  Alle Register die hier ausgewählt werden, werden ausgeblendet,  wenn man den Befehl "Revit UI minimieren" aktiviert.
+    Mit Remember State bleibt der minimierte Zustand nach einem Neustart von Revit erhalten.
   pt_br: |-
     Reduz a lista de abas abertas do Revit
 
     Clique mantendo a tecla Shift pressionada:
     Personalizar quais abas devem ser ocultadas no modo minimizado
+    Ative Remember State para manter o modo minimizado após reiniciar o Revit.
 context: zero-doc

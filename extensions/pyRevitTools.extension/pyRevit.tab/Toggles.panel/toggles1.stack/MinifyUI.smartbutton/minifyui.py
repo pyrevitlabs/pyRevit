@@ -22,6 +22,46 @@ def get_minifyui_config(config):
     return config.get_option("hidden_tabs", [])
 
 
+def is_state_remembered(config):
+    return config.get_option("remember_state", False)
+
+
+def save_minifyui_state(config):
+    config.minifyui_active = bool(script.get_envvar(MINIFYUI_ENV_VAR))
+    script.save_config()
+
+
+def set_state_remembered(remember, config):
+    config.remember_state = remember
+    save_minifyui_state(config)
+
+
+def restore_minifyui_state(config):
+    if is_state_remembered(config):
+        is_active = config.get_option("minifyui_active", False)
+    else:
+        is_active = types.RibbonTabVisibilityUtils.IsHidingTabs
+    script.set_envvar(MINIFYUI_ENV_VAR, is_active)
+    return is_active
+
+
+def config_minifyui_options(config):
+    from pyrevit import forms
+
+    select_tabs = "Select Tabs to Hide"
+    remember = is_state_remembered(config)
+    toggle_remember = "Turn {} Remember State".format("Off" if remember else "On")
+    selected = forms.CommandSwitchWindow.show(
+        [select_tabs, toggle_remember],
+        title="Minify UI Config",
+        message="Select option:",
+    )
+    if selected == select_tabs:
+        config_minifyui(config)
+    elif selected == toggle_remember:
+        set_state_remembered(not remember, config)
+
+
 def config_minifyui(config):
     from pyrevit import forms
 
@@ -64,5 +104,7 @@ def update_ui(config):
 def toggle_minifyui(config):
     new_state = not script.get_envvar(MINIFYUI_ENV_VAR)
     script.set_envvar(MINIFYUI_ENV_VAR, new_state)
+    if is_state_remembered(config):
+        save_minifyui_state(config)
     script.toggle_icon(new_state)
     update_ui(config)
