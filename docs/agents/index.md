@@ -1,9 +1,10 @@
 # Agents (MCP)
 
-!!! warning "Status: experimental"
+!!! warning "Status: Beta"
 
-    The agent runtime is experimental and off by default. Enable it as described in [Get started](get-started.md);
-    [Configuration](configuration.md) says where the setting is stored.
+    The agent runtime is in beta and off by default. Tool names, parameters and error codes are not frozen and can
+    change between releases; the release notes announce breaking changes. Enable it as described in
+    [Get started](get-started.md); [Configuration](configuration.md) says where the setting is stored.
 
 The agent runtime lets any MCP-capable coding agent (Claude Code, Codex, Cursor, VS Code,
 OpenCode, ...) read and change a live Revit model by sending **Python programs**, not by calling
