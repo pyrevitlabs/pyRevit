@@ -85,6 +85,7 @@ namespace pyRevitCLI {
             ("cursor", McpClientKind.Cursor, "Cursor", "agents"),
             ("vscode", McpClientKind.VSCode, "VS Code", "agents"),
             ("opencode", McpClientKind.OpenCode, "opencode", "agents"),
+            ("copilot", McpClientKind.Copilot, "GitHub Copilot", "agents"),
         };
 
         /// <summary>
