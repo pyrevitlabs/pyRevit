@@ -93,6 +93,9 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
         }
 
         public void End(PyRevitRunnerOptions opts) {
+            if (File.Exists(LogFile))
+                ExecutionLog = File.ReadAllText(LogFile);
+
             // purge files if requested
             if (opts.PurgeTempFiles)
                 Purge();
@@ -134,6 +137,30 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
         public string LoaderManifestFile { get; private set; }
 
         public bool Purged { get; private set; } = false;
+
+        /// <summary>
+        /// The content of <see cref="LogFile"/> once <see cref="End"/> has run, kept when the run is purged.
+        /// Null when the run wrote no log file.
+        /// </summary>
+        public string ExecutionLog { get; private set; }
+
+        /// <summary>
+        /// How Revit is started to play this run's journal.
+        /// </summary>
+        /// <remarks>
+        /// <b>Important:</b> the journal path stays quoted, since Revit takes an unquoted path with a space
+        /// as two arguments and never plays the journal.
+        /// </remarks>
+        internal ProcessStartInfo CreateStartInfo() {
+            var startInfo = new ProcessStartInfo(Revit.ExecutiveLocation) {
+                Arguments = $"\"{JournalFile}\"",
+                WorkingDirectory = WorkingDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            ConfigureEnvironment(startInfo);
+            return startInfo;
+        }
 
         /// <summary>
         /// Names this run's loader manifest and Revit year in the environment of the Revit being started, as
@@ -311,13 +338,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             execEnv.Begin(scriptPath, modelPaths, opts);
             {
                 // run the process
-                ProcessStartInfo revitProcessInfo = new ProcessStartInfo(product.ExecutiveLocation) {
-                    Arguments = execEnv.JournalFile,
-                    WorkingDirectory = execEnv.WorkingDirectory,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                execEnv.ConfigureEnvironment(revitProcessInfo);
+                var revitProcessInfo = execEnv.CreateStartInfo();
                 logger.Debug("Running Revit in playback mode with journal: \"{0}\"", execEnv.JournalFile);
                 var revitProcess = Process.Start(revitProcessInfo);
                 revitProcess.WaitForExit();
