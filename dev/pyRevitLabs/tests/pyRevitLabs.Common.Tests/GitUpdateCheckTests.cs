@@ -255,17 +255,18 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
         }
 
-        /// <summary>A 401 in the folder name does not turn the clone error into "access denied" (#4555).</summary>
-        [Test]
+        /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
+        [TestCase("project401")]
+        [TestCase("authentication required")]
         [Category("Regression")]
-        public void Clone_IntoAnOccupiedFolderNamedLikeAStatusCode_ReportsTheFolderInsteadOfAccessDenied() {
-            var occupied = Path.Combine(rootPath, "project401");
+        public void Clone_IntoAnOccupiedFolderNamedLikeALoginError_ReportsTheFolderInsteadOfAccessDenied(string folderName) {
+            var occupied = Path.Combine(rootPath, folderName);
             Directory.CreateDirectory(occupied);
             File.WriteAllText(Path.Combine(occupied, "existing.txt"), "existing");
 
             var error = Assert.Throws<PyRevitException>(() => GitInstaller.Clone(upstreamPath, branchName, occupied, null));
 
-            Assert.That(error!.Message, Does.Contain("project401").And.Not.Contain("Access denied"));
+            Assert.That(error!.Message, Does.Contain(folderName).And.Not.Contain("Access denied"));
         }
 
         /// <summary>A server that answers 401 is reported as "access denied" by clone and update checks (#4555).</summary>
@@ -289,6 +290,26 @@ namespace pyRevitLabs.Common.Tests {
 
             Assert.That(cloneError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
             Assert.That(checkError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
+        }
+
+        /// <summary>A proxy that asks for a login is not reported as "access denied to the repository" (#4555).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckForUpdates_WhenTheProxyAsksForALogin_ReportsTheProxy() {
+            using var proxy = new HttpListener();
+            var proxyPort = StartOnFreePort(proxy, "127.0.0.1");
+            Serve(proxy, context => {
+                context.Response.StatusCode = 407;
+                context.Response.AddHeader("Proxy-Authenticate", "Basic realm=\"proxy\"");
+            });
+            using (var clone = new Repository(clonePath)) {
+                clone.Config.Set("http.proxy", $"http://127.0.0.1:{proxyPort}");
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{proxyPort}/tool.git");
+            }
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("proxy").And.Not.Contain("Access denied"));
         }
 
         private static int StartOnFreePort(HttpListener listener, string host) {
