@@ -26,6 +26,8 @@
 
     <system:String x:Key="CoreSettings.Engines">Движки</system:String>
     <system:String x:Key="CoreSettings.ActiveEngine">Активный движок:</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.PerLaunch">Этот Revit запущен командой pyrevit launch, поэтому движок задаётся этой командой. Чтобы использовать другой движок, запустите Revit так: pyrevit launch &lt;clone&gt; &lt;engine&gt; &lt;year&gt;</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.AllUsers">pyRevit подключён для всех пользователей. Движок меняет администратор командой: pyrevit attach &lt;clone&gt; &lt;engine&gt; --attached --allusers</system:String>
     <system:String x:Key="CoreSettings.ActiveCPythonEngine">Активный движок CPython:</system:String>
     <system:String x:Key="CoreSettings.UsingCPython">Использование CPython:</system:String>
 

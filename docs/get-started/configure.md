@@ -20,6 +20,8 @@ When an administrator has locked the configuration, the window shows *pyRevit se
 
 **Active Engine** is the IronPython engine pyRevit is attached with, and **Active CPython Engine** is the engine used by scripts that ask for CPython. Restart Revit after changing either one. [Engines](../runtime/engines.md) lists the engines shipped with pyRevit.
 
+Settings locks **Active Engine** when saving can't change it. In a Revit started with [`pyrevit launch`](../cli/doctor-launch-update.md#start-revit-on-a-clone-with-launch), the engine comes from that command. For an all-users install, an administrator sets it with [`pyrevit attach`](../cli/attach.md) and `--allusers`.
+
 ![Engines settings](../assets/get-started/configure/settings-engines.png)
 
 ### Development

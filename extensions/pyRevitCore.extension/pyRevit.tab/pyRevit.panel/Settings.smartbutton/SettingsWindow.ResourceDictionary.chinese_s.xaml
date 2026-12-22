@@ -25,6 +25,8 @@
 
     <system:String x:Key="CoreSettings.Engines">引擎</system:String>
     <system:String x:Key="CoreSettings.ActiveEngine">活动引擎：</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.PerLaunch">此 Revit 由 pyrevit launch 启动，引擎由该命令决定。要使用其他引擎，请用以下命令启动 Revit： pyrevit launch &lt;clone&gt; &lt;engine&gt; &lt;year&gt;</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.AllUsers">pyRevit 已为所有用户附加。由管理员使用以下命令更改引擎： pyrevit attach &lt;clone&gt; &lt;engine&gt; --attached --allusers</system:String>
     <system:String x:Key="CoreSettings.ActiveCPythonEngine">活动 CPython 引擎：</system:String>
     <system:String x:Key="CoreSettings.UsingCPython">使用 CPython：</system:String>
 

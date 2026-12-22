@@ -127,6 +127,7 @@
                                               DisplayMemberPath="name" Height="24"
                                               VerticalContentAlignment="Center"/>
                                 </DockPanel>
+                                <TextBlock x:Name="engine_lock_tb" Visibility="Collapsed" TextWrapping="WrapWithOverflow" Margin="62,5,10,0" FontStyle="Italic"/>
                                 <DockPanel Margin="42,5,0,10" >
                                     <TextBlock Margin="20,0,10,0" VerticalAlignment="Center" DockPanel.Dock="Left" Text="{DynamicResource CoreSettings.ActiveCPythonEngine}"/>
                                     <ComboBox x:Name="cpythonEngines" Margin="0,0,10,0"
