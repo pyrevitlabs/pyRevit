@@ -108,6 +108,23 @@ public class LaunchIsolationTests {
     }
 
     /// <summary>
+    ///     Verifies that an isolated session registers its Routes server where the launcher's sessions do, so two
+    ///     sessions don't take the same port (#4545).
+    /// </summary>
+    [Test]
+    [Category("Regression")]
+    public void AnIsolatedLaunchKeepsTheLaunchersRoutesRegistry() {
+        var startInfo = ChildOf();
+
+        PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
+
+        Assert.That(startInfo.EnvironmentVariables[PyRevitLabsConsts.PyRevitRoutesDirOverrideEnvVar],
+                    Is.EqualTo(Path.GetFullPath(PyRevitLabsConsts.RoutesRegistryPath)));
+        Assert.That(startInfo.EnvironmentVariables[PyRevitLabsConsts.PyRevitRoutesDirOverrideEnvVar],
+                    Does.Not.StartWith(@"C:\launch"));
+    }
+
+    /// <summary>
     ///     Verifies that a launch that is not isolated, started from an isolated session, does not inherit the parent's overrides.
     /// </summary>
     [Test]

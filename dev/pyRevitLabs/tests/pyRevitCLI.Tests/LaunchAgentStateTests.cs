@@ -55,6 +55,20 @@ public class LaunchAgentStateTests : IDisposable {
     }
 
     /// <summary>
+    ///     Verifies that a session seeded with reckless mode on is reported as reckless (#4545).
+    /// </summary>
+    [Theory]
+    [Trait("Category", "Regression")]
+    [InlineData("[agent]\nreckless = true\n", true)]
+    [InlineData("[agent]\nreckless = false\n", false)]
+    [InlineData("[agent]\nenabled = true\n", false)]
+    public void TheRecklessSettingOfTheSeededConfigIsReported(string config, bool reckless) {
+        File.WriteAllText(configFile, config);
+
+        Assert.Equal(reckless, PyRevitLauncher.ReadAgentReckless(configFile));
+    }
+
+    /// <summary>
     ///     Verifies that a read-only machine config takes precedence over the seeded copy, so its agent setting is the one reported.
     /// </summary>
     [Fact]

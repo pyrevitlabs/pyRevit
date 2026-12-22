@@ -550,16 +550,30 @@ def _restore_policy_in_force(in_force_before):
                 raise
 
 
+def _refuse_reckless_runs():
+    with admin_pins():
+        reckless = PyRevit.PyRevitConfigs.GetAgentReckless()
+    if reckless:
+        raise AssertionError(
+            "Reckless mode is on, so the timeout tests would never end and Revit would "
+            "hang. Turn it off with 'pyrevit configs agent reckless disable' and run "
+            "them again. For a 'pyrevit launch --isolated' session, set "
+            "PYREVIT_PATH_OVERRIDE to its Config Root for that command."
+        )
+
+
 def run_suites(modules):
     """Run test modules against fresh scratch documents and fail the button on any failure.
 
     Important: the tests start and end their own session, so they refuse to run while
     the user has one open rather than end it. A session that started automatically is
-    ended, since the next agent request starts another anyway.
+    ended, since the next agent request starts another anyway. They also refuse to run
+    in reckless mode, where the loops of the timeout tests never end and hang Revit.
 
     Raises:
-        AssertionError: when an agent session is already open, or when any module has
-            failures or errors; the details are already in the output window.
+        AssertionError: when reckless mode is on, when an agent session is already open,
+            or when any module has failures or errors; the details are already in the
+            output window.
     """
     global _session
     print("Host engine: {}".format(sys.version.split()[0]))
@@ -569,6 +583,7 @@ def run_suites(modules):
     )
     start = session_start()
     open_session = session_status()
+    _refuse_reckless_runs()
     if open_session["automatic"]:
         set_session_start("user")
         end_session()

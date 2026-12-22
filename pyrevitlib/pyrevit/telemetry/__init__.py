@@ -249,11 +249,12 @@ def get_status():
 
 
 def setup_telemetry(session_id=None):
-    """Sets up the telemetry default config and environment values.
+    """Sets up the telemetry environment values from the config.
 
-    The setters here are called with persist=False: this is a startup-time
-    push from user_config to env, not a value change, so it must not write
-    back to the config.
+    Important:
+        This runs late in every session load, so it must not save the config.
+        Saving rewrites the whole file from the copy read when the load began,
+        which drops any change made to the file in the meantime.
     """
     # make sure session id is availabe
     if not session_id:
@@ -351,5 +352,3 @@ def setup_telemetry(session_id=None):
         telemetry_events.register_event_telemetry(
             new_telemetry_handler, apptelemetry_event_flags
         )
-
-    user_config.save_changes()
