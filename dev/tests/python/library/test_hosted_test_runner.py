@@ -2,6 +2,7 @@
 
 import ast
 import io
+import json
 import os
 from pathlib import Path
 import sys
@@ -18,6 +19,7 @@ TEST_LEVEL = "Unit"
 REPO = Path(__file__).resolve().parents[4]
 RUNNER = REPO / "pyrevitlib/pyrevit/unittests/runner.py"
 JUNIT = REPO / "pyrevitlib/pyrevit/unittests/junit.py"
+SUMMARY = REPO / "pyrevitlib/pyrevit/unittests/summary.py"
 RUN_ALL_SCRIPT = (
     REPO
     / "extensions/pyRevitDevTools.extension/pyRevitDev.tab/Debug.panel"
@@ -57,42 +59,112 @@ class RunnerFailureTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "unexpected successes=1"):
             assertion(SimpleNamespace(__name__="fixture"))
 
-    def test_run_all_button_fails_on_unexpected_success(self):
-        """The Run All Tests button judges a module like the assertion does."""
+    def _run_button(self, temp_dir, hosted_dir, write_error=None):
         result = SimpleNamespace(
             wasSuccessful=lambda: True,
             unexpectedSuccesses=["case"],
             failures=[],
             errors=[],
             skipped=[],
+            testsRun=1,
         )
         runner = ModuleType("pyrevit.unittests.runner")
-        runner.run_module_tests = lambda module: result
+
+        def run_module_tests(module):
+            if write_error is not None:
+                write_error.result = result
+                raise write_error
+            return result
+
+        runner.run_module_tests = run_module_tests
         _load_function("was_successful", runner.__dict__)
+        Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
+        package = ModuleType("pyrevit.unittests")
+        package.__path__ = [hosted_dir]
+        package.runner = runner
+        modules = {
+            "pyrevit": ModuleType("pyrevit"),
+            "pyrevit.unittests": package,
+            "pyrevit.unittests.runner": runner,
+            "pyrevit.unittests.test_fixture": ModuleType(
+                "pyrevit.unittests.test_fixture"
+            ),
+        }
+        modules["pyrevit"].unittests = package
+        for name, path in (("junit", JUNIT), ("summary", SUMMARY)):
+            module = ModuleType("pyrevit.unittests." + name)
+            modules[module.__name__] = module
+            setattr(package, name, module)
+        for name, path in (("junit", JUNIT), ("summary", SUMMARY)):
+            module = modules["pyrevit.unittests." + name]
+            module.__file__ = str(path)
+            with io.open(str(path), encoding="utf-8") as source:
+                with patch.dict(sys.modules, modules):
+                    exec(compile(source.read(), str(path), "exec"), module.__dict__)
+        stdout = io.StringIO()
+        with (
+            patch.dict(sys.modules, modules),
+            patch.dict(os.environ),
+            patch.object(tempfile, "tempdir", temp_dir),
+            patch.object(sys, "stdout", stdout),
+        ):
+            os.environ.pop("PYREVIT_TEST_JUNIT_PATH", None)
+            with self.assertRaisesRegex(AssertionError, "test_fixture"):
+                exec(
+                    compile(
+                        RUN_ALL_SCRIPT.read_text(encoding="utf-8"),
+                        str(RUN_ALL_SCRIPT),
+                        "exec",
+                    ),
+                    {"__name__": "__main__"},
+                )
+        return stdout.getvalue()
+
+    def test_run_all_button_fails_on_unexpected_success(self):
+        """The Run All Tests button judges a module like the assertion does."""
         with tempfile.TemporaryDirectory() as hosted_dir:
-            Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
-            package = ModuleType("pyrevit.unittests")
-            package.__path__ = [hosted_dir]
-            package.runner = runner
-            modules = {
-                "pyrevit": ModuleType("pyrevit"),
-                "pyrevit.unittests": package,
-                "pyrevit.unittests.runner": runner,
-                "pyrevit.unittests.test_fixture": ModuleType(
-                    "pyrevit.unittests.test_fixture"
-                ),
-            }
-            modules["pyrevit"].unittests = package
-            with patch.dict(sys.modules, modules):
-                with self.assertRaisesRegex(AssertionError, "test_fixture"):
-                    exec(
-                        compile(
-                            RUN_ALL_SCRIPT.read_text(encoding="utf-8"),
-                            str(RUN_ALL_SCRIPT),
-                            "exec",
-                        ),
-                        {"__name__": "__main__"},
-                    )
+            stale_summary = Path(hosted_dir, "pyrevit-unit-tests-summary.json")
+            stale_summary.write_text('{"passed": true}', encoding="utf-8")
+            stale_report = Path(hosted_dir, "pyrevit-unit-tests.xml")
+            stale_report.write_text("stale", encoding="utf-8")
+            output = self._run_button(hosted_dir, hosted_dir)
+            summary = json.loads(stale_summary.read_text(encoding="utf-8"))
+            self.assertFalse(summary["passed"])
+            self.assertEqual(
+                summary["failed_modules"], ["pyrevit.unittests.test_fixture"]
+            )
+            self.assertEqual(summary["tests"], 1)
+            self.assertIn("finished_at", summary)
+            self.assertFalse(stale_report.exists())
+            self.assertIn("UNIT TESTS FAILED tests=1", output)
+            self.assertEqual(summary["failures"], 0)
+            self.assertEqual(summary["unexpected_successes"], 1)
+            self.assertIn("failures=0 errors=0 unexpected=1", output)
+
+    def test_run_all_button_keeps_the_verdict_when_summary_is_unwritable(self):
+        """A temp folder that rejects the summary must not hide the failure."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            missing_dir = str(Path(hosted_dir, "missing"))
+            output = self._run_button(missing_dir, hosted_dir)
+            self.assertIn("UNIT TESTS FAILED tests=1", output)
+            self.assertIn("Could not write the summary", output)
+
+    def test_run_all_button_keeps_counts_when_the_report_write_fails(self):
+        """A module that ran keeps its counts when only its report failed."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            output = self._run_button(
+                hosted_dir, hosted_dir, write_error=OSError("cannot write")
+            )
+            summary = json.loads(
+                Path(hosted_dir, "pyrevit-unit-tests-summary.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+        self.assertEqual(summary["tests"], 1)
+        self.assertEqual(summary["unexpected_successes"], 1)
+        self.assertEqual(summary["errors"], 1)
+        self.assertEqual(summary["failed_modules"], ["pyrevit.unittests.test_fixture"])
+        self.assertIn("cannot write", output)
 
     def test_report_write_failure_is_propagated(self):
         """An explicitly requested report is required evidence."""
@@ -174,3 +246,23 @@ class ExpectedOutcomeReportTests(unittest.TestCase):
         self.assertFalse(runner.was_successful(result))
         self.assertEqual(suite.get("failures"), "1")
         self.assertEqual(suite.get("skipped"), "1")
+
+
+@pytest.mark.regression
+class ReportWriteFailureTests(unittest.TestCase):
+    """A report that cannot be written still hands back the executed results."""
+
+    def test_write_failure_carries_the_completed_result(self):
+        """The raised error exposes the result so its counts are not lost."""
+        with tempfile.TemporaryDirectory() as folder:
+            runner, _ = _run_with_report(os.path.join(folder, "report.xml"))
+            suite = unittest.TestLoader().loadTestsFromTestCase(
+                _expected_outcomes_case()
+            )
+            with patch.object(
+                runner.junit.JUnitReport, "write", side_effect=OSError("cannot write")
+            ):
+                with self.assertRaisesRegex(OSError, "cannot write") as raised:
+                    runner.PyRevitTestRunner(suite_name="expected").run(suite)
+        self.assertEqual(raised.exception.result.testsRun, 2)
+        self.assertEqual(len(raised.exception.result.unexpectedSuccesses), 1)

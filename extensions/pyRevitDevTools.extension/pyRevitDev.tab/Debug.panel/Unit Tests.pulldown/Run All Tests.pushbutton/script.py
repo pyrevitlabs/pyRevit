@@ -1,13 +1,23 @@
 """Run all hosted test modules from pyrevit.unittests at any level, except the opt-in modules."""
 
+import os
 import pkgutil
+import tempfile
 import traceback
 import unittest
 
 import pyrevit.unittests as tests_pkg
+from pyrevit.unittests.junit import PATH_ENV_VAR
 from pyrevit.unittests.runner import run_module_tests, was_successful
+from pyrevit.unittests.summary import (
+    build_summary,
+    clear_summary,
+    summary_path,
+    write_summary,
+)
 
 TEST_MODULE_PREFIX = "test_"
+JUNIT_FILE_NAME = "pyrevit-unit-tests.xml"
 OPT_IN_MODULES = frozenset(
     [
         "test_config_roundtrip",
@@ -57,6 +67,42 @@ def _print_result_details(module_name, result):
             print(_format_exception_info(exc_info))
 
 
+def _prepare_junit_path():
+    """Points the JUnit report at the temp folder unless the caller chose a path."""
+    junit_path = os.path.join(tempfile.gettempdir(), JUNIT_FILE_NAME)
+    chosen_path = os.environ.get(PATH_ENV_VAR) or junit_path
+    if os.path.normcase(chosen_path) == os.path.normcase(junit_path):
+        try:
+            if os.path.exists(junit_path):
+                os.remove(junit_path)
+        except OSError as remove_err:
+            print(
+                "Could not remove the stale report {}: {}".format(
+                    junit_path, remove_err
+                )
+            )
+        os.environ[PATH_ENV_VAR] = junit_path
+
+
+def _report_summary(module_count, failed_modules, totals):
+    summary = build_summary(module_count, failed_modules, totals)
+    print(
+        "UNIT TESTS {} tests={} failures={} errors={} unexpected={} skipped={} summary={}".format(
+            "PASSED" if summary["passed"] else "FAILED",
+            summary["tests"],
+            summary["failures"],
+            summary["errors"],
+            summary["unexpected_successes"],
+            summary["skipped"],
+            summary_path(),
+        )
+    )
+    try:
+        write_summary(summary)
+    except (IOError, OSError) as write_err:
+        print("Could not write the summary: {}".format(write_err))
+
+
 test_modules = _discover_test_modules()
 if not test_modules:
     raise RuntimeError(
@@ -70,27 +116,49 @@ print("Running all pyRevit unit tests:")
 for module_name in test_modules:
     print(" - {}".format(module_name))
 
+_prepare_junit_path()
+try:
+    clear_summary()
+except OSError as clear_err:
+    print("Could not remove the stale summary: {}".format(clear_err))
 failures = []
+totals = {
+    "tests": 0,
+    "failures": 0,
+    "errors": 0,
+    "unexpected_successes": 0,
+    "skipped": 0,
+}
 for module_name in test_modules:
     qualified_name = "{}.{}".format(tests_pkg.__name__, module_name)
     print("\nRunning {}".format(qualified_name))
+    result = None
     try:
         module = __import__(qualified_name, fromlist=["*"])
         result = run_module_tests(module)
-        if not was_successful(result):
-            _print_result_details(qualified_name, result)
-            failures.append((qualified_name, result))
-        else:
-            _print_result_details(qualified_name, result)
     except unittest.SkipTest as skip_err:
         print("{}: SKIPPED ({})".format(qualified_name, skip_err))
     except Exception as exec_err:
         print("\nERROR running {}: {}".format(qualified_name, exec_err))
+        totals["errors"] += 1
         failures.append((qualified_name, None))
+        result = getattr(exec_err, "result", None)
+    if result is not None:
+        totals["tests"] += result.testsRun
+        totals["failures"] += len(result.failures)
+        totals["errors"] += len(result.errors)
+        totals["unexpected_successes"] += len(result.unexpectedSuccesses)
+        totals["skipped"] += len(getattr(result, "skipped", []))
+        _print_result_details(qualified_name, result)
+        if not was_successful(result) and qualified_name not in [
+            name for name, _ in failures
+        ]:
+            failures.append((qualified_name, result))
 
 print("\n" + "=" * 40)
+failed_names = [name for name, _ in failures]
+_report_summary(len(test_modules), failed_names, totals)
 if failures:
-    failed_names = [name for name, _ in failures]
     raise AssertionError("Unit test failures: {}".format(", ".join(failed_names)))
 
 print("All {} unit test modules passed.".format(len(test_modules)))
