@@ -268,6 +268,29 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(error!.Message, Does.Contain("project401").And.Not.Contain("Access denied"));
         }
 
+        /// <summary>A server that answers 401 is reported as "access denied" by clone and update checks (#4555).</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Regression")]
+        public void CloneAndCheckForUpdates_WhenTheServerAnswers401_ReportAccessDenied(bool withCredentials) {
+            using var challenging = new HttpListener();
+            var url = $"http://127.0.0.1:{StartOnFreePort(challenging, "127.0.0.1")}/tool.git";
+            Serve(challenging, context => {
+                context.Response.StatusCode = 401;
+                context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
+            });
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", url);
+            var credentials = withCredentials ? new GitInstallerAccessTokenCredentials { AccessToken = "secret" } : null;
+
+            var cloneError = Assert.Throws<PyRevitException>(
+                () => GitInstaller.Clone(url, branchName, Path.Combine(rootPath, "new"), credentials));
+            var checkError = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, credentials));
+
+            Assert.That(cloneError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
+            Assert.That(checkError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
+        }
+
         private static int StartOnFreePort(HttpListener listener, string host) {
             var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
             probe.Start();
