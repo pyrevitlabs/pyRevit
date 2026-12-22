@@ -150,34 +150,39 @@ class RunnerFailureTests(unittest.TestCase):
             self.assertEqual(summary["unexpected_successes"], 1)
             self.assertIn("failures=0 errors=0 unexpected=1", output)
 
+    @pytest.mark.regression
     def test_run_all_button_restores_an_unset_junit_path(self):
-        """Later test runs must not write into the Run All Tests report."""
+        """Regression for #4334, review of #4533: later runs must not write into the Run All report."""
         with tempfile.TemporaryDirectory() as hosted_dir:
             self._run_button(hosted_dir, hosted_dir)
         self.assertIsNone(self.junit_path_after)
 
+    @pytest.mark.regression
     def test_run_all_button_restores_an_explicit_junit_path(self):
-        """An explicit path is honoured and still set afterwards."""
+        """Regression for #4334, review of #4533: an explicit path is honoured and still set afterwards."""
         with tempfile.TemporaryDirectory() as hosted_dir:
             chosen = os.path.join(hosted_dir, "chosen.xml")
             self._run_button(hosted_dir, hosted_dir, junit_path=chosen)
         self.assertEqual(self.junit_path_after, chosen)
 
+    @pytest.mark.regression
     def test_run_all_button_restores_the_junit_path_when_a_module_fails(self):
-        """A module error must not leave the variable behind."""
+        """Regression for #4334, review of #4533: a module error must not leave the variable behind."""
         with tempfile.TemporaryDirectory() as hosted_dir:
             self._run_button(hosted_dir, hosted_dir, write_error=OSError("x"))
         self.assertIsNone(self.junit_path_after)
 
+    @pytest.mark.regression
     def test_run_all_button_error_carries_counts_and_summary_path(self):
-        """The inline failure message of an agent run holds the verdict."""
+        """Regression for #4334, review of #4533: the inline failure message of an agent run holds the verdict."""
         with tempfile.TemporaryDirectory() as hosted_dir:
             self._run_button(hosted_dir, hosted_dir)
         self.assertIn("tests=1 failures=0 errors=0 unexpected=1", self.error_message)
         self.assertIn("pyrevit-unit-tests-summary.json", self.error_message)
 
+    @pytest.mark.regression
     def test_run_all_button_records_a_module_that_fails_to_import(self):
-        """The XML must not read all green when a module cannot import."""
+        """Regression for #4334, review of #4533: the XML must not read all green when a module cannot import."""
         with tempfile.TemporaryDirectory() as hosted_dir:
             self._run_button(hosted_dir, hosted_dir, bad_import=True)
             suite = ElementTree.parse(
