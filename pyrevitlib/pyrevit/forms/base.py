@@ -4,7 +4,6 @@
 import os
 import os.path as op
 import threading
-import webbrowser
 
 from pyrevit import HOST_APP, EXEC_PARAMS, BIN_DIR
 from pyrevit import coreutils, framework, revit, versionmgr
@@ -16,6 +15,7 @@ from pyrevit.framework import Uri, UriKind, ResourceDictionary
 from . import _backend
 from . import _theme
 from . import utils
+from ._lazy import webbrowser
 from ._theme import (  # noqa: F401
     _BRAND_ACCENT,
     _BRAND_DARK,

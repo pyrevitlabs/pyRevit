@@ -3,7 +3,8 @@
 ``__all__`` here is the single list of names both engines export. It includes
 the engine-neutral names ``pyrevit.forms`` re-exported before the engine split
 (constants, pyrevit helpers, framework namespaces and standard modules), so
-both engines keep them. The IronPython facade adds only the IronPython-only
+both engines keep them; ``colors`` and ``webbrowser`` are stand-ins from
+``_lazy``. The IronPython facade adds only the IronPython-only
 legacy names on top; CPython exports exactly this list and reports anything
 else as unsupported. ``warning`` and ``set_data_context`` are imported here
 but left out of ``__all__``; the facade exposes them as attributes only.
@@ -20,7 +21,6 @@ import re
 import string
 import sys
 import threading
-import webbrowser
 from collections import OrderedDict
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DOCS, BIN_DIR
@@ -28,7 +28,7 @@ from pyrevit import PyRevitCPythonNotSupported, PyRevitException
 from pyrevit import coreutils, framework, revit, versionmgr, UI, DB
 from pyrevit.api import AdWindows
 from pyrevit.compat import IRONPY, safe_strtype, get_elementid_value_func
-from pyrevit.coreutils import applocales, colors, envvars
+from pyrevit.coreutils import applocales, envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import System, Threading, Interop, Input
 from pyrevit.framework import Forms, Controls, Documents, Media
@@ -38,6 +38,7 @@ from pyrevit.labs import Common
 from pyrevit.userconfig import user_config
 
 from . import toaster, utils
+from ._lazy import colors, webbrowser
 from .base import (
     DEFAULT_CMDSWITCHWND_WIDTH,
     DEFAULT_INPUTWINDOW_HEIGHT,
