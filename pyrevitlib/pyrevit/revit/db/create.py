@@ -417,7 +417,7 @@ def _drain_finalizers_before_family_load():
         Call this immediately before every Revit family load. These releases
         discard posted messages while a family loads, so a finalizer that needs
         the UI thread to release a COM object then waits forever, and Revit
-        freezes in its end-of-command garbage collection (pyRevit #4500).
+        freezes in its end-of-command garbage collection (pyRevit #4391).
     """
     if HOST_APP.is_older_than(2025):
         framework.System.GC.Collect()

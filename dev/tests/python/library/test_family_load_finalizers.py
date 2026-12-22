@@ -1,4 +1,4 @@
-"""Regression checks for #4500: finalizers are drained before a family load.
+"""Regression checks for #4391: finalizers are drained before a family load.
 
 Runs the family load helpers from ``create.py`` with stubbed Revit objects.
 """
@@ -77,7 +77,7 @@ CALLS = {
 
 @pytest.mark.regression
 class FamilyLoadFinalizerTests(unittest.TestCase):
-    """Revit 2024 and older drop finalizer calls posted during a load (#4500)."""
+    """Revit 2024 and older drop finalizer calls posted during a load (#4391)."""
 
     def test_revit_2024_drains_finalizers_right_before_each_load(self):
         for name, call in CALLS.items():
