@@ -175,6 +175,13 @@
       R.negative_leading_decimals = core.fillSeries(["-.5", "-.3"], 2);
       R.leading_decimal_with_unit = core.fillSeries([".5 m", ".7 m"], 1);
       R.dotted_text_counts_its_number = core.fillSeries(["Rev.5", "Rev.7"], 2);
+      R.exponent_pair = core.fillSeries(["1e3", "1e4"], 2);
+      R.exponent_single = core.fillSeries(["1e3"], 2);
+      R.exponent_inverted = core.fillSeries(["1.5E-4"], 2, { invert: true });
+      R.exponent_with_unit = core.fillSeries(["1e3 mm", "1e4 mm"], 2);
+      R.exponent_among_plain = core.fillSeries(["100", "1e3"], 2);
+      R.exponent_comma = core.fillSeries(["1,5e3"], 2, { decimal: "," });
+      R.letter_e_inside_text = core.fillSeries(["Level 1E3"], 2);
       return R;
     },
 

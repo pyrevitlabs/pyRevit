@@ -71,6 +71,7 @@ def run_scenario(browser, name):
                 "--allow-file-access-from-files",
                 "--no-first-run",
                 "--disable-extensions",
+                "--edge-skip-compat-layer-relaunch",
                 "--user-data-dir=" + profile,
                 "--window-size=1400,900",
                 "--virtual-time-budget=4000",
@@ -239,6 +240,18 @@ class AttributeGridPageTests(unittest.TestCase):
         self.assertEqual(result["mixed"], ["A1", "B2"])
         self.assertEqual(result["negative"], ["-5", "-7"])
         self.assertEqual(result["hyphen_id"], ["A-6", "A-7"])
+
+    @pytest.mark.regression
+    def test_fill_copies_numbers_written_with_an_exponent(self):
+        """Regression for review comment r4985693703 on pull request #4242."""
+        result = self.scenario("core_fill")
+        self.assertEqual(result["exponent_pair"], ["1e3", "1e4"])
+        self.assertEqual(result["exponent_single"], ["1e3", "1e3"])
+        self.assertEqual(result["exponent_inverted"], ["1.5E-4", "1.5E-4"])
+        self.assertEqual(result["exponent_with_unit"], ["1e3 mm", "1e4 mm"])
+        self.assertEqual(result["exponent_among_plain"], ["100", "1e3"])
+        self.assertEqual(result["exponent_comma"], ["1,5e3", "1,5e3"])
+        self.assertEqual(result["letter_e_inside_text"], ["Level 1E4", "Level 1E5"])
 
     @pytest.mark.regression
     def test_fill_never_counts_on_from_part_of_a_grouped_number(self):

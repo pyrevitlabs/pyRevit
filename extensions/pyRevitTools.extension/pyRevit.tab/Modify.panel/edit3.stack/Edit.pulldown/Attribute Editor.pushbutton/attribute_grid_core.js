@@ -14,6 +14,7 @@
     ",": /^([\s\S]*?)(\d+(?:,\d+)?)(\D*)$/,
   };
   const ENDS_IN_DIGIT_GROUP = { ".": /\d[,\s]$/, ",": /\d[.\s]$/ };
+  const EXPONENT_NUMBER = /^\s*[+-]?(\d+([.,]\d*)?|[.,]\d+)[eE][+-]?\d+(\s+\D*)?$/;
 
   function quotedFieldEnd(source, start) {
     for (let i = start + 1; i < source.length; i++) {
@@ -71,6 +72,7 @@
   }
 
   function splitNumber(text, decimal) {
+    if (EXPONENT_NUMBER.test(String(text))) return null;
     const mark = decimal === "," ? "," : ".";
     const match = SERIES_NUMBER[mark].exec(String(text));
     if (!match || isCutFromGroupedNumber(match[1], match[2], mark)) return null;
