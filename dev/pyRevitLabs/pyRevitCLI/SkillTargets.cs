@@ -114,7 +114,7 @@ namespace pyRevitCLI {
             new Dictionary<string, (string[] Project, string[] User, string ReadBy)>(StringComparer.OrdinalIgnoreCase) {
                 ["agents"] = (new[] { ".agents", "skills" }, new[] { ".agents", "skills" }, "opencode, Codex, Antigravity (project), Cursor, VS Code, GitHub Copilot"),
                 ["antigravity"] = (new[] { ".agents", "skills" }, new[] { ".gemini", "config", "skills" }, "Antigravity"),
-                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }, "Claude Code, opencode, Cursor, VS Code"),
+                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }, "Claude Code, opencode, Cursor, VS Code, GitHub Copilot (project)"),
                 ["copilot"] = (new[] { ".github", "skills" }, new[] { ".copilot", "skills" }, "VS Code, GitHub Copilot"),
                 ["opencode"] = (new[] { ".opencode", "skills" }, new[] { ".config", "opencode", "skills" }, "opencode"),
             };

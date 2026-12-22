@@ -99,6 +99,8 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
     one `pyrevit mcp install claude --project` writes, so the Copilot project install is refused
     there and prints what to add to `.mcp.json` by hand. A `pyrevit` entry in `.mcp.json` also
     wins over the user-level one, and without `timeout` it keeps the 30-second default.
+    `pyrevit mcp uninstall copilot --project` removes only the `.github/mcp.json` entry and fails
+    while `.mcp.json` lists `pyrevit`, so remove that one by hand.
     `agent setup` counts Copilot as installed when it finds the desktop app or the `copilot`
     command; the `copilot` launcher that VS Code puts on `PATH` doesn't count.
 

@@ -236,9 +236,11 @@ public class AgentSetupDetectionTests : IDisposable {
         Assert.Equal(RegistrationState.RegisteredHere, Client("Copilot").GetRegistration(home, appData));
     }
 
-    [Fact]
-    public void ARelativeCopilotHomeIsReadAsAnotherInstallSoNothingIsReplacedOnAGuess() {
-        CopilotMcpClient.CopilotHomeOverride = () => "some-relative-folder";
+    [Theory]
+    [InlineData("some-relative-folder")]
+    [InlineData("C:.copilot")]
+    public void ARelativeCopilotHomeIsReadAsAnotherInstallSoNothingIsReplacedOnAGuess(string configured) {
+        CopilotMcpClient.CopilotHomeOverride = () => configured;
 
         Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Copilot").GetRegistration(home, appData));
     }

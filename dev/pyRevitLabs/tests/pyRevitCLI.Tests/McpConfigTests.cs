@@ -352,6 +352,19 @@ public class McpProjectConfigTests : IDisposable {
         Assert.Equal(bare, File.ReadAllText(Path.Combine(project, ".github", "mcp.json")));
     }
 
+    [Theory]
+    [InlineData("{\"mcpServers\":{\"pyrevit\":{\"command\":\"x\"}}}", ".mcp.json")]
+    [InlineData("{\"pyrevit\":{\"command\":\"x\"}}", ".github/mcp.json")]
+    public void CopilotProjectUninstallDoesNotReportAnEntryItLeavesAsRemoved(string content, string file) {
+        var parts = file.Split('/');
+        Write(content, parts);
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("remove that entry by hand", refused.Message);
+        Assert.Equal(content, File.ReadAllText(Path.Combine(project, Path.Combine(parts))));
+    }
+
     [Fact]
     public void InstallingKeepsOtherServersAndOtherKeys() {
         Write("{\"theme\":\"dark\",\"mcpServers\":{\"other\":{\"command\":\"x\"}}}", ".cursor", "mcp.json");

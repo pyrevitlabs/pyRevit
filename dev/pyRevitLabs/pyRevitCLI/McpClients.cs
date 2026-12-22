@@ -1104,7 +1104,8 @@ namespace pyRevitCLI {
     /// Copilot in VS Code does not read these files; <see cref="VSCodeMcpClient"/> covers it.
     /// Copilot ignores <c>.github/mcp.json</c> when the same folder has a <c>.mcp.json</c>, so a project install is
     /// refused there. The project registration stays out of <c>.mcp.json</c> because that file is Claude Code's
-    /// project config, where the two entries would replace and remove each other.
+    /// project config, where the two entries would replace and remove each other. For the same reason a project
+    /// uninstall only reports an entry there, and fails while either project file still lists one Copilot reads.
     /// <para>
     /// <c>COPILOT_HOME</c> follows the <c>CODEX_HOME</c> rule: unset or blank means <c>~/.copilot</c>; an absolute
     /// value is read, and edited only when it is inside the profile; a relative value blocks the user-level
@@ -1159,7 +1160,7 @@ namespace pyRevitCLI {
         }
 
         private void RejectIgnoredProjectConfig(string command) {
-            var preferred = Path.Combine(Environment.CurrentDirectory, ".mcp.json");
+            var preferred = PreferredProjectConfigPath();
             if (!File.Exists(preferred))
                 return;
             var server = PyRevitCLIAgentCmds.McpServerName;
@@ -1167,6 +1168,25 @@ namespace pyRevitCLI {
                 $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, set "
                 + $"\"timeout\": {ToolTimeoutSeconds * 1000} on the \"{server}\" entry under \"mcpServers\", adding the entry if there is none:\n"
                 + $"\"{server}\": {Entry(command).ToString(Formatting.Indented)}");
+        }
+
+        protected override void RemoveRegistration(bool project) {
+            base.RemoveRegistration(project);
+            if (project)
+                RejectRemainingProjectRegistration();
+        }
+
+        private void RejectRemainingProjectRegistration() {
+            var server = PyRevitCLIAgentCmds.McpServerName;
+            foreach (var path in new[] { PreferredProjectConfigPath(), ProjectConfigPath() }) {
+                var config = PyRevitCLIAgentCmds.TryReadJson(path);
+                if (config?["mcpServers"]?[server] != null || config?[server] != null)
+                    throw new PyRevitException($"{path} still lists \"{server}\", which Copilot reads; remove that entry by hand.");
+            }
+        }
+
+        private static string PreferredProjectConfigPath() {
+            return Path.Combine(Environment.CurrentDirectory, ".mcp.json");
         }
 
         protected override string ProjectConfigPath() {
@@ -1193,7 +1213,7 @@ namespace pyRevitCLI {
 
         private static bool CopilotHomeIsRelative() {
             var configured = CopilotHomeOverride();
-            return !string.IsNullOrWhiteSpace(configured) && !Path.IsPathRooted(configured);
+            return !string.IsNullOrWhiteSpace(configured) && !Path.IsPathFullyQualified(configured);
         }
 
         private static string ConfigDirectory(string home) {
