@@ -224,6 +224,8 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(error!.Message, Does.Contain("evil.example.net").And.Not.Contain("secret"));
         }
 
+        /// <summary>A 401 in the repository name does not turn the redirect error into "access denied" (#4555).</summary>
+        [Category("Regression")]
         [TestCase("tool")]
         [TestCase("tool401")]
         public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials(string repoName) {
@@ -253,7 +255,9 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
         }
 
+        /// <summary>A 401 in the folder name does not turn the clone error into "access denied" (#4555).</summary>
         [Test]
+        [Category("Regression")]
         public void Clone_IntoAnOccupiedFolderNamedLikeAStatusCode_ReportsTheFolderInsteadOfAccessDenied() {
             var occupied = Path.Combine(rootPath, "project401");
             Directory.CreateDirectory(occupied);
