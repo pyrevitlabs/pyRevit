@@ -224,8 +224,9 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(error!.Message, Does.Contain("evil.example.net").And.Not.Contain("secret"));
         }
 
-        [Test]
-        public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials() {
+        [TestCase("tool")]
+        [TestCase("tool401")]
+        public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials(string repoName) {
             using var redirecting = new HttpListener();
             using var challenging = new HttpListener();
             var redirectingPort = StartOnFreePort(redirecting, "127.0.0.1");
@@ -242,7 +243,7 @@ namespace pyRevitLabs.Common.Tests {
                 context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
             });
             using (var clone = new Repository(clonePath))
-                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/tool.git");
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
 
             var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
                 clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
@@ -250,6 +251,17 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
             lock (authorizationHeaders)
                 Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        [Test]
+        public void Clone_IntoAnOccupiedFolderNamedLikeAStatusCode_ReportsTheFolderInsteadOfAccessDenied() {
+            var occupied = Path.Combine(rootPath, "project401");
+            Directory.CreateDirectory(occupied);
+            File.WriteAllText(Path.Combine(occupied, "existing.txt"), "existing");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.Clone(upstreamPath, branchName, occupied, null));
+
+            Assert.That(error!.Message, Does.Contain("project401").And.Not.Contain("Access denied"));
         }
 
         private static int StartOnFreePort(HttpListener listener, string host) {
