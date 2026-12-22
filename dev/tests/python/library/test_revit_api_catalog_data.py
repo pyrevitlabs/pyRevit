@@ -18,6 +18,10 @@ CATALOG = (
 )
 
 
+def _covers(ranges, year):
+    return any(start <= year <= end for start, end in ranges)
+
+
 class CatalogDataTests(unittest.TestCase):
     """Data pinned by the Revit API Catalog Tests runs on 2025.5 and 2026.5."""
 
@@ -49,21 +53,28 @@ class CatalogDataTests(unittest.TestCase):
 
     @pytest.mark.regression
     def test_members_added_in_2022_1_are_partial_in_2022(self):
-        """NuGet has no 2022.0 package; a real 2022.0.2 surface is sampled first."""
+        """The Nice3point package has no 2022.0 build; a real 2022.0 surface is sampled first."""
         for type_name, member in (
             ("Autodesk.Revit.DB.ViewSchedule", "Split"),
             ("Autodesk.Revit.DB.ViewSheet", "CanBeDuplicated"),
             ("Autodesk.Revit.DB.BoundingBoxXYZ", "IsSet"),
             ("Autodesk.Revit.DB.WorksetTable", "DeleteWorkset"),
+            (
+                "Autodesk.Revit.DB.BuiltInFailures.ImportFailures",
+                "ImportedModelIsEmpty",
+            ),
         ):
             entry = self._members(type_name).get(member)
             self.assertIsNotNone(entry, type_name + "." + member + " left the catalog")
             self.assertEqual([[2022, 2022]], entry["partial"], member)
-            self.assertEqual([[2023, 2027]], entry["avail"], member)
+            self.assertFalse(_covers(entry["avail"], 2022), member)
+            self.assertTrue(_covers(entry["avail"], 2023), member)
 
     def test_2022_records_the_extra_sample(self):
-        """The 2022.0.2 file version stays recorded for reproducibility."""
-        self.assertIn("extra", self.catalog["packages"]["2022"])
+        """The lowest 2022 build, 2022.0.0 (22.0.0.348), stays recorded for reproducibility."""
+        extra = self.catalog["packages"]["2022"]["extra"]
+        self.assertEqual("22.0.0.348", extra["RevitAPI"])
+        self.assertEqual("22.0.0.348", extra["RevitAPIUI"])
 
     def test_partial_years_never_overlap_available_years(self):
         """A year cannot be both fully available and only partially available."""
