@@ -201,7 +201,7 @@ new Revit release (or an update that deprecates API) ships:
 
 ```bash
 pip install dnfile pefile
-python dev/checks/build_revit_api_catalog.py --extra-sample "2022=C:/Program Files/Autodesk/Revit 2022/RevitAPI.dll"
+python dev/checks/build_revit_api_catalog.py --extra-sample "2022=<SDK 2022.0.0 folder>/RevitAPI.dll"
 python -m pytest dev/tests/python/tooling/test_check_revit_api_compat.py
 python dev/checks/check_revit_api_compat.py --baseline
 ```
@@ -217,13 +217,13 @@ look available for all of 2022. `--extra-sample YEAR=path` (one per year) sample
 file version under `packages["2022"]["extra"]`.
 The committed sample is the lowest 2022 build, 2022.0.0 (22.0.0.348), so the catalog
 holds for every 2022.x; the public `Autodesk.Revit.SDK` 2022.0.0 NuGet package ships
-those signed DLLs. Sample those, not a later 2022.0.x install: a later build has APIs
+those signed DLLs: download the `.nupkg` (a zip) and extract `RevitAPI.dll` and `RevitAPIUI.dll`
+into an empty folder, then pass that folder in `--extra-sample` as above. Sample those, not a later 2022.0.x install: a later build has APIs
 that 2022.0.0 lacks (for example `ImportedModelIsEmpty`), so they would look available
 for every 2022 build.
-The generator warns about any year without a `YEAR.0.x` sample. A maintainer
-without Revit 2022 installed sees that warning for 2022 and gets 2022.1
-additions marked available all year, so do not regenerate from scratch without
-that DLL.
+The generator warns about any year without a `YEAR.0.x` sample. Without
+`--extra-sample` it warns for 2022 and marks 2022.1 additions available all
+year, so do not regenerate from scratch without the SDK 2022.0.0 DLLs.
 
 Regeneration also drops the manual 2025 and 2026 `partial` of
 `ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`). Re-apply both

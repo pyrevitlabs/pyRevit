@@ -37,10 +37,12 @@ Important:
     The Nice3point package this generator reads has no Revit 2022.0.x build:
     its earliest 2022 sample is 2022.1,
     so members added in 2022.1 would look available for all of 2022. Pass the
-    real 2022.0 assemblies from an install as an extra first sample
-    (``RevitAPIUI.dll`` is read from the same folder):
+    lowest 2022 build, 2022.0.0 (22.0.0.348), as an extra first sample: the signed
+    DLLs of the ``Autodesk.Revit.SDK`` 2022.0.0 package on nuget.org, extracted into an
+    empty folder (``RevitAPIUI.dll`` is read from the same folder). A later 2022.0.x
+    install has APIs that 2022.0.0 lacks, so do not sample one:
 
-        python dev/checks/build_revit_api_catalog.py --extra-sample 2022=<Revit 2022 folder>/RevitAPI.dll
+        python dev/checks/build_revit_api_catalog.py --extra-sample 2022=<SDK 2022.0.0 folder>/RevitAPI.dll
 
     Its file version is recorded under ``packages["2022"]["extra"]``. The
     generator warns about any year whose earliest sample is not ``YEAR.0.x``.
@@ -985,9 +987,9 @@ def main():
         "--extra-sample",
         action="append",
         metavar="YEAR=RevitAPI.dll",
-        help="installed RevitAPI.dll sampled first for that year (RevitAPIUI.dll "
-        "is read beside it); use it for YEAR.0 builds that are not on NuGet; "
-        "one per year",
+        help="RevitAPI.dll of the lowest YEAR.0 build, sampled first for that year "
+        "(RevitAPIUI.dll is read beside it); for 2022 use the Autodesk.Revit.SDK "
+        "2022.0.0 DLLs (22.0.0.348), not a later install; one per year",
     )
     parser.add_argument("--output", type=Path, default=CATALOG_PATH)
     args = parser.parse_args()
