@@ -59,7 +59,9 @@ class RunnerFailureTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "unexpected successes=1"):
             assertion(SimpleNamespace(__name__="fixture"))
 
-    def _run_button(self, temp_dir, hosted_dir, write_error=None):
+    def _run_button(
+        self, temp_dir, hosted_dir, write_error=None, junit_path=None, bad_import=False
+    ):
         result = SimpleNamespace(
             wasSuccessful=lambda: True,
             unexpectedSuccesses=["case"],
@@ -78,7 +80,9 @@ class RunnerFailureTests(unittest.TestCase):
 
         runner.run_module_tests = run_module_tests
         _load_function("was_successful", runner.__dict__)
-        Path(hosted_dir, "test_fixture.py").write_text("", encoding="utf-8")
+        Path(hosted_dir, "test_fixture.py").write_text(
+            'raise ImportError("boom")' if bad_import else "", encoding="utf-8"
+        )
         package = ModuleType("pyrevit.unittests")
         package.__path__ = [hosted_dir]
         package.runner = runner
@@ -86,10 +90,11 @@ class RunnerFailureTests(unittest.TestCase):
             "pyrevit": ModuleType("pyrevit"),
             "pyrevit.unittests": package,
             "pyrevit.unittests.runner": runner,
-            "pyrevit.unittests.test_fixture": ModuleType(
-                "pyrevit.unittests.test_fixture"
-            ),
         }
+        if not bad_import:
+            modules["pyrevit.unittests.test_fixture"] = ModuleType(
+                "pyrevit.unittests.test_fixture"
+            )
         modules["pyrevit"].unittests = package
         for name, path in (("junit", JUNIT), ("summary", SUMMARY)):
             module = ModuleType("pyrevit.unittests." + name)
@@ -109,7 +114,9 @@ class RunnerFailureTests(unittest.TestCase):
             patch.object(sys, "stdout", stdout),
         ):
             os.environ.pop("PYREVIT_TEST_JUNIT_PATH", None)
-            with self.assertRaisesRegex(AssertionError, "test_fixture"):
+            if junit_path is not None:
+                os.environ["PYREVIT_TEST_JUNIT_PATH"] = junit_path
+            with self.assertRaisesRegex(AssertionError, "test_fixture") as raised:
                 exec(
                     compile(
                         RUN_ALL_SCRIPT.read_text(encoding="utf-8"),
@@ -118,6 +125,8 @@ class RunnerFailureTests(unittest.TestCase):
                     ),
                     {"__name__": "__main__"},
                 )
+            self.junit_path_after = os.environ.get("PYREVIT_TEST_JUNIT_PATH")
+            self.error_message = str(raised.exception)
         return stdout.getvalue()
 
     def test_run_all_button_fails_on_unexpected_success(self):
@@ -140,6 +149,42 @@ class RunnerFailureTests(unittest.TestCase):
             self.assertEqual(summary["failures"], 0)
             self.assertEqual(summary["unexpected_successes"], 1)
             self.assertIn("failures=0 errors=0 unexpected=1", output)
+
+    def test_run_all_button_restores_an_unset_junit_path(self):
+        """Later test runs must not write into the Run All Tests report."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            self._run_button(hosted_dir, hosted_dir)
+        self.assertIsNone(self.junit_path_after)
+
+    def test_run_all_button_restores_an_explicit_junit_path(self):
+        """An explicit path is honoured and still set afterwards."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            chosen = os.path.join(hosted_dir, "chosen.xml")
+            self._run_button(hosted_dir, hosted_dir, junit_path=chosen)
+        self.assertEqual(self.junit_path_after, chosen)
+
+    def test_run_all_button_restores_the_junit_path_when_a_module_fails(self):
+        """A module error must not leave the variable behind."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            self._run_button(hosted_dir, hosted_dir, write_error=OSError("x"))
+        self.assertIsNone(self.junit_path_after)
+
+    def test_run_all_button_error_carries_counts_and_summary_path(self):
+        """The inline failure message of an agent run holds the verdict."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            self._run_button(hosted_dir, hosted_dir)
+        self.assertIn("tests=1 failures=0 errors=0 unexpected=1", self.error_message)
+        self.assertIn("pyrevit-unit-tests-summary.json", self.error_message)
+
+    def test_run_all_button_records_a_module_that_fails_to_import(self):
+        """The XML must not read all green when a module cannot import."""
+        with tempfile.TemporaryDirectory() as hosted_dir:
+            self._run_button(hosted_dir, hosted_dir, bad_import=True)
+            suite = ElementTree.parse(
+                Path(hosted_dir, "pyrevit-unit-tests.xml")
+            ).getroot()
+        self.assertEqual(suite.get("name"), "pyrevit.unittests.test_fixture")
+        self.assertEqual(suite.get("errors"), "1")
 
     def test_run_all_button_keeps_the_verdict_when_summary_is_unwritable(self):
         """A temp folder that rejects the summary must not hide the failure."""
