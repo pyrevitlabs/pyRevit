@@ -429,4 +429,24 @@
     <system:String x:Key="Agent.Changed">Die Agent-Host-Einstellung wurde geändert. pyRevit muss neu geladen werden, damit die Änderung wirksam wird. Möchten Sie jetzt neu laden?</system:String>
     <system:String x:Key="Agent.InstallDone">Der pyRevit-MCP-Server wurde bei {} registriert. Starten Sie den Client neu, um die pyRevit-Werkzeuge zu verwenden.</system:String>
     <system:String x:Key="Agent.InstallFailed">Der pyRevit-MCP-Server konnte nicht bei {} registriert werden.</system:String>
+
+    <system:String x:Key="Search.Placeholder">Einstellungen durchsuchen</system:String>
+    <system:String x:Key="Search.NoResults">Keine Einstellung passt zur Suche.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade Geschwindigkeit schnell langsam aktualisieren Aktualisierung</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows Entwickler Entwicklung experimentell</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json Zwischenspeicher leeren</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks Umgebungsvariablen</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting Protokoll Protokollierung Fehlersuche Meldungen</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning Startprüfung Speicherplatz Festplatte Warnung</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot KI Assistent</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection Nutzung Statistik Datenschutz Überwachung</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone Revit-Version installieren aktivieren deaktivieren</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization Sprache Übersetzung</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex Farbe Farben Registerkarte</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip Ausgabe Fenster Bildschirm</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search Erweiterung Ordner Verzeichnis Pfad</system:String>
 </ResourceDictionary>

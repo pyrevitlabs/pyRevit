@@ -431,4 +431,24 @@
     <system:String x:Key="Agent.Changed">Настройка хоста агентов изменена. Чтобы изменение вступило в силу, нужно перезагрузить pyRevit. Перезагрузить сейчас?</system:String>
     <system:String x:Key="Agent.InstallDone">MCP-сервер pyRevit зарегистрирован в {}. Перезапустите его, чтобы начать использовать инструменты pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">Не удалось зарегистрировать MCP-сервер pyRevit в {}.</system:String>
+
+    <system:String x:Key="Search.Placeholder">Поиск настроек</system:String>
+    <system:String x:Key="Search.NoResults">Нет настроек, соответствующих запросу.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade скорость быстро медленно обновление</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows разработчик разработка экспериментальный</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json кэш кеш очистить</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks переменные окружения среды</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting журнал лог отладка ошибки сообщения</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning проверка запуск диск место предупреждение</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot ИИ ассистент помощник</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection использование статистика конфиденциальность отслеживание</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone версия установить включить отключить</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization язык перевод локализация</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex цвет вкладки</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip вывод окно монитор экран</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search расширение папка каталог путь плагин</system:String>
 </ResourceDictionary>

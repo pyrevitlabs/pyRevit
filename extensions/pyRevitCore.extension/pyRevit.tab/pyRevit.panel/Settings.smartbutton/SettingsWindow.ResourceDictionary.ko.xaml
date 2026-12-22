@@ -423,4 +423,24 @@
     <system:String x:Key="Agent.Changed">에이전트 호스트 설정이 변경되었습니다. 변경 사항을 적용하려면 pyRevit을 다시 로드해야 합니다. 지금 다시 로드하시겠습니까?</system:String>
     <system:String x:Key="Agent.InstallDone">pyRevit MCP 서버를 {}에 등록했습니다. pyRevit 도구를 사용하려면 다시 시작하세요.</system:String>
     <system:String x:Key="Agent.InstallFailed">pyRevit MCP 서버를 {}에 등록하지 못했습니다.</system:String>
+
+    <system:String x:Key="Search.Placeholder">설정 검색</system:String>
+    <system:String x:Key="Search.NoResults">검색과 일치하는 설정이 없습니다.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade 속도 성능 빠르게 느림 업데이트</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows 개발자 개발 실험</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json 캐시 삭제 초기화</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks 환경 변수</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting 로그 디버그 오류 메시지</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning 시작 검사 디스크 공간 경고</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot AI 에이전트 도우미</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection 사용 통계 개인정보 추적</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone 버전 설치 활성화 비활성화</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization 언어 번역</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex 색상 색 탭</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip 출력 창 모니터 화면</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search 확장 폴더 경로 플러그인</system:String>
 </ResourceDictionary>
