@@ -5,7 +5,7 @@ linter reads the committed ``pyrevitlib/pyrevit/agent/revit_api_catalog.json`` a
 offline. Rerun this when a new Revit release (or a point release that
 deprecates API) ships, then commit the regenerated catalog:
 
-    pip install dnfile
+    pip install dnfile pefile
     python dev/checks/build_revit_api_catalog.py
 
 Ground truth is the shipped API itself, not scraped documentation: for every
@@ -33,6 +33,16 @@ Important:
     that year both have the API, because users run any update. Years where
     only one of them has it are recorded under ``partial``; the linter treats
     them as missing, since a ``HOST_APP`` year check cannot tell updates apart.
+
+    NuGet has no Revit 2022.0.x package: its earliest 2022 sample is 2022.1,
+    so members added in 2022.1 would look available for all of 2022. Pass the
+    real 2022.0 assemblies from an install as an extra first sample
+    (``RevitAPIUI.dll`` is read from the same folder):
+
+        python dev/checks/build_revit_api_catalog.py --extra-sample 2022=<Revit 2022 folder>/RevitAPI.dll
+
+    Its file version is recorded under ``packages["2022"]["extra"]``. The
+    generator warns about any year whose earliest sample is not ``YEAR.0.x``.
 
     Presence includes inherited members: Autodesk moves members between a
     class and its base (``*EditScope.IsPermitted`` went to ``EditScope`` in
@@ -118,6 +128,120 @@ def _stable_versions_per_year(package_id, years):
         earliest, latest = found[0][1], found[-1][1]
         result[year] = [earliest] if earliest == latest else [earliest, latest]
     return result
+
+
+def parse_extra_samples(values):
+    """Parse ``YEAR=path/to/RevitAPI.dll`` options into ``{year: Path}``.
+
+    Raises:
+        CatalogBuildError: a value is not ``YEAR=path`` or a year repeats.
+    """
+    parsed = {}
+    for value in values or []:
+        year, separator, path = value.partition("=")
+        if not separator or not year.strip().isdigit() or not path:
+            raise CatalogBuildError("--extra-sample expects YEAR=path, got " + value)
+        if int(year) in parsed:
+            raise CatalogBuildError("one --extra-sample per year, got two for " + year)
+        parsed[int(year)] = Path(path)
+    return parsed
+
+
+def _installed_assemblies(api_dll):
+    """Return the RevitAPI/RevitAPIUI paths beside ``api_dll``, all of which must exist."""
+    dlls = {assembly: api_dll.with_name(assembly + ".dll") for assembly in PACKAGES}
+    for dll in dlls.values():
+        if not dll.is_file():
+            raise CatalogBuildError("missing " + str(dll))
+    return dlls
+
+
+def validate_extra_sample(year, api_dll):
+    """Check an ``--extra-sample`` pair exists and is a build of ``year``.
+
+    Raises:
+        CatalogBuildError: a DLL is missing or its file version major is not
+            ``year - 2000``.
+    """
+    for dll in _installed_assemblies(api_dll).values():
+        major = _file_version(dll).split(".")[0]
+        if major != str(year - 2000):
+            raise CatalogBuildError("{} is Revit {}.x, not {}".format(dll, major, year))
+
+
+def _dot_zero_prefixes(year):
+    return ("{}.0.".format(year), "{}.0.".format(year - 2000))
+
+
+def years_missing_a_dot_zero_sample(package_versions):
+    """Return the years with no ``YEAR.0.x`` sample, extra samples included.
+
+    NuGet versions read ``2022.0.x``; an installed assembly's file version
+    reads ``22.0.x.y``.
+    """
+    return [
+        year
+        for year, versions in sorted(package_versions.items())
+        if not any(
+            versions.get(label)
+            and all(
+                v.startswith(_dot_zero_prefixes(year)) for v in versions[label].values()
+            )
+            for label in ("extra", "earliest")
+        )
+    ]
+
+
+def missing_dot_zero_warning(year):
+    """Return the warning text for a year with no ``YEAR.0.x`` sample."""
+    return (
+        "warning: earliest {0} sample is not {0}.0.x; members added in later "
+        "updates look available all year. Pass --extra-sample {0}=RevitAPI.dll"
+    ).format(year)
+
+
+def _file_version(dll_path):
+    """Return the Win32 file version string of an assembly.
+
+    Raises:
+        CatalogBuildError: pefile is missing or the file has no version info.
+    """
+    try:
+        import pefile
+    except ImportError:
+        raise CatalogBuildError(
+            "reading an installed assembly needs the 'pefile' package: "
+            "pip install pefile"
+        )
+    try:
+        pe = pefile.PE(str(dll_path), fast_load=True)
+    except pefile.PEFormatError as err:
+        raise CatalogBuildError("not a PE file: {} ({})".format(dll_path, err))
+    try:
+        pe.parse_data_directories(
+            directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]]
+        )
+        info = pe.VS_FIXEDFILEINFO[0]
+    except (AttributeError, IndexError):
+        raise CatalogBuildError("no file version in " + str(dll_path))
+    finally:
+        pe.close()
+    return "{}.{}.{}.{}".format(
+        info.FileVersionMS >> 16,
+        info.FileVersionMS & 0xFFFF,
+        info.FileVersionLS >> 16,
+        info.FileVersionLS & 0xFFFF,
+    )
+
+
+def _load_installed_surface(api_dll):
+    """Merged surface and file versions of an installed RevitAPI/RevitAPIUI pair."""
+    merged = {}
+    versions = {}
+    for assembly, dll in _installed_assemblies(api_dll).items():
+        merged.update(read_surface(dll.read_bytes()))
+        versions[assembly] = _file_version(dll)
+    return merged, versions
 
 
 def _download(package_id, version, cache_dir):
@@ -856,8 +980,24 @@ def main():
         default=Path(tempfile.gettempdir()) / "pyrevit-revit-api-catalog",
         help="where downloaded packages and extracted surfaces are cached",
     )
+    parser.add_argument(
+        "--extra-sample",
+        action="append",
+        metavar="YEAR=RevitAPI.dll",
+        help="installed RevitAPI.dll sampled first for that year (RevitAPIUI.dll "
+        "is read beside it); use it for YEAR.0 builds that are not on NuGet; "
+        "one per year",
+    )
     parser.add_argument("--output", type=Path, default=CATALOG_PATH)
     args = parser.parse_args()
+
+    try:
+        extra_samples = parse_extra_samples(args.extra_sample)
+        for year, api_dll in extra_samples.items():
+            validate_extra_sample(year, api_dll)
+    except CatalogBuildError as err:
+        print("error: {}".format(err), file=sys.stderr)
+        return 2
 
     try:
         import dnfile  # noqa: F401
@@ -879,6 +1019,16 @@ def main():
         print("error: no Revit API packages found", file=sys.stderr)
         return 2
 
+    unknown = sorted(set(extra_samples) - set(years))
+    if unknown:
+        print(
+            "error: --extra-sample year not generated: {}".format(
+                ", ".join(map(str, unknown))
+            ),
+            file=sys.stderr,
+        )
+        return 2
+
     samples = {}
     package_versions = {}
     for year in years:
@@ -886,15 +1036,26 @@ def main():
         labels = ("earliest", "latest")
         package_versions[year] = {}
         samples[year] = []
+        if year in extra_samples:
+            try:
+                surface, file_versions = _load_installed_surface(extra_samples[year])
+            except CatalogBuildError as err:
+                print("error: {}".format(err), file=sys.stderr)
+                return 2
+            package_versions[year]["extra"] = file_versions
+            samples[year].append(surface)
         for position, label in ((0, labels[0]), (-1, labels[1])):
             versions = {a: per_package[a][year][position] for a in PACKAGES}
             if (
-                package_versions[year]
+                "earliest" in package_versions[year]
                 and versions == package_versions[year]["earliest"]
             ):
                 continue
             package_versions[year][label] = versions
             samples[year].append(_load_surface(versions, args.cache_dir))
+
+    for year in years_missing_a_dot_zero_sample(package_versions):
+        print(missing_dot_zero_warning(year), file=sys.stderr)
 
     print(".NET {} reference packs:".format(BCL_MAJOR), file=sys.stderr)
     try:
