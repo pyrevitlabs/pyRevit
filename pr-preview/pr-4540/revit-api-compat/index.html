@@ -11988,11 +11988,13 @@ not in the Pipfile because only this step needs them.</p>
 <p>The Nice3point package the generator reads has no Revit 2022.0.x build, so the
 earliest 2022 sample would be 2022.1 and members added in 2022.1 (for example <code>ViewSchedule.Split</code>) would
 look available for all of 2022. <code>--extra-sample YEAR=path</code> (one per year) samples the real
-<code>RevitAPI.dll</code> of a 2022.0.x install first (<code>RevitAPIUI.dll</code> is read from the
-same folder) and records its file version under <code>packages["2022"]["extra"]</code>.
+<code>RevitAPI.dll</code> first (<code>RevitAPIUI.dll</code> is read from the same folder) and records its
+file version under <code>packages["2022"]["extra"]</code>.
 The committed sample is the lowest 2022 build, 2022.0.0 (22.0.0.348), so the catalog
 holds for every 2022.x; the public <code>Autodesk.Revit.SDK</code> 2022.0.0 NuGet package ships
-those signed DLLs.
+those signed DLLs. Sample those, not a later 2022.0.x install: a later build has APIs
+that 2022.0.0 lacks (for example <code>ImportedModelIsEmpty</code>), so they would look available
+for every 2022 build.
 The generator warns about any year without a <code>YEAR.0.x</code> sample. A maintainer
 without Revit 2022 installed sees that warning for 2022 and gets 2022.1
 additions marked available all year, so do not regenerate from scratch without
