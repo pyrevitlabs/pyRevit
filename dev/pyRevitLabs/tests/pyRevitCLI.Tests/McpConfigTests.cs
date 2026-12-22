@@ -317,6 +317,32 @@ public class McpProjectConfigTests : IDisposable {
     }
 
     [Fact]
+    public void CopilotGetsAProjectEntryWithAToolTimeoutOfAnHourAndLeavesClaudesFileAlone() {
+        Write("{\"mcpServers\":{}}", ".mcp.json");
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true);
+
+        var entry = Read(".github", "mcp.json")["mcpServers"]["pyrevit"];
+        Assert.Equal("local", entry.Value<string>("type"));
+        Assert.Equal(Environment.ProcessPath, entry.Value<string>("command"));
+        Assert.Equal(new[] { "mcp" }, entry["args"].Select(part => part.Value<string>()));
+        Assert.Equal(new[] { "*" }, entry["tools"].Select(tool => tool.Value<string>()));
+        Assert.Equal(3600000, entry.Value<int>("timeout"));
+        Assert.Empty((JObject)Read(".mcp.json")["mcpServers"]);
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void CopilotDoesNotHideServersListedAtTheTopLevelOfAProjectFile() {
+        const string bare = "{\"other\":{\"command\":\"x\"}}";
+        Write(bare, ".github", "mcp.json");
+
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Equal(bare, File.ReadAllText(Path.Combine(project, ".github", "mcp.json")));
+    }
+
+    [Fact]
     public void InstallingKeepsOtherServersAndOtherKeys() {
         Write("{\"theme\":\"dark\",\"mcpServers\":{\"other\":{\"command\":\"x\"}}}", ".cursor", "mcp.json");
 

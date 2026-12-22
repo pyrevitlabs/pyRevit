@@ -36,7 +36,7 @@ Names, descriptions, files and paths are bounded and validated; reparse-point pa
 
 ### Installing the skills as files
 
-Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills))
+Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills))
 can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
 
 ```
@@ -55,10 +55,10 @@ without `--scope` selects the project scope. The user folder comes from the Wind
 
 | Target | Project folder | User folder | Read by |
 |---|---|---|---|
-| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions) |
+| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | [Antigravity](https://antigravity.google/docs/skills) |
 | `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
-| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
 
 Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and

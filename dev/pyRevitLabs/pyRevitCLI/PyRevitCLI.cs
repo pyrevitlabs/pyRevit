@@ -669,6 +669,7 @@ namespace pyRevitCLI {
                         : (arguments["codex"].IsTrue || arguments["chatgpt"].IsTrue) ? McpClientKind.Codex
                         : arguments["cursor"].IsTrue ? McpClientKind.Cursor
                         : arguments["opencode"].IsTrue ? McpClientKind.OpenCode
+                        : arguments["copilot"].IsTrue ? McpClientKind.Copilot
                         : McpClientKind.VSCode;
                     if (all("install"))
                         PyRevitCLIAgentCmds.InstallMcp(client, project: arguments["--project"].IsTrue);
