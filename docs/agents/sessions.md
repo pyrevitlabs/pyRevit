@@ -74,6 +74,24 @@ default image viewer when clicked. A run whose changes pyRevit couldn't undo, an
 discarded because the agent that sent it had disconnected, say so in the row. Between requests the log marks a document added to the session, taken out or left open, each resume of the session, and each refused attempt to give agents access from outside the panel. Lookups (`get_context`, `lookup_revit_api`) are hidden unless **Show lookups** is
 on. The log lives in memory; run records stay on disk.
 
+The **Changes** tab, next to the activity log, lists what changed in each document that has
+been in a session, since the document joined or was last saved or synchronized. It shows one
+net result per element: added, modified or deleted, with its name, type, level and whether the
+agent, you or both changed it. Views, sheets, schedules, and families and types are grouped
+first, then one group per category. An element added and then deleted drops out, and undo and
+redo update the list. **All**, **Agent** and **You** filter by who made the change. Clicking
+the row of an element that still exists opens the view or selects the element; its document
+has to be the active one.
+
+*Also changed by Revit* holds what pyRevit takes for a side effect, such as walls joined to a
+new one, or a room or tag that followed another change, and the counts at the top leave it out.
+Revit doesn't say which element a change was meant for, so an element edited in the same
+transaction that adds or deletes others is listed there too.
+
+A document stays listed after it leaves the session, until it is closed. Dry runs, discarded
+runs and changes that reloading the latest central model brings in aren't listed. The list
+lives in memory and is lost when Revit closes.
+
 Model requests are refused with these error types. `ping`, `lookup_revit_api` and the
 session requests always pass.
 

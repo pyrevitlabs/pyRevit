@@ -62,6 +62,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private AgentRollbackMarker marker;
         private bool ownRollbackUnverified;
         private bool assimilationRequested;
+        private bool ownChangesKept;
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
         private readonly AgentExportFolder exportFolder;
@@ -311,6 +312,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     throw new InvalidOperationException(
                         $"Revit did not commit the run's changes (status {status}), so they are not reported as kept.");
                 Committed = true;
+                ownChangesKept = true;
             }
             foreach (var other in others.Where(IsKeepable)) {
                 other.Keep();
@@ -321,6 +323,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             assimilationRequested = true;
         }
+
+        /// <summary>
+        /// The changes the run left in documents that stay open, kept or not rolled back, the run's
+        /// own document first.
+        /// </summary>
+        public IList<(Document Document, AgentChangeSet Changes)> ChangesLeftInModels =>
+            (ownChangesKept || RollbackFailed ? new[] { (Document: doc, Changes: changes) } : new (Document Document, AgentChangeSet Changes)[0])
+                .Concat(others.Where(other => other.Kept || IsUnreverted(other)).Select(other => (other.Document, other.Changes)))
+                .Where(entry => entry.Document != null && !entry.Changes.IsEmpty)
+                .ToList();
 
         /// <summary>
         /// Describes every other document the script changed, with confirmed rollback and
@@ -770,6 +782,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly HashSet<ElementId> modified = new HashSet<ElementId>();
         private readonly HashSet<ElementId> deleted = new HashSet<ElementId>();
         private readonly List<string> transactions = new List<string>();
+        private readonly List<(IList<ElementId> Added, IList<ElementId> Modified, IList<ElementId> Deleted)> parts =
+            new List<(IList<ElementId>, IList<ElementId>, IList<ElementId>)>();
         private bool recordedAddition;
 
         public bool IsEmpty => added.Count == 0 && modified.Count == 0 && deleted.Count == 0;
@@ -777,6 +791,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public bool ChangesExistingElements => modified.Count > 0 || deleted.Count > 0;
 
         public ICollection<ElementId> Added => added.ToList();
+
+        /// <summary>The ids of each recorded transaction, oldest first, not folded together.</summary>
+        public IReadOnlyList<(IList<ElementId> Added, IList<ElementId> Modified, IList<ElementId> Deleted)> Parts => parts;
 
         public ICollection<ElementId> Touched =>
             added.Concat(modified).Distinct().ToList();
@@ -840,6 +857,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (!added.Contains(id))
                     modified.Add(id);
             transactions.AddRange(e.GetTransactionNames());
+            parts.Add((e.GetAddedElementIds().ToList(), e.GetModifiedElementIds().ToList(), e.GetDeletedElementIds().ToList()));
         }
 
         /// <summary>

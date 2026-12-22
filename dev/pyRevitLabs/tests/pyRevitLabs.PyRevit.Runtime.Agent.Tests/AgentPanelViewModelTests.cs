@@ -760,6 +760,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Record("DeclineRecording");
             }
 
+            public List<AgentDocumentChanges> ChangedDocuments { get; } = new List<AgentDocumentChanges>();
+
+            public IList<AgentDocumentChanges> Changes => ChangedDocuments;
+
+            public List<(string DocumentKey, long Id)> OpenedChanges { get; } = new List<(string, long)>();
+
+            public Action<string> OpenChangeFailure { get; private set; }
+
+            public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
+                OpenedChanges.Add((documentKey, id));
+                OpenChangeFailure = onError;
+            }
+
             private void Record(string call) {
                 if (Refusal != null)
                     throw Refusal;

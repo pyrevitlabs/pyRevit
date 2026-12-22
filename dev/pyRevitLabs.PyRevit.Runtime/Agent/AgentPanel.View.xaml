@@ -176,6 +176,54 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="Tab" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,14,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Muted}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Underline" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent" Padding="0,0,0,3">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Underline" Property="BorderBrush" Value="{DynamicResource AgentPanel.Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Foreground}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Underline" Property="Background" Value="{DynamicResource AgentPanel.ButtonHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FilterChip" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Foreground}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chrome" Background="{DynamicResource AgentPanel.Button}"
+                                BorderBrush="{DynamicResource AgentPanel.Border}" BorderThickness="1" CornerRadius="10" Padding="10,2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AgentPanel.ButtonHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AgentPanel.Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Foreground}" />
             <Setter Property="Template">
@@ -522,160 +570,282 @@
                           VerticalAlignment="Center"
                           IsChecked="{Binding Log.ShowLookups}"
                           AutomationProperties.Name="{DynamicResource AgentPanel.Log.ShowLookups}"
-                          AutomationProperties.AutomationId="AgentPanel.Log.ShowLookups">
+                          AutomationProperties.AutomationId="AgentPanel.Log.ShowLookups"
+                          Visibility="{Binding IsActivityShown, Converter={StaticResource Shown}}">
                     <TextBlock Text="{DynamicResource AgentPanel.Log.ShowLookups}" Style="{StaticResource Muted}" />
                 </CheckBox>
-                <TextBlock Text="{DynamicResource AgentPanel.Log.Title}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Tab}" GroupName="AgentPanel.Tabs"
+                                 IsChecked="{Binding IsActivityShown, Mode=TwoWay}"
+                                 AutomationProperties.Name="{DynamicResource AgentPanel.Log.Title}"
+                                 AutomationProperties.AutomationId="AgentPanel.Tab.Activity">
+                        <TextBlock Text="{DynamicResource AgentPanel.Log.Title}" FontSize="13" FontWeight="SemiBold" />
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Tab}" GroupName="AgentPanel.Tabs"
+                                 IsChecked="{Binding IsChangesShown, Mode=TwoWay}"
+                                 AutomationProperties.Name="{DynamicResource AgentPanel.Changes.Title}"
+                                 AutomationProperties.AutomationId="AgentPanel.Tab.Changes">
+                        <TextBlock Text="{DynamicResource AgentPanel.Changes.Title}" FontSize="13" FontWeight="SemiBold" />
+                    </RadioButton>
+                </StackPanel>
             </DockPanel>
 
-            <TextBlock Text="{DynamicResource AgentPanel.Log.Empty}"
-                       Style="{StaticResource Muted}"
-                       Margin="4,0,4,0"
-                       Visibility="{Binding Log.IsEmpty, Converter={StaticResource Shown}}" />
+            <StackPanel Visibility="{Binding IsActivityShown, Converter={StaticResource Shown}}">
+                <TextBlock Text="{DynamicResource AgentPanel.Log.Empty}"
+                           Style="{StaticResource Muted}"
+                           Margin="4,0,4,0"
+                           Visibility="{Binding Log.IsEmpty, Converter={StaticResource Shown}}" />
 
-            <ItemsControl ItemsSource="{Binding Log.Groups}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Margin="0,0,0,8" Visibility="{Binding IsVisible, Converter={StaticResource Shown}}">
-                            <TextBlock Text="{Binding Header}" Style="{StaticResource Heading}" Margin="4,0,4,6" />
-                            <ItemsControl ItemsSource="{Binding Entries}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Style="{StaticResource Card}"
-                                                Padding="10,8"
-                                                Margin="0,0,0,6"
-                                                Visibility="{Binding IsVisible, Converter={StaticResource Shown}}">
-                                            <StackPanel>
-                                                <Button Style="{StaticResource RowHeader}"
-                                                        Command="{Binding ToggleCommand}"
-                                                        AutomationProperties.Name="{Binding HeaderName}"
-                                                        AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Entry.{0}'}">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top">
-                                                            <Ellipse.Style>
-                                                                <Style TargetType="Ellipse">
-                                                                    <Setter Property="Fill" Value="{DynamicResource AgentPanel.Idle}" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="committed">
-                                                                            <Setter Property="Fill" Value="{DynamicResource AgentPanel.Active}" />
-                                                                        </DataTrigger>
-                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="rejected">
-                                                                            <Setter Property="Fill" Value="{DynamicResource AgentPanel.Paused}" />
-                                                                        </DataTrigger>
-                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="error">
-                                                                            <Setter Property="Fill" Value="{DynamicResource AgentPanel.Error}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Ellipse.Style>
-                                                        </Ellipse>
-                                                        <StackPanel Grid.Column="1">
-                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
-                                                            <ItemsControl ItemsSource="{Binding Flags}" Visibility="{Binding HasFlags, Converter={StaticResource Shown}}">
+                <ItemsControl ItemsSource="{Binding Log.Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,0,8" Visibility="{Binding IsVisible, Converter={StaticResource Shown}}">
+                                <TextBlock Text="{Binding Header}" Style="{StaticResource Heading}" Margin="4,0,4,6" />
+                                <ItemsControl ItemsSource="{Binding Entries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Card}"
+                                                    Padding="10,8"
+                                                    Margin="0,0,0,6"
+                                                    Visibility="{Binding IsVisible, Converter={StaticResource Shown}}">
+                                                <StackPanel>
+                                                    <Button Style="{StaticResource RowHeader}"
+                                                            Command="{Binding ToggleCommand}"
+                                                            AutomationProperties.Name="{Binding HeaderName}"
+                                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Entry.{0}'}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top">
+                                                                <Ellipse.Style>
+                                                                    <Style TargetType="Ellipse">
+                                                                        <Setter Property="Fill" Value="{DynamicResource AgentPanel.Idle}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding StatusKind}" Value="committed">
+                                                                                <Setter Property="Fill" Value="{DynamicResource AgentPanel.Active}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding StatusKind}" Value="rejected">
+                                                                                <Setter Property="Fill" Value="{DynamicResource AgentPanel.Paused}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding StatusKind}" Value="error">
+                                                                                <Setter Property="Fill" Value="{DynamicResource AgentPanel.Error}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Ellipse.Style>
+                                                            </Ellipse>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
+                                                                <ItemsControl ItemsSource="{Binding Flags}" Visibility="{Binding HasFlags, Converter={StaticResource Shown}}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <TextBlock Text="{Binding}" Foreground="{DynamicResource AgentPanel.Paused}" TextWrapping="Wrap" />
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Button>
+
+                                                    <Button Style="{StaticResource RowHeader}"
+                                                            Command="{Binding Capture.OpenCommand}"
+                                                            AutomationProperties.Name="{Binding Capture.Caption}"
+                                                            AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Capture.{0}'}"
+                                                            HorizontalAlignment="Left"
+                                                            Margin="16,6,0,0"
+                                                            Visibility="{Binding HasCapture, Converter={StaticResource Shown}}">
+                                                        <StackPanel>
+                                                            <Border BorderBrush="{DynamicResource AgentPanel.Border}" BorderThickness="1" HorizontalAlignment="Left">
+                                                                <Image Source="{Binding Capture.Thumbnail}" MaxWidth="240" MaxHeight="180" Stretch="Uniform" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Capture.Caption}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </Button>
+
+                                                    <StackPanel Margin="16,8,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Shown}}">
+                                                        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                                                   Visibility="{Binding HasReason, Converter={StaticResource Shown}}" />
+                                                        <TextBlock Text="{Binding Changes}" Margin="0,0,0,2"
+                                                                   Visibility="{Binding HasChanges, Converter={StaticResource Shown}}" />
+                                                        <TextBlock Text="{Binding Categories}" Style="{StaticResource Muted}" Margin="0,0,0,6"
+                                                                   Visibility="{Binding HasCategories, Converter={StaticResource Shown}}" />
+
+                                                        <StackPanel Visibility="{Binding HasElements, Converter={StaticResource Shown}}">
+                                                            <TextBlock Text="{DynamicResource AgentPanel.Log.Elements}" Style="{StaticResource Heading}" />
+                                                            <ItemsControl ItemsSource="{Binding Elements}" Margin="0,4,0,4">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <WrapPanel />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
-                                                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource AgentPanel.Paused}" TextWrapping="Wrap" />
+                                                                        <Button Style="{StaticResource Chip}"
+                                                                                Command="{Binding SelectCommand}"
+                                                                                AutomationProperties.Name="{Binding Label}">
+                                                                                <AutomationProperties.AutomationId>
+                                                                                    <MultiBinding StringFormat="AgentPanel.Log.Element.{0}.{1}">
+                                                                                        <Binding Path="DataContext.Id" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                                                                        <Binding Path="Id" />
+                                                                                    </MultiBinding>
+                                                                                </AutomationProperties.AutomationId>
+                                                                            <TextBlock Text="{Binding Label}" />
+                                                                        </Button>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
                                                             </ItemsControl>
                                                         </StackPanel>
-                                                    </Grid>
-                                                </Button>
 
-                                                <Button Style="{StaticResource RowHeader}"
-                                                        Command="{Binding Capture.OpenCommand}"
-                                                        AutomationProperties.Name="{Binding Capture.Caption}"
-                                                        AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Capture.{0}'}"
-                                                        HorizontalAlignment="Left"
-                                                        Margin="16,6,0,0"
-                                                        Visibility="{Binding HasCapture, Converter={StaticResource Shown}}">
-                                                    <StackPanel>
-                                                        <Border BorderBrush="{DynamicResource AgentPanel.Border}" BorderThickness="1" HorizontalAlignment="Left">
-                                                            <Image Source="{Binding Capture.Thumbnail}" MaxWidth="240" MaxHeight="180" Stretch="Uniform" />
-                                                        </Border>
-                                                        <TextBlock Text="{Binding Capture.Caption}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                        <StackPanel Visibility="{Binding HasError, Converter={StaticResource Shown}}">
+                                                            <TextBlock Text="{DynamicResource AgentPanel.Log.Error}" Style="{StaticResource Heading}" />
+                                                            <TextBox Style="{StaticResource Code}" Text="{Binding Error, Mode=OneWay}" Foreground="{DynamicResource AgentPanel.Error}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Visibility="{Binding HasScript, Converter={StaticResource Shown}}">
+                                                            <TextBlock Text="{DynamicResource AgentPanel.Log.Script}" Style="{StaticResource Heading}" />
+                                                            <TextBox Style="{StaticResource Code}" Text="{Binding Script, Mode=OneWay}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Visibility="{Binding HasOutput, Converter={StaticResource Shown}}">
+                                                            <TextBlock Text="{DynamicResource AgentPanel.Log.Output}" Style="{StaticResource Heading}" />
+                                                            <TextBox Style="{StaticResource Code}" Text="{Binding Output, Mode=OneWay}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Visibility="{Binding HasExports, Converter={StaticResource Shown}}">
+                                                            <TextBlock Text="{DynamicResource AgentPanel.Log.Exports}" Style="{StaticResource Heading}" />
+                                                            <TextBox Style="{StaticResource Code}" Text="{Binding Exports, Mode=OneWay}" />
+                                                        </StackPanel>
+
+                                                        <TextBlock Text="{Binding Engine}" Style="{StaticResource Muted}"
+                                                                   Visibility="{Binding HasEngine, Converter={StaticResource Shown}}" />
+                                                        <TextBox Text="{Binding RunFolder, Mode=OneWay}"
+                                                                 IsReadOnly="True"
+                                                                 BorderThickness="0"
+                                                                 Background="Transparent"
+                                                                 Foreground="{DynamicResource AgentPanel.Muted}"
+                                                                 TextWrapping="Wrap"
+                                                                 Margin="0,2,0,4"
+                                                                 Visibility="{Binding HasRunFolder, Converter={StaticResource Shown}}" />
                                                     </StackPanel>
-                                                </Button>
-
-                                                <StackPanel Margin="16,8,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Shown}}">
-                                                    <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,0,0,6"
-                                                               Visibility="{Binding HasReason, Converter={StaticResource Shown}}" />
-                                                    <TextBlock Text="{Binding Changes}" Margin="0,0,0,2"
-                                                               Visibility="{Binding HasChanges, Converter={StaticResource Shown}}" />
-                                                    <TextBlock Text="{Binding Categories}" Style="{StaticResource Muted}" Margin="0,0,0,6"
-                                                               Visibility="{Binding HasCategories, Converter={StaticResource Shown}}" />
-
-                                                    <StackPanel Visibility="{Binding HasElements, Converter={StaticResource Shown}}">
-                                                        <TextBlock Text="{DynamicResource AgentPanel.Log.Elements}" Style="{StaticResource Heading}" />
-                                                        <ItemsControl ItemsSource="{Binding Elements}" Margin="0,4,0,4">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <WrapPanel />
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Button Style="{StaticResource Chip}"
-                                                                            Command="{Binding SelectCommand}"
-                                                                            AutomationProperties.Name="{Binding Label}">
-                                                                            <AutomationProperties.AutomationId>
-                                                                                <MultiBinding StringFormat="AgentPanel.Log.Element.{0}.{1}">
-                                                                                    <Binding Path="DataContext.Id" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
-                                                                                    <Binding Path="Id" />
-                                                                                </MultiBinding>
-                                                                            </AutomationProperties.AutomationId>
-                                                                        <TextBlock Text="{Binding Label}" />
-                                                                    </Button>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </StackPanel>
-
-                                                    <StackPanel Visibility="{Binding HasError, Converter={StaticResource Shown}}">
-                                                        <TextBlock Text="{DynamicResource AgentPanel.Log.Error}" Style="{StaticResource Heading}" />
-                                                        <TextBox Style="{StaticResource Code}" Text="{Binding Error, Mode=OneWay}" Foreground="{DynamicResource AgentPanel.Error}" />
-                                                    </StackPanel>
-
-                                                    <StackPanel Visibility="{Binding HasScript, Converter={StaticResource Shown}}">
-                                                        <TextBlock Text="{DynamicResource AgentPanel.Log.Script}" Style="{StaticResource Heading}" />
-                                                        <TextBox Style="{StaticResource Code}" Text="{Binding Script, Mode=OneWay}" />
-                                                    </StackPanel>
-
-                                                    <StackPanel Visibility="{Binding HasOutput, Converter={StaticResource Shown}}">
-                                                        <TextBlock Text="{DynamicResource AgentPanel.Log.Output}" Style="{StaticResource Heading}" />
-                                                        <TextBox Style="{StaticResource Code}" Text="{Binding Output, Mode=OneWay}" />
-                                                    </StackPanel>
-
-                                                    <StackPanel Visibility="{Binding HasExports, Converter={StaticResource Shown}}">
-                                                        <TextBlock Text="{DynamicResource AgentPanel.Log.Exports}" Style="{StaticResource Heading}" />
-                                                        <TextBox Style="{StaticResource Code}" Text="{Binding Exports, Mode=OneWay}" />
-                                                    </StackPanel>
-
-                                                    <TextBlock Text="{Binding Engine}" Style="{StaticResource Muted}"
-                                                               Visibility="{Binding HasEngine, Converter={StaticResource Shown}}" />
-                                                    <TextBox Text="{Binding RunFolder, Mode=OneWay}"
-                                                             IsReadOnly="True"
-                                                             BorderThickness="0"
-                                                             Background="Transparent"
-                                                             Foreground="{DynamicResource AgentPanel.Muted}"
-                                                             TextWrapping="Wrap"
-                                                             Margin="0,2,0,4"
-                                                             Visibility="{Binding HasRunFolder, Converter={StaticResource Shown}}" />
                                                 </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding IsChangesShown, Converter={StaticResource Shown}}">
+                <TextBlock Text="{Binding ErrorText}"
+                           Foreground="{DynamicResource AgentPanel.Error}"
+                           TextWrapping="Wrap"
+                           Margin="4,0,4,8"
+                           Visibility="{Binding HasError, Converter={StaticResource Shown}}" />
+
+                <StackPanel DataContext="{Binding Changes}">
+                    <WrapPanel Margin="4,0,4,4">
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="AgentPanel.Changes.Filter"
+                                     IsChecked="{Binding IsAllShown, Mode=TwoWay}"
+                                     AutomationProperties.Name="{DynamicResource AgentPanel.Changes.Filter.All}"
+                                     AutomationProperties.AutomationId="AgentPanel.Changes.Filter.All">
+                            <TextBlock Text="{DynamicResource AgentPanel.Changes.Filter.All}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="AgentPanel.Changes.Filter"
+                                     IsChecked="{Binding IsAgentShown, Mode=TwoWay}"
+                                     AutomationProperties.Name="{DynamicResource AgentPanel.Changes.Filter.Agent}"
+                                     AutomationProperties.AutomationId="AgentPanel.Changes.Filter.Agent">
+                            <TextBlock Text="{DynamicResource AgentPanel.Changes.Filter.Agent}" />
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterChip}" GroupName="AgentPanel.Changes.Filter"
+                                     IsChecked="{Binding IsUserShown, Mode=TwoWay}"
+                                     AutomationProperties.Name="{DynamicResource AgentPanel.Changes.Filter.User}"
+                                     AutomationProperties.AutomationId="AgentPanel.Changes.Filter.User">
+                            <TextBlock Text="{DynamicResource AgentPanel.Changes.Filter.User}" />
+                        </RadioButton>
+                    </WrapPanel>
+
+                    <TextBlock Text="{DynamicResource AgentPanel.Changes.Empty}"
+                               Style="{StaticResource Muted}"
+                               Margin="4,0,4,0"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource Shown}}" />
+
+                    <ItemsControl ItemsSource="{Binding Documents}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Padding="10,8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource Muted}"
+                                                   Visibility="{Binding HasNote, Converter={StaticResource Shown}}" />
+                                        <ItemsControl ItemsSource="{Binding Groups}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,8,0,0">
+                                                        <Button Style="{StaticResource RowHeader}"
+                                                                Command="{Binding ToggleCommand}"
+                                                                AutomationProperties.Name="{Binding HeaderName}"
+                                                                AutomationProperties.AutomationId="{Binding AutomationKey, StringFormat='AgentPanel.Changes.Group.{0}'}">
+                                                            <TextBlock Text="{Binding Header}" Style="{StaticResource Heading}" Margin="0" />
+                                                        </Button>
+                                                        <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource Shown}}">
+                                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Button Style="{StaticResource RowHeader}"
+                                                                                Margin="0,3,0,0"
+                                                                                Command="{Binding OpenCommand}"
+                                                                                IsEnabled="{Binding CanOpen}"
+                                                                                AutomationProperties.Name="{Binding Name}"
+                                                                                AutomationProperties.HelpText="{Binding StatusName}"
+                                                                                AutomationProperties.AutomationId="{Binding AutomationKey, StringFormat='AgentPanel.Changes.Element.{0}'}">
+                                                                            <DockPanel>
+                                                                                <TextBlock DockPanel.Dock="Left" Width="16" VerticalAlignment="Top"
+                                                                                           FontWeight="Bold" Text="{Binding Marker}"
+                                                                                           ToolTip="{Binding StatusName}">
+                                                                                    <TextBlock.Style>
+                                                                                        <Style TargetType="TextBlock">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Paused}" />
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding StatusKind}" Value="added">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Active}" />
+                                                                                                </DataTrigger>
+                                                                                                <DataTrigger Binding="{Binding StatusKind}" Value="deleted">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource AgentPanel.Error}" />
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBlock.Style>
+                                                                                </TextBlock>
+                                                                                <StackPanel>
+                                                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" />
+                                                                                </StackPanel>
+                                                                            </DockPanel>
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding MoreText}" Style="{StaticResource Muted}" Margin="16,3,0,0"
+                                                                       Visibility="{Binding HasMore, Converter={StaticResource Shown}}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Grid>
