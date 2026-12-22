@@ -366,6 +366,15 @@ public class McpProjectConfigTests : IDisposable {
     }
 
     [Fact]
+    public void CopilotProjectUninstallDoesNotPassOverAnMcpJsonItCannotParse() {
+        Write("{ not json", ".mcp.json");
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("Could not parse", refused.Message);
+    }
+
+    [Fact]
     public void InstallingKeepsOtherServersAndOtherKeys() {
         Write("{\"theme\":\"dark\",\"mcpServers\":{\"other\":{\"command\":\"x\"}}}", ".cursor", "mcp.json");
 

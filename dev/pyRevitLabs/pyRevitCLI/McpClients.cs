@@ -1165,8 +1165,8 @@ namespace pyRevitCLI {
                 return;
             var server = PyRevitCLIAgentCmds.McpServerName;
             throw new PyRevitException(
-                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, set "
-                + $"\"timeout\": {ToolTimeoutSeconds * 1000} on the \"{server}\" entry under \"mcpServers\", adding the entry if there is none:\n"
+                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, add this "
+                + $"under \"mcpServers\", or copy its \"command\" and \"timeout\" into the \"{server}\" entry already there, which Claude Code reads too:\n"
                 + $"\"{server}\": {Entry(command).ToString(Formatting.Indented)}");
         }
 
@@ -1180,6 +1180,8 @@ namespace pyRevitCLI {
             var server = PyRevitCLIAgentCmds.McpServerName;
             foreach (var path in new[] { PreferredProjectConfigPath(), ProjectConfigPath() }) {
                 var config = PyRevitCLIAgentCmds.TryReadJson(path);
+                if (config == null && File.Exists(path))
+                    throw new PyRevitException($"Could not parse {path}; fix or remove it and retry.");
                 if (config?["mcpServers"]?[server] != null || config?[server] != null)
                     throw new PyRevitException($"{path} still lists \"{server}\", which Copilot reads; remove that entry by hand.");
             }
