@@ -688,8 +688,9 @@ class ReportData:
         If the CSV file exists, it appends the data only if a row with the same date and document
         name does not already exist.
 
-        The file is written as UTF-8 text on every engine. Existing rows are read as UTF-8, or as
-        Latin-1 when an earlier IronPython export wrote them that way, and are never rewritten.
+        The file is written as UTF-8 text on every engine, with a BOM at the start of a new file
+        so Excel opens it as UTF-8. Existing rows are read as UTF-8, or as Latin-1 when an
+        earlier IronPython export wrote them that way, and are never rewritten.
 
         Args:
             export_file_path (str): The path to the CSV file. Defaults to EXPORT_FILE_PATH.
@@ -702,10 +703,14 @@ class ReportData:
             headers = self.COLUMNS
         if export_file_path is None:
             return
-        if not isfile(export_file_path):
+        # An empty file is treated as new: a failed export on IronPython 3 left 0-byte logs.
+        if not isfile(export_file_path) or not os.path.getsize(export_file_path):
             with io.open(
                 export_file_path, "w", encoding="utf-8", newline=""
             ) as csv_file:
+                # A BOM lets Excel read the file as UTF-8. It is written by hand, once:
+                # IronPython 2.7's "utf-8-sig" text writer repeats it on every write.
+                csv_file.write(u"\ufeff")
                 w = writer(csv_file, lineterminator="\n")
                 w.writerow(headers)
                 w.writerow(self.to_list())
@@ -732,7 +737,7 @@ def _decode_line(line):
     single bytes on IronPython 2.7, so a line that is not valid UTF-8 is read as Latin-1.
     """
     try:
-        return line.decode("utf-8")
+        return line.decode("utf-8-sig")
     except UnicodeDecodeError:
         return line.decode("latin-1")
 

@@ -94,13 +94,28 @@ class AuditAllCsvExportTests(unittest.TestCase):
         report.export_to_csv(export_file_path=self.path, headers=HEADERS)
 
     def _rows(self):
-        with open(self.path, newline="", encoding="utf-8") as csv_file:
+        with open(self.path, newline="", encoding="utf-8-sig") as csv_file:
             return list(csv.reader(csv_file))
 
     def test_new_file_gets_the_headers_and_the_row(self):
         self._export(_report(self.check))
 
         self.assertEqual([HEADERS, ["jane", "07-12-2026", "Model", "3"]], self._rows())
+
+    def test_an_empty_file_from_a_failed_export_gets_the_headers(self):
+        Path(self.path).write_bytes(b"")
+
+        self._export(_report(self.check))
+
+        self.assertEqual([HEADERS, ["jane", "07-12-2026", "Model", "3"]], self._rows())
+
+    def test_only_a_new_file_starts_with_a_bom(self):
+        self._export(_report(self.check))
+        self._export(_report(self.check, date="08-12-2026"))
+
+        written = Path(self.path).read_bytes()
+        self.assertTrue(written.startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(1, written.count(b"\xef\xbb\xbf"))
 
     def test_same_document_on_the_same_day_is_added_once(self):
         self._export(_report(self.check))
