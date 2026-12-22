@@ -210,8 +210,8 @@ It downloads about 100 MB of packages (cached under the system temp dir,
 `--cache-dir` to change) and takes a few minutes. `dnfile` and `pefile` are deliberately
 not in the Pipfile because only this step needs them.
 
-NuGet has no Revit 2022.0.x package, so the earliest 2022 sample would be
-2022.1 and members added in 2022.1 (for example `ViewSchedule.Split`) would
+The Nice3point package the generator reads has no Revit 2022.0.x build, so the
+earliest 2022 sample would be 2022.1 and members added in 2022.1 (for example `ViewSchedule.Split`) would
 look available for all of 2022. `--extra-sample YEAR=path` (one per year) samples the real
 `RevitAPI.dll` of a 2022.0.x install first (`RevitAPIUI.dll` is read from the
 same folder) and records its file version under `packages["2022"]["extra"]`.

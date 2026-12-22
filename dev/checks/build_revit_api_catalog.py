@@ -34,7 +34,8 @@ Important:
     only one of them has it are recorded under ``partial``; the linter treats
     them as missing, since a ``HOST_APP`` year check cannot tell updates apart.
 
-    NuGet has no Revit 2022.0.x package: its earliest 2022 sample is 2022.1,
+    The Nice3point package this generator reads has no Revit 2022.0.x build:
+    its earliest 2022 sample is 2022.1,
     so members added in 2022.1 would look available for all of 2022. Pass the
     real 2022.0 assemblies from an install as an extra first sample
     (``RevitAPIUI.dll`` is read from the same folder):
