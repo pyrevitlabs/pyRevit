@@ -95,10 +95,12 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
     Copilot's tool timeout defaults to 30 seconds. `COPILOT_HOME` moves the user file: pyRevit
     edits it there only when it is an absolute folder inside your profile, and a relative one
     blocks the user-level registration. Copilot loads a project's servers only after you trust
-    the folder. In one folder it reads `.mcp.json` before `.github/mcp.json`, so a `pyrevit` entry
-    that `pyrevit mcp install claude --project` wrote there is the one Copilot uses, with the
-    30-second default. `agent setup` counts Copilot as installed when it finds the desktop app or
-    the `copilot` command; the `copilot` launcher that VS Code puts on `PATH` doesn't count.
+    the folder. It ignores `.github/mcp.json` when the same folder has a `.mcp.json`, such as the
+    one `pyrevit mcp install claude --project` writes, so the Copilot project install is refused
+    there and prints what to add to `.mcp.json` by hand. A `pyrevit` entry in `.mcp.json` also
+    wins over the user-level one, and without `timeout` it keeps the 30-second default.
+    `agent setup` counts Copilot as installed when it finds the desktop app or the `copilot`
+    command; the `copilot` launcher that VS Code puts on `PATH` doesn't count.
 
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the

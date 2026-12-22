@@ -317,9 +317,7 @@ public class McpProjectConfigTests : IDisposable {
     }
 
     [Fact]
-    public void CopilotGetsAProjectEntryWithAToolTimeoutOfAnHourAndLeavesClaudesFileAlone() {
-        Write("{\"mcpServers\":{}}", ".mcp.json");
-
+    public void CopilotGetsAProjectEntryWithAToolTimeoutOfAnHour() {
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true);
 
         var entry = Read(".github", "mcp.json")["mcpServers"]["pyrevit"];
@@ -328,8 +326,20 @@ public class McpProjectConfigTests : IDisposable {
         Assert.Equal(new[] { "mcp" }, entry["args"].Select(part => part.Value<string>()));
         Assert.Equal(new[] { "*" }, entry["tools"].Select(tool => tool.Value<string>()));
         Assert.Equal(3600000, entry.Value<int>("timeout"));
-        Assert.Empty((JObject)Read(".mcp.json")["mcpServers"]);
+        Assert.False(File.Exists(Path.Combine(project, ".mcp.json")));
         Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void CopilotRefusesAProjectEntryItWouldIgnoreNextToAnMcpJson() {
+        const string claude = "{\"mcpServers\":{}}";
+        Write(claude, ".mcp.json");
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("\"timeout\": 3600000", refused.Message);
+        Assert.False(Directory.Exists(Path.Combine(project, ".github")));
+        Assert.Equal(claude, File.ReadAllText(Path.Combine(project, ".mcp.json")));
     }
 
     [Fact]

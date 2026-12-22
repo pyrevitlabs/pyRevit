@@ -1102,9 +1102,9 @@ namespace pyRevitCLI {
     /// </summary>
     /// <remarks>
     /// Copilot in VS Code does not read these files; <see cref="VSCodeMcpClient"/> covers it.
-    /// Copilot also reads <c>.mcp.json</c>, which wins over <c>.github/mcp.json</c> in the same folder. The
-    /// project registration stays out of it because that file is Claude Code's project config, where the two
-    /// entries would replace and remove each other.
+    /// Copilot ignores <c>.github/mcp.json</c> when the same folder has a <c>.mcp.json</c>, so a project install is
+    /// refused there. The project registration stays out of <c>.mcp.json</c> because that file is Claude Code's
+    /// project config, where the two entries would replace and remove each other.
     /// <para>
     /// <c>COPILOT_HOME</c> follows the <c>CODEX_HOME</c> rule: unset or blank means <c>~/.copilot</c>; an absolute
     /// value is read, and edited only when it is inside the profile; a relative value blocks the user-level
@@ -1151,9 +1151,22 @@ namespace pyRevitCLI {
         }
 
         protected override void InstallRegistration(string command, bool project) {
-            if (project)
+            if (project) {
+                RejectIgnoredProjectConfig(command);
                 RejectBareServerList(ProjectConfigPath());
+            }
             base.InstallRegistration(command, project);
+        }
+
+        private void RejectIgnoredProjectConfig(string command) {
+            var preferred = Path.Combine(Environment.CurrentDirectory, ".mcp.json");
+            if (!File.Exists(preferred))
+                return;
+            var server = PyRevitCLIAgentCmds.McpServerName;
+            throw new PyRevitException(
+                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, set "
+                + $"\"timeout\": {ToolTimeoutSeconds * 1000} on the \"{server}\" entry under \"mcpServers\", adding the entry if there is none:\n"
+                + $"\"{server}\": {Entry(command).ToString(Formatting.Indented)}");
         }
 
         protected override string ProjectConfigPath() {
