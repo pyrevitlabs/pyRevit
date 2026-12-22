@@ -705,6 +705,7 @@ class ReportData:
             headers = self.COLUMNS
         if export_file_path is None:
             return
+        new_row = self.to_list()
         if not isfile(export_file_path) or not os.path.getsize(export_file_path):
             with io.open(
                 export_file_path, "w", encoding="utf-8", newline=""
@@ -712,21 +713,19 @@ class ReportData:
                 csv_file.write(u"\ufeff")
                 w = writer(csv_file, lineterminator="\n")
                 w.writerow(headers)
-                w.writerow(self.to_list())
+                w.writerow(new_row)
         else:
             with io.open(export_file_path, "rb") as csv_file:
                 rows = reader((_decode_line(line) for line in csv_file), delimiter=",")
                 flag = any(
-                    row[1] == self.metadata.date
-                    and row[2] == self.document_info.clean_name
-                    for row in rows
+                    row[1] == new_row[1] and row[2] == new_row[2] for row in rows
                 )
             if not flag:
                 with io.open(
                     export_file_path, "a", encoding="utf-8", newline=""
                 ) as csv_file:
                     w = writer(csv_file, lineterminator="\n")
-                    w.writerow(self.to_list())
+                    w.writerow(new_row)
 
 
 def _decode_line(line):

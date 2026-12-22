@@ -123,6 +123,15 @@ class AuditAllCsvExportTests(unittest.TestCase):
 
         self.assertEqual(2, len(self._rows()))
 
+    def test_a_name_written_with_html_escapes_is_added_once(self):
+        report = _report(self.check, name="O'Brien")
+        report.to_list = lambda: ["jane", "07-12-2026", "O&#39;Brien", "3"]
+
+        self._export(report)
+        self._export(report)
+
+        self.assertEqual(2, len(self._rows()))
+
     def test_another_day_or_document_is_appended(self):
         self._export(_report(self.check))
         self._export(_report(self.check, date="08-12-2026"))
