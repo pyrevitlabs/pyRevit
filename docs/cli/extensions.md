@@ -42,7 +42,7 @@ List all installed extensions:
 $ pyrevit extensions
 
 ==> Installed Extensions
-pyApex | Type: Unknown | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
+pyApex | Type: UIExtension | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
 ```
 
 Delete an extension completely using:

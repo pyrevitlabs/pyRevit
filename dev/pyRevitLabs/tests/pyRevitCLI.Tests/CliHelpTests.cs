@@ -57,6 +57,32 @@ public class CliHelpTests {
         Assert.Contains("pyrevit agent skills --help", output);
     }
 
+    /// <summary>Regression for #4547: every other agent command prints the agent page for help instead of the main help.</summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("agent", "status", "-h")]
+    [InlineData("agent", "status", "--help")]
+    [InlineData("agent", "context", "--help")]
+    [InlineData("agent", "capture", "-h")]
+    [InlineData("agent", "inspect", "-h")]
+    [InlineData("agent", "lookup", "--help")]
+    [InlineData("agent", "run", "--help")]
+    [InlineData("agent", "runs", "-h")]
+    [InlineData("agent", "show", "--help")]
+    [InlineData("agent", "session", "-h")]
+    [InlineData("agent", "session", "--help")]
+    [InlineData("agent", "session", "status", "--help")]
+    [InlineData("agent", "session", "request", "-h")]
+    [InlineData("agent", "session", "pause", "--help")]
+    [InlineData("agent", "session", "end", "-h")]
+    [InlineData("agent", "record", "--help")]
+    [InlineData("agent", "recordings", "-h")]
+    public async Task AgentCommandHelpPrintsTheAgentPage(params string[] arguments) {
+        var output = await AssertHelpPrinted(arguments);
+
+        Assert.Contains("Talk to running Revit sessions through the pyRevit agent host", output);
+    }
+
     [Theory]
     [InlineData("-h")]
     [InlineData("--help")]
