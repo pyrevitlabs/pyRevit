@@ -105,8 +105,10 @@ class _CappedOutput(StringIO):
 
     Note:
         The head limit counts every character ever written and none is given
-        back: ``truncate`` shrinks the buffer and empties the tail but frees no
-        room, and ``seek`` is neutralised because writes always append.
+        back: ``truncate`` shrinks what is kept, head and tail together, but
+        frees no room, and ``seek`` is neutralised because writes always append.
+        The lock must stay reentrant and the tail empty while
+        ``StringIO.truncate`` runs: IronPython 2.7's calls ``getvalue``.
         ``writelines`` must stay defined here: IronPython 3.4's StringIO
         implements it in .NET without calling an overridden ``write``, and
         ``sys.stdout.writelines`` then raises ``TypeError``.
@@ -119,7 +121,7 @@ class _CappedOutput(StringIO):
         self._tail = deque()
         self._tail_limit = tail
         self._tail_length = 0
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
 
     def write(self, text):
         if PY2 and not isinstance(text, _TEXT_TYPES):
@@ -158,13 +160,19 @@ class _CappedOutput(StringIO):
 
     def truncate(self, size=None):
         with self._lock:
+            tail = "".join(self._tail)[-self._tail_limit :] if self._tail else ""
             if size is None:
                 size = StringIO.tell(self)
-            result = StringIO.truncate(self, size)
-            self._end = min(self._end, size)
+                if size == self._end:
+                    size += len(tail)
+            kept_tail = tail[: max(size - self._end, 0)]
             self._tail.clear()
             self._tail_length = 0
-            return result
+            result = StringIO.truncate(self, min(size, self._end))
+            self._end = min(self._end, size)
+            if kept_tail:
+                self._keep_tail(kept_tail)
+            return result if result is None else size
 
 
 class _NarrowBroadHandlers(ast.NodeTransformer):

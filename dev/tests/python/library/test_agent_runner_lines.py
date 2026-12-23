@@ -2109,6 +2109,40 @@ class AgentRunnerOutputTests(unittest.TestCase):
         captured.write("xyz")
         self.assertEqual("yz", captured.getvalue())
 
+    def test_truncate_keeps_the_tail_the_size_reaches(self):
+        """The size applies to the head and tail together."""
+        for size, kept in ((None, "abcyz"), (5, "abcyz"), (4, "abcy"), (2, "ab")):
+            captured = self.runner._CappedOutput(3, 2)
+            captured.write("abcxyz")
+            captured.truncate(size)
+            self.assertEqual(kept, captured.getvalue(), size)
+
+    def test_truncate_does_not_deadlock_on_a_base_that_reads_itself(self):
+        """IronPython 2.7's StringIO.truncate calls the overridden getvalue."""
+        real = self.runner.StringIO
+
+        class SelfReadingStringIO(object):
+            tell = real.tell
+            seek = real.seek
+            write = real.write
+            getvalue = real.getvalue
+
+            @staticmethod
+            def truncate(stream, size):
+                head = stream.getvalue()[:size]
+                real.truncate(stream, size)
+                return head
+
+        captured = self.runner._CappedOutput(3, 2)
+        with mock.patch.object(self.runner, "StringIO", SelfReadingStringIO):
+            captured.write("abcxyz")
+            worker = threading.Thread(target=captured.truncate, args=(4,))
+            worker.daemon = True
+            worker.start()
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+        self.assertEqual("abcy", captured.getvalue())
+
     def test_a_seek_cannot_grow_the_output_past_the_cap(self):
         """Writes after a seek append, so no padded gap bypasses the cap."""
         captured = self.runner._CappedOutput(10)
