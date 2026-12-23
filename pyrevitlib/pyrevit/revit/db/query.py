@@ -941,6 +941,70 @@ def get_worksets_names(doc=None):
     return ", ".join(w.Name for w in worksets_collection)
 
 
+@automation.operation(
+    "pyrevit.worksharing.has-central",
+    PlainEnglish="Check whether the document is workshared and attached to a central model.",
+    effects=("model.read",),
+    inputs=(),
+)
+def is_workshared_with_central(doc=None):
+    """Return whether the document is workshared and attached to a central.
+
+    ``Document.IsWorkshared`` alone is also true for a detached copy, which has
+    no central to synchronize with. A model with worksharing enabled but never
+    saved returns True, although its central file does not exist yet.
+
+    Args:
+        doc (DB.Document, optional): document, defaults to the active one.
+
+    Returns:
+        (bool): False for a detached copy, a document that is not workshared,
+            or one that exposes neither `IsWorkshared` nor `IsDetached`.
+    """
+    doc = doc or DOCS.doc
+    return bool(getattr(doc, "IsWorkshared", False)) and not getattr(
+        doc, "IsDetached", False
+    )
+
+
+@automation.operation(
+    "pyrevit.worksharing.checkout-status",
+    PlainEnglish="Read the worksharing checkout status of an element.",
+    effects=("model.read",),
+    inputs=("element_or_id: element",),
+)
+def get_checkout_status(element_or_id, doc=None):
+    """Return the worksharing checkout status of an element.
+
+    Needs no transaction and changes nothing.
+
+    Args:
+        element_or_id (DB.Element | DB.ElementId): element to report on.
+        doc (DB.Document, optional): document of the element, defaults to the
+            element's own, or the active one for an id.
+
+    Returns:
+        (DB.CheckoutStatus): the status, or None when the document is not
+            workshared or Revit raises for the element. An id that matches no
+            element reads as NotOwned.
+
+    Note:
+        A trial deletion is not a way to test whether an element is free: Revit
+        takes ownership of the element when the deletion commits and keeps it
+        after a rollback, and `WorksharingUtils.RelinquishOwnership` cannot be
+        limited to the tested elements.
+    """
+    doc = doc or getattr(element_or_id, "Document", None) or DOCS.doc
+    if not doc.IsWorkshared:
+        return None
+    element_id = getattr(element_or_id, "Id", element_or_id)
+    try:
+        return DB.WorksharingUtils.GetCheckoutStatus(doc, element_id)
+    except Exception as status_err:
+        mlogger.debug("No checkout status for %s: %s", element_id, status_err)
+        return None
+
+
 def get_critical_warnings_count(warnings, critical_warnings_template):
     """
     Counts the number of critical warnings from a list of warnings based on a template.

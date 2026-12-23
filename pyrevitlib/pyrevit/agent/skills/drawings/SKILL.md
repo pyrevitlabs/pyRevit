@@ -31,7 +31,8 @@ Annotation belongs to a view. Pass the plan, not the sheet.
   - Keep dimension chains in lists of (references, axis, position) and build them in one loop; place the lines outside the model with room between chains.
 - **Tags:** `create.tag_elements(view, elements, offset=1.8, tag_type=None)` tags by category. `offset` moves each tag along the element's facing direction, so window tags sit outside and door tags (negative offset) inside.
 - **Room tags:** `create.create_room_tags(view, rooms=None, tag_type="Room Tag With Area")`; without `rooms` it tags every room visible in the view.
-- **Text:** `DB.TextNote.Create(doc, view.Id, DB.XYZ(x, y, 0), "text", text_type.Id)`, with a type from `OfClass(DB.TextNoteType)`.
+- **Text:** `create.create_text_note(view, x, y, "text", text_type.Id)` puts the note's top-left corner at (x, y), with a type from `OfClass(DB.TextNoteType)`.
+- **Detail symbols:** group once with `create.create_detail_group_type(element_ids, name)` and copy an instance with `create.place_detail_group(master_group, view, point)`. `Document.Create.PlaceGroup` places into the active view only.
 
 ## Schedules
 
