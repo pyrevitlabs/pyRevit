@@ -9080,6 +9080,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9144,6 +9172,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9256,6 +9312,34 @@
     
   
     test_coreutils_escape
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_coreutils_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_coreutils_network
   
 
     
@@ -9480,6 +9564,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -11013,6 +11125,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contribute/agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent skill content
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -11522,15 +11662,24 @@
   seconds, it rolls the run back and records <code>status</code> <code>rejected</code> with <code>decision</code>
   <code>discarded_caller_gone</code>. If the rollback fails, the record is <code>status</code> <code>error</code> with <code>decision</code>
   <code>rollback_incomplete</code> and changes may remain in the model: check the model, then have the user undo
-  them in Revit or close the document without saving. If the host does not find the prompt, it logs a
+  them in Revit or close the document without saving (see <a href="../approval/#workshared-models">Workshared models</a>
+  where Undo is unavailable). If the host does not find the prompt, it logs a
   warning and leaves the prompt open; the user can still approve it and the run then commits, and the
   open prompt keeps blocking other requests until it is answered. Check the model before sending the run
   again. Under policy <code>ask</code>, sending it again gets a new prompt. Only a disconnect counts: a client that
   stays connected but stops reading keeps the prompt up. A client that sends more than 16 lines or 32
   million characters while the prompt is up is treated as disconnected.</li>
-<li><code>result.json</code>: present when the result was too large to return inline</li>
+<li><code>result.json</code>: present when the result's JSON was over 262,144 characters, the host's limit for keeping it in <code>response.json</code>. It is written to a temporary file and renamed into place, so it never holds part of a result.</li>
 <li><code>exports\</code>: present when the run exported files into its <code>export_dir</code></li>
 </ul>
+<p>Every JSON record of a run says who sent it and when it arrived: <code>client</code> (the MCP client's
+name, or <code>null</code> for <code>pyrevit agent run</code>), <code>os_user</code> (the Windows account Revit runs as),
+<code>revit_user</code> (the Revit user name, <code>null</code> for a request refused before it started) and
+<code>received_utc</code>. The final <code>response.json</code> of a run that started adds <code>started_utc</code> and
+<code>finished_utc</code>; a provisional record has neither, and a <code>not_run</code> record adds <code>finished_utc</code>.
+Times are ISO 8601 in UTC. <code>pyrevit agent runs</code> shows the client. <code>os_user</code> and <code>revit_user</code>
+stay in the local records: <code>get_run</code>, <code>pyrevit agent run</code> and <code>pyrevit agent show</code> leave them
+out, so they don't reach the agent's model provider.</p>
 <p>For runs that start, <code>response.json</code> (and <code>get_run</code>) also carries <code>timings_ms</code>, the run's
 wall-clock breakdown in milliseconds. Host phases, in order: <code>queue_wait</code> (request parsed to
 Revit main thread),
