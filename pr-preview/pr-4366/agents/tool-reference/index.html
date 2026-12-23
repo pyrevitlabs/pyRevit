@@ -9222,6 +9222,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9286,6 +9314,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9398,6 +9454,34 @@
     
   
     test_coreutils_escape
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_coreutils_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_coreutils_network
   
 
     
@@ -9622,6 +9706,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -11155,6 +11267,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contribute/agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent skill content
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -12466,7 +12606,7 @@
 </table>
 <p>Common arguments: <code>reason</code>, <code>revit</code>.</p>
 <h2 id="get_run">get_run</h2>
-<p>Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).</p>
+<p>Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and the first page of a result too large to return inline. Pass offset/length to get only a page of the result.</p>
 <table>
 <thead>
 <tr>
@@ -12493,7 +12633,7 @@
 <td><code>length</code></td>
 <td>integer</td>
 <td>no</td>
-<td>Characters to return (max 204800).</td>
+<td>Characters to return (default 32768, max 204800).</td>
 </tr>
 </tbody>
 </table>

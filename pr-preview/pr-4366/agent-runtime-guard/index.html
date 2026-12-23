@@ -8961,6 +8961,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9025,6 +9053,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9137,6 +9193,34 @@
     
   
     test_coreutils_escape
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_coreutils_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_coreutils_network
   
 
     
@@ -9361,6 +9445,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -10995,6 +11107,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contribute/agent-skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent skill content
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -11576,8 +11716,9 @@ approves inside Revit, and no agent tool can approve a run.</p>
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.</li>
 <li>ExternalEvents only fire while Revit is idle, so a busy Revit returns <code>revit_busy</code>
   after 30 seconds. The error names Revit's open windows and whether an earlier agent
-  request is still running: a modal dialog Revit shows while idle, such as the save
-  reminder, isn't part of any run and blocks every request until the user answers it.
+  request is still running, and says it may be waiting on a window only when one is open.
+  A modal dialog Revit shows while idle, such as the save reminder, isn't part of any run and
+  blocks every request until the user answers it.
   <code>get_context</code> doesn't wait the full timeout for that: once Revit's main window is disabled by a
   modal dialog and the request has not started for about 1.5 seconds, it answers <code>revit_busy</code>, says
   that a modal dialog is open and names the open windows. This also covers a dialog that has no
@@ -11589,10 +11730,10 @@ approves inside Revit, and no agent tool can approve a run.</p>
   <code>UndoElement::simplify PROBLEMS</code>). The host remembers a sample of the elements each
   committed run created and checks them after every rollback and before every run; a
   loss comes back as <code>warnings</code> in the run result.</li>
-<li>A rollback can report success and still leave the model changed. In a workshared local
-  bound to a central model, deleting or changing elements the local doesn't own makes Revit
-  borrow them while the script's transaction commits. That flushes Revit's undo stack under
-  the run's open group, whose <code>RollBack()</code> then still returns <code>RolledBack</code>.
+<li>A rollback can report success and still leave the model changed. In a
+  <a href="../agents/approval/#workshared-models">workshared model</a>, borrowing an element while the
+  script's transaction commits flushes Revit's undo stack under the run's open group, whose
+  <code>RollBack()</code> then still returns <code>RolledBack</code>.
   After every rollback the
   host therefore checks the run's change set against the model: an element the run deleted
   that is still missing, or one it added that is still there, makes the run
@@ -11602,12 +11743,18 @@ approves inside Revit, and no agent tool can approve a run.</p>
   added, and overwriting the family later reports them as deleted. When the run reported
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
-  every missing deleted element. The host can't undo the
-  changes then, and the borrowed ownership stays with the local; the user has to
-  undo in Revit or close the document without saving. The check does not cover
-  modifications: the host records no state from before the run, so a script that only
-  changes elements it doesn't own is reported <code>rolled_back</code> even if the changes stay. Run
-  dry runs of destructive or modifying scripts on a detached or non-workshared copy.</li>
+  every missing deleted element.</li>
+<li>The element check can't see a modification, so in a model attached to a central the host
+  commits one unused <code>DataStorage</code> element at the start of the run, inside the run's group, in
+  every such document it tracks. A flushed undo stack leaves the earlier transactions in place,
+  that element included, so one still in the model after the rollback makes the run
+  <code>rollback_incomplete</code>. The check does not depend on transaction names, so assimilated groups
+  can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
+  element before the group is assimilated, and the element is never reported as a change. In a
+  <code>rollback_incomplete</code> run it stays in the model with the other changes. When
+  Revit refuses to create it, the run goes on without this check and the response warns that the
+  rollback was not verified, and a script that lists all
+  <code>DataStorage</code> elements of an attached model sees it while the run is active.</li>
 <li>Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer
