@@ -5,4 +5,6 @@
     <sys:String x:Key="not_acis">Wählen Sie nur importierte ACIS-Volumenkörper (SAT) oder DirectShapes aus.</sys:String>
     <sys:String x:Key="no_solids">Die ausgewählten Elemente enthalten keinen Volumenkörper mit Volumen. Es wurde nichts konvertiert.</sys:String>
     <sys:String x:Key="transaction">ACIS-Volumenkörper in FreeForm konvertieren</sys:String>
+    <sys:String x:Key="some_failed">{} von {} Volumenkörpern konnten nicht konvertiert werden. Siehe Ausgabefenster.</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgenommen. Es wurde nichts konvertiert.</sys:String>
 </ResourceDictionary>

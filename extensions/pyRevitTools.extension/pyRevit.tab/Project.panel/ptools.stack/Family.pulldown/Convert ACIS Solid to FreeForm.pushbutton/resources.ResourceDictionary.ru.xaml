@@ -5,4 +5,6 @@
     <sys:String x:Key="not_acis">Выберите только импортированные тела ACIS (SAT) или элементы DirectShape.</sys:String>
     <sys:String x:Key="no_solids">Выбранные элементы не содержат тел с объёмом. Ничего не преобразовано.</sys:String>
     <sys:String x:Key="transaction">Преобразовать тела ACIS в формообразующие элементы</sys:String>
+    <sys:String x:Key="some_failed">Не удалось преобразовать тел: {} из {}. См. окно вывода.</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Ничего не преобразовано.</sys:String>
 </ResourceDictionary>

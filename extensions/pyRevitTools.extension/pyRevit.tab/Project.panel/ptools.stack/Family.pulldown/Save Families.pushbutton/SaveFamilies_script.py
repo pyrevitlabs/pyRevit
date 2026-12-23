@@ -54,7 +54,7 @@ def get_target_dir(dest_folder, family, create_subfolders):
     target_dir = op.join(
         dest_folder, family.FamilyCategory.Name or UNKNOWN_CATEGORY_FOLDER
     )
-    if not op.exists(target_dir):
+    if not op.isdir(target_dir):
         os.makedirs(target_dir)
     return target_dir
 

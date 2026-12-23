@@ -5,4 +5,6 @@
     <sys:String x:Key="not_acis">请仅选择导入的 ACIS (SAT) 实体或 DirectShape。</sys:String>
     <sys:String x:Key="no_solids">所选图元不包含有体积的实体。未转换任何内容。</sys:String>
     <sys:String x:Key="transaction">将 ACIS 实体转换为自由形状</sys:String>
+    <sys:String x:Key="some_failed">{} 个实体（共 {} 个）无法转换。请查看输出窗口。</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。未转换任何内容。</sys:String>
 </ResourceDictionary>

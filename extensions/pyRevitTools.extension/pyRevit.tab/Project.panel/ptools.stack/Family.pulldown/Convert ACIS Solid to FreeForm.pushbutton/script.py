@@ -12,6 +12,8 @@ from pyrevit import forms, script
 from pyrevit import revit, DB
 from pyrevit.coreutils import applocales
 
+logger = script.get_logger()
+
 RESOURCES = script.get_bundle_file("resources.xaml")
 ACIS_CLASSES = (DB.DirectShape, DB.ImportInstance)
 
@@ -28,6 +30,21 @@ def get_solids(element):
     ]
 
 
+def create_freeforms(solids):
+    """Create a FreeForm element per solid and return the number that failed."""
+    failed = 0
+    with revit.Transaction(_t("transaction")) as transaction:
+        for solid in solids:
+            try:
+                DB.FreeFormElement.Create(revit.doc, solid)
+            except Exception:
+                logger.exception("Failed creating a FreeForm element from a solid")
+                failed += 1
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
+    return failed
+
+
 def main():
     forms.check_familydoc(exitscript=True)
     selection = revit.get_selection()
@@ -38,9 +55,9 @@ def main():
     if not solids:
         forms.alert(_t("no_solids"), exitscript=True)
 
-    with revit.Transaction(_t("transaction")):
-        for solid in solids:
-            DB.FreeFormElement.Create(revit.doc, solid)
+    failed = create_freeforms(solids)
+    if failed:
+        forms.alert(_t("some_failed").format(failed, len(solids)))
 
 
 if __name__ == "__main__":
