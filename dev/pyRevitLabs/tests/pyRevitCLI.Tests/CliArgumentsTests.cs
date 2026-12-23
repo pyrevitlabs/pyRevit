@@ -74,4 +74,62 @@ public class CliArgumentsTests {
         Assert.False(arguments["--help"].IsTrue);
         Assert.False(arguments["-h"].IsTrue);
     }
+
+    [Theory]
+    [InlineData("sessionstart", "user", "session_start", "user")]
+    [InlineData("sessionstart", "auto", "session_start", "auto")]
+    [InlineData("recordingstart", "user", "recording_start", "user")]
+    [InlineData("recordingstart", "auto", "recording_start", "auto")]
+    [InlineData("policy", "auto", "policy", "auto")]
+    [InlineData("skills", "false", "user_skills", "false")]
+    public void AgentLockResolvesTheKeyAndValue(string token, string value, string key, string expected) {
+        var (resolvedKey, resolvedValue) =
+            PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "lock", token, value));
+
+        Assert.Equal(key, resolvedKey);
+        Assert.Equal(expected, resolvedValue);
+    }
+
+    [Theory]
+    [InlineData("sessionstart", "session_start")]
+    [InlineData("recordingstart", "recording_start")]
+    public void AgentUnlockResolvesTheKey(string token, string key) {
+        Assert.Equal(key, PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "unlock", token)).Key);
+    }
+
+    [Fact]
+    public void AgentLockRefusesAStartValueOutsideUserAndAuto() {
+        Assert.ThrowsAny<DocoptBaseException>(() => Parse("configs", "agent", "lock", "sessionstart", "bogus"));
+    }
+
+    /// <summary>An install with options and no help flag is parsed as an install, not as a help request.</summary>
+    [Fact]
+    public void AgentSkillsInstallWithoutHelpIsNotTakenForHelp() {
+        var arguments = Parse("agent", "skills", "install", "--target=claude");
+
+        Assert.True(arguments["install"].IsTrue);
+        Assert.False(arguments["--help"].IsTrue);
+        Assert.False(arguments["-h"].IsTrue);
+    }
+
+    /// <summary>install -h parses as both a verb and help, which is why dispatch has to let help win.</summary>
+    [Fact]
+    public void AgentSkillsInstallWithHelpParsesAsBothSoDispatchMustLetHelpWin() {
+        var arguments = Parse("agent", "skills", "install", "-h");
+
+        Assert.True(arguments["install"].IsTrue);
+        Assert.True(arguments["-h"].IsTrue);
+    }
+
+    /// <summary>Help, or no verb at all, wins over every skills verb, so a help request can never run an install.</summary>
+    [Theory]
+    [InlineData(true, true, false, false, "help")]
+    [InlineData(true, false, true, false, "help")]
+    [InlineData(false, false, false, false, "help")]
+    [InlineData(false, true, false, false, "install")]
+    [InlineData(false, false, true, false, "status")]
+    [InlineData(false, false, false, true, "uninstall")]
+    public void SkillsVerbLetsHelpWinOverAnyVerb(bool help, bool install, bool status, bool uninstall, string expected) {
+        Assert.Equal(expected, PyRevitCLIAgentCmds.SkillsVerb(help, install, status, uninstall));
+    }
 }

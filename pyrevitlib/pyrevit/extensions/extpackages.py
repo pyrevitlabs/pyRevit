@@ -3,6 +3,7 @@
 import os
 import os.path as op
 import codecs
+import io
 import json
 from collections import defaultdict
 
@@ -117,7 +118,6 @@ class ExtensionPackage:
         self.def_file_path = set()
         self.authusers = set()
         self.authgroups = set()
-        self.rocket_mode_compatible = False
         self.website = None
         self.image = None
         self.author = None
@@ -157,14 +157,6 @@ class ExtensionPackage:
         authgroups = info_dict.get("authgroups", [])
         if authgroups:
             self.authgroups.update(authgroups)
-
-        # rocket mode compatibility
-        self.rocket_mode_compatible = (
-            safe_strtype(
-                info_dict.get("rocket_mode_compatible", self.rocket_mode_compatible)
-            ).lower()
-            == "true"
-        )
 
         # extended attributes
         self.website = info_dict.get(
@@ -247,6 +239,33 @@ class ExtensionPackage:
             (str): Installed directory path or empty string if not installed.
         """
         return self.is_installed
+
+    @property
+    def rocket_mode_compatible(self):
+        """Rocket mode support declared by the installed extension.
+
+        Returns:
+            (bool or None): True only if the installed ``extension.json`` sets
+                ``rocket_mode_compatible`` to true. None if the package is not
+                installed.
+
+        Important:
+            ``extension.json`` is the only declaration of this value, matching
+            the C# loader. Extension catalogs do not carry it.
+        """
+        installed_dir = self.is_installed
+        if not installed_dir:
+            return None
+        manifest_path = op.join(installed_dir, exts.EXT_MANIFEST_FILE)
+        if not op.exists(manifest_path):
+            return False
+        try:
+            with io.open(manifest_path, encoding="utf-8-sig") as manifest_file:
+                declared = json.load(manifest_file).get("rocket_mode_compatible")
+        except Exception as manifest_err:
+            mlogger.debug("Can not read %s | %s", manifest_path, manifest_err)
+            return False
+        return safe_strtype(declared).lower() == "true"
 
     @property
     def is_removable(self):

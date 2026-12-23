@@ -10,7 +10,59 @@ namespace pyRevitCLI.Tests;
 public class CliHelpTests {
     /// <summary>Help must work without a configured clone, network, or Revit installation.</summary>
     [Fact]
-    public async Task HelpExitsSuccessfullyAndDescribesCommands() {
+    public Task HelpExitsSuccessfullyAndDescribesCommands() => AssertHelpPrinted("--help");
+
+    /// <summary>
+    ///     Regression for #4355: the commands that open a link print the main help for <c>--help</c> instead of
+    ///     failing to parse it, and open nothing.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("wiki")]
+    [InlineData("blog")]
+    [InlineData("docs")]
+    [InlineData("source")]
+    [InlineData("youtube")]
+    [InlineData("support")]
+    public Task LinkCommandHelpExitsSuccessfully(string command) => AssertHelpPrinted(command, "--help");
+
+    /// <summary>
+    ///     <c>agent skills</c>, with or without help, prints the skills page, not the global usage.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("agent", "skills")]
+    [InlineData("agent", "skills", "install", "-h")]
+    public async Task AgentSkillsHelpPrintsTheSkillsPage(params string[] arguments) {
+        var output = await AssertHelpPrinted(arguments);
+
+        Assert.Contains("Install, check or remove the shipped agent skills", output);
+        Assert.Contains("pyrevit agent skills install", output);
+        Assert.Contains("--scope=<scope>", output);
+        Assert.Contains("user (default)", output);
+        Assert.DoesNotContain("project (default)", output);
+        Assert.DoesNotContain("environment and clones manager", output);
+        Assert.DoesNotContain("pyrevit agent status", output);
+        Assert.DoesNotContain("pyrevit agent capture", output);
+    }
+
+    /// <summary>agent -h still prints the agent page, which lists the skills commands and points to the skills help without its options.</summary>
+    [Fact]
+    public async Task AgentHelpStillPrintsTheAgentPage() {
+        var output = await AssertHelpPrinted("agent", "-h");
+
+        Assert.Contains("pyrevit agent capture", output);
+        Assert.Contains("pyrevit agent skills install", output);
+        Assert.DoesNotContain("project (default)", output);
+        Assert.Contains("pyrevit agent skills --help", output);
+    }
+
+    [Theory]
+    [InlineData("-h")]
+    [InlineData("--help")]
+    public Task AgentSetupHelpExitsSuccessfully(string flag) => AssertHelpPrinted("agent", "setup", flag);
+
+    private static async Task<string> AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))
             root = root.Parent;
@@ -28,7 +80,8 @@ public class CliHelpTests {
                 WorkingDirectory = temporary,
             };
             start.ArgumentList.Add(cliPath);
-            start.ArgumentList.Add("--help");
+            foreach (var argument in arguments)
+                start.ArgumentList.Add(argument);
             start.Environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = Path.Combine(temporary, "user");
             start.Environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = Path.Combine(temporary, "machine");
             using var process = Process.Start(start)!;
@@ -44,6 +97,7 @@ public class CliHelpTests {
             Assert.True(process.ExitCode == 0, await error);
             Assert.Contains("pyrevit", await output, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Usage", await output, StringComparison.OrdinalIgnoreCase);
+            return await output;
         }
         finally {
             Directory.Delete(temporary, recursive: true);

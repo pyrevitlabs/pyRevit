@@ -47,7 +47,9 @@ With **Show preview on hover** on, pointing at a button in a 3D view also draws 
 ## View alignment
 
 - In a 3D view, **Align with 2D View** gives the section box the extent of a plan, section or elevation view you pick, after you confirm.
-- In a plan view, **Align with 3D View** takes the section box of a 3D view you pick. It either rotates the crop element or sets the crop shape, and sets the view range to the height of the box. A plan view with a scope box cannot be aligned.
+- In a plan view, **Align with 3D View** takes the section box of a 3D view you pick and sets the view range to the height of the box. A plan view with a scope box cannot be aligned. You choose how the crop follows the box:
+    - **Rotate Crop Element** turns the view to the box and fits its crop to it.
+    - **Set Crop Shape** keeps the view facing the way it does. If the box is turned against the view by other than a multiple of 90°, the crop gets a custom shape, which the navigator cannot resize until **Reset Crop** in Revit removes it.
 
 ## Actions
 
@@ -110,7 +112,7 @@ Some planes cannot be edited:
 - Planes set to **Level Above** or **Level Below** are not shown, and the status line names them. The Revit API does not report which level they use.
 - Planes set to **Unlimited** have no height and are not shown.
 
-A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range.
+A scope box or a custom crop shape stops you from resizing the crop, but not from editing the view range. **Reset Crop** in Revit removes a custom crop shape.
 
 ## Settings
 

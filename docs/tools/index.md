@@ -11,3 +11,8 @@ Guides for the tools that ship with pyRevit.
 - [Packages and Tags](packages-and-tags.md)
 - [Selection Memory](selection-memory.md)
 - [Copy State and Paste State](copy-paste-state.md)
+- [Batch Sheet Maker](batch-sheet-maker.md)
+- [Renumber](renumber.md)
+- [Overkill](overkill.md)
+- [Preflight Checks](preflight-checks.md)
+- [Wipe](wipe.md)

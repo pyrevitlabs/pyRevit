@@ -47,10 +47,12 @@ def _load_selection_memory(data_files, selected, reported_errors):
     pyrevit.forms = types.SimpleNamespace()
     pyrevit.script = script
     pyrevit.revit = revit
+    pyrevit.PYREVIT_FILE_PREFIX = "pyRevit_2026_"
     compat = types.ModuleType("pyrevit.compat")
     compat.get_elementid_from_value_func = lambda: lambda value: value
     compat.get_elementid_value_func = lambda: lambda element_id: element_id
     coreutils = types.ModuleType("pyrevit.coreutils")
+    coreutils.appdata = types.SimpleNamespace()
     coreutils.applocales = types.SimpleNamespace()
     stubs = {
         "pyrevit": pyrevit,

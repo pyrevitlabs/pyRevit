@@ -326,6 +326,9 @@ jobs:
           if [ -n "$sha" ] && ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
             sha=""
           fi
+          if [ "$sha" = "$(git rev-parse HEAD)" ]; then
+            sha=""
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Notify linked issues

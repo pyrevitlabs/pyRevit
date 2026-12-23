@@ -6,12 +6,7 @@ or from a rectangle the user draws, keep the ones a predicate accepts and make t
 the new Revit selection.
 """
 
-from Autodesk.Revit.Exceptions import OperationCanceledException
-
-from pyrevit import script
 from pyrevit import revit, UI
-
-logger = script.get_logger()
 
 
 class PredicateSelectionFilter(UI.Selection.ISelectionFilter):
@@ -48,13 +43,9 @@ def pick_matching(predicate, message=""):
     Returns:
         The picked elements (possibly none), or None when the user pressed Esc.
     """
-    try:
-        return revit.pick_rectangle(
-            message=message, pick_filter=PredicateSelectionFilter(predicate)
-        )
-    except OperationCanceledException:
-        logger.debug("Rectangle pick cancelled by the user.")
-        return None
+    return revit.pick_rectangle(
+        message=message, pick_filter=PredicateSelectionFilter(predicate)
+    )
 
 
 def select_picked(predicate, message=""):

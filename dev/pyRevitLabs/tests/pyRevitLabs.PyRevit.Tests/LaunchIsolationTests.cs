@@ -53,20 +53,58 @@ public class LaunchIsolationTests {
     }
 
     /// <summary>
-    ///     Verifies that an isolated launch sets its own config folder and ignores the clone's config.
+    ///     Verifies that an isolated launch sets its own config folder, ignores the clone's config and keeps the
+    ///     launcher's machine config folder, which its config folder override alone would move (#4355).
     /// </summary>
     [Test]
+    [Category("Regression")]
     public void AnIsolatedLaunchSetsTheSessionOverrides() {
-        var startInfo = ChildOf();
+        var previousAppData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+        var previousProgramData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar);
+        try {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, null);
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, null);
+            var startInfo = ChildOf();
 
-        PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
+            PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
 
-        var environment = startInfo.EnvironmentVariables;
-        Assert.That(environment[PyRevitConsts.LaunchManifestEnvVar], Is.EqualTo(@"C:\launch\pyRevit.addin"));
-        Assert.That(environment[PyRevitConsts.LaunchRevitYearEnvVar], Is.EqualTo("2026"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\launch\pyRevit"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
-        Assert.That(environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.AgentPath));
+            var environment = startInfo.EnvironmentVariables;
+            Assert.That(environment[PyRevitConsts.LaunchManifestEnvVar], Is.EqualTo(@"C:\launch\pyRevit.addin"));
+            Assert.That(environment[PyRevitConsts.LaunchRevitYearEnvVar], Is.EqualTo("2026"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\launch\pyRevit"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar], Is.EqualTo(PyRevitLabsConsts.AgentPath));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Is.EqualTo(Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath)));
+            Assert.That(environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar], Does.Not.StartWith(@"C:\launch\pyRevit"));
+        }
+        finally {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, previousAppData);
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, previousProgramData);
+        }
+    }
+
+    /// <summary>
+    ///     Verifies that a relative config folder override reaches an isolated session as the full path of the launcher's
+    ///     machine config folder, because Revit starts in another working directory.
+    /// </summary>
+    [Test]
+    public void AnIsolatedLaunchPassesTheMachineConfigFolderAsAFullPath() {
+        var previousAppData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+        var previousProgramData = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar);
+        try {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, "scratch");
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, null);
+            var startInfo = ChildOf();
+
+            PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, @"C:\launch\pyRevit");
+
+            Assert.That(startInfo.EnvironmentVariables[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar],
+                        Is.EqualTo(Path.GetFullPath(Path.Combine("scratch", PyRevitLabsConsts.ProgramDataOverrideSubfolder))));
+        }
+        finally {
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar, previousAppData);
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar, previousProgramData);
+        }
     }
 
     /// <summary>

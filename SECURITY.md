@@ -1,12 +1,22 @@
 # Security Policy
 
-> Note that the most up to date code is located in the develop branch. Every 6 months to 12 months, the develop branch is merged to the master branch and new releases are integrated.
+## Supported Versions
+
+Security fixes are made on the `develop` branch and ship with the next release. Earlier releases do not receive fixes.
+
+| Version | Supported |
+| --- | --- |
+| Latest [release](https://github.com/pyrevitlabs/pyRevit/releases) | Yes |
+| WIP builds from `develop` | Yes |
+| Earlier releases | No, upgrade to the latest release |
+
+[CI/CD and release flow](docs/ci-cd.md) describes how `develop` and `master` turn into WIP builds and releases.
 
 ## Reporting a Vulnerability
 
 **Please do not report security vulnerabilities through public pyRevit GitHub issues, discussions, or pull requests.**
 
-Instead, please send an email to eirannejad+pyrevitsecurity[@]gmail.com .
+Instead, report it privately with the [vulnerability report form](https://github.com/pyrevitlabs/pyRevit/security/advisories/new) of the repository. If you can not use GitHub, send an email to hello@pyrevitlabs.io.
 
 Please include as much of the information listed below as you can to help us better understand and resolve the issue:
 

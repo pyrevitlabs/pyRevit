@@ -22,8 +22,9 @@ from pyrevit.revit.db import create
 from pyrevit.revit.db import update
 from pyrevit.revit.db import ensure
 from pyrevit.revit.db import delete
+from pyrevit.revit.db import count
 
-_perfmark("pyrevit.revit:after db.query/select/create/update/ensure/delete")
+_perfmark("pyrevit.revit:after db.query/select/create/update/ensure/delete/count")
 from pyrevit.revit.db.transaction import *
 
 _perfmark("pyrevit.revit:after db.transaction *")
@@ -178,6 +179,10 @@ class RevitWrapper(types.ModuleType):
 
         Args:
             command_id (str): command identifier e.g. ID_REVIT_SAVE_AS_TEMPLATE
+
+        Raises:
+            AgentGuardError: during any agent run, through
+                ``HOST_APP.post_command``.
         """
         HOST_APP.post_command(command_id)
 
@@ -198,6 +203,7 @@ class ErrorSwallower:
     def __init__(self, log_errors=True):
         self._fswallower = failure.FailureSwallower()
         self._logerror = log_errors
+        self._subscription = None
 
     def on_failure_processing(self, _, event_args):
         """Failure processing event handler."""
@@ -221,13 +227,29 @@ class ErrorSwallower:
         self._fswallower.reset()
 
     def __enter__(self):
-        """Start listening to failure processing events."""
-        HOST_APP.app.FailuresProcessing += self.on_failure_processing
+        """Start listening to failure processing events.
+
+        Note:
+            Attached through the event's ``EventInfo``, as ``revit.events``
+            does, not ``FailuresProcessing +=``: ``HOST_APP.app`` returns a new
+            ``Application`` wrapper on every access, and on CPython ``-=``
+            only finds a handler added through the same wrapper.
+        """
+        source = HOST_APP.app
+        clr_event = source.GetType().GetEvent("FailuresProcessing")
+        handler = events.create_handler(
+            self.on_failure_processing, DB.Events.FailuresProcessingEventArgs
+        )
+        clr_event.AddEventHandler(source, handler)
+        self._subscription = (source, clr_event, handler)
         return self
 
     def __exit__(self, exception, exception_value, traceback):
         """Stop listening to failure processing events."""
-        HOST_APP.app.FailuresProcessing -= self.on_failure_processing
+        if self._subscription is not None:
+            source, clr_event, handler = self._subscription
+            self._subscription = None
+            clr_event.RemoveEventHandler(source, handler)
         if exception and self._logerror:
             mlogger.error(
                 "Error in ErrorSwallower Context. | %s:%s", exception, exception_value

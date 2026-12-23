@@ -45,8 +45,10 @@ Checks:
                 Python 3 but were lists in Python 2 (wrap in list())
     CLR-LIST    `List[T](python_iterable)` relies on IronPython collection
                 coercion; build the list through the shared Add-based helper
-    CLR-NAMESPACE Python class implementing a reload-sensitive CLR callback needs a stable
-                `__namespace__` so pythonnet can reuse its generated type
+    CLR-NAMESPACE Python class implementing a CLR callback interface sets no
+                string-literal `__namespace__`; a per-run value such as
+                `EXEC_PARAMS.exec_id` generates a new CLR type on every run
+                (rule: docs/build-extensions/scripting/cpython.md)
     FORM-NATIVE a pyRevit form hands `self` to WPF as the native window or page
                 (`.Owner = self`, `WindowInteropHelper(self)`,
                 `isinstance(self, Window)`); under CPython the form is a
@@ -658,7 +660,7 @@ CLR_NAMESPACE_INTERFACES = {
 
 
 def _is_clr_interface_base(node):
-    """Return whether a class base needs a stable generated CLR type."""
+    """Return whether a class base is a CLR callback interface."""
     if isinstance(node, ast.Name):
         name = node.id
     elif isinstance(node, ast.Attribute):
@@ -669,7 +671,7 @@ def _is_clr_interface_base(node):
 
 
 def _has_stable_clr_namespace(node):
-    """Return whether an interface class declares a literal namespace."""
+    """Return whether an interface class declares a string-literal namespace."""
     for item in node.body:
         if not isinstance(item, ast.Assign):
             continue
@@ -1078,8 +1080,8 @@ def _clr_namespace(node, ctx):
     ) and not _has_stable_clr_namespace(node):
         yield (
             "CLR-NAMESPACE",
-            "class {} implements a CLR interface without a literal, "
-            "stable __namespace__".format(node.name),
+            "class {} implements a CLR interface without a string-literal "
+            "__namespace__".format(node.name),
         )
 
 

@@ -50,6 +50,22 @@ def _pick_kinds(candidates_by_kind):
     return picked or []
 
 
+def _confirm_check(doc, candidates):
+    if not purge_probe.has_central(doc):
+        return True
+    return forms.alert(
+        "Deep Purge will test {}.".format(_count(len(candidates), "item")),
+        sub_msg="Each item is deleted and rolled back, but Revit keeps the "
+        "tested items, and elements that use them such as title blocks, "
+        "schedules or beams, checked out to you. Cancelling the check does "
+        "not release them, and this applies to every pass. To release them, "
+        "Synchronize with Central and relinquish all, or choose Relinquish "
+        "when Revit asks on closing the model. Continue?",
+        yes=True,
+        no=True,
+    )
+
+
 def _check_for_unused(doc, candidates):
     with forms.ProgressBar(
         title="Checking {value} of {max_value}", cancellable=True
@@ -144,6 +160,9 @@ def main():
         script.exit()
 
     candidates = _flatten(x for x in candidates_by_kind if x[0] in kinds)
+    if not _confirm_check(doc, candidates):
+        script.exit()
+
     total_purged = 0
     while True:
         unused, cancelled = _check_for_unused(doc, candidates)

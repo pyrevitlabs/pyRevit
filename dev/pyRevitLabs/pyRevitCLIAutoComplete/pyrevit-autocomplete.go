@@ -6,28 +6,40 @@ func main() {
 	pyrevit := complete.Command{
 		Sub: complete.Commands{
 			"wiki": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"blog": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"docs": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"source": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"youtube": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"support": complete.Command{
-				Sub:   complete.Commands{},
-				Flags: complete.Flags{},
+				Sub: complete.Commands{},
+				Flags: complete.Flags{
+					"--help": complete.PredictNothing,
+				},
 			},
 			"env": complete.Command{
 				Sub: complete.Commands{
@@ -358,6 +370,7 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--all":      complete.PredictNothing,
+							"--check":    complete.PredictNothing,
 							"--log":      complete.PredictNothing,
 							"--password": complete.PredictNothing,
 							"--token":    complete.PredictNothing,
@@ -517,9 +530,11 @@ func main() {
 					"capture": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--document":  complete.PredictNothing,
 							"--mode":      complete.PredictNothing,
 							"--out":       complete.PredictNothing,
 							"--revit":     complete.PredictNothing,
+							"--title":     complete.PredictNothing,
 							"--view-type": complete.PredictNothing,
 							"--width":     complete.PredictNothing,
 						},
@@ -527,8 +542,10 @@ func main() {
 					"inspect": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--document":      complete.PredictNothing,
 							"--no-parameters": complete.PredictNothing,
 							"--revit":         complete.PredictNothing,
+							"--title":         complete.PredictNothing,
 						},
 					},
 					"lookup": complete.Command{
@@ -540,6 +557,7 @@ func main() {
 					"run": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--document":  complete.PredictNothing,
 							"--engine":    complete.PredictNothing,
 							"--inputs":    complete.PredictNothing,
 							"--mode":      complete.PredictNothing,
@@ -559,6 +577,38 @@ func main() {
 						Sub:   complete.Commands{},
 						Flags: complete.Flags{},
 					},
+					"session": complete.Command{
+						Sub: complete.Commands{
+							"status": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--revit": complete.PredictNothing,
+								},
+							},
+							"pause": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--revit": complete.PredictNothing,
+								},
+							},
+							"end": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--revit": complete.PredictNothing,
+								},
+							},
+							"request": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--reason": complete.PredictNothing,
+									"--revit":  complete.PredictNothing,
+								},
+							},
+						},
+						Flags: complete.Flags{
+							"--revit": complete.PredictNothing,
+						},
+					},
 					"record": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
@@ -566,6 +616,7 @@ func main() {
 							"--max-events":          complete.PredictNothing,
 							"--max-screenshots":     complete.PredictNothing,
 							"--no-screenshots":      complete.PredictNothing,
+							"--reason":              complete.PredictNothing,
 							"--revit":               complete.PredictNothing,
 							"--screenshot-interval": complete.PredictNothing,
 						},
@@ -574,6 +625,55 @@ func main() {
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
 							"--limit": complete.PredictNothing,
+						},
+					},
+					"setup": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--client": complete.PredictNothing,
+							"--force":  complete.PredictNothing,
+							"--help":   complete.PredictNothing,
+							"--json":   complete.PredictNothing,
+							"--log":    complete.PredictNothing,
+						},
+					},
+					"skills": complete.Command{
+						Sub: complete.Commands{
+							"install": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
+									"--log":    complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--prefix": complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+							"status": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--help":   complete.PredictNothing,
+									"--json":   complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+							"uninstall": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
+									"--path":   complete.PredictNothing,
+									"--scope":  complete.PredictNothing,
+									"--target": complete.PredictNothing,
+								},
+							},
+						},
+						Flags: complete.Flags{
+							"--help": complete.PredictNothing,
 						},
 					},
 				},
@@ -599,6 +699,13 @@ func main() {
 									"--project": complete.PredictNothing,
 								},
 							},
+							"chatgpt": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
 							"cursor": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
@@ -614,6 +721,13 @@ func main() {
 								},
 							},
 							"opencode": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"copilot": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,
@@ -642,6 +756,13 @@ func main() {
 									"--project": complete.PredictNothing,
 								},
 							},
+							"chatgpt": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
 							"cursor": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
@@ -657,6 +778,13 @@ func main() {
 								},
 							},
 							"opencode": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"copilot": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,
@@ -1073,6 +1201,44 @@ func main() {
 									"--log": complete.PredictNothing,
 								},
 							},
+							"sessionstart": complete.Command{
+								Sub: complete.Commands{
+									"user": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"auto": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+								},
+								Flags: complete.Flags{
+									"--log": complete.PredictNothing,
+								},
+							},
+							"recordingstart": complete.Command{
+								Sub: complete.Commands{
+									"user": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"auto": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+								},
+								Flags: complete.Flags{
+									"--log": complete.PredictNothing,
+								},
+							},
 							"reckless": complete.Command{
 								Sub: complete.Commands{
 									"enable": complete.Command{
@@ -1089,6 +1255,209 @@ func main() {
 									},
 								},
 								Flags: complete.Flags{
+									"--log": complete.PredictNothing,
+								},
+							},
+							"lock": complete.Command{
+								Sub: complete.Commands{
+									"enabled": complete.Command{
+										Sub: complete.Commands{
+											"true": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"false": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"policy": complete.Command{
+										Sub: complete.Commands{
+											"readonly": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"ask": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"auto": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"engine": complete.Command{
+										Sub: complete.Commands{
+											"ironpython": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"cpython": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"skills": complete.Command{
+										Sub: complete.Commands{
+											"true": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"false": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"reckless": complete.Command{
+										Sub: complete.Commands{
+											"true": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"false": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"sessionstart": complete.Command{
+										Sub: complete.Commands{
+											"user": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"auto": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"recordingstart": complete.Command{
+										Sub: complete.Commands{
+											"user": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"auto": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+								},
+								Flags: complete.Flags{
+									"--log": complete.PredictNothing,
+								},
+							},
+							"unlock": complete.Command{
+								Sub: complete.Commands{
+									"enabled": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"policy": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"engine": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"skills": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"reckless": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"sessionstart": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"recordingstart": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+								},
+								Flags: complete.Flags{
+									"--all": complete.PredictNothing,
 									"--log": complete.PredictNothing,
 								},
 							},

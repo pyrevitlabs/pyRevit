@@ -20,8 +20,6 @@ from pyrevit.framework import List
 from pyrevit.revit import units
 from scene3d.meshing import (
     BOX_POINT_COUNT,
-    FloatArray,
-    IntArray,
     box_corners,
     element_bbox,
     relative,
@@ -441,8 +439,8 @@ class ModelStream(object):
             builder, approx = self._tessellate(
                 entry, min(MAX_ELEMENT_POINTS, remaining), level
             )
-            if not builder.indices:
-                if builder.edges and level != DB.ViewDetailLevel.Fine:
+            if not builder.has_triangles:
+                if builder.has_edges and level != DB.ViewDetailLevel.Fine:
                     self._set_aside(entry)
                 continue
             self._points += builder.point_count
@@ -454,8 +452,8 @@ class ModelStream(object):
                     "link": entry.link,
                     "hidden": entry.hidden and entry.link is None,
                     "approx": approx,
-                    "positions": FloatArray(builder.positions),
-                    "indices": IntArray(builder.indices),
+                    "positions": builder.positions_array(),
+                    "indices": builder.indices_array(),
                 }
             )
         return {"meshes": meshes, "progress": [self._cursor, len(self._entries)]}
@@ -483,7 +481,7 @@ class ModelStream(object):
             builder, _ = self._tessellate(
                 entry, MAX_ELEMENT_POINTS, DB.ViewDetailLevel.Fine
             )
-            self._fine_shapes[key] = bool(builder.indices)
+            self._fine_shapes[key] = builder.has_triangles
         return self._fine_shapes[key]
 
     def _set_aside(self, entry):

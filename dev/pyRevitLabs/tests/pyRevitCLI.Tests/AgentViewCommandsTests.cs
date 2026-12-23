@@ -169,6 +169,37 @@ public sealed class AgentViewCommandsTests : IDisposable {
     }
 
     [Fact]
+    public void CaptureAndInspectNameTheDocumentAndTitleOnlyWhenGiven() {
+        AnswerCaptureWithImage();
+        Printed(() => PyRevitCLIAgentCmds.CaptureView(null, null, null, null, null, document: "doc-2", title: "Check the plan"));
+        host.Handler = request => FakeAgentHost.Result(request, new JObject());
+        Printed(() => PyRevitCLIAgentCmds.InspectElements(new[] { "311" }, true, null, document: "doc-2", title: "Check the wall"));
+        Printed(() => PyRevitCLIAgentCmds.InspectElements(new[] { "311" }, true, null));
+
+        var capture = (JObject)Assert.Single(host.RequestsFor("capture"))["params"];
+        Assert.Equal("doc-2", capture.Value<string>("document"));
+        Assert.Equal("Check the plan", capture.Value<string>("title"));
+        var inspections = host.RequestsFor("inspect_elements");
+        Assert.Equal("doc-2", inspections[0]["params"].Value<string>("document"));
+        Assert.Equal("Check the wall", inspections[0]["params"].Value<string>("title"));
+        Assert.Null(inspections[1]["params"]["document"]);
+        Assert.Null(inspections[1]["params"]["title"]);
+    }
+
+    [Fact]
+    public void CaptureAndInspectTakeADocumentKeyAndATitleOnTheCommandLine() {
+        var capture = Parse("agent", "capture", "--document=doc-2", "--title=Check the plan");
+        var inspect = Parse("agent", "inspect", "311", "--document=doc-2", "--title=Check the wall");
+
+        Assert.True(capture["capture"].IsTrue);
+        Assert.Equal("doc-2", PyRevitCLIArguments.Value(capture, "--document"));
+        Assert.Equal("Check the plan", PyRevitCLIArguments.Value(capture, "--title"));
+        Assert.True(inspect["inspect"].IsTrue);
+        Assert.Equal("doc-2", PyRevitCLIArguments.Value(inspect, "--document"));
+        Assert.Equal("Check the wall", PyRevitCLIArguments.Value(inspect, "--title"));
+    }
+
+    [Fact]
     public void LookupSendsTheNameAndPrintsTheHostAnswer() {
         host.Handler = request => FakeAgentHost.Result(request, new JObject { ["kind"] = "type", ["name"] = "Wall" });
 
@@ -222,5 +253,40 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.True(arguments["run"].IsTrue);
         Assert.False(arguments["capture"].IsTrue);
         Assert.Equal("dry_run", PyRevitCLIArguments.Value(arguments, "--mode"));
+    }
+
+    [Fact]
+    public void ShowRunPrintsTheRecordsWithoutTheUserNames() {
+        host.AddRun("abc123def456",
+            response: "{\"status\":\"ok\",\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}",
+            script: "result = 1",
+            requestId: "req-0123456789ab");
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.ShowRun("abc123def456"));
+
+        Assert.Contains("claude-code", printed);
+        Assert.Contains("result = 1", printed);
+        Assert.DoesNotContain("jdoe", printed);
+        Assert.DoesNotContain("John Doe", printed);
+    }
+
+    [Fact]
+    public void AgentRunPrintsAResultTooLargeToReturnInlineAsASummary() {
+        var script = Path.Combine(outputFolder, "big.py");
+        File.WriteAllText(script, "result = 'x' * 40000");
+        host.Handler = request => FakeAgentHost.Result(request, new JObject {
+            ["status"] = "ok",
+            ["run_id"] = "abc123",
+            ["result"] = new string('r', PyRevitMcpRunResults.MaxInlineResultBytes + 10),
+            ["os_user"] = "jdoe",
+        });
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.RunScript(script, "query", null, "Big", null, null));
+
+        var output = JObject.Parse(printed);
+        Assert.True(output.Value<bool>("result_truncated"));
+        Assert.Contains("pyrevit agent show", output.Value<string>("result_note"));
+        Assert.Null(output["result"]);
+        Assert.Null(output["os_user"]);
     }
 }

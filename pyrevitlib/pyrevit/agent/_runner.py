@@ -29,6 +29,7 @@ import time
 import tokenize
 import traceback
 import types
+from collections import OrderedDict
 from itertools import compress
 
 try:
@@ -38,6 +39,7 @@ except ImportError:
 
 import System
 
+from pyrevit import agent as run_guard
 from pyrevit.api import DB, UI
 from pyrevit.compat import IRONPY, PY2, get_elementid_value_func
 
@@ -442,7 +444,10 @@ class _WorkspaceLoopGuard(object):
 
     def load_module(self, fullname):
         filename, is_package = self._locate(fullname, self._paths.pop(fullname, None))
-        module = types.ModuleType(fullname)
+        module = sys.modules.get(fullname)
+        created = module is None
+        if created:
+            module = types.ModuleType(fullname)
         module.__file__ = filename
         module.__loader__ = self
         if is_package:
@@ -454,7 +459,8 @@ class _WorkspaceLoopGuard(object):
         try:
             self.exec_module(module)
         except BaseException:
-            sys.modules.pop(fullname, None)
+            if created:
+                sys.modules.pop(fullname, None)
             raise
         return module
 
@@ -1209,7 +1215,7 @@ def run(context):
         ``workspace`` folder get the same loop rewrite through an import hook
         (:class:`_WorkspaceLoopGuard`) that lives only as long as the run.
         On IronPython, a run with no trace function
-        (see ``docs/agent-runtime.md``) has no check outside loop headers, so
+        (see ``docs/agents/scripts.md``) has no check outside loop headers, so
         a callback passed to ``map``, ``filter`` or ``sorted`` over an endless
         iterable is not stopped.
 
@@ -1230,7 +1236,7 @@ def run(context):
 
     Warning:
         When ``context.Reckless`` is true (``[agent] reckless``, see
-        ``docs/agent-runtime.md``), none of the above applies: the source is
+        ``docs/agents/approval.md``), none of the above applies: the source is
         compiled as submitted, no watchdog starts, no trace function is
         installed, and ``context.TimeoutSeconds`` is not enforced at all, so a
         runaway loop blocks Revit until the process is ended. Transactions
@@ -1261,6 +1267,7 @@ def run(context):
     saved_stderr = sys.stderr
     sys.stdout = captured
     sys.stderr = captured
+    run_guard.begin_run()
     failed = False
     workspace = None
     workspace_guard = None
@@ -1362,8 +1369,11 @@ def run(context):
             serialized = None
             if not failed and "result" in namespace:
                 try:
+                    result = namespace["result"]
+                    if PY2:
+                        result = _utf8_bytes_as_text(result)
                     serialized = json.dumps(
-                        namespace["result"],
+                        result,
                         default=_to_jsonable,
                         ensure_ascii=False,
                     )
@@ -1401,6 +1411,12 @@ def run(context):
             error_type, message = _describe_error(ex)
             context.SetError(error_type, message, _format_script_traceback())
     finally:
+        undetached = run_guard.end_run()
+        if undetached:
+            print(
+                "[pyRevit agent] Could not detach {} event handler(s) the script "
+                "subscribed.".format(undetached)
+            )
         if workspace_guard is not None:
             sys.meta_path[:] = [
                 finder for finder in sys.meta_path if finder is not workspace_guard
@@ -1511,7 +1527,7 @@ def _roll_back_open_transactions(namespace, tracked_transactions):
         except Exception as ex:
             unresolved.append(
                 "{} raised {}".format(
-                    _describe_transaction(transaction), _safe_text(ex)
+                    _describe_transaction(transaction), _exception_text(ex)
                 )
             )
             continue
@@ -1778,13 +1794,12 @@ def _implementation():
 
 def _build_namespace(context):
     uiapp = context.UIApp
-    uidoc = uiapp.ActiveUIDocument
     return {
         "__name__": "__main__",
         "uiapp": uiapp,
         "app": uiapp.Application,
-        "uidoc": uidoc,
-        "doc": uidoc.Document if uidoc else None,
+        "uidoc": context.UIDocument,
+        "doc": context.Document,
         "DB": DB,
         "UI": UI,
         "inputs": json.loads(context.InputsJson or "{}"),
@@ -1955,6 +1970,60 @@ def _elementid_value(element_id):
     return int(_elementid_value_raw(element_id))
 
 
+def _utf8_bytes_as_text(value, parents=()):
+    r"""Return the result with IronPython 2 UTF-8 byte strings read as text.
+
+    IronPython 2 has a single string type, so ``text.encode("utf-8")`` and
+    ``open(path).read()`` give a ``str`` with one character per UTF-8 byte,
+    which ``ensure_ascii=False`` would write out as mojibake (issue #4279).
+    A string that is not valid UTF-8 is already text, like the non-ASCII
+    names of issue #3812, and is kept as it is.
+
+    Warning:
+        Text whose characters all fall below U+0100 and also form valid
+        UTF-8 is decoded too, since IronPython 2 cannot tell it from bytes.
+        An uppercase Latin-1 letter followed by a non-breaking space is one
+        such case: ``u"\u00d8\u00a0100"`` comes back as ``u"\u0620100"``.
+
+    Note:
+        Only strings inside dicts, lists, tuples, sets and generators are
+        visited. .NET collections hold UTF-16 text and are left alone. Only
+        string keys are decoded, an ``OrderedDict`` keeps its order, and two
+        keys that decode to the same text raise ``ValueError``. A container
+        that holds itself is returned unchanged, so ``json.dumps`` still
+        reports the circular reference.
+    """
+    if isinstance(value, _TEXT_TYPES):
+        try:
+            return value.decode("utf-8")
+        except UnicodeError:
+            return value
+    if isinstance(value, types.GeneratorType):
+        value = list(value)
+    if not isinstance(value, (dict, list, tuple, set, frozenset)):
+        return value
+    if id(value) in parents:
+        return value
+    parents = parents + (id(value),)
+    if isinstance(value, dict):
+        return _dict_with_utf8_bytes_as_text(value, parents)
+    return [_utf8_bytes_as_text(item, parents) for item in value]
+
+
+def _dict_with_utf8_bytes_as_text(value, parents):
+    decoded = OrderedDict() if isinstance(value, OrderedDict) else {}
+    for key, item in value.items():
+        if isinstance(key, _TEXT_TYPES):
+            key = _utf8_bytes_as_text(key, parents)
+        if key in decoded:
+            raise ValueError(
+                "Two result keys are both {!r} once UTF-8 byte strings are "
+                "read as text".format(key)
+            )
+        decoded[key] = _utf8_bytes_as_text(item, parents)
+    return decoded
+
+
 def _to_jsonable(value):
     if isinstance(value, (bytes, bytearray)):
         return bytes(value).decode("utf-8", "replace")
@@ -2003,7 +2072,7 @@ def _describe_error(ex):
     its InnerException chain. The agent can only fix what it can read.
     """
     error_type = type(ex).__name__
-    message = _safe_text(ex)
+    message = _exception_text(ex)
     clr_exception = _clr_exception(ex)
     if clr_exception is None:
         return error_type, message
@@ -2011,9 +2080,12 @@ def _describe_error(ex):
     chain = []
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
-        chain.append(
-            "%s: %s" % (current.GetType().FullName, _safe_text(current.Message))
-        )
+        text = _safe_text(current.Message)
+        type_name = current.GetType().FullName
+        if text and text in message:
+            chain.append(type_name)
+        else:
+            chain.append("%s: %s" % (type_name, text or current.GetType().Name))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:
@@ -2081,6 +2153,23 @@ def _drop_runner_frames(summary, seen):
 _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
 
 
+def _exception_text(ex):
+    """Return the error text of ``ex`` without a .NET stack trace.
+
+    Uses ``pyrevit.coreutils.get_exception_message``, which appends the
+    InnerException chain. The import is lazy so this module stays loadable
+    without ``pyrevit.coreutils`` (the runner is exercised host-free with only
+    ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
+    ``_safe_text``.
+    """
+    try:
+        from pyrevit.coreutils import get_exception_message
+
+        return get_exception_message(ex)
+    except Exception:
+        return _safe_text(ex)
+
+
 def _safe_text(value):
     if isinstance(value, type("")):
         return value
@@ -2123,6 +2212,8 @@ class _WarmUpContext(object):
     TimeoutSeconds = 60
     Reckless = False
     InputsJson = "{}"
+    UIDocument = None
+    Document = None
 
     def __init__(self):
         self.UIApp = _NoApplication()
@@ -2145,7 +2236,7 @@ def warm_up():
     """Run a small script through :func:`run` so the first agent run finds the runner ready.
 
     The agent host calls this once per session load, after the first request
-    an agent sends (see ``docs/agent-runtime.md``). The script goes through
+    an agent sends (see ``docs/agent-runtime-guard.md``). The script goes through
     source rewriting, compilation, loop guards, transaction recording, the
     watchdog, result serialization and the rollback scan, against a context
     with no Revit application: it reads no document, starts no transaction

@@ -152,10 +152,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return slot.TryWithdraw(request);
         }
 
+        /// <summary>
+        /// Called by Revit on the main thread when the external event was raised. Claims the pending
+        /// request, if any, and runs it; a request already withdrawn or replaced is not run.
+        /// </summary>
+        /// <remarks>
+        /// The handler lives for the whole process, so <c>Take</c> must clear the slot: a request left
+        /// in it would pin the previous session's runtime objects (UIApplication, documents) across reloads.
+        /// </remarks>
         public void Execute(UIApplication uiApp) {
-            // release the executed script's references; this handler lives
-            // for the whole process and would otherwise pin the previous
-            // session's runtime objects (UIApp, documents) across reloads.
             slot.Take()?.Run(uiApp);
         }
 
@@ -346,6 +351,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // request command exec now
                 var raised = extExecEvent.Raise();
                 if (raised != ExternalEventRequest.Accepted && raised != ExternalEventRequest.Pending) {
+                    logger.Warn("Revit refused to raise the external event ({0}) for script: {1}",
+                        raised, scriptData.ScriptPath);
                     if (extExecEventHandler.TryWithdraw(request))
                         return ScriptExecutorResultCodes.FailedDelayedExecutionRequest;
                 }
@@ -382,7 +389,37 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return false;
         }
 
+        /// <summary>
+        /// Fails a CPython script requested while a CPython script is still running, without
+        /// touching the engine, and reports why.
+        /// </summary>
+        /// <remarks>
+        /// Why: CPython has one interpreter per process, and a nested start would overwrite the
+        /// running script's <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c>. Refusing is a
+        /// deliberate choice: nesting could be allowed by saving and restoring that state around the
+        /// nested script. This covers every caller of the executor, such as commands started
+        /// through sessionmgr, event hooks and startup scripts run by a reload. IronPython scripts
+        /// can still start CPython ones. Callers map the failure code to Result.Cancelled, so Revit
+        /// shows no error dialog. A script started on behalf of the user is told in its output
+        /// window; hooks and startup scripts (not executed from the UI) only get a logged warning,
+        /// so a hook that fires repeatedly does not open a window each time.
+        /// </remarks>
+        private static void ReportNestedCPythonRefusal(ref ScriptRuntime runtime) {
+            var message = "A CPython script can't start another CPython script while it is running. Use IronPython, or start it once the running script has finished.";
+            runtime.TraceMessage = message;
+            runtime.ExecutionResult = ScriptExecutorResultCodes.NotSupportedFeatureException;
+            if (runtime.ScriptRuntimeConfigs.ExecutedFromUI)
+                runtime.OutputStream.WriteError(message, ScriptEngineType.Unknown);
+            else
+                logger.Warn("{0} ({1})", message, runtime.ScriptData?.CommandName);
+        }
+
         private static void ExecuteManagedScript<T>(ref ScriptRuntime runtime) where T : ScriptEngine, new() {
+            if (typeof(T) == typeof(CPythonEngine) && ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython)) {
+                ReportNestedCPythonRefusal(ref runtime);
+                return;
+            }
+
             // 1: ----------------------------------------------------------------------------------------------------
             // get new engine manager (EngineManager manages document-specific engines)
             // and ask for an engine (EngineManager return either new engine or an already active one)

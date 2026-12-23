@@ -20,7 +20,6 @@ Install Visual Studio 2022 and select:
 - under **Individual components** make sure the following are selected:
     - .NET 8.0 Runtime (Long Term Support)
     - .NET 10.0 Runtime
-    - .NET Framework 4.7.2 Targeting Pack
     - .NET Framework 4.8 SDK
     - .NET Framework 4.8 Targeting Pack
     - .NET 3.1 Runtime (MahApps.Metro)
@@ -254,7 +253,11 @@ The command prints the process id, clone, engine and launch directory, stays in 
 - `--language` takes a three-letter Revit language code such as `ENU`.
 - A model path after the year, such as `pyrevit launch dev default 2026 C:\Models\Tower.rvt`, is opened when Revit starts; a path that doesn't exist, or that has characters outside ASCII, is refused before anything is prepared.
 - `--isolated` gives the session its own pyRevit config folder, seeded with a copy of the config the clone would load anyway (the clone's own config, else yours); a config stored in the clone is ignored by that session. Instance records, run records and captures stay in `%APPDATA%\pyRevit\agent`, where `pyrevit agent` and `pyrevit mcp` look for sessions.
-- Sessions of the same Revit year are told apart by clone: `pyrevit agent context --revit=<clone name>`, or `revit: "<clone name>"` in the MCP tools. See [Running several clones side by side](agent-runtime.md#running-several-clones-side-by-side).
+- Sessions of the same Revit year are told apart by clone: `pyrevit agent context --revit=<clone name>`, or `revit: "<clone name>"` in the MCP tools. See [Selecting a Revit session](agents/cli.md#selecting-a-revit-session).
+- A launched session reads add-in manifests from the folder of the journal it starts with, and a manifest there replaces a standard-folder manifest with the same add-in id. A manifest in the working directory is ignored, so the launcher always starts Revit with a journal. The shared `Addins\<year>\pyRevit.addin` is neither read nor written, and the session reports the clone it loaded, not the one attached.
+- Closing one session leaves the others, and the attachment, as they were.
+- `pyrevit run --clone=<clone>` loads that clone instead of the attached one for that run, and the session reports the clone it loaded. It does not isolate the config. See [`pyrevit run`](cli/run.md).
+- The config the session loads decides whether the agent host starts. With `--isolated` that is the seeded copy, unless the machine config takes precedence: it is read-only, the launch is elevated on an all-users install, or nothing was seeded. Without `[agent] enabled = true` the session stays unregistered for MCP. An `--isolated` launch checks this and prints an `Agent Host:` line in its summary that says so and names the machine config when that is the file to edit; other launches print no such line.
 - A plain Revit start, and `pyrevit attach` or `detach`, keep working as before and ignore launched sessions.
 
 ## Trying CLI commands without touching your own setup
@@ -275,18 +278,17 @@ The variables stay set in the shell until removed, as in the last line, so use a
 | Variable | Replaces |
 |---|---|
 | `PYREVIT_PATH_OVERRIDE` | `%APPDATA%\pyRevit`: user config, caches and logs. |
-| `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` | `%PROGRAMDATA%\pyRevit`: the all-users config. |
+| `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` | `%PROGRAMDATA%\pyRevit`: the all-users config and the all-users install marker. It follows `PYREVIT_PATH_OVERRIDE` unless set, as its `ProgramData` subfolder. |
 | `PYREVIT_AGENT_DIR` | The folder for agent instance records, run records and captures. It follows `PYREVIT_PATH_OVERRIDE` unless set. |
 | `PYREVIT_IGNORE_LOCAL_CONFIG` | Set to `1` to ignore a config stored inside the clone. |
 
-!!! warning "`PYREVIT_PATH_OVERRIDE` alone does not isolate the clone registry"
-    The first non-elevated CLI call fills a fresh user folder from the all-users config, so `pyrevit clones` lists the clones registered there, and non-elevated commands edit only the copy. On an all-users install, an elevated command edits the all-users config directly. Set `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` as well, especially before running elevated clone commands. `pyrevit launch --isolated` deliberately leaves it alone, because the launched Revit still loads the all-users config.
+`PYREVIT_PATH_OVERRIDE` therefore keeps a command away from your user and all-users configs: a fresh user folder starts empty instead of as a copy of your all-users config and the clones registered there. A config stored in the clone the command runs from still takes precedence over both folders, so set `PYREVIT_IGNORE_LOCAL_CONFIG=1` as well, as in the example above. Set `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` to test against a prepared all-users config. `pyrevit launch --isolated` sets it to the launcher's all-users folder, because the launched Revit still loads the all-users config.
 
 These variables do not cover places the OS decides: the Revit add-in manifests that `attach` and `detach` write under `%APPDATA%\Autodesk\Revit\Addins` (and, with `--allusers`, under `%PROGRAMDATA%\Autodesk\Revit\Addins` through Revit 2026 or `%PROGRAMFILES%\Autodesk\Revit\Addins` from Revit 2027), and the `PATH` entries of `pyrevit env path`. Run those only against a Revit year you have no real attachment for, or not at all.
 
 ## Debugging Code
 
-Currently, you cannot use Visual Studio's "Run" button to debug pyRevit because of some build issues. Instead, follow this approach:
+Visual Studio's "Run" button does not debug pyRevit, because no project starts Revit. Build with the pipeline and attach the debugger to Revit instead:
 
 1. **Build the Project**: Open a command prompt or PowerShell, navigate to your git directory, and build in Debug mode:
 

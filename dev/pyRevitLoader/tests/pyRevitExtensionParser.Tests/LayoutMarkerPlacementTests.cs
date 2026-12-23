@@ -108,6 +108,136 @@ namespace pyRevitExtensionParser.Tests
             Assert.That(children, Is.EqualTo(new[] { "First", "---", "Second", "Unlisted" }));
         }
 
+        /// <summary>A separator followed only by entries with no bundle must not be left at the end.</summary>
+        [Test]
+        public void Separator_IsDropped_WhenOnlyMissingEntriesFollowIt()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "SeparatorBeforeMissing");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.WithBundleYaml(@"layout:
+  - First
+  - -----
+  - Missing");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "First" }));
+        }
+
+        /// <summary>A slideout marker followed only by entries with no bundle must not be left at the end.</summary>
+        [Test]
+        public void SlideoutMarker_IsDropped_WhenOnlyMissingEntriesFollowIt()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "SlideoutBeforeMissing");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.WithBundleYaml(@"layout:
+  - First
+  - "">>>>>""
+  - -----
+  - Missing");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "First" }));
+        }
+
+        /// <summary>A separator before the first entry is kept.</summary>
+        [Test]
+        public void Separator_IsKept_WhenItLeadsTheLayout()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Separator_IsKept_WhenItLeadsTheLayout");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.WithBundleYaml(@"layout:
+  - -----
+  - First");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "---", "First" }));
+        }
+
+        /// <summary>Back to back separators between present entries are kept.</summary>
+        [Test]
+        public void Separators_AreKept_WhenConsecutiveBetweenPresentEntries()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Separators_AreKept_WhenConsecutiveBetweenPresentEntries");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.AddPushButton("Second");
+            panel.WithBundleYaml(@"layout:
+  - First
+  - -----
+  - -----
+  - Second");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "First", "---", "---", "Second" }));
+        }
+
+        /// <summary>Markers around missing entries are dropped and only the unlisted component remains.</summary>
+        [Test]
+        public void Markers_AreDropped_WhenEveryEntryIsMissing()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Markers_AreDropped_WhenEveryEntryIsMissing");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("Unlisted");
+            panel.WithBundleYaml(@"layout:
+  - Missing
+  - -----
+  - Gone");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "Unlisted" }));
+        }
+
+        /// <summary>A separator with only missing entries around it is dropped.</summary>
+        [Test]
+        public void Separator_IsDropped_WhenSurroundedByMissingEntries()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Separator_IsDropped_WhenSurroundedByMissingEntries");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.WithBundleYaml(@"layout:
+  - First
+  - Missing
+  - -----
+  - Gone");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "First" }));
+        }
+
+        /// <summary>A beforeall move must not leave the separator last.</summary>
+        [Test]
+        public void Separator_IsDropped_WhenBeforeallMovesAnEntryAheadOfIt()
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Separator_IsDropped_WhenBeforeallMovesAnEntryAheadOfIt");
+            builder.Create();
+            var panel = builder.AddTab("Tab").AddPanel("Panel");
+            panel.AddPushButton("First");
+            panel.AddPushButton("Second");
+            panel.WithBundleYaml(@"layout:
+  - First
+  - -----
+  - Second[beforeall:]");
+
+            var children = ParseChildNames(builder.ExtensionPath, "Panel");
+
+            Assert.That(children, Is.EqualTo(new[] { "Second", "First" }));
+        }
+
         private static List<string> ParseChildNames(string extensionPath, string containerName, int revitYear = 0)
         {
             var extension = ParseInstalledExtensions(new[] { extensionPath }, revitYear).Single();

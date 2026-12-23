@@ -3,6 +3,7 @@
 
 from pyrevit import HOST_APP, DOCS, PyRevitException
 from pyrevit import framework, DB, UI
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 
 from pyrevit.revit import ensure
@@ -672,7 +673,11 @@ def pick_point(message=""):
                     active_view.SketchPlane = sketch_plane
                     t.Commit()
                 except Exception as ex:
-                    mlogger.error("Failed to create temporary sketch plane: %s", ex)
+                    mlogger.error(
+                        "Failed to create temporary sketch plane: %s",
+                        get_exception_message(ex),
+                        exc_info=True,
+                    )
                     t.RollBack()
                     tg.RollBack()
                     return None
@@ -687,7 +692,11 @@ def pick_point(message=""):
         mlogger.debug("Operation canceled by user")
         return None
     except Exception as ex:
-        mlogger.error("An error occurred during point picking: %s", ex)
+        mlogger.error(
+            "An error occurred during point picking: %s",
+            get_exception_message(ex),
+            exc_info=True,
+        )
         return None
 
     return result
@@ -703,12 +712,19 @@ def pick_rectangle(message="", pick_filter=None):
             when picking elements. Default is None.
 
     Returns:
-        (list[DB.ElementId]): The selected elements.
+        (list[DB.Element] | None): The picked elements, possibly none. None when
+            the user cancelled the pick, so test for it with ``is None`` to tell
+            a cancelled pick from an empty one.
     """
-    if pick_filter:
-        return HOST_APP.uidoc.Selection.PickElementsByRectangle(pick_filter, message)
-    else:
+    try:
+        if pick_filter:
+            return HOST_APP.uidoc.Selection.PickElementsByRectangle(
+                pick_filter, message
+            )
         return HOST_APP.uidoc.Selection.PickElementsByRectangle(message)
+    except RevitExceptions.OperationCanceledException:
+        mlogger.debug("Operation canceled by user")
+        return None
 
 
 def get_selection_category_set():

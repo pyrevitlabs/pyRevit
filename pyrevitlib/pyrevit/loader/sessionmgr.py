@@ -429,6 +429,26 @@ pyrevit_extcmdtype_cache = []
 
 
 def find_all_commands(category_set=None, cache=True):
+    """Find the pyRevit commands of the loaded session assemblies.
+
+    Each command type is paired with its availability type, the type named
+    after the command plus ``runtime.CMD_AVAIL_NAME_POSTFIX``.
+
+    Args:
+        category_set (DB.CategorySet, optional): when given, only the commands
+            whose availability type accepts these categories in the current
+            document state are returned.
+        cache (bool): reuse the command list of an earlier call.
+
+    Returns:
+        (list[PyRevitExternalCommandType]): the matching commands.
+
+    Invariant:
+        ``CMD_AVAIL_NAME_POSTFIX`` must equal the suffix the C# assembly
+        builder gives availability types (``AvailabilityBinding.ForContext``).
+        On a mismatch no availability type is found and every command reports
+        itself available, whatever its ``context``.
+    """
     global pyrevit_extcmdtype_cache  # pylint: disable=W0603
     if cache and pyrevit_extcmdtype_cache:  # pylint: disable=E0601
         pyrevit_extcmds = pyrevit_extcmdtype_cache
@@ -445,8 +465,7 @@ def find_all_commands(category_set=None, cache=True):
                     pyrvt_availtype = None
 
                     if (
-                        not tname.endswith(runtime.CMD_AVAIL_NAME_POSTFIX)
-                        and runtime.RUNTIME_NAMESPACE not in tname
+                        runtime.RUNTIME_NAMESPACE not in tname
                         and pyrvt_type.IsSubclassOf(runtime.CMD_EXECUTOR_TYPE)
                     ):
                         for exported_type in all_exported_types:

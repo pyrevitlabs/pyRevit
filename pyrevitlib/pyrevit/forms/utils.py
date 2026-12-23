@@ -4,6 +4,32 @@ from pyrevit.framework import Controls, Imaging, Uri, UriKind
 from . import _backend
 
 
+def refuse_in_agent_run(action):
+    """Raise when an agent run would open a window that waits for a user.
+
+    Args:
+        action (str): what the script tried, for the error message.
+
+    Raises:
+        AgentGuardError: during an agent run.
+
+    Note:
+        Does nothing when ``pyrevit.agent`` is not installed, as in a test
+        host that stages only ``pyrevit.forms``.
+    """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
+
+    agent.refuse_during_run(
+        action,
+        "It waits for a user, which an agent run cannot provide. Do not use "
+        "pyrevit.forms in an agent run: take the value from inputs or return "
+        "it in result.",
+    )
+
+
 def bitmap_from_file(bitmap_file):
     """Create BitmapImage from a bitmap file.
 

@@ -23,7 +23,7 @@ namespace PythonConsoleControl
     {
         internal TextEditor textEditor;
         internal TextArea textArea;
-        StringBuilder writeBuffer = new StringBuilder();
+        readonly List<PendingWrite> writeBuffer = new List<PendingWrite>();
         volatile bool writeInProgress = false;
         PythonConsoleCompletionWindow completionWindow = null;
         int completionEventIndex = 0;
@@ -37,6 +37,23 @@ namespace PythonConsoleControl
         readonly PythonExecution completionExecution = new PythonExecution();
         readonly ManualResetEvent disposedEvent = new ManualResetEvent(false);
         volatile bool disposed;
+        volatile bool lineOpen;
+        volatile bool awaitingInput;
+        TextAnchor aboveOutputEnd;
+        readonly object promptStateLock = new object();
+
+        sealed class PendingWrite
+        {
+            public PendingWrite(bool abovePrompt, bool moveToEnd)
+            {
+                AbovePrompt = abovePrompt;
+                MoveToEnd = moveToEnd;
+            }
+
+            public bool AbovePrompt { get; }
+            public bool MoveToEnd { get; }
+            public StringBuilder Text { get; } = new StringBuilder();
+        }
 
         public PythonTextEditor(TextEditor textEditor)
         {
@@ -111,9 +128,55 @@ namespace PythonConsoleControl
         /// </summary>
         public bool UseDarkCompletionTheme { get; set; }
 
+        internal void WritePrompt(string prompt)
+        {
+            lock (promptStateLock)
+            {
+                if (lineOpen) Write("\n");
+                Write(prompt);
+                lineOpen = false;
+                awaitingInput = true;
+            }
+        }
+
+        internal void EndInput()
+        {
+            lock (promptStateLock)
+            {
+                lineOpen = false;
+                awaitingInput = false;
+            }
+        }
+
+        internal void WriteScriptOutput(string text)
+        {
+            lock (promptStateLock)
+            {
+                if (!awaitingInput)
+                {
+                    Write(text);
+                    return;
+                }
+                text = NormalizeText(text);
+                if (!disposed && text.Length > 0) Enqueue(text, true, true);
+            }
+        }
+
+        void TrackOpenLine(string text)
+        {
+            if (text.Length > 0) lineOpen = !text.EndsWith("\n");
+        }
+
+        /// <summary>
+        /// Whether text is queued that will land on the input line. Output queued above the prompt
+        /// does not count: the typed command stays on the last line and can be submitted meanwhile.
+        /// </summary>
         public bool WriteInProgress
         {
-            get { return writeInProgress; }
+            get
+            {
+                lock (writeBuffer) return writeBuffer.Exists(write => !write.AbovePrompt);
+            }
         }
 
         public ICollection<CommandBinding> CommandBindings
@@ -129,9 +192,8 @@ namespace PythonConsoleControl
         public void Write(string text, bool allowSynchronous, bool moveToEnd)
         {
             if (disposed) return;
-            text = text.Replace("\r\r\n", "\r\n");
-            text = text.Replace("\r\n", "\n");
-            text = text.Replace("\0", "");
+            text = NormalizeText(text);
+            TrackOpenLine(text);
 
             if (allowSynchronous)
             {
@@ -142,34 +204,58 @@ namespace PythonConsoleControl
                 PerformTextInput(text);
                 return;
             }
+            Enqueue(text, moveToEnd, false);
+        }
+
+        static string NormalizeText(string text)
+        {
+            return text.Replace("\r\r\n", "\r\n").Replace("\r\n", "\n").Replace("\0", "");
+        }
+
+        void Enqueue(string text, bool moveToEnd, bool abovePrompt)
+        {
             lock (writeBuffer)
             {
-                writeBuffer.Append(text);
+                var last = writeBuffer.Count == 0 ? null : writeBuffer[writeBuffer.Count - 1];
+                if (last == null || last.AbovePrompt != abovePrompt || last.MoveToEnd != moveToEnd)
+                    writeBuffer.Add(new PendingWrite(abovePrompt, moveToEnd));
+                writeBuffer[writeBuffer.Count - 1].Text.Append(text);
             }
             if (!writeInProgress)
             {
                 writeInProgress = true;
-                ThreadPool.QueueUserWorkItem(new WaitCallback(CheckAndOutputWriteBuffer), moveToEnd);
+                ThreadPool.QueueUserWorkItem(new WaitCallback(CheckAndOutputWriteBuffer));
             }
         }
 
         private void CheckAndOutputWriteBuffer(Object stateInfo)
         {
-            bool moveToEnd = (bool)stateInfo;
             using var writeCompletedEvent = new AutoResetEvent(false);
             Action action = new Action(delegate()
             {
                 try
                 {
                     if (disposed) return;
-                    string toWrite;
+                    PendingWrite[] pending;
                     lock (writeBuffer)
                     {
-                        toWrite = writeBuffer.ToString();
-                        writeBuffer.Remove(0, writeBuffer.Length);
+                        pending = writeBuffer.ToArray();
+                        writeBuffer.Clear();
                     }
-                    if (moveToEnd) MoveToEnd();
-                    PerformTextInput(toWrite);
+                    foreach (var write in pending)
+                    {
+                        if (write.AbovePrompt)
+                        {
+                            InsertAbovePrompt(write.Text.ToString());
+                            continue;
+                        }
+                        if (write.MoveToEnd)
+                        {
+                            aboveOutputEnd = null;
+                            MoveToEnd();
+                        }
+                        PerformTextInput(write.Text.ToString());
+                    }
                 }
                 finally { writeCompletedEvent.Set(); }
             });
@@ -179,13 +265,32 @@ namespace PythonConsoleControl
                 writeCompletedEvent.WaitOne();
                 lock (writeBuffer)
                 {
-                    if (writeBuffer.Length == 0)
+                    if (writeBuffer.Count == 0)
                     {
                         writeInProgress = false;
                         break;
                     }
                 }
             }
+        }
+
+        void InsertAbovePrompt(string text)
+        {
+            var document = textArea.Document;
+            bool endsLine = text.EndsWith("\n");
+            if (aboveOutputEnd != null && !aboveOutputEnd.IsDeleted)
+            {
+                document.Insert(aboveOutputEnd.Offset, endsLine ? text.Substring(0, text.Length - 1) : text);
+                if (endsLine) aboveOutputEnd = null;
+            }
+            else
+            {
+                int start = document.Lines[document.LineCount - 1].Offset;
+                document.Insert(start, endsLine ? text : text + "\n");
+                aboveOutputEnd = endsLine ? null : document.CreateAnchor(start + text.Length);
+                if (aboveOutputEnd != null) aboveOutputEnd.MovementType = AnchorMovementType.AfterInsertion;
+            }
+            textArea.Caret.BringCaretToView();
         }
 
         private void MoveToEnd()

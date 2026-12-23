@@ -126,7 +126,12 @@ namespace pyRevitLabs.TargetApps.Revit {
                                               string addinId, string addinClassName, string vendorId,
                                               bool allusers = false, string addinPath = null,
                                               Action beforeReplace = null) {
-            string manifest = string.Format(ManifestTemplate, addinName, assemblyPath, addinId, addinClassName, vendorId);
+            string manifest = string.Format(ManifestTemplate,
+                                            System.Security.SecurityElement.Escape(addinName),
+                                            System.Security.SecurityElement.Escape(assemblyPath),
+                                            System.Security.SecurityElement.Escape(addinId),
+                                            System.Security.SecurityElement.Escape(addinClassName),
+                                            System.Security.SecurityElement.Escape(vendorId));
             logger.Debug("Creating addin manifest...\n{0}", manifest);
             string addinFile;
             if (addinPath is null)
@@ -190,6 +195,44 @@ namespace pyRevitLabs.TargetApps.Revit {
                                           Environment.NewLine + string.Join(Environment.NewLine, failures));
         }
 
+        /// <summary>
+        ///     Deletes the add-in folders of a Revit year in one scope when they hold no files or folders.
+        /// </summary>
+        /// <remarks>
+        ///     Covers every folder <see cref="GetManifest"/> reads a manifest from, including the
+        ///     older all-users folder of Revit 2027 and later. Only a folder itself is deleted, never
+        ///     its contents, so a folder that gains an entry in the meantime is kept. Failures are
+        ///     logged and not raised. Whether the folders belong to an installed Revit is the
+        ///     caller's decision.
+        /// </remarks>
+        /// <returns><see langword="true"/> when a folder was deleted.</returns>
+        public static bool RemoveEmptyAddonsFolder(int revitYear, bool allUsers) {
+            var removed = RemoveFolderIfEmpty(GetRevitAddonsFolder(revitYear, allUsers: allUsers));
+            if (allUsers && revitYear >= 2027)
+                removed |= RemoveFolderIfEmpty(GetLegacyAllUsersAddonsFolder(revitYear));
+            return removed;
+        }
+
+        private static bool RemoveFolderIfEmpty(string addonsFolder) {
+            try {
+                if (!Directory.Exists(addonsFolder) || Directory.EnumerateFileSystemEntries(addonsFolder).Any())
+                    return false;
+                Directory.Delete(addonsFolder, recursive: false);
+                logger.Debug("Removed empty add-ins folder \"{0}\"", addonsFolder);
+                return true;
+            }
+            catch (Exception exception) {
+                logger.Debug("Can not remove add-ins folder \"{0}\" | {1}", addonsFolder, exception.Message);
+                return false;
+            }
+        }
+
+        private static string GetLegacyAllUsersAddonsFolder(int revitYear) {
+            return Path.Combine(
+                SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
+                "Autodesk", "Revit", "Addins", revitYear.ToString());
+        }
+
         public static RevitAddonManifest GetManifest(int revitYear, string addinName, bool allUsers) {
             // Helper method to search for manifest in a given path
             RevitAddonManifest SearchManifestInPath(string searchPath) {
@@ -226,9 +269,7 @@ namespace pyRevitLabs.TargetApps.Revit {
 
             // For Revit 2027+ all-users installations, also check the old location for migration scenarios
             if (allUsers && revitYear >= 2027) {
-                var oldPath = Path.Combine(
-                    SpecialFolderResolver(Environment.SpecialFolder.CommonApplicationData),
-                    "Autodesk", "Revit", "Addins", revitYear.ToString());
+                var oldPath = GetLegacyAllUsersAddonsFolder(revitYear);
                 logger.Debug("Also checking old all-users location for Revit {0}: {1}", revitYear, oldPath);
                 manifest = SearchManifestInPath(oldPath);
                 if (manifest != null)
