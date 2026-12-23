@@ -536,6 +536,11 @@ class PyRevitOutputWindow(object):
             ```
         """
         if not self.supports_messages:
+            _log_without_reopening(
+                mlogger.debug,
+                "Output window cannot receive messages; handler '%s' was not registered",
+                getattr(handler, "__name__", handler),
+            )
             return False
         window = self._runtime_output().window
         if self.__dict__.get("_message_window") != window:

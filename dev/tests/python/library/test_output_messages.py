@@ -271,5 +271,14 @@ class PageMessageDispatchTests(unittest.TestCase):
                 )
                 self.assertEqual([level for level, _ in self.logger.records], levels)
 
+    def test_an_unsupported_window_is_recorded_at_debug_level(self):
+        for output in (FakeOutput(ready=False), FakeOutput(supports_messages=False)):
+            with self.subTest(ready=output.IsWindowReady):
+                self.output = output
+                self.logger = RecordingLogger()
+                with self.wrapper() as wrapper:
+                    self.assertIs(wrapper.on_message(print), False)
+                self.assertEqual([level for level, _ in self.logger.records], ["debug"])
+
 if __name__ == "__main__":
     unittest.main()
