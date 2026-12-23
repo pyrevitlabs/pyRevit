@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">Неизвестно</sys:String>
     <sys:String x:Key="transaction">Удалить прикреплённые зависимости</sys:String>
     <sys:String x:Key="summary">Удалено зависимостей: {} из {}.</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Модель не изменена.</sys:String>
 </ResourceDictionary>

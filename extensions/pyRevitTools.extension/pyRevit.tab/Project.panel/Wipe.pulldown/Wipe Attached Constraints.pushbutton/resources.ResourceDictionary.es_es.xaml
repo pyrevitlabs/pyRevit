@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">Desconocida</sys:String>
     <sys:String x:Key="transaction">Eliminar restricciones adjuntas</sys:String>
     <sys:String x:Key="summary">Se eliminaron {} de {} restricciones.</sys:String>
+    <sys:String x:Key="rolled_back">Revit deshizo los cambios. El modelo no se modificó.</sys:String>
 </ResourceDictionary>

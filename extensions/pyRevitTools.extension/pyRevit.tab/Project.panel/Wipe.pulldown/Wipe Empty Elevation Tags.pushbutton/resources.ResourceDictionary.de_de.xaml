@@ -10,4 +10,5 @@
     <sys:String x:Key="column_id">ID</sys:String>
     <sys:String x:Key="column_type">Typ der Ansichtsbeschriftung</sys:String>
     <sys:String x:Key="column_result">Ergebnis</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgenommen. Das Modell wurde nicht geändert.</sys:String>
 </ResourceDictionary>

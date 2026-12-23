@@ -17,4 +17,5 @@
     <sys:String x:Key="column_group">Groupe</sys:String>
     <sys:String x:Key="column_categories">Catégories</sys:String>
     <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="rolled_back">Revit a annulé les modifications. Le modèle n'a pas été modifié.</sys:String>
 </ResourceDictionary>

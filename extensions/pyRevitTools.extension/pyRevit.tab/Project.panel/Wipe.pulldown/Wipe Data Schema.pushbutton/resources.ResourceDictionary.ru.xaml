@@ -13,4 +13,5 @@
     <sys:String x:Key="column_guid">GUID</sys:String>
     <sys:String x:Key="column_vendor">Поставщик</sys:String>
     <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Модель не изменена.</sys:String>
 </ResourceDictionary>

@@ -13,4 +13,5 @@
     <sys:String x:Key="column_guid">GUID</sys:String>
     <sys:String x:Key="column_vendor">Fornecedor</sys:String>
     <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="rolled_back">O Revit desfez as alterações. O modelo não foi alterado.</sys:String>
 </ResourceDictionary>

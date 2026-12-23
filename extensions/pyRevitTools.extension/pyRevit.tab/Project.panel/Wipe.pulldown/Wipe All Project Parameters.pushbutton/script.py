@@ -15,12 +15,16 @@ def _t(key):
 
 
 def collect_project_parameters():
-    """Return (definition, binding) for every project parameter, sorted by name."""
+    """Return (definition, binding) for every visible project parameter, sorted by name.
+
+    Hidden parameters are left out because add-ins store their data in them.
+    """
     parameters = []
     iterator = revit.doc.ParameterBindings.ForwardIterator()
     iterator.Reset()
     while iterator.MoveNext():
-        parameters.append((iterator.Key, iterator.Current))
+        if iterator.Key.Visible:
+            parameters.append((iterator.Key, iterator.Current))
     return sorted(parameters, key=lambda parameter: parameter[0].Name)
 
 
@@ -91,13 +95,15 @@ def main():
         script.exit()
 
     rows = []
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         for definition, binding in parameters:
             row = describe(definition, binding)
             deleted = delete_parameter(definition)
             rows.append(
                 row + [_t("result_deleted") if deleted else _t("result_failed")]
             )
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
     output.print_table(
         rows,

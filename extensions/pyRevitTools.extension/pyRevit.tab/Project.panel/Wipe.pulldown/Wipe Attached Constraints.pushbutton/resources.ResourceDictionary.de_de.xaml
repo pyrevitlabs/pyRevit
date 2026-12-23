@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">Unbekannt</sys:String>
     <sys:String x:Key="transaction">Verbundene Abhängigkeiten löschen</sys:String>
     <sys:String x:Key="summary">{} von {} Abhängigkeiten gelöscht.</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgenommen. Das Modell wurde nicht geändert.</sys:String>
 </ResourceDictionary>

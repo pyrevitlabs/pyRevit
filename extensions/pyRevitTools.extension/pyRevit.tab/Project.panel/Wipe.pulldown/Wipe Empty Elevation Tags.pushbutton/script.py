@@ -45,8 +45,10 @@ def main():
     if not markers:
         forms.alert(_t("no_markers"), exitscript=True)
 
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         rows = [wipe(marker) for marker in markers]
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
     output.print_table(
         rows,

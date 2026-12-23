@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">未知</sys:String>
     <sys:String x:Key="transaction">删除附着约束</sys:String>
     <sys:String x:Key="summary">已删除 {} 个约束（共 {} 个）。</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。模型未被修改。</sys:String>
 </ResourceDictionary>

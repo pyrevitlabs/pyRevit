@@ -17,4 +17,5 @@
     <sys:String x:Key="column_group">Group</sys:String>
     <sys:String x:Key="column_categories">Categories</sys:String>
     <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. The model was not changed.</sys:String>
 </ResourceDictionary>

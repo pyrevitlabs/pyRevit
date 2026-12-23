@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">알 수 없음</sys:String>
     <sys:String x:Key="transaction">연결된 구속 조건 삭제</sys:String>
     <sys:String x:Key="summary">구속 조건 {1}개 중 {0}개를 삭제했습니다.</sys:String>
+    <sys:String x:Key="rolled_back">Revit에서 변경 내용을 되돌렸습니다. 모델은 변경되지 않았습니다.</sys:String>
 </ResourceDictionary>

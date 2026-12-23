@@ -13,4 +13,5 @@
     <sys:String x:Key="column_arrowhead">Arrowhead type</sys:String>
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. The model was not changed.</sys:String>
 </ResourceDictionary>

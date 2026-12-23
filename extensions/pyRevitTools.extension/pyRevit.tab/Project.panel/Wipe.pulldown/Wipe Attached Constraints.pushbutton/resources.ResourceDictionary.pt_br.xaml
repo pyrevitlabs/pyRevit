@@ -13,4 +13,5 @@
     <sys:String x:Key="unknown_category">Desconhecida</sys:String>
     <sys:String x:Key="transaction">Excluir restrições anexadas</sys:String>
     <sys:String x:Key="summary">{} de {} restrições excluídas.</sys:String>
+    <sys:String x:Key="rolled_back">O Revit desfez as alterações. O modelo não foi alterado.</sys:String>
 </ResourceDictionary>

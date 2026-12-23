@@ -44,7 +44,7 @@ def erase(schema):
         revit.doc.EraseSchemaAndAllEntities(schema)
         return row + [_t("result_erased")]
     except Exception as error:
-        logger.debug("Failed erasing schema {}: {}".format(row[1], error))
+        logger.exception("Failed erasing schema {}".format(row[1]))
         return row + [_t("result_failed").format(escape_for_output(str(error)))]
 
 
@@ -53,8 +53,10 @@ def main():
     if not selected_schemas:
         script.exit()
 
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         rows = [erase(schema) for schema in selected_schemas]
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
     output.print_table(
         rows,

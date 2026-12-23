@@ -10,4 +10,5 @@
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_type">Type d'étiquette d'élévation</sys:String>
     <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="rolled_back">Revit a annulé les modifications. Le modèle n'a pas été modifié.</sys:String>
 </ResourceDictionary>

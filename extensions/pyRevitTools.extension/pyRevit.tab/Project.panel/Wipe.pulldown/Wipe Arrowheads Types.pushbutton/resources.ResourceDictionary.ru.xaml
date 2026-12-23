@@ -13,4 +13,5 @@
     <sys:String x:Key="column_arrowhead">Тип засечки</sys:String>
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Модель не изменена.</sys:String>
 </ResourceDictionary>

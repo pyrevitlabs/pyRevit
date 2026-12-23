@@ -50,15 +50,11 @@ def find_users(type_id):
     """Return the types and other elements Revit would delete with the arrowhead.
 
     Deleting an arrowhead that is in use also deletes the dimension types using it
-    and every dimension of those types. The deletion is tried in a sub-transaction
-    and rolled back, so the deleted elements can be read back and counted.
+    and every dimension of those types. The deletion is tried in a dry transaction,
+    which is rolled back, so the deleted elements can be read back and counted.
     """
-    sub_transaction = DB.SubTransaction(revit.doc)
-    sub_transaction.Start()
-    try:
+    with revit.DryTransaction(_t("transaction")):
         deleted_ids = list(revit.doc.Delete(type_id))
-    finally:
-        sub_transaction.RollBack()
     dependents = [
         revit.doc.GetElement(deleted_id)
         for deleted_id in deleted_ids
@@ -103,8 +99,10 @@ def main():
         script.exit()
 
     output.close_others()
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         rows = [wipe(element_type) for element_type in selection]
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
     output.print_table(
         rows,

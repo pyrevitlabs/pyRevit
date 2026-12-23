@@ -13,4 +13,5 @@
     <sys:String x:Key="column_arrowhead">箭头类型</sys:String>
     <sys:String x:Key="column_id">ID</sys:String>
     <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="rolled_back">Revit 已回滚更改。模型未被修改。</sys:String>
 </ResourceDictionary>

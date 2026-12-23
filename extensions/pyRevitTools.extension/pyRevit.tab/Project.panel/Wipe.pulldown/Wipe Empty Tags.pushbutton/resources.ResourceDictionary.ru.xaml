@@ -10,4 +10,5 @@
     <sys:String x:Key="column_view">Вид</sys:String>
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_removed">Удалено марок</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Модель не изменена.</sys:String>
 </ResourceDictionary>

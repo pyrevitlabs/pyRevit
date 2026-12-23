@@ -53,13 +53,15 @@ def main():
     if not empty_tag_ids:
         forms.alert(_t("no_empty_tags"), exitscript=True)
 
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         revit.doc.Delete(
             framework.to_clr_list(
                 DB.ElementId,
                 [tag_id for _, tag_ids in empty_tag_ids for tag_id in tag_ids],
             )
         )
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
     output.print_table(
         [

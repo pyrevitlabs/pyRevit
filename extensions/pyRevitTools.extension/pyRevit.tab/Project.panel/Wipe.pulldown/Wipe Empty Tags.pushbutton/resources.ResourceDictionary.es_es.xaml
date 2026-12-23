@@ -10,4 +10,5 @@
     <sys:String x:Key="column_view">Vista</sys:String>
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_removed">Etiquetas eliminadas</sys:String>
+    <sys:String x:Key="rolled_back">Revit deshizo los cambios. El modelo no se modificó.</sys:String>
 </ResourceDictionary>

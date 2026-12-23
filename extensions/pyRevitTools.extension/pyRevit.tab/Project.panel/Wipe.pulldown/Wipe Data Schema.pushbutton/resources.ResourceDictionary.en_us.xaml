@@ -13,4 +13,5 @@
     <sys:String x:Key="column_guid">GUID</sys:String>
     <sys:String x:Key="column_vendor">Vendor</sys:String>
     <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. The model was not changed.</sys:String>
 </ResourceDictionary>

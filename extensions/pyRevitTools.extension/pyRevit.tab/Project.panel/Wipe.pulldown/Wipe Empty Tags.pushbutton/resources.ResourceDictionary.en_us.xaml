@@ -10,4 +10,5 @@
     <sys:String x:Key="column_view">View</sys:String>
     <sys:String x:Key="column_id">Id</sys:String>
     <sys:String x:Key="column_removed">Tags removed</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. The model was not changed.</sys:String>
 </ResourceDictionary>

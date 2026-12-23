@@ -78,7 +78,7 @@ def report(element, attached):
 
 def delete_constraints(constraint_ids):
     deleted = 0
-    with revit.Transaction(_t("transaction")):
+    with revit.Transaction(_t("transaction")) as transaction:
         for constraint_id in constraint_ids:
             if revit.doc.GetElement(constraint_id) is None:
                 deleted += 1
@@ -88,6 +88,8 @@ def delete_constraints(constraint_ids):
                 deleted += 1
             except Exception:
                 logger.exception("Failed deleting constraint {}".format(constraint_id))
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
     return deleted
 
 
