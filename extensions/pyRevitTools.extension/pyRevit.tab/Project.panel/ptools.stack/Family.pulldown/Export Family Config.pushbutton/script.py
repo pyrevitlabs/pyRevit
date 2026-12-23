@@ -103,19 +103,19 @@ class SortableParam(object):
 
 
 def is_yes_no(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return fparam.Definition.GetDataType() == DB.SpecTypeId.Boolean.YesNo
     return fparam.Definition.ParameterType == DB.ParameterType.YesNo
 
 
 def is_family_type(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return DB.Category.IsBuiltInCategory(fparam.Definition.GetDataType())
     return fparam.Definition.ParameterType == DB.ParameterType.FamilyType
 
 
 def is_load_classification(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return (
             fparam.Definition.GetDataType()
             == DB.SpecTypeId.Reference.LoadClassification
@@ -185,7 +185,7 @@ def get_famtype_famcat(fparam):
     parameter is for, so the category comes from the nested type the current
     family type points to, and is None when that value is empty.
     """
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         category = revit.query.get_category(
             DB.Category.GetBuiltInCategory(fparam.Definition.GetDataType())
         )
@@ -197,7 +197,7 @@ def get_famtype_famcat(fparam):
 
 
 def get_param_config(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         fparam_type = fparam.Definition.GetDataType().TypeId
         fparam_group = fparam.Definition.GetGroupTypeId().TypeId
     else:

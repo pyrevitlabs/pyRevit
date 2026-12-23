@@ -195,19 +195,19 @@ def get_param_config(param_name, param_opts):
 
 
 def is_yes_no(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return DB.SpecTypeId.Boolean.YesNo == fparam.Definition.GetDataType()
     return fparam.Definition.ParameterType == DB.ParameterType.YesNo
 
 
 def is_family_type_param(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return DB.Category.IsBuiltInCategory(fparam.Definition.GetDataType())
     return fparam.Definition.ParameterType == DB.ParameterType.FamilyType
 
 
 def is_load_classification(fparam):
-    if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
+    if HOST_APP.is_newer_than(2022):
         return (
             fparam.Definition.GetDataType()
             == DB.SpecTypeId.Reference.LoadClassification
