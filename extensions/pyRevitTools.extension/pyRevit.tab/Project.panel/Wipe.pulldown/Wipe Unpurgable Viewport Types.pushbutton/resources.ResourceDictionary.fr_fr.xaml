@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">Conversion terminée. Fenêtres qui utilisent maintenant le type de remplacement : {}.</sys:String>
     <sys:String x:Key="purge_hint">Vous pouvez maintenant supprimer les types de fenêtre inutilisés avec Purger les éléments inutilisés.</sys:String>
     <sys:String x:Key="types_with_errors">Certaines fenêtres masquées de ces types n'ont pas pu être modifiées. C'est mineur, les types peuvent quand même être purgeables : {}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">Revit a annulé certaines modifications. Fenêtres utilisant désormais le type de remplacement : {}.</sys:String>
 </ResourceDictionary>

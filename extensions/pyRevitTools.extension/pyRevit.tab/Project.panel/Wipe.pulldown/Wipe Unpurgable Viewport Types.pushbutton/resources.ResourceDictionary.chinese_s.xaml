@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">转换完成。现在有 {} 个视口使用替换类型。</sys:String>
     <sys:String x:Key="purge_hint">现在可以用“清除未使用项”删除未使用的视口类型。</sys:String>
     <sys:String x:Key="types_with_errors">这些类型的部分隐藏视口无法更改。这影响不大，这些类型可能仍可清除：{}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">Revit 回滚了部分更改。现在使用替换类型的视口数：{}。</sys:String>
 </ResourceDictionary>

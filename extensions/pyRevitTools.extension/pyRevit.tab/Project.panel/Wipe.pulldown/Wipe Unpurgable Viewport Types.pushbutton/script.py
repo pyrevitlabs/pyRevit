@@ -83,9 +83,15 @@ def change_type(viewport, purge_type_ids, replacement_type_id):
 
 
 def change_visible_viewports(purge_type_ids, replacement_type_id):
+    """Change the viewports of the picked types.
+
+    Returns:
+        (int | None): the number of changed viewports, or None when Revit
+            rolled the changes back
+    """
     changed = 0
     viewports = revit.query.get_elements_by_class(DB.Viewport, doc=revit.doc)
-    with revit.Transaction(_t("transaction_visible")):
+    with revit.Transaction(_t("transaction_visible")) as transaction:
         for viewport in viewports:
             try:
                 if change_type(viewport, purge_type_ids, replacement_type_id):
@@ -96,19 +102,20 @@ def change_visible_viewports(purge_type_ids, replacement_type_id):
                     viewport.Id,
                     change_err,
                 )
-    return changed
+    return changed if transaction.committed else None
 
 
 def change_hidden_viewports(linked_elements, purge_type_ids, replacement_type_id):
     """Change the viewports the dry-run delete found that are on no sheet.
 
     Returns:
-        (tuple[int, list[str]]): the number of changed viewports and the names
-            of the viewport types where a viewport could not be changed
+        (tuple[int | None, list[str]]): the number of changed viewports, or
+            None when Revit rolled the changes back, and the names of the
+            viewport types where a viewport could not be changed
     """
     changed = 0
     types_with_errors = []
-    with revit.Transaction(_t("transaction_hidden")):
+    with revit.Transaction(_t("transaction_hidden")) as transaction:
         for vp_type, linked_ids in linked_elements:
             has_error = False
             for linked_elid in linked_ids:
@@ -127,6 +134,8 @@ def change_hidden_viewports(linked_elements, purge_type_ids, replacement_type_id
                     )
             if has_error:
                 types_with_errors.append(vp_type.name)
+    if not transaction.committed:
+        return None, types_with_errors
     return changed, types_with_errors
 
 
@@ -174,8 +183,10 @@ def main():
     notes = [_t("purge_hint")]
     if types_with_errors:
         notes.append(_t("types_with_errors").format(", ".join(types_with_errors)))
+    rolled_back = visible_count is None or hidden_count is None
+    message = _t("conversion_rolled_back" if rolled_back else "conversion_done")
     forms.alert(
-        _t("conversion_done").format(visible_count + hidden_count),
+        message.format((visible_count or 0) + (hidden_count or 0)),
         sub_msg="\n\n".join(notes),
     )
 

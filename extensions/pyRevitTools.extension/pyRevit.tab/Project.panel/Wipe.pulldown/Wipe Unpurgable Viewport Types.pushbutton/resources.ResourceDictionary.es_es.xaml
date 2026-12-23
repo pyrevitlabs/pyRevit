@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">Conversión completada. Ventanas gráficas que usan ahora el tipo de sustitución: {}.</sys:String>
     <sys:String x:Key="purge_hint">Ahora puede eliminar los tipos de ventana gráfica no utilizados con Limpiar no utilizados.</sys:String>
     <sys:String x:Key="types_with_errors">No se pudieron cambiar algunas ventanas gráficas ocultas de estos tipos. Es menor, los tipos quizá se puedan limpiar igualmente: {}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">Revit deshizo algunos cambios. Ventanas gráficas que ahora usan el tipo de reemplazo: {}.</sys:String>
 </ResourceDictionary>

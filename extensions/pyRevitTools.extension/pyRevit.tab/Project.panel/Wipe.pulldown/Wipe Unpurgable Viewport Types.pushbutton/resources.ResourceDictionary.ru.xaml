@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">Преобразование завершено. Видовых экранов с заменяющим типом: {}.</sys:String>
     <sys:String x:Key="purge_hint">Теперь неиспользуемые типы видовых экранов можно удалить командой «Удалить неиспользуемые».</sys:String>
     <sys:String x:Key="types_with_errors">Не удалось изменить некоторые скрытые видовые экраны этих типов. Это некритично, типы, возможно, всё же удастся очистить: {}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">Revit отменил часть изменений. Видовых экранов с типом замены: {}.</sys:String>
 </ResourceDictionary>

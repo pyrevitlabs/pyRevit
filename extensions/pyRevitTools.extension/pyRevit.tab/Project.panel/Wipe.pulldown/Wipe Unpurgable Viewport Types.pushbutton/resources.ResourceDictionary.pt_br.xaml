@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">Conversão concluída. Viewports que agora usam o tipo de substituição: {}.</sys:String>
     <sys:String x:Key="purge_hint">Agora você pode remover os tipos de viewport não utilizados com Eliminar não utilizados.</sys:String>
     <sys:String x:Key="types_with_errors">Algumas viewports ocultas destes tipos não puderam ser alteradas. Isso é menor, os tipos talvez ainda possam ser eliminados: {}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">O Revit desfez algumas alterações. Viewports que agora usam o tipo de substituição: {}.</sys:String>
 </ResourceDictionary>

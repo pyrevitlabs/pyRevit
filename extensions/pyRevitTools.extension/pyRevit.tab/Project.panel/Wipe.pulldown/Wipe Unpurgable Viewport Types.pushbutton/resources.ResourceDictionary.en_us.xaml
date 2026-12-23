@@ -12,4 +12,5 @@
     <sys:String x:Key="conversion_done">Conversion completed. Viewports now using the replacement type: {}.</sys:String>
     <sys:String x:Key="purge_hint">Now you can remove the unused viewport types with Purge Unused.</sys:String>
     <sys:String x:Key="types_with_errors">Some hidden viewports of these types could not be changed. This is minor, the types might still be purgeable: {}</sys:String>
+    <sys:String x:Key="conversion_rolled_back">Revit rolled back some changes. Viewports now using the replacement type: {}.</sys:String>
 </ResourceDictionary>
