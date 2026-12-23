@@ -11702,7 +11702,7 @@
 </tr>
 <tr>
 <td><code>--filelogging</code></td>
-<td>Turns file logging on in that config, so <a href="../../agents/cli/#reading-a-sessions-log"><code>pyrevit agent log</code></a> can print the session's runtime log. Needs <code>--isolated</code></td>
+<td>Turns file logging on in that config, so <a href="../../agents/cli/#reading-a-sessions-log"><code>pyrevit agent log</code></a> can print the session's runtime log. Needs <code>--isolated</code>. The launch is refused when the session loads the machine config instead: set <code>[core] filelogging = true</code> there and leave the option out</td>
 </tr>
 <tr>
 <td><code>--language=&lt;code&gt;</code></td>
