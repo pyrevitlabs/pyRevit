@@ -185,6 +185,9 @@ namespace pyRevitAssemblyBuilder.Tests
             return layout.ConvertAll(p => p.Id);
         }
 
+        /// <summary>
+        /// A panel placed before a sibling stands directly before it, even when declared ahead of that sibling.
+        /// </summary>
         [Test]
         public void Chain_BeforeSiblingThatIsBeforeNative_ListedFirst()
         {
@@ -193,6 +196,9 @@ namespace pyRevitAssemblyBuilder.Tests
                 Is.EqualTo(new[] { "Modify", "A", "B", "Properties", "Clipboard" }));
         }
 
+        /// <summary>
+        /// A panel placed after a sibling stands between that sibling and the native panel the sibling precedes.
+        /// </summary>
         [Test]
         public void Chain_AfterSiblingThatIsBeforeNative()
         {
@@ -201,6 +207,9 @@ namespace pyRevitAssemblyBuilder.Tests
                 Is.EqualTo(new[] { "Modify", "B", "A", "Properties", "Clipboard" }));
         }
 
+        /// <summary>
+        /// A chain of three directives gives the same layout for any declaration order.
+        /// </summary>
         [Test]
         public void Chain_ThreeSteps_AnyDeclarationOrder()
         {
@@ -210,6 +219,9 @@ namespace pyRevitAssemblyBuilder.Tests
             Assert.That(Place(("C", "Properties", null), ("B", "C", null), ("A", "B", null)), Is.EqualTo(expected));
         }
 
+        /// <summary>
+        /// A chain whose last panel is placed after a native panel stands as a whole after that native panel.
+        /// </summary>
         [Test]
         public void Chain_EndingInAfterNative()
         {
@@ -218,6 +230,9 @@ namespace pyRevitAssemblyBuilder.Tests
                 Is.EqualTo(new[] { "Modify", "A", "B", "C", "Properties", "Clipboard" }));
         }
 
+        /// <summary>
+        /// Panels that target each other are both placed exactly once.
+        /// </summary>
         [Test]
         public void Chain_Cycle_PlacesBothPanelsWithoutThrowing()
         {

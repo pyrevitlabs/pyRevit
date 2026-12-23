@@ -81,6 +81,9 @@ namespace pyRevitExtensionParser.Tests
             Assert.IsFalse(ParseTab("Modify", null).IsNativeTab);
         }
 
+        /// <summary>
+        /// A <c>Modify.tab</c> whose bundle sets only a title is classified as a regular tab and keeps that title.
+        /// </summary>
         [Test]
         public void ModifyTab_WithTitleOnlyBundle_IsNotNativeTab()
         {
