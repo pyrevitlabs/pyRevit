@@ -156,6 +156,10 @@ def get_param_config(param_name, param_opts):
         )
         param_type = get_forge_type_id(param_opts, PARAM_SECTION_TYPE, DEFAULT_TYPE)
         is_family_type = DB.Category.IsBuiltInCategory(param_type)
+        if not (is_family_type or DB.SpecUtils.IsSpec(param_type)):
+            param_type = None
+        if param_group.TypeId and not DB.ParameterUtils.IsBuiltInGroup(param_group):
+            param_group = None
     else:
         param_group = get_enum_value(
             DB.BuiltInParameterGroup,
