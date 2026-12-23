@@ -25,4 +25,5 @@
     <sys:String x:Key="keynotes_reloaded_by">La table des notes d'identification a été rechargée par : {}</sys:String>
     <sys:String x:Key="keynotes_not_owned">Personne ne possède la table des notes d'identification. Vous pouvez la modifier et la recharger.</sys:String>
     <sys:String x:Key="keynote_table_id">ID de la table des notes d'identification : {}</sys:String>
+    <sys:String x:Key="sheets_search_cancelled">Recherche annulée ; la liste est peut-être incomplète.</sys:String>
 </ResourceDictionary>

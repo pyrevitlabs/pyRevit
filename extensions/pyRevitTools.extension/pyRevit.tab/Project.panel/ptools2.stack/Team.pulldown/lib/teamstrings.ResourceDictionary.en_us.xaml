@@ -25,4 +25,5 @@
     <sys:String x:Key="keynotes_reloaded_by">The keynote table was reloaded by: {}</sys:String>
     <sys:String x:Key="keynotes_not_owned">No one owns the keynote table. You can make changes and reload it.</sys:String>
     <sys:String x:Key="keynote_table_id">Keynote table ID: {}</sys:String>
+    <sys:String x:Key="sheets_search_cancelled">Search cancelled; the list may be incomplete.</sys:String>
 </ResourceDictionary>

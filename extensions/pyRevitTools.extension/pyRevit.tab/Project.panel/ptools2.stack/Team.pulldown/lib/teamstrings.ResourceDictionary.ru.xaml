@@ -25,4 +25,5 @@
     <sys:String x:Key="keynotes_reloaded_by">Таблицу ключевых пометок перезагрузил: {}</sys:String>
     <sys:String x:Key="keynotes_not_owned">Таблица ключевых пометок никому не принадлежит. Вы можете изменить и перезагрузить её.</sys:String>
     <sys:String x:Key="keynote_table_id">ID таблицы ключевых пометок: {}</sys:String>
+    <sys:String x:Key="sheets_search_cancelled">Поиск отменён; список может быть неполным.</sys:String>
 </ResourceDictionary>

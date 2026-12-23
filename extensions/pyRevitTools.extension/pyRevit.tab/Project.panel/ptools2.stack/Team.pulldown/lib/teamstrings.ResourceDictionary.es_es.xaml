@@ -25,4 +25,5 @@
     <sys:String x:Key="keynotes_reloaded_by">La tabla de notas clave fue recargada por: {}</sys:String>
     <sys:String x:Key="keynotes_not_owned">Nadie es propietario de la tabla de notas clave. Puede hacer cambios y recargarla.</sys:String>
     <sys:String x:Key="keynote_table_id">ID de la tabla de notas clave: {}</sys:String>
+    <sys:String x:Key="sheets_search_cancelled">Búsqueda cancelada; la lista puede estar incompleta.</sys:String>
 </ResourceDictionary>

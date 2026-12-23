@@ -69,6 +69,8 @@ def main():
             script.exit()
         forms.alert(get_text("no_sheets_owned"), exitscript=True)
     report(found_sheets)
+    if cancelled:
+        output.print_md(get_text("sheets_search_cancelled"))
 
 
 if __name__ == "__main__":

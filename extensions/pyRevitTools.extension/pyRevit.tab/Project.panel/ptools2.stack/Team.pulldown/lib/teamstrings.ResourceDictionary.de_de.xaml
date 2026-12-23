@@ -25,4 +25,5 @@
     <sys:String x:Key="keynotes_reloaded_by">Die Schlüsselvermerktabelle wurde neu geladen von: {}</sys:String>
     <sys:String x:Key="keynotes_not_owned">Die Schlüsselvermerktabelle gehört niemandem. Sie können Änderungen vornehmen und sie neu laden.</sys:String>
     <sys:String x:Key="keynote_table_id">ID der Schlüsselvermerktabelle: {}</sys:String>
+    <sys:String x:Key="sheets_search_cancelled">Suche abgebrochen; die Liste ist möglicherweise unvollständig.</sys:String>
 </ResourceDictionary>
