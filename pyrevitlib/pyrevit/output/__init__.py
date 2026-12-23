@@ -14,6 +14,7 @@ Examples:
 
 import functools
 import json
+import logging
 import os.path as op
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DB
@@ -95,6 +96,29 @@ def _command_runtime_output():
     if out is None:
         out = ScriptOutput.GetDefault()
     return out
+
+
+def _log_without_reopening(log, message, *args):
+    """Call ``log`` unless the record would show an output window that is hidden.
+
+    Loggers write to the output of the running command, and writing to a window
+    that is open but hidden shows it. A tool can hide its window when the user
+    closes it, so such a record goes to the runtime log file only, at debug
+    level, and is skipped when debug records are visible as well.
+
+    Args:
+        log (callable): bound logger method, e.g. ``mlogger.warning``.
+        message (str): message with ``%``-style placeholders.
+        *args (object): values for the placeholders.
+    """
+    target = _command_runtime_output()
+    if target.IsWindowReady:
+        window = target.window
+        if window is None or not window.IsVisible:
+            if not mlogger.is_enabled_for(logging.DEBUG):
+                mlogger.debug(message, *args)
+            return
+    log(message, *args)
 
 
 class PyRevitOutputWindow(object):
@@ -565,7 +589,21 @@ class PyRevitOutputWindow(object):
             mlogger.debug("Ignoring output page message that is not valid JSON")
             return
         for handler in list(self.__dict__.get("_message_handlers", [])):
-            events.execute_in_revit_context(handler, message)
+            name = getattr(handler, "__name__", handler)
+            try:
+                scheduled = events.execute_in_revit_context(handler, message)
+            except Exception as ex:
+                _log_without_reopening(
+                    mlogger.error,
+                    "Output message handler '%s' was not scheduled: %s",
+                    name,
+                    coreutils.get_exception_message(ex),
+                )
+                continue
+            if not scheduled:
+                _log_without_reopening(
+                    mlogger.debug, "Output message handler '%s' was not scheduled", name
+                )
 
     def update_progress(self, cur_value, max_value):
         """Activate and update the output window progress bar.
