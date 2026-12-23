@@ -11978,22 +11978,27 @@ Overload changes are read from each year's latest update only.</p>
 <p>Regeneration is a maintenance step, never part of a lint run. Do it when a
 new Revit release (or an update that deprecates API) ships:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>dnfile<span class="w"> </span>pefile
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>dev/checks/build_revit_api_catalog.py<span class="w"> </span>--extra-sample<span class="w"> </span><span class="s2">"2022=C:/Program Files/Autodesk/Revit 2022/RevitAPI.dll"</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>dev/checks/build_revit_api_catalog.py<span class="w"> </span>--extra-sample<span class="w"> </span><span class="s2">"2022=&lt;SDK 2022.0.0 folder&gt;/RevitAPI.dll"</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>dev/tests/python/tooling/test_check_revit_api_compat.py
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>python<span class="w"> </span>dev/checks/check_revit_api_compat.py<span class="w"> </span>--baseline
 </span></code></pre></div>
 <p>It downloads about 100 MB of packages (cached under the system temp dir,
 <code>--cache-dir</code> to change) and takes a few minutes. <code>dnfile</code> and <code>pefile</code> are deliberately
 not in the Pipfile because only this step needs them.</p>
-<p>NuGet has no Revit 2022.0.x package, so the earliest 2022 sample would be
-2022.1 and members added in 2022.1 (for example <code>ViewSchedule.Split</code>) would
+<p>The Nice3point package the generator reads has no Revit 2022.0.x build, so the
+earliest 2022 sample would be 2022.1 and members added in 2022.1 (for example <code>ViewSchedule.Split</code>) would
 look available for all of 2022. <code>--extra-sample YEAR=path</code> (one per year) samples the real
-<code>RevitAPI.dll</code> of a 2022.0.x install first (<code>RevitAPIUI.dll</code> is read from the
-same folder) and records its file version under <code>packages["2022"]["extra"]</code>.
-The generator warns about any year without a <code>YEAR.0.x</code> sample. A maintainer
-without Revit 2022 installed sees that warning for 2022 and gets 2022.1
-additions marked available all year, so do not regenerate from scratch without
-that DLL.</p>
+<code>RevitAPI.dll</code> first (<code>RevitAPIUI.dll</code> is read from the same folder) and records its
+file version under <code>packages["2022"]["extra"]</code>.
+The committed sample is the lowest 2022 build, 2022.0.0 (22.0.0.348), so the catalog
+holds for every 2022.x; the public <code>Autodesk.Revit.SDK</code> 2022.0.0 NuGet package ships
+those signed DLLs: download the <code>.nupkg</code> (a zip) and extract <code>RevitAPI.dll</code> and <code>RevitAPIUI.dll</code>
+into an empty folder, then pass that folder in <code>--extra-sample</code> as above. Sample those, not a later 2022.0.x install: a later build has APIs
+that 2022.0.0 lacks (for example <code>ImportedModelIsEmpty</code>), so they would look available
+for every 2022 build.
+The generator warns about any year without a <code>YEAR.0.x</code> sample. Without
+<code>--extra-sample</code> it warns for 2022 and marks 2022.1 additions available all
+year, so do not regenerate from scratch without the SDK 2022.0.0 DLLs.</p>
 <p>Regeneration also drops the manual 2025 and 2026 <code>partial</code> of
 <code>ParameterUtils.IsValidRegionCode</code> (see <code>dev/checks/README.md</code>). Re-apply both
 by hand until a 2025.5 and a 2026.5 package exist: in <code>types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]</code>
