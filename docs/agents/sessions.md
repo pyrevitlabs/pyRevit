@@ -81,15 +81,16 @@ agent, you or both changed it. Views, sheets, schedules, and families and types 
 first, then one group per category. An element added and then deleted drops out, and undo and
 redo update the list. **All**, **Agent** and **You** filter by who made the change. Clicking
 the row of an element that still exists opens the view or selects the element; its document
-has to be the active one.
+has to be the active one. A group lists its first 100 elements and counts the rest.
 
 *Also changed by Revit* holds what pyRevit takes for a side effect, such as walls joined to a
 new one, or a room or tag that followed another change, and the counts at the top leave it out.
 Revit doesn't say which element a change was meant for, so an element edited in the same
-transaction that adds or deletes others is listed there too.
+transaction that adds or deletes others can be listed there too.
 
-A document stays listed after it leaves the session, until it is closed. Dry runs, discarded
-runs and changes that reloading the latest central model brings in aren't listed. The list
+A document stays listed after it leaves the session, until it is closed. Dry runs and discarded
+runs that were rolled back, and changes that reloading the latest central model brings in,
+aren't listed. The list
 lives in memory and is lost when Revit closes.
 
 Model requests are refused with these error types. `ping`, `lookup_revit_api` and the

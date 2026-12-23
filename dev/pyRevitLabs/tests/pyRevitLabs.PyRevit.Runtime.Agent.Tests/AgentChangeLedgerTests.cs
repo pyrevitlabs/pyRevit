@@ -131,6 +131,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ASecondUndoPastTheBaselineKeepsTheFirstOneListed() {
+            Known(5);
+
+            ledger.Undo(Key, new[] { "Move" }, Part(modified: new[] { 5L }));
+            ledger.Undo(Key, new[] { "Move" }, Part(modified: new[] { 5L }));
+
+            Assert.Equal(new[] { (5L, AgentChangeStatus.Modified) }, Changes());
+        }
+
+        [Fact]
+        public void UndoingOneNamedStepLeavesAnEarlierStepOfTheSameBatch() {
+            Known(101, 5);
+            User("Wall", Part(added: new[] { 101L }));
+            User("Delete", Part(deleted: new[] { 101L }));
+
+            ledger.Undo(Key, new[] { "Delete" }, Part(added: new[] { 101L }));
+
+            Assert.Equal(new[] { (101L, AgentChangeStatus.Added) }, Changes());
+        }
+
+        [Fact]
         public void RollingBackATransactionGroupTakesItsNamedStepsOut() {
             Known(101, 102);
             User("Kept", Part(added: new[] { 101L }));

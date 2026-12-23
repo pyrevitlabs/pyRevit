@@ -333,9 +333,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var covered = new HashSet<long>(undo.Added.Concat(undo.Modified).Concat(undo.Deleted));
                 var taken = new List<Step>();
                 var remaining = names.ToList();
-                while (done.Count > 0 && remaining.Remove(done[done.Count - 1].Name))
+                while (done.Count > 0 && !done[done.Count - 1].RevertsSaved && remaining.Remove(done[done.Count - 1].Name))
                     Take(taken);
-                TakeGroup(taken, covered);
+                if (remaining.Count > 0)
+                    TakeGroup(taken, covered);
                 if (taken.Count > 0)
                     undone.Add((names, taken));
                 else
