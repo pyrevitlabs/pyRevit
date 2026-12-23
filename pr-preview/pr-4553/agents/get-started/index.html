@@ -11498,7 +11498,7 @@
 the host is listening, and has one button per MCP client to register the server. The agent
 runtime is independent of the Routes server and doesn't need it enabled.</p>
 <p>The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
-Codex, Cursor, VS Code, opencode), installs the skills for them in your user profile, and
+Codex, Cursor, VS Code, opencode, GitHub Copilot), installs the skills for them in your user profile, and
 enables the agent host:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>setup
 </span></code></pre></div>
@@ -11526,7 +11526,7 @@ Claude Code and the other apps are set up from a normal, non-elevated terminal.<
 Code is also set up. That is harmless.</p>
 <p>The steps below do the same by hand. They register the server but do not install skills; for that
 run <code>pyrevit agent skills install --scope=user --target=claude</code> for Claude Code, or
-<code>--target=agents</code> for Codex, Cursor, VS Code and opencode.</p>
+<code>--target=agents</code> for Codex, Cursor, VS Code, opencode and GitHub Copilot.</p>
 <ol>
 <li>
 <p><strong>Enable the agent host.</strong> Run this with the <code>pyrevit.exe</code> of the clone you want the
@@ -11542,10 +11542,11 @@ run <code>pyrevit agent skills install --scope=user --target=claude</code> for C
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>cursor<span class="w">        </span><span class="c1"># Cursor (~/.cursor/mcp.json)</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>vscode<span class="w">        </span><span class="c1"># VS Code (user mcp.json)</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>opencode<span class="w">      </span><span class="c1"># OpenCode (~/.config/opencode/opencode.json[c])</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>pyrevit<span class="w"> </span>mcp<span class="w"> </span>install<span class="w"> </span>copilot<span class="w">       </span><span class="c1"># GitHub Copilot app and CLI (~/.copilot/mcp-config.json)</span>
 </span></code></pre></div>
 <p>Add <code>--project</code> to register for the current directory instead (Claude Code:
 <code>.mcp.json</code>, Cursor: <code>.cursor/mcp.json</code>, VS Code: <code>.vscode/mcp.json</code>, OpenCode:
-<code>opencode.json[c]</code>). Codex only supports user-level servers.
+<code>opencode.json[c]</code>, GitHub Copilot: <code>.github/mcp.json</code>). Codex only supports user-level servers.
 A JSON config file that
 contains comments is never rewritten; the command prints the entry to add by hand.</p>
 <p>The ChatGPT desktop app and Codex share one MCP configuration, <code>~/.codex/config.toml</code>,
@@ -11568,8 +11569,21 @@ adding a second table would make the TOML invalid with a duplicate key. A <code>
 isn't valid UTF-8 is also refused; convert the file to UTF-8 before saving the registration,
 because adding the table by hand doesn't fix the encoding. The
 first edit saves the original file as <code>config.toml.pyrevit.bak</code> next to it, and later edits
-keep that first backup.
-A project install is refused when the current folder or the client's config folder is a
+keep that first backup.</p>
+<p><code>copilot</code> registers one entry that the GitHub Copilot app and Copilot CLI share. Copilot in
+VS Code is a separate client, <code>vscode</code>. The entry sets <code>timeout</code> to one hour, because
+Copilot's tool timeout defaults to 30 seconds. <code>COPILOT_HOME</code> moves the user file: pyRevit
+edits it there only when it is an absolute folder inside your profile, and a relative one
+blocks the user-level registration. Copilot loads a project's servers only after you trust
+the folder. It ignores <code>.github/mcp.json</code> when the same folder has a <code>.mcp.json</code>, such as the
+one <code>pyrevit mcp install claude --project</code> writes, so the Copilot project install is refused
+there and prints what to add to <code>.mcp.json</code> by hand. A <code>pyrevit</code> entry in <code>.mcp.json</code> also
+wins over the user-level one, and without <code>timeout</code> it keeps the 30-second default.
+<code>pyrevit mcp uninstall copilot --project</code> removes only the <code>.github/mcp.json</code> entry and fails
+while <code>.mcp.json</code> lists <code>pyrevit</code>, so remove that one by hand.
+<code>agent setup</code> counts Copilot as installed when it finds the desktop app or the <code>copilot</code>
+command; the <code>copilot</code> launcher that VS Code puts on <code>PATH</code> doesn't count.</p>
+<p>A project install is refused when the current folder or the client's config folder is a
 link or junction, or the config file itself is a link, so the file isn't written outside the
 project. The check runs when the command starts and walks every folder above the target, so a
 only folders that report the reparse-point attribute (junctions, symlinks, mount points) are
