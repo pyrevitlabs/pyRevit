@@ -48,7 +48,7 @@ The view options always keep the views that are open in Revit, view templates, t
 
 | Option | What it removes |
 |---|---|
-| **Remove (and Explode) All Groups** | Ungroups every group, then removes the model and detail group types. The members of the groups stay in the model. Attached detail group types are not removed. |
+| **Remove (and Explode) All Groups** | Ungroups every group, then removes the model and detail group types. The members of the groups stay in the model. |
 | **Remove All External Links** | The Revit and CAD link types the saved model file lists, with their instances. |
 | **Remove All Rooms** | The rooms. |
 | **Remove All Areas** | The areas. |
