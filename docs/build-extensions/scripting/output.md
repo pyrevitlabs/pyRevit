@@ -2,6 +2,10 @@
 
 ## Effective Output
 
+### Buffering a report
+
+Call `output.freeze()` to buffer new output while you build a report. The existing page stays live: the progress bar, elements injected into the page, and their listeners remain, and they stay ahead of the report. Call `output.unfreeze()` to append the buffered output and keep the current scroll position. Both calls flush the print stream first, so a fast report is part of the release instead of arriving afterwards and following the window to the bottom. Use `try` and `finally` to release the report if your script raises.
+
 ### Emojis 🥳
 
 You can easily print emojis to the output window using the `:emoji-shorthand:` convention. To see all the shorthand options, launch the ***Emoji*** tool under pyRevit slideout.
@@ -189,6 +193,21 @@ int main()
 ```
 
 ![](../../assets/build-extensions/scripting/output/2019-08-28-11-29-07-output-tests.png)
+
+### Scrolling to the Top
+
+The output window follows the end of the output while a script prints. For long reports, call `scroll_to_top()` after the last print to show the beginning instead. [See documentation here](../../reference/pyrevit/output/index.md#pyrevit.output.PyRevitOutputWindow.scroll_to_top).
+
+```python
+from pyrevit import script
+
+output = script.get_output()
+
+for i in range(500):
+    output.print_md('Line {}'.format(i))
+
+output.scroll_to_top()
+```
 
 ### Showing Progress
 

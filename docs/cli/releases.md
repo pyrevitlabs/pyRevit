@@ -1,35 +1,25 @@
 # Releases
 
-You can get information, and download the archive or installer for pyRevit releases using the cli tool.
+The syntax of the commands on this page is in the command reference, under [`releases`](reference.md#releases).
 
-```powershell
-pyrevit releases [--notes]
-pyrevit releases <search_pattern> [--notes]
-pyrevit releases open latest
-pyrevit releases open <search_pattern>
-pyrevit releases download (installer | archive) latest --dest=<dest_path>
-pyrevit releases download (installer | archive) <search_pattern> --dest=<dest_path>
-```
+You can get information, and download the archive or installer for pyRevit releases using the cli tool. Releases are listed newest version first:
 
 ```powershell
 $ pyrevit releases
-pyRevit v4.7.0-beta (pre-release) | Tag: v4.7.0-beta | Version: 4.7.0 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.7.0-beta"
-pyRevit v4.6.15 | Tag: v4.6.15 | Version: 4.6.15 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.6.15"
-pyRevit v4.6.14 | Tag: v4.6.14 | Version: 4.6.14 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.6.14"
-pyRevit v4.6.13 | Tag: v4.6.13 | Version: 4.6.13 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.6.13"
-pyRevit v4.6.12 | Tag: v4.6.12 | Version: 4.6.12 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.6.12"
+==> Releases
+pyRevit v7.1.0 | Tag: v7.1.0.26319+1907 | Version: 7.1.0.26319 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.1.0.26319%2B1907"
+pyRevit v7.0.1 | Tag: v7.0.1.26312+1155 | Version: 7.0.1.26312 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.0.1.26312%2B1155"
+pyRevit v7.0.0 | Tag: v7.0.0.26278+2233 | Version: 7.0.0.26278 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.0.0.26278%2B2233"
+...
 ```
 
+`latest` prints the newest release. A search pattern, such as a version, prints every matching release, and `open` and `download` use the first (newest) match. Add `--notes` to print the release notes under the release, and `--pre` to include pre-releases:
+
 ```powershell
-$ pyrevit releases 4.7 --notes
+$ pyrevit releases 7.1 --notes
 ==> Releases
-pyRevit v4.7.0-beta (pre-release) | Tag: v4.7.0-beta | Version: 4.7.0 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v4.7.0-beta"
-        New features:
-        - CPython command execution engine (v3.6.8 and v3.7.2)
-        - `.run` Extensions for `pyrevit run` commands
-        Updates:
-        - Improvements and fixes Re #520 #513
-        - Misc fixes
+pyRevit v7.1.0 | Tag: v7.1.0.26319+1907 | Version: 7.1.0.26319 | Url: "https://github.com/pyrevitlabs/pyRevit/releases/tag/v7.1.0.26319%2B1907"
+	**pyRevit 7.1 is a hardening release.** ...
 ```
 
 ```powershell
@@ -38,9 +28,13 @@ $ pyrevit releases open latest
 ```
 
 ```powershell
-# download the archive
-$ pyrevit releases download archive 4.6.15 --dest="C:\Users\*\Downloads"
+# download the installer
+$ pyrevit releases download installer 7.1.0 --dest="$env:USERPROFILE\Downloads"
+Downloaded package to "C:\Users\<user>\Downloads\pyRevit_7.1.0.26319_signed.exe"
 
-# or the installer
-$ pyrevit releases download installer 4.6.15 --dest="C:\Users\*\Downloads"
+# or the archive
+$ pyrevit releases download archive 7.1.0 --dest="$env:USERPROFILE\Downloads"
+Downloaded package to "C:\Users\<user>\Downloads\v7.1.0.26319+1907.zip"
 ```
+
+Add `--admin` to download the installer that installs pyRevit for all users.

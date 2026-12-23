@@ -17,8 +17,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>7.1.0.26319+1907</Version>
-    <Copyright>Copyright © 2014-2026</Copyright>
+    <Version>7.2.0.26357+1709</Version>
+    <Version Condition="'$(PyRevitBuildVersion)' != ''">$(PyRevitBuildVersion)</Version>
+    <Copyright>Copyright © 2014-2027</Copyright>
     <Company>pyRevitLabs.io</Company>
   </PropertyGroup>
 

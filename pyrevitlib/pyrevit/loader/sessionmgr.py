@@ -340,10 +340,12 @@ class PyRevitExternalCommandType(object):
 
     def __init__(self, extcmd_type, extcmd_availtype):
         self._extcmd_type = extcmd_type
-        self._extcmd = extcmd_type()
+        self._extcmd = framework.System.Activator.CreateInstance(extcmd_type)
         if extcmd_availtype:
             self._extcmd_availtype = extcmd_availtype
-            self._extcmd_avail = extcmd_availtype()
+            self._extcmd_avail = framework.System.Activator.CreateInstance(
+                extcmd_availtype
+            )
         else:
             self._extcmd_availtype = None
             self._extcmd_avail = None
@@ -427,6 +429,26 @@ pyrevit_extcmdtype_cache = []
 
 
 def find_all_commands(category_set=None, cache=True):
+    """Find the pyRevit commands of the loaded session assemblies.
+
+    Each command type is paired with its availability type, the type named
+    after the command plus ``runtime.CMD_AVAIL_NAME_POSTFIX``.
+
+    Args:
+        category_set (DB.CategorySet, optional): when given, only the commands
+            whose availability type accepts these categories in the current
+            document state are returned.
+        cache (bool): reuse the command list of an earlier call.
+
+    Returns:
+        (list[PyRevitExternalCommandType]): the matching commands.
+
+    Invariant:
+        ``CMD_AVAIL_NAME_POSTFIX`` must equal the suffix the C# assembly
+        builder gives availability types (``AvailabilityBinding.ForContext``).
+        On a mismatch no availability type is found and every command reports
+        itself available, whatever its ``context``.
+    """
     global pyrevit_extcmdtype_cache  # pylint: disable=W0603
     if cache and pyrevit_extcmdtype_cache:  # pylint: disable=E0601
         pyrevit_extcmds = pyrevit_extcmdtype_cache
@@ -443,8 +465,7 @@ def find_all_commands(category_set=None, cache=True):
                     pyrvt_availtype = None
 
                     if (
-                        not tname.endswith(runtime.CMD_AVAIL_NAME_POSTFIX)
-                        and runtime.RUNTIME_NAMESPACE not in tname
+                        runtime.RUNTIME_NAMESPACE not in tname
                         and pyrvt_type.IsSubclassOf(runtime.CMD_EXECUTOR_TYPE)
                     ):
                         for exported_type in all_exported_types:
@@ -482,13 +503,13 @@ def find_pyrevitcmd(pyrevitcmd_unique_id):
 
     Searches the pyRevit-generated assemblies under current session for
     the command with the matching unique name (class name) and returns the
-    command type. Notice that this returned value is a 'type' and should be
-    instantiated before use.
+    command type. Notice that this returned value is a `System.Type` and
+    should be instantiated before use; CPython cannot call it directly.
 
     Examples:
         ```python
         cmd = find_pyrevitcmd('pyrevitcore_pyrevit_pyrevit_tools_reload')
-        command_instance = cmd()
+        command_instance = System.Activator.CreateInstance(cmd)
         command_instance.Execute() # Provide commandData, message, elements
         ```
 
@@ -554,7 +575,7 @@ def execute_command_cls(
     extcmd_type, arguments=None, config_mode=False, exec_from_ui=True
 ):
 
-    command_instance = extcmd_type()
+    command_instance = framework.System.Activator.CreateInstance(extcmd_type)
     # pass the arguments to the instance
     if arguments:
         command_instance.ScriptRuntimeConfigs.Arguments = framework.to_clr_list(

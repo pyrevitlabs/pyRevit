@@ -18,7 +18,7 @@ import os.path as op
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DB
 from pyrevit import framework
-from pyrevit.compat import IRONPY, PY3, safe_strtype
+from pyrevit.compat import PY3, safe_strtype
 from pyrevit.coreutils import envvars
 from pyrevit.coreutils import charts
 from pyrevit.coreutils.logger import get_logger
@@ -243,7 +243,7 @@ class PyRevitOutputWindow(object):
         Args:
             element_tag (str): html tag of the element e.g. 'div'
             element_contents (str): html code of the element contents
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -263,7 +263,7 @@ class PyRevitOutputWindow(object):
         Args:
             element_tag (str): html tag of the element e.g. 'div'
             element_contents (str): html code of the element contents
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -282,7 +282,7 @@ class PyRevitOutputWindow(object):
 
         Args:
             script_code (str): javascript code
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
             body (bool, optional): injects script into body instead of head
 
         Examples:
@@ -299,7 +299,7 @@ class PyRevitOutputWindow(object):
 
         Args:
             style_code (str): css styling code
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -354,6 +354,31 @@ class PyRevitOutputWindow(object):
         """int: Return current window height."""
         return self._runtime_output().get_height()
 
+    def scroll_to_top(self):
+        """Scroll the output window to its first line.
+
+        By default the window follows the end of the output while a script
+        prints. Call this after the last print to show the beginning of long
+        output instead. Everything printed so far is rendered before the scroll
+        happens.
+
+        Note:
+            Output printed after this call keeps the window at the top, unless
+            the page is short enough that the top is within 50 pixels of the
+            bottom, where the window still follows new prints. Output printed
+            while the window is frozen stays hidden until ``unfreeze()``, so
+            unfreeze before scrolling.
+
+        Examples:
+            ```python
+            output = pyrevit.output.get_output()
+            for line in report_lines:
+                output.print_md(line)
+            output.scroll_to_top()
+            ```
+        """
+        return self._runtime_output().scroll_to_top()
+
     def close(self):
         """Close the window."""
         return self._runtime_output().close()
@@ -383,11 +408,21 @@ class PyRevitOutputWindow(object):
         return self._runtime_output().unlock_size()
 
     def freeze(self):
-        """Freeze output content update."""
+        """Buffer new output until unfreeze while leaving visible content live.
+
+        The progress bar, elements injected into the page, and their listeners
+        stay in place. Printed output is held until :meth:`unfreeze`.
+        """
         return self._runtime_output().freeze()
 
     def unfreeze(self):
-        """Unfreeze output content update."""
+        """Append buffered output while preserving visible content and scroll position.
+
+        Output still sitting in the print stream is flushed into the release, so
+        a fast report is included instead of arriving afterwards and scrolling
+        the window. Content injected during the freeze stays, and it appears
+        before the released output.
+        """
         return self._runtime_output().unfreeze()
 
     def save_contents(self, dest_file):
@@ -442,10 +477,11 @@ class PyRevitOutputWindow(object):
         :func:`post_message`. Handlers are released when the window closes.
 
         Warning:
-            ``execute_in_revit_context`` is IronPython-only. Under CPython
-            handlers run directly on the UI thread, outside Revit API
-            context, so they can update the page but cannot read or modify
-            the model.
+            A message is untrusted input to a handler that can modify the
+            model. Any script in the output window's document can post one,
+            including script that got there through unescaped text printed by
+            this or an earlier command. Escape model data before printing it
+            as HTML or Markdown, and validate each message before acting on it.
 
         Args:
             handler (function): ``handler(message)``; a plain function or
@@ -529,13 +565,7 @@ class PyRevitOutputWindow(object):
             mlogger.debug("Ignoring output page message that is not valid JSON")
             return
         for handler in list(self.__dict__.get("_message_handlers", [])):
-            if IRONPY:
-                events.execute_in_revit_context(handler, message)
-                continue
-            try:
-                handler(message)
-            except Exception as ex:
-                mlogger.error("Output message handler failed: {}".format(ex))
+            events.execute_in_revit_context(handler, message)
 
     def update_progress(self, cur_value, max_value):
         """Activate and update the output window progress bar.
@@ -677,7 +707,7 @@ class PyRevitOutputWindow(object):
         title="",
         last_line_style="",
         **kwargs
-    ):
+    ):  # fmt: skip
         """Print provided data in a HTML table in output window.
 
         The same window can output several tables, each with their own
@@ -896,5 +926,18 @@ def get_output():
 
     Retain the returned wrapper when it will be used by a deferred or modeless
     callback after the current command returns.
+
+    During an agent run it returns ``pyrevit.agent._output.RunOutput``
+    instead: printing writes plain text to ``sys.stdout``, window controls do
+    nothing, and no other attribute reaches the real output window.
     """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return PyRevitOutputWindow()
+
+    if agent.run_active():
+        from pyrevit.agent._output import RunOutput
+
+        return RunOutput()
     return PyRevitOutputWindow()

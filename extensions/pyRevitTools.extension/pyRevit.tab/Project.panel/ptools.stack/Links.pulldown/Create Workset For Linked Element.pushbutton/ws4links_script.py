@@ -2,16 +2,14 @@
 from pyrevit import revit, DB
 from pyrevit import script
 from pyrevit.forms import alert
-from pyrevit.userconfig import user_config
+from pyrevit.coreutils import applocales
 from pyrevit import HOST_APP
 from ws4links_translations import TRANSLATIONS_SCRIPT
 
 
 doc = HOST_APP.doc
 logger = script.get_logger()
-translations = TRANSLATIONS_SCRIPT.get(
-    user_config.user_locale, TRANSLATIONS_SCRIPT["en_us"]
-)  # type: dict[str, str | list]
+translations = applocales.get_locale_string(TRANSLATIONS_SCRIPT)  # type: dict[str, str | list]
 
 
 def main():

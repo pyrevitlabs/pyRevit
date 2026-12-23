@@ -1,198 +1,118 @@
 # Environment info
 
-Use `env` command to get info about the current `pyrevit` environment:
+Use the `env` command to get a report about the current pyRevit environment. It is the first thing to attach to a bug report. The syntax of the commands on this page is in the command reference, under [`env`](reference.md#env).
 
-```powershell
-pyrevit env
-```
+The report has one block per topic. Values between `<` and `>` below stand for your own.
 
 #### Registered Clones
 
-The command shows a list of registered clones (deployed or full git repositories). `dev` is the name of the registered clone in the example below.
+The registered clones, full git repositories and deployed copies separately. `dev` and `main` are the clone names in this example.
 
 ```text
 ==> Registered Clones (full git repos)
-dev | Branch: "develop/newexec" | Version: "4.7-beta:0ed38ee" | Path: "C:\pyRevit"
-
+dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
+main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 #### Attachments
 
-The command shows pyRevit attachments to installed Revits. `dev` is the name of the attached clone in the example below.
+Which clone and engine each installed Revit loads.
 
 ```text
 ==> Attachments
-dev | Product: "2020.1 Update" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2020\pyRevit.addin"
-dev | Product: "2019.2.2 Hotfix" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2019\pyRevit.addin"
-dev | Product: "2018.3.3 Security Fix" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2018\pyRevit.addin"
-dev | Product: "2017.2.5 Security Fix" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2017\pyRevit.addin"
-dev | Product: "2016.1.9 Security Fix" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2016\pyRevit.addin"
-dev | Product: "2014 First Customer Ship" | Engine: 277 | Path: "C:\pyRevit" | Manifest: "C:\Users\pyrevitlabs\AppData\Roaming\Autodesk\Revit\Addins\2014\pyRevit.addin"
+dev | Product: "2026.1 Update" | Engine: DEFAULT (2712) | Path: "C:\pyRevit\dev"
+dev | Product: "2024.1.1 Update" | Engine: DEFAULT (2712) | Path: "C:\pyRevit\dev"
 ```
 
 #### Extensions
 
-The command shows a list of installed extensions, search paths, and lookup sources.
+The installed extensions, the search paths and the lookup sources.
 
 ```text
 ==> Installed Extensions
-
 ==> Default Extension Search Path
-C:\Users\pyrevitlabs\AppData\Roaming\pyRevit\Extensions
-
+C:\Users\<user>\AppData\Roaming\pyRevit\Extensions
 ==> Extension Search Paths
-
 ==> Extension Sources - Default
 https://github.com/pyrevitlabs/pyRevit/raw/master/extensions/extensions.json
-
 ==> Extension Sources - Additional
 ```
 
 #### Installed Revit
 
-The command shows a list of installed Revit versions and running Revit instances
+The installed Revit versions and the running Revit instances.
 
 ```text
 ==> Installed Revits
-2020.1 Update | Version: 20.1.0.81 | Build: 20190725_1135(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2020"
-2019.2.2 Hotfix | Version: 19.2.20.24 | Build: 20190808_0900(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2019"
-2018.3.3 Security Fix | Version: 18.3.3.18 | Build: 20190510_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2018"
-2017.2.5 Security Fix | Version: 17.0.1169.0 | Build: 20190508_0315(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2017"
-2016.1.9 Security Fix | Version: 16.0.1218.0 | Build: 20190508_0715(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2016"
-2014 First Customer Ship | Version: 13.3.8151 | Build: 20130308_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2014"
-
+2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026\"
+2024.1.1 Update | Version: 24.1.10.25 | Build: 20230830_0315(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2024\"
 ==> Running Revit Instances
-PID: 27532 | 2019.2.2 Hotfix | Version: 19.2.20.24 | Build: 20190808_0900(x64) | Language: 0 | Path: "C:\Program Files\Autodesk\Revit 2019"
+PID: 8924 | 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026"
 ```
 
 #### User Environment
 
-The command shows a series of useful information about the user environment
+The Windows version, the user, the install scope and configuration file in use, and the installed .NET versions.
 
 ```text
 ==> User Environment
-Microsoft Windows 10 [Version 10.0.18362]
-Executing User: **\pyrevitlabs
-Active User: **\pyrevitlabs
-Adming Access: Yes
-%APPDATA%: "C:\Users\pyrevitlabs\AppData\Roaming"
-Latest Installed .Net Framework: 4.8
-Installed .Net Target Packs: v3.5 v4.0 v4.5 v4.5.1 v4.5.2 v4.6 v4.6.1 v4.7.1 v4.7.2 v4.X
-Installed .Net-Core Target Packs: v2.1.401 v2.1.402 v2.1.403 v2.1.500 v2.1.502 v2.1.503 v2.1.504 v2.1.505 v2.1.507 v2.1.508
-pyRevit CLI 0.14.0.0
+Microsoft Windows 10 [Version 10.0.26300]
+Executing User: <domain>\<user>
+Active User: <domain>\<user>
+Admin Access: No
+Install Scope: PerUser
+Active Config: "C:\Users\<user>\AppData\Roaming\pyRevit\pyRevit_config.ini"
+%APPDATA%: "C:\Users\<user>\AppData\Roaming"
+Latest Installed .Net Framework: 10.0.15
+Installed .Net Target Packs: v4.5.2
+Installed .Net-Core Target Packs: v10.0.115 v10.0.204 v10.0.303 v10.0.402 v10.0.403 v10.0.404
+Active CPython Engine Version: 0
+pyRevit CLI v7.2.0.26332+1140.71ed803920445cbda21ff8c9ffe6cad0101fd6d9
 ```
 
-## Environment Data
-
-The environment information can also be exported into JSON
+## Environment data as JSON
 
 ```powershell
-pyrevit env --json
+$ pyrevit env --json
 ```
 
-#### Example
+prints the same information as JSON, with these top-level keys: `meta`, `clones`, `attachments`, `extensions`, `searchPaths`, `lookupSources`, `installed`, `running`, `pyrevitDataDir`, `activeCpythonEngineVersion` and `userEnv`.
 
-```json
-{
-    "meta": {
-      "version": "0.1.0"
-    },
-    "clones": [
-      {
-        "name": "dev",
-        "clonePath": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev",
-        "extensionsPath": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\\extensions",
-        "isRepoDeploy": true,
-        "isValid": true,
-        "hasDeployments": true,
-        "moduleVersion": "4.7-beta",
-        "branch": "develop/newexec",
-        "commit": "0ed38ee4e58a3da5c3bf08eaffca58fbd6fcb1a1",
-        "shortCommit": "0ed38ee",
-        "origin": "https://github.com/pyrevitlabs/pyRevit.git"
-      }
-    ],
-    "attachments": [
-      {
-        "manifest": {
-          "filePath": "C:\\Users\\eirannejad\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2020\\pyRevit.addin",
-          "name": "PyRevitLoader",
-          "assembly": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\bin\\engines\\277\\pyRevitLoader.dll",
-          "addInId": "B39107C3-A1D7-47F4-A5A1-532DDF6EDB5D",
-          "fullClassName": "PyRevitLoader.PyRevitLoaderApplication",
-          "vendorId": "eirannejad"
-        },
-        "product": {
-          "name": "2020.1 Update",
-          "productYear": 2020,
-          "version": "20.1.0.81",
-          "buildNumber": "20190725_1135",
-          "buildTarget": "x64",
-          "defaultInstallLocation": "C:\\Program Files",
-          "installLocation": "C:\\Program Files\\Autodesk\\Revit 2020",
-          "executiveLocation": "C:\\Program Files\\Autodesk\\Revit 2020\\Revit.exe",
-          "languageCode": 1033
-        },
-        "attachmentType": 1,
-        "clone": {
-          "name": "dev",
-          "clonePath": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev",
-          "extensionsPath": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\\extensions",
-          "isRepoDeploy": true,
-          "isValid": true,
-          "hasDeployments": true,
-          "moduleVersion": "4.7-beta",
-          "branch": "develop/newexec",
-          "commit": "0ed38ee4e58a3da5c3bf08eaffca58fbd6fcb1a1",
-          "shortCommit": "0ed38ee",
-          "origin": "https://github.com/pyrevitlabs/pyRevit.git"
-        },
-        "engine": {
-          "version": 277,
-          "runtime": true,
-          "path": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\bin\\engines\\277",
-          "assemblyName": "pyRevitLoader.dll",
-          "kernelName": "IronPython",
-          "assemblyPath": "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\bin\\engines\\277\\pyRevitLoader.dll",
-          "description": "Compatible with RevitPythonShell",
-          "compatibleProducts": []
-        },
-        "allUsers": false
-      }
-    ],
-    "extensions": [],
-    "searchPaths": ["C:\\Users\\eirannejad\\AppData\\Roaming\\pyRevit\\Extensions"],
-    "lookupSources": ["https://github.com/pyrevitlabs/pyRevit/raw/master/extensions/extensions.json"],
-    "installed": [
-      {
-        "name": "2020.1 Update",
-        "productYear": 2020,
-        "version": "20.1.0.81",
-        "buildNumber": "20190725_1135",
-        "buildTarget": "x64",
-        "defaultInstallLocation": "C:\\Program Files",
-        "installLocation": "C:\\Program Files\\Autodesk\\Revit 2020",
-        "executiveLocation": "C:\\Program Files\\Autodesk\\Revit 2020\\Revit.exe",
-        "languageCode": 1033
-      }
-    ],
-    "running": [],
-    "pyrevitDataDir": "C:\\Users\\eirannejad\\AppData\\Roaming\\pyRevit",
-    "userEnv": {
-      "osVersion": "Microsoft Windows 10 [Version 10.0.18362]",
-      "execUser": "**\\eirannejad",
-      "activeUser": "**\\eirannejad",
-      "isAdmin": true,
-      "userAppdata": "C:\\Users\\eirannejad\\AppData\\Roaming",
-      "latestFramework": "4.8",
-      "targetPacks": [
-        "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework3.5",
-        "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework4.0",
-        "C:\\Program Files (x86)\\Reference Assemblies\\Microsoft\\Framework\\.NETFramework4.7.2",
-      ],
-      "targetPacksCore": [],
-      "cliVersion": "0.14.0.0"
-    }
-  }
+## Sharing the report
+
+The report contains your user name and local paths. Add `--redact` to mask user names, user profile folders, server names and Git URLs before you post the report in an issue. The masking is best effort: it cannot know that a folder name or a repository path is confidential, so read the result before you share it:
+
+```powershell
+$ pyrevit env --redact
+$ pyrevit env --json --redact
 ```
+
+## The PATH entry of the CLI
+
+`pyrevit env path` inspects and repairs the `PATH` entry that makes the `pyrevit` command available. `which` lists every `pyrevit.exe` on the machine and user `PATH` as stored in the registry, in the order a new terminal finds them, so the first line is the first `pyrevit.exe` that a terminal with the current `PATH` finds. In PowerShell, an alias or function named `pyrevit` runs before any executable, so it can run instead of that line, and a directory that a profile adds to `$env:PATH` can put another `pyrevit.exe` first. A terminal started by a process that began before a `PATH` change can still have the older value:
+
+```powershell
+$ pyrevit env path which
+C:\Users\<user>\AppData\Roaming\pyRevit-Master\bin\pyrevit.exe
+C:\Users\<user>\AppData\Local\Programs\pyRevit CLI\bin\pyrevit.exe
+```
+
+`list` prints the entries of the user `PATH`, and a `Duplicated entries:` block when an entry appears more than once:
+
+```powershell
+$ pyrevit env path list
+User PATH entries:
+    C:\Users\<user>\AppData\Local\Microsoft\WindowsApps
+    C:\Users\<user>\AppData\Roaming\pyRevit-Master\bin
+    C:\Users\<user>\AppData\Local\Programs\pyRevit CLI\bin
+```
+
+`ensure` adds a directory when it is missing, and `remove` drops every copy of it. Both compare the entry text as stored in `PATH`, ignoring case and trailing backslashes, and do not expand variables, so an entry stored as `%APPDATA%\pyRevit-Master\bin` is removed by that text, which PowerShell passes unchanged in single quotes (`'%APPDATA%\pyRevit-Master\bin'`). The second example removes an entry stored with the expanded path:
+
+```powershell
+$ pyrevit env path ensure "$env:LOCALAPPDATA\Programs\pyRevit CLI\bin" --first
+$ pyrevit env path remove "$env:APPDATA\pyRevit-Master\bin"
+```
+
+`--scope` is `user` (the default) or `machine`, for `list`, `ensure` and `remove`. `--first` makes the directory the first entry of that `PATH`, so it wins over the other entries of the same scope. A terminal that receives the updated environment sees the change.

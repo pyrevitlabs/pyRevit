@@ -5,8 +5,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="pyRevitLabs.UnitTests" />
-        <InternalsVisibleTo Include="pyRevitCLI.Tests" />
+        <InternalsVisibleTo Include="pyRevitLabs.Common.Tests" />
+        <InternalsVisibleTo Include="pyRevitLabs.PyRevit.Integration.Tests" />
+        <InternalsVisibleTo Include="pyRevitAssemblyBuilder.Tests" />
     </ItemGroup>
 
     <ItemGroup>
@@ -18,7 +19,7 @@
         <PackageReference Include="DotNetVersionFinder" Version="2.1.1"/>
         <PackageReference Include="LibGit2Sharp" Version="0.32.0"/>
         <PackageReference Include="OpenMcdf" Version="3.1.4"/>
-        <PackageReference Include="YamlDotNet" Version="16.3.0"/>
+        <PackageReference Include="YamlDotNet" Version="18.1.2"/>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0"/>
         <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" Version="4.11.0"/>
 

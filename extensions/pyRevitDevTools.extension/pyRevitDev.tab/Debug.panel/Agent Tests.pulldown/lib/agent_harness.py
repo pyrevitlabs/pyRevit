@@ -5,7 +5,9 @@ pipe carries, executed synchronously on the Revit main thread, so a command can
 exercise the runtime end to end without an external client.
 
 Tests run against scratch documents this module creates in the temp folder and
-closes again, never against the user's model.
+closes again, never against the user's model. Every suite runs with sessions
+started by the user and a session started on the scratch project, the way a user
+would start one in Revit.
 """
 
 import ctypes
@@ -35,11 +37,15 @@ for _assembly in (
         pass
 
 import System
+import System.IO
+import System.Reflection as Reflection
 from System.Diagnostics import Process, ProcessStartInfo
+from System.Reflection import BindingFlags
 
 from pyrevit import DB, HOME_DIR, HOST_APP
 from pyrevit.coreutils import assmutils
 from pyrevit.labs import Common, PyRevit
+from pyRevitLabs.Configurations.Ini import AgentAdminPolicy
 from pyrevit.runtime import RUNTIME_ASSM
 from pyrevit.unittests.runner import run_module_tests
 
@@ -62,6 +68,22 @@ PROGRESS_LOG = op.join(tempfile.gettempdir(), "pyrevit-agent-tests.log")
 _HOST_TYPE = assmutils.find_type_by_name(
     RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentHost"
 )
+_SESSIONS_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentSessions"
+)
+_PANEL_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentPanel"
+)
+_DOCUMENTS_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentDocuments"
+)
+_RECORDER_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentRecorder"
+)
+_HIDDEN_STATIC = BindingFlags.NonPublic | BindingFlags.Static
+_HIDDEN_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance
+_ADMIN_POLICY_TYPE = clr.GetClrType(AgentAdminPolicy)
+_machine_config_stack = []
 _session = None
 
 
@@ -115,6 +137,172 @@ def host_running():
     return bool(_HOST_TYPE.GetProperty("IsRunning").GetValue(None))
 
 
+def _sessions(name, *args):
+    """Call a static method of ``AgentSessions``, the in-process session controls.
+
+    Note:
+        The members that give agents access are not public, so they are found
+        among the non-public ones too.
+
+    Raises:
+        AgentRequestError: when the host refuses with an ``AgentException``.
+    """
+    method = _SESSIONS_TYPE.GetMethod(name) or _SESSIONS_TYPE.GetMethod(
+        name, _HIDDEN_STATIC
+    )
+    try:
+        return method.Invoke(None, System.Array[System.Object](list(args)))
+    except System.Exception as error:
+        refusal = getattr(error, "InnerException", None) or error
+        code = getattr(refusal, "Code", None)
+        if code is None:
+            raise
+        raise AgentRequestError(str(code), str(refusal.Message))
+
+
+def _user_grant():
+    """The agent panel's grant to give agents access, read from its private state.
+
+    Note:
+        Only the panel holds the grant, so only the user's click starts or resumes
+        a session or adds a document to it. The tests take it to stand in for that
+        click.
+
+    Raises:
+        AssertionError: when the agent panel isn't registered in this Revit session.
+    """
+    provider = _PANEL_TYPE.GetField("provider", _HIDDEN_STATIC).GetValue(None)
+    if provider is None:
+        raise AssertionError(
+            "The agent panel isn't registered in this Revit session, so the tests "
+            "can't start a session. Restart Revit and run them again."
+        )
+    return provider.GetType().GetField("userGrant", _HIDDEN_INSTANCE).GetValue(provider)
+
+
+def _active_key():
+    """The key of the active document, which the panel names its documents by."""
+    keys = _DOCUMENTS_TYPE.GetField("Keys").GetValue(None)
+    document = HOST_APP.uiapp.ActiveUIDocument.Document
+    key_of = keys.GetType().GetMethod("KeyOf")
+    return str(key_of.Invoke(keys, System.Array[System.Object]([document])))
+
+
+def start_session():
+    """Start an agent session on the active document, as the user does in the panel."""
+    keys = System.Array[System.String]([_active_key()])
+    return str(_sessions("Start", _user_grant(), HOST_APP.uiapp, keys))
+
+
+def end_session():
+    """End the agent session, if there is one."""
+    _sessions("End")
+
+
+def add_document():
+    """Add the active document to the agent session, as the user does in the panel."""
+    _sessions("Add", _user_grant(), _active_key())
+
+
+def remove_document(key):
+    """Take the document with ``key`` out of the agent session, as the user does in the panel."""
+    _sessions("Remove", key)
+
+
+def resume_session():
+    """Resume a paused agent session, as the user does in the panel."""
+    _sessions("Resume", _user_grant())
+
+
+def session_start():
+    """How agent sessions start: ``"user"`` or ``"auto"``."""
+    automatic = _SESSIONS_TYPE.GetProperty("StartsAutomatically").GetValue(None)
+    return "auto" if automatic else "user"
+
+
+def set_session_start(mode, answer=None):
+    """Apply ``[agent] session_start`` as a pyRevit load does: ``"user"`` or ``"auto"``.
+
+    Args:
+        mode (str): ``"user"`` (sessions start in the panel) or ``"auto"``.
+        answer (int): the button pressed on the prompt that asks the user to
+            confirm ``"auto"``: ``YES`` (the default) or ``NO``.
+
+    Returns:
+        list: the buttons pressed on the prompt; empty when the host didn't ask.
+
+    Note:
+        The host asks only when ``"auto"`` is looser than the mode in force, and
+        asks again about a declined ``"auto"`` only after ``"user"`` was applied.
+    """
+    if mode != "auto":
+        _sessions("Configure", HOST_APP.uiapp, mode)
+        return []
+    with answer_prompts(SESSIONS_PROMPT, YES if answer is None else answer) as pressed:
+        _sessions("Configure", HOST_APP.uiapp, mode)
+    return pressed
+
+
+def set_recording_start(mode, answer=None):
+    """Apply ``[agent] recording_start`` as a pyRevit load does: ``"user"`` or ``"auto"``.
+
+    Args:
+        mode (str): ``"user"`` (recordings start in the panel) or ``"auto"``.
+        answer (int): the button pressed on the prompt that asks the user to
+            confirm ``"auto"``: ``YES`` (the default) or ``NO``.
+
+    Returns:
+        list: the buttons pressed on the prompt; empty when the host didn't ask.
+    """
+    configure = _RECORDER_TYPE.GetMethod("Configure", _HIDDEN_STATIC)
+    arguments = System.Array[System.Object]([mode])
+    if mode != "auto":
+        configure.Invoke(None, arguments)
+        return []
+    with answer_prompts(
+        RECORDINGS_PROMPT, YES if answer is None else answer
+    ) as pressed:
+        configure.Invoke(None, arguments)
+    return pressed
+
+
+def session_titles():
+    """Titles of the agent session's documents; empty when there is no session."""
+    return [document["title"] for document in session_status()["documents"] or []]
+
+
+def session_status():
+    """The host's description of the agent session."""
+    return request("session_status")
+
+
+def restore_session():
+    """Leave sessions started by the user and one active on the scratch project.
+
+    Tests that change the session call this afterwards, so the next test starts
+    from the state ``run_suites`` set up.
+    """
+    set_session_start("user")
+    scratch = session()
+    if session_titles() not in ([], [scratch.project.Title]):
+        end_session()
+    scratch.activate(scratch.project_path)
+    state = session_status()["state"]
+    if state == "paused":
+        resume_session()
+    elif state == "inactive":
+        start_session()
+
+
+def key_of(path):
+    """Return the key get_context gives the open document saved at ``path``."""
+    wanted = op.normcase(op.normpath(path))
+    for document in request("get_context")["open_documents"]:
+        if document["path"] and op.normcase(op.normpath(document["path"])) == wanted:
+            return document["key"]
+    raise AssertionError("{} is not open".format(path))
+
+
 def pipe_name():
     """The name of the host's named pipe."""
     return str(_HOST_TYPE.GetProperty("PipeName").GetValue(None))
@@ -130,12 +318,27 @@ def agent_dir():
     return str(Common.PyRevitLabsConsts.AgentPath)
 
 
+def cli_start_info(*arguments):
+    """Start info that runs the attached clone's ``pyrevit`` CLI without a window.
+
+    Important:
+        The file name and arguments are set as properties, never passed to
+        ``ProcessStartInfo(fileName, arguments)``. On .NET 8 that constructor
+        also takes an ``IEnumerable[str]``, which the CPython engine picks for a
+        Python ``str`` and fills with one argument per character.
+    """
+    info = ProcessStartInfo()
+    info.FileName = CLI
+    info.Arguments = " ".join(arguments)
+    info.UseShellExecute = False
+    info.CreateNoWindow = True
+    return info
+
+
 def run_cli(*arguments):
     """Run the attached clone's ``pyrevit`` CLI and return its output text."""
-    info = ProcessStartInfo(CLI, " ".join(arguments))
-    info.UseShellExecute = False
+    info = cli_start_info(*arguments)
     info.RedirectStandardOutput = True
-    info.CreateNoWindow = True
     process = Process.Start(info)
     reading = process.StandardOutput.ReadToEndAsync()
     if not reading.Wait(CLI_TIMEOUT_MS):
@@ -199,14 +402,17 @@ def session():
 YES = 6
 NO = 7
 POLICY_PROMPT = "pyRevit Agent policy"
+SESSIONS_PROMPT = "pyRevit Agent sessions"
+RECORDINGS_PROMPT = "pyRevit Agent recordings"
 
 
 @contextmanager
 def answer_prompts(title, button):
     """Press ``button`` on every native message box titled ``title`` during the block.
 
-    The host's approval and policy prompts are native Windows message boxes,
-    which Revit's dialog event can't answer, so a helper thread presses them.
+    The host's approval, policy and session-start prompts are native Windows
+    message boxes, which Revit's dialog event can't answer, so a helper thread
+    presses them.
     Only boxes owned by this Revit process are pressed, never another Revit's.
     Yields the list of presses.
     """
@@ -261,6 +467,61 @@ def policy(name):
         PyRevit.PyRevitConfigs.SetAgentPolicy(previous)
 
 
+def _override_machine_config(path):
+    method = _ADMIN_POLICY_TYPE.GetMethod(
+        "OverrideMachineConfigPath",
+        Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic,
+    )
+    method.Invoke(None, System.Array[System.Object]([path]))
+
+
+@contextmanager
+def admin_pins(**pins):
+    """Replace the machine config for the block with a scratch one holding these pins.
+
+    The agent settings read administrator pins from the machine config. Calling this
+    without pins gives the block an empty one, so a lock deployed on the machine running
+    the tests can't change their results. Blocks nest; leaving one restores the outer one.
+    The real ``%ProgramData%`` config is never written.
+    """
+    folder = tempfile.mkdtemp(prefix="pyrevit-agent-admin-")
+    path = op.join(folder, "pyRevit_config.ini")
+    with open(path, "w") as handle:
+        handle.write("[agent.admin]\n")
+        for key, value in pins.items():
+            handle.write("{} = {}\n".format(key, value))
+    _machine_config_stack.append(path)
+    _override_machine_config(path)
+    try:
+        yield
+    finally:
+        _machine_config_stack.pop()
+        _override_machine_config(
+            _machine_config_stack[-1] if _machine_config_stack else None
+        )
+        shutil.rmtree(folder, True)
+
+
+@contextmanager
+def unreadable_machine_config():
+    """Hold the innermost ``admin_pins`` machine config open exclusively for the block.
+
+    That is how another process can make the file unreadable. Enter it before
+    anything reads the pins in that ``admin_pins`` block: a read that succeeded
+    is cached by the file's timestamp and would hide the failure.
+    """
+    stream = System.IO.File.Open(
+        _machine_config_stack[-1],
+        System.IO.FileMode.Open,
+        System.IO.FileAccess.Read,
+        getattr(System.IO.FileShare, "None"),
+    )
+    try:
+        yield
+    finally:
+        stream.Dispose()
+
+
 def _policy_in_force():
     return request("get_context")["agent"]["policy"]
 
@@ -292,20 +553,42 @@ def _restore_policy_in_force(in_force_before):
 def run_suites(modules):
     """Run test modules against fresh scratch documents and fail the button on any failure.
 
+    Important: the tests start and end their own session, so they refuse to run while
+    the user has one open rather than end it. A session that started automatically is
+    ended, since the next agent request starts another anyway.
+
     Raises:
-        AssertionError: when any module has failures or errors; the details are
-            already in the output window.
+        AssertionError: when an agent session is already open, or when any module has
+            failures or errors; the details are already in the output window.
     """
     global _session
     print("Host engine: {}".format(sys.version.split()[0]))
+    print(
+        "Keep the mouse off the Revit window until the tests finish: a tooltip open while "
+        "they switch documents can crash Revit."
+    )
+    start = session_start()
+    open_session = session_status()
+    if open_session["automatic"]:
+        set_session_start("user")
+        end_session()
+    elif open_session["state"] != "inactive":
+        raise AssertionError(
+            "End the agent session on '{}' in the agent panel first: the tests start "
+            "their own session on scratch documents.".format(
+                ", ".join(session_titles())
+            )
+        )
     with open(PROGRESS_LOG, "w") as handle:
         handle.write("progress log of the last agent test run\n")
     _session = ScratchSession()
     problems = []
     try:
         _session.open()
+        set_session_start("user")
+        start_session()
         in_force_before = _policy_in_force()
-        with answer_prompts(POLICY_PROMPT, YES):
+        with admin_pins(), answer_prompts(POLICY_PROMPT, YES):
             try:
                 with policy("auto"):
                     for module in modules:
@@ -321,6 +604,9 @@ def run_suites(modules):
             finally:
                 _restore_policy_in_force(in_force_before)
     finally:
+        set_session_start("user")
+        end_session()
+        set_session_start(start)
         _session.close()
         _session = None
         log_progress("finished")
@@ -344,6 +630,7 @@ class ScratchSession(object):
         self.other = None
         self.wall_ids = []
         self.level_id = None
+        self.extra_paths = []
 
     @property
     def project_title(self):
@@ -365,12 +652,28 @@ class ScratchSession(object):
             DB.FilteredElementCollector(self.project).OfClass(DB.Level).FirstElementId()
         )
         self.wall_ids = [
-            _id_value(wall.Id)
+            id_value(wall.Id)
             for wall in DB.FilteredElementCollector(self.project).OfClass(DB.Wall)
         ]
 
+    def activate(self, path):
+        """Make the open project at ``path`` the active document."""
+        if not self._is_active_path(path):
+            self.uiapp.OpenAndActivateDocument(path)
+
+    def create_extra(self, file_name):
+        """Create and save one more empty project in the scratch folder; return its path.
+
+        A test that opens it closes it, and ``close`` closes it if a failing test didn't.
+        """
+        path = op.join(self.folder, file_name)
+        self._create(path, with_walls=False)
+        self.extra_paths.append(path)
+        return path
+
     def close(self):
-        """Close both projects without saving, reactivating the original document first."""
+        """Close every scratch project without saving, reactivating the original document first."""
+        self._close_extras()
         for document in (self.project, self.other):
             if document is None or not document.IsValidObject:
                 continue
@@ -387,6 +690,21 @@ class ScratchSession(object):
             except Exception as ex:
                 print("Could not close {}: {}".format(document.Title, ex))
         shutil.rmtree(self.folder, ignore_errors=True)
+
+    def _close_extras(self):
+        extra_paths = set(op.normcase(path) for path in self.extra_paths)
+        left_open = [
+            document
+            for document in self.app.Documents
+            if op.normcase(str(document.PathName)) in extra_paths
+        ]
+        if left_open and self.project is not None and self.project.IsValidObject:
+            self.activate(self.project_path)
+        for document in left_open:
+            try:
+                document.Close(False)
+            except Exception as ex:
+                print("Could not close {}: {}".format(document.Title, ex))
 
     def _create(self, path, with_walls):
         template = self.app.DefaultProjectTemplate
@@ -413,6 +731,12 @@ class ScratchSession(object):
         uidoc = self.uiapp.ActiveUIDocument
         return uidoc is not None and uidoc.Document.Equals(document)
 
+    def _is_active_path(self, path):
+        uidoc = self.uiapp.ActiveUIDocument
+        return uidoc is not None and op.normcase(
+            str(uidoc.Document.PathName)
+        ) == op.normcase(path)
+
     def _reactivate_original(self):
         if not self.original_path or not op.exists(self.original_path):
             return False
@@ -423,7 +747,7 @@ class ScratchSession(object):
             return False
 
 
-def _id_value(element_id):
+def id_value(element_id):
     """The numeric id as a Python int; ``ElementId.Value`` is an Int64 that ``json`` rejects."""
     value = getattr(element_id, "Value", None)
     return int(value if value is not None else element_id.IntegerValue)

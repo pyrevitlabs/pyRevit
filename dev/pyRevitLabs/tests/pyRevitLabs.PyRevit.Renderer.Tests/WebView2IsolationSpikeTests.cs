@@ -32,6 +32,8 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
     /// process.
     /// </summary>
     [TestClass]
+    [TestCategory("HostFree")]
+    [TestCategory("Integration")]
     public class WebView2IsolationSpikeTests {
         private const string CoreTypeName = "Microsoft.Web.WebView2.Core.CoreWebView2Environment";
         private const string EnvironmentOptionsTypeName =
@@ -282,8 +284,11 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
 
                         Assert.IsFalse(
                             renderer.InitializationFailed,
-                            "The shipped renderer must initialize when the runtime is installed.");
-                        Assert.AreEqual(RendererFailure.None, renderer.Failure);
+                            "The shipped renderer must initialize when the runtime is installed. Failure: " + renderer.Failure + ".");
+                        Assert.AreEqual(
+                            RendererFailure.None,
+                            renderer.Failure,
+                            "The shipped renderer reported " + renderer.Failure + ".");
                         Assert.IsTrue(renderer.IsCoreReady, "The WebView2 core did not come up in time.");
                         Assert.IsTrue(
                             renderer.IsDocumentReady,

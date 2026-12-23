@@ -14,17 +14,20 @@ See the guide below to configure pyRevit using the CLI tool
 
     Preferably use the [pyRevit CLI](../cli/index.md) to make configuration changes to this file.
 
-pyRevit configuration file is a standards INI file that contains various sections for each pyRevit component or tool.
+pyRevit configuration file is a standard INI file that contains various sections for each pyRevit component or tool.
 
 ## Which file pyRevit uses
 
-- **Installed for the current user**: `%APPDATA%\pyRevit\pyRevit_config.ini`.
-- **Installed for all users**: a standard user still gets a file under `%APPDATA%\pyRevit`, seeded from the machine-wide file when one exists. An elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in `%PROGRAMDATA%\pyRevit` directly.
-- **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.
+pyRevit uses the first of these that applies:
+
+1. **A clone's own config**: a config file in the root folder of a clone that has a `pyRevitfile`, as developer clones do. It takes precedence over every file below.
+2. **Locked machine-wide file**: when the file in `%PROGRAMDATA%\pyRevit` has the Windows read-only attribute, every user and every install scope uses it as is, and no setting can be changed.
+3. **Installed for all users, elevated process**: an elevated process, such as the admin installer or the CLI run as administrator, reads and writes the machine-wide file in `%PROGRAMDATA%\pyRevit` directly.
+4. **Installed for the current user, or a standard user of an all-users install**: `%APPDATA%\pyRevit\pyRevit_config.ini`. On an all-users install the file is seeded from the machine-wide file when one exists.
 
 ## Seed Config File
 
-`pyrevit configs seed` copies the current configuration to `%PROGRAMDATA%\pyRevit`. Each user's pyRevit then starts from that file the first time it loads.
+`pyrevit configs seed` copies the configuration file of the current install scope, as chosen by items 2 to 4 above, to `%PROGRAMDATA%\pyRevit`. A clone's own config (item 1) is not copied. Each user's pyRevit then starts from that file the first time it loads.
 
 `pyrevit configs seed --lock` also sets the read-only attribute on the seeded file. That locks the configuration for every user of the machine. Only the read-only attribute locks the file; removing write permissions does not.
 
@@ -39,17 +42,27 @@ autoupdate = false
 verbose = true
 debug = false
 filelogging = false
-startuplogtimeout = 0
+startuplogtimeout = 10
 bincache = true
 userextensions = []
 loadbeta = false
 rocketmode = true
 requiredhostbuild = ""
-cpyengine = 372
+cpyengine = 3123
 minhostdrivefreespace = 0
-outputstylesheet = "C:\\Users\\eirannejad\\Desktop\\gits\\pyRevitDev\\pyrevitlib\\pyrevit\\output\\outputstyles.css"
+closeotheroutputs = false
+closeoutputmode = "currentcommand"
+outputstylesheet = "C:\\Standards\\pyRevit\\outputstyles.css"
+output_open_on_revit_monitor = false
+output_keep_on_top = false
 user_locale = "en_us"
+colorize_docs = false
+tooltip_debug_info = false
 ```
+
+`cpyengine` is the id of the CPython engine, see [Engines](../runtime/engines.md).
+
+`output_open_on_revit_monitor` centers each new output window on the monitor that holds the Revit window. `output_keep_on_top` opens each new output window on top of other windows, as if you had clicked **Keep On Top** in its title bar.
 
 The settings below control the availability of the **Update**, **Extension Manager** and **Settings** tools (UI buttons) in pyRevit. If set to `false` the tool will be removed from the UI and won’t be availabe to the user:
 
@@ -78,11 +91,14 @@ These configs options are for the [pyRevit Routes (HTTP API)](routes.md)
 ```text
 [routes]
 enabled = true
+host = "127.0.0.1"
 core_api = true
 port = 48884
 ```
 
-### Telemetery Configs
+`host` is the address the server listens on. When it is missing, the server listens on `127.0.0.1` and only programs on the same machine can reach it. When it is empty, the server listens on every network interface. The server does not authenticate callers, so only open it to the network on purpose.
+
+### Telemetry Configs
 
 These configs options are for the  [Telemetry System](telemetry.md)
 
@@ -94,7 +110,8 @@ telemetry_server_url = ""
 active_app = false
 apptelemetry_server_url = ""
 apptelemetry_event_flags = "0x1d17e7f7ff59"
-utc_timestamps = false
+utc_timestamps = true
+include_hooks = false
 ```
 
 ### Tab Coloring Configs

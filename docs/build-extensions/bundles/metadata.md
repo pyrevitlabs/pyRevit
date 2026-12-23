@@ -56,32 +56,32 @@ authors:
   - Ehsan Iran-Nejad
 ```
 
-Use the locale codes here as shown above for various langauges
+Use the locale codes below for the various languages
 
 **Supported Locale Codes**
 
-| Revit Langauge | Revit | Locale Codes |
-|---|---|---|
-| English USA | \>=2013 | english,en\_us |
-| English Great Britain | \>=2018 | en\_gb |
-| Deutsch / German | \>=2013 | german,de\_de |
-| español / Spanish | \>=2013 | spanish,es\_es |
-| français / French | \>=2013 | french,fr\_fr |
-| italiano / Italian | \>=2013 | italian,it\_it |
-| Nederlands / Dutch | \>=2013 | dutch,nl\_be,nl\_nl |
-| 简体中文 / Chinese Simplified | \>=2013 | chinese,chinese\_s |
-| 繁體中文 / Chinese Traditional | \>=2013 | chinese,chinese\_t |
-| 日本語 / Japanese | \>=2013 | japanese,ja |
-| 한국어 / Korean | \>=2013 | korean,ko |
-| Русский / Russian | \>=2013 | russian,ru |
-| Čeština / Czech | \>=2013 | czech,cs |
-| Polski / Polish | \>=2013 | polish,pl |
-| Magyar / Hungarian | \>=2013 | hungarian,hu |
-| Português do Brasil / Brazilian Portuguese | \>=2013 | portuguese\_brazil,brazilian,portuguese,pt\_br,pt\_pt |
-| Български / Bulgarian | All | bulgarian,bg |
-| فارسی / Farsi | All | farsi,persian,fa |
-| العربیه / Arabic | All | arabic,ar |
-| Українська / Ukrainian | All | ukrainian,uk |
+| Revit Language | Locale Codes |
+|---|---|
+| English USA | english,en\_us |
+| English Great Britain | en\_gb |
+| Deutsch / German | german,de\_de |
+| español / Spanish | spanish,es\_es |
+| français / French | french,fr\_fr |
+| italiano / Italian | italian,it\_it |
+| Nederlands / Dutch | dutch,nl\_be,nl\_nl |
+| 简体中文 / Chinese Simplified | chinese,chinese\_s |
+| 繁體中文 / Chinese Traditional | chinese,chinese\_t |
+| 日本語 / Japanese | japanese,ja |
+| 한국어 / Korean | korean,ko |
+| Русский / Russian | russian,ru |
+| Čeština / Czech | czech,cs |
+| Polski / Polish | polish,pl |
+| Magyar / Hungarian | hungarian,hu |
+| Português do Brasil / Brazilian Portuguese | portuguese\_brazil,brazilian,portuguese,pt\_br,pt\_pt |
+| Български / Bulgarian | bulgarian,bg |
+| فارسی / Farsi | farsi,persian,fa |
+| العربیه / Arabic | arabic,ar |
+| Українська / Ukrainian | ukrainian,uk |
 
 #### Context Directives
 
@@ -117,18 +117,49 @@ layout:
   - PullDown A
 ```
 
+### Keyboard Shortcuts
+
+The bundle file can assign Revit keyboard shortcuts to a button. pyRevit registers them each time it loads, so users don't have to set them up in Revit's **Keyboard Shortcuts** dialog.
+
+```yaml
+# a single shortcut
+shortcuts: ZQ
+
+# or a list of shortcuts
+shortcuts:
+  - ZQ
+  - Ctrl+Shift+K
+```
+
+Shortcuts work on push, smart, invoke, URL and link buttons, including those inside a pulldown, split button or stack. Other bundle types ignore the key.
+
+Write each shortcut the way Revit's Keyboard Shortcuts dialog shows it: a key sequence such as `ZQ`, or a combination such as `Ctrl+Shift+K`. Letter case does not matter, so `zq` and `ZQ` are the same shortcut.
+
+When pyRevit registers the shortcuts:
+
+- A shortcut Revit rejects as invalid is skipped, and a warning is written to the pyRevit log.
+- A shortcut already assigned to another command, including Revit's own commands such as `WA` for Wall, is never overridden. It is skipped with a warning. Pick a free one in the Keyboard Shortcuts dialog.
+- When two bundles ask for the same shortcut, the first button loaded gets it and the other is skipped with a warning.
+- Shortcuts the user assigned to the same command in Revit are kept; the bundle's shortcut is added next to them.
+
+Shortcuts from the bundle file apply to the current session and are not written to Revit's `KeyboardShortcuts.xml`. This has a few consequences:
+
+- Removing a shortcut from the bundle file removes it on the next start.
+- If the user clears a bundle shortcut in Revit without saving, it comes back on the next load.
+- Once the user saves the Keyboard Shortcuts dialog, Revit stores every current assignment, including the bundle's, in its own file. From then on the shortcut stays even if it is removed from the bundle file; remove it in the Keyboard Shortcuts dialog as well.
+
 ### Bundle Environment Configs
 
 #### Supported Revit Versions
 
-Bundle file can define the range of Revit versions that support the bundle. pyRevit will not load the bundle if it is not supported under the running Revit. In the example below, the bundle will be loaded with Revit 2015 up to 2018 and is expected to work with the APIs for these versions.
+Bundle file can define the range of Revit versions that support the bundle. pyRevit will not load the bundle if it is not supported under the running Revit. In the example below, the bundle will be loaded with Revit 2022 up to 2025 and is expected to work with the APIs for these versions.
 
 ```yaml
 # minimium supported Revit version
-min_revit_version: 2015
+min_revit_version: 2022
 
 # maximum supported Revit version
-max_revit_version: 2018
+max_revit_version: 2025
 ```
 
 Bundle file can also set the state of the bundle. pyRevit user can decide whether to load the *Beta* bundles when starting Revit or not.

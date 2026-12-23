@@ -66,6 +66,13 @@ def get_all_grids(doc, include_linked=False):
     return grids
 
 
+def _get_view_relative_direction(base_vec, view):
+    """Map north/south/east/west onto the view's up and right directions."""
+    return view.RightDirection.Multiply(base_vec.X) + view.UpDirection.Multiply(
+        base_vec.Y
+    )
+
+
 def get_cardinal_direction(direction_name, view=None):
     """
     Get the world direction vector for a cardinal direction.
@@ -73,7 +80,8 @@ def get_cardinal_direction(direction_name, view=None):
 
     Args:
         direction_name (str): 'north', 'south', 'east', 'west'
-        view (DB.View3D, optional): the 3D view whose orientation to use.
+        view (DB.View, optional): the view whose orientation to use. In 2D
+            views north is the view's up and east its right direction.
 
     Returns:
         DB.XYZ: direction vector in world coordinates
@@ -90,8 +98,10 @@ def get_cardinal_direction(direction_name, view=None):
     if not base_vec:
         raise ValueError("Invalid direction: {}".format(direction_name))
 
-    # If no 3D view is passed, behave as before
-    if not view or not isinstance(view, DB.View3D):
+    if view and not isinstance(view, DB.View3D):
+        return _get_view_relative_direction(base_vec, view)
+
+    if not view:
         return base_vec
 
     # Use the view orientation vectors
@@ -132,6 +142,22 @@ def get_next_level_below(z_coordinate, all_levels, tolerance):
         if level.ProjectElevation < z_coordinate - tolerance:
             return level, level.ProjectElevation
     return None, None
+
+
+def get_level_at(z_coordinate, all_levels, tolerance):
+    """Get the level at the given Z coordinate, or None.
+
+    ``tolerance`` is the one :func:`get_next_level_above` and
+    :func:`get_next_level_below` skip, so the level named here is the one they
+    leave out. A host level wins over a linked one at the same elevation.
+    """
+    linked = None
+    for level in all_levels:
+        if abs(level.ProjectElevation - z_coordinate) <= tolerance:
+            if not hasattr(level, "SourceLink"):
+                return level
+            linked = linked or level
+    return linked
 
 
 def find_next_grid_in_direction(start_point, direction_vector, grids, tolerance):

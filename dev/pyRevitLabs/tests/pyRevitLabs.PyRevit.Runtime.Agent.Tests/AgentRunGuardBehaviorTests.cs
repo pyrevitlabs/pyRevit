@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
@@ -191,7 +192,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 app.Application.Save(document);
 
                 Assert.Equal(
-                    "operation_blocked: file_export, save of 'Model' not allowed in agent runs; the user must do it in Revit.",
+                    "operation_blocked: file_export, save of 'Model' not allowed in agent runs; the user must do it in Revit. "
+                    + "Revit exports may only write into the run's export_dir.",
                     guard.DescribeBlockedOperations());
             }
         }
@@ -433,6 +435,70 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ARollbackRevitRefusesKeepsItsReason() {
+            var document = new Document { ThrowOnRollback = true };
+            using (var guard = new AgentRunGuard(new UIApplication(), document)) {
+                guard.Arm("Test");
+
+                Assert.Throws<InvalidOperationException>(guard.RollBack);
+
+                Assert.True(guard.RollbackFailed);
+                Assert.Contains("Rollback failed.", guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
+        public void ARollbackRevitLeavesPendingKeepsTheStatusAsItsReason() {
+            var document = new Document { RollbackStatus = TransactionStatus.Pending };
+            using (var guard = new AgentRunGuard(new UIApplication(), document)) {
+                guard.Arm("Test");
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+                Assert.Contains("Pending", guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
+        public void ARollbackThatLeavesTracesSaysSo() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document, added: new[] { new ElementId() });
+
+                guard.RollBack();
+
+                Assert.Contains("still shows the run's changes", guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
+        public void TheFirstRollbackFailureReasonIsKept() {
+            var document = new Document { ThrowOnRollback = true };
+            var guard = new AgentRunGuard(new UIApplication(), document);
+            guard.Arm("Test");
+            Assert.Throws<InvalidOperationException>(guard.RollBack);
+            var first = guard.RollbackFailureReason;
+
+            guard.Dispose();
+
+            Assert.Equal(first, guard.RollbackFailureReason);
+        }
+
+        [Fact]
+        public void ACompletedRollbackHasNoFailureReason() {
+            using (var guard = new AgentRunGuard(new UIApplication(), new Document())) {
+                guard.Arm("Test");
+
+                guard.RollBack();
+
+                Assert.Null(guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
         public void ARollbackThatRestoresTheModelDoesNotFailTheRun() {
             var app = new UIApplication();
             var document = new Document();
@@ -446,6 +512,92 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 guard.RollBack();
 
                 Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        /// <summary>
+        /// Loading a family creates elements Revit never reports as added, and overwriting the
+        /// family deletes them again. They are missing after every rollback and must not count
+        /// as a lost element.
+        /// </summary>
+        [Fact]
+        public void AnElementTheRunCreatedAndDeletedIsNotATraceAfterTheRollback() {
+            var app = new UIApplication();
+            var document = new Document { HighestElementValue = 100 };
+            var loadedFamily = new ElementId { Value = 102 };
+            var createdByRun = new ElementId { Value = 101 };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document, added: new[] { loadedFamily }, deleted: new[] { createdByRun });
+                document.Deleted.Add(loadedFamily);
+                document.Deleted.Add(createdByRun);
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        /// <summary>
+        /// An element added and deleted again leaves the change set's added elements, but the
+        /// run still created things, so elements Revit never reported are not a lost element.
+        /// </summary>
+        [Fact]
+        public void AnAdditionThatTheRunDeletedAgainStillMarksTheRunAsHavingCreatedElements() {
+            var app = new UIApplication();
+            var document = new Document { HighestElementValue = 100 };
+            var loadedFamily = new ElementId { Value = 102 };
+            var createdByRun = new ElementId { Value = 101 };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document, added: new[] { loadedFamily }, deleted: Array.Empty<ElementId>());
+                app.Application.Change(document, added: Array.Empty<ElementId>(), deleted: new[] { loadedFamily, createdByRun });
+                document.Deleted.Add(loadedFamily);
+                document.Deleted.Add(createdByRun);
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void AnElementThatExistedBeforeTheRunAndIsStillMissingIsATraceAfterTheRollback() {
+            var app = new UIApplication();
+            var document = new Document { HighestElementValue = 100 };
+            var loadedFamily = new ElementId { Value = 102 };
+            var existedBefore = new ElementId { Value = 99 };
+            var createdByRun = new ElementId { Value = 101 };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document, added: new[] { loadedFamily }, deleted: new[] { existedBefore, createdByRun });
+                document.Deleted.Add(loadedFamily);
+                document.Deleted.Add(existedBefore);
+                document.Deleted.Add(createdByRun);
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+            }
+        }
+
+        /// <summary>
+        /// Without a recorded addition the run created nothing, so a missing deleted element
+        /// existed before the run whatever its id, even above every element left in the model.
+        /// </summary>
+        [Fact]
+        public void ARunThatAddedNothingCountsEveryMissingDeletedElementAfterTheRollback() {
+            var app = new UIApplication();
+            var document = new Document { HighestElementValue = 100 };
+            var newestElement = new ElementId { Value = 101 };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document, added: Array.Empty<ElementId>(), deleted: new[] { newestElement });
+                document.Deleted.Add(newestElement);
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
             }
         }
 
@@ -607,6 +759,273 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.False(guard.HasUnrevertedOtherDocumentChanges);
             }
         }
+
+        private static void Modify(UIApplication app, Document document, string transaction) {
+            app.Application.Change(
+                document, added: Array.Empty<ElementId>(), modified: new[] { new ElementId() }, transaction: transaction);
+        }
+
+        /// <summary>Regression tests for issue #4489: a modification left behind by a flushed undo stack.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AModificationThatSurvivesAClearedUndoHistoryFailsTheRun() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+                app.Application.ClearUndoHistory(document);
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+                Assert.Contains("undo history", guard.RollbackFailureReason);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ARollbackThatOnlyUndoesWhatCameAfterTheClearedHistoryFailsTheRun() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Borrowing rename");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "Later rename");
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ARolledBackModificationPassesTheCheck(bool workshared) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "First");
+                Modify(app, document, "Second");
+
+                guard.RollBack();
+                guard.Dispose();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void ATransactionGroupTheScriptRolledBackNeedsNoSecondRollback() {
+            var app = new UIApplication();
+            var document = new Document();
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "In the script's group");
+                app.Application.RollBackGroup(document, 1, "In the script's group");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void SeveralDefaultNamedTransactionsInOneAssimilatedGroupAreNotReportedAsLeftBehind() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "pyRevit Transaction");
+                Modify(app, document, "pyRevit Transaction");
+                app.Application.RollBackGroup(document, 2, "pyRevit Transaction");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ABorrowFollowedByAnAssimilatedGroupListedUnderItsOwnNameIsReportedAsLeftBehind() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Borrowing rename");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "Inner");
+                app.Application.RollBackGroup(document, 1, "Assimilated group");
+
+                guard.RollBack();
+
+                Assert.True(guard.RollbackFailed);
+            }
+        }
+
+        [Fact]
+        public void ARunInAModelAttachedToACentralPlacesOneMarkerWithoutRecordingItAsAChange() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            document.OnDataStorageCreated = id => app.Application.Change(document, added: new[] { id });
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(1, document.DataStorageCreated);
+                Assert.True(guard.Changes.IsEmpty);
+            }
+        }
+
+        [Fact]
+        public void AFailureWhilePlacingTheMarkerIsNotCountedAgainstTheScript() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            document.OnDataStorageCreated = id =>
+                app.Application.ProcessFailures(new FailuresAccessor(document, new FailureMessage()));
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(0, guard.ErrorRollbacks);
+                Assert.Empty(guard.Failures);
+            }
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        public void NoMarkerIsPlacedAwayFromACentral(bool workshared, bool detached) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                Assert.Equal(0, document.DataStorageCreated);
+            }
+        }
+
+        [Fact]
+        public void ARunWhoseMarkerCannotBePlacedStillRunsAndReportsTheCheckAsUnavailable() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true, ThrowOnDataStorageCreate = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+                app.Application.ClearUndoHistory(document);
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+                Assert.Equal(new[] { document.Title }, guard.RollbackUnverifiedTitles);
+            }
+        }
+
+        [Fact]
+        public void AMarkerThatCannotBeDeletedInAnotherSessionDocumentIsReportedAsACleanupFailure() {
+            var app = new UIApplication();
+            var active = new Document { Title = "Active" };
+            var other = new Document { Title = "Other", IsWorkshared = true };
+            app.Application.Documents.Add(active);
+            app.Application.Documents.Add(other);
+            using (var guard = new AgentRunGuard(app, active, inSession: document => true)) {
+                guard.Arm("Test");
+                Modify(app, other, "Rename");
+                other.ThrowOnDelete = true;
+
+                guard.Assimilate();
+
+                Assert.Single(guard.CleanupFailures);
+                Assert.Contains("Other", guard.CleanupFailures[0]);
+            }
+        }
+
+        [Fact]
+        public void KeepingTheRunDeletesTheMarker() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+
+                guard.Assimilate();
+
+                var marker = document.Elements.Values.OfType<DataStorage>().Single();
+                Assert.Contains(marker.Id, document.Deleted);
+                Assert.Empty(guard.CleanupFailures);
+            }
+        }
+
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AnotherDocumentWhoseModificationSurvivesTheRollbackIsReportedAsNotReverted() {
+            var app = new UIApplication();
+            var active = new Document();
+            var other = new Document { IsWorkshared = true };
+            app.Application.Documents.Add(active);
+            app.Application.Documents.Add(other);
+            using (var guard = new AgentRunGuard(app, active)) {
+                guard.Arm("Test");
+                Modify(app, other, "Rename");
+                app.Application.ClearUndoHistory(other);
+
+                guard.RollBack();
+
+                Assert.True(guard.HasUnrevertedOtherDocumentChanges);
+                Assert.False(guard.RollbackFailed);
+                Assert.Equal(new[] { other }, guard.NotRolledBack);
+            }
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [Trait("Purpose", "Regression")]
+        public void AGroupNamedLikeItsLastTransactionRaisesNoAlarmAwayFromACentral(bool workshared, bool detached) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "pyRevit Transaction");
+                Modify(app, document, "pyRevit Transaction");
+                app.Application.ClearUndoHistory(document);
+                Modify(app, document, "pyRevit Transaction");
+
+                guard.RollBack();
+
+                Assert.False(guard.RollbackFailed);
+            }
+        }
+
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]
+        [InlineData(false, false, false)]
+        public void OnlyAModelAttachedToACentralCanHaveBorrowed(bool workshared, bool detached, bool expected) {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = workshared, IsDetached = detached };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                Modify(app, document, "Rename");
+
+                Assert.Equal(expected, guard.MayHaveBorrowed);
+            }
+        }
+
+        [Fact]
+        public void AddingElementsBorrowsNothing() {
+            var app = new UIApplication();
+            var document = new Document { IsWorkshared = true };
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+                app.Application.Change(document);
+
+                Assert.False(guard.MayHaveBorrowed);
+            }
+        }
     }
 
     [Trait("Environment", "HostFree")]
@@ -725,6 +1144,157 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
+        private static (UIApplication App, Document Active, Document Session, Document Outside) ThreeDocuments() {
+            var app = new UIApplication();
+            var active = new Document { Title = "Tower" };
+            var session = new Document { Title = "Annex" };
+            var outside = new Document { Title = "Site" };
+            app.Application.Documents.Add(active);
+            app.Application.Documents.Add(session);
+            app.Application.Documents.Add(outside);
+            return (app, active, session, outside);
+        }
+
+        [Fact]
+        public void ChangesToAnotherSessionDocumentAreKeptWithTheRun() {
+            var (app, active, session, outside) = ThreeDocuments();
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(session);
+
+                Assert.True(guard.HasChanges);
+                Assert.False(guard.ChangedOtherOpenDocument);
+                guard.Assimilate();
+
+                Assert.Equal(1, active.AssimilateCalls);
+                Assert.Equal(1, session.AssimilateCalls);
+                Assert.Equal(0, session.RollbackCalls);
+                Assert.Equal(1, outside.RollbackCalls);
+                var described = Assert.Single(guard.DescribeOtherDocuments());
+                Assert.True(described.Value<bool>("in_session"));
+                Assert.True(described.Value<bool>("kept"));
+                Assert.False(guard.HasUnrevertedOtherDocumentChanges);
+                Assert.Empty(guard.NotKept);
+            }
+        }
+
+        [Fact]
+        public void ChangingADocumentOutsideTheSessionStillFailsTheRun() {
+            var (app, active, session, outside) = ThreeDocuments();
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(outside);
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.Equal(new[] { "Site" }, guard.ChangedOtherOpenDocumentTitles);
+                Assert.False(guard.HasChanges);
+            }
+        }
+
+        [Fact]
+        public void WithoutASessionOnlyTheRunsOwnDocumentCanBeKept() {
+            var (app, active, session, _) = ThreeDocuments();
+            using (var guard = new AgentRunGuard(app, active)) {
+                guard.Arm("Test");
+                app.Application.Change(session);
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.Empty(guard.ChangedSessionDocuments);
+            }
+        }
+
+        [Fact]
+        public void AnUnchangedSessionDocumentIsRolledBackNotKept() {
+            var (app, active, session, _) = ThreeDocuments();
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(active);
+
+                guard.Assimilate();
+
+                Assert.Equal(0, session.AssimilateCalls);
+                Assert.Equal(1, session.RollbackCalls);
+            }
+        }
+
+        [Fact]
+        public void ASessionDocumentRevitWontKeepIsRolledBackAndReported() {
+            var (app, active, session, _) = ThreeDocuments();
+            session.ThrowOnAssimilate = true;
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(active);
+                app.Application.Change(session);
+
+                guard.Assimilate();
+
+                Assert.Equal(1, active.AssimilateCalls);
+                Assert.Equal(1, session.RollbackCalls);
+                var notKept = Assert.Single(guard.NotKept);
+                Assert.Equal("Annex", notKept.Title);
+                Assert.Equal("Assimilate failed.", notKept.KeepError);
+                var described = Assert.Single(guard.DescribeOtherDocuments());
+                Assert.False(described.Value<bool>("kept"));
+                Assert.Equal("Assimilate failed.", described.Value<string>("keep_error"));
+            }
+        }
+
+        [Fact]
+        public void ASessionDocumentRevitDoesNotConfirmIsReportedNotKept() {
+            var (app, active, session, _) = ThreeDocuments();
+            session.AssimilateStatus = TransactionStatus.RolledBack;
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(active);
+                app.Application.Change(session, added: Array.Empty<ElementId>(), modified: new[] { new ElementId() });
+
+                guard.Assimilate();
+
+                Assert.True(guard.Committed);
+                var notKept = Assert.Single(guard.NotKept);
+                Assert.Equal("Annex", notKept.Title);
+                Assert.Contains("RolledBack", notKept.KeepError);
+                Assert.Equal(0, session.RollbackCalls);
+                var described = Assert.Single(guard.DescribeOtherDocuments());
+                Assert.False(described.Value<bool>("kept"));
+                Assert.True(described.Value<bool>("rolled_back"));
+                Assert.False(guard.HasUnrevertedOtherDocumentChanges);
+            }
+        }
+
+        [Fact]
+        public void ASessionDocumentRevitRolledBackButStillChangedIsUnreverted() {
+            var (app, active, session, _) = ThreeDocuments();
+            session.AssimilateStatus = TransactionStatus.RolledBack;
+            var deleted = new ElementId();
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(session, added: Array.Empty<ElementId>(), deleted: new[] { deleted });
+                session.Deleted.Add(deleted);
+
+                guard.Assimilate();
+
+                Assert.Single(guard.NotKept);
+                Assert.False(Assert.Single(guard.DescribeOtherDocuments()).Value<bool>("rolled_back"));
+                Assert.True(guard.HasUnrevertedOtherDocumentChanges);
+            }
+        }
+
+        [Fact]
+        public void RollingBackTheRunRollsBackSessionDocumentsToo() {
+            var (app, active, session, _) = ThreeDocuments();
+            using (var guard = new AgentRunGuard(app, active, document => ReferenceEquals(document, session))) {
+                guard.Arm("Test");
+                app.Application.Change(session);
+
+                guard.RollBack();
+
+                Assert.Equal(0, session.AssimilateCalls);
+                Assert.Equal(1, session.RollbackCalls);
+                Assert.False(Assert.Single(guard.DescribeOtherDocuments()).Value<bool>("kept"));
+            }
+        }
+
         [Fact]
         public void NothingChangedMeansAnEmptyChangeSet() {
             var app = new UIApplication();
@@ -754,6 +1324,38 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.Equal(
                     "added 1 family (Door) with 3 types and 1 other element (Legend Components), modified 2 elements (Walls), deleted 1 element",
                     guard.Changes.Describe(document, 50).Value<string>("summary"));
+            }
+        }
+
+        [Fact]
+        public void TheSummaryCountsModifiedElementsWithoutACategoryApartAndKeepsThemInTheSamples() {
+            var app = new UIApplication();
+            var document = new Document();
+            var tracker = Add(document, new Element { Name = "AutoJoin Tracker Element" });
+            var wall = Add(document, new Element { Category = new Category { Name = "Walls" } });
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                app.Application.Change(document, added: new ElementId[0], modified: new[] { tracker, wall });
+
+                var description = guard.Changes.Describe(document, 50);
+                Assert.Equal("modified 1 element (Walls) and 1 without a category", description.Value<string>("summary"));
+                Assert.Equal(2, description.Value<int>("modified_count"));
+                Assert.Equal(2, description["modified"].Count());
+            }
+        }
+
+        [Fact]
+        public void TheSummaryStillStatesModifiedElementsWhenNoneHasACategory() {
+            var app = new UIApplication();
+            var document = new Document();
+            var tracker = Add(document, new Element { Name = "AutoJoin Tracker Element" });
+            using (var guard = new AgentRunGuard(app, document)) {
+                guard.Arm("Test");
+
+                app.Application.Change(document, added: new ElementId[0], modified: new[] { tracker });
+
+                Assert.Equal("modified 1 element without a category", guard.Changes.Describe(document, 50).Value<string>("summary"));
             }
         }
 

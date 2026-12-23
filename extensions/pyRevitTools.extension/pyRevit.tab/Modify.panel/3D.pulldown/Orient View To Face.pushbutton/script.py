@@ -1,4 +1,5 @@
 from pyrevit import revit, DB, UI, forms
+from pyrevit.coreutils import get_exception_message
 
 
 doc = revit.doc
@@ -73,7 +74,7 @@ def reorient(view):
         uidoc.RefreshActiveView()
 
     except Exception as ex:
-        forms.alert("Error: {0}".format(str(ex)))
+        forms.alert("Error: %s" % get_exception_message(ex))
 
 
 if isinstance(curview, DB.View3D):
