@@ -1773,7 +1773,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private string SaveContentsToTemp() {
-            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", OutputTitle));
+            string fileName = string.Join("_", OutputTitle.Split(Path.GetInvalidFileNameChars()));
+            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", fileName));
             var f = File.CreateText(tempHtml);
             f.Write(GetFullHtml());
             f.Close();
@@ -1782,9 +1783,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void OpenButton_Click(object sender, RoutedEventArgs e) {
             try {
-                var uri = new Uri(SaveContentsToTemp()).ToString();
                 var processInfo = new ProcessStartInfo() {
-                    FileName = uri,
+                    FileName = SaveContentsToTemp(),
                     UseShellExecute = true
                 };
                 Process.Start(processInfo);
