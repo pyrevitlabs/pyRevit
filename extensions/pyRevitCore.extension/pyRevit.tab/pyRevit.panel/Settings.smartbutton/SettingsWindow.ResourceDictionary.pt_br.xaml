@@ -26,7 +26,7 @@
     <system:String x:Key="CoreSettings.Engines">Mecanismos</system:String>
     <system:String x:Key="CoreSettings.ActiveEngine">Mecanismo ativo:</system:String>
     <system:String x:Key="CoreSettings.ActiveEngine.PerLaunch">Este Revit foi iniciado com pyrevit launch, portanto o motor é definido por esse comando. Para usar outro motor, inicie o Revit com: pyrevit launch &lt;clone&gt; &lt;engine&gt; &lt;year&gt;</system:String>
-    <system:String x:Key="CoreSettings.ActiveEngine.AllUsers">O pyRevit está anexado para todos os usuários. Um administrador altera o motor com: pyrevit attach &lt;clone&gt; &lt;engine&gt; --attached --allusers</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.AllUsers">O pyRevit está anexado para todos os usuários. Um administrador altera o motor com: pyrevit attach &lt;clone&gt; &lt;engine&gt; &lt;year&gt; --allusers</system:String>
     <system:String x:Key="CoreSettings.ActiveCPythonEngine">Mecanismo CPython ativo:</system:String>
     <system:String x:Key="CoreSettings.UsingCPython">Usando CPython:</system:String>
 
