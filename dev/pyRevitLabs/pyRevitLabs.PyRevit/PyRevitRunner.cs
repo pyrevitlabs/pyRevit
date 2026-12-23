@@ -93,8 +93,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
         }
 
         public void End(PyRevitRunnerOptions opts) {
-            if (File.Exists(LogFile))
-                ExecutionLog = File.ReadAllText(LogFile);
+            ReadExecutionLog();
 
             // purge files if requested
             if (opts.PurgeTempFiles)
@@ -240,6 +239,18 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
                 DirectoryInfo nextTargetSubDir =
                     target.CreateSubdirectory(diSourceSubDir.Name);
                 CopyAll(diSourceSubDir, nextTargetSubDir);
+            }
+        }
+
+        private void ReadExecutionLog() {
+            if (!File.Exists(LogFile))
+                return;
+
+            try {
+                ExecutionLog = File.ReadAllText(LogFile);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                logger.Warn("Could not read the run log \"{0}\": {1}", LogFile, ex.Message);
             }
         }
 

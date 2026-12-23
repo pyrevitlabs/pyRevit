@@ -8,7 +8,7 @@ namespace pyRevitLabs.PyRevit.Tests;
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Category("HostFree")]
-[Category("Unit")]
+[Category("Integration")]
 [Category("Regression")]
 public class PyRevitRunnerExecEnvTests {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "pyRevitRunnerExecEnv_" + Guid.NewGuid().ToString("N"));
@@ -53,6 +53,19 @@ public class PyRevitRunnerExecEnvTests {
 
         Assert.That(Directory.Exists(env.WorkingDirectory), Is.False);
         Assert.That(env.ExecutionLog, Is.EqualTo("script output"));
+    }
+
+    /// <summary>
+    ///     Verifies that a log another process still holds does not fail the end of the run.
+    /// </summary>
+    [Test]
+    public void ALockedLogFileDoesNotFailTheRun() {
+        var env = BeginRun();
+        using var held = new FileStream(env.LogFile, FileMode.Create, FileAccess.Write, FileShare.None);
+
+        env.End(new PyRevitRunnerOptions());
+
+        Assert.That(env.ExecutionLog, Is.Null);
     }
 
     /// <summary>
