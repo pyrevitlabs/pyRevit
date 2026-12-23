@@ -18,12 +18,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <InternalsVisibleTo Include="pyRevitExtensionParserTest" />
-      <InternalsVisibleTo Include="pyRevitLabs.UnitTests" />
+      <InternalsVisibleTo Include="pyRevitExtensionParser.Tests" />
+      <InternalsVisibleTo Include="pyRevitLabs.PyRevit.Integration.Tests" />
+      <InternalsVisibleTo Include="pyRevitAssemblyBuilder.Tests" />
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="YamlDotNet" Version="16.3.0" />
+      <PackageReference Include="YamlDotNet" Version="18.1.2" />
       <ProjectReference Include="..\..\pyRevitLabs\pyRevitLabs.Common\pyRevitLabs.Common.csproj" />
       <Reference Include="pyRevitLabs.Json" HintPath="$(PyRevitDevLibsDir)\pyRevitLabs.Json.dll" Private="false" />
       <Reference Include="pyRevitLabs.NLog" HintPath="$(PyRevitDevLibsDir)\pyRevitLabs.NLog.dll" Private="false" />

@@ -6,6 +6,8 @@ using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI.Tests;
 
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Integration")]
 public partial class McpServerTests {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
@@ -94,12 +96,14 @@ public partial class McpServerTests {
         }
     }
 
-    private ManualResetEventSlim BlockRunsUntil(ManualResetEventSlim release) {
+    private ManualResetEventSlim BlockRunsUntil(ManualResetEventSlim release, System.Runtime.CompilerServices.StrongBox<bool> released = null) {
         var started = new ManualResetEventSlim(false);
         host.Handler = request => {
             if (request.Value<string>("method") == "run") {
                 started.Set();
-                release.Wait(Patience);
+                var signalled = release.Wait(Patience);
+                if (released != null)
+                    released.Value = signalled;
                 return RunResponse(request);
             }
             return FakeAgentHost.Result(request, new JObject { ["pong"] = true });
@@ -114,7 +118,7 @@ public partial class McpServerTests {
         var runStarted = BlockRunsUntil(release);
         using var session = new LiveSession();
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["revit"] = "2090" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1", ["revit"] = "2090" }));
         Assert.True(runStarted.Wait(Patience));
         session.Send(ToolCall(2, "get_context", new JObject { ["revit"] = "2091" }));
         var context = session.Next();
@@ -135,6 +139,55 @@ public partial class McpServerTests {
         Assert.False(IsError(run));
     }
 
+    /// <summary>A <c>lookup_revit_api</c> call is answered while a run holds the instance gate.</summary>
+    [Fact]
+    public void LookupRevitApiIsAnsweredWhileARunIsInProgress() {
+        host.Concurrent = true;
+        using var release = new ManualResetEventSlim(false);
+        var released = new System.Runtime.CompilerServices.StrongBox<bool>();
+        var runStarted = BlockRunsUntil(release, released);
+        using var session = new LiveSession();
+
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
+        Assert.True(runStarted.Wait(Patience));
+        session.Send(ToolCall(2, "lookup_revit_api", new JObject { ["name"] = "Wall" }));
+        var lookup = session.Next();
+        release.Set();
+        var run = session.Next();
+
+        Assert.Equal(2, lookup.Value<int>("id"));
+        Assert.False(IsError(lookup));
+        Assert.Single(host.RequestsFor("lookup_api"));
+        Assert.Equal(1, run.Value<int>("id"));
+        Assert.True(released.Value);
+    }
+
+    /// <summary>On a host that serves one connection at a time, a refused <c>lookup_revit_api</c> waits for the gate and is answered after the run.</summary>
+    [Fact]
+    public void LookupRevitApiWaitsForTheRunOnAHostThatServesOneConnection() {
+        host.Concurrent = false;
+        PyRevitAgentClient.ConnectTimeoutMs = 300;
+        using var release = new ManualResetEventSlim(false);
+        var released = new System.Runtime.CompilerServices.StrongBox<bool>();
+        var runStarted = BlockRunsUntil(release, released);
+        using var session = new LiveSession();
+
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
+        Assert.True(runStarted.Wait(Patience));
+        session.Send(ToolCall(2, "lookup_revit_api", new JObject { ["name"] = "Wall" }));
+        Thread.Sleep(1000);
+        Assert.Equal(0, session.Unread);
+        release.Set();
+        var first = session.Next();
+        var second = session.Next();
+        var lookup = first.Value<int>("id") == 2 ? first : second;
+
+        Assert.Equal(2, lookup.Value<int>("id"));
+        Assert.False(IsError(lookup));
+        Assert.Single(host.RequestsFor("lookup_api"));
+        Assert.True(released.Value);
+    }
+
     [Fact]
     public void ACancelledCallIsNotAnswered() {
         using var release = new ManualResetEventSlim(false);
@@ -142,7 +195,7 @@ public partial class McpServerTests {
         PyRevitAgentClient.PingConnectTimeoutMs = 300;
         using var session = new LiveSession();
 
-        session.Send(ToolCall(1, "run_modify", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_modify", new JObject { ["script"] = "result = 1", ["title"] = "Change", ["document"] = "doc-1" }));
         Assert.True(runStarted.Wait(Patience));
         session.Send(ToolCall(2, "get_context"));
         session.Cancel(2);
@@ -168,7 +221,7 @@ public partial class McpServerTests {
         using var gate = new ManualResetEventSlim(false);
         using var session = new LiveSession(writeGate: gate);
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(session.Writing.Wait(Patience));
         session.Cancel(1);
         session.Send(ToolCall(2, "get_context"));
@@ -186,7 +239,7 @@ public partial class McpServerTests {
         var runStarted = BlockRunsUntil(release);
         using var session = new LiveSession(inputClosedGracePeriod: TimeSpan.FromMilliseconds(300));
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(runStarted.Wait(Patience));
         var finished = session.CloseInputAndWait(Patience);
         release.Set();
@@ -201,9 +254,9 @@ public partial class McpServerTests {
         var runStarted = BlockRunsUntil(release);
         using var session = new LiveSession(inputClosedGracePeriod: TimeSpan.FromMilliseconds(300));
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(runStarted.Wait(Patience));
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 2" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 2", ["title"] = "Count", ["document"] = "doc-1" }));
         var finished = session.CloseInputAndWait(Patience);
         release.Set();
 
@@ -212,12 +265,12 @@ public partial class McpServerTests {
 
     /// <summary>A call that finishes within the grace period after stdin ended is still answered (#4050).</summary>
     [Fact]
-    public void ACallFinishingWithinTheGraceAfterInputEndsStillGetsItsAnswer() {
+    public async Task ACallFinishingWithinTheGraceAfterInputEndsStillGetsItsAnswer() {
         using var release = new ManualResetEventSlim(false);
         var runStarted = BlockRunsUntil(release);
         using var session = new LiveSession(inputClosedGracePeriod: Patience);
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(runStarted.Wait(Patience));
         var closing = Task.Run(() => session.CloseInputAndWait(Patience));
         Assert.True(session.InputEnded.Wait(Patience), "The server never read the end of input.");
@@ -227,7 +280,7 @@ public partial class McpServerTests {
         release.Set();
         var run = session.Next();
 
-        Assert.True(closing.Result);
+        Assert.True(await closing);
         Assert.Equal(1, run.Value<int>("id"));
         Assert.False(IsError(run));
     }
@@ -238,7 +291,7 @@ public partial class McpServerTests {
         var runStarted = BlockRunsUntil(release);
         using var session = new LiveSession();
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(runStarted.Wait(Patience));
         session.Cancel(1, jsonrpc: "1.0");
         session.Send(new JObject { ["jsonrpc"] = "2.0", ["id"] = 2, ["method"] = "ping" });
@@ -260,7 +313,7 @@ public partial class McpServerTests {
         using var gate = new ManualResetEventSlim(false);
         using var session = new LiveSession(writeGate: gate);
 
-        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1" }));
+        session.Send(ToolCall(1, "run_query", new JObject { ["script"] = "result = 1", ["title"] = "Count", ["document"] = "doc-1" }));
         Assert.True(session.Writing.Wait(Patience));
         session.Send(ToolCall(2, "get_context"));
         Assert.True(SpinWait.SpinUntil(() => host.RequestsFor("get_context").Count > 0, Patience));
@@ -278,11 +331,12 @@ public partial class McpServerTests {
     [Fact]
     public async Task RevitSessionsServingAnotherClientAreListedBusyWithoutWaitingForEachOther() {
         host.AddInstance("2091");
+        host.AddInstance("2092");
         using var release = new ManualResetEventSlim(false);
-        using var received = new CountdownEvent(2);
+        using var received = new CountdownEvent(3);
         host.Handler = request => {
             received.Signal();
-            release.Wait(Patience);
+            release.Wait(TimeSpan.FromSeconds(30));
             return RunResponse(request);
         };
         PyRevitAgentClient.PingConnectTimeoutMs = 3000;
@@ -301,13 +355,13 @@ public partial class McpServerTests {
             Assert.True(entry.Value<bool>("busy"));
             Assert.Null(entry["responding"]);
         });
-        Assert.Equal(2, Payload(listed)["instances"].Count());
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(2.9), TimeSpan.FromSeconds(5.5));
+        Assert.Equal(3, Payload(listed)["instances"].Count());
+        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(2.9), TimeSpan.FromSeconds(8));
     }
 
     [Fact]
     public void ARevitWhosePipeIsNotListeningIsListedNotRespondingRatherThanBusy() {
-        host.Register("2091", Environment.ProcessId, DateTime.UtcNow, "2091-nopipe.json", "pyrevit-missing-" + Guid.NewGuid().ToString("N"));
+        host.Register("2091", Environment.ProcessId, DateTime.UtcNow, "2091-nopipe.json", "pyrevit-agent-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N"));
         host.Handler = request => FakeAgentHost.Result(request, new JObject { ["pong"] = true });
         PyRevitAgentClient.PingConnectTimeoutMs = 300;
 

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 // cpython
@@ -54,6 +55,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private const string InterpreterSearchPathsKey = "PyRevitCPythonInterpreterSearchPaths";
 
+        private const string FormsBindingAssemblyName = "pyRevitLabs.PyRevit.Forms.Binding";
+
+        private static bool _pythonConversionsRegistered;
+        private static bool _pythonConversionFailureLogged;
+
         public override void Init(ref ScriptRuntime runtime) {
             base.Init(ref runtime);
 
@@ -68,12 +74,27 @@ namespace PyRevitLabs.PyRevit.Runtime {
             UseNewEngine = ExecEngineConfigs.clean || runtime.ScriptRuntimeConfigs.RefreshEngine;
         }
 
+        /// <summary>
+        /// Prepares the interpreter for one script run: registers conversions, then points
+        /// <c>sys.stdout</c>, <c>sys.argv</c> and <c>sys.path</c> at this run.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: the <c>Setup*</c> calls run inside <c>Py.GIL()</c>. pythonnet releases the GIL
+        /// around .NET calls, so a start reached from a CPython script's callback (a hook, an
+        /// <c>Idling</c> handler, a nested command) would otherwise touch <c>sys</c> without it and
+        /// crash Revit. Nothing that can block runs while it is held.
+        /// <para>
+        /// Invariant: a cached engine sets the interpreter up again while it is not up, which is the
+        /// case after a start that failed before it came up. Skipping that would hand pythonnet no
+        /// Python DLL, and pythonnet then binds to any Python DLL another add-in loaded.
+        /// </para>
+        /// </remarks>
         public override void Start(ref ScriptRuntime runtime) {
             // if this is the first run
-            if (!RecoveredFromCache) {
+            if (!RecoveredFromCache || !PythonEngine.IsInitialized) {
                 if (!PythonEngine.IsInitialized) {
                     // load Python DLL
-                    CpyRuntime.PythonDLL = GetPythonDll(runtime);
+                    CpyRuntime.PythonDLL = PythonDllLoader.Prepare(GetPythonDll(runtime));
                     // initialize
                     PythonEngine.ProgramName = "pyrevit";
                     try {
@@ -87,7 +108,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         // If a Revit document was opened, ADC assemblies are loaded but
                         // DesktopConnectorInterop may be missing (ADC not installed).
                         // Pythonnet may still have initialized successfully despite this.
-                        logger.Warn("CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
+                        logger.Warn(ex, "CPython init encountered missing DesktopConnector assembly: {0}", ex.Message);
                         if (!PythonEngine.IsInitialized) {
                             throw new Exception(
                                 "CPython engine failed to initialize. "
@@ -95,6 +116,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                                 + "Install Autodesk Desktop Connector or retry before opening a document.",
                                 ex);
                         }
+                        CompleteClrModuleSync();
                     }
                 }
                 else {
@@ -108,10 +130,76 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 StoreSearchPaths();
             }
 
-            SetupStreams(ref runtime);
-            SetupCaching(ref runtime);
-            SetupSearchPaths(ref runtime);
-            SetupArguments(ref runtime);
+            RegisterPythonConversions();
+
+            using (Py.GIL()) {
+                SetupStreams(ref runtime);
+                SetupCaching(ref runtime);
+                SetupSearchPaths(ref runtime);
+                SetupArguments(ref runtime);
+            }
+        }
+
+        /// <summary>
+        /// Repeats the <c>clr</c> module sync that an interrupted <see cref="PythonEngine.Initialize"/>
+        /// skipped, so CLR namespaces import on the first CPython command (pyRevit#4110).
+        /// </summary>
+        /// <remarks>
+        /// pythonnet marks the runtime initialized before it copies <c>_available_namespaces</c>
+        /// onto the <c>clr</c> module. When an assembly fails to load past that point, as Revit's
+        /// <c>AcDbMgd</c> does without <c>DesktopConnectorInterop</c>, every later
+        /// <c>import System</c> fails until something calls <c>clr.AddReference</c>, which re-runs
+        /// that sync. Failures are logged, never thrown: the engine still serves scripts that
+        /// import no CLR namespace.
+        /// </remarks>
+        private static void CompleteClrModuleSync() {
+            using (Py.GIL()) {
+                try {
+                    PythonEngine.Exec("import clr\nclr.AddReference('System')");
+                    using (var clrModule = Py.Import("clr")) {
+                        if (!clrModule.HasAttr("_available_namespaces")) {
+                            logger.Error("CPython clr module has no _available_namespaces; CLR imports will fail.");
+                        }
+                    }
+                }
+                catch (Exception ex) {
+                    logger.Warn(ex, "CPython engine could not re-sync the clr module after a partial init.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Installs the <c>PythonBinding</c> conversions before the first script runs, so how a
+        /// Python list or object converts to a CLR argument never depends on whether an earlier
+        /// command imported <c>pyrevit.forms</c>.
+        /// </summary>
+        /// <remarks>
+        /// Uses the forms binding assembly already loaded in the process if there is one, as
+        /// <c>clr.AddReference</c> would, so scripts and the engine share the same registration.
+        /// Registered once per runtime assembly. A failure is logged once with its exception and retried on
+        /// the next engine start; until then <c>pyrevit.forms</c> registers them on import.
+        /// </remarks>
+        private static void RegisterPythonConversions() {
+            if (_pythonConversionsRegistered)
+                return;
+            try {
+                var assembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(loaded => loaded.GetName().Name == FormsBindingAssemblyName)
+                    ?? Assembly.LoadFrom(Path.Combine(
+                        Path.GetDirectoryName(typeof(PyRevitConsts).Assembly.Location),
+                        FormsBindingAssemblyName + ".dll"));
+                assembly
+                    .GetType("PyRevitLabs.PyRevit.Forms.Binding.PythonBinding", throwOnError: true)
+                    .GetMethod("RegisterConversions", BindingFlags.Public | BindingFlags.Static)
+                    .Invoke(null, null);
+                _pythonConversionsRegistered = true;
+            }
+            catch (Exception ex) {
+                if (!_pythonConversionFailureLogged) {
+                    _pythonConversionFailureLogged = true;
+                    logger.Warn(ex, "CPython engine could not register the forms binding conversions.");
+                }
+            }
         }
 
         public override int Execute(ref ScriptRuntime runtime) {
@@ -320,7 +408,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             try {
                 configured = GetPythonDll(runtime);
                 if (!string.IsNullOrEmpty(CpyRuntime.PythonDLL)
-                        && !string.Equals(configured, CpyRuntime.PythonDLL, StringComparison.OrdinalIgnoreCase)) {
+                        && !PythonDllLoader.Matches(configured, CpyRuntime.PythonDLL)) {
                     logger.Warn(
                         "CPython is configured for \"{0}\" but this Revit process is running \"{1}\". "
                             + "The change takes effect the next time Revit starts.",

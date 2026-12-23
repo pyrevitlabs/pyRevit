@@ -32,10 +32,6 @@ Supported bundle types (folder postfix): `pushbutton`, `smartbutton`, `pulldown`
 
     Postfixes and every other constant on this page are defined in [pyrevit.extensions][] (`pyrevitlib/pyrevit/extensions/__init__.py`).
 
-!!! note "pyRevit 7.2.0 or later"
-
-    `checkbox` bundles are not part of pyRevit 7.1.0.
-
 A `checkbox` bundle adds a ribbon checkbox. Its `script.py` can define `__chk_init__(ctx)`, which runs when the ribbon loads, and `__chk_on_change__(sender, args, ctx)`, which runs each time `ctx.is_checked` changes after `__chk_init__` returns. If `__chk_init__` raises or calls `sys.exit()`, `__chk_on_change__` is not connected until pyRevit reloads. If `script.py` or `__chk_init__` raises, the checkbox is also disabled; after `sys.exit()` it stays enabled but does nothing. Both run outside Revit API context, so they must not start transactions. All checkboxes run in one IronPython engine, but each keeps its own copy of the modules it imports from its bundle's `lib` folders and from library extensions, so two checkboxes can ship modules with the same name; pyRevit and the standard library are shared. Checkboxes stack only with other checkboxes: in a `stack` that also holds other items, the checkboxes are placed beside the stack and a warning is logged.
 
 A handler can also come from another module, as in `from chk_handlers import on_change as __chk_on_change__`, so several checkboxes can share one. `EXEC_PARAMS`, and with it `script.get_config()`, still resolves the checkbox the handler runs for.
@@ -52,9 +48,9 @@ The `ctx` that both handlers receive has these members:
 | `name`, `display_name` | The bundle folder name without its suffix, without spaces (`TestCheckBox`) and with them (`Test CheckBox`). |
 | `user_data` | A .NET `Dictionary[str, object]` that keeps data between calls until the next pyRevit reload. On IronPython 2.7 it has no `get` or `setdefault`, so check keys with `ctx.user_data.ContainsKey(key)` and read them with `ctx.user_data[key]`. |
 
-Smart buttons and combo boxes keep their modules apart the same way: all smart buttons share one IronPython engine and all combo boxes share another, but each bundle keeps its own copy of the modules it imports from its `lib` folders. This covers the bundle's script and the functions pyRevit calls: `__selfinit__`, the `__cmb_*__` handlers and the `__chk_*__` handlers. A handler that a script subscribes itself, such as a Revit event handler added in `__selfinit__`, runs outside its bundle and without the folders the script added to `sys.path`, so import what it needs at the top of the script rather than inside the handler.
+Smart buttons and combo boxes keep their modules apart the same way: all smart buttons share one IronPython engine and all combo boxes share another, but each bundle keeps its own copy of the modules it imports from its `lib` folders and from library extensions. This covers the bundle's script and the functions pyRevit calls: `__selfinit__`, the `__cmb_*__` handlers and the `__chk_*__` handlers. A handler that a script subscribes itself, such as a Revit event handler added in `__selfinit__`, runs outside its bundle and without the folders the script added to `sys.path`, so import what it needs at the top of the script rather than inside the handler.
 
-Every checkbox, smart button and combo box also keeps its own copy of the modules it imports from its extension's `lib` folder, so a cache or other state kept in such a module is not shared between bundles. A module in a bundle's `lib` folder also wins over a module of the same name from `site-packages` or `pyrevitlib`, even after another bundle loaded that one. A package the bundle ships keeps the submodules it loads from `site-packages` through its own `__path__`, so each bundle that ships it has its own copy of them, with its own state.
+Every checkbox, smart button and combo box also keeps its own copy of the modules it imports from its extension's `lib` folder, so a cache or other state kept in such a module is not shared between bundles. A module in a bundle's `lib` folders or in a library extension also wins over a module of the same name from `site-packages` or `pyrevitlib`, even after another bundle loaded that one. A package the bundle ships keeps the submodules it loads from `site-packages` through its own `__path__`, so each bundle that ships it has its own copy of them, with its own state.
 
 Module isolation has two gaps, for checkboxes, smart buttons and combo boxes alike:
 
@@ -83,11 +79,12 @@ Common keys:
 
 - `title`, `tooltip` — either a plain string or a map of locale (`en_us`, `fr_fr`, `ko`, ...) to string, for translations.
 - `author` / `authors`, `help_url`.
-- `context` — restricts when the button is enabled (active view, selected category, workset, etc.); see the context grammar in `pyrevit.extensions.genericcomps._parse_context_directives` or human friendly [here](build-extensions/bundles/context.md).
+- `context` — restricts when the button is enabled (active view, selected category, workset, etc.); see the context grammar in `pyrevit.extensions.genericcomps._parse_context_directives` or in the [bundle context reference](build-extensions/bundles/context.md).
 - `min_revit_version` / `max_revit_version`.
 - `is_beta`, `highlight` (`new` or `updated`), `collapsed`.
-- `engine` — `clean`, `full_frame`, `persistent`, `mainthread` (plus Dynamo-specific `automate`, `dynamo_path`, `dynamo_path_check_existing`, `dynamo_force_manual_run`, `dynamo_model_nodes_info`).
-- `layout` — reorders/nests child buttons instead of relying on folder order; use `---` for a separator and `>>>` to start a slideout.
+- `shortcuts` — Revit keyboard shortcuts for push, smart, invoke, URL and link buttons, as a string or a list. Applied by the C# loader (`ShortcutRegistrar`); the Python `shortcuts` attribute is metadata only. Invalid keys and keys another command owns are skipped with a warning. See [Keyboard Shortcuts](build-extensions/bundles/metadata.md#keyboard-shortcuts).
+- `engine` — `type`, and the [IronPython engine options](build-extensions/scripting/ironpython.md#engine-options) `clean`, `full_frame` and `persistent`. DynamoBIM bundles use `clean`, `automate` (or `mainthread`), `dynamo_path`, `dynamo_path_check_existing`, `dynamo_force_manual_run` and `dynamo_model_nodes_info`.
+- `layout` — lists the child bundles shown on the ribbon, in order, instead of relying on folder order; unlisted ones are [hidden](build-extensions/bundles/layout.md#unlisted-bundles). Use `---` for a separator and `>>>` to start a slideout.
 - `background` / `background_dark` — panel bundles only; see [Panel background colors](#panel-background-colors).
 
 Bundle-type-specific keys: `modules` (link buttons), `assembly` / `command_class` / `availability_class` (invoke/link buttons), `hyperlink` (URL buttons), `checked` (checkboxes; the starting state, `false` by default).
@@ -178,7 +175,7 @@ A Python command's engine is resolved in this order:
 `startup.py` when both exist. Use it to register CPython dockable panels while
 the rest of the extension still starts under IronPython.
 
-Engine behavior (clean/full-frame/persistent/mainthread) is configured separately via the `engine:` block in `bundle.yaml`. See [Script engines](architecture.md#how-pyrevit-commands-run) in the architecture overview for how a button click reaches the engine at runtime.
+[Engine behavior](build-extensions/scripting/ironpython.md#engine-options) is configured separately via the `engine:` block in `bundle.yaml`. See [Script engines](architecture.md#how-pyrevit-commands-run) in the architecture overview for how a button click reaches the engine at runtime.
 
 ## Extension manifest
 
@@ -190,7 +187,7 @@ This is different from the entry an extension gets in `extensions/extensions.jso
 
 A `hooks/` folder (at the bundle, tab, panel, or extension level) can hold Python scripts named after a Revit/pyRevit event, e.g. `doc-opened.py`, `view-activated.py`, `command-before-exec[ID_INPLACE_COMPONENT].py` (the bracketed suffix scopes the hook to one command id). Each script runs whenever that event fires while the extension is loaded.
 
-There is no exhaustive published list of event names — `extensions/pyRevitDevHooks.extension/hooks/` has one example script per supported event and is the most complete reference. Hook registration is handled by `pyrevitlib/pyrevit/loader/hooks.py`. A more detailed list of event names is published [here](build-extensions/extensions/hooks.md).
+There is no exhaustive published list of event names — `extensions/pyRevitDevHooks.extension/hooks/` has one example script per supported event and is the most complete reference. Hook registration is handled by `pyrevitlib/pyrevit/loader/hooks.py`. A more detailed list of event names is published in the [hooks reference](build-extensions/extensions/hooks.md).
 
 ## Runner commands
 
@@ -211,7 +208,7 @@ pyrevit run list_views --revit=2026 --inputs-file=inputs.json          # the sam
 - `--inputs=<json>` or `--inputs-file=<path>` hands the script structured input, like `pyrevit agent run --inputs`. The text must be a JSON object; the CLI refuses anything else before Revit starts. The script gets it as `__inputs__`, the JSON text (`"{}"` when neither option is passed), so `inputs = json.loads(__inputs__)` works the same on every engine. The text travels in the journal, so keep it small and pass larger data by path.
 - The script opens the models itself (`HOST_APP.app.OpenDocumentFile(path)`) and is responsible for saving and closing them. Error dialogs are dismissed automatically unless `--allowdialogs` is passed.
 
-`pyrevit run` starts its own Revit. To run a script in a Revit session that is already open, use `pyrevit agent run`; [Choosing how to run a script](agent-runtime.md#choosing-how-to-run-a-script) compares the two.
+`pyrevit run` starts its own Revit. To run a script in a Revit session that is already open, use `pyrevit agent run`; [Choosing how to run a script](agents/cli.md#choosing-how-to-run-a-script) compares the two.
 
 `extensions/pyRevitDevTools.extension/commands/list_views_command.py` is the reference example.
 

@@ -21,7 +21,7 @@ There are two types of reports being sent by pyRevit
 
 ## Run a telemetry server
 
-The telemetry server is a separate project: [pyrevitlabs/telemetry-server](https://github.com/pyrevitlabs/telemetry-server). It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It no longer ships inside the pyRevit installation.
+The telemetry server is a separate project: [pyrevitlabs/telemetry-server](https://github.com/pyrevitlabs/telemetry-server). It is a .NET 10 web service that receives the records pyRevit sends and stores them in a database. It is not part of the pyRevit installation.
 
 Pick a machine that the pyRevit machines can reach, and start the server there with Docker and the database you want:
 
@@ -50,44 +50,44 @@ Open `http://<server>:8080/api/v2/status` to check that the server is up before 
 
 ### Setting Server Paths
 
-Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Send Script Telemetry*** option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibilty. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.
+Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Script Telemetry*** option. Notice that the script telemetry system can also write the logs to files in a given directory but this feature is kept mostly for backwards compatibility. It is preferred and suggested to use the Telemetry Server for recording pyRevit telemetry data.
 
-Add the url for the script telemetry data formatted as below, inside the server url box. The green box, shows the current telemetry file if saving telemetry to files is activated.
+Add the url for the script telemetry data formatted as below, inside the server url box. The window shows the status of the server under the box, and the current telemetry file when saving telemetry to files is activated.
 
 `http://your.domain:port/api/v2/scripts/`
 
 - Replace `you.domain` with the server machine IP or domain name. Remember that this machine needs to be accessible from your pyRevit workstations.
 - Replace `port` with the port that you started the server with.
 
-![](../assets/teams/telemetry/2019-09-30-10-53-48-pyrevit-settings.png)
+![Script Telemetry settings](../assets/teams/telemetry/settings-script-telemetry.png)
+
+![Script telemetry data folder](../assets/teams/telemetry/settings-script-telemetry-folder.png)
 
 ### Activating Events
 
-Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Send Application Telemetry*** option.  Add the url for the application telemetry data formatted as below, inside the server url box.
+Open pyRevit Settings and under the ***Telemetry*** section, turn on the ***Application Telemetry*** option.  Add the url for the application telemetry data formatted as below, inside the server url box.
 
 `http://your.domain:port/api/v2/events/`
 
 - Replace `you.domain` and `port` similar to above
 
-Now browse throught the events list and turn on the events that you want pyRevit to listen to and send their information to the server.
+Now browse through the events list and turn on the events that you want pyRevit to listen to and send their information to the server. **Toggle All** flips each checkbox: checked events become unchecked and unchecked events become checked.
 
-![](../assets/teams/telemetry/2019-09-30-10-54-13-pyrevit-settings.png)
+![Application Telemetry settings](../assets/teams/telemetry/settings-application-telemetry.png)
 
 ### Timestamp Setting
 
-By default the telemetry system timestamps all the records in UTC time format. Disabling this option, timestamps the records to the machine local time.
-
-![](../assets/teams/telemetry/2019-08-28-10-41-15-pyrevit-settings.png)
+By default the telemetry system timestamps all the records in UTC time format. Turning off **Use UTC Timestamps**, under *Global Telemetry Settings*, timestamps the records to the machine local time.
 
 ### Command Execution Events
 
 pyRevit can also track command executions by listening to the changes to the active journal file. This helps providing telemetry information about any command (builtin, third-party, or pyRevit). Activate the command execution events under Application Telemetry events list.
 
-![](../assets/teams/telemetry/2019-09-30-11-03-23-pyrevit-settings.png)
+![Command Executed event in the events list](../assets/teams/telemetry/settings-command-executed-event.png)
 
 ### Hook Execution Events
 
-As of pyRevit 4.8.5, you can track the execution of the hook scripts defined in your extensions. Turn the Hooks option on under *Send Telemetry For* section to send the hooks telemetry to your server
+You can also track the execution of the hook scripts defined in your extensions. Turn the **Hooks** option on under *Send Telemetry For* section to send the hooks telemetry to your server
 
 You can also send custom data as part of the hook telemetry:
 
@@ -99,8 +99,6 @@ from pyrevit import script
 results = script.get_results()
 results.timesaved = 10
 ```
-
-![](../assets/teams/telemetry/screen-shot-2020-11-27-at-15-47-01.png)
 
 ### Configuring Telemetry System Using pyRevit CLI
 
@@ -152,13 +150,10 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Linked Resource Opening**  
-  Revit ≥ 2018
-- **Linked Resource Opened**  
-  Revit ≥ 2018
+- **Linked Resource Opening**
+- **Linked Resource Opened**
 
 ```json
-// Revit >= 2018
 {
     "link_path": String,
     "link_type": String,
@@ -181,7 +176,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 
 ```json
 {
-    "dialog_id": String   // Revit >= 2017, otherwise null
+    "dialog_id": String
 }
 ```
 
@@ -193,8 +188,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Dockable Frame Visibility Changed**  
-  Revit ≥ 2015
+- **Dockable Frame Visibility Changed**
 
 ```json
 {
@@ -203,8 +197,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Dockable Frame Focus Changed**  
-  Revit ≥ 2015
+- **Dockable Frame Focus Changed**
 
 ```json
 {
@@ -213,8 +206,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Fabrication Part Browser Changed**  
-  Revit ≥ 2017
+- **Fabrication Part Browser Changed**
 
 ```json
 {
@@ -224,8 +216,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Transferring Project Standards**  
-  Revit ≥ 2018
+- **Transferring Project Standards**
 
 ```json
 {
@@ -248,8 +239,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Transferred Project Standards**  
-  Revit ≥ 2018
+- **Transferred Project Standards**
 
 ```json
 {
@@ -367,16 +357,16 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
         },
         // ...
     ],
-    // Revit >=2017, includes print settings info, otherwise null
+    // print settings of the print job
     "settings": {
         "color_depth": String,
         "hidden_line_view_type": String,
         "hide_cropbounds": Boolean,
         "hide_refplanes": Boolean,
         "hide_scopeboxes": Boolean,
-        "hide_unref_viewtags": Boolean, // Revit >=2014, otherwise null
+        "hide_unref_viewtags": Boolean,
         "margin_type": String,
-        "mask_lines": String,           // Revit >= 2015, otherwise null
+        "mask_lines": Boolean,
         "page_orientation": String,
         "paper_placement": String,
         "paper_size": String,
@@ -386,7 +376,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
         "user_margin_x": Double,
         "user_margin_y": Double,
         "blue_hyperlinks": Boolean,
-        "zoom": Double,
+        "zoom": Integer,
         "zoom_type": String,
     }
 }
@@ -424,15 +414,15 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
     "comments": String,
     "location": String,
     "options": {
-        "comment": String,                 // Revit >=2014, otherwise null
-        "compact": Boolean,                // Revit >=2014, otherwise null
+        "comment": String,
+        "compact": Boolean,
         "relinquish_borrowed": Boolean,
         "relinquish_family_worksets": Boolean,
         "relinquish_projectstd_worksets": Boolean,
         "relinquish_user_worksets": Boolean,
         "relinquish_view_worksets": Boolean,
-        "save_local_after": Boolean,       // Revit >=2014, otherwise null
-        "save_local_before": Boolean,      // Revit >=2014, otherwise null
+        "save_local_after": Boolean,
+        "save_local_before": Boolean,
     }
 }
 ```
@@ -445,8 +435,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Element Type Duplicating**  
-  Revit ≥ 2015
+- **Element Type Duplicating**
 
 ```json
 {
@@ -455,8 +444,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Element Type Duplicated**  
-  Revit ≥ 2015
+- **Element Type Duplicated**
 
 ```json
 {
@@ -497,8 +485,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Family Loading Into Document**  
-  Revit ≥ 2015
+- **Family Loading Into Document**
 
 ```json
 {
@@ -507,8 +494,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Family Loaded Into Document**  
-  Revit ≥ 2015
+- **Family Loaded Into Document**
 
 ```json
 {
@@ -519,8 +505,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **Formula Editing**  
-  Revit ≥ 2019
+- **Formula Editing**
 
 ```json
 {
@@ -552,10 +537,8 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
 }
 ```
 
-- **View Exporting**  
-  Revit ≥ 2018
-- **View Exported**  
-  Revit ≥ 2018
+- **View Exporting**
+- **View Exported**
 
 ```json
 {
@@ -595,16 +578,16 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
     }],
     "view_index": String,
     "total_views": String,
-    // Revit >=2017, includes print settings info, otherwise null
+    // print settings of the print job
     "settings": {
         "color_depth": String,
         "hidden_line_view_type": String,
         "hide_cropbounds": Boolean,
         "hide_refplanes": Boolean,
         "hide_scopeboxes": Boolean,
-        "hide_unref_viewtags": Boolean, // Revit >=2014, otherwise null
+        "hide_unref_viewtags": Boolean,
         "margin_type": String,
-        "mask_lines": String,           // Revit >= 2015, otherwise null
+        "mask_lines": Boolean,
         "page_orientation": String,
         "paper_placement": String,
         "paper_size": String,
@@ -614,7 +597,7 @@ Sections below, list the schema for the JSON objects recorded in the `args` fiel
         "user_margin_x": Double,
         "user_margin_y": Double,
         "blue_hyperlinks": Boolean,
-        "zoom": Double,
+        "zoom": Integer,
         "zoom_type": String,
     }
 }
@@ -666,19 +649,19 @@ Creates a new script telemetry record on the records database.
     "meta": {
         "schema": "2.0"
     },
-    "timestamp": String, // "2019-08-13T13:40:01.4545Z"
-    "username": String, // "eirannejad"
-    "host_user" : String, // "LEO-W10\\LeoW10"
-    "revit": String, // "2019"
-    "revitbuild": String, // "20181217_1515(x64)"
+    "timestamp": String, // "2026-12-03T18:26:46.9869Z"
+    "username": String, // "jdoe"
+    "host_user" : String, // "WORKSTATION-01\\jdoe"
+    "revit": String, // "2026"
+    "revitbuild": String, // "20250519_1515(x64)"
     "sessionid": UUID, // "541a2a8d-0954-4f9a-9644-3551c1a2118e"
-    "pyrevit": String, // "4.7-beta:1a6e1d8"
+    "pyrevit": String, // "7.2.0.26332+1140"
     "clone": String, // "dev"
     "debug": Boolean, // false
     "config": Boolean, // false
     "from_gui": Boolean, // true
     "exec_id": String, // "dXVpZA=="
-    "exec_timestamp": String, // "2019-08-13T13:40:01.4545Z"
+    "exec_timestamp": String, // "2026-12-03T18:26:45.9654Z"
     "commandname": String, // "Settings"
     "commanduniquename": String, // "pyrevitcore-pyrevit-pyrevit-settings"
     "commandbundle": String, // "Settings.pushbutton"
@@ -688,10 +671,11 @@ Creates a new script telemetry record on the records database.
     "resultcode": Integer, // 0
     "commandresults": Object, // string values: { "time_saved": "30" }
     "scriptpath": String, // "C:\\path\\to\\Bundle.bundle\\script.py"
+    "arguments": String, // always null: pyRevit does not fill it
     "trace": {
         "engine": {
             "type": String, // "ironpython"
-            "version": String, // "277"
+            "version": String, // "2712"
             "syspath": String[], // [ "path\\", "path\\" , "path\\" ],
             "configs": Object // varies per engine type, see below
         },
@@ -704,7 +688,7 @@ Creates a new script telemetry record on the records database.
 
 ```json
 "configs": {
-    "clean" : String, // "True" or "False"
+    "clean" : String, // "true" or "false"
     "persistent" : String,
     "full_frame" : String
 }
@@ -721,13 +705,15 @@ Creates a new application events telemetry record on the records database.
     "meta" : {
         "schema" : "2.0"
     },
-    "timestamp" : String,          // "2019-08-13T13:40:29.4545Z"
+    "timestamp" : String,          // "2026-12-03T18:26:47.1210Z"
     "type" : String,               // "view-activated"
     "args" : Object,               // { "document": "path\\" }
-    "username" : String,           // "eirannejad"
-    "host_user" : String,          // "LEO-W10\\LeoW10"
-    "revit" : String,              // "2019"
-    "revitbuild" : String,         // "20181217_1515(x64)"
+    "status" : String,             // null; "Succeeded" on events that set it, such as "doc-saved"
+    "handler_id" : String,         // "4aea501c-fb0b-4c81-9620-a4b7d35cc5c2", the session id, as "sessionid" in script records
+    "username" : String,           // "jdoe"
+    "host_user" : String,          // "WORKSTATION-01\\jdoe"
+    "revit" : String,              // "2026"
+    "revitbuild" : String,         // "20250519_1515(x64)"
     "cancellable" : Boolean,       // false
     "cancelled" : Boolean,         // false
     "docid" : Integer,             // 0
@@ -735,5 +721,7 @@ Creates a new application events telemetry record on the records database.
     "doctemplate" : String,        // "",
     "docname" : String,            // "Project1"
     "docpath" : String,            // "C:\\path\\to\\Project1.rvt"
+    "projectnum" : String,         // "0001", null on events without a document
+    "projectname" : String,        // "Project Name", null on events without a document
 }
 ```

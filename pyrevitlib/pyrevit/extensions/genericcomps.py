@@ -93,6 +93,7 @@ class GenericUIComponent(GenericComponent):
         self.min_revit_ver = self.max_revit_ver = None
         self.is_beta = False
         self.highlight_type = None
+        self.shortcuts = []
         self.collapsed = False
         self.version = None
 
@@ -229,6 +230,14 @@ class GenericUIComponent(GenericComponent):
         highlight = self.meta.get(exts.MDATA_HIGHLIGHT_KEY, None)
         if highlight and isinstance(highlight, str):
             self.highlight_type = highlight.lower()
+
+        shortcuts = self.meta.get(exts.MDATA_SHORTCUTS_KEY, None)
+        if isinstance(shortcuts, str):
+            shortcuts = [shortcuts]
+        if isinstance(shortcuts, list):
+            self.shortcuts = [
+                str(shortcut).strip() for shortcut in shortcuts if str(shortcut).strip()
+            ]
 
         self.collapsed = (
             self.meta.get(exts.MDATA_COLLAPSED_KEY, "false").lower() == "true"
@@ -369,6 +378,7 @@ class GenericUIContainer(GenericUIComponent):
         if self.layout_items:
             mlogger.debug("Reordering components per layout file...")
             laidout_cmps = []
+            layout_markers = []
             for litem in self.layout_items:
                 matching_cmp = next(
                     (x for x in self.components if x.name == litem.name), None
@@ -378,19 +388,21 @@ class GenericUIContainer(GenericUIComponent):
                     if litem.directive:
                         self._apply_layout_directive(litem.directive, matching_cmp)
                     laidout_cmps.append(matching_cmp)
-
-            # insert separators and slideouts per layout definition
-            mlogger.debug("Adding separators and slide outs per layout...")
-            last_item_index = len(self.layout_items) - 1
-            for idx, litem in enumerate(self.layout_items):
-                if exts.SEPARATOR_IDENTIFIER in litem.name and idx < last_item_index:
+                elif exts.SEPARATOR_IDENTIFIER in litem.name:
                     separator = GenericUIComponent()
                     separator.type_id = exts.SEPARATOR_IDENTIFIER
-                    laidout_cmps.insert(idx, separator)
-                elif exts.SLIDEOUT_IDENTIFIER in litem.name and idx < last_item_index:
+                    layout_markers.append(separator)
+                    laidout_cmps.append(separator)
+                elif exts.SLIDEOUT_IDENTIFIER in litem.name:
                     slideout = GenericUIComponent()
                     slideout.type_id = exts.SLIDEOUT_IDENTIFIER
-                    laidout_cmps.insert(idx, slideout)
+                    layout_markers.append(slideout)
+                    laidout_cmps.append(slideout)
+
+            while laidout_cmps and any(
+                laidout_cmps[-1] is marker for marker in layout_markers
+            ):
+                laidout_cmps.pop()
 
             mlogger.debug("Reordered sub_component list is: %s", laidout_cmps)
             return laidout_cmps
@@ -566,7 +578,7 @@ class GenericUICommand(GenericUIComponent):
             # allow python tools to load side scripts
             self.add_module_path(self.directory)
             # read the metadata from python script if not metadata file
-            if not self.meta and not self.is_cpython:
+            if not self.meta and not self.has_cpython_hashbang:
                 # sets up self.meta from script global variables
                 self._read_bundle_metadata_from_python_script()
 
@@ -826,13 +838,25 @@ class GenericUICommand(GenericUIComponent):
         else:
             return "%{}".format(self.name)
 
-    @property
-    def is_cpython(self):
+    def _read_script_first_line(self):
         if PY3:
             with open(self.script_file, "r", encoding="utf-8") as script_f:
-                return exts.CPYTHON_HASHBANG in script_f.readline()
+                return script_f.readline()
         with open(self.script_file, "r") as script_f:
-            return exts.CPYTHON_HASHBANG in script_f.readline()
+            return script_f.readline()
+
+    @property
+    def is_cpython(self):
+        return exts.first_line_selects_cpython(self._read_script_first_line())
+
+    @property
+    def has_cpython_hashbang(self):
+        """Whether the script opens with the ``#! python3`` hashbang.
+
+        Narrower than ``is_cpython``: a CPython-flavoured first line without
+        the hashbang still has its ``__title__``-style metadata read.
+        """
+        return exts.CPYTHON_HASHBANG in self._read_script_first_line()
 
     def has_config_script(self):
         return self.config_script_file != self.script_file

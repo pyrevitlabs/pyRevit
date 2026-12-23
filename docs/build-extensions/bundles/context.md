@@ -4,7 +4,7 @@
 
     **Command Availability**: Revit commands use standard `IExternalCommandAvailability` class to let Revit know if they are available in different contexts. For example, if a command needs to work on a set of elements, it can tell Revit to deactivate the button unless the user has selected one or more elements.
 
-In pyRevit, command availability is set through the `context` key in bundle file. Currently, pyRevit support three types of command availability types.
+In pyRevit, command availability is set through the `context` key in bundle file. The basic ones are:
 
 ```yaml
 # Tools are active even when there are no documents available/open in Revit
@@ -13,9 +13,10 @@ context: zero-doc
 # Tool activates when at least one element is selected
 context: selection
 
-# Tool activates when all selected elements are of the given category, or categories
+# Tool activates when at least one selected element is of the given category
 context: <category>
 
+# Tool activates when every listed category is among the selected elements
 context:
   - <category>
   - <category>
@@ -30,16 +31,30 @@ If `<category>` starts with `OST_` (e.g. `OST_Doors`), comparison will be made u
 Here are a few examples:
 
 ```yaml
-# Tool activates when all selected elements are of the given category
+# Tool activates when at least one selected element is a door
 context: Doors
+
+# Tool activates when at least one selected element is a wall
 context: Walls
+
+# Tool activates when at least one selected element is a floor
 context: Floors
 
+# Same as Doors, independent of the Revit language
 context: OST_Doors
 
+# Tool activates when both a space tag and a space are selected
 context:
   - Space Tags
   - Spaces
+```
+
+A category context checks that the category is present in the selection. Other categories can be selected as well, so `context: OST_Walls` is active when a wall and a door are selected together. To require that the selection contains only the given category, use the `exact` condition from [Advanced Contexts](#advanced-contexts):
+
+```yaml
+context:
+  exact:
+    - OST_Walls
 ```
 
 ### Active Document Context
@@ -49,7 +64,7 @@ Bundle can also require a specific type of document to be active. Here are the a
 ```yaml
 context: doc-project                    # bundle is active when the active document is a Project
 context: doc-workshared                 # bundle is active when the active document is a Workshared Project
-context: doc-cloud                      # bundle is active when the active document is a Cloud Project (Revit >=2019.1)
+context: doc-cloud                      # bundle is active when the active document is a Cloud Project
 context: doc-family                     # bundle is active when the active document is a Family
 ```
 

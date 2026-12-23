@@ -109,10 +109,12 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// </summary>
         /// <param name="uiApplication">The Revit UIApplication instance.</param>
         /// <param name="logger">The logger instance.</param>
+        /// <param name="tabIconDecorator">Must be the instance passed to <see cref="SessionManagerService"/>, which resets and refreshes it around each UI build.</param>
+        /// <param name="showTabIcons">Whether tab bundle icons are drawn on the ribbon tabs.</param>
         /// <returns>A new ITabBuilder instance.</returns>
-        public static ITabBuilder CreateTabBuilder(UIApplication uiApplication, ILogger logger)
+        public static ITabBuilder CreateTabBuilder(UIApplication uiApplication, ILogger logger, ITabIconDecorator tabIconDecorator, bool showTabIcons = true)
         {
-            return new TabBuilder(uiApplication, logger);
+            return new TabBuilder(uiApplication, logger, tabIconDecorator, showTabIcons);
         }
 
         /// <summary>
@@ -180,11 +182,35 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// <param name="uiApplication">The Revit UIApplication instance.</param>
         /// <param name="logger">The logger instance.</param>
         /// <param name="buttonPostProcessor">The button post-processor instance.</param>
+        /// <param name="libraryPathsProvider">Supplies the installed library extensions' search paths, so ComboBox scripts can import from them like commands.</param>
         /// <returns>A new IComboBoxBuilder instance.</returns>
-        public static IComboBoxBuilder CreateComboBoxBuilder(UIApplication uiApplication, ILogger logger, IButtonPostProcessor buttonPostProcessor)
+        public static IComboBoxBuilder CreateComboBoxBuilder(
+            UIApplication uiApplication,
+            ILogger logger,
+            IButtonPostProcessor buttonPostProcessor,
+            Func<IEnumerable<string>>? libraryPathsProvider = null)
         {
-            var comboBoxScriptInitializer = new ComboBoxScriptInitializer(uiApplication, logger);
+            var comboBoxScriptInitializer = new ComboBoxScriptInitializer(uiApplication, logger, libraryPathsProvider);
             return new ComboBoxBuilder(logger, buttonPostProcessor, comboBoxScriptInitializer);
+        }
+
+        /// <summary>
+        /// Creates the checkbox builder and the script initializer that wires checkbox handlers.
+        /// </summary>
+        /// <param name="panelStyleManager">Resolves the AdWindows panel that hosts each checkbox.</param>
+        /// <param name="libraryPathsProvider">Supplies the installed library extensions' search paths, so checkbox scripts can import from them like commands.</param>
+        /// <remarks>
+        /// Important: creating the initializer releases the checkbox handlers and engine of the
+        /// previous session load, so call this once per load.
+        /// </remarks>
+        public static ICheckBoxBuilder CreateCheckBoxBuilder(
+            UIApplication uiApplication,
+            ILogger logger,
+            IPanelStyleManager panelStyleManager,
+            Func<IEnumerable<string>>? libraryPathsProvider = null)
+        {
+            var checkBoxScriptInitializer = new CheckBoxScriptInitializer(uiApplication, logger, libraryPathsProvider);
+            return new CheckBoxBuilder(logger, panelStyleManager, checkBoxScriptInitializer);
         }
 
         /// <summary>
@@ -216,6 +242,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             IButtonBuilderFactory buttonBuilderFactory,
             IStackBuilder stackBuilder,
             IComboBoxBuilder comboBoxBuilder,
+            ICheckBoxBuilder checkBoxBuilder,
             BuildContext buildContext,
             IUIRibbonScanner? ribbonScanner = null)
         {
@@ -228,6 +255,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 buttonBuilderFactory,
                 stackBuilder,
                 comboBoxBuilder,
+                checkBoxBuilder,
                 buildContext,
                 ribbonScanner);
         }
@@ -242,6 +270,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// <returns>A new ISessionManagerService instance.</returns>
         /// <remarks>
         ///     Important: configuration invalidation must remain before <see cref="CreateLogger"/> and <see cref="UIManagerService"/> construction; moving it later reinstates stale session settings from issue #3776.
+        ///     The Revit language is handed to <see cref="ExtensionParser.SetHostLanguage"/> before any parsing, so ribbon titles follow it when user_locale is empty.
         /// </remarks>
         public static ISessionManagerService CreateSessionManagerService(
             string revitVersion,
@@ -249,6 +278,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             UIApplication uiApplication)
         {
             PyRevitConfig.ClearCache();
+            ExtensionParser.SetHostLanguage(uiApplication?.Application?.Language.ToString());
 
             // Create logger first - it's used by all other services.
             var logger = CreateLogger();
@@ -270,12 +300,17 @@ namespace pyRevitAssemblyBuilder.SessionManager
             // so all readers observe the same value within a single BuildUI call.
             var buildContext = new BuildContext();
             var panelStyleManager = CreatePanelStyleManager(logger);
-            var tabBuilder = CreateTabBuilder(uiApplication, logger);
+            var themeDetector = new RevitThemeDetector(logger);
+            var tabIconDecorator = new TabIconDecorator(path => iconManager.LoadBitmapSource(path), themeDetector.IsDarkTheme);
+            var tabBuilder = CreateTabBuilder(uiApplication, logger, tabIconDecorator, ReadShowTabIcons(logger));
             var panelBuilder = CreatePanelBuilder(uiApplication, logger, panelStyleManager);
-            var smartButtonScriptInitializer = new SmartButtonScriptInitializer(uiApplication, logger);
+            Func<IEnumerable<string>> libraryPathsProvider =
+                () => LibraryExtensionSearchPaths.Collect(extensionManager.GetInstalledLibraryExtensions());
+            var smartButtonScriptInitializer = new SmartButtonScriptInitializer(uiApplication, logger, buildContext, libraryPathsProvider);
             var buttonBuilderFactory = CreateButtonBuilderFactory(logger, buttonPostProcessor, buildContext, smartButtonScriptInitializer);
             var stackBuilder = CreateStackBuilder(logger, buttonPostProcessor, buildContext, smartButtonScriptInitializer);
-            var comboBoxBuilder = CreateComboBoxBuilder(uiApplication, logger, buttonPostProcessor);
+            var comboBoxBuilder = CreateComboBoxBuilder(uiApplication, logger, buttonPostProcessor, libraryPathsProvider);
+            var checkBoxBuilder = CreateCheckBoxBuilder(uiApplication, logger, panelStyleManager, libraryPathsProvider);
 
             // Create ribbon scanner for UI cleanup
             var ribbonScanner = CreateUIRibbonScanner(logger);
@@ -290,6 +325,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 buttonBuilderFactory,
                 stackBuilder,
                 comboBoxBuilder,
+                checkBoxBuilder,
                 buildContext,
                 ribbonScanner);
 
@@ -299,7 +335,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 hookManager,
                 uiManager,
                 ribbonScanner,
-                logger);
+                logger,
+                tabIconDecorator);
         }
 
         /// <summary>
@@ -330,6 +367,19 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 uiManager,
                 ribbonScanner,
                 logger);
+        }
+
+        private static bool ReadShowTabIcons(ILogger logger)
+        {
+            try
+            {
+                return PyRevitConfig.Load().ShowTabIcons;
+            }
+            catch (Exception ex)
+            {
+                logger.Debug($"Failed to read show_tab_icons config; showing tab icons. Exception: {ex.Message}");
+                return true;
+            }
         }
     }
 }

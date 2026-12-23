@@ -3,10 +3,11 @@
 import os
 import os.path as op
 import codecs
+import io
 import json
 from collections import defaultdict
 
-from pyrevit import PyRevitException, HOST_APP
+from pyrevit import PyRevitException, HOST_APP, EXTENSIONS_DEFAULT_DIR
 from pyrevit import labs
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils.logger import get_logger
@@ -65,6 +66,16 @@ class DependencyGraph:
             return False
 
 
+def _normalized(path):
+    return op.normcase(op.normpath(path))
+
+
+def _definition_order(def_path):
+    shipped_prefix = _normalized(EXTENSIONS_DEFAULT_DIR) + os.sep
+    normalized = _normalized(def_path)
+    return (normalized.startswith(shipped_prefix), normalized)
+
+
 class ExtensionPackage:
     """Extension package class.
 
@@ -107,7 +118,6 @@ class ExtensionPackage:
         self.def_file_path = set()
         self.authusers = set()
         self.authgroups = set()
-        self.rocket_mode_compatible = False
         self.website = None
         self.image = None
         self.author = None
@@ -148,14 +158,6 @@ class ExtensionPackage:
         if authgroups:
             self.authgroups.update(authgroups)
 
-        # rocket mode compatibility
-        self.rocket_mode_compatible = (
-            safe_strtype(
-                info_dict.get("rocket_mode_compatible", self.rocket_mode_compatible)
-            ).lower()
-            == "true"
-        )
-
         # extended attributes
         self.website = info_dict.get(
             "website", self.url.replace(".git", "") if self.url else self.website
@@ -191,17 +193,32 @@ class ExtensionPackage:
     def is_installed(self):
         """Installation directory.
 
+        An existing definition file of the package decides first, those
+        outside the shipped root before those inside it, each group in path
+        order, so the result does not depend on set iteration order. Otherwise
+        the package matches by directory name, searching user extension roots
+        in order and the shipped root last, so a same-named user copy wins as
+        a fallback rule only.
+
         Returns:
             (str): Installed directory path or empty string if not installed.
         """
         # Package loaded from on-disk extension.json: installed dir is the def file's parent
-        for def_path in self.def_file_path:
+        for def_path in sorted(self.def_file_path, key=_definition_order):
             if op.exists(def_path):
                 parent = op.dirname(def_path)
                 if any(op.basename(parent).endswith(p) for p in EXTENSION_POSTFIXES):
                     return parent
         # Fallback: match by ext_dirname (name from manifest + postfix)
-        for ext_dir in user_config.get_ext_root_dirs():
+        shipped_dir = _normalized(EXTENSIONS_DEFAULT_DIR)
+        search_dirs = [
+            ext_dir
+            for ext_dir in user_config.get_thirdparty_ext_root_dirs()
+            if _normalized(ext_dir) != shipped_dir
+        ]
+        if op.exists(EXTENSIONS_DEFAULT_DIR):
+            search_dirs.append(EXTENSIONS_DEFAULT_DIR)
+        for ext_dir in search_dirs:
             if op.exists(ext_dir):
                 for sub_dir in os.listdir(ext_dir):
                     if (
@@ -222,6 +239,33 @@ class ExtensionPackage:
             (str): Installed directory path or empty string if not installed.
         """
         return self.is_installed
+
+    @property
+    def rocket_mode_compatible(self):
+        """Rocket mode support declared by the installed extension.
+
+        Returns:
+            (bool or None): True only if the installed ``extension.json`` sets
+                ``rocket_mode_compatible`` to true. None if the package is not
+                installed.
+
+        Important:
+            ``extension.json`` is the only declaration of this value, matching
+            the C# loader. Extension catalogs do not carry it.
+        """
+        installed_dir = self.is_installed
+        if not installed_dir:
+            return None
+        manifest_path = op.join(installed_dir, exts.EXT_MANIFEST_FILE)
+        if not op.exists(manifest_path):
+            return False
+        try:
+            with io.open(manifest_path, encoding="utf-8-sig") as manifest_file:
+                declared = json.load(manifest_file).get("rocket_mode_compatible")
+        except Exception as manifest_err:
+            mlogger.debug("Can not read %s | %s", manifest_path, manifest_err)
+            return False
+        return safe_strtype(declared).lower() == "true"
 
     @property
     def is_removable(self):
@@ -489,9 +533,11 @@ def get_ext_packages(authorized_only=True):
     for ext_dir in user_config.get_ext_root_dirs():
         # make a list of all availabe extension definition sources
         # default is under the extensions directory that ships with pyrevit
-        extpkg_def_files = {op.join(ext_dir, PLUGIN_EXT_DEF_FILE)}
+        extpkg_def_files = [op.join(ext_dir, PLUGIN_EXT_DEF_FILE)]
         # add other sources added by the user (using the cli)
-        extpkg_def_files.update(user_config.get_ext_sources())
+        for ext_source in user_config.get_ext_sources():
+            if ext_source not in extpkg_def_files:
+                extpkg_def_files.append(ext_source)
         for extpkg_def_file in extpkg_def_files:
             mlogger.debug("Looking for %s", extpkg_def_file)
             # check for external ext def file

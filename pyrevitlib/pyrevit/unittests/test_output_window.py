@@ -12,9 +12,20 @@ the print-based regression buttons under Log Output Tests and by the
 behavior.
 """
 
+TEST_ENVIRONMENT = "Revit"
+TEST_LEVEL = "Integration"
+
+
 import unittest
 
+from pyrevit.unittests.agent_run import skip_in_agent_run
 
+skip_headless_output = skip_in_agent_run(
+    "agent run uses the headless RunOutput stand-in"
+)
+
+
+@skip_headless_output
 class OutputWindowMetadataTests(unittest.TestCase):
     """Window identity, title, size, and debug-mode handling."""
 
@@ -36,6 +47,7 @@ class OutputWindowMetadataTests(unittest.TestCase):
 
     def test_title_round_trip(self):
         """A stored title is retrievable via get_title."""
+        self.addCleanup(self.output.set_title, self.output.get_title())
         self.output.set_title("pyRevit Output Window Tests")
         self.assertEqual("pyRevit Output Window Tests", self.output.get_title())
 
@@ -111,6 +123,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         """Divider insertion completes without error."""
         self.assertIsNone(self.output.insert_divider())
 
+    @skip_headless_output
     def test_linkify_returns_html_str(self):
         """Linkified element ids render as clickable html anchors."""
         from pyrevit import DB
@@ -122,6 +135,7 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn(PROTOCOL_NAME, link)
         self.assertIn("element[]=", link)
 
+    @skip_headless_output
     def test_linkify_registers_ids_that_do_not_fit_in_a_link(self):
         """Element ids beyond the url limit resolve through the output window."""
         from pyrevit.compat import get_elementid_from_value_func
@@ -136,12 +150,13 @@ class OutputWindowPrintTests(unittest.TestCase):
         self.assertIn("elements=", link)
         self.assertIn("500 elements", link)
 
+    @skip_headless_output
     def test_registered_link_selects_the_original_elements(self):
         """Clicking a token link selects every registered element, and only those."""
         import re
         from System import Array
-        from System.Collections.Generic import List
         from pyrevit import DB, HOST_APP
+        from pyrevit.framework import to_clr_list
         from pyrevit.compat import get_elementid_value_func
 
         if HOST_APP.uidoc is None:
@@ -165,7 +180,7 @@ class OutputWindowPrintTests(unittest.TestCase):
             process_url.Invoke(None, Array[object]([HOST_APP.uiapp, url, window]))
 
         def select(ids):
-            HOST_APP.uidoc.Selection.SetElementIds(List[DB.ElementId](ids))
+            HOST_APP.uidoc.Selection.SetElementIds(to_clr_list(DB.ElementId, ids))
 
         get_value = get_elementid_value_func()
 
@@ -261,6 +276,7 @@ class OutputWindowChartFactoryTests(unittest.TestCase):
         self.assertIsNotNone(chart.options)
         self.assertTrue(callable(chart.draw))
 
+    @skip_headless_output
     def test_make_line_chart(self):
         """Line charts are created with the line chart type."""
         from pyrevit.coreutils.charts import LINE_CHART

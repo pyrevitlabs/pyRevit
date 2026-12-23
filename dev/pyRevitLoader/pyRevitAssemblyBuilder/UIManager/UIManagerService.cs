@@ -25,6 +25,7 @@ namespace pyRevitAssemblyBuilder.UIManager
         private readonly IButtonBuilderFactory _buttonBuilderFactory;
         private readonly IStackBuilder _stackBuilder;
         private readonly IComboBoxBuilder _comboBoxBuilder;
+        private readonly ICheckBoxBuilder _checkBoxBuilder;
         private readonly IUIRibbonScanner? _ribbonScanner;
         private readonly UIApplication _uiApp;
         private readonly BuildContext _buildContext;
@@ -87,6 +88,7 @@ namespace pyRevitAssemblyBuilder.UIManager
             IButtonBuilderFactory buttonBuilderFactory,
             IStackBuilder stackBuilder,
             IComboBoxBuilder comboBoxBuilder,
+            ICheckBoxBuilder checkBoxBuilder,
             BuildContext buildContext,
             IUIRibbonScanner? ribbonScanner = null)
         {
@@ -98,6 +100,7 @@ namespace pyRevitAssemblyBuilder.UIManager
             _buttonBuilderFactory = buttonBuilderFactory ?? throw new ArgumentNullException(nameof(buttonBuilderFactory));
             _stackBuilder = stackBuilder ?? throw new ArgumentNullException(nameof(stackBuilder));
             _comboBoxBuilder = comboBoxBuilder ?? throw new ArgumentNullException(nameof(comboBoxBuilder));
+            _checkBoxBuilder = checkBoxBuilder ?? throw new ArgumentNullException(nameof(checkBoxBuilder));
             _buildContext = buildContext ?? throw new ArgumentNullException(nameof(buildContext));
             _ribbonScanner = ribbonScanner;
 
@@ -223,7 +226,7 @@ namespace pyRevitAssemblyBuilder.UIManager
         }
 
         /// <summary>
-        /// Checks if a component is supported based on Revit version constraints and beta status.
+        /// Checks if a component is supported, as decided by <see cref="ComponentSupportUtils.IsSupported"/>.
         /// </summary>
         /// <param name="component">The component to check.</param>
         /// <returns>True if the component should be loaded, false otherwise.</returns>
@@ -262,12 +265,8 @@ namespace pyRevitAssemblyBuilder.UIManager
                 return;
             }
 
-            // Check version compatibility and beta status before processing
             if (!IsComponentSupported(component))
-            {
-                _logger.Debug($"Skipping component '{component.DisplayName}' due to version incompatibility or beta status.");
                 return;
-            }
 
             switch (component.Type)
             {
@@ -372,24 +371,19 @@ namespace pyRevitAssemblyBuilder.UIManager
                     break;
 
                 case CommandComponentType.Stack:
-                    var visibleChildren = (component.Children ?? Enumerable.Empty<ParsedComponent>())
-                        .Where(IsStackChildVisible)
-                        .ToList();
+                    var stackItems = StackItemSplit.Of(
+                        (component.Children ?? Enumerable.Empty<ParsedComponent>()).Where(IsStackChildVisible));
 
-                    var itemChildren = visibleChildren
-                        .Where(child => child.Type != CommandComponentType.Separator)
-                        .ToList();
-
-                    if (itemChildren.Count == 1)
+                    if (stackItems.IsSingleItem)
                     {
-                        HandleComponentBuilding(itemChildren[0], parentPanel, tabName, assemblyInfo);
+                        HandleComponentBuilding(stackItems.OtherItems[0], parentPanel, tabName, assemblyInfo);
                         break;
                     }
 
-                    _stackBuilder.BuildStack(component, parentPanel!, assemblyInfo);
+                    var stackedCheckBoxIds = BuildStackItems(component, stackItems, parentPanel, tabName, assemblyInfo);
                     // Mark all children in the stack as touched
-                    foreach (var child in visibleChildren)
-                        _ribbonScanner?.MarkElementTouched("button", child.DisplayName, panelName);
+                    foreach (var scannerKey in stackItems.ScannerKeys(stackedCheckBoxIds))
+                        _ribbonScanner?.MarkElementTouched("button", scannerKey, panelName);
                     break;
 
                 case CommandComponentType.ComboBox:
@@ -402,6 +396,12 @@ namespace pyRevitAssemblyBuilder.UIManager
                         _comboBoxBuilder.CreateComboBox(component, parentPanel!);
                     }
                     _ribbonScanner?.MarkElementTouched("button", component.DisplayName, panelName);
+                    break;
+
+                case CommandComponentType.CheckBox:
+                    var checkBoxId = _checkBoxBuilder.CreateOrUpdateCheckBox(component, parentPanel!, tabName);
+                    if (checkBoxId != null)
+                        _ribbonScanner?.MarkElementTouched("button", checkBoxId, panelName);
                     break;
 
                 default:
@@ -469,6 +469,33 @@ namespace pyRevitAssemblyBuilder.UIManager
                 settings.CurrentVersion,
                 settings.LoadBeta,
                 _logger);
+        }
+
+        /// <summary>
+        /// Builds a stack's items as <see cref="StackItemSplit"/> splits them. The caller builds a
+        /// stack's only item itself unless it is a checkbox.
+        /// </summary>
+        /// <returns>The ids of the stacked checkboxes it shows, which the ribbon scanner tracks instead
+        /// of their names, because a standalone checkbox in the same panel can share a name.</returns>
+        private IReadOnlyCollection<string> BuildStackItems(
+            ParsedComponent stack,
+            StackItemSplit stackItems,
+            RibbonPanel? parentPanel,
+            string tabName,
+            ExtensionAssemblyInfo assemblyInfo)
+        {
+            if (stackItems.IsMixed)
+                _logger.Warning($"Stack '{stack.DisplayName}' mixes checkboxes with other items; its checkboxes are placed beside the stack because they can only be stacked with other checkboxes.");
+
+            if (stackItems.LoneOtherItem != null)
+                HandleComponentBuilding(stackItems.LoneOtherItem, parentPanel, tabName, assemblyInfo);
+            else if (stackItems.HasRevitApiStack)
+                _stackBuilder.BuildStack(stack, parentPanel!, assemblyInfo);
+
+            if (stackItems.CheckBoxes.Count == 0)
+                return Array.Empty<string>();
+
+            return _checkBoxBuilder.CreateOrUpdateCheckBoxStack(stack, stackItems.CheckBoxes, parentPanel!, tabName);
         }
     }
 }

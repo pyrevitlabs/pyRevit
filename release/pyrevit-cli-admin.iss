@@ -1,6 +1,7 @@
 #define MyAppName "pyRevit CLI"
 #define MyAppUUID "9557b432-cf79-4ece-91cf-b8f996c88b47"
-#define MyAppVersion "7.1.0.26319"
+#define FullAppUUID "f2a3da53-6f34-41d5-abbd-389ffa7f4d5f"
+#define MyAppVersion "7.2.0.26357"
 #define MyAppPublisher "pyRevitLabs"
 #define MyAppURL "pyrevitlabs.io"
 #define MyAppExeName "pyrevit.exe"
@@ -11,11 +12,12 @@
 AppId={#MyAppUUID}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-AppCopyright=Copyright © 2014-2026 pyRevitLabs.io
+AppCopyright=Copyright © 2014-2027 pyRevitLabs.io
 LicenseFile=..\LICENSE.txt
 ; Installer
 DefaultGroupName={#MyAppName}
@@ -44,21 +46,98 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\bin"; Check: IsUpgradeOfThisInstall
+
 [Files]
 ; bin\
 Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "..\bin\runtimes\*"; DestDir: "{app}\bin\runtimes"; Flags: ignoreversion recursesubdirs
 
 [Run]
-Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden runascurrentuser
-Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden runascurrentuser
+Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
+Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden runascurrentuser
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden runascurrentuser
+Filename: "{sys}\cmd.exe"; RunOnceId: "ClearCaches"; Parameters: "/c exit 0"; Flags: runhidden
+Filename: "{sys}\cmd.exe"; RunOnceId: "DetachClones"; Parameters: "/c exit 0"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden runascurrentuser
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=machine"; Flags: runhidden runascurrentuser
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
+  FullInstallUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#FullAppUUID}_is1';
+
+function FullInstallRegistered: Boolean;
+begin
+  Result := RegKeyExists(HKCU, FullInstallUninstallKey) or RegKeyExists(HKLM32, FullInstallUninstallKey);
+  if not Result and IsWin64 then
+    Result := RegKeyExists(HKLM64, FullInstallUninstallKey);
+end;
+
+function FindCurrentUserInstall(var Location: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location);
+end;
+
+function IsUpgradeOfThisInstall: Boolean;
+var
+  Location: String;
+begin
+  Result := RegQueryStringValue(HKA, UninstallKey, 'InstallLocation', Location)
+    and SameText(RemoveBackslash(Location), RemoveBackslash(ExpandConstant('{app}')));
+end;
+
+function OtherInstallModeMessage: String;
+var
+  Location: String;
+begin
+  Result := '';
+  if FindCurrentUserInstall(Location) and DirExists(Location) then
+    Result := 'pyRevit CLI is already installed for your user account only:' + #13#10 +
+      '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
+      'Update it with the per-user installer (pyRevit_CLI_<version>_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit CLI for all users.';
+end;
+
+function RefuseOtherInstallMode: Boolean;
+var
+  Message: String;
+begin
+  Message := OtherInstallModeMessage;
+  Result := Message <> '';
+  if not Result then
+    Exit;
+  Log(Message);
+  if not WizardSilent then
+    SuppressibleMsgBox(Message, mbError, MB_OK, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if WizardSilent then
+    Exit;
+  Result := OtherInstallModeMessage;
+  if Result <> '' then
+    Log(Result);
+end;
+
+<event('CurStepChanged')>
+procedure RefuseOtherInstallModeSilently(CurStep: TSetupStep);
+var
+  Message: String;
+begin
+  if (CurStep <> ssInstall) or not WizardSilent then
+    Exit;
+  Message := OtherInstallModeMessage;
+  if Message = '' then
+    Exit;
+  Log(Message);
+  Abort;
+end;
+
 function RunPyRevitCommand(const Params: String): Boolean;
 var
   ResultCode: Integer;
@@ -81,6 +160,15 @@ begin
   end;
 end;
 
+<event('CurUninstallStepChanged')>
+procedure ResetExistingSetupBeforeUninstall(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
+    Exit;
+  RunPyRevitCommand('caches clear --all');
+  RunPyRevitCommand('detach --all');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
@@ -94,6 +182,11 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  if RefuseOtherInstallMode then
+  begin
+    Result := False;
+    Exit;
+  end;
   // WebView2 Runtime for the output window renderer
   Dependency_AddWebView2;
   Dependency_AddDotNet80;

@@ -1,10 +1,12 @@
 #nullable enable
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.UI;
 using Autodesk.Windows;
 using pyRevitAssemblyBuilder.SessionManager;
+using pyRevitAssemblyBuilder.UIManager.Icons;
 using pyRevitExtensionParser;
 
 namespace pyRevitAssemblyBuilder.UIManager.Builders
@@ -14,21 +16,28 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
     /// </summary>
     public class TabBuilder : ITabBuilder
     {
-        private static readonly ConcurrentDictionary<string, string> AppliedTitles =
+        internal static readonly ConcurrentDictionary<string, string> AppliedTitles =
             new ConcurrentDictionary<string, string>();
 
         private readonly ILogger _logger;
         private readonly UIApplication _uiApp;
+        private readonly ITabIconDecorator _tabIconDecorator;
+        private readonly bool _showTabIcons;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="TabBuilder"/> class.
         /// </summary>
         /// <param name="uiApp">The Revit UIApplication instance.</param>
         /// <param name="logger">The logger instance.</param>
-        public TabBuilder(UIApplication uiApp, ILogger logger)
+        /// <param name="tabIconDecorator">Must be the instance <see cref="SessionManagerService"/> resets and refreshes around each UI build.</param>
+        /// <param name="showTabIcons">When <c>false</c>, no tab icon is recorded, so the decorator's
+        /// refresh removes any icon a previous session drew.</param>
+        public TabBuilder(UIApplication uiApp, ILogger logger, ITabIconDecorator tabIconDecorator, bool showTabIcons = true)
         {
             _uiApp = uiApp ?? throw new ArgumentNullException(nameof(uiApp));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _tabIconDecorator = tabIconDecorator ?? throw new ArgumentNullException(nameof(tabIconDecorator));
+            _showTabIcons = showTabIcons;
         }
 
         /// <inheritdoc/>
@@ -82,6 +91,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                     existingTab.Tag = UIManagerConstants.PyRevitTabIdentifier;
                     existingTab.IsVisible = true;
                     existingTab.IsEnabled = true;
+                    ApplyTabIcon(existingTab, component);
 
                     if (ShouldApplyTitle(existingTab, tabText, tabTitle))
                     {
@@ -106,7 +116,41 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             return renamedTitle;
         }
 
-        private static bool ShouldApplyTitle(RibbonTab tab, string tabName, string tabTitle)
+        private void ApplyTabIcon(RibbonTab tab, ParsedComponent component)
+        {
+            if (!_showTabIcons)
+                return;
+
+            var lightIconPath = FirstRasterIconPath(component.Icons?.LightIcons);
+            var darkIconPath = FirstRasterIconPath(component.Icons?.DarkIcons);
+            if (lightIconPath == null && darkIconPath == null)
+                return;
+
+            try
+            {
+                var currentSource = _tabIconDecorator.GetIconSource(tab);
+                if (currentSource == null)
+                {
+                    _tabIconDecorator.TryAddIcons(tab, component.Directory, lightIconPath, darkIconPath);
+                }
+                else if (!string.Equals(currentSource, component.Directory, StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.Error(
+                        $"Tab '{tab.Title}' already shows the icon from '{currentSource}'; " +
+                        $"the icon in '{component.Directory}' is ignored. Keep a tab icon in only one extension.");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug($"Failed to apply icon to tab '{tab.Title}'. Exception: {ex.Message}");
+            }
+        }
+
+        private static string? FirstRasterIconPath(IEnumerable<ComponentIcon>? icons) =>
+            icons?.FirstOrDefault(i =>
+                i.IsValid && !string.Equals(i.Extension, ".svg", StringComparison.OrdinalIgnoreCase))?.FilePath;
+
+        internal static bool ShouldApplyTitle(RibbonTab tab, string tabName, string tabTitle)
         {
             if (string.IsNullOrEmpty(tabTitle) || tab.Title == tabTitle)
                 return false;

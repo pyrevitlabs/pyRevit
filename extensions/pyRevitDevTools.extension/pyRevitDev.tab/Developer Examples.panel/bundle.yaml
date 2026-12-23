@@ -16,3 +16,8 @@ layout:
   - DockablePane[title:Dockable\nPane]
   - ExportIFC
   - AVF
+  - CheckBox Examples
+  - Icon-Only Pair
+  - Icon-Only Trio
+  - Toggle Examples[title:Toggle\nExamples]
+  - TemporaryGraphics

@@ -12,23 +12,25 @@ Command bundles are the smallest unit of executable code in pyRevit. In most cas
 
 The requirements and conventions below are shared among all command bundles
 
-### Button Highlighting Directives (Revit ≥ 2018)
+### Button Highlighting Directives
 
-You can use provide highlighting directives inside the command bundle metadata. Revit will highlight the button and the tooltip in the interface.
+You can provide highlighting directives inside the command bundle metadata. Revit will highlight the button and the tooltip in the interface.
 
 ```yaml
 # highlight as new
 highlight: new
 ```
 
-![](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png)
+![Button tooltip highlighted as new](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-54-03.png)
 
 ```yaml
 # highlight as updated
 highlight: updated
 ```
 
-![](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png)
+![Button tooltip highlighted as updated](../../assets/build-extensions/bundles/command-bundles/2019-08-30-14-53-51.png)
+
+The screenshots are from an earlier release.
 
 ## Push-Button Bundle
 
@@ -47,7 +49,7 @@ optional:
     - *config.*           # optional config scripts. Revit UI will show a ● in front of the button name e.g. "Match ●"
                           # Shift-Clicking the button, launches this config.* script instead
     - icon.png            # for Revit UI icons
-    - icon.png            # for Revit UI icons in Dark mode
+    - icon.dark.png       # for Revit UI icons in Dark mode
     - tooltip.png         # for Revit UI button tooltip image
     - tooltip.mp4         # for Revit UI button tooltip video
     - *help.*             # for Revit UI button help, opening with F1 key
@@ -57,42 +59,35 @@ optional:
 
 ### IronPython Scripts
 
-Push-Button bundles can contain a IronPython  `*.py` file as their main script. pyRevit will run the script with the active IronPython engine.
+Push-Button bundles can contain an IronPython `*.py` file as their main script. pyRevit will run the script with the active IronPython engine.
 
-See [Anatomy of IronPython Scripts](../scripting/ironpython.md)  for more detail on IronPython scripts.
+See [Anatomy of IronPython Scripts](../scripting/ironpython.md) for more detail on IronPython scripts, including the [engine options](../scripting/ironpython.md#engine-options).
 
 See [Configure pyRevit](../../get-started/configure.md) for more information about setting the active IronPython engine version.
 
 ### CPython Scripts
 
-Push-Button bundles can contain a CPython  `*.py` file as their main script. pyRevit will run the script with the active CPython engine.
+Push-Button bundles can contain a CPython `*.py` file as their main script. pyRevit runs the script with the active CPython engine when its first line is `#! python3`. An `engine: type` set in the bundle file takes precedence over that line.
 
-See [Anatomy of CPython Scripts](../scripting/cpython.md)  for more detail on CPython scripts.
+See [Anatomy of CPython Scripts](../scripting/cpython.md) for more detail on CPython scripts.
 
 See [Configure pyRevit](../../get-started/configure.md) for more information about setting the active CPython engine version.
 
 ### C#, VB.NET Scripts
 
-Push-Button bundles can contain a C#  `*.cs` , or a VB.NET `*.vb` file as their main script. pyRevit will compile and run the script.
+Push-Button bundles can contain a C# `*.cs`, or a VB.NET `*.vb` file as their main script. pyRevit will compile and run the script.
 
-See [Anatomy of .NET (C#, VB) Scripts](../scripting/dotnet.md)  for more detail on CPython scripts.
+See [Anatomy of .NET (C#, VB) Scripts](../scripting/dotnet.md) for more detail on .NET scripts.
 
 ### DynamoBIM Scripts
 
-Push-Button bundles can contain a DynamoBIM `*.dyn` file as their main script. pyRevit will launch the installed DynamoBIM on the host Revit and asks to run the bundle script.
+Push-Button bundles can contain a DynamoBIM `*.dyn` file as their main script. pyRevit launches the installed DynamoBIM on the host Revit and asks it to run the bundle script.
 
 **DynamoBIM Engine Configs**
 
-Dynamo has an option to shutdown the executor after running the dynamo script. This means that scripts take longer to run since it has to load dynamo first (and if dynamo needs to check for updates or do other startup tasks that is also added to the script execution time)
+A normal click keeps the Dynamo model loaded for the next run. The `clean` engine option and [Rocket mode](../extensions/rocket-mode.md) do not change that.
 
-You can specify whether to use a clean dynamo engine or keep it in memory for the next executions. Set the option below in your bundle file.
-
-```yaml
-engine:
-  clean: false
-```
-
-Similarly, the Dynamo **Automation** mode. If Dynamo **Automation** is on, dynamo runtime will remain in memory for faster execution. This however causes issues with Dynamo definitions that create windows and GUI to get/report information from/to the user. Since the dynamo definition is initialized once in **Automation** mode, the GUIs only pop up once on the first execution and will not be opened after. For dynamo scripts containing GUI, the `automate` engine option must be `false`
+If Dynamo **Automation** mode is on, the Dynamo runtime remains in memory for faster execution. This causes issues with Dynamo definitions that create windows to get or report information. Since the definition is initialized once in **Automation** mode, its windows open only on the first execution. For Dynamo scripts with windows, the `automate` engine option must be `false`, which is the default.
 
 ```yaml
 engine:
@@ -111,58 +106,47 @@ engine:
 
 ### Grasshopper Scripts
 
-Push-Button bundles can contain a Grasshopper `*.gh` file as their main script. pyRevit will launch the installed [Rhino.Inside.Revit](http://rhino3d.com/inside/revit/) on the host Revit and asks to run the bundle script.
+Push-Button bundles can contain a Grasshopper `*.gh` file as their main script. pyRevit launches the installed [Rhino.Inside.Revit](https://www.rhino3d.com/inside/revit/) on the host Revit and asks it to run the bundle script.
 
 ## Content-Button Bundle
 
-Content Bundles carry contents for Revit, and help with reducing modeling errors by making it easy to place specific contents inside Revit models. This bundle automatically places the specified Revit family file `.rfa` inside the active Revit document.
+Content Bundles carry contents for Revit, and help with reducing modeling errors by making it easy to place specific contents inside Revit models. This bundle places a Revit family file `.rfa` inside the active Revit document.
+
+Set the family in the bundle file. The path can be absolute or relative to the bundle folder:
 
 ```yaml
-content: "..\\A.rfa" # absolute or relative path supported
-content_alt: "C:\\Users\\Local Admin\\Documents\\GitHub\\pyRevit\\extensions\\pyRevitDevTools.extension\\pyRevitDev.tab\\Debug.panel\\Bundle Tests.pulldown\\B.rfa" # absolute or relative path supported
+content: "..\\A.rfa"                              # family placed when the button is clicked
+content_alt: "C:\\Standards\\Families\\B.rfa"       # optional family placed on SHIFT+Click
 ```
 
 ```text
 extension: .content
 requires:
-    - *.rfa        # Revit family file to be placed in Revit model when this button is clicked
-    - bundle.yaml  # includes bundle metadata e.g. tooltip message
-								   # metadata supported for file path to
-                   # relative path for main family: content: "..\\A.rfa"
-                   # absolute path for main family: content: "C:\\Users\\Local Admin\\Documents\\GitHub\\pyRevit\\extensions\\pyRevitDevTools.extension\\pyRevitDev.tab\\Debug.panel\\Bundle Tests.pulldown\\B.rfa"
-                   # relative path for alternative family (SHIFT+Click): content_alt: "..\\A.rfa"
-                   # absolute path for alternative family (SHIFT+Click): content_alt: "C:\\Users\\Local Admin\\Documents\\GitHub\\pyRevit\\extensions\\pyRevitDevTools.extension\\pyRevitDev.tab\\Debug.panel\\Bundle Tests.pulldown\\B.rfa"
+    - bundle.yaml         # with the content key, or a family file named by convention (see below)
 
 optional:
-    - *.rfa               # optional content file. Revit UI will show a ● in front of the button name e.g. "Marker ●"
-                          # Shift-Clicking the button, places this content inside active Revit model
     - icon.png            # for Revit UI icons
     - icon.dark.png       # for Dark Theme Revit UI
     - tooltip.png         # for Revit UI button tooltip image
     - tooltip.mp4         # for Revit UI button tooltip video
 ```
 
+When the bundle file has no `content` key, or the file it names does not exist, pyRevit looks for the family inside the bundle folder, in this order:
+
+1. `content_<year>.rfa` for the running Revit year, for example `content_2026.rfa`
+1. `content.rfa`
+1. `content_<year>.rfa` for the latest earlier Revit year, for example `content_2024.rfa` in Revit 2026
+1. another `.rfa` file whose name ends in the running Revit year, for example `Door_2026.rfa`
+1. another `.rfa` file whose name does not end in a Revit year (`_20xx`)
+1. another `.rfa` file whose name ends in the latest earlier Revit year, for example `Door_2024.rfa` in Revit 2026
+
+In the first three steps the name can follow a prefix that ends in `_`, `-`, `.` or a space, as in `Door_content_2026.rfa`. In the last three steps the first file by name is used.
+
+The alternative family follows the first three steps with `other_<year>.rfa` and `other.rfa`. Such a file is never placed on a plain click. Only a name that ends in `other`, or in `other_<year>`, marks the alternative: `other_door.rfa` is an ordinary family.
+
 !!! warning ""
 
-    ⚠️ Legacy way
-
-    Content Bundles carry contents for Revit, and help with reducing modeling errors by making it easy to place specific contents inside Revit models. This bundle automatically places the included Revit family file `.rfa` inside the active Revit document. The current implementation only allows Revit families but this will be extended in the future to more content types.
-
-    ```text
-    extension: .content
-    requires:
-        - *content.rfa        # Revit family file to be placed in Revit model when this button is clicked
-        - *content_XXXX.rfa   # content file for specific Revit version e.g. North Symbol_content_2020.rfa
-        - bundle.yaml         # includes bundle metadata e.g. tooltip message
-
-    optional:
-        - *other.rfa          # optional content file. Revit UI will show a ● in front of the button name e.g. "Marker ●"
-                              # Shift-Clicking the button, places this content inside active Revit model
-        - *other_XXXX.rfa     # optional content file for specific Revit version e.g. North Symbol_other_2020.rfa
-        - icon.png            # for Revit UI icons
-        - tooltip.png         # for Revit UI button tooltip image
-        - tooltip.mp4         # for Revit UI button tooltip video
-    ```
+    Revit opens a family saved in an earlier version but not one saved in a later version, so without the `content` key a family named for a later Revit year is never placed. A bundle gets no button when all its families are named for later years, and also when its `content_<year>.rfa` files are all for later years and it has no `content.rfa`, whatever other `.rfa` files it holds. Keep one family per role and Revit year in a bundle, or set `content` and `content_alt` in the bundle file. When a bundle has an alternative family, Revit UI shows a ● in front of the button name e.g. "Marker ●".
 
 ## URL-Button Bundle
 

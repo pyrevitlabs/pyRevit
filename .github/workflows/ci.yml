@@ -6,6 +6,11 @@ on:
     branches: [develop, master, 'release/**']
     paths:
       - '.github/workflows/**'
+      - 'Pipfile'
+      - 'Pipfile.lock'
+      - 'pyproject.toml'
+      - 'conftest.py'
+      - '.pre-commit-config.yaml'
       - 'build/**'
       - 'dev/**'
       - 'extensions/**'
@@ -17,6 +22,11 @@ on:
     tags: ['v*']
     paths:
       - '.github/workflows/**'
+      - 'Pipfile'
+      - 'Pipfile.lock'
+      - 'pyproject.toml'
+      - 'conftest.py'
+      - '.pre-commit-config.yaml'
       - 'build/**'
       - 'dev/**'
       - 'extensions/**'
@@ -63,6 +73,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install test dependencies
+        run: python dev/tests/run_tests.py --install-dependencies
+
+      - name: Run API-free Python tests
+        run: python dev/tests/run_tests.py --language python
+
       - name: Run CI pipeline
         working-directory: build
         env:
@@ -70,16 +91,17 @@ jobs:
           Build__Channel: ${{ (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/')) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'wip' || ((github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')) && 'release') || 'none' }}
         run: dotnet run -c Release -- ci
 
-      - name: Run build unit tests
-        working-directory: build
-        run: dotnet test tests/Build.Tests.csproj -c Release
+      - name: Run all API-free C# tests
+        run: python dev/tests/run_tests.py --language dotnet
 
-      - name: Run standalone Python unit tests
-        shell: pwsh
-        working-directory: ${{ github.workspace }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          python -m unittest discover -s dev/scripts -p 'test_standalone_*.py' -v
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: test-results-${{ github.sha }}
+          path: .test-results/**
+          include-hidden-files: true
+          if-no-files-found: warn
 
       - name: Capture build versions
         id: versionmeta
@@ -302,6 +324,9 @@ jobs:
             sha="$PUSH_BEFORE"
           fi
           if [ -n "$sha" ] && ! git cat-file -e "$sha^{commit}" 2>/dev/null; then
+            sha=""
+          fi
+          if [ "$sha" = "$(git rev-parse HEAD)" ]; then
             sha=""
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"

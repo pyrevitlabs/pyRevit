@@ -42,6 +42,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly WeakReference<ScriptRuntime> _runtime;
         private readonly bool _runtimeBound;
         private readonly ScriptOutput _outputService;
+        private readonly Action<string> _logSink;
         private readonly bool _debugMode;
         private readonly bool _suppressOutput;
         private readonly string _logFilePath;
@@ -54,6 +55,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _runtime = new WeakReference<ScriptRuntime>(runtime);
             _runtimeBound = true;
             _outputService = runtime.ExistingOutputService;
+            _logSink = runtime.ScriptRuntimeConfigs?.LogSink;
             _debugMode = runtime.ScriptRuntimeConfigs?.DebugMode ?? false;
             _suppressOutput = runtime.ScriptRuntimeConfigs?.SuppressOutput ?? false;
             _logFilePath = runtime.ScriptRuntimeConfigs?.LogFilePath;
@@ -126,6 +128,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 var normalizedName = string.IsNullOrEmpty(loggerName) ? "root" : loggerName;
                 var normalizedMessage = message ?? string.Empty;
                 var visible = IsVisibleEnabled(level, runtime);
+                if (visible)
+                    Agent.AgentRecorder.RecordLog(normalizedName, (int)normalizedLevel, normalizedMessage);
                 var explicitLogPath = runtime?.ScriptRuntimeConfigs?.LogFilePath ?? _logFilePath;
                 var defaultLogPath = IsDefaultFileLoggingEnabled()
                     ? GetDefaultLogFilePath(runtime)
@@ -214,6 +218,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
             string loggerName,
             string message,
             bool allowWindowCreation) {
+            if (_logSink != null) {
+                try {
+                    _logSink(FormatPlainEntry(level, loggerName, message));
+                }
+                catch {
+                }
+                return;
+            }
+
             var output = _runtimeBound
                 ? _outputService ?? (runtime == null ? null : ScriptOutput.GetForRuntime(runtime))
                 : ScriptOutput.GetForRuntime(runtime);
@@ -238,7 +251,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             string message) {
             var levelName = GetLevelName(level);
             if (level == ScriptLogLevel.Debug || level == ScriptLogLevel.Info)
-                return string.Format("{0} [{1}] {2}", levelName, loggerName, message);
+                return FormatPlainEntry(level, loggerName, message);
 
             var style = GetVisibleStyle(level);
             var header = level == ScriptLogLevel.Success || level == ScriptLogLevel.Deprecate
@@ -256,6 +269,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 "&clt;div class=\"logdefault {0}\"&cgt;{1}&clt;/div&cgt;",
                 style,
                 header);
+        }
+
+        private static string FormatPlainEntry(
+            ScriptLogLevel level,
+            string loggerName,
+            string message) {
+            return string.Format("{0} [{1}] {2}", GetLevelName(level), loggerName, message);
         }
 
         private static string GetVisibleStyle(ScriptLogLevel level) {

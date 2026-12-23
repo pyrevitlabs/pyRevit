@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="15.0">
   <PropertyGroup>
-    <Version>7.1.0.26319</Version>
-    <Copyright>2014-2026</Copyright>
+    <Version>7.2.0.26357</Version>
+    <Copyright>2014-2027</Copyright>
     <Company>pyRevitLabs.io</Company>
   </PropertyGroup>
   <PropertyGroup>
