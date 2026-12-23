@@ -298,10 +298,18 @@ class FamSlideWindow(forms.WPFWindow):
         if row.storage_type == DB.StorageType.String:
             value_display = fm.CurrentType.AsString(row.param)
         elif row.storage_type == DB.StorageType.ElementId:
-            value_el = revit.doc.GetElement(fm.CurrentType.AsElementId(row.param))
-            if value_el:
-                value_display = query.get_name(value_el)
+            value_display = self._referenced_name(fm, row.param)
         return spacer, value_display
+
+    def _referenced_name(self, fm, param):
+        try:
+            value_el = revit.doc.GetElement(fm.CurrentType.AsElementId(param))
+            return query.get_name(value_el) if value_el else None
+        except Exception:
+            logger.exception(
+                "Failed reading the value of parameter %s", param.Definition.Name
+            )
+            return None
 
     def _build_value_cell(self, row, value_display):
         """Return the rounded value cell: a TextBox for editable rows, else a TextBlock.
