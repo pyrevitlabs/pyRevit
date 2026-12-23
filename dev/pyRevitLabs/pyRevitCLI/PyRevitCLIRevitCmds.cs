@@ -366,7 +366,7 @@ namespace pyRevitCLI {
                 if (launch.AgentEnabled.HasValue)
                     Console.WriteLine(DescribeAgentHost(launch));
                 if (launch.AgentReckless)
-                    Console.WriteLine("Agent Reckless: on in this session's config, so agent runs have no timeout.");
+                    Console.WriteLine("Agent Reckless: on for this session, so agent runs have no timeout.");
             }
             catch (IOException exception) {
                 logger.Debug("Can not print the launch summary | {0}", exception.Message);

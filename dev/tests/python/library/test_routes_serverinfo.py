@@ -128,6 +128,14 @@ class SharedServerRegistryTests(unittest.TestCase):
 
         self.assertEqual(FIRST_PORT + 1, self.second.register().server_port)
 
+    def test_a_registry_folder_another_session_just_created_is_used(self):
+        def lose_the_race(path):
+            Path(path).mkdir(parents=True)
+            raise FileExistsError(path)
+
+        with mock.patch.object(os, "makedirs", lose_the_race):
+            self.assertEqual(FIRST_PORT, self.first.register().server_port)
+
     def test_every_session_lists_the_others(self):
         self.first.register()
         self.second.register()

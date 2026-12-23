@@ -58,6 +58,15 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
         private void WriteAdminConfig(string content) => File.WriteAllText(_adminConfig, content);
 
         [Test]
+        [Category("Regression")]
+        public void RecklessPinWinsOverTheConfigOfALaunchedSession() {
+            WriteUserConfig("[agent]\r\nreckless = true\r\n");
+            WriteAdminConfig("[agent.admin]\r\nreckless = false\r\n");
+
+            Assert.That(PyRevitLauncher.ReadAgentReckless(UserConfigPath), Is.False);
+        }
+
+        [Test]
         public void NothingPinned_UserValuesApply() {
             WriteUserConfig("[agent]\r\nenabled = true\r\npolicy = auto\r\nengine = cpython\r\nuser_skills = true\r\n");
 

@@ -49,8 +49,9 @@ namespace pyRevitLabs.PyRevit {
         public string AgentConfigFile { get; }
 
         /// <summary>
-        /// Whether <c>[agent] reckless</c> is on in <see cref="AgentConfigFile"/>, so agent runs in the
-        /// session have no timeout. False when the session shares the user's config.
+        /// Whether reckless mode is on for the session, so agent runs have no timeout: an administrator's
+        /// pin, else <c>[agent] reckless</c> in <see cref="AgentConfigFile"/>. False when the session shares
+        /// the user's config.
         /// </summary>
         public bool AgentReckless { get; }
 
@@ -286,11 +287,16 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
             => ReadAgentFlag(configFile, PyRevitConsts.ConfigsAgentEnabledKey, PyRevitConsts.ConfigsAgentEnabledDefault);
 
         /// <summary>
-        /// Whether <c>[agent] reckless</c> is on in <paramref name="configFile"/>, with a missing or
-        /// unreadable value read as for <see cref="ReadAgentEnabled"/>.
+        /// Whether reckless mode is on for a session that reads <paramref name="configFile"/>. An
+        /// administrator's pin wins, as in <see cref="PyRevitConfigs.GetAgentReckless"/>; without one, a
+        /// missing or unreadable value is read as for <see cref="ReadAgentEnabled"/>.
         /// </summary>
-        internal static bool ReadAgentReckless(string configFile)
-            => ReadAgentFlag(configFile, PyRevitConsts.ConfigsAgentRecklessKey, PyRevitConsts.ConfigsAgentRecklessDefault);
+        internal static bool ReadAgentReckless(string configFile) {
+            var pin = PyRevitConfigs.GetAgentPin(PyRevitConsts.ConfigsAgentRecklessKey);
+            if (pin != null)
+                return bool.TryParse(pin, out var pinned) && pinned;
+            return ReadAgentFlag(configFile, PyRevitConsts.ConfigsAgentRecklessKey, PyRevitConsts.ConfigsAgentRecklessDefault);
+        }
 
         private static bool ReadAgentFlag(string configFile, string key, bool defaultValue) {
             if (!File.Exists(configFile))
