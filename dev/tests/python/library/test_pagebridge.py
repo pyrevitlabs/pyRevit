@@ -3,7 +3,7 @@
 Loads ``pyrevitlib/pyrevit/output/bridge.py`` with stubbed ``pyrevit`` modules
 and a recording output window, and checks the channel filtering, the handler
 dispatch, the error reply, the message envelopes and the report of a message
-the window did not accept.
+the window did not accept (#4521).
 """
 
 import importlib.util
@@ -13,6 +13,8 @@ import pathlib
 import sys
 import types
 import unittest
+
+import pytest
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -225,11 +227,13 @@ class PageBridgeTests(unittest.TestCase):
             },
         )
 
+    @pytest.mark.regression
     def test_posting_reports_that_the_window_accepted_the_message(self):
         self.assertIs(self.bridge.send("box", {}), True)
         self.assertIs(self.bridge.send("scene", raw_payload="{}"), True)
         self.assertIs(self.bridge.reply(1, True), True)
 
+    @pytest.mark.regression
     def test_a_dropped_reply_is_warned_about_with_channel_and_request(self):
         self.output.window.accepts = False
         with self.assertLogs("bridge_under_test", level="DEBUG") as logs:
@@ -238,6 +242,7 @@ class PageBridgeTests(unittest.TestCase):
         self.assertIn(self.bridge.channel, logs.output[0])
         self.assertIn("req-8", logs.output[0])
 
+    @pytest.mark.regression
     def test_a_dropped_error_answer_is_warned_about_with_channel_and_request(self):
         def fail(payload, request_id):
             raise ValueError("bad cell")
@@ -251,6 +256,7 @@ class PageBridgeTests(unittest.TestCase):
         self.assertIn(self.bridge.channel, logs.output[0])
         self.assertIn("req-3", logs.output[0])
 
+    @pytest.mark.regression
     def test_a_dropped_event_is_reported_without_a_warning(self):
         self.output.window.accepts = False
         for body in ({"payload": {"a": 1}}, {"raw_payload": '{"a":1}'}):

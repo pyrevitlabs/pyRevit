@@ -1,4 +1,4 @@
-"""Host-free tests for page message dispatch in ``pyrevit.output``.
+"""Host-free tests for page message dispatch in ``pyrevit.output`` (#4521).
 
 Loads ``pyrevitlib/pyrevit/output/__init__.py`` with stubbed ``pyrevit``
 modules for each engine flag and checks that page messages reach their handlers
@@ -16,6 +16,8 @@ import sys
 import types
 import unittest
 from unittest import mock
+
+import pytest
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -215,6 +217,7 @@ class PageMessageDispatchTests(unittest.TestCase):
         api_context = self.dispatch(False, "not json", [print])
         self.assertEqual(api_context.scheduled, [])
 
+    @pytest.mark.regression
     def test_a_partial_does_not_keep_the_next_handler_from_being_scheduled(self):
         def refresh(message):
             pass
@@ -225,6 +228,7 @@ class PageMessageDispatchTests(unittest.TestCase):
         self.assertEqual([level for level, _ in self.logger.records], ["error"])
         self.assertIn("refresh", self.logger.records[0][1])
 
+    @pytest.mark.regression
     def test_a_refused_handler_does_not_keep_the_others_from_being_scheduled(self):
         def refused(message):
             pass
@@ -246,6 +250,7 @@ class PageMessageDispatchTests(unittest.TestCase):
         self.assertIn("refused", self.logger.records[0][1])
         self.assertIn("not during a run", self.logger.records[0][1])
 
+    @pytest.mark.regression
     def test_a_false_result_names_the_handler_without_a_second_error(self):
         def rejected(message):
             pass
@@ -258,6 +263,7 @@ class PageMessageDispatchTests(unittest.TestCase):
         self.assertEqual([level for level, _ in self.logger.records], ["debug"])
         self.assertIn("rejected", self.logger.records[0][1])
 
+    @pytest.mark.regression
     def test_a_failure_is_never_logged_visibly_while_the_window_is_hidden(self):
         def refused(message):
             pass
@@ -271,6 +277,7 @@ class PageMessageDispatchTests(unittest.TestCase):
                 )
                 self.assertEqual([level for level, _ in self.logger.records], levels)
 
+    @pytest.mark.regression
     def test_an_unsupported_window_is_recorded_at_debug_level(self):
         for output in (FakeOutput(ready=False), FakeOutput(supports_messages=False)):
             with self.subTest(ready=output.IsWindowReady):
@@ -280,6 +287,7 @@ class PageMessageDispatchTests(unittest.TestCase):
                     self.assertIs(wrapper.on_message(print), False)
                 self.assertEqual([level for level, _ in self.logger.records], ["debug"])
 
+    @pytest.mark.regression
     def test_encoded_json_is_posted_verbatim_and_only_to_an_open_window(self):
         with self.wrapper() as wrapper:
             self.assertIs(wrapper._post_json('{"a": [1,2]}'), True)
