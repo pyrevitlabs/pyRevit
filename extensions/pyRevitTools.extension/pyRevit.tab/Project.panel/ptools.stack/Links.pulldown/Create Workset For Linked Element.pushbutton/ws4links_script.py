@@ -95,8 +95,9 @@ def assign_workset(element, workset_name, set_type_workset):
     """Put the element, and its type if asked, on the workset with the given name.
 
     The workset is created when it does not exist, and deleted again when neither
-    the element nor its type could be moved to it. Revit 2021 cannot delete
-    worksets through the API, so there the empty workset stays.
+    the element nor its type could be moved to it. Revit 2021 and 2022 keep the
+    empty workset, because not every release of them can delete worksets
+    through the API.
     """
     existing_workset = find_user_workset(workset_name)
     workset = existing_workset or revit.create.create_workset(workset_name)
@@ -112,7 +113,7 @@ def assign_workset(element, workset_name, set_type_workset):
     if (
         not assigned
         and not existing_workset
-        and HOST_APP.is_newer_than(2022, or_equal=True)
+        and HOST_APP.is_newer_than(2023, or_equal=True)
     ):
         DB.WorksetTable.DeleteWorkset(revit.doc, workset.Id, DB.DeleteWorksetSettings())
 
