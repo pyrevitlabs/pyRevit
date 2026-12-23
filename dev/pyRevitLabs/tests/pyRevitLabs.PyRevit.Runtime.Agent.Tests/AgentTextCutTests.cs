@@ -11,7 +11,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal("äö", AgentTextCut.KeepEndsOfUtf8("äö", 4));
         }
 
+        /// <summary>
+        ///     Regression for #4548: the recorded output keeps the verdict printed last.
+        /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void LongOutputKeepsItsStartAndItsVerdict() {
             var output = "first error\n" + new string('x', 200_000) + "\nFINAL VERDICT: 3 failures";
 

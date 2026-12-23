@@ -270,7 +270,11 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.DoesNotContain("John Doe", printed);
     }
 
+    /// <summary>
+    ///     Regression for #4548: <c>agent show</c> prints a result too large for the response.
+    /// </summary>
     [Fact]
+    [Trait("Purpose", "Regression")]
     public void ShowRunPrintsAResultTheHostSavedToItsOwnFile() {
         host.AddRun("abc123def456",
             response: "{\"status\":\"ok\",\"result_truncated\":true}",
@@ -282,7 +286,11 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Contains("a value of the script", printed);
     }
 
+    /// <summary>
+    ///     Regression for #4548: <c>agent run</c> says where a saved result is read.
+    /// </summary>
     [Fact]
+    [Trait("Purpose", "Regression")]
     public void AgentRunSaysWhereToReadAResultSavedToAFile() {
         var script = Path.Combine(outputFolder, "huge.py");
         File.WriteAllText(script, "result = 'x' * 300000");

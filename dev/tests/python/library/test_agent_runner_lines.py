@@ -26,6 +26,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 RUNNER_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "agent", "_runner.py")
@@ -2045,6 +2047,7 @@ class AgentRunnerOutputTests(unittest.TestCase):
         self.assertTrue(outputs[0].startswith("xxxx"))
         self.assertTrue(outputs[0].endswith("x\ntail"))
 
+    @pytest.mark.regression
     def test_long_output_keeps_its_start_and_its_end(self):
         """Issue #4548: the verdict a script prints last is not lost."""
         captured = self.runner._CappedOutput(4, 6)

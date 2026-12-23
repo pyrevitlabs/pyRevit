@@ -373,7 +373,11 @@ public class McpRunResultsTests {
             Assert.Contains("get_run", compact.Value<string>("output_note"));
         }
 
+        /// <summary>
+        ///     Regression for #4548: the inline cut keeps the final line of the output.
+        /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void CutOutputKeepsTheLineAScriptPrintsLast() {
             var output = "first line\n" + new string('x', PyRevitMcpRunResults.MaxInlineOutputBytes * 4) + "\nFINAL VERDICT";
 
