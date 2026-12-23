@@ -1,9 +1,13 @@
 using PyRevitLabs.PyRevit.Runtime.Agent;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
-    /// <summary>Exercises the decision whether a Windows session shows the user's windows.</summary>
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4361: exercises the decision whether a Windows session
+    /// shows the user's windows.
+    /// </summary>
     [Trait("Environment", "HostFree")]
     [Trait("Level", "Unit")]
+    [Trait("Purpose", "Regression")]
     public sealed class AgentDesktopSessionTests {
         /// <summary>A locked session shows the lock screen even while it is active.</summary>
         [Fact]
