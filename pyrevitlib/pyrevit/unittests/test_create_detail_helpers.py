@@ -64,6 +64,29 @@ class RolledBackTestCase(unittest.TestCase):
         )
         return DB.ViewDrafting.Create(revit.doc, view_type.Id)
 
+    def _section_view(self):
+        view_type = next(
+            x
+            for x in DB.FilteredElementCollector(revit.doc).OfClass(DB.ViewFamilyType)
+            if x.ViewFamily == DB.ViewFamily.Section
+        )
+        frame = DB.Transform.Identity
+        frame.Origin = DB.XYZ(10, 20, 10)
+        frame.BasisX = DB.XYZ.BasisY
+        frame.BasisY = DB.XYZ.BasisZ
+        frame.BasisZ = DB.XYZ.BasisX
+        box = DB.BoundingBoxXYZ()
+        box.Transform = frame
+        box.Min = DB.XYZ(-20, -20, 0)
+        box.Max = DB.XYZ(20, 20, 10)
+        return DB.ViewSection.CreateSection(revit.doc, view_type.Id, box)
+
+    def _in_view(self, view, point):
+        return (
+            round(point.DotProduct(view.RightDirection), 6),
+            round(point.DotProduct(view.UpDirection), 6),
+        )
+
     def _symbol_type(self):
         """Group freshly restyled lines, which needs a regenerated document."""
         lines = [
@@ -117,6 +140,12 @@ class CreateTextNoteTests(RolledBackTestCase):
         )
         self.assertEqual(note.HorizontalAlignment, DB.HorizontalTextAlignment.Center)
 
+    def test_note_in_a_section_uses_view_directions(self):
+        """The note is placed along the view's right and up directions."""
+        view = self._section_view()
+        note = create.create_text_note(view, 3, 2, "section", self.text_type_id)
+        self.assertEqual(self._in_view(view, note.Coord), (3, 2))
+
     def test_empty_text_is_refused(self):
         """Revit creates no note for an empty string."""
         with self.assertRaises(PyRevitException) as caught:
@@ -134,6 +163,18 @@ class CreateSwatchRegionTests(RolledBackTestCase):
         box = region.get_BoundingBox(self.target_view)
         self.assertPoint(DB.XYZ(box.Min.X, box.Min.Y, 0), DB.XYZ(1, 2, 0))
         self.assertPoint(DB.XYZ(box.Max.X, box.Max.Y, 0), DB.XYZ(4, 6, 0))
+
+    def test_region_in_a_section_uses_view_directions(self):
+        """A section takes a swatch in its own plane."""
+        view = self._section_view()
+        region = create.create_swatch_region(view, 1, 2, 3, 4)
+        self._commit()
+        corners = [
+            self._in_view(view, curve.GetEndPoint(0))
+            for loop in region.GetBoundaries()
+            for curve in loop
+        ]
+        self.assertEqual(sorted(corners), [(1, 2), (1, 6), (4, 2), (4, 6)])
 
 
 class DetailGroupTests(RolledBackTestCase):
