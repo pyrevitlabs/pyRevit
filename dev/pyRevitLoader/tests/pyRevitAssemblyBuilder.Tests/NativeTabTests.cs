@@ -106,6 +106,17 @@ namespace pyRevitAssemblyBuilder.Tests
                 Is.Not.EqualTo(NativeTabPanelNaming.BuildPanelId("Tools_2", "Selection")));
         }
 
+        /// <summary>
+        /// Panels with non-Latin names of equal length get different ids.
+        /// </summary>
+        [Test]
+        public void BuildPanelId_NonLatinNamesOfEqualLength_DifferById()
+        {
+            Assert.That(
+                NativeTabPanelNaming.BuildPanelId("Tools", "Окна"),
+                Is.Not.EqualTo(NativeTabPanelNaming.BuildPanelId("Tools", "Полы")));
+        }
+
         private static readonly IReadOnlyList<(string Id, string Title)> Native = new List<(string, string)>
         {
             ("Modify_Select", "Select"),
