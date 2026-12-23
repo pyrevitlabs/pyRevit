@@ -9,7 +9,7 @@ $ pyrevit caches clear --all    # clear all caches for all Revits
 $ pyrevit caches clear 2026     # clear all caches for Revit 2026
 ```
 
-Revit keeps the cache files locked while it runs, so save your work and close Revit before clearing its caches. While a Revit of an affected year is running, `caches clear` names its processes, deletes nothing, and exits with an error. With `--all`, the affected years are those that have a cache folder.
+Revit keeps the cache files locked while it runs, so save your work and close Revit before clearing its caches. While a Revit of an affected year is running, `caches clear` names its processes, deletes nothing, and exits with an error. With `--all`, the affected years are those that have a cache folder. A running Revit whose year the CLI cannot read, for example one running as administrator, always counts as affected, and `--force` does not end it.
 
 `--force` ends those processes and then clears, for example in an unattended script:
 

@@ -110,6 +110,19 @@ public class CacheClearRunningRevitTests {
         Assert.That(Directory.Exists(cache), Is.True);
     }
 
+    [Test]
+    public void ClearCacheRefusesWhileARevitOfUnknownYearRuns() {
+        var cache = MakeCache("2026");
+        var process = RunFakeRevit2026();
+        var unresolved = new RevitProcess(Process.GetProcessById(process.Id));
+        RevitController.RevitProcessSource = () => new List<RevitProcess> { unresolved };
+
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCaches.ClearCache(2026));
+
+        Assert.That(error!.Message, Does.Contain($"PID: {process.Id}").And.Contain("cannot be read"));
+        Assert.That(Directory.Exists(cache), Is.True);
+    }
+
     private string MakeCache(string name) => Directory.CreateDirectory(Path.Combine(_appData, name)).FullName;
 
     private Process RunFakeRevit2026() {

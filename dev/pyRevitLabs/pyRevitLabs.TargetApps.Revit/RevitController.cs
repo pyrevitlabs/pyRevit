@@ -62,11 +62,12 @@ namespace pyRevitLabs.TargetApps.Revit {
         /// <summary>Guards an operation that a running Revit would block, such as deleting its cache.</summary>
         /// <param name="isAffectedYear">Whether a running Revit of the given product year blocks the operation.</param>
         /// <exception cref="PyRevitException">
-        /// An affected Revit is running. The message lists the processes and names the CLI's <c>--force</c> flag.
+        /// An affected Revit, or one whose product year cannot be read, is running. The message lists the
+        /// processes and names the CLI's <c>--force</c> flag.
         /// </exception>
         public static void EnsureNoRunningRevits(Func<int, bool> isAffectedYear) {
             var blocking = ListRunningRevits()
-                .Where(revit => revit.RevitProduct != null && isAffectedYear(revit.RevitProduct.ProductYear))
+                .Where(revit => revit.RevitProduct == null || isAffectedYear(revit.RevitProduct.ProductYear))
                 .ToList();
             if (blocking.Count == 0)
                 return;
@@ -74,6 +75,8 @@ namespace pyRevitLabs.TargetApps.Revit {
             var message = new List<string> { "Nothing was cleared because Revit is running:" };
             message.AddRange(blocking.Select(revit => "  " + revit));
             message.Add("Save your work and close Revit, or add --force to end these processes without saving.");
+            if (blocking.Any(revit => revit.RevitProduct == null))
+                message.Add("--force does not end a process whose Revit year cannot be read. Close it yourself.");
             throw new PyRevitException(string.Join(Environment.NewLine, message));
         }
 
