@@ -55,6 +55,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// <param name="tabComponent">The reserved tab component, such as <c>Modify.tab</c>.</param>
         /// <param name="panelComponent">The panel to insert.</param>
         /// <param name="extensionName">Name of the owning extension, used for the panel id.</param>
+        /// <param name="directiveTarget">Panel id or title the panel's layout directive points at, with sibling
+        /// panels already resolved to their ids, or null.</param>
         /// <param name="populate">Builds the panel's items onto the supplied staging Revit panel; receives the
         /// staging tab name.</param>
         /// <param name="onPanelInserted">Called with each final panel after it is inserted into a target tab, so
@@ -63,6 +65,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             ParsedComponent tabComponent,
             ParsedComponent panelComponent,
             string extensionName,
+            string? directiveTarget,
             Action<RevitRibbonPanel, string> populate,
             Action<AdwRibbonPanel>? onPanelInserted = null)
         {
@@ -83,7 +86,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             {
                 try
                 {
-                    InsertIntoTab(target, tabComponent, panelComponent, panelId, title, populate, onPanelInserted);
+                    InsertIntoTab(target, tabComponent, panelComponent, panelId, title, directiveTarget, populate, onPanelInserted);
                 }
                 catch (Exception ex)
                 {
@@ -112,6 +115,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             ParsedComponent panelComponent,
             string panelId,
             string title,
+            string? directiveTarget,
             Action<RevitRibbonPanel, string> populate,
             Action<AdwRibbonPanel>? onPanelInserted)
         {
@@ -137,7 +141,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
 
             var panel = new UIFramework.RvtRibbonPanel { Source = source, IsContextualTabThemeIgnored = true };
 
-            var insertIndex = ResolveInsertIndex(target, tabComponent, panelComponent);
+            var insertIndex = ResolveInsertIndex(target, tabComponent, panelComponent, directiveTarget);
             target.Panels.Insert(insertIndex, panel);
             onPanelInserted?.Invoke(panel);
 
@@ -298,7 +302,11 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 tab.IsVisible = false;
         }
 
-        private static int ResolveInsertIndex(AdwRibbonTab target, ParsedComponent tabComponent, ParsedComponent panelComponent)
+        private static int ResolveInsertIndex(
+            AdwRibbonTab target,
+            ParsedComponent tabComponent,
+            ParsedComponent panelComponent,
+            string? directiveTarget)
         {
             var existing = target.Panels
                 .Select(p => (Id: p.Source?.Id ?? string.Empty, Title: p.Source?.Title ?? string.Empty))
@@ -316,9 +324,9 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 case "afterall":
                     return existing.Count;
                 case "before":
-                    return NativeTabPanelNaming.ComputeInsertIndex(existing, directive.Target, null);
+                    return NativeTabPanelNaming.ComputeInsertIndex(existing, directiveTarget, null);
                 case "after":
-                    return NativeTabPanelNaming.ComputeInsertIndex(existing, null, directive.Target);
+                    return NativeTabPanelNaming.ComputeInsertIndex(existing, null, directiveTarget);
                 default:
                     return existing.Count;
             }

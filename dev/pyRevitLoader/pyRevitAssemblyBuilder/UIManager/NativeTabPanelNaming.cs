@@ -87,33 +87,13 @@ namespace pyRevitAssemblyBuilder.UIManager
             var result = new List<T>(items.Count);
             var state = new int[items.Count];
 
-            int FindSibling(int from, string? wanted)
-            {
-                if (string.IsNullOrWhiteSpace(wanted))
-                    return -1;
-
-                var name = wanted!.Trim();
-                for (var i = 0; i < items.Count; i++)
-                {
-                    if (i == from)
-                        continue;
-                    foreach (var key in keys(items[i]))
-                    {
-                        if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
-                            return i;
-                    }
-                }
-
-                return -1;
-            }
-
             void Visit(int index)
             {
                 if (state[index] != 0)
                     return;
 
                 state[index] = 1;
-                var sibling = FindSibling(index, target(items[index]));
+                var sibling = FindSibling(items, keys, index, target(items[index]));
                 if (sibling >= 0)
                     Visit(sibling);
                 state[index] = 2;
@@ -124,6 +104,55 @@ namespace pyRevitAssemblyBuilder.UIManager
                 Visit(i);
 
             return result;
+        }
+
+        /// <summary>
+        /// Returns the ribbon id of the sibling panel a directive target names, or the target unchanged.
+        /// </summary>
+        /// <remarks>
+        /// Must agree with <see cref="OrderByDirectiveTargets{T}"/>: pass the same items in the same order and
+        /// the same keys, so the sibling placed first is the one the returned id points at.
+        /// </remarks>
+        /// <param name="items">Panels in declaration order.</param>
+        /// <param name="keys">Names (name, title, id) a directive may use to reference the panel.</param>
+        /// <param name="id">The ribbon id the panel gets when inserted.</param>
+        /// <param name="index">Index in <paramref name="items"/> of the panel that owns the directive.</param>
+        /// <param name="target">The directive target of that panel, or null.</param>
+        /// <returns>The id of the matched sibling. A native panel, an unknown name, the panel itself and null
+        /// are not siblings and are returned as given.</returns>
+        public static string? ResolveDirectiveTarget<T>(
+            IReadOnlyList<T> items,
+            Func<T, IEnumerable<string>> keys,
+            Func<T, string> id,
+            int index,
+            string? target)
+        {
+            var sibling = FindSibling(items, keys, index, target);
+            return sibling >= 0 ? id(items[sibling]) : target;
+        }
+
+        private static int FindSibling<T>(
+            IReadOnlyList<T> items,
+            Func<T, IEnumerable<string>> keys,
+            int from,
+            string? wanted)
+        {
+            if (string.IsNullOrWhiteSpace(wanted))
+                return -1;
+
+            var name = wanted!.Trim();
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (i == from)
+                    continue;
+                foreach (var key in keys(items[i]))
+                {
+                    if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
+                        return i;
+                }
+            }
+
+            return -1;
         }
 
         private static int IndexOf(IReadOnlyList<(string Id, string Title)> panels, string? target)

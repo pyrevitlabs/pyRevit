@@ -216,6 +216,85 @@ namespace pyRevitAssemblyBuilder.Tests
             Assert.That(layout, Is.SupersetOf(new[] { "A", "B" }));
         }
 
+        private static readonly (string Name, string Title, string? Before, string? After)[] TitledSiblings =
+        {
+            ("A", "A", "B", null),
+            ("B", "Custom", "Properties", null)
+        };
+
+        private static string TitledPanelId((string Name, string Title, string? Before, string? After) panel)
+        {
+            return NativeTabPanelNaming.BuildPanelId("MyExt.extension", panel.Name);
+        }
+
+        private static string[] TitledPanelKeys((string Name, string Title, string? Before, string? After) panel)
+        {
+            return new[] { panel.Name, panel.Title, TitledPanelId(panel) };
+        }
+
+        private static List<string> PlaceTitled(params (string Name, string Title, string? Before, string? After)[] panels)
+        {
+            var ordered = NativeTabPanelNaming.OrderByDirectiveTargets(panels, TitledPanelKeys, p => p.Before ?? p.After);
+
+            var layout = new List<(string Id, string Title)>(Native);
+            foreach (var panel in ordered)
+            {
+                var target = NativeTabPanelNaming.ResolveDirectiveTarget(
+                    panels,
+                    TitledPanelKeys,
+                    TitledPanelId,
+                    System.Array.IndexOf(panels, panel),
+                    panel.Before ?? panel.After);
+                var index = panel.Before != null
+                    ? NativeTabPanelNaming.ComputeInsertIndex(layout, target, null)
+                    : NativeTabPanelNaming.ComputeInsertIndex(layout, null, target);
+                layout.Insert(index, (TitledPanelId(panel), panel.Title));
+            }
+
+            return layout.ConvertAll(p => p.Title);
+        }
+
+        /// <summary>
+        /// A panel placed before a sibling by bundle name stands before it when the sibling's title and ribbon id differ
+        /// from that name.
+        /// </summary>
+        [Test]
+        public void Chain_BeforeSiblingWithCustomTitle()
+        {
+            Assert.That(
+                PlaceTitled(TitledSiblings),
+                Is.EqualTo(new[] { "Select", "A", "Custom", "Properties", "Clipboard" }));
+        }
+
+        /// <summary>
+        /// A panel placed after a sibling by bundle name stands after it when the sibling's title and ribbon id differ
+        /// from that name.
+        /// </summary>
+        [Test]
+        public void Chain_AfterSiblingWithCustomTitle()
+        {
+            Assert.That(
+                PlaceTitled(("A", "A", null, "B"), ("B", "Custom", "Properties", null)),
+                Is.EqualTo(new[] { "Select", "Custom", "A", "Properties", "Clipboard" }));
+        }
+
+        /// <summary>
+        /// A target that names no sibling (a native panel, the panel itself or null) is returned unchanged.
+        /// </summary>
+        [TestCase("Properties")]
+        [TestCase("A")]
+        [TestCase(null)]
+        public void ResolveDirectiveTarget_NotASibling_ReturnsTargetUnchanged(string? target)
+        {
+            Assert.That(
+                NativeTabPanelNaming.ResolveDirectiveTarget(TitledSiblings, TitledPanelKeys, TitledPanelId, 0, target),
+                Is.EqualTo(target));
+        }
+
+        /// <summary>
+        /// Only ids the Revit API generates for regular pyRevit panels are classified as regular; ids of panels on
+        /// native tabs and null are not.
+        /// </summary>
         [Test]
         public void IsRegularPanelId_DistinguishesApiPanelsFromNative()
         {

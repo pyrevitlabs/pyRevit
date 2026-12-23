@@ -338,25 +338,31 @@ namespace pyRevitAssemblyBuilder.UIManager
                 .Where(p => p != null && p.Type == CommandComponentType.Panel && IsComponentSupported(p))
                 .ToList();
 
-            var ordered = NativeTabPanelNaming.OrderByDirectiveTargets(
-                panels,
-                p => new[]
-                {
-                    p.DisplayName,
-                    ExtensionParser.GetComponentTitle(p),
-                    NativeTabPanelNaming.BuildPanelId(extensionName, p.DisplayName)
-                },
-                p => tabComponent.LayoutDirectives != null
-                    && tabComponent.LayoutDirectives.TryGetValue(p.DisplayName, out var directive)
-                    ? directive?.Target
-                    : null);
+            string PanelId(ParsedComponent panel) => NativeTabPanelNaming.BuildPanelId(extensionName, panel.DisplayName);
 
-            foreach (var panelComponent in ordered)
+            IEnumerable<string> PanelKeys(ParsedComponent panel) =>
+                new[] { panel.DisplayName, ExtensionParser.GetComponentTitle(panel), PanelId(panel) };
+
+            string? DirectiveTarget(ParsedComponent panel) =>
+                tabComponent.LayoutDirectives != null
+                && tabComponent.LayoutDirectives.TryGetValue(panel.DisplayName, out var directive)
+                    ? directive?.Target
+                    : null;
+
+            foreach (var panelComponent in NativeTabPanelNaming.OrderByDirectiveTargets(panels, PanelKeys, DirectiveTarget))
             {
+                var directiveTarget = NativeTabPanelNaming.ResolveDirectiveTarget(
+                    panels,
+                    PanelKeys,
+                    PanelId,
+                    panels.IndexOf(panelComponent),
+                    DirectiveTarget(panelComponent));
+
                 _nativeTabPanelBuilder.BuildPanel(
                     tabComponent,
                     panelComponent,
                     extensionName,
+                    directiveTarget,
                     (stagingPanel, stagingTabName) => BuildNativePanelItems(panelComponent, stagingPanel, stagingTabName, assemblyInfo),
                     adwPanel => _panelBuilder.ApplyPanelBackgroundColors(adwPanel, panelComponent, tabComponent.DisplayName));
             }
