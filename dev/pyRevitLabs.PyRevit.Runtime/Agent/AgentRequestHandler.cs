@@ -7,6 +7,7 @@ using Autodesk.Revit.DB;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 using pyRevitLabs.NLog;
+using pyRevitLabs.PyRevit;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
@@ -90,6 +91,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static JToken Dispatch(string method, JObject parameters, JToken id, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
+            AgentHost.ApplyAdminStartPins();
             AgentHost.Activity.NoteClient((parameters["client"] as JValue)?.Value as string);
             if (method != "ping")
                 RequireEnabled();
@@ -101,6 +103,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         ["pipe"] = AgentHost.PipeName,
                         ["revit_version"] = AgentHost.RevitVersion,
                         ["session"] = AgentSessions.Describe(),
+                        ["disabled_by_admin"] = IsDisabledByAdmin(),
                     };
                     if (AgentParams.Get<bool?>(parameters, "identity") == true && int.TryParse(AgentHost.RevitVersion, out var pingYear)) {
                         var identity = AgentSessionIdentity.Describe(pingYear);
@@ -212,9 +215,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static void RefuseNestedCPython(AgentRunRequest request) {
             if (request.Engine != AgentEngine.CPython || AgentHost.InlineApplication == null)
                 return;
-            var cpythonRunning = ScriptEngineManager.ActiveEngineDict
-                .Any(entry => entry.Value > 0 && entry.Key.Split(':').ElementAtOrDefault(1) == ScriptEngineType.CPython.ToString());
-            if (cpythonRunning)
+            if (ScriptEngineManager.IsEngineTypeActive(ScriptEngineType.CPython))
                 throw new AgentException(
                     "nested_cpython",
                     "A CPython agent run can't start from inside a CPython script. Use engine 'ironpython', or call from an IronPython command.");
@@ -222,19 +223,40 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// Refuses work once <c>[agent] enabled</c> is off, so disabling the agent from outside
-        /// Revit stops it at the next request instead of the next pyRevit reload.
+        /// Revit stops it at the next request instead of the next pyRevit reload. The error code is
+        /// <c>disabled_by_admin</c> when an administrator pin in the machine config turned it off,
+        /// and <c>agent_disabled</c> otherwise.
         /// </summary>
         /// <remarks>
         /// Checked again on the main thread just before the work starts, so a request queued
-        /// before the agent was disabled never runs.
+        /// before the agent was disabled never runs. The pin is read from the machine config on
+        /// every request, so a lock applied while Revit is open needs no reload.
         /// </remarks>
         private static void RequireEnabled() {
             if (AgentHost.IsEnabled())
                 return;
-            var disabled = new AgentException("agent_disabled",
-                "The pyRevit agent is disabled in the pyRevit settings, so the request was not run.");
+            var disabled = IsKnownToBeDisabledByAdmin()
+                ? new AgentException("disabled_by_admin",
+                    "The pyRevit agent host is disabled by your administrator, so the request was not run.")
+                : new AgentException("agent_disabled",
+                    "The pyRevit agent is disabled in the pyRevit settings, so the request was not run.");
             disabled.Details["outcome"] = "not_run";
             throw disabled;
+        }
+
+        private static bool IsKnownToBeDisabledByAdmin() {
+            try {
+                return IsDisabledByAdmin();
+            }
+            catch (Exception ex) {
+                logger.Debug("Could not read the agent admin pin: {0}", ex.Message);
+                return false;
+            }
+        }
+
+        private static bool IsDisabledByAdmin() {
+            return PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey)
+                && !PyRevitConfigs.GetAgentEnabled();
         }
 
         /// <summary>
@@ -275,7 +297,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     request.ModeName, request.Title, request.Reason, request.Mode,
                     result => AgentLogDetails.FromRun(result as JObject ?? new JObject(), request.Script),
                     () => {
-                        AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy());
+                        AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                         AgentScripting.EnsureAvailable(request.Engine, AgentHost.RevitVersion);
                         RefuseNestedCPython(request);
                     });
@@ -322,11 +344,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
-                    var target = namesDocument ? ResolveDocument(app, documentKey) : null;
+                    var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
                     AgentSessions.CheckOnDequeue(app, target);
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
-                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy());
+                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                     }
                     var sinceLastCall = AgentAwarenessWatch.SinceLastCall(app);
                     JToken done;
@@ -399,18 +421,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (token == null || token.Type == JTokenType.Null)
                 return null;
             if (token.Type != JTokenType.String || string.IsNullOrWhiteSpace(token.Value<string>()))
-                throw new AgentException("invalid_params", "'document' must be a document key from get_context, such as 'doc-1'.");
+                throw new AgentException("invalid_params", "'document' must be a document key from get_context, such as 'doc-3f9a1c27b4e0-1'.");
             return token.Value<string>();
         }
 
         /// <summary>
         /// The document a request names by key, or the active document when it names none, as a
-        /// request from the CLI may.
+        /// request from the CLI may. Null for a query run that names
+        /// <see cref="AgentDocumentBinding.NoDocumentKey"/>.
         /// </summary>
-        /// <exception cref="AgentException"><c>unknown_document</c> when no open document has the key.</exception>
-        private static Document ResolveDocument(Autodesk.Revit.UI.UIApplication app, string key) {
+        /// <exception cref="AgentException">
+        /// <c>unknown_document</c> when no open document has the key; <c>invalid_params</c> for a
+        /// query run that names <see cref="AgentDocumentBinding.NoDocumentKey"/> while a document is
+        /// open.
+        /// </exception>
+        private static Document ResolveDocument(Autodesk.Revit.UI.UIApplication app, string key, AgentRunMode? runMode) {
             if (key == null)
                 return app.ActiveUIDocument?.Document;
+            if (AgentDocumentBinding.IsNoDocument(key, runMode, () => app.Application.Documents.Cast<Document>().Any(open => !open.IsLinked)))
+                return null;
             return AgentDocuments.Keys.Find(key) ?? throw UnknownDocument(app, key);
         }
 

@@ -9,7 +9,7 @@ namespace PyRevitLabs.PyRevit.Runtime.CPython.Tests;
 [Trait("Environment", "HostFree")]
 [Trait("Level", "Integration")]
 public class ScriptConsoleSourceTests {
-    private const string FallbackGate = "if (_renderer.Failure != RendererFailure.None)";
+    private const string FallbackGate = "if (_renderer.Failure != RendererFailure.None || _plainTextOutput != null)";
 
     private static readonly string Source = File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptConsole.cs"));
@@ -123,16 +123,16 @@ public class ScriptConsoleSourceTests {
 
         var declaration = Source.IndexOf("public void ScrollToTop()", StringComparison.Ordinal);
         var end = Source.IndexOf("\n        }", declaration, StringComparison.Ordinal);
-        Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\");", Source[declaration..end]);
+        Assert.Contains("PostScriptWhenReady(\"window.scrollTo(0, 0);\", record: false);", Source[declaration..end]);
     }
 
     /// <summary>Wait frames coalesce in chronological order and clear when animation stops before document ready.</summary>
     [Fact]
     public void InlineWait_KeepsOnlyTheLatestFrameUntilDocumentReady() {
-        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(string javaScript, bool replacePending = false)");
+        var post = CSharpSource.MemberBody(Source, "private void PostScriptWhenReady(");
         Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingScripts.Remove(_pendingInlineWaitNode);"));
-        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(javaScript);"));
-        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(javaScript);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "if (replacePending)", "_pendingInlineWaitNode = _pendingScripts.AddLast(pending);"));
+        Assert.True(CSharpSource.IsInBlockOf(post, "!_renderer.IsDocumentReady", "_pendingScripts.AddLast(pending);"));
         var wait = CSharpSource.MemberBody(Source, "public void UpdateInlineWait()");
         Assert.Contains("replacePending: true", wait);
         var animation = CSharpSource.MemberBody(Source, "public void UpdateInlineWaitAnimation(bool state = true)");
@@ -152,6 +152,46 @@ public class ScriptConsoleSourceTests {
         var guard = body.IndexOf("!_renderer.IsDocumentReady", StringComparison.Ordinal);
         var drain = body.IndexOf("_pendingScripts.Clear();", StringComparison.Ordinal);
         Assert.True(guard >= 0 && drain > guard);
+    }
+
+    /// <summary>
+    /// Logging a lost view can run a queued flush from inside the replacement, which must not
+    /// replace the view a second time or drain the buffer into the one being dropped.
+    /// </summary>
+    [Fact]
+    public void ReplaceLostView_IsNotReentrant() {
+        var replace = CSharpSource.MemberBody(Source, "private void ReplaceLostView()");
+        var guard = replace.IndexOf("_replacingView = true;", StringComparison.Ordinal);
+        var probe = replace.IndexOf("_renderer.IsViewLost", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && probe > guard);
+        var flush = CSharpSource.MemberBody(Source, "private void FlushPendingEntries()");
+        var skip = flush.IndexOf("if (_replacingView)", StringComparison.Ordinal);
+        var drain = flush.IndexOf("_pendingHtml.Clear();", StringComparison.Ordinal);
+        Assert.True(skip >= 0 && drain > skip);
+    }
+
+    /// <summary>
+    /// Regression for #4503: a renderer that fails after the runtime probe switches the window to
+    /// plain text from its ready task, because the failure arrives with no flush pending.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void StartupFailure_SwitchesTheWindowToPlainText() {
+        var create = CSharpSource.MemberBody(Source, "private void CreateRenderer(");
+        Assert.Contains("WatchForStartupFailure(_renderer);", create);
+        var watch = CSharpSource.MemberBody(Source, "private void WatchForStartupFailure(");
+        Assert.Contains("renderer.ReadyTask.ContinueWith", watch);
+        Assert.Contains("RendererFailure.StartupFailed", watch);
+        var ensure = watch.IndexOf("EnsureDocumentReady();", StringComparison.Ordinal);
+        var flush = watch.IndexOf("QueueFlush();", StringComparison.Ordinal);
+        Assert.True(ensure >= 0 && flush > ensure);
+        var notice = CSharpSource.MemberBody(Source, "private string BuildPlainTextFallbackNotice()");
+        Assert.Contains("RendererFailure.StartupFailed", notice);
+        Assert.True(CSharpSource.IsInBlockOf(notice, "RendererFailure.StartupFailed", "return"));
+        Assert.True(notice.IndexOf("RendererFailure.StartupFailed", StringComparison.Ordinal) < notice.IndexOf("RuntimeDownloadUrl", StringComparison.Ordinal));
+        var engine = CSharpSource.MemberBody(Source, "public string RendererEngine");
+        Assert.DoesNotContain("EnsureDocumentReady", engine);
+        Assert.Contains("RendererFailure.StartupFailed", engine);
     }
 
     /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>

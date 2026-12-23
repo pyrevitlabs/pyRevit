@@ -44,6 +44,11 @@ namespace pyRevitLabs.PyRevit {
         /// before the existing attachment is removed, so a year that cannot be attached
         /// never leaves the Revit it was already attached to with no attachment at all.
         /// </exception>
+        /// <remarks>
+        /// A year with no install at all, and an engine whose assembly is not on disk (a clone
+        /// made with <c>--skip-bin</c>), are attached anyway with a warning: attaching ahead of
+        /// an install or a binaries download has to keep working.
+        /// </remarks>
         // @handled @logs
         public static void Attach(int revitYear,
                                   PyRevitClone clone,
@@ -83,12 +88,19 @@ namespace pyRevitLabs.PyRevit {
                         PyRevitConsts.AddinClassName,
                         PyRevitConsts.VendorId,
                         allusers: allUsers,
-                        beforeReplace: () => Detach(revitYear, currentAndAllUsers: true)
+                        beforeReplace: () => RevitAddons.RemoveManifestFile(revitYear, PyRevitConsts.AddinName, currentAndAllUsers: true)
                         );
                 }
                 finally {
                     ClearAttachmentCache();
                 }
+
+                if (knownProduct is null)
+                    logger.Warn("Revit {0} is not installed. The attachment takes effect once it is.", revitYear);
+                if (!CommonUtils.VerifyFile(engine.AssemblyPath))
+                    logger.Warn("Revit {0} can not load pyRevit until \"{1}\" exists. A clone made with --skip-bin " +
+                                "has no binaries: run 'pyrevit clones update \"{2}\"' to get them.",
+                                revitYear, engine.AssemblyPath, clone.Name);
             }
             else
                 throw new PyRevitException($"Engine {engineVer} can not be used as runtime.");
@@ -218,7 +230,15 @@ namespace pyRevitLabs.PyRevit {
                                           Environment.NewLine + string.Join(Environment.NewLine, failures));
         }
 
-        // detach from revit version
+        /// <summary>
+        /// Remove the pyRevit manifest of one Revit year.
+        /// </summary>
+        /// <remarks>
+        /// When no Revit of that year is installed, the add-in folders the manifest was removed
+        /// from are deleted too if nothing else is left in them, so an attachment made ahead of
+        /// an install leaves nothing behind.
+        /// </remarks>
+        /// <exception cref="PyRevitException">A manifest could not be removed.</exception>
         // @handled @logs
         public static void Detach(int revitYear, bool currentAndAllUsers = false) {
             logger.Debug("Detaching from Revit {0}", revitYear);
@@ -228,6 +248,25 @@ namespace pyRevitLabs.PyRevit {
             finally {
                 ClearAttachmentCache();
             }
+            RemoveUnusedAddonsFolders(revitYear,
+                                      currentAndAllUsers,
+                                      RevitProduct.ListInstalledProducts().Select(product => product.ProductYear));
+        }
+
+        /// <summary>
+        /// Delete the empty add-in folders of a Revit year that is not installed.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a folder of an installed year is never deleted, even when empty, because
+        /// that Revit owns it. A year counts as installed when <c>RevitProduct.ListInstalledProducts</c>
+        /// lists it, which needs a registry entry and a located install.
+        /// </remarks>
+        internal static void RemoveUnusedAddonsFolders(int revitYear, bool currentAndAllUsers, IEnumerable<int> installedYears) {
+            if (installedYears.Contains(revitYear))
+                return;
+            RevitAddons.RemoveEmptyAddonsFolder(revitYear, allUsers: false);
+            if (currentAndAllUsers)
+                RevitAddons.RemoveEmptyAddonsFolder(revitYear, allUsers: true);
         }
 
         // detach pyrevit attachment
@@ -301,9 +340,21 @@ namespace pyRevitLabs.PyRevit {
             return null;
         }
 
-        private static void ResolveRegisteredClone(PyRevitAttachment attachment, IEnumerable<PyRevitClone> registeredClones) {
+        /// <summary>
+        /// Replaces the clone an attachment read from its manifest with the registered clone it belongs to.
+        /// </summary>
+        /// <remarks>
+        /// A per-year manifest may sit anywhere under a registered clone, so any registered ancestor matches.
+        /// A launch attachment names the exact clone the launcher selected, so only the registered clone at
+        /// that same path matches; an unregistered clone nested in a registered one stays as it is.
+        /// </remarks>
+        internal static void ResolveRegisteredClone(PyRevitAttachment attachment, IEnumerable<PyRevitClone> registeredClones) {
+            var launchClonePath = attachment.AttachmentType == PyRevitAttachmentType.PerLaunch ? attachment.Clone?.ClonePath : null;
             foreach (var clone in registeredClones) {
-                if (attachment.Clone != null && attachment.Clone.ClonePath.IsPathWithin(clone.ClonePath)) {
+                var matches = launchClonePath != null
+                    ? launchClonePath.IsSamePathAs(clone.ClonePath)
+                    : attachment.Clone != null && attachment.Clone.ClonePath.IsPathWithin(clone.ClonePath);
+                if (matches) {
                     attachment.SetClone(clone);
                     return;
                 }

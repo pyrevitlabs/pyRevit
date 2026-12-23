@@ -59,7 +59,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Whether the first model request starts a session on every open document. Set from
         /// <c>[agent] session_start</c> each time pyRevit loads, so editing the config mid-session
-        /// changes nothing until then.
+        /// changes nothing until then. The exception is an administrator pin of <c>user</c>, which
+        /// applies on the next agent request (<see cref="AgentHost.ApplyAdminStartPins"/>).
         /// </summary>
         public static bool StartsAutomatically => Tracker.StartMode == AgentSessionStart.Auto;
 

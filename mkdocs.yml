@@ -54,6 +54,7 @@ watch:
   - pyRevitfile
   - dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt
   - dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+  - dev/pyRevitLabs/tests/pyRevitCLI.Tests/Goldens/mcp-legacy-2025-06-18.jsonl
 
 validation:
   links:
@@ -112,6 +113,7 @@ nav:
   - Home: README.md
   - Get Started:
     - get-started/index.md
+    - Who is pyRevit for: get-started/who-is-pyrevit-for.md
     - Install pyRevit: get-started/install.md
     - Configure pyRevit: get-started/configure.md
     - Install extensions: get-started/install-extensions.md
@@ -127,6 +129,24 @@ nav:
     - Packages and Tags: tools/packages-and-tags.md
     - Selection Memory: tools/selection-memory.md
     - Copy State and Paste State: tools/copy-paste-state.md
+    - Batch Sheet Maker: tools/batch-sheet-maker.md
+    - Renumber: tools/renumber.md
+    - Overkill: tools/overkill.md
+    - Preflight Checks: tools/preflight-checks.md
+    - Wipe: tools/wipe.md
+  - Agents (MCP):
+    - agents/index.md
+    - Get started: agents/get-started.md
+    - Configuration: agents/configuration.md
+    - Sessions and the agent panel: agents/sessions.md
+    - Approval and policy: agents/approval.md
+    - MCP tools: agents/tools.md
+    - MCP tool reference: agents/tool-reference.md
+    - Scripts for agents: agents/scripts.md
+    - Skills: agents/skills.md
+    - Run records and the recorder: agents/records.md
+    - CLI workflows: agents/cli.md
+    - Troubleshooting: agents/troubleshooting.md
   - Build Extensions:
     - build-extensions/index.md
     - How pyRevit works: build-extensions/how-pyrevit-works.md
@@ -150,6 +170,7 @@ nav:
       - Startup script: build-extensions/extensions/startup-script.md
       - Hooks: build-extensions/extensions/hooks.md
       - Checks: build-extensions/extensions/checks.md
+      - Rocket mode: build-extensions/extensions/rocket-mode.md
       - Share your extension: custom_extension.md
     - Scripting:
       - IronPython scripts: build-extensions/scripting/ironpython.md
@@ -185,6 +206,7 @@ nav:
     - Update and maintain: teams/updating.md
     - Configuration file: teams/configuration-file.md
     - Telemetry: teams/telemetry.md
+    - Agent admin lock: teams/agent-admin-lock.md
     - Routes (HTTP API): teams/routes.md
     - Troubleshooting: teams/troubleshooting.md
   - Reference:
@@ -211,13 +233,16 @@ nav:
     - Revit API compatibility lint: revit-api-compat.md
     - Theming and dark mode: theming.md
     - Interactive Python shell: python-shell.md
-    - Agent runtime: agent-runtime.md
+    - Agent runtime:
+      - Design: agent-runtime.md
+      - The guarded run: agent-runtime-guard.md
     - CI/CD and releases: ci-cd.md
     - Testing: testing.md
     - Release qualification: release-qualification.md
     - Adding support for new Revit version: adding-revit-version.md
     - Translate pyRevit: contribute/translate.md
     - Documentation and tutorials: contribute/documentation.md
+    - Agent skill content: contribute/agent-skills.md
   - Help:
     - help/index.md
     - Installation issues: help/installation-issues.md

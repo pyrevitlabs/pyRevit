@@ -37,12 +37,15 @@ for _assembly in (
         pass
 
 import System
+import System.IO
+import System.Reflection as Reflection
 from System.Diagnostics import Process, ProcessStartInfo
 from System.Reflection import BindingFlags
 
 from pyrevit import DB, HOME_DIR, HOST_APP
 from pyrevit.coreutils import assmutils
 from pyrevit.labs import Common, PyRevit
+from pyRevitLabs.Configurations.Ini import AgentAdminPolicy
 from pyrevit.runtime import RUNTIME_ASSM
 from pyrevit.unittests.runner import run_module_tests
 
@@ -74,8 +77,13 @@ _PANEL_TYPE = assmutils.find_type_by_name(
 _DOCUMENTS_TYPE = assmutils.find_type_by_name(
     RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentDocuments"
 )
+_RECORDER_TYPE = assmutils.find_type_by_name(
+    RUNTIME_ASSM, "PyRevitLabs.PyRevit.Runtime.Agent.AgentRecorder"
+)
 _HIDDEN_STATIC = BindingFlags.NonPublic | BindingFlags.Static
 _HIDDEN_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance
+_ADMIN_POLICY_TYPE = clr.GetClrType(AgentAdminPolicy)
+_machine_config_stack = []
 _session = None
 
 
@@ -235,6 +243,29 @@ def set_session_start(mode, answer=None):
     return pressed
 
 
+def set_recording_start(mode, answer=None):
+    """Apply ``[agent] recording_start`` as a pyRevit load does: ``"user"`` or ``"auto"``.
+
+    Args:
+        mode (str): ``"user"`` (recordings start in the panel) or ``"auto"``.
+        answer (int): the button pressed on the prompt that asks the user to
+            confirm ``"auto"``: ``YES`` (the default) or ``NO``.
+
+    Returns:
+        list: the buttons pressed on the prompt; empty when the host didn't ask.
+    """
+    configure = _RECORDER_TYPE.GetMethod("Configure", _HIDDEN_STATIC)
+    arguments = System.Array[System.Object]([mode])
+    if mode != "auto":
+        configure.Invoke(None, arguments)
+        return []
+    with answer_prompts(
+        RECORDINGS_PROMPT, YES if answer is None else answer
+    ) as pressed:
+        configure.Invoke(None, arguments)
+    return pressed
+
+
 def session_titles():
     """Titles of the agent session's documents; empty when there is no session."""
     return [document["title"] for document in session_status()["documents"] or []]
@@ -372,6 +403,7 @@ YES = 6
 NO = 7
 POLICY_PROMPT = "pyRevit Agent policy"
 SESSIONS_PROMPT = "pyRevit Agent sessions"
+RECORDINGS_PROMPT = "pyRevit Agent recordings"
 
 
 @contextmanager
@@ -433,6 +465,61 @@ def policy(name):
         yield
     finally:
         PyRevit.PyRevitConfigs.SetAgentPolicy(previous)
+
+
+def _override_machine_config(path):
+    method = _ADMIN_POLICY_TYPE.GetMethod(
+        "OverrideMachineConfigPath",
+        Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic,
+    )
+    method.Invoke(None, System.Array[System.Object]([path]))
+
+
+@contextmanager
+def admin_pins(**pins):
+    """Replace the machine config for the block with a scratch one holding these pins.
+
+    The agent settings read administrator pins from the machine config. Calling this
+    without pins gives the block an empty one, so a lock deployed on the machine running
+    the tests can't change their results. Blocks nest; leaving one restores the outer one.
+    The real ``%ProgramData%`` config is never written.
+    """
+    folder = tempfile.mkdtemp(prefix="pyrevit-agent-admin-")
+    path = op.join(folder, "pyRevit_config.ini")
+    with open(path, "w") as handle:
+        handle.write("[agent.admin]\n")
+        for key, value in pins.items():
+            handle.write("{} = {}\n".format(key, value))
+    _machine_config_stack.append(path)
+    _override_machine_config(path)
+    try:
+        yield
+    finally:
+        _machine_config_stack.pop()
+        _override_machine_config(
+            _machine_config_stack[-1] if _machine_config_stack else None
+        )
+        shutil.rmtree(folder, True)
+
+
+@contextmanager
+def unreadable_machine_config():
+    """Hold the innermost ``admin_pins`` machine config open exclusively for the block.
+
+    That is how another process can make the file unreadable. Enter it before
+    anything reads the pins in that ``admin_pins`` block: a read that succeeded
+    is cached by the file's timestamp and would hide the failure.
+    """
+    stream = System.IO.File.Open(
+        _machine_config_stack[-1],
+        System.IO.FileMode.Open,
+        System.IO.FileAccess.Read,
+        getattr(System.IO.FileShare, "None"),
+    )
+    try:
+        yield
+    finally:
+        stream.Dispose()
 
 
 def _policy_in_force():
@@ -501,7 +588,7 @@ def run_suites(modules):
         set_session_start("user")
         start_session()
         in_force_before = _policy_in_force()
-        with answer_prompts(POLICY_PROMPT, YES):
+        with admin_pins(), answer_prompts(POLICY_PROMPT, YES):
             try:
                 with policy("auto"):
                     for module in modules:

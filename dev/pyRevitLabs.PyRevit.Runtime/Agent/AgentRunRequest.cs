@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -61,6 +62,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         public long ReceivedTimestamp { get; } = Stopwatch.GetTimestamp();
 
+        /// <summary>When the request was parsed on the pipe thread, for the run record.</summary>
+        public DateTime ReceivedUtc { get; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// The MCP client's name as the MCP server forwards it, or null for a caller that names
+        /// none, such as <c>pyrevit agent run</c>.
+        /// </summary>
+        public string Client { get; private set; }
+
+        /// <summary>The Windows account Revit runs as.</summary>
+        public string OsUser { get; } = Environment.UserName;
+
+        /// <summary>
+        /// The Revit user name, read on the main thread when the run starts; null in a record of a
+        /// request refused before that.
+        /// </summary>
+        public string RevitUser { get; set; }
+
         public const double DefaultTimeoutSeconds = 300;
         public const double MaxTimeoutSeconds = 3600;
 
@@ -101,6 +120,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     : inputs.ToString(Formatting.None),
                 Workspace = string.IsNullOrWhiteSpace(workspace) ? null : Path.GetFullPath(workspace),
                 TimeoutSeconds = timeoutSeconds,
+                Client = AgentRequestText.Client(parameters),
             };
         }
 
@@ -135,7 +155,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         public JObject ToJson() {
-            return new JObject {
+            var record = new JObject {
                 ["title"] = Title,
                 ["reason"] = Reason,
                 ["mode"] = ModeName,
@@ -145,6 +165,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["timeout_s"] = TimeoutSeconds,
                 ["request_id"] = RequestId,
             };
+            AddCaller(record);
+            return record;
+        }
+
+        /// <summary>
+        /// Adds who sent the request and when it arrived to a run record: <c>client</c>,
+        /// <c>os_user</c>, <c>revit_user</c> and <c>received_utc</c>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: every record of a run (request, provisional, final and not-run) carries the
+        /// same caller fields, so an audit can answer who asked and when from any one of them.
+        /// </remarks>
+        public void AddCaller(JObject record) {
+            record["client"] = Client;
+            record["os_user"] = OsUser;
+            record["revit_user"] = RevitUser;
+            record["received_utc"] = UtcText(ReceivedUtc);
+        }
+
+        /// <summary>
+        /// <paramref name="time"/> as a round-trip ISO 8601 UTC string, kept as text so readers
+        /// that parse dates don't reformat it.
+        /// </summary>
+        public static string UtcText(DateTime time) {
+            return time.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
         }
 
         private static AgentRunMode ParseMode(string mode) {
@@ -157,13 +202,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
+        /// <remarks>
+        /// Invariant: an engine an administrator pinned is not only the default. A request that names
+        /// a different one is refused with <c>engine_locked</c>.
+        /// </remarks>
         private static AgentEngine ParseEngine(string engine) {
-            switch ((engine ?? PyRevitConfigs.GetAgentEngine()).ToLowerInvariant()) {
-                case "ironpython": return AgentEngine.IronPython;
-                case "cpython": return AgentEngine.CPython;
-                default:
-                    throw new AgentException("invalid_params", "'engine' must be ironpython or cpython.");
-            }
+            var name = (engine ?? PyRevitConfigs.GetAgentEngine()).ToLowerInvariant();
+            if (name != "ironpython" && name != "cpython")
+                throw new AgentException("invalid_params", "'engine' must be ironpython or cpython.");
+
+            if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEngineKey)
+                && name != PyRevitConfigs.GetAgentEngine())
+                throw new AgentException(
+                    "engine_locked",
+                    "The pyRevit agent engine is locked to '" + PyRevitConfigs.GetAgentEngine()
+                    + "' by your administrator.");
+
+            return name == "cpython" ? AgentEngine.CPython : AgentEngine.IronPython;
         }
     }
 
@@ -191,6 +246,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public static string Reason(JObject parameters) {
             return Read(parameters, "reason", MaxReasonLength);
+        }
+
+        /// <summary>
+        /// The client name the MCP server forwards in <c>client</c>, cleaned and cut to
+        /// <see cref="AgentActivity.MaxClientLength"/>; null when absent, blank or not a string,
+        /// because the name comes from the client and only labels the request.
+        /// </summary>
+        public static string Client(JObject parameters) {
+            var name = Clean((parameters?["client"] as JValue)?.Value as string);
+            if (string.IsNullOrEmpty(name))
+                return null;
+            if (name.Length <= AgentActivity.MaxClientLength)
+                return name;
+            var length = AgentActivity.MaxClientLength;
+            if (char.IsHighSurrogate(name[length - 1]))
+                length--;
+            return name.Substring(0, length);
         }
 
         /// <summary>

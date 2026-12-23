@@ -71,6 +71,7 @@ from pyrevit import DB, HOST_APP
 from pyrevit import PyRevitException
 from pyrevit.revit import Transaction, query
 from pyrevit.framework import AppDomain, List, System
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.compat import get_elementid_value_func
 from pyrevit.compat import get_elementid_from_value_func
@@ -794,7 +795,7 @@ def show_values(
                     sfm, schema_id, value, face_anchor, center
                 )
             except Exception as ex:
-                failed[elem_id] = str(ex)
+                failed[elem_id] = get_exception_message(ex)
                 if unit_changed:
                     removed += drop(elem_id)
                 continue

@@ -6,7 +6,6 @@ from pyrevit.coreutils.ribbon import ICON_MEDIUM
 from pyrevit import script
 from pyrevit.userconfig import user_config
 from pyrevit.revit import tabs
-from pyrevit import forms
 from pyrevit.revit import ui
 import pyrevit.extensions as exts
 
@@ -58,6 +57,8 @@ def reset_slots():
 
 
 if __name__ == "__main__":
+    from pyrevit import forms
+
     if EXEC_PARAMS.config_mode:
         selected_option = forms.CommandSwitchWindow.show(
             ["List Document Colors", "Reset Theme"], message="Select option:"

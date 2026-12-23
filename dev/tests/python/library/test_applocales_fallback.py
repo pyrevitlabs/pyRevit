@@ -238,6 +238,129 @@ class Params2ParamLocaleFileTests(unittest.TestCase):
         self.assertEqual([], unknown)
 
 
+class XamlStringCacheTests(unittest.TestCase):
+    """``get_locale_string_from_xaml`` parses each dictionary once, not per lookup."""
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        self.applocales = _load_applocales("", _LanguageType.German)
+        self.base = str(self.folder / "ui.xaml")
+
+    def _write_dictionary(self, name, strings):
+        entries = "".join(
+            '<system:String x:Key="{}">{}</system:String>'.format(key, text)
+            for key, text in strings.items()
+        )
+        (self.folder / name).write_text(
+            '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"'
+            ' xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"'
+            ' xmlns:system="clr-namespace:System;assembly=mscorlib">'
+            "{}</ResourceDictionary>".format(entries),
+            encoding="utf-8",
+        )
+
+    def _count_parses(self):
+        parse = self.applocales.ET.parse
+        counter = mock.patch.object(self.applocales.ET, "parse", side_effect=parse)
+        self.addCleanup(counter.stop)
+        return counter.start()
+
+    def test_each_file_is_parsed_once_for_many_lookups(self):
+        self._write_dictionary("ui.ResourceDictionary.de_de.xaml", {"A": "a", "B": "b"})
+        parses = self._count_parses()
+
+        for _ in range(5):
+            self.assertEqual(
+                "a", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+            self.assertEqual(
+                "b", self.applocales.get_locale_string_from_xaml(self.base, "B")
+            )
+
+        self.assertEqual(1, parses.call_count)
+
+    def test_missing_key_falls_to_english_without_reparsing(self):
+        self._write_dictionary("ui.ResourceDictionary.de_de.xaml", {"A": "a"})
+        self._write_dictionary(
+            "ui.ResourceDictionary.en_us.xaml", {"A": "A", "B": "Bee"}
+        )
+        parses = self._count_parses()
+
+        for _ in range(3):
+            self.assertEqual(
+                "Bee", self.applocales.get_locale_string_from_xaml(self.base, "B")
+            )
+        self.assertEqual(
+            "Z", self.applocales.get_locale_string_from_xaml(self.base, "Z")
+        )
+
+        self.assertEqual(2, parses.call_count)
+
+    def test_edited_file_is_read_again(self):
+        path = self.folder / "ui.ResourceDictionary.de_de.xaml"
+        self._write_dictionary(path.name, {"A": "alt"})
+        self.assertEqual(
+            "alt", self.applocales.get_locale_string_from_xaml(self.base, "A")
+        )
+
+        self._write_dictionary(path.name, {"A": "neu"})
+        later = path.stat().st_mtime + 5
+        os.utime(path, (later, later))
+
+        self.assertEqual(
+            "neu", self.applocales.get_locale_string_from_xaml(self.base, "A")
+        )
+
+    def test_unreadable_file_is_retried_on_the_next_lookup(self):
+        self._write_dictionary("ui.ResourceDictionary.de_de.xaml", {"A": "a"})
+        parse = self.applocales.ET.parse
+        failing = mock.patch.object(
+            self.applocales.ET, "parse", side_effect=OSError(24, "too many open files")
+        )
+        with failing:
+            self.assertEqual(
+                "A", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+        with mock.patch.object(self.applocales.ET, "parse", side_effect=parse):
+            self.assertEqual(
+                "a", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+
+    def test_broken_dictionary_returns_the_key_and_is_parsed_once(self):
+        (self.folder / "ui.ResourceDictionary.de_de.xaml").write_text(
+            "<oops", encoding="utf-8"
+        )
+        parses = self._count_parses()
+
+        for _ in range(3):
+            self.assertEqual(
+                "A", self.applocales.get_locale_string_from_xaml(self.base, "A")
+            )
+
+        self.assertEqual(1, parses.call_count)
+
+    def test_first_duplicate_key_wins_and_empty_text_counts_as_missing(self):
+        (self.folder / "ui.ResourceDictionary.de_de.xaml").write_text(
+            '<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"'
+            ' xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"'
+            ' xmlns:system="clr-namespace:System;assembly=mscorlib">'
+            '<system:String x:Key="A">first</system:String>'
+            '<system:String x:Key="A">second</system:String>'
+            '<system:String x:Key="Empty"></system:String>'
+            "</ResourceDictionary>",
+            encoding="utf-8",
+        )
+        self._write_dictionary("ui.ResourceDictionary.en_us.xaml", {"Empty": "English"})
+
+        self.assertEqual(
+            "first", self.applocales.get_locale_string_from_xaml(self.base, "A")
+        )
+        self.assertEqual(
+            "English", self.applocales.get_locale_string_from_xaml(self.base, "Empty")
+        )
+
+
 def _names(resolved):
     path, resources = resolved
     return Path(path).name, Path(resources).name if resources is not None else None

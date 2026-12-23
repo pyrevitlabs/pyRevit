@@ -26,6 +26,7 @@ agent_harness.run_suites(
             "agent_session_tests",
             "agent_awareness_tests",
             "agent_panel_tests",
+            "agent_admin_lock_tests",
             "agent_pipe_tests",
         )
     ]

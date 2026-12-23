@@ -25,7 +25,9 @@ internal sealed class InterpreterLifecycleRecord {
     public required string? TruthyBooleans { get; init; }
     public required string? ClassCreationHooks { get; init; }
     public required string? DefinitionSites { get; init; }
+    public required string? NamespaceRules { get; init; }
     public required string? MinusOneHashCodes { get; init; }
+    public required string? ClrModuleResync { get; init; }
     public required bool? DecoderLookupLetOtherThreadsConvert { get; init; }
     public required IReadOnlyDictionary<string, string> ScriptOutputConversions { get; init; }
 }
@@ -291,6 +293,27 @@ internal static class InterpreterLifecycleProbe {
         observed.append(str(TruthinessTarget.Ask(Func[bool](lambda: None))))
         sys.pyrevit_truthy = "|".join(observed)
         """;
+    private const string ClrModuleResyncProbe = """
+        import clr
+        import sys
+
+        saved = clr._available_namespaces
+        del clr._available_namespaces
+        try:
+            __import__("System.Timers")
+            without = "imported"
+        except Exception as ex:
+            without = type(ex).__name__
+        try:
+            clr.AddReference("System")
+            restored = hasattr(clr, "_available_namespaces")
+            timers = __import__("System.Timers", fromlist=["Timer"])
+            imported = timers.Timer.__name__
+        finally:
+            if not hasattr(clr, "_available_namespaces"):
+                clr._available_namespaces = saved
+        sys.pyrevit_clr_resync = "|".join([without, str(restored), imported])
+        """;
     private const string MinusOneHashProbe = """
         import clr
         import sys
@@ -381,6 +404,44 @@ internal static class InterpreterLifecycleProbe {
         ])
         """;
 
+    private const string NamespaceRulesProbe = """
+        import clr
+        import sys
+        from System import IDisposable, String
+        from System.ComponentModel import Component
+
+        def per_run(run_id):
+            class PerRunProbe(IDisposable):
+                __namespace__ = run_id
+
+                def Dispose(self):
+                    pass
+
+            return clr.GetClrType(PerRunProbe)
+
+        def literal():
+            class LiteralProbe(IDisposable):
+                __namespace__ = "pyrevit.tests.rules"
+
+                def Dispose(self):
+                    pass
+
+            return clr.GetClrType(LiteralProbe)
+
+        def derived(namespaced):
+            body = {"ToString": lambda self: "python override"}
+            if namespaced:
+                body["__namespace__"] = "pyrevit.tests.rules.derived"
+            return type("DerivedProbe", (Component,), body)()
+
+        sys.pyrevit_namespace_rules = "|".join([
+            str(per_run("dXVpZA+/==").Equals(per_run("bmV4dA+/=="))),
+            str(literal().Equals(literal())),
+            String.Format("{0}", derived(False)),
+            String.Format("{0}", derived(True)),
+        ])
+        """;
+
     private const string AdoptUserLocale =
         "import locale; locale.setlocale(locale.LC_CTYPE, 'English_United States.1252')";
 
@@ -410,7 +471,9 @@ internal static class InterpreterLifecycleProbe {
         string? truthyBooleans = Run(TruthyBooleanProbe, "__import__('sys').pyrevit_truthy");
         string? classCreationHooks = Run(ClassCreationHooksProbe, "__import__('sys').pyrevit_hooks");
         string? definitionSites = Run(DefinitionSiteProbe, "__import__('sys').pyrevit_sites");
+        string? namespaceRules = Run(NamespaceRulesProbe, "__import__('sys').pyrevit_namespace_rules");
         string? minusOneHashes = Run(MinusOneHashProbe, "__import__('sys').pyrevit_minus_one_hash");
+        string? clrModuleResync = Run(ClrModuleResyncProbe, "__import__('sys').pyrevit_clr_resync");
         bool? decoderLookup = ObserveDecoderLookup();
         IReadOnlyDictionary<string, string> conversions = ScriptOutputConversionProbe.Observe();
 
@@ -460,7 +523,9 @@ internal static class InterpreterLifecycleProbe {
             TruthyBooleans = truthyBooleans,
             ClassCreationHooks = classCreationHooks,
             DefinitionSites = definitionSites,
+            NamespaceRules = namespaceRules,
             MinusOneHashCodes = minusOneHashes,
+            ClrModuleResync = clrModuleResync,
             DecoderLookupLetOtherThreadsConvert = decoderLookup,
             ScriptOutputConversions = conversions,
         };

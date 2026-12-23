@@ -21,7 +21,7 @@ The pyRevit and pyRevitTools buttons, windows and messages are translated into t
 | Russian | `ru` |
 | Brazilian Portuguese | `pt_br` |
 
-Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, which work too, but stick to the Region Settings code so the files are easy to find.
+Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, which work too, but stick to the Region Settings code so the files are easy to find.
 
 ## Where translations are stored
 
@@ -146,6 +146,8 @@ def _t(key):
 
 forms.alert(_t("no_sloped_roofs"), exitscript=True)
 ```
+
+The helper reads each dictionary file once and reuses it until the file changes, so looking up every string through it is cheap.
 
 `resources.xaml` itself does not have to exist: its path only tells pyRevit where to find the `resources.ResourceDictionary.<code>.xaml` files. See the **Find Range Of Roof Slopes** bundle for a complete example.
 

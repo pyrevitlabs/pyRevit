@@ -36,9 +36,13 @@ How to run each check and when it counts as passed: [docs/release-qualification.
 **Install and upgrade** (machine without a development clone; for a hotfix, on the draft release)
 
 - [ ] Fresh install, per user and for all users: no Unsigned Add-In dialog, tab loads, candidate version shown
-- [ ] Upgrade over the previous release keeps the config and a third-party extension
+- [ ] Upgrade over the previous release keeps the config and a third-party extension, and a bundle the candidate removed or renamed is gone
+- [ ] Installer, for pyRevit and for the CLI, run with `/DIR=` into an existing folder that is not a pyRevit install and holds `bin\keep-me.txt`: the file is still there afterwards
+- [ ] Per-user installer over an all-users install, and the reverse, for pyRevit and for the CLI: the installer stops and names the existing install folder
 - [ ] CLI installer, alone and next to a full install: the new `pyrevit` is first on `PATH`
-- [ ] Uninstall removes the manifests and Revit starts without pyRevit
+- [ ] Start Revit after the CLI `.exe` installer ran next to a full install, and after it ran alone: next to a full install, Revit starts and loads pyRevit; alone, the installer adds no add-in manifest, so Revit starts without pyRevit and nothing is expected to load
+- [ ] Start Revit after the CLI `.msi` ran next to a full install that loaded pyRevit before the `.msi`: the `.msi` runs `detach --all` without checking for a full install, so Revit starts without pyRevit and nothing is expected to load; this does not fail qualification; the outcome is recorded
+- [ ] Uninstall, from an install whose add-in manifests are still present (not one the CLI `.msi` already detached): removes the manifests and Revit starts without pyRevit
 
 **Revit years**
 

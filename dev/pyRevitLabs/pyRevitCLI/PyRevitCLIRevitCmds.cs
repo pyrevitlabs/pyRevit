@@ -242,7 +242,12 @@ namespace pyRevitCLI {
                     }
                     targetExtensions.AddRange(PyRevitExtensions.GetInstalledExtensions());
 
+                    var searchedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (PyRevitExtension ext in targetExtensions) {
+                        if (!searchedPaths.Add(ext.InstallPath.ToComparablePath() ?? ext.InstallPath)) {
+                            logger.Debug("Already searched for run command in: \"{0}\"", ext.InstallPath);
+                            continue;
+                        }
                         logger.Debug("Searching for run command in: \"{0}\"", ext.ToString());
                         if (ext.Type == PyRevitExtensionTypes.UIExtension) {
                             try {
@@ -293,6 +298,8 @@ namespace pyRevitCLI {
                 Console.WriteLine(string.Format("Working Directory: \"{0}\"", execEnv.WorkingDirectory));
                 Console.WriteLine(string.Format("Journal File: \"{0}\"", execEnv.JournalFile));
                 Console.WriteLine(string.Format("Manifest File: \"{0}\"", execEnv.PyRevitRunnerManifestFile));
+                if (execEnv.LoaderManifestFile != null)
+                    Console.WriteLine(string.Format("Loader Manifest File: \"{0}\"", execEnv.LoaderManifestFile));
                 Console.WriteLine(string.Format("Log File: \"{0}\"", execEnv.LogFile));
                 // report whether the env was purge or not
                 if (execEnv.Purged)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.DB.ExtensibleStorage;
 using pyRevitLabs.Json.Linq;
 
 namespace Autodesk.Revit.DB {
@@ -11,6 +12,7 @@ namespace Autodesk.Revit.DB {
     internal sealed class ElementId { public long Value { get; set; } = 1; }
     internal sealed class Category { public string Name { get; set; } }
     internal class Element {
+        public ElementId Id { get; set; }
         public Category Category { get; set; }
         public string Name { get; set; }
     }
@@ -26,6 +28,21 @@ namespace Autodesk.Revit.DB {
         public bool IsReadOnly { get; set; }
         public bool IsModifiable { get; set; }
         public bool IsModified { get; set; }
+        public bool IsWorkshared { get; set; }
+        public bool IsDetached { get; set; }
+        public Stack<string> UndoStack { get; } = new Stack<string>();
+        public Dictionary<string, ElementId> CreatedByUndoEntry { get; } = new Dictionary<string, ElementId>();
+        public bool ThrowOnDataStorageCreate { get; set; }
+        public int DataStorageCreated { get; set; }
+        public Action<ElementId> OnDataStorageCreated { get; set; }
+        public bool ThrowOnDelete { get; set; }
+        public ICollection<ElementId> Delete(ElementId id) {
+            if (ThrowOnDelete)
+                throw new InvalidOperationException("Delete failed.");
+            Deleted.Add(id);
+            return new[] { id };
+        }
+        public Action<IList<string>> GroupRolledBack { get; set; }
         public bool HasView { get; set; }
         public bool CloseSucceeds { get; set; } = true;
         public bool ThrowOnRollback { get; set; }
@@ -68,6 +85,13 @@ namespace Autodesk.Revit.DB {
             document.RollbackCalls++;
             if (document.ThrowOnRollback)
                 throw new InvalidOperationException("Rollback failed.");
+            if (document.RollbackStatus == TransactionStatus.RolledBack && document.UndoStack.Count > 0) {
+                foreach (var entry in document.UndoStack)
+                    if (document.CreatedByUndoEntry.TryGetValue(entry, out var created))
+                        document.Deleted.Add(created);
+                document.GroupRolledBack?.Invoke(new List<string>(document.UndoStack));
+                document.UndoStack.Clear();
+            }
             return status = document.RollbackStatus;
         }
         public TransactionStatus Assimilate() {
@@ -139,12 +163,31 @@ namespace Autodesk.Revit.DB {
         public void DeleteWarning(FailureMessage message) { DeletedWarnings.Add(message); }
     }
 }
+namespace Autodesk.Revit.DB.ExtensibleStorage {
+    internal sealed class DataStorage : Element {
+        public static DataStorage Create(Document document) {
+            if (document.ThrowOnDataStorageCreate)
+                throw new InvalidOperationException("DataStorage creation failed.");
+            var element = new DataStorage { Id = new ElementId() };
+            document.Elements[element.Id] = element;
+            var undoEntry = "DataStorage " + document.Elements.Count;
+            document.UndoStack.Push(undoEntry);
+            document.CreatedByUndoEntry[undoEntry] = element.Id;
+            document.DataStorageCreated++;
+            document.OnDataStorageCreated?.Invoke(element.Id);
+            return element;
+        }
+    }
+}
 namespace Autodesk.Revit.Exceptions {
     internal class ApplicationException : Exception {
         public ApplicationException(string message) : base(message) { }
     }
 }
 namespace Autodesk.Revit.DB.Events {
+    internal enum UndoOperation {
+        TransactionCommitted, TransactionRolledBack, TransactionGroupRolledBack, TransactionUndone, TransactionRedone
+    }
     internal class RevitAPIPreEventArgs : EventArgs {
         public bool Cancellable { get; set; } = true;
         public bool Cancelled { get; private set; }
@@ -168,11 +211,13 @@ namespace Autodesk.Revit.DB.Events {
         public IEnumerable<ElementId> Added { get; set; } = new[] { new ElementId() };
         public IEnumerable<ElementId> Deleted { get; set; } = new ElementId[0];
         public IEnumerable<ElementId> Modified { get; set; } = new ElementId[0];
+        public UndoOperation Operation { get; set; } = UndoOperation.TransactionCommitted;
+        public IEnumerable<string> Names { get; set; } = new[] { "Test transaction" };
         public Document GetDocument() => Document;
         public IEnumerable<ElementId> GetAddedElementIds() => Added;
         public IEnumerable<ElementId> GetDeletedElementIds() => Deleted;
         public IEnumerable<ElementId> GetModifiedElementIds() => Modified;
-        public IEnumerable<string> GetTransactionNames() => new[] { "Test transaction" };
+        public IEnumerable<string> GetTransactionNames() => Names;
     }
     internal sealed class FailuresProcessingEventArgs : EventArgs {
         private readonly FailuresAccessor accessor;
@@ -212,12 +257,30 @@ namespace Autodesk.Revit.ApplicationServices {
             Document document,
             IEnumerable<ElementId> added = null,
             IEnumerable<ElementId> deleted = null,
-            IEnumerable<ElementId> modified = null) {
+            IEnumerable<ElementId> modified = null,
+            string transaction = "Test transaction") {
+            document.UndoStack.Push(transaction);
+            document.GroupRolledBack = names => RaiseGroupRolledBack(document, names);
             DocumentChanged?.Invoke(this, new DocumentChangedEventArgs {
                 Document = document,
                 Added = added ?? new[] { new ElementId() },
                 Deleted = deleted ?? new ElementId[0],
                 Modified = modified ?? new ElementId[0],
+                Names = new[] { transaction },
+            });
+        }
+        public void ClearUndoHistory(Document document) => document.UndoStack.Clear();
+        public void RollBackGroup(Document document, int transactions, params string[] listedAs) {
+            for (var index = 0; index < transactions; index++)
+                document.UndoStack.Pop();
+            RaiseGroupRolledBack(document, listedAs);
+        }
+        private void RaiseGroupRolledBack(Document document, IList<string> names) {
+            DocumentChanged?.Invoke(this, new DocumentChangedEventArgs {
+                Document = document,
+                Added = new ElementId[0],
+                Operation = UndoOperation.TransactionGroupRolledBack,
+                Names = names,
             });
         }
         public FailureProcessingResult? ProcessFailures(FailuresAccessor accessor) {
@@ -296,6 +359,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 namespace pyRevitLabs.PyRevit {
     internal static class PyRevitConfigs {
         public static string GetAgentEngine() => "ironpython";
+        public static bool IsAgentKeyManaged(string key) => false;
+    }
+    internal static class PyRevitConsts {
+        public const string ConfigsAgentEngineKey = "engine";
     }
 }
 namespace pyRevitLabs.NLog {
