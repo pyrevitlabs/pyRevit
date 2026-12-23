@@ -1586,4 +1586,45 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
     }
+    /// <summary>
+    /// Hides ribbon tabs by intercepting PropertyChanged on each target
+    /// RibbonTab data object. When Revit sets IsVisible=true during a
+    /// view switch, the callback fires synchronously and overrides it
+    /// back to false — before the WPF layout pass renders.
+    /// Tabs added to the ribbon or retitled while hiding is active, such as
+    /// tabs built later during startup, are hidden when their title is listed.
+    /// A hidden tab is shown again when it gets a title that is not listed.
+    /// 
+    /// Called from MinifyUI smartbutton via pyrevit.runtime.types.
+    /// </summary>
+    public static class RibbonTabVisibilityUtils {
+        private static readonly RibbonTabHider<Autodesk.Windows.RibbonTab> _hider
+            = new RibbonTabHider<Autodesk.Windows.RibbonTab>(
+                tab => tab.Title,
+                tab => tab.IsVisible,
+                (tab, visible) => tab.IsVisible = visible);
+
+        /// <summary>
+        /// True from a <see cref="StartHidingTabs"/> call with at least one title until
+        /// <see cref="StopHidingTabs"/>.
+        /// </summary>
+        public static bool IsHidingTabs => _hider.IsHiding;
+
+        /// <summary>
+        /// Hides the ribbon tabs that have one of the given titles and keeps them hidden, including
+        /// tabs added or retitled later. Replaces any hiding already active.
+        /// </summary>
+        /// <param name="tabTitles">Tab titles to hide. An empty sequence only stops active hiding.</param>
+        public static void StartHidingTabs(IEnumerable<string> tabTitles) {
+            _hider.Start(tabTitles, Autodesk.Windows.ComponentManager.Ribbon.Tabs);
+        }
+
+        /// <summary>
+        /// Stops watching the ribbon and shows the tabs that hiding made invisible. Tabs that were
+        /// already invisible stay that way.
+        /// </summary>
+        public static void StopHidingTabs() {
+            _hider.Stop();
+        }
+    }
 }
