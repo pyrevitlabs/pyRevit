@@ -29,6 +29,7 @@ import time
 import tokenize
 import traceback
 import types
+from collections import OrderedDict
 from itertools import compress
 
 try:
@@ -38,6 +39,7 @@ except ImportError:
 
 import System
 
+from pyrevit import agent as run_guard
 from pyrevit.api import DB, UI
 from pyrevit.compat import IRONPY, PY2, get_elementid_value_func
 
@@ -325,6 +327,15 @@ class _WorkspaceLoopGuard(object):
     stops loops inside workspace code. Everything outside the workspace,
     pyrevitlib and rpw included, imports as usual and stays unguarded.
 
+    A top-level workspace module never shadows a module that another
+    ``sys.meta_path`` finder or an earlier ``sys.path`` entry (a folder, a ZIP
+    file) can already resolve, whatever form that module has: the hook hands
+    the import to that provider, returning its spec or loader, so the result
+    does not depend on where the provider sits in ``sys.meta_path``. The
+    standard library, which some engines serve from archives or a resource
+    importer, behind a path finder that would find the workspace first, is
+    covered that way.
+
     Note:
         Both the PEP 302 protocol (``find_module``/``load_module``, IronPython
         2.7) and the PEP 451 one (``find_spec``/``exec_module``) are
@@ -361,6 +372,57 @@ class _WorkspaceLoopGuard(object):
                 return found if self._is_workspace_file(found[0]) else None
         return None
 
+    def _provided_elsewhere(self, fullname):
+        for finder in list(sys.meta_path):
+            if finder is not self:
+                found = self._ask(finder, fullname, True)
+                if found is not None:
+                    return found
+        import pkgutil
+
+        for entry in list(sys.path):
+            if not entry or not isinstance(entry, str):
+                continue
+            if _is_under(op.join(op.abspath(entry), "x"), self._root):
+                break
+            try:
+                importer = pkgutil.get_importer(entry)
+            except Exception:
+                continue
+            found = None if importer is None else self._ask(importer, fullname, False)
+            if found is not None:
+                return found
+        return None
+
+    def _ask(self, provider, fullname, is_finder):
+        try:
+            if hasattr(provider, "find_spec"):
+                found = (
+                    provider.find_spec(fullname, None)
+                    if is_finder
+                    else provider.find_spec(fullname)
+                )
+            elif hasattr(provider, "find_module"):
+                found = (
+                    provider.find_module(fullname, None)
+                    if is_finder
+                    else provider.find_module(fullname)
+                )
+            else:
+                return None
+        except Exception:
+            return None
+        if found is None or getattr(found, "loader", found) is None:
+            return None
+        origin = getattr(found, "origin", None) or getattr(found, "filename", None)
+        if origin is None:
+            loader = getattr(found, "loader", found)
+            try:
+                origin = loader.get_filename(fullname)
+            except Exception:
+                origin = None
+        return None if self._is_workspace_file(origin) else found
+
     def _is_workspace_file(self, filename):
         return _is_under(filename, self._root) and not any(
             _is_under(filename, prefix) for prefix in self._libraries
@@ -373,12 +435,19 @@ class _WorkspaceLoopGuard(object):
     def find_module(self, fullname, path=None):
         if not self._locate(fullname, path):
             return None
+        if path is None:
+            provided = self._provided_elsewhere(fullname)
+            if provided is not None:
+                return getattr(provided, "loader", provided)
         self._paths[fullname] = path
         return self
 
     def load_module(self, fullname):
         filename, is_package = self._locate(fullname, self._paths.pop(fullname, None))
-        module = types.ModuleType(fullname)
+        module = sys.modules.get(fullname)
+        created = module is None
+        if created:
+            module = types.ModuleType(fullname)
         module.__file__ = filename
         module.__loader__ = self
         if is_package:
@@ -390,7 +459,8 @@ class _WorkspaceLoopGuard(object):
         try:
             self.exec_module(module)
         except BaseException:
-            sys.modules.pop(fullname, None)
+            if created:
+                sys.modules.pop(fullname, None)
             raise
         return module
 
@@ -399,6 +469,13 @@ class _WorkspaceLoopGuard(object):
         if not located:
             return None
         import importlib.util
+
+        if path is None:
+            provided = self._provided_elsewhere(fullname)
+            if provided is not None:
+                if hasattr(provided, "loader"):
+                    return provided
+                return importlib.util.spec_from_loader(fullname, provided)
 
         filename, is_package = located
         return importlib.util.spec_from_file_location(
@@ -1138,7 +1215,7 @@ def run(context):
         ``workspace`` folder get the same loop rewrite through an import hook
         (:class:`_WorkspaceLoopGuard`) that lives only as long as the run.
         On IronPython, a run with no trace function
-        (see ``docs/agent-runtime.md``) has no check outside loop headers, so
+        (see ``docs/agents/scripts.md``) has no check outside loop headers, so
         a callback passed to ``map``, ``filter`` or ``sorted`` over an endless
         iterable is not stopped.
 
@@ -1159,7 +1236,7 @@ def run(context):
 
     Warning:
         When ``context.Reckless`` is true (``[agent] reckless``, see
-        ``docs/agent-runtime.md``), none of the above applies: the source is
+        ``docs/agents/approval.md``), none of the above applies: the source is
         compiled as submitted, no watchdog starts, no trace function is
         installed, and ``context.TimeoutSeconds`` is not enforced at all, so a
         runaway loop blocks Revit until the process is ended. Transactions
@@ -1190,12 +1267,14 @@ def run(context):
     saved_stderr = sys.stderr
     sys.stdout = captured
     sys.stderr = captured
+    run_guard.begin_run()
     failed = False
     workspace = None
     workspace_guard = None
     workspace_folder = context.Workspace
     namespace = None
     left_open = 0
+    unresolved = []
     reckless = bool(getattr(context, "Reckless", False))
     timeout_s = None if reckless else getattr(context, "TimeoutSeconds", None)
     state = {
@@ -1290,8 +1369,11 @@ def run(context):
             serialized = None
             if not failed and "result" in namespace:
                 try:
+                    result = namespace["result"]
+                    if PY2:
+                        result = _utf8_bytes_as_text(result)
                     serialized = json.dumps(
-                        namespace["result"],
+                        result,
                         default=_to_jsonable,
                         ensure_ascii=False,
                     )
@@ -1329,12 +1411,20 @@ def run(context):
             error_type, message = _describe_error(ex)
             context.SetError(error_type, message, _format_script_traceback())
     finally:
+        undetached = run_guard.end_run()
+        if undetached:
+            print(
+                "[pyRevit agent] Could not detach {} event handler(s) the script "
+                "subscribed.".format(undetached)
+            )
         if workspace_guard is not None:
             sys.meta_path[:] = [
                 finder for finder in sys.meta_path if finder is not workspace_guard
             ]
         if namespace is not None:
-            left_open = _roll_back_open_transactions(namespace, tracked_transactions)
+            left_open, unresolved = _roll_back_open_transactions(
+                namespace, tracked_transactions
+            )
         _TRANSACTION_RANKS.clear()
         _UNTRACKED_TYPES.clear()
         _TRACKED_TYPES.clear()
@@ -1347,6 +1437,9 @@ def run(context):
         context.SetOutput(captured.getvalue())
         phases.lap("cleanup")
 
+    if unresolved:
+        _report_unresolved_rollbacks(context, unresolved)
+        return
     if left_open and not failed:
         context.SetError(
             "transaction_left_open",
@@ -1409,21 +1502,75 @@ def _roll_back_open_transactions(namespace, tracked_transactions):
     ``pyrevit.revit.Transaction``. A reckless run records nothing while it
     executes, so only the globals are inspected.
 
+    Only a ``RollBack()`` that returns ``TransactionStatus.RolledBack`` counts
+    as rolled back. Revit returns ``Pending`` while failure handling for the
+    transaction is unfinished; the runner never waits for it.
+
     Returns:
-        int: how many transactions were rolled back.
+        tuple: how many transactions were rolled back, and a description of
+        each one that was not, with the status Revit returned or the error
+        ``RollBack()`` raised.
     """
     found = tracked_transactions
     for value in _reachable_values(namespace):
         _track_transaction(value, found)
     rolled_back = 0
+    unresolved = []
     for _, transaction in sorted(found.values(), key=lambda item: item[0]):
         try:
-            if transaction.HasStarted() and not transaction.HasEnded():
-                transaction.RollBack()
-                rolled_back += 1
+            if not transaction.HasStarted() or transaction.HasEnded():
+                continue
         except Exception:
-            pass
-    return rolled_back
+            continue
+        try:
+            status = transaction.RollBack()
+        except Exception as ex:
+            unresolved.append(
+                "{} raised {}".format(
+                    _describe_transaction(transaction), _exception_text(ex)
+                )
+            )
+            continue
+        if status == DB.TransactionStatus.RolledBack:
+            rolled_back += 1
+        else:
+            unresolved.append(
+                "{} returned {}".format(_describe_transaction(transaction), status)
+            )
+    return rolled_back, unresolved
+
+
+def _describe_transaction(transaction):
+    kind = type(transaction).__name__
+    try:
+        name = transaction.GetName()
+    except Exception:
+        return kind
+    return "{} '{}'".format(kind, _safe_text(name))
+
+
+def _report_unresolved_rollbacks(context, unresolved):
+    """Fail the run with the transactions Revit did not roll back.
+
+    Replaces any earlier error, because an unfinished rollback leaves the
+    model's state unknown, and keeps that error's type and message in the
+    new message.
+    """
+    message = (
+        "Revit did not roll back {} transaction(s) the script left open: {}. "
+        "The host still rolls back the run; its 'decision' says whether that "
+        "completed.".format(len(unresolved), "; ".join(unresolved))
+    )
+    earlier_type = getattr(context, "ErrorType", None)
+    if earlier_type:
+        message += " The script had already failed with {}: {}".format(
+            earlier_type, getattr(context, "ErrorMessage", None)
+        )
+    context.SetError(
+        "transaction_rollback_failed",
+        message,
+        getattr(context, "ErrorTraceback", None),
+    )
 
 
 def _track_frame_transactions(frame, transactions):
@@ -1647,21 +1794,32 @@ def _implementation():
 
 def _build_namespace(context):
     uiapp = context.UIApp
-    uidoc = uiapp.ActiveUIDocument
     return {
         "__name__": "__main__",
         "uiapp": uiapp,
         "app": uiapp.Application,
-        "uidoc": uidoc,
-        "doc": uidoc.Document if uidoc else None,
+        "uidoc": context.UIDocument,
+        "doc": context.Document,
         "DB": DB,
         "UI": UI,
         "inputs": json.loads(context.InputsJson or "{}"),
+        "export_dir": getattr(context, "ExportDir", None),
     }
 
 
 def _enter_workspace(workspace):
-    """Put the agent's workspace folder on sys.path with its modules unloaded.
+    """Append the agent's workspace folder to sys.path with its modules unloaded.
+
+    The folder goes last so a workspace module can't shadow a standard library
+    or pyRevit module of the same name. An entry that is already on
+    ``sys.path``, from an earlier run, a script or ``PYTHONPATH``, is moved to
+    the end for the run and put back by :func:`_leave_workspace`, right after
+    the entry that preceded it.
+
+    Returns:
+        A token for :func:`_leave_workspace`: ``(workspace, moved)``, where
+        ``moved`` lists the ``(preceding_entry, entry)`` pairs taken out of
+        ``sys.path`` in their original order, or None when no workspace is set.
 
     The script engine is reused between runs, so a module imported from the
     workspace would otherwise keep the code of the first run that imported
@@ -1671,10 +1829,20 @@ def _enter_workspace(workspace):
     if not workspace:
         return None
     _unload_modules_under(workspace)
-    added = workspace not in sys.path
-    if added:
-        sys.path.insert(0, workspace)
-    return workspace if added else None
+    root = _folder_prefix(workspace)
+    original = list(sys.path)
+    moved = [
+        (original[index - 1] if index else None, entry)
+        for index, entry in enumerate(original)
+        if isinstance(entry, str) and entry and _folder_prefix(entry) == root
+    ]
+    sys.path[:] = [
+        entry
+        for entry in original
+        if not (isinstance(entry, str) and entry and _folder_prefix(entry) == root)
+    ]
+    sys.path.append(workspace)
+    return workspace, moved
 
 
 def _is_under(module_file, root):
@@ -1688,6 +1856,7 @@ def _is_under(module_file, root):
     if not isinstance(module_file, str) or not op.isabs(module_file):
         return False
     try:
+        root = op.normcase(op.abspath(root)).rstrip("/\\") + op.sep
         return (op.normcase(op.abspath(module_file)) + op.sep).startswith(root)
     except Exception:
         return False
@@ -1729,8 +1898,10 @@ def _unload_modules_under(folder):
     nested = _library_prefixes(root)
 
     def in_workspace(path):
-        return _is_under(path, root) and not any(
-            _is_under(path, prefix) for prefix in nested
+        return (
+            _is_under(path, root)
+            and not any(_is_under(path, prefix) for prefix in nested)
+            and not _is_runtime_module(path)
         )
 
     def from_workspace(module):
@@ -1756,8 +1927,23 @@ def _namespace_folders(module):
         return []
 
 
-def _leave_workspace(workspace, added_to_path):
-    """Unload the workspace's modules and drop the ``sys.path`` entry the run added.
+def _is_runtime_module(module_file):
+    prefixes = (
+        getattr(sys, "prefix", None),
+        getattr(sys, "base_prefix", None),
+        getattr(sys, "exec_prefix", None),
+        getattr(sys, "base_exec_prefix", None),
+    )
+    return any(_is_under(module_file, prefix) for prefix in prefixes if prefix)
+
+
+def _leave_workspace(workspace, token):
+    """Unload the workspace's modules and restore ``sys.path`` as it was before the run.
+
+    ``token`` is what :func:`_enter_workspace` returned: the entry the run
+    appended is removed and each entry it moved is put back right after the
+    entry that preceded it, at the front when it was first, or at the end
+    when that entry is gone.
 
     A module left loaded would shadow a module of the same name in a different
     workspace folder on a later run, since ``import`` returns the cached module
@@ -1765,12 +1951,77 @@ def _leave_workspace(workspace, added_to_path):
     """
     if workspace:
         _unload_modules_under(workspace)
-    if added_to_path and added_to_path in sys.path:
-        sys.path.remove(added_to_path)
+    if token:
+        appended, moved = token
+        for index in range(len(sys.path) - 1, -1, -1):
+            if sys.path[index] == appended:
+                del sys.path[index]
+                break
+        for preceding, entry in moved:
+            if preceding is None:
+                sys.path.insert(0, entry)
+            elif preceding in sys.path:
+                sys.path.insert(sys.path.index(preceding) + 1, entry)
+            else:
+                sys.path.append(entry)
 
 
 def _elementid_value(element_id):
     return int(_elementid_value_raw(element_id))
+
+
+def _utf8_bytes_as_text(value, parents=()):
+    r"""Return the result with IronPython 2 UTF-8 byte strings read as text.
+
+    IronPython 2 has a single string type, so ``text.encode("utf-8")`` and
+    ``open(path).read()`` give a ``str`` with one character per UTF-8 byte,
+    which ``ensure_ascii=False`` would write out as mojibake (issue #4279).
+    A string that is not valid UTF-8 is already text, like the non-ASCII
+    names of issue #3812, and is kept as it is.
+
+    Warning:
+        Text whose characters all fall below U+0100 and also form valid
+        UTF-8 is decoded too, since IronPython 2 cannot tell it from bytes.
+        An uppercase Latin-1 letter followed by a non-breaking space is one
+        such case: ``u"\u00d8\u00a0100"`` comes back as ``u"\u0620100"``.
+
+    Note:
+        Only strings inside dicts, lists, tuples, sets and generators are
+        visited. .NET collections hold UTF-16 text and are left alone. Only
+        string keys are decoded, an ``OrderedDict`` keeps its order, and two
+        keys that decode to the same text raise ``ValueError``. A container
+        that holds itself is returned unchanged, so ``json.dumps`` still
+        reports the circular reference.
+    """
+    if isinstance(value, _TEXT_TYPES):
+        try:
+            return value.decode("utf-8")
+        except UnicodeError:
+            return value
+    if isinstance(value, types.GeneratorType):
+        value = list(value)
+    if not isinstance(value, (dict, list, tuple, set, frozenset)):
+        return value
+    if id(value) in parents:
+        return value
+    parents = parents + (id(value),)
+    if isinstance(value, dict):
+        return _dict_with_utf8_bytes_as_text(value, parents)
+    return [_utf8_bytes_as_text(item, parents) for item in value]
+
+
+def _dict_with_utf8_bytes_as_text(value, parents):
+    decoded = OrderedDict() if isinstance(value, OrderedDict) else {}
+    for key, item in value.items():
+        if isinstance(key, _TEXT_TYPES):
+            key = _utf8_bytes_as_text(key, parents)
+        if key in decoded:
+            raise ValueError(
+                "Two result keys are both {!r} once UTF-8 byte strings are "
+                "read as text".format(key)
+            )
+        decoded[key] = _utf8_bytes_as_text(item, parents)
+    return decoded
 
 
 def _to_jsonable(value):
@@ -1821,7 +2072,7 @@ def _describe_error(ex):
     its InnerException chain. The agent can only fix what it can read.
     """
     error_type = type(ex).__name__
-    message = _safe_text(ex)
+    message = _exception_text(ex)
     clr_exception = _clr_exception(ex)
     if clr_exception is None:
         return error_type, message
@@ -1829,9 +2080,12 @@ def _describe_error(ex):
     chain = []
     current = clr_exception
     while current is not None and len(chain) < _MAX_INNER_EXCEPTIONS:
-        chain.append(
-            "%s: %s" % (current.GetType().FullName, _safe_text(current.Message))
-        )
+        text = _safe_text(current.Message)
+        type_name = current.GetType().FullName
+        if text and text in message:
+            chain.append(type_name)
+        else:
+            chain.append("%s: %s" % (type_name, text or current.GetType().Name))
         current = current.InnerException
 
     if error_type in _GENERIC_ERROR_TYPES:
@@ -1899,6 +2153,23 @@ def _drop_runner_frames(summary, seen):
 _RUNNER_FILENAME = _format_script_traceback.__code__.co_filename
 
 
+def _exception_text(ex):
+    """Return the error text of ``ex`` without a .NET stack trace.
+
+    Uses ``pyrevit.coreutils.get_exception_message``, which appends the
+    InnerException chain. The import is lazy so this module stays loadable
+    without ``pyrevit.coreutils`` (the runner is exercised host-free with only
+    ``pyrevit.api`` and ``pyrevit.compat`` stubbed); any failure falls back to
+    ``_safe_text``.
+    """
+    try:
+        from pyrevit.coreutils import get_exception_message
+
+        return get_exception_message(ex)
+    except Exception:
+        return _safe_text(ex)
+
+
 def _safe_text(value):
     if isinstance(value, type("")):
         return value
@@ -1941,6 +2212,8 @@ class _WarmUpContext(object):
     TimeoutSeconds = 60
     Reckless = False
     InputsJson = "{}"
+    UIDocument = None
+    Document = None
 
     def __init__(self):
         self.UIApp = _NoApplication()
@@ -1963,7 +2236,7 @@ def warm_up():
     """Run a small script through :func:`run` so the first agent run finds the runner ready.
 
     The agent host calls this once per session load, after the first request
-    an agent sends (see ``docs/agent-runtime.md``). The script goes through
+    an agent sends (see ``docs/agent-runtime-guard.md``). The script goes through
     source rewriting, compilation, loop guards, transaction recording, the
     watchdog, result serialization and the rollback scan, against a context
     with no Revit application: it reads no document, starts no transaction

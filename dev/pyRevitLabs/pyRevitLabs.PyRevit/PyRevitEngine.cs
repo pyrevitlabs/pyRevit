@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 
 using pyRevitLabs.Common.Extensions;
+using pyRevitLabs.TargetApps.Revit;
 
 namespace pyRevitLabs.PyRevit {
     public class PyRevitEngineVersion {
@@ -75,5 +76,23 @@ namespace pyRevitLabs.PyRevit {
         }
 
         public string Description { get; private set; }
+
+        /// <summary>
+        /// Writes the standard pyRevit loader manifest for this engine into <paramref name="directory"/>.
+        /// </summary>
+        /// <returns>The path of the written <c>pyRevit.addin</c>.</returns>
+        internal string WriteLoaderManifest(int revitYear, string directory) {
+            var fileName = PyRevitConsts.AddinFileName + ".addin";
+            RevitAddons.CreateManifestFile(
+                revitYear,
+                fileName,
+                PyRevitConsts.AddinName,
+                AssemblyPath,
+                PyRevitConsts.AddinId,
+                PyRevitConsts.AddinClassName,
+                PyRevitConsts.VendorId,
+                addinPath: directory);
+            return System.IO.Path.Combine(directory, fileName);
+        }
     }
 }

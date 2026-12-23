@@ -17,6 +17,8 @@ using pyRevitLabs.Common;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
+using PyRevitLabs.PyRevit.Runtime.Agent;
+
 namespace pyRevitCLI {
     /// <summary>
     /// A running Revit whose pyRevit agent host registered itself under
@@ -36,12 +38,30 @@ namespace pyRevitCLI {
         public string EngineVersion { get; set; }
         public string Commit { get; set; }
 
+        /// <summary>Commit the runtime binaries were built from; null when the host did not record it.</summary>
+        public string BinCommit { get; set; }
+
+        /// <summary>True when the binaries were built from another commit than the clone, so a rebuild is due.</summary>
+        public bool BinStale { get; set; }
+
         /// <summary>Git branch of the clone, or the branch its image was deployed from; null when the host did not record it.</summary>
         public string Branch { get; set; }
         public string ConfigRoot { get; set; }
 
         /// <summary>True for a session started by <c>pyrevit launch</c> rather than through the shared attachment.</summary>
         public bool PerLaunch { get; set; }
+
+        /// <summary>
+        /// Replaces the clone commit and binary fields recorded at startup with the live ones from a
+        /// <c>ping</c> answered with <c>identity</c>. A host that does not send them keeps the recorded values.
+        /// </summary>
+        public void Refresh(JObject pong) {
+            if (pong == null || !pong.ContainsKey("commit"))
+                return;
+            Commit = pong.Value<string>("commit");
+            BinCommit = pong.Value<string>("bin_commit");
+            BinStale = pong.Value<bool?>("bin_stale") ?? false;
+        }
 
         public JObject ToJson() {
             var json = new JObject {
@@ -56,6 +76,9 @@ namespace pyRevitCLI {
                 json["engine"] = Engine;
                 json["engine_version"] = EngineVersion;
                 json["commit"] = Commit;
+                json["bin_commit"] = BinCommit;
+                if (BinStale)
+                    json["bin_stale"] = true;
                 json["branch"] = Branch;
                 json["config_root"] = ConfigRoot;
                 json["per_launch"] = PerLaunch;
@@ -119,7 +142,8 @@ namespace pyRevitCLI {
 
         /// <summary>
         /// The host's other <c>error.data</c> fields, such as the candidate <c>views</c> of a
-        /// <c>view_ambiguous</c> error, passed on to the caller unchanged.
+        /// <c>view_ambiguous</c> error, and fields the MCP server adds, such as
+        /// <c>since_last_call</c>, passed on to the caller unchanged.
         /// </summary>
         public JObject Details { get; }
 
@@ -137,6 +161,20 @@ namespace pyRevitCLI {
             }
         }
 
+        /// <summary>
+        /// The same error with <paramref name="details"/> added to <see cref="Details"/>, keeping
+        /// its outcome and ids, so an error rethrown with more context still says whether the
+        /// request is safe to send again.
+        /// </summary>
+        public AgentClientException WithDetails(JObject details) {
+            var merged = Details == null ? new JObject() : (JObject)Details.DeepClone();
+            merged.Merge(details);
+            return new AgentClientException(Code, HostMessage, Outcome, RequestId, RunId, merged);
+        }
+
+        /// <remarks>
+        /// <see cref="Details"/> never replaces the error's own fields.
+        /// </remarks>
         public JObject ToJson() {
             var json = new JObject { ["error"] = Code, ["message"] = HostMessage };
             if (Outcome != null)
@@ -174,6 +212,8 @@ namespace pyRevitCLI {
         /// </summary>
         internal static int ConnectTimeoutMs = 10000;
 
+        private static readonly pyRevitLabs.NLog.Logger logger = pyRevitLabs.NLog.LogManager.GetCurrentClassLogger();
+
         internal const string CloneSelectorPrefix = "clone:";
 
         /// <summary>
@@ -193,10 +233,15 @@ namespace pyRevitCLI {
         /// Replaces the folder that holds host registrations and run records. Set by tests so
         /// they never read or write the real user profile.
         /// </summary>
-        internal static string AgentDirOverride;
+        internal static string AgentDirOverride = null;
 
         internal static Func<Process, string> ProcessNameReader = process => process.ProcessName;
         internal static Func<Process, DateTime> ProcessStartTimeReader = process => process.StartTime;
+
+        /// <summary>
+        /// Reads the user a process runs as; null when it can't be read. Replaced by tests.
+        /// </summary>
+        internal static Func<int, SecurityIdentifier> ProcessOwnerReader = ReadProcessOwner;
         /// <summary>
         /// Whether a pipe exists, read from the pipe namespace listing.
         /// </summary>
@@ -221,6 +266,8 @@ namespace pyRevitCLI {
         public static string InstancesDir => Path.Combine(AgentDir, "instances");
         public static string RunsDir => Path.Combine(AgentDir, "runs");
 
+        public static string RecordingsDir => Path.Combine(AgentDir, "recordings");
+
         /// <summary>
         /// Registered hosts whose process metadata or named pipe establishes liveness, newest first.
         /// Only certainly stale registration files are removed best-effort.
@@ -233,6 +280,10 @@ namespace pyRevitCLI {
             foreach (var file in Directory.GetFiles(InstancesDir, "*.json")) {
                 try {
                     var data = JObject.Parse(File.ReadAllText(file));
+                    if (!AgentPipeName.IsValid(data.Value<string>("pipe"))) {
+                        logger.Warn("Ignoring agent registration {0}: its pipe name is not one a pyRevit agent host registers.", Path.GetFileName(file));
+                        continue;
+                    }
                     var instance = new AgentInstance {
                         ProcessId = data.Value<int>("pid"),
                         Pipe = data.Value<string>("pipe"),
@@ -244,6 +295,8 @@ namespace pyRevitCLI {
                         Engine = data.Value<string>("engine"),
                         EngineVersion = data.Value<string>("engine_version"),
                         Commit = data.Value<string>("commit"),
+                        BinCommit = data.Value<string>("bin_commit"),
+                        BinStale = data.Value<bool?>("bin_stale") ?? false,
                         Branch = data.Value<string>("branch"),
                         ConfigRoot = data.Value<string>("config_root"),
                         PerLaunch = data.Value<bool?>("per_launch") ?? false,
@@ -351,11 +404,86 @@ namespace pyRevitCLI {
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool OpenProcessToken(IntPtr process, uint desiredAccess, out IntPtr token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool GetTokenInformation(IntPtr token, int informationClass, IntPtr information, int length, out int returnLength);
+
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+        private const uint TokenQuery = 0x8;
+        private const int TokenUser = 1;
+
+        /// <summary>
+        /// The user SID of a process's token, or null when the process or its token can't be opened.
+        /// </summary>
+        /// <remarks>
+        /// Compared by user SID, so an elevated Revit of the same user matches. Whether a
+        /// non-elevated client can open an elevated process's token is unverified; if it can't, the
+        /// result is null and the call is refused. The host never runs elevated.
+        /// </remarks>
+        private static SecurityIdentifier ReadProcessOwner(int processId) {
+            var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+            if (process == IntPtr.Zero)
+                return null;
+            try {
+                if (!OpenProcessToken(process, TokenQuery, out var token))
+                    return null;
+                try {
+                    GetTokenInformation(token, TokenUser, IntPtr.Zero, 0, out var length);
+                    if (length <= 0)
+                        return null;
+                    var buffer = Marshal.AllocHGlobal(length);
+                    try {
+                        return GetTokenInformation(token, TokenUser, buffer, length, out _)
+                            ? new SecurityIdentifier(Marshal.ReadIntPtr(buffer))
+                            : null;
+                    }
+                    finally {
+                        Marshal.FreeHGlobal(buffer);
+                    }
+                }
+                finally {
+                    CloseHandle(token);
+                }
+            }
+            finally {
+                CloseHandle(process);
+            }
+        }
+
+        private static void RequireRegisteredPipe(AgentInstance instance) {
+            if (!AgentPipeName.IsValid(instance.Pipe))
+                throw new AgentClientException(
+                    "pipe_error",
+                    $"Revit {instance.RevitVersion} (pid {instance.ProcessId}) registered an unexpected agent pipe name; no request was sent.",
+                    AgentOutcome.NotSent);
+        }
+
         private static void RequireServerProcess(NamedPipeClientStream pipe, AgentInstance instance) {
             if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var serverProcessId) || serverProcessId != (uint)instance.ProcessId)
                 throw new AgentClientException(
                     "pipe_error",
                     $"The agent pipe of Revit {instance.RevitVersion} (pid {instance.ProcessId}) is served by another process; "
+                    + "no request was sent.",
+                    AgentOutcome.NotSent);
+            var owner = ProcessOwnerReader(instance.ProcessId);
+            if (owner == null)
+                throw new AgentClientException(
+                    "pipe_error",
+                    $"Could not read the owner of process {instance.ProcessId}, which serves the agent pipe of Revit {instance.RevitVersion}; "
+                    + "no request was sent.",
+                    AgentOutcome.NotSent);
+            if (!owner.Equals(WindowsIdentity.GetCurrent().User))
+                throw new AgentClientException(
+                    "pipe_error",
+                    $"The agent pipe of Revit {instance.RevitVersion} (pid {instance.ProcessId}) is served by a process of another user; "
                     + "no request was sent.",
                     AgentOutcome.NotSent);
         }
@@ -368,8 +496,16 @@ namespace pyRevitCLI {
         /// See <see cref="Call"/>; <c>revit_busy</c> when the pipe isn't accepted in time and
         /// <c>no_answer</c> when the answer doesn't come in time.
         /// </exception>
-        public static void Ping(AgentInstance instance) {
-            Call(instance, "ping", answerTimeoutMs: PingTimeoutMs, connectTimeoutMs: PingConnectTimeoutMs);
+        /// <param name="identity">
+        /// Asks the host to add its commit, and whether its binaries are stale, to the answer.
+        /// </param>
+        /// <returns>The host's answer, which describes its agent session.</returns>
+        public static JObject Ping(AgentInstance instance, JObject parameters = null, bool identity = false) {
+            if (identity) {
+                parameters = parameters == null ? new JObject() : (JObject)parameters.DeepClone();
+                parameters["identity"] = true;
+            }
+            return Call(instance, "ping", parameters, answerTimeoutMs: PingTimeoutMs, connectTimeoutMs: PingConnectTimeoutMs) as JObject;
         }
 
         /// <summary>
@@ -383,6 +519,11 @@ namespace pyRevitCLI {
         /// Important: giving up on the answer, through <paramref name="cancellation"/> or
         /// <paramref name="answerTimeoutMs"/>, only closes the connection. A request already sent
         /// keeps running in Revit, so its outcome is <see cref="AgentOutcome.Unknown"/>.
+        /// The exception is a modify run waiting at the approval prompt: after the disconnect the host
+        /// tries to close the prompt as No and records <c>discarded_caller_gone</c> when it found the
+        /// prompt and the rollback succeeded. If it did not find the prompt within about two seconds the
+        /// prompt stays up and the user may still approve; if the rollback failed the record is
+        /// <c>rollback_incomplete</c> and changes may remain.
         /// A caller that must name the request in its own errors passes <paramref name="requestId"/>.
         /// </remarks>
         /// <exception cref="AgentClientException">
@@ -401,6 +542,7 @@ namespace pyRevitCLI {
                 ["params"] = parameters ?? new JObject(),
             };
 
+            RequireRegisteredPipe(instance);
             var sent = false;
             string responseLine;
             try {

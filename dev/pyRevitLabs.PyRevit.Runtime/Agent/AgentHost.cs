@@ -27,6 +27,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// first start creates an ExternalEvent.
     /// Warning: off unless <c>[agent] enabled = true</c> is set in the pyRevit config. Agent
     /// scripts run with the user's full rights; the pipe ACL is the only access control.
+    /// An administrator pin in <c>[agent.admin]</c> of the machine config overrides the user's
+    /// <c>enabled</c> value in either direction.
     /// Important: the host never starts in an elevated Revit. The pipe ACL admits any process of
     /// the user, including unelevated ones, which would let them run code as administrator.
     /// </remarks>
@@ -95,9 +97,36 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         [ThreadStatic]
         private static UIApplication inlineApplication;
 
+        /// <summary>
+        /// What agents are doing right now, recorded by the request handler for the agent panel.
+        /// </summary>
+        internal static readonly AgentActivity Activity = new AgentActivity();
+
+        /// <summary>
+        /// Raised when the host starts or stops, on the thread that configured it, and when the
+        /// pipe server stops listening by itself, on the pipe server's thread.
+        /// </summary>
+        /// <remarks>
+        /// Important: a handler can't assume the Revit main thread and must queue any UI work.
+        /// </remarks>
+        internal static event Action StateChanged;
+
+        /// <summary>
+        /// Raised after <see cref="RefreshConfigIfChanged"/> reloads the config, on the thread that
+        /// called it, so the agent panel can show a policy changed from outside Revit.
+        /// </summary>
+        internal static event Action ConfigChanged;
+
         internal static readonly int ProcessId = ReadProcessId();
 
-        public static string PipeName => "pyrevit-agent-" + ProcessId;
+        /// <summary>
+        /// The pipe name this host serves, with a random nonce chosen once per process.
+        /// </summary>
+        /// <remarks>
+        /// Important: the initializer reads <see cref="ProcessId"/>, so it must stay declared after it;
+        /// static initializers run in declaration order.
+        /// </remarks>
+        public static string PipeName { get; } = AgentPipeName.Create(ProcessId);
 
         /// <summary>
         /// True while the pipe server is up and accepting connections.
@@ -143,7 +172,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// A pyRevit command can't use the pipe, because the pipe executes requests through an
         /// ExternalEvent that never fires while a command is running. This runs the request on
-        /// the calling thread instead, through the same policy, guard and dialog handling.
+        /// the calling thread instead, through the same session gate, policy, guard and dialog
+        /// handling.
         /// Warning: a CPython caller must save and restore <c>sys.stdout</c>, <c>sys.stderr</c>,
         /// <c>sys.path</c>, <c>sys.argv</c> and the trace function around the call; a nested
         /// CPython run replaces them and doesn't put them back.
@@ -178,11 +208,68 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// this before reading it.
         /// </remarks>
         internal static void RefreshConfigIfChanged() {
+            bool reloaded;
             try {
-                configRefresh.RefreshIfChanged();
+                reloaded = configRefresh.RefreshIfChanged();
             }
             catch (Exception ex) {
                 logger.Debug("Could not refresh agent config: {0}", ex.Message);
+                return;
+            }
+            if (reloaded)
+                ConfigChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Moves sessions and recordings back to starting in the agent panel when an
+        /// administrator pinned <c>session_start</c> or <c>recording_start</c> to <c>user</c>, so
+        /// a lock applied while Revit runs needs no reload. A pin of <c>auto</c> changes nothing
+        /// here; it applies on the next pyRevit load through <see cref="Configure"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: called on every request before dispatch, so a pin of <c>user</c> applies
+        /// before a model request can start a session automatically or a <c>recording_start</c>
+        /// can begin recording.
+        /// Fails closed: when the pins can't be read, both start modes are tightened.
+        /// </remarks>
+        internal static void ApplyAdminStartPins() {
+            bool sessionPinnedToUser;
+            bool recordingPinnedToUser;
+            try {
+                sessionPinnedToUser = PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentSessionStartKey)
+                    && PyRevitConfigs.GetAgentSessionStart() == PyRevitConsts.ConfigsAgentSessionStartUser;
+                recordingPinnedToUser = PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentRecordingStartKey)
+                    && PyRevitConfigs.GetAgentRecordingStart() == PyRevitConsts.ConfigsAgentRecordingStartUser;
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not read the agent start pins, so sessions and recordings start in the agent panel: {0}", ex.Message);
+                sessionPinnedToUser = true;
+                recordingPinnedToUser = true;
+            }
+
+            if (sessionPinnedToUser)
+                AgentSessions.Tracker.TightenStartModeToUser(DateTime.UtcNow);
+            if (recordingPinnedToUser)
+                AgentRecorder.Consent.TightenStartModeToUser();
+        }
+
+        private static string ReadSessionStart() {
+            try {
+                return PyRevitConfigs.GetAgentSessionStart();
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not read [agent] session_start, so sessions start in the agent panel: {0}", ex.Message);
+                return AgentSessions.StartUser;
+            }
+        }
+
+        private static string ReadRecordingStart() {
+            try {
+                return PyRevitConfigs.GetAgentRecordingStart();
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not read [agent] recording_start, so recordings start in the agent panel: {0}", ex.Message);
+                return AgentRecorder.StartUser;
             }
         }
 
@@ -204,7 +291,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// session manager on every load and reload.
         /// </summary>
         /// <remarks>
-        /// A reload also re-enables tab highlighting that visual failures turned off.
+        /// <c>[agent] session_start</c> and <c>[agent] recording_start</c> are applied here only,
+        /// so a config edit from outside Revit can't make sessions or recordings start
+        /// automatically while Revit runs. A change to <c>auto</c> after the first load of the
+        /// Revit session takes effect only once the user confirms it in a prompt this call shows.
+        /// An administrator pin of <c>user</c> also applies between loads, on the next agent
+        /// request (see <see cref="ApplyAdminStartPins"/>).
+        /// The agent panel is registered here on the first load, even when the host is disabled:
+        /// Revit accepts a dockable pane only during startup and never removes one, so turning
+        /// the host on later needs just a reload.
+        /// A reload also re-enables tab highlighting that visual failures turned off, and starts a
+        /// new pipe server when the old one stopped listening.
         /// </remarks>
         public static void Configure(UIApplication uiApp, IList<string> scriptSearchPaths) {
             if (tabHighlightDisabled) {
@@ -219,11 +316,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 revitVersion = uiApp.Application.VersionNumber;
             }
 
+            AgentPanel.Register(uiApp);
+
             if (!IsEnabled()) {
                 Stop();
                 return;
             }
 
+            AgentWindows.RememberMainWindow(uiApp.MainWindowHandle);
             engineWarmUp.Reset();
             if (IsElevated()) {
                 Stop();
@@ -231,29 +331,36 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             }
 
+            AgentSessions.Configure(uiApp, ReadSessionStart());
+            AgentRecorder.Configure(ReadRecordingStart());
+            AgentAwarenessWatch.Attach(uiApp);
+
+            var started = false;
             lock (sync) {
                 if (dispatcher == null) {
                     dispatcher = new AgentDispatcher();
                     dispatcher.Attach(ExternalEvent.Create(dispatcher));
                 }
 
-                if (pipeServer != null && pipeServer.IsListening)
-                    return;
+                if (pipeServer == null || !pipeServer.IsListening) {
+                    pipeServer?.Dispose();
+                    pipeServer = new AgentPipeServer(PipeName, AgentRequestHandler.Handle, ForgetStoppedPipe);
+                    pipeServer.Start();
+                    WriteInstanceFile(uiApp);
+                    AgentPaths.PruneOldRecordsInBackground();
+                    started = true;
 
-                pipeServer?.Dispose();
-                pipeServer = new AgentPipeServer(PipeName, AgentRequestHandler.Handle, ForgetStoppedPipe);
-                pipeServer.Start();
-                WriteInstanceFile(uiApp);
-                AgentPaths.PruneOldRecordsInBackground();
-
-                if (!exitHandlerRegistered) {
-                    AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteInstanceFile();
-                    uiApp.ApplicationClosing += (s, e) => Stop();
-                    exitHandlerRegistered = true;
+                    if (!exitHandlerRegistered) {
+                        AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteInstanceFile();
+                        uiApp.ApplicationClosing += (s, e) => Stop();
+                        exitHandlerRegistered = true;
+                    }
                 }
             }
 
-            logger.Info("pyRevit agent host listening on pipe '{0}'", PipeName);
+            if (started)
+                logger.Info("pyRevit agent host listening on pipe '{0}'", PipeName);
+            StateChanged?.Invoke();
         }
 
         /// <summary>
@@ -261,23 +368,41 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The ExternalEvent stays, so a later <see cref="Configure"/> can start the host again.
         /// </summary>
         public static void Stop() {
+            AgentRecorder.StopIfActive("host_stopped");
+            AgentRecorder.Consent.Clear();
+            AgentSessions.EndForHostStop();
             DisposeTabHighlight();
+            var stopped = false;
             lock (sync) {
-                if (pipeServer == null)
-                    return;
-                pipeServer.Dispose();
-                pipeServer = null;
-                DeleteInstanceFile();
+                if (pipeServer != null) {
+                    pipeServer.Dispose();
+                    pipeServer = null;
+                    DeleteInstanceFile();
+                    stopped = true;
+                }
             }
 
-            logger.Info("pyRevit agent host stopped");
+            if (stopped)
+                logger.Info("pyRevit agent host stopped");
+            StateChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Stops advertising a pipe server that gave up, and tells the agent panel the host no
+        /// longer listens.
+        /// </summary>
+        /// <remarks>
+        /// The agent session stays as it is: the user never ended it, and the next
+        /// <see cref="Configure"/> starts a new pipe server for it. Runs on the pipe server's
+        /// thread.
+        /// </remarks>
         private static void ForgetStoppedPipe(AgentPipeServer stopped) {
             lock (sync) {
-                if (ReferenceEquals(pipeServer, stopped))
-                    DeleteInstanceFile();
+                if (!ReferenceEquals(pipeServer, stopped))
+                    return;
+                DeleteInstanceFile();
             }
+            StateChanged?.Invoke();
         }
 
         private static bool IsElevated() {
@@ -342,7 +467,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (inlineApplication != null || !engineWarmUp.OnRequest(method, loadAtStart))
                 return;
             try {
-                Dispatcher?.Post(WarmUpEngine);
+                Dispatcher?.Post(app => WarmUpEngine(app));
             }
             catch (Exception ex) {
                 logger.Debug("Could not queue the agent engine warm-up: {0}", ex.Message);
@@ -366,6 +491,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     }
 
     /// <remarks>
+    /// Recordings are pruned by the same pass, by their own retention policy
+    /// (<see cref="AgentRecordingStore.Retention"/> and <see cref="AgentRecordingStore.MaxRecordings"/>).
     /// Run records and captures older than <see cref="RecordRetention"/> are deleted when the
     /// host starts and again, at most once per <see cref="PruneInterval"/>, when a run record is
     /// created, so a busy agent doesn't fill the user's profile even in a Revit session left open
@@ -382,6 +509,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static string InstancesDir => Path.Combine(RootDir, "instances");
         public static string RunsDir => Path.Combine(RootDir, "runs");
         public static string CapturesDir => Path.Combine(RootDir, "captures");
+        public static string RecordingsDir => Path.Combine(RootDir, "recordings");
         public static string InstanceFile =>
             Path.Combine(InstancesDir, AgentHost.ProcessId + ".json");
 
@@ -403,28 +531,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static void PruneOldRecords(DateTime cutoff) {
-            var removed = 0;
+            var failures = new List<string>();
+            var removed = AgentRecordPruner.Prune(RunsDir, CapturesDir, cutoff, failures);
             try {
-                if (Directory.Exists(RunsDir)) {
-                    foreach (var runDir in Directory.GetDirectories(RunsDir)) {
-                        if (Directory.GetLastWriteTime(runDir) >= cutoff)
-                            continue;
-                        Directory.Delete(runDir, recursive: true);
-                        removed++;
-                    }
-                }
-                if (Directory.Exists(CapturesDir)) {
-                    foreach (var capture in Directory.GetFiles(CapturesDir)) {
-                        if (File.GetLastWriteTime(capture) >= cutoff)
-                            continue;
-                        File.Delete(capture);
-                        removed++;
-                    }
-                }
+                removed += AgentRecordingStore.Prune(RecordingsDir, DateTime.Now, null);
             }
             catch (Exception ex) {
-                pathsLogger.Debug("Could not prune agent records: {0}", ex.Message);
+                failures.Add(ex.Message);
             }
+            foreach (var failure in failures)
+                pathsLogger.Debug("Could not prune agent records: {0}", failure);
             if (removed > 0)
                 pathsLogger.Debug("Pruned {0} agent run records and captures older than {1:yyyy-MM-dd}", removed, cutoff);
         }

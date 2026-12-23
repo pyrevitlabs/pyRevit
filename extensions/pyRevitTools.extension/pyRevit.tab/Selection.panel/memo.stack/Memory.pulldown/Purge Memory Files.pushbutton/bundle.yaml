@@ -1,3 +1,4 @@
+help_url: https://docs.pyrevitlabs.io/tools/selection-memory/#purging-all-memory-files
 title:
   en_us: Purge Memory Files
   ko: 메모리 파일 삭제
@@ -8,11 +9,20 @@ title:
   de_de: Speicherdateien löschen
   pt_br: Eliminar Arquivos de Memória
 tooltip:
-  en_us: Deletes all the temporary selection data files folder. This will clear all selection memories
-  ko: 모든 임시 선택 데이터 파일 폴더를 삭제합니다. 이렇게 하면 모든 선택 메모리가 지워집니다
-  fr_fr: Supprime tout le dossier des fichiers de données de sélection temporaire. Cela effacera toutes les mémoires de sélection
-  ru: Удаляет всю папку временных файлов данных выбора. Это очистит всю память выбора.
-  chinese_s: 删除所有临时选择数据文件文件夹。这将清除所有选择内存
-  es_es: Elimina toda la carpeta de archivos de datos de selección temporal. Esto limpiará todas las memorias de selección
-  de_de: Löscht alle temporären Auswahldaten Dateien Ordner. Dies löscht den gesamten Auswahl Speicher
-  pt_br: Exclui toda a pasta de arquivos de dados de seleção temporários. Isso limpará todas as memórias de seleção
+  en_us: |-
+    Delete the selection memory files of this Revit version from %appdata%\pyRevit, for all documents. This clears every selection memory and the position of Next and Prev. The data of Copy State and of other tools is kept. It cannot be undone.
+  de_de: |-
+    Löscht die Auswahlspeicherdateien dieser Revit-Version aus %appdata%\pyRevit, für alle Dokumente. Dadurch werden alle Auswahlspeicher gelöscht, auch die Position beim schrittweisen Durchgehen des Speichers. Die Daten von Zustand kopieren und von anderen Werkzeugen bleiben erhalten. Das kann nicht rückgängig gemacht werden.
+  fr_fr: |-
+    Supprime les fichiers de mémoire de sélection de cette version de Revit dans %appdata%\pyRevit, pour tous les documents. Cela efface toutes les mémoires de sélection et la position de Suivant et Précédent. Les données de Copier l'état et des autres outils sont conservées. Cette action est irréversible.
+  es_es: |-
+    Elimina los archivos de memoria de selección de esta versión de Revit en %appdata%\pyRevit, de todos los documentos. Esto borra todas las memorias de selección y la posición de Siguiente y Anterior. Se conservan los datos de Copiar estado y de otras herramientas. No se puede deshacer.
+  pt_br: |-
+    Exclui os arquivos de memória de seleção desta versão do Revit em %appdata%\pyRevit, de todos os documentos. Isso limpa todas as memórias de seleção e a posição de Próximo e Anterior. Os dados de Copiar Estado e de outras ferramentas são mantidos. Não é possível desfazer.
+  ru: |-
+    Удаляет файлы памяти выбора этой версии Revit из %appdata%\pyRevit для всех документов. Это очищает всю память выбора и позицию кнопок «Следующий» и «Предыдущий». Данные инструмента «Копировать» и других инструментов сохраняются. Отменить действие нельзя.
+  chinese_s: |-
+    删除 %appdata%\pyRevit 中此 Revit 版本的选择内存文件，涉及所有文档。这会清除所有选择内存以及“下一个”和“上一个”的位置。“复制状态”和其他工具的数据会保留。此操作无法撤销。
+  ko: |-
+    %appdata%\pyRevit에서 이 Revit 버전의 선택 메모리 파일을 모든 문서에 대해 삭제합니다. 모든 선택 메모리와 '다음' 및 '이전'의 위치가 지워집니다. '상태 복사'와 다른 도구의 데이터는 유지됩니다. 이 작업은 되돌릴 수 없습니다.
+context: zero-doc

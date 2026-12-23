@@ -14,8 +14,7 @@ namespace pyRevitLabs.Configurations.Sections;
 /// </para>
 /// </summary>
 [SectionName("core")]
-public sealed record CoreSection
-{
+public sealed record CoreSection {
     /// <summary>Whether extension metadata is cached in binary form between sessions. Default true.</summary>
     [KeyName("bincache")]
     [DefaultValue(true)]
@@ -42,6 +41,22 @@ public sealed record CoreSection
     /// </summary>
     [KeyName("closeoutputmode")]
     public string? CloseOutputMode { get; set; }
+
+    /// <summary>
+    /// Whether new output windows are centered on the monitor that holds the
+    /// Revit window, instead of where Windows places them. Default false.
+    /// </summary>
+    [KeyName("output_open_on_revit_monitor")]
+    [DefaultValue(false)]
+    public bool? OutputOpenOnRevitMonitor { get; set; }
+
+    /// <summary>
+    /// Whether new output windows open with Keep On Top enabled, which stays on
+    /// until released from their title bar. Default false.
+    /// </summary>
+    [KeyName("output_keep_on_top")]
+    [DefaultValue(false)]
+    public bool? OutputKeepOnTop { get; set; }
 
     /// <summary>
     /// Whether script metadata dunders (<c>__title__</c>, <c>__author__</c>, …)
@@ -159,6 +174,15 @@ public sealed record CoreSection
     public bool? TooltipDebugInfo { get; set; }
 
     /// <summary>
+    /// Whether ribbon tabs show the icon their tab bundle provides before the
+    /// tab title. Read when the pyRevit session loads, so a change takes effect
+    /// on the next reload. Default true.
+    /// </summary>
+    [KeyName("show_tab_icons")]
+    [DefaultValue(true)]
+    public bool? ShowTabIcons { get; set; }
+
+    /// <summary>
     /// Path to a CSS file styling output windows. Default empty, meaning the
     /// built-in stylesheet is used. Removing the key (rather than storing an
     /// empty string) is what reverts a customized deployment to the built-in one.
@@ -173,5 +197,6 @@ public sealed record CoreSection
     /// sparse-section save; read back as an empty list when unset.
     /// </summary>
     [KeyName("userextensions")]
+    [PreserveOnReset]
     public List<string>? UserExtensions { get; set; }
 }

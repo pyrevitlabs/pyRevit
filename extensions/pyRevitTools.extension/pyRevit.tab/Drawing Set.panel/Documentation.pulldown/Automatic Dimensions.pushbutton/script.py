@@ -42,6 +42,7 @@ ENGINE: runs on pyRevit's default IronPython engine (no python3 shebang).
 """
 
 from pyrevit import revit, forms, script
+from pyrevit.coreutils import get_exception_message
 from pyrevit import DB
 from pyrevit.revit.units import format_length
 
@@ -237,7 +238,7 @@ def build_runs(walls, notes, frame):
         try:
             p0, p1 = dim_revit_io.get_wall_endpoints(wall)
         except ValueError as ex:
-            notes.append("Skipped: {0}".format(ex))
+            notes.append("Skipped: %s" % get_exception_message(ex))
             continue
         segments.append((frame.to_local(p0), frame.to_local(p1)))
         seg_walls.append(wall)
@@ -248,7 +249,7 @@ def build_runs(walls, notes, frame):
                     (frame.to_local(dim_revit_io.get_opening_point(inst)), inst)
                 )
             except ValueError as ex:
-                notes.append("Skipped opening: {0}".format(ex))
+                notes.append("Skipped opening: %s" % get_exception_message(ex))
         openings_by_wall[wall.Id] = pairs
 
     runs = []
@@ -256,7 +257,7 @@ def build_runs(walls, notes, frame):
         try:
             parts = dim_geometry.split_runs(pts, idxs, closed)
         except dim_geometry.GeometryError as ex:
-            notes.append("Skipped a wall group: {0}".format(ex))
+            notes.append("Skipped a wall group: %s" % get_exception_message(ex))
             continue
         for run_pts, run_idxs in parts:
             run_walls = []
@@ -273,7 +274,7 @@ def build_runs(walls, notes, frame):
                     run_pts, [pt for pt, _ in run_openings]
                 )
             except dim_geometry.GeometryError as ex:
-                notes.append("Skipped one side: {0}".format(ex))
+                notes.append("Skipped one side: %s" % get_exception_message(ex))
                 continue
             runs.append(
                 {
@@ -398,7 +399,7 @@ def resolve_entries(
             try:
                 ref = dim_revit_io.get_opening_centerline_reference(payload)
             except ValueError as ex:
-                notes.append(str(ex))
+                notes.append(get_exception_message(ex))
         elif kind == "cross":
             ref = dim_revit_io.get_wall_centerline_reference(payload)
             if ref is None:
@@ -1010,7 +1011,7 @@ def room_opening_items(room, view, view_faces, occupied, ro_mode, notes, frame):
             try:
                 center = frame.to_local(dim_revit_io.get_opening_point(inst))[idx]
             except ValueError as ex:
-                notes.append("Skipped opening: {0}".format(ex))
+                notes.append("Skipped opening: %s" % get_exception_message(ex))
                 continue
             if not (lo_val - 0.5 <= center <= hi_val + 0.5):
                 # in this wall, but beyond this room's extent along it -
@@ -1370,7 +1371,9 @@ def run_interior(view, fixtures, ro_mode, dry, measure_core, notes):
                 placed += 1
             except Exception as ex:
                 failed += 1
-                notes.append("{0} failed: {1}".format(item["label"], ex))
+                notes.append(
+                    "%s failed: %s" % (item["label"], get_exception_message(ex))
+                )
 
     # Revit's commit-time failure resolution can DELETE dimensions it
     # considers invalid WITHOUT raising, so a run can report full success
@@ -1713,7 +1716,7 @@ def main():
                 )
             except Exception as ex:
                 failed += 1
-                notes.append("Run {0} failed: {1}".format(n + 1, ex))
+                notes.append("Run %s failed: %s" % (n + 1, get_exception_message(ex)))
 
     if measure_core and core_cache:
         fell_back = [k for k in core_cache if not core_cache[k]]

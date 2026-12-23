@@ -3,6 +3,7 @@
 """Section Box Navigator - Modeless window for section box navigation."""
 
 from pyrevit import revit, script, forms
+from pyrevit.coreutils import get_exception_message
 from pyrevit.framework import System, Controls, Media
 from pyrevit.revit import events, units
 from pyrevit import DB
@@ -12,11 +13,13 @@ from sectionbox_navigation import (
     get_all_levels,
     get_all_grids,
     get_cardinal_direction,
+    get_level_at,
     get_next_level_above,
     get_next_level_below,
     find_next_grid_in_direction,
 )
 from sectionbox_utils import (
+    format_amount,
     is_2d_view,
     get_view_range_and_crop,
     section_box_from_crop,
@@ -24,7 +27,11 @@ from sectionbox_utils import (
     align_crop_by_shape,
 )
 from sbox.sbox_actions import toggle, hide, align_to_face, temp_switch
+from sectionbox_preview import PreviewSession
+from sectionbox_sources import create_box_from_chosen_source
 from sectionbox_geometry import (
+    get_box_info,
+    get_crop_edit_blocker,
     get_section_box_info,
     get_section_box_face_info,
     select_best_face_for_direction,
@@ -56,19 +63,32 @@ config_grid_nudge_value = my_config.get_option("grid_nudge_value", 1.64042)
 config_expand_nudge_value = my_config.get_option("expand_nudge_value", 1.64042)
 
 TOLERANCE = 1e-5
+LEVEL_TARGETS = ("top", "bottom", "both")
+GRID_SIDE_STRINGS = {
+    "north": "SideNorth",
+    "south": "SideSouth",
+    "east": "SideEast",
+    "west": "SideWest",
+}
+EXPAND_DIRECTIONS = ("expand", "shrink")
 DATAFILENAME = "SectionBox"
 TEMP_DATAFILE = script.get_instance_data_file("SectionBoxTemp")
 WINDOW_POSITION = "sbnavigator_window_pos"
 SBNAV_WINDOW_KEY = "PYREVITTOOLS_SBNAV_WINDOW"
-IS_DARK = forms.is_dark_theme()
-BRUSH_COLORS = {
-    "error": Media.Brushes.Red if not IS_DARK else Media.Brushes.LightCoral,
-    "warning": Media.Brushes.Orange if not IS_DARK else Media.Brushes.Gold,
-    "info": Media.Brushes.Blue if not IS_DARK else Media.Brushes.LightSkyBlue,
-    "success": Media.Brushes.Green if not IS_DARK else Media.Brushes.LightGreen,
-    "default_subtle": Media.Brushes.Gray if not IS_DARK else Media.Brushes.LightGray,
-    "default_text": Media.Brushes.Black if not IS_DARK else Media.Brushes.White,
+LIGHT_AND_DARK_BRUSHES = {
+    "error": (Media.Brushes.Red, Media.Brushes.LightCoral),
+    "warning": (Media.Brushes.Orange, Media.Brushes.Gold),
+    "info": (Media.Brushes.Blue, Media.Brushes.LightSkyBlue),
+    "success": (Media.Brushes.Green, Media.Brushes.LightGreen),
+    "default_subtle": (Media.Brushes.Gray, Media.Brushes.LightGray),
+    "default_text": (Media.Brushes.Black, Media.Brushes.White),
 }
+
+
+def theme_brush(name):
+    """Return the brush for a status color in the current Revit theme."""
+    light, dark = LIGHT_AND_DARK_BRUSHES[name]
+    return dark if forms.is_dark_theme() else light
 
 
 def initialize_globals():
@@ -123,7 +143,8 @@ def on_view_or_doc_changed(sender, args):
             return
         sb_form.Dispatcher.Invoke(System.Action(sb_form.update_window_title))
         sb_form.Dispatcher.Invoke(System.Action(sb_form.update_info))
-        logger.info("Form updated due to view or document change.")
+        sb_form.sync_preview_view()
+        logger.debug("Form updated due to view or document change.")
     except Exception as ex:
         logger.exception("Failed to update form: {}".format(ex))
 
@@ -212,6 +233,21 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
 
     def __init__(self, xaml_file_name):
         forms.WPFWindow.__init__(self, xaml_file_name, handle_esc=False)
+        self.syncing_preview = False
+        self.preview = PreviewSession(
+            output,
+            self,
+            self.get_locale_string,
+            DATAFILENAME,
+            lambda: bool(self.chkIncludeLinks.IsChecked),
+            lambda: (self.all_levels, self.all_grids),
+            self.sync_after_preview_change,
+            self.on_preview_hidden,
+            config=my_config,
+        )
+
+        self.move_buttons = list(self._find_move_buttons(self.Content))
+        self.MaxHeight = System.Windows.SystemParameters.WorkArea.Height
 
         self.chkIncludeLinks.IsChecked = my_config.get_option("chkLinks_state", False)
         self.chkPreview.IsChecked = my_config.get_option("chkPreview_state", True)
@@ -248,6 +284,16 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         self.Closed += self.form_closed
         script.restore_window_position(self)
         self.show()
+        if my_config.get_option("chkShow3D_state", False):
+            self.chkShow3D.IsChecked = True
+
+    def _on_theme_refresh(self):
+        """Redo what a Revit theme switch does not repaint by itself."""
+        forms.WPFWindow._on_theme_refresh(self)
+        self.update_grid_status()
+        self.update_expand_actions_status()
+        self.clear_status_message(1)
+        self.sync_preview_view()
 
     def update_window_title(self):
         view = revit.active_view
@@ -272,11 +318,11 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         else:
             self.hide_element(self.project_unit_text)
 
-        self.txtLevelNudgeAmount.Text = str(round(level_nudge_value, 3))
+        self.txtLevelNudgeAmount.Text = format_amount(level_nudge_value)
         self.txtLevelNudgeUnit.Text = length_unit_symbol_label or ""
-        self.txtExpandAmount.Text = str(round(expand_nudge_value, 3))
+        self.txtExpandAmount.Text = format_amount(expand_nudge_value)
         self.txtExpandUnit.Text = length_unit_symbol_label or ""
-        self.txtGridNudgeAmount.Text = str(round(grid_nudge_value, 3))
+        self.txtGridNudgeAmount.Text = format_amount(grid_nudge_value)
         self.txtGridNudgeUnit.Text = length_unit_symbol_label or ""
 
     def update_dropdown_visibility(self):
@@ -392,7 +438,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             lbl = Controls.TextBlock()
             lbl.Text = self.get_locale_string("NoLevelFoundInDirection")
             lbl.Margin = System.Windows.Thickness(10, 5, 10, 5)
-            lbl.Foreground = BRUSH_COLORS.get("default_subtle")
+            lbl.Foreground = theme_brush("default_subtle")
             menu.Children.Add(lbl)
 
     # ----------
@@ -420,13 +466,15 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                 self.current_length_unit = length_unit
                 self.update_fields_with_unit_dependencies()
 
+            self.update_move_tooltips()
+
             is_3d_view = isinstance(self.current_view, DB.View3D)
             is_2d_view_active = is_2d_view(self.current_view)
             is_plan_view = is_2d_view(self.current_view, only_plan=True)
 
             self.levelNavigationGroup.IsEnabled = is_3d_view
-            self.gridNavigationGroup.IsEnabled = is_3d_view
-            self.expansionGroup.IsEnabled = is_3d_view
+            self.gridNavigationGroup.IsEnabled = is_3d_view or is_2d_view_active
+            self.expansionGroup.IsEnabled = is_3d_view or is_2d_view_active
             self.btnToggleBox.IsEnabled = is_3d_view or is_2d_view_active
             self.btnHideBox.IsEnabled = is_3d_view or is_2d_view_active
             self.btnAlignBoxToFace.IsEnabled = is_3d_view
@@ -444,8 +492,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                     self.clear_status_message()
 
             if not is_3d_view or not self.current_view.IsSectionBoxActive:
-                self.txtTopLevelAbove.Text = self.get_locale_string(
-                    "NoSectionBoxActive"
+                has_crop_box = is_2d_view_active and self.current_view.CropBoxActive
+                self.txtTopLevelAbove.Text = (
+                    "" if has_crop_box else self._get_no_box_text()
                 )
                 self.txtTopPosition.Text = ""
                 self.txtTopLevelBelow.Text = ""
@@ -506,9 +555,8 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             else:
                 self.txtTopLevelBelow.Text = self.get_locale_string("NoLevelBelowTop")
 
-            top = units.format_length(transformed_max.Z, doc)
-            self.txtTopPosition.Text = self.get_locale_string("TopOfBoxFormat").format(
-                top
+            self.txtTopPosition.Text = self._position_text(
+                "TopOfBoxFormat", transformed_max.Z
             )
 
             # Update bottom info
@@ -529,13 +577,27 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                     "NoLevelBelowBottom"
                 )
 
-            bottom = units.format_length(transformed_min.Z, doc)
-            self.txtBottomPosition.Text = self.get_locale_string(
-                "BottomOfBoxFormat"
-            ).format(bottom)
+            self.txtBottomPosition.Text = self._position_text(
+                "BottomOfBoxFormat", transformed_min.Z
+            )
 
         except Exception:
             logger.exception("Error updating info.")
+
+    def _position_text(self, key, elevation):
+        text = self.get_locale_string(key).format(units.format_length(elevation, doc))
+        level = get_level_at(elevation, self.all_levels, TOLERANCE)
+        if not level:
+            return text
+        return "{}  {}".format(
+            text, self.get_locale_string("AtLevelFormat").format(level.Name)
+        )
+
+    def _get_no_box_text(self):
+        key = "NoSectionBoxActive"
+        if is_2d_view(self.current_view):
+            key = "NoCropBoxActive"
+        return self.get_locale_string(key)
 
     def show_status_message(self, column, message, message_type="info"):
         """
@@ -547,7 +609,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             message_type: "info", "error", "warning", "success" (for color coding)
         """
         try:
-            color = BRUSH_COLORS.get(message_type.lower())
+            color = theme_brush(message_type.lower())
 
             def update_ui():
                 if column == 1:
@@ -587,6 +649,8 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
     def _on_no_document(self):
         """Disable all controls and clear status when no documents are open."""
         self.Content.IsEnabled = False
+        self.preview.close()
+        self.on_preview_hidden()
         self.hide_element(self.project_unit_text)
         self.txtVerticalStatus.Text = ""
         self.txtGridStatus.Text = ""
@@ -607,17 +671,15 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         try:
 
             def update_ui():
-                info = get_section_box_info(self.current_view, DATAFILENAME)
+                info = get_box_info(self.current_view, DATAFILENAME)
                 if not info:
-                    self.txtGridStatus.Text = self.get_locale_string(
-                        "NoSectionBoxActive"
-                    )
-                    self.txtGridStatus.Foreground = BRUSH_COLORS.get("default_subtle")
+                    self.txtGridStatus.Text = self._get_no_box_text()
+                    self.txtGridStatus.Foreground = theme_brush("default_subtle")
                     return
 
                 # Get current grid position info if needed
                 self.txtGridStatus.Text = "..."
-                self.txtGridStatus.Foreground = BRUSH_COLORS.get("default_text")
+                self.txtGridStatus.Foreground = theme_brush("default_text")
 
             self.Dispatcher.Invoke(System.Action(update_ui))
         except Exception as ex:
@@ -628,20 +690,16 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         try:
 
             def update_ui():
-                info = get_section_box_info(self.current_view, DATAFILENAME)
+                info = get_box_info(self.current_view, DATAFILENAME)
                 if not info:
-                    self.txtExpandActionsStatus.Text = self.get_locale_string(
-                        "NoSectionBoxActive"
-                    )
-                    self.txtExpandActionsStatus.Foreground = BRUSH_COLORS.get(
+                    self.txtExpandActionsStatus.Text = self._get_no_box_text()
+                    self.txtExpandActionsStatus.Foreground = theme_brush(
                         "default_subtle"
                     )
                     return
 
                 self.txtExpandActionsStatus.Text = "..."
-                self.txtExpandActionsStatus.Foreground = BRUSH_COLORS.get(
-                    "default_text"
-                )
+                self.txtExpandActionsStatus.Foreground = theme_brush("default_text")
 
             self.Dispatcher.Invoke(System.Action(update_ui))
         except Exception as ex:
@@ -676,6 +734,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                 self.do_grid_move(params)
 
             self.Dispatcher.Invoke(System.Action(self.update_info))
+            self.preview.sync_box(revit.active_view)
 
         except Exception as ex:
             logger.exception("Error executing action: {}".format(ex))
@@ -694,173 +753,20 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         if not info:
             return None if do_not_apply else False
 
-        top_distance = 0
-        bottom_distance = 0
+        move = self.plan_level_move(info, target, direction, nudge_amount, elevation)
+        if "error" in move:
+            if move["error"] and not do_not_apply:
+                self.show_status_message(
+                    1, self.get_locale_string(move["error"]), "error"
+                )
+            return None
+
+        top_distance = move["top"]
+        bottom_distance = move["bottom"]
 
         # Store level information for status messages
-        next_top_level = None
-        next_bottom_level = None
-        next_level = None
-
-        if (
-            self.rbLevel.IsChecked and elevation is None
-        ):  # for levels at elevation 0.0 'not elevation:' won't work
-            # Level mode - snap to next level
-            if target == "both":
-                if direction == "up":
-                    next_top_level, _ = get_next_level_above(
-                        info["transformed_max"].Z, self.all_levels, TOLERANCE
-                    )
-                    next_bottom_level, _ = get_next_level_above(
-                        info["transformed_min"].Z, self.all_levels, TOLERANCE
-                    )
-                else:
-                    next_top_level, _ = get_next_level_below(
-                        info["transformed_max"].Z, self.all_levels, TOLERANCE
-                    )
-                    next_bottom_level, _ = get_next_level_below(
-                        info["transformed_min"].Z, self.all_levels, TOLERANCE
-                    )
-
-                if not next_top_level or not next_bottom_level:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1,
-                            self.get_locale_string("CannotFindLevelsInDirection"),
-                            "error",
-                        )
-                    return None
-
-                top_distance = (
-                    next_top_level.ProjectElevation - info["transformed_max"].Z
-                )
-                bottom_distance = (
-                    next_bottom_level.ProjectElevation - info["transformed_min"].Z
-                )
-
-                # Validate box dimensions
-                if (
-                    next_top_level.ProjectElevation
-                    <= next_bottom_level.ProjectElevation
-                ):
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-
-            elif target == "top":
-                if direction == "up":
-                    next_level, _ = get_next_level_above(
-                        info["transformed_max"].Z, self.all_levels, TOLERANCE
-                    )
-                else:
-                    next_level, _ = get_next_level_below(
-                        info["transformed_max"].Z, self.all_levels, TOLERANCE
-                    )
-
-                if not next_level:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1,
-                            self.get_locale_string("NoLevelFoundInDirection"),
-                            "error",
-                        )
-                    return None
-
-                top_distance = next_level.ProjectElevation - info["transformed_max"].Z
-
-                # Validate won't go below bottom
-                if next_level.ProjectElevation <= info["transformed_min"].Z:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-
-            elif target == "bottom":
-                if direction == "up":
-                    next_level, _ = get_next_level_above(
-                        info["transformed_min"].Z, self.all_levels, TOLERANCE
-                    )
-                else:
-                    next_level, _ = get_next_level_below(
-                        info["transformed_min"].Z, self.all_levels, TOLERANCE
-                    )
-
-                if not next_level:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1,
-                            self.get_locale_string("NoLevelFoundInDirection"),
-                            "error",
-                        )
-                    return None
-
-                bottom_distance = (
-                    next_level.ProjectElevation - info["transformed_min"].Z
-                )
-
-                # Validate won't go above top
-                if next_level.ProjectElevation >= info["transformed_max"].Z:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-
-        elif (
-            elevation is not None
-        ):  # for levels at elevation 0.0 'elif elevation:' won't work
-            if target == "top":
-                top_distance = elevation - info["transformed_max"].Z
-                # Validate won't go below bottom
-                if elevation <= info["transformed_min"].Z:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-            elif target == "bottom":
-                bottom_distance = elevation - info["transformed_min"].Z
-                # Validate won't go above top
-                if elevation >= info["transformed_max"].Z:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-            elif target == "both":
-                # Move entire box - calculate distances for both top and bottom
-                current_height = info["transformed_max"].Z - info["transformed_min"].Z
-                top_distance = elevation - info["transformed_max"].Z
-                # Keep same height
-                bottom_distance = (elevation - current_height) - info[
-                    "transformed_min"
-                ].Z
-                # Validate new bottom position won't be invalid
-                new_bottom = info["transformed_min"].Z + bottom_distance
-                new_top = info["transformed_max"].Z + top_distance
-                if new_top <= new_bottom:
-                    if not do_not_apply:
-                        self.show_status_message(
-                            1, self.get_locale_string("WouldCreateInvalidBox"), "error"
-                        )
-                    return None
-            else:
-                return None
-
-        else:
-            # Nudge mode - move by specified amount
-            distance = nudge_amount if direction == "up" else -nudge_amount
-
-            if target == "both":
-                top_distance = distance
-                bottom_distance = distance
-            elif target == "top":
-                top_distance = distance
-            elif target == "bottom":
-                bottom_distance = distance
+        next_top_level = move["top_level"]
+        next_bottom_level = move["bottom_level"]
 
         # Create adjusted box
         if do_not_apply:
@@ -893,20 +799,20 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                             "success",
                         )
                 elif target == "top":
-                    if next_level:
+                    if next_top_level:
                         self.show_status_message(
                             1,
                             self.get_locale_string("TopMovedFormat").format(
-                                direction, next_level.Name
+                                direction, next_top_level.Name
                             ),
                             "success",
                         )
                 elif target == "bottom":
-                    if next_level:
+                    if next_bottom_level:
                         self.show_status_message(
                             1,
                             self.get_locale_string("BottomMovedFormat").format(
-                                direction, next_level.Name
+                                direction, next_bottom_level.Name
                             ),
                             "success",
                         )
@@ -937,6 +843,75 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                     "success",
                 )
 
+    def plan_level_move(self, info, target, direction, nudge_amount=0, elevation=None):
+        """Work out where a level button, level menu item or nudge moves the box.
+
+        The click, the hover preview and the button tooltip all use this result.
+
+        Args:
+            info (dict): section box info of the view.
+            target (str): "top", "bottom" or "both".
+            direction (str): "up" or "down".
+            nudge_amount (float): distance in feet used in nudge mode.
+            elevation (float | None): elevation picked from a level menu.
+
+        Returns:
+            dict: ``top`` and ``bottom`` distances in feet with ``top_level``
+            and ``bottom_level`` (the levels snapped to, or None); or only
+            ``error``, the locale key of why the box cannot move, which is
+            None when there is nothing to say.
+        """
+        low = info["transformed_min"].Z
+        high = info["transformed_max"].Z
+        move = {"top": 0, "bottom": 0, "top_level": None, "bottom_level": None}
+
+        if (
+            self.rbLevel.IsChecked and elevation is None
+        ):  # for levels at elevation 0.0 'not elevation:' won't work
+            find_next = (
+                get_next_level_above if direction == "up" else get_next_level_below
+            )
+            if target in ("top", "both"):
+                move["top_level"], _ = find_next(high, self.all_levels, TOLERANCE)
+            if target in ("bottom", "both"):
+                move["bottom_level"], _ = find_next(low, self.all_levels, TOLERANCE)
+            top_level, bottom_level = move["top_level"], move["bottom_level"]
+            if target == "both" and not (top_level and bottom_level):
+                return {"error": "CannotFindLevelsInDirection"}
+            if target in ("top", "bottom") and not (top_level or bottom_level):
+                return {"error": "NoLevelFoundInDirection"}
+            new_high = top_level.ProjectElevation if top_level else high
+            new_low = bottom_level.ProjectElevation if bottom_level else low
+            if new_high <= new_low:
+                return {"error": "WouldCreateInvalidBox"}
+            move["top"] = new_high - high
+            move["bottom"] = new_low - low
+
+        elif (
+            elevation is not None
+        ):  # for levels at elevation 0.0 'elif elevation:' won't work
+            if target == "top":
+                if elevation <= low:
+                    return {"error": "WouldCreateInvalidBox"}
+                move["top"] = elevation - high
+            elif target == "bottom":
+                if elevation >= high:
+                    return {"error": "WouldCreateInvalidBox"}
+                move["bottom"] = elevation - low
+            elif target == "both":
+                move["top"] = move["bottom"] = elevation - high
+            else:
+                return {"error": None}
+
+        else:
+            distance = nudge_amount if direction == "up" else -nudge_amount
+            if target in ("top", "both"):
+                move["top"] = distance
+            if target in ("bottom", "both"):
+                move["bottom"] = distance
+
+        return move
+
     def do_expand_shrink(self, params):
         """Expand or shrink the section box in all directions."""
         amount = params.get("amount", 0)
@@ -945,13 +920,14 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         # Calculate the adjustment (negative for shrink)
         adjustment = amount if is_expand else -amount
 
+        depth_adjustment = adjustment if isinstance(self.current_view, DB.View3D) else 0
         if self.adjust_section_box(
             min_x_change=-adjustment,
             max_x_change=adjustment,
             min_y_change=-adjustment,
             max_y_change=adjustment,
-            min_z_change=-adjustment,
-            max_z_change=adjustment,
+            min_z_change=-depth_adjustment,
+            max_z_change=depth_adjustment,
         ):
             # Success - show informative message
             amount_display = units.format_length(amount, doc)
@@ -974,18 +950,110 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         """Move section box side to next grid line or by nudge amount."""
         target = params.get("target")  # 'north', 'south', 'east', 'west'
         direction = params.get("direction")  # 'in', 'out'
-        direction_name = str(target + direction)
+        direction_name = "{} {}".format(target, direction)
         nudge_amount = params.get("nudge_amount", 0)
         do_not_apply = params.get("do_not_apply", False)
 
-        info = get_section_box_info(self.current_view, DATAFILENAME)
+        info = get_box_info(self.current_view, DATAFILENAME)
         if not info:
             return None if do_not_apply else False
 
         cardinal_dir = target
+        move = self.plan_grid_move(info, target, direction, nudge_amount)
+        if "error" in move:
+            if move["error"] and not do_not_apply and not move.get("silent"):
+                self.show_status_message(
+                    2,
+                    self.get_locale_string(move["error"]).format(
+                        direction_name.upper()
+                    ),
+                    move.get("message_type", "error"),
+                )
+            return None
+
+        min_x_change = move["min_x"]
+        max_x_change = move["max_x"]
+        min_y_change = move["min_y"]
+        max_y_change = move["max_y"]
+        grid = move["grid"]
+
+        # Create adjusted box if in preview mode
+        if do_not_apply:
+            new_box = create_adjusted_box(
+                info,
+                min_x_change,
+                max_x_change,
+                min_y_change,
+                max_y_change,
+                0,
+                0,
+            )
+            return new_box
+
+        # Apply the adjustment
+        if self.adjust_section_box(
+            min_x_change=min_x_change,
+            max_x_change=max_x_change,
+            min_y_change=min_y_change,
+            max_y_change=max_y_change,
+            min_z_change=0,
+            max_z_change=0,
+        ):
+            # Success - show informative message
+            if self.rbGrid.IsChecked:
+                # Get grid name
+                grid_name = self._grid_name(grid)
+                direction_display = cardinal_dir.upper()
+                self.show_status_message(
+                    2,
+                    self.get_locale_string("MovedToGridFormat").format(
+                        grid_name, direction_display
+                    ),
+                    "success",
+                )
+            else:
+                # Nudge mode
+                nudge_display = units.format_length(nudge_amount, doc)
+
+                direction_display = cardinal_dir.upper()
+                self.show_status_message(
+                    2,
+                    self.get_locale_string("NudgedInDirectionFormat").format(
+                        nudge_display, direction_display
+                    ),
+                    "success",
+                )
+
+    def _grid_name(self, grid):
+        if grid:
+            if hasattr(grid, "Element"):
+                return grid.Element.Name
+            if hasattr(grid, "Name"):
+                return grid.Name
+        return self.get_locale_string("Unknown")
+
+    def plan_grid_move(self, info, target, direction, nudge_amount=0):
+        """Work out how a grid or nudge button moves one side of the box.
+
+        The click, the hover preview and the button tooltip all use this result.
+        The directions follow the view: the camera in 3D, the sheet in 2D.
+
+        Args:
+            info (dict): section or crop box info of the view.
+            target (str): "north", "south", "east" or "west".
+            direction (str): "out" to grow the box, "in" to shrink it.
+            nudge_amount (float): distance in feet used in nudge mode.
+
+        Returns:
+            dict: ``min_x``, ``max_x``, ``min_y``, ``max_y`` changes in feet
+            and ``grid`` (the grid snapped to, or None); or ``error``, the
+            locale key of why the side cannot move, or None. ``silent`` marks
+            an error a click does not report, ``message_type`` how it does.
+        """
+        is_3d_view = isinstance(self.current_view, DB.View3D)
 
         # Get cardinal direction vector - this represents which FACE we want to move
-        face_direction = get_cardinal_direction(cardinal_dir, self.current_view)
+        face_direction = get_cardinal_direction(target, self.current_view)
 
         # Transform to local coordinates
         transform = info["transform"]
@@ -1000,6 +1068,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         max_x_change = 0
         min_y_change = 0
         max_y_change = 0
+        grid = None
 
         if self.rbGrid.IsChecked:
             # Grid mode - snap to next grid line
@@ -1008,11 +1077,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             _, face_info = select_best_face_for_direction(faces, face_direction)
 
             if not face_info:
-                if not do_not_apply:
-                    self.show_status_message(
-                        2, self.get_locale_string("CouldNotDetermineFace"), "error"
-                    )
-                return None
+                return {"error": "CouldNotDetermineFace"}
 
             # Determine the search direction:
             # "-out": search away from center (same as face direction)
@@ -1023,7 +1088,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             # if view is parallel to grid we won't find a solution, check flattened
             flat = DB.XYZ(search_direction.X, search_direction.Y, 0)
             if flat.GetLength() < TOLERANCE:
-                return
+                return {"error": "NoGridFoundFormat", "silent": is_3d_view}
 
             # Find next grid in the search direction
             grid, intersection = find_next_grid_in_direction(
@@ -1031,26 +1096,14 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             )
 
             if not grid:
-                if not do_not_apply:
-                    self.show_status_message(
-                        2,
-                        self.get_locale_string("NoGridFoundFormat").format(
-                            direction_name.upper()
-                        ),
-                        "error",
-                    )
-                return None
+                return {"error": "NoGridFoundFormat"}
 
             # Calculate how far to move
             move_vector = intersection - face_info["center"]
             move_distance = move_vector.DotProduct(search_direction)
 
             if abs(move_distance) < TOLERANCE:
-                if not do_not_apply:
-                    self.show_status_message(
-                        2, self.get_locale_string("AlreadyAtGridLine"), "info"
-                    )
-                return None
+                return {"error": "AlreadyAtGridLine", "message_type": "info"}
 
             # Convert movement to local coordinates
             local_move_vector = inverse_transform.OfVector(move_vector)
@@ -1079,8 +1132,8 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             )
             # if view is parallel to grid we won't find a solution, check flattened
             flat = DB.XYZ(movement_direction.X, movement_direction.Y, 0)
-            if flat.GetLength() < TOLERANCE:
-                return
+            if is_3d_view and flat.GetLength() < TOLERANCE:
+                return {"error": None}
 
             # Get the movement in local coordinates
             local_movement = inverse_transform.OfVector(movement_direction).Multiply(
@@ -1101,57 +1154,13 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                 else:
                     min_y_change = local_movement.Y
 
-        # Create adjusted box if in preview mode
-        if do_not_apply:
-            new_box = create_adjusted_box(
-                info,
-                min_x_change,
-                max_x_change,
-                min_y_change,
-                max_y_change,
-                0,
-                0,
-            )
-            return new_box
-
-        # Apply the adjustment
-        if self.adjust_section_box(
-            min_x_change=min_x_change,
-            max_x_change=max_x_change,
-            min_y_change=min_y_change,
-            max_y_change=max_y_change,
-            min_z_change=0,
-            max_z_change=0,
-        ):
-            # Success - show informative message
-            if self.rbGrid.IsChecked:
-                # Get grid name
-                grid_name = self.get_locale_string("Unknown")
-                if grid:
-                    if hasattr(grid, "Element"):
-                        grid_name = grid.Element.Name
-                    elif hasattr(grid, "Name"):
-                        grid_name = grid.Name
-                direction_display = cardinal_dir.upper()
-                self.show_status_message(
-                    2,
-                    self.get_locale_string("MovedToGridFormat").format(
-                        grid_name, direction_display
-                    ),
-                    "success",
-                )
-            else:
-                # Nudge mode
-                nudge_display = units.format_length(nudge_amount, doc)
-
-                direction_display = cardinal_dir.upper()
-                self.show_status_message(
-                    2,
-                    self.get_locale_string("NudgedInDirectionFormat").format(
-                        nudge_display, direction_display
-                    ),
-                    "success",
-                )
+        return {
+            "min_x": min_x_change,
+            "max_x": max_x_change,
+            "min_y": min_y_change,
+            "max_y": max_y_change,
+            "grid": grid,
+        }
 
     def do_align_to_2d_view(self, params):
         """Align section box to a 2D view's range and crop."""
@@ -1327,6 +1336,11 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         """Toggle section or crop box."""
         if isinstance(self.current_view, DB.View3D):
             was_active = self.current_view.IsSectionBoxActive
+            if not was_active and not get_section_box_info(
+                self.current_view, DATAFILENAME
+            ):
+                self.do_create_box_from_source()
+                return
             toggle(doc, DATAFILENAME)
             is_now_active = self.current_view.IsSectionBoxActive
         elif is_2d_view(self.current_view):
@@ -1346,6 +1360,18 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         else:
             self.show_status_message(
                 3, self.get_locale_string("BoxToggleFailed"), "error"
+            )
+
+    def do_create_box_from_source(self):
+        """Create a missing section box from a source the user chooses."""
+        source = create_box_from_chosen_source(
+            self.current_view, self.get_locale_string
+        )
+        if source:
+            self.show_status_message(
+                3,
+                self.get_locale_string("BoxCreatedFormat").format(source),
+                "success",
             )
 
     def do_hide(self):
@@ -1384,7 +1410,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             if "cancelled" not in str(ex).lower() and "cancel" not in str(ex).lower():
                 self.show_status_message(
                     3,
-                    self.get_locale_string("FailedToAlignToFaceFormat").format(str(ex)),
+                    self.get_locale_string("FailedToAlignToFaceFormat").format(
+                        get_exception_message(ex)
+                    ),
                     "error",
                 )
 
@@ -1423,7 +1451,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             if "cancelled" not in str(ex).lower() and "cancel" not in str(ex).lower():
                 self.show_status_message(
                     3,
-                    self.get_locale_string("FailedTempSwitch").format(str(ex)),
+                    self.get_locale_string("FailedTempSwitch").format(
+                        get_exception_message(ex)
+                    ),
                     "error",
                 )
 
@@ -1437,9 +1467,25 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         max_z_change=0,
     ):
         """Unified method to adjust the section box in any direction."""
-        info = get_section_box_info(self.current_view, DATAFILENAME)
+        info = get_box_info(self.current_view, DATAFILENAME)
         if not info:
             return False
+
+        if not isinstance(self.current_view, DB.View3D):
+            blocker = get_crop_edit_blocker(self.current_view)
+            if blocker:
+                is_expand_action = min_x_change and min_x_change == -max_x_change
+                blocker_key = (
+                    "CropBoxDrivenByScopeBox"
+                    if blocker == "scope_box"
+                    else "CropBoxHasCustomShape"
+                )
+                self.show_status_message(
+                    3 if is_expand_action else 2,
+                    self.get_locale_string(blocker_key),
+                    "warning",
+                )
+                return False
 
         new_box = create_adjusted_box(
             info,
@@ -1489,14 +1535,21 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
                 )
             return False
 
-        with revit.Transaction("Adjust Section Box"):
-            self.current_view.SetSectionBox(new_box)
+        if isinstance(self.current_view, DB.View3D):
+            with revit.Transaction("Adjust Section Box"):
+                self.current_view.SetSectionBox(new_box)
+        else:
+            with revit.Transaction("Adjust Crop Box"):
+                self.current_view.CropBox = new_box
 
         return True
 
     def show_preview(self, preview_type="level_nudge", params=None):
         """Show preview of adjusted section box."""
         if not self.preview_server or not self.chkPreview.IsChecked:
+            return
+
+        if not isinstance(self.current_view, DB.View3D):
             return
 
         try:
@@ -1572,7 +1625,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             logger.error("Error in level nudge: {}".format(ex))
             self.show_status_message(
                 1,
-                self.get_locale_string("AnErrorOccurredFormat").format(str(ex)),
+                self.get_locale_string("AnErrorOccurredFormat").format(
+                    get_exception_message(ex)
+                ),
                 "error",
             )
             return
@@ -1601,7 +1656,9 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             logger.error("Error in horizontal nudge: {}".format(ex))
             self.show_status_message(
                 2,
-                self.get_locale_string("AnErrorOccurredFormat").format(str(ex)),
+                self.get_locale_string("AnErrorOccurredFormat").format(
+                    get_exception_message(ex)
+                ),
                 "error",
             )
             return
@@ -1710,7 +1767,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             self.show_status_message(
                 3,
                 self.get_locale_string("AnErrorOccurredWhileExpandingFormat").format(
-                    str(ex)
+                    get_exception_message(ex)
                 ),
                 "error",
             )
@@ -1750,7 +1807,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             self.show_status_message(
                 3,
                 self.get_locale_string("AnErrorOccurredWhileShrinkingFormat").format(
-                    str(ex)
+                    get_exception_message(ex)
                 ),
                 "error",
             )
@@ -1813,8 +1870,148 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
 
         events.execute_in_revit_context(self.execute_action, self.pending_action)
 
+    def _find_move_buttons(self, node):
+        for child in System.Windows.LogicalTreeHelper.GetChildren(node):
+            if not isinstance(child, System.Windows.DependencyObject):
+                continue
+            if isinstance(child, Controls.Button) and self._is_move_tag(child.Tag):
+                yield child
+            for button in self._find_move_buttons(child):
+                yield button
+
+    def _is_move_tag(self, tag):
+        if not isinstance(tag, str):
+            return False
+        target, _, direction = tag.partition("-")
+        if target == "box":
+            return direction in EXPAND_DIRECTIONS
+        return target in LEVEL_TARGETS or target in GRID_SIDE_STRINGS
+
+    def update_move_tooltips(self):
+        """Refresh where every move and resize button would take the box now."""
+        for button in self.move_buttons:
+            self.update_move_tooltip(button)
+
+    def update_move_tooltip(self, button):
+        """Set one button's tooltip, or clear it when nothing can be said."""
+        try:
+            button.ToolTip = self.describe_move(button.Tag)
+        except Exception as ex:
+            logger.debug("Could not describe a move: {}".format(ex))
+            button.ToolTip = None
+
+    def describe_move(self, tag):
+        """Say where the button with ``tag`` would take the box, or why it cannot.
+
+        Grid directions follow the 3D camera, so the text is only current at
+        the moment it is built. Returns None without a document or when a
+        click would do nothing without a message.
+        """
+        if doc is None or self.current_view is None:
+            return None
+        target, _, direction = tag.partition("-")
+        info = (
+            get_section_box_info(self.current_view, DATAFILENAME)
+            if target in LEVEL_TARGETS
+            else get_box_info(self.current_view, DATAFILENAME)
+        )
+        if not info:
+            return self._get_no_box_text()
+        if target in LEVEL_TARGETS:
+            return self._describe_level_move(info, target, direction)
+        if not isinstance(self.current_view, DB.View3D):
+            blocker = get_crop_edit_blocker(self.current_view)
+            if blocker:
+                return self.get_locale_string(
+                    "CropBoxDrivenByScopeBox"
+                    if blocker == "scope_box"
+                    else "CropBoxHasCustomShape"
+                )
+        if target == "box":
+            return self._describe_expand(info, direction)
+        return self._describe_grid_move(info, target, direction)
+
+    def _read_amount(self, text_control):
+        """Return ``(feet, None)`` or ``(None, why the typed amount cannot be used)``."""
+        text = text_control.Text.strip()
+        if not text:
+            return None, self.get_locale_string("PleaseEnterNudgeAmount")
+        try:
+            amount = float(text)
+        except ValueError:
+            return None, self.get_locale_string("PleaseEnterValidNumber")
+        if amount <= 0:
+            return None, self.get_locale_string("AmountMustBeGreaterThanZero")
+        return DB.UnitUtils.ConvertToInternalUnits(amount, length_unit), None
+
+    def _describe_level_move(self, info, target, direction):
+        amount = 0
+        if not self.rbLevel.IsChecked:
+            amount, problem = self._read_amount(self.txtLevelNudgeAmount)
+            if problem:
+                return problem
+        move = self.plan_level_move(info, target, direction, amount)
+        if "error" in move:
+            return self.get_locale_string(move["error"]) if move["error"] else None
+        if not create_adjusted_box(info, min_z=move["bottom"], max_z=move["top"]):
+            return self.get_locale_string("InvalidSectionBoxDimensions")
+        prefix = "Tooltip" + {"top": "Top", "bottom": "Bottom", "both": "Box"}[target]
+        if not self.rbLevel.IsChecked:
+            sign = "+" if direction == "up" else "-"
+            return self.get_locale_string(prefix + "NudgeFormat").format(
+                sign + units.format_length(amount, doc)
+            )
+        described = []
+        for level in (move["top_level"], move["bottom_level"]):
+            if level:
+                described.append(level.Name)
+                described.append(units.format_length(level.ProjectElevation, doc))
+        return self.get_locale_string(prefix + "LevelFormat").format(*described)
+
+    def _describe_grid_move(self, info, target, direction):
+        amount = 0
+        if not self.rbGrid.IsChecked:
+            amount, problem = self._read_amount(self.txtGridNudgeAmount)
+            if problem:
+                return problem
+        move = self.plan_grid_move(info, target, direction, amount)
+        if "error" in move:
+            if not move["error"]:
+                return None
+            return self.get_locale_string(move["error"]).format(
+                "{} {}".format(target, direction).upper()
+            )
+        if not create_adjusted_box(
+            info, move["min_x"], move["max_x"], move["min_y"], move["max_y"]
+        ):
+            return self.get_locale_string("InvalidSectionBoxDimensions")
+        side = self.get_locale_string(GRID_SIDE_STRINGS[target])
+        if self.rbGrid.IsChecked:
+            return self.get_locale_string("TooltipGridFormat").format(
+                side, self._grid_name(move["grid"])
+            )
+        key = "TooltipSideOutFormat" if direction == "out" else "TooltipSideInFormat"
+        return self.get_locale_string(key).format(
+            side, units.format_length(amount, doc)
+        )
+
+    def _describe_expand(self, info, direction):
+        amount, problem = self._read_amount(self.txtExpandAmount)
+        if problem:
+            return problem
+        adjustment = amount if direction == "expand" else -amount
+        depth = adjustment if isinstance(self.current_view, DB.View3D) else 0
+        if not create_adjusted_box(
+            info, -adjustment, adjustment, -adjustment, adjustment, -depth, depth
+        ):
+            return self.get_locale_string("InvalidSectionBoxDimensions")
+        key = "TooltipExpandFormat" if direction == "expand" else "TooltipShrinkFormat"
+        return self.get_locale_string(key).format(units.format_length(amount, doc))
+
     def btn_preview_enter(self, sender, e):
-        """Show preview when hovering over level, grid, or expansion buttons."""
+        """Refresh the button's tooltip and preview what it would do."""
+        if self._is_move_tag(sender.Tag):
+            self.update_move_tooltip(sender)
         if not self.chkPreview.IsChecked:
             return
 
@@ -1926,6 +2123,67 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
         """Refresh levels and grids when checkbox is toggled."""
         self.update_grids_and_levels()
         self.update_info()
+        events.execute_in_revit_context(self.preview.sync_links)
+
+    def chkShow3D_changed(self, sender, e):
+        """Open or hide the 3D preview window."""
+        if self.syncing_preview:
+            return
+        if self.chkShow3D.IsChecked:
+            events.execute_in_revit_context(self.open_preview)
+        else:
+            self.preview.close()
+
+    def open_preview(self):
+        """Open the 3D preview in API context, or explain why it cannot open.
+
+        Runs after the toggle was ticked, so it does nothing when the toggle
+        was unticked again or the navigator closed in the meantime.
+        """
+        if not self.chkShow3D.IsChecked or self.preview.shutting_down:
+            return
+        reason = None
+        try:
+            view = revit.active_view
+            if not self.preview.supported:
+                reason = "PreviewNeedsWebView2"
+            elif not (isinstance(view, DB.View3D) or is_2d_view(view)):
+                reason = "UnsupportedViewTypeTitle"
+            elif not get_box_info(view, DATAFILENAME):
+                reason = "PreviewNeedsBox"
+            elif not self.preview.open(view):
+                reason = "PreviewNeedsWebView2"
+        except Exception as ex:
+            logger.exception("Could not open the 3D preview: {}".format(ex))
+            reason = "PreviewNeedsWebView2"
+        if reason:
+            self.Dispatcher.Invoke(System.Action(lambda: self.reject_preview(reason)))
+
+    def reject_preview(self, reason):
+        """Untick the preview toggle and say why it could not open."""
+        self.on_preview_hidden()
+        self.show_status_message(3, self.get_locale_string(reason), "warning")
+
+    def on_preview_hidden(self):
+        """Untick the preview toggle without reacting to the change."""
+
+        def untick():
+            self.syncing_preview = True
+            self.chkShow3D.IsChecked = False
+            self.syncing_preview = False
+
+        self.Dispatcher.Invoke(System.Action(untick))
+
+    def sync_after_preview_change(self):
+        """Refresh the navigator after the preview moved the box."""
+        self.Dispatcher.Invoke(System.Action(self.update_info))
+
+    def sync_preview_view(self):
+        """Show the active view in the preview, in API context."""
+        try:
+            self.preview.sync_view(revit.active_view)
+        except Exception as ex:
+            logger.exception("Could not update the 3D preview: {}".format(ex))
 
     # Grid Navigation Button Handlers
 
@@ -2013,6 +2271,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             events.stop_events()
 
             script.save_window_position(self)
+            self.preview.shutdown()
 
             # Cleanup form - shouldn't be necessary?
             global sb_form
@@ -2049,6 +2308,7 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
             my_config.set_option("rbGrid_state", self.rbGrid.IsChecked)
             my_config.set_option("chkLinks_state", self.chkIncludeLinks.IsChecked)
             my_config.set_option("chkPreview_state", self.chkPreview.IsChecked)
+            my_config.set_option("chkShow3D_state", self.chkShow3D.IsChecked)
             script.save_config()
 
         except Exception:
@@ -2062,6 +2322,35 @@ class SectionBoxNavigatorForm(forms.WPFWindow):
 # Run main
 # ---------
 
+
+def ensure_box_exists(view, get_string):
+    """Make sure the view has a box to navigate, offering to create one.
+
+    Returns:
+        bool: False when the user cancelled instead of providing a box.
+    """
+    if isinstance(view, DB.View3D):
+        if view.IsSectionBoxActive:
+            return True
+        info = get_section_box_info(view, DATAFILENAME)
+        stored_box = info.get("box") if info else None
+        if stored_box:
+            if forms.alert(
+                get_string("StoredSectionBoxFound"),
+                cancel=True,
+                title=get_string("RestoreSectionBox"),
+            ):
+                with revit.Transaction("Restore SectionBox"):
+                    view.SetSectionBox(stored_box)
+            return True
+    elif is_2d_view(view):
+        if view.CropBoxActive:
+            return True
+    else:
+        forms.alert(get_string("UnsupportedViewType"), exitscript=True)
+    return bool(create_box_from_chosen_source(view, get_string))
+
+
 if __name__ == "__main__":
     if not forms.activate_open_window(SBNAV_WINDOW_KEY):
         _xaml_path = script.get_bundle_file("SectionBoxNavigator.xaml")
@@ -2071,23 +2360,8 @@ if __name__ == "__main__":
 
         try:
             initialize_globals()
-            if not active_view.IsSectionBoxActive:
-                info = get_section_box_info(active_view, DATAFILENAME)
-                restored_bbox = info.get("box") if info else None
-                if restored_bbox:
-                    if forms.alert(
-                        _t("StoredSectionBoxFound"),
-                        cancel=True,
-                        title=_t("RestoreSectionBox"),
-                    ):
-                        with revit.Transaction("Restore SectionBox"):
-                            active_view.SetSectionBox(restored_bbox)
-                else:
-                    forms.alert(
-                        _t("NoSectionBoxMessage"),
-                        title=_t("NoSectionBoxTitle"),
-                        exitscript=True,
-                    )
+            if not ensure_box_exists(active_view, _t):
+                script.exit()
 
             sb_form = SectionBoxNavigatorForm("SectionBoxNavigator.xaml")
             script.set_envvar(SBNAV_WINDOW_KEY, sb_form)
@@ -2098,6 +2372,6 @@ if __name__ == "__main__":
         except Exception as ex:
             logger.exception("Error launching form: {}".format(ex))
             forms.alert(
-                _t("AnErrorOccurredFormat").format(str(ex)),
+                _t("AnErrorOccurredFormat").format(get_exception_message(ex)),
                 title=_t("ErrorTitle"),
             )

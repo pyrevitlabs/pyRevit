@@ -14,8 +14,9 @@ namespace Build.Modules;
 /// </remarks>
 [DependsOn<WriteCiBinManifestModule>]
 [DependsOn<BuildShellModule>]
-[DependsOn<TestConfigurationsModule>]
+[DependsOn<BuildRunnersModule>]
 [DependsOn<VerifyLibGit2Module>]
+[DependsOn<PruneRuntimeAssetsModule>]
 public sealed class BinCompleteModule : Module
 {
     protected override Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken) =>

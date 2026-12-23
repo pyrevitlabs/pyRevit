@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
@@ -27,6 +28,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         public UIApplication UIApp { get; }
+
+        /// <summary>The document the run works in: the script's <c>doc</c>, or null when it has none.</summary>
+        public Document Document { get; internal set; }
+
+        /// <summary>
+        /// The active UI document when it is <see cref="Document"/>, otherwise null: the script's
+        /// <c>uidoc</c>.
+        /// </summary>
+        public UIDocument UIDocument { get; internal set; }
+
         public string RunId { get; }
         public string Mode { get; }
         public string Source { get; }
@@ -49,6 +60,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// before the script starts, so a script can't turn it on for its own run.
         /// </summary>
         public bool Reckless { get; }
+
+        /// <summary>
+        /// Host-owned folder inside the run record that Revit exports from this run may write
+        /// into; the runner passes it to the script as <c>export_dir</c>.
+        /// </summary>
+        /// <remarks>
+        /// Ends with a directory separator, because Revit appends the view or sheet name to
+        /// <c>ImageExportOptions.FilePath</c>: without it, <c>FilePath = export_dir</c> would write
+        /// <c>exports - Sheet - A101.png</c> beside the folder instead of inside it.
+        /// </remarks>
+        public string ExportDir { get; internal set; }
 
         public string ResultJson { get; private set; }
         public string Output { get; private set; } = string.Empty;

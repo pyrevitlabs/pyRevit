@@ -4,9 +4,9 @@
     xmlns:v="clr-namespace:System;assembly=mscorlib">
     <v:String x:Key="Window.Title">Менеджер расширений pyRevit</v:String>
     <v:String x:Key="ExtensionList.TextBlock">Список зарегистрированных расширений:</v:String>
-    <v:String x:Key="ExtensionInfo.DevelopedByLink">Разработчик: </v:String>
-    <v:String x:Key="ExtensionInfo.InstallPathLink">Путь установки: </v:String>
-    <v:String x:Key="ExtensionInfo.RepositoryLink">Репозиторий: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.DevelopedByLink">Разработчик: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.InstallPathLink">Путь установки: </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.RepositoryLink">Репозиторий: </v:String>
     <v:String x:Key="ExtensionSettings.PrivateRepositoryCheck">Частный Git репозиторий (Предоставьте учетные данные)</v:String>
     <v:String x:Key="ExtensionSettings.GroupName">Настройки расширений:</v:String>
     <v:String x:Key="ExtensionSettings.Username">Логин: </v:String>

@@ -1,0 +1,5 @@
+title: Icon-Only Pair
+show_text: false
+layout:
+  - Circle
+  - Square

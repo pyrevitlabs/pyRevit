@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using LibGit2Sharp;
+using LibGit2Sharp.Handlers;
+using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.NLog;
 
 namespace pyRevitLabs.Common {
@@ -27,6 +30,32 @@ namespace pyRevitLabs.Common {
         NonFastForward,
         FastForward,
         UpToDate,
+    }
+
+    /// <summary>
+    /// How far a clone is from the remote branch it tracks, as measured by <see cref="GitInstaller.CheckForUpdates"/>.
+    /// </summary>
+    public sealed class UpdateCheckResult {
+        public UpdateCheckResult(string branch, string trackedBranch, int behindBy, int aheadBy) {
+            Branch = branch;
+            TrackedBranch = trackedBranch;
+            BehindBy = behindBy;
+            AheadBy = aheadBy;
+        }
+
+        /// <summary>The checked-out local branch.</summary>
+        public string Branch { get; }
+
+        /// <summary>The remote branch it tracks, such as <c>origin/main</c>.</summary>
+        public string TrackedBranch { get; }
+
+        /// <summary>Commits on the remote branch that the local branch does not have.</summary>
+        public int BehindBy { get; }
+
+        /// <summary>Commits on the local branch that the remote branch does not have.</summary>
+        public int AheadBy { get; }
+
+        public bool UpdateAvailable => BehindBy > 0;
     }
 
     public abstract class GitInstallerCredentials {
@@ -66,6 +95,7 @@ namespace pyRevitLabs.Common {
         private const string commiterName = "eirannejad";
         private const string commiterEmail = "eirannejad@gmail.com";
         private static Identity commiterId = new Identity(commiterName, commiterEmail);
+        private const string RebaseTempBranchPrefix = "pyrevit-rebasetemp-";
 
 
         // public methods
@@ -80,7 +110,7 @@ namespace pyRevitLabs.Common {
                 cloneOps.FetchOptions.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
             try {
                 // attempt at cloning the repo
-                logger.Debug("Cloning \"{0}:{1}\" to \"{2}\"", repoPath, branchName, destPath);
+                logger.Debug("Cloning \"{0}\" branch \"{1}\" to \"{2}\"", repoPath.RedactUrlCredentials(), branchName, destPath);
                 Repository.Clone(repoPath, destPath, cloneOps);
 
                 // make repository object and return
@@ -89,7 +119,7 @@ namespace pyRevitLabs.Common {
             catch (Exception ex) {
                 // .Clone method does not return any specific exceptions for authentication failures
                 // so let's translate the cryptic exception messages to something meaninful for the user
-                if (ex.Message.Contains("401") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --username and --password");
                 // otherwise, wrap and return the original message
                 else
@@ -134,67 +164,141 @@ namespace pyRevitLabs.Common {
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
-                var repo = new Repository(repoPath);
-                var options = new PullOptions();
-                var fetchOpts = new FetchOptions();
+                using (var repo = new Repository(repoPath)) {
+                    var options = new PullOptions();
+                    var fetchOpts = new FetchOptions();
 
-                // add username and password to clone options, if provided by user
-                if (creds is GitInstallerCredentials && creds.IsValid())
-                    fetchOpts.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                    // add username and password to clone options, if provided by user
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
-                options.FetchOptions = fetchOpts;
+                    options.FetchOptions = fetchOpts;
 
-                // before updating, let's first
-                // forced checkout to overwrite possible local changes
-                // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
-                var checkoutOptions = new CheckoutOptions();
-                checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
-                Commands.Checkout(repo, repo.Head, checkoutOptions);
+                    // before updating, let's first
+                    // forced checkout to overwrite possible local changes
+                    // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
+                    var checkoutOptions = new CheckoutOptions();
+                    checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
+                    Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                // now let's pull from the tracked remote
-                var res = Commands.Pull(repo,
-                                        new Signature("GitInstaller",
-                                                      commiterEmail,
-                                                      new DateTimeOffset(DateTime.Now)),
-                                        options);
+                    // now let's pull from the tracked remote
+                    var res = Commands.Pull(repo,
+                                            new Signature("GitInstaller",
+                                                          commiterEmail,
+                                                          new DateTimeOffset(DateTime.Now)),
+                                            options);
 
-                // process the results and let user know
-                if (res.Status == MergeStatus.FastForward) {
-                    logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.FastForward;
+                    // process the results and let user know
+                    if (res.Status == MergeStatus.FastForward) {
+                        logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.FastForward;
+                    }
+                    else if (res.Status == MergeStatus.NonFastForward) {
+                        logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.NonFastForward;
+                    }
+                    else if (res.Status == MergeStatus.Conflicts) {
+                        logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
+                        return UpdateStatus.Conflicts;
+                    }
+
+                    logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
+                    return UpdateStatus.UpToDate;
                 }
-                else if (res.Status == MergeStatus.NonFastForward) {
-                    logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.NonFastForward;
-                }
-                else if (res.Status == MergeStatus.Conflicts) {
-                    logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                    return UpdateStatus.Conflicts;
-                }
-
-                logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
-                return UpdateStatus.UpToDate;
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
             }
         }
 
-        // rebase current branch to a specific commit by commit hash
-        // @handled @logs
+        /// <summary>
+        /// Fetches from the remote of the checked-out branch and reports how many commits the branch is behind or
+        /// ahead of its tracking branch.
+        /// </summary>
+        /// <remarks>
+        /// The fetch downloads new commits into the repository and moves the remote-tracking refs, but leaves the
+        /// checked-out branch, the index and the working tree as they are, so a following
+        /// <see cref="ForcedUpdate"/> finds them already downloaded. It prunes remote-tracking refs the remote no
+        /// longer has, so a deleted remote branch is reported instead of read from its stale ref.
+        /// <para>
+        /// Credentials are only handed to the host of the remote. A redirect to another host that asks for
+        /// credentials fails the fetch without sending them.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// HEAD is detached or the branch has no remote tracking branch, so there is nothing to compare against;
+        /// the remote could not be reached; or the credentials were refused.
+        /// </exception>
+        public static UpdateCheckResult CheckForUpdates(string repoPath, GitInstallerCredentials creds) {
+            logger.Debug("Checking repo \"{0}\" for updates...", repoPath);
+            try {
+                using (var repo = new Repository(repoPath)) {
+                    var head = repo.Head;
+                    if (!TryGetUpstreamRemote(repo, out var remote))
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to compare against.",
+                            repoPath));
+
+                    var fetchOpts = new FetchOptions { Prune = true };
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
+
+                    Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
+
+                    var branch = repo.Branches[head.FriendlyName];
+                    var trackedTip = branch.TrackedBranch?.Tip;
+                    if (trackedTip is null)
+                        throw new PyRevitException(string.Format(
+                            "The remote branch \"{0}\" of \"{1}\" no longer exists.",
+                            head.UpstreamBranchCanonicalName, repoPath));
+
+                    var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
+                    return new UpdateCheckResult(
+                        branch.FriendlyName,
+                        branch.TrackedBranch.FriendlyName,
+                        divergence.BehindBy ?? 0,
+                        divergence.AheadBy ?? 0);
+                }
+            }
+            catch (PyRevitException) {
+                throw;
+            }
+            catch (Exception ex) {
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
+                    throw new PyRevitException("Access denied to the repository. Try providing --token, or --username and --password", ex);
+                throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        /// <summary>
+        /// Moves the checked-out branch of a clone to a commit, found by its full or abbreviated hash.
+        /// </summary>
+        /// <remarks>
+        /// The commit can be anywhere in the clone's object database, such as on another branch, on a
+        /// remote-tracking branch or ahead of the checked-out head, not only in the history of HEAD.
+        /// The value is resolved as a git revision, so a branch name such as <c>origin/master</c> or an
+        /// annotated or lightweight tag name works too.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// The commit is not in the clone, the abbreviated hash matches more than one object, or the
+        /// rebase failed.
+        /// </exception>
         public static void RebaseToCommit(string repoPath, string commitHash) {
             try {
-                var repo = new Repository(repoPath);
-
-                // trying to find commit in current branch
-                logger.Debug("Searching for commit \"{0}\"...", commitHash);
-                foreach (Commit cmt in repo.Commits) {
-                    if (cmt.Id.ToString().StartsWith(commitHash)) {
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for commit \"{0}\"...", commitHash);
+                    var commit = PeelToCommit(repo.Lookup(commitHash));
+                    if (commit != null) {
                         logger.Debug("Commit found.");
-                        RebaseToCommit(repo, cmt);
+                        RebaseToCommit(repo, commit);
                         return;
                     }
                 }
+            }
+            catch (AmbiguousSpecificationException ex) {
+                throw new PyRevitException(
+                    String.Format("Commit hash \"{0}\" matches more than one object. Use more characters of the hash.", commitHash),
+                    ex);
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -205,20 +309,31 @@ namespace pyRevitLabs.Common {
             throw new PyRevitException(String.Format("Can not find commit with hash \"{0}\"", commitHash));
         }
 
-        // rebase current branch to a specific tag
-        // @handled @logs
+        /// <summary>
+        /// Moves the checked-out branch of a clone to the commit a tag points to.
+        /// </summary>
+        /// <remarks>
+        /// Tag names match ignoring case. Annotated and lightweight tags both work, and the tagged
+        /// commit does not need to be in the history of HEAD.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// No tag has that name, the tag does not point to a commit, or the rebase failed.
+        /// </exception>
         public static void RebaseToTag(string repoPath, string tagName) {
+            var tagFound = false;
             try {
-                var repo = new Repository(repoPath);
-
-                // try to find the tag commit hash and rebase to that commit
-                logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
-                foreach (Tag tag in repo.Tags) {
-                    if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
-                        // rebase using commit hash
-                        logger.Debug("Tag target commit found.");
-                        RebaseToCommit(repoPath, tag.Target.Id.ToString());
-                        return;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Searching for tag \"{0}\" target commit...", tagName);
+                    foreach (Tag tag in repo.Tags) {
+                        if (tag.FriendlyName.ToLower() == tagName.ToLower()) {
+                            tagFound = true;
+                            if (tag.PeeledTarget is Commit taggedCommit) {
+                                logger.Debug("Tag target commit found.");
+                                RebaseToCommit(repo, taggedCommit);
+                                return;
+                            }
+                            break;
+                        }
                     }
                 }
             }
@@ -228,7 +343,9 @@ namespace pyRevitLabs.Common {
 
             // if it gets here with no errors, it means commit could not be found
             // I'm avoiding throwing an exception inside my own try:catch
-            throw new PyRevitException(String.Format("Can not find commit targetted by tag \"{0}\"", tagName));
+            if (tagFound)
+                throw new PyRevitException(String.Format("Tag \"{0}\" does not point to a commit.", tagName));
+            throw new PyRevitException(String.Format("Can not find tag \"{0}\"", tagName));
         }
 
         // change origin url to the provided url
@@ -276,38 +393,108 @@ namespace pyRevitLabs.Common {
             return head;
         }
 
+        /// <summary>
+        /// Tells whether the checked-out branch has commits that are not on its tracking branch.
+        /// </summary>
+        /// <returns>
+        /// False when the folder is not a repository or the branch has no usable tracking branch, including
+        /// one whose remote ref no longer exists.
+        /// </returns>
         public static bool IsLocalAheadOfTrackingBranch(string repoPath) {
             if (!IsValidRepo(repoPath))
                 return false;
 
             using (var repo = new Repository(repoPath)) {
-                var tracked = repo.Head?.TrackedBranch;
-                if (tracked == null)
+                if (!TryGetTrackedTip(repo, out var trackedTip))
                     return false;
 
-                var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(repo.Head.Tip, tracked.Tip);
-                return divergence.AheadBy > 0;
+                return repo.ObjectDatabase.CalculateHistoryDivergence(repo.Head.Tip, trackedTip).AheadBy > 0;
             }
         }
 
+        /// <summary>
+        /// Tells whether the checked-out branch tracks a remote branch whose ref still exists; a branch tracking
+        /// another local branch does not count.
+        /// </summary>
+        public static bool HasTrackingBranch(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return TryGetTrackedTip(repo, out _);
+        }
+
+        /// <summary>
+        /// Tells whether the checked-out branch and its tracking branch point at the same history.
+        /// </summary>
+        /// <returns>
+        /// True when the folder is not a repository or the branch has no usable tracking branch.
+        /// </returns>
         public static bool IsSyncedWithTrackingBranch(string repoPath) {
             if (!IsValidRepo(repoPath))
                 return true;
 
             using (var repo = new Repository(repoPath)) {
-                var tracked = repo.Head?.TrackedBranch;
-                if (tracked == null)
+                if (!TryGetTrackedTip(repo, out var trackedTip))
                     return true;
 
-                var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(repo.Head.Tip, tracked.Tip);
+                var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(repo.Head.Tip, trackedTip);
                 return divergence.AheadBy == 0 && divergence.BehindBy == 0;
             }
         }
 
+        /// <summary>
+        /// Tells whether HEAD points at a commit instead of a branch, as after a tag or commit checkout.
+        /// </summary>
+        public static bool IsHeadDetached(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return repo.Info.IsHeadDetached;
+        }
+
+        /// <summary>
+        /// Tells whether the checkout of a repository finished: the index exists and no tracked file is missing
+        /// from the working tree.
+        /// </summary>
+        /// <remarks>
+        /// Modified, staged, untracked and ignored files do not count as incomplete; only tracked files
+        /// absent from disk do. A clone interrupted before its checkout completed has no index.
+        /// </remarks>
+        public static bool HasCompleteWorkingTree(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath)) {
+                if (!File.Exists(Path.Combine(repo.Info.Path, "index")))
+                    return false;
+
+                var options = new StatusOptions { IncludeUntracked = false, IncludeIgnored = false };
+                return !repo.RetrieveStatus(options).Any(entry => entry.State.HasFlag(FileStatus.DeletedFromWorkdir));
+            }
+        }
+
+        private static bool TryGetTrackedTip(Repository repo, out Commit trackedTip) {
+            var tracked = repo.Head?.TrackedBranch;
+            trackedTip = tracked != null && tracked.IsRemote ? tracked.Tip : null;
+            return trackedTip != null && repo.Head.Tip != null;
+        }
+
+        /// <summary>
+        /// Reads the url of a named remote of a git repository.
+        /// </summary>
+        /// <param name="repoPath">The repository folder.</param>
+        /// <param name="remoteName">The remote name, such as <c>origin</c>.</param>
+        /// <returns>
+        /// The remote url, or null when the folder is not a valid repository or the remote does not exist.
+        /// </returns>
+        /// <exception cref="PyRevitException">The repository could not be read.</exception>
         public static string GetRemoteUrl(string repoPath, string remoteName) {
             if (IsValidRepo(repoPath)) {
                 try {
-                    return new Repository(repoPath).Network.Remotes[remoteName].Url;
+                    using (var repo = new Repository(repoPath))
+                        return repo.Network.Remotes[remoteName]?.Url;
                 }
                 catch (Exception ex) {
                     logger.Debug("Can not determine remote \"{0}\" url for \"{1}\"", remoteName, repoPath);
@@ -317,14 +504,123 @@ namespace pyRevitLabs.Common {
             return null;
         }
 
+        /// <summary>
+        /// Tells whether the checked-out branch has an upstream branch configured on a remote, whether or not its
+        /// remote-tracking ref has been fetched yet.
+        /// </summary>
+        /// <returns>False when the folder is not a repository, HEAD is detached, or the branch tracks nothing on a remote.</returns>
+        public static bool HasConfiguredUpstream(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return TryGetUpstreamRemote(repo, out _);
+        }
+
+        private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
+            remote = null;
+            var head = repo.Head;
+            if (repo.Info.IsHeadDetached
+                || string.IsNullOrEmpty(head.RemoteName)
+                || string.IsNullOrEmpty(head.UpstreamBranchCanonicalName))
+                return false;
+
+            remote = repo.Network.Remotes[head.RemoteName];
+            return remote != null;
+        }
+
+        private static string GetFetchRemoteUrl(Repository repo) {
+            string remoteName = repo.Head?.RemoteName;
+            return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+        }
+
+        /// <summary>
+        /// Builds the credentials callback of a fetch, which answers only for the host of the remote.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// Thrown from the callback when the server asks for credentials for another host, as after a redirect.
+        /// </exception>
+        internal static CredentialsHandler CredentialsFor(GitInstallerCredentials creds, string remoteUrl) {
+            return (requestUrl, _usernameFromUrl, _credTypes) => {
+                if (!IsSameAuthority(remoteUrl, requestUrl))
+                    throw new PyRevitException(string.Format(
+                        "The server asked for credentials for \"{0}\", which is not the host of the remote \"{1}\". "
+                        + "The credentials were not sent.",
+                        requestUrl.RedactUrlCredentials(), remoteUrl.RedactUrlCredentials()));
+                return creds.GetCredentials();
+            };
+        }
+
+        /// <summary>
+        /// Tells whether credentials meant for <paramref name="remoteUrl"/> may be sent to <paramref name="requestUrl"/>:
+        /// the same host and port, or the same host upgraded from http to https.
+        /// </summary>
+        /// <remarks>A remote that is not an absolute url, such as an scp-style address, is not compared.</remarks>
+        internal static bool IsSameAuthority(string remoteUrl, string requestUrl) {
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote)
+                || !Uri.TryCreate(requestUrl, UriKind.Absolute, out var request))
+                return true;
+
+            if (!string.Equals(remote.Host, request.Host, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (remote.Scheme == request.Scheme)
+                return remote.Port == request.Port;
+            return remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps;
+        }
+
+        /// <summary>
+        /// Reads the url of the remote that the checked-out branch fetches from, which is the one an update talks to.
+        /// </summary>
+        /// <returns>
+        /// The remote url, or null when the folder is not a valid repository or the branch has no remote of its own.
+        /// </returns>
+        public static string GetTrackingRemoteUrl(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return null;
+
+            using (var repo = new Repository(repoPath)) {
+                string remoteName = repo.Head?.RemoteName;
+                return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+            }
+        }
+
+        /// <summary>
+        /// Tells whether two clone sources point at the same repository.
+        /// </summary>
+        /// <param name="first">A remote URL, scp-style address or local path, such as a stored remote.</param>
+        /// <param name="second">The source to compare with.</param>
+        /// <returns>True when both resolve to the same repository; false when either is empty.</returns>
+        /// <remarks>
+        /// Credentials, scheme, a trailing <c>.git</c>, trailing slashes, backslash use and host case are
+        /// ignored. The path case is significant for remote URLs, and a different port counts as a
+        /// different remote. Local sources compare as full paths, ignoring case; relative local paths resolve
+        /// against the process working directory and <c>file://</c> URLs compare as their local path. Two
+        /// scp-style addresses differ when only one path starts with a slash, since that path starts at the
+        /// server root instead of the remote user's home. A home-relative scp-style path also differs from an
+        /// <c>ssh://</c> URL, whose path is always absolute.
+        /// </remarks>
+        public static bool AreSameRemote(string first, string second) {
+            return RemoteAddressComparer.AreSame(first, second);
+        }
+
         // private methods
+        private static Commit PeelToCommit(GitObject gitObject) {
+            while (gitObject is TagAnnotation annotation)
+                gitObject = annotation.Target;
+            return gitObject as Commit;
+        }
+
         // rebase current branch to a specific commit
         // @handled @logs
         private static void RebaseToCommit(Repository repo, Commit commit) {
             logger.Debug("Rebasing to commit \"{0}\"", commit.Id);
-            var tempBranch = repo.CreateBranch("rebasetemp", commit);
-            repo.Rebase.Start(repo.Head, repo.Head, tempBranch, commiterId, new RebaseOptions());
-            repo.Branches.Remove(tempBranch);
+            var tempBranch = repo.CreateBranch(RebaseTempBranchPrefix + Guid.NewGuid().ToString("N"), commit);
+            try {
+                repo.Rebase.Start(repo.Head, repo.Head, tempBranch, commiterId, new RebaseOptions());
+            }
+            finally {
+                repo.Branches.Remove(tempBranch);
+            }
         }
 
     }
