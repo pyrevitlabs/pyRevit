@@ -132,7 +132,7 @@ The inline form `categories: [Walls, Floors]` is equivalent. A panel without `ca
 
 ### Panel Placement
 
-Use the `[before:<panel>]` and `[after:<panel>]` layout directives in the `layout` of `Modify.tab` to place a panel relative to the native panels. The target is matched by panel Id or title, case-insensitively. A target that is not found places the panel at the end of the tab.
+Use the `[before:<panel>]` and `[after:<panel>]` layout directives in the `layout` of `Modify.tab` to place a panel relative to a native panel or to another panel of the same `Modify.tab`. A native panel is matched by its Id or title, another panel of the tab by its bundle name or title, case-insensitively. When both match, the panel of the tab wins. A target that is not found places the panel at the end of the tab.
 
 ```yaml
 layout:
