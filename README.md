@@ -98,6 +98,6 @@ Supported by [devlo.ai](https://devlo.ai), the [Autodesk Developer Network (ADN)
 
 ---
 
-Copyright © 2014-2026 by Ehsan Iran-Nejad ([pyrevitlabs.io](https://pyrevitlabs.io))
+Copyright © 2014-2027 by Ehsan Iran-Nejad ([pyrevitlabs.io](https://pyrevitlabs.io))
 
 pyRevit is free software. You can redistribute it and modify it under the terms of the [GNU General Public License v3.0](https://github.com/pyrevitlabs/pyRevit/blob/master/LICENSE.txt).
