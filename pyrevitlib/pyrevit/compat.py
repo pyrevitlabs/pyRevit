@@ -173,7 +173,9 @@ def urlopen(url):
         url (str): request url
     """
     if PY3:
-        return urllib.request.urlopen(url)
+        from urllib import request
+
+        return request.urlopen(url)
     return urllib2.urlopen(url)
 
 
@@ -183,14 +185,19 @@ def make_request(url, headers, data, timeout=None):
     Args:
         url (str): request url
         headers (dict[str, str]): headers
-        data (bytes | None): request data
+        data (bytes | str | None): request data, sent as POST unless None. On
+            Python 3 a str is sent as UTF-8.
         timeout (float | None): socket timeout in seconds; None keeps the default.
     """
     timeout_kwargs = {} if timeout is None else {"timeout": timeout}
     if PY3:
-        req = urllib.request.Request(url, headers, data)
-        urllib.request.urlopen(req, **timeout_kwargs).close()
+        from urllib import request
+
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        req = request.Request(url, data=data, headers=headers)
+        request.urlopen(req, **timeout_kwargs).close()
         return
 
-    req = urllib2.Request(url, headers, data)
+    req = urllib2.Request(url, data=data, headers=headers)
     urllib2.urlopen(req, **timeout_kwargs).close()
