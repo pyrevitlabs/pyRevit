@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import json
 import logging
+import os
 from pathlib import Path
 import sys
 import threading
@@ -83,13 +84,16 @@ class CallbackDeliveryTests(unittest.TestCase):
         cls.handler = _load_handler()
 
     def setUp(self):
-        """Start a listener for the callback."""
+        """Start a listener for the callback, reached without a proxy."""
+        environment = mock.patch.dict(os.environ, {"no_proxy": "127.0.0.1"})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.listener = HTTPServer(("127.0.0.1", 0), _CallbackListener)
         self.listener.received = []
-        thread = threading.Thread(target=self.listener.serve_forever)
+        thread = threading.Thread(target=self.listener.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(self.listener.server_close)
-        self.addCleanup(thread.join)
+        self.addCleanup(thread.join, 5)
         self.addCleanup(self.listener.shutdown)
         self.url = "http://127.0.0.1:{}/".format(self.listener.server_port)
 
