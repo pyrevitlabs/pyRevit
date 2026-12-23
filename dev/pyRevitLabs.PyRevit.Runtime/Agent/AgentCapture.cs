@@ -33,8 +33,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <item><c>screen</c> copies the active view's window from the screen: exactly what the user
     /// sees, including selection and temporary hide/isolate. It fails with <c>view_not_active</c>
     /// for any other view, and with <c>view_obscured</c> when another application's window covers
-    /// the view, so it never returns that application's pixels. Revit's own floating windows over
-    /// the view are captured as seen.</item>
+    /// the view, so it never returns that application's pixels, or when the Windows session is
+    /// locked or disconnected, so it never returns the lock screen. Revit's own floating windows
+    /// over the view are captured as seen.</item>
     /// </list>
     /// The <c>3d</c> view is a temporary view created inside a transaction group that is
     /// always rolled back. It shows model categories only. By default it is isometric, looks from
@@ -967,18 +968,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var top = screen.Y(rectangle.Top);
                 var right = screen.X(rectangle.Right);
                 var bottom = screen.Y(rectangle.Bottom);
-                void RefuseIfCovered() {
+                void RefuseIfObscured() {
+                    if (!AgentDesktopSession.ShowsUserWindows())
+                        throw new AgentException("view_obscured",
+                            $"The Windows session is locked or disconnected, so a screen capture can't show view '{view.Name}'; "
+                            + "use mode 'export' or 'viewport' instead.");
                     if (IsCoveredByOtherProcess(uidoc.Application.MainWindowHandle, left, top, right, bottom))
                         throw new AgentException("view_obscured",
                             $"Another application's window covers view '{view.Name}', so a screen capture would show it "
                             + "instead of the model; use mode 'export', or ask the user to bring Revit to the front.");
                 }
 
-                RefuseIfCovered();
+                RefuseIfObscured();
                 using (var bitmap = new Bitmap(right - left, bottom - top, PixelFormat.Format24bppRgb))
                 using (var graphics = Graphics.FromImage(bitmap)) {
                     graphics.CopyFromScreen(left, top, 0, 0, new Size(right - left, bottom - top));
-                    RefuseIfCovered();
+                    RefuseIfObscured();
                     bitmap.Save(path, ImageFormat.Png);
                 }
             }
