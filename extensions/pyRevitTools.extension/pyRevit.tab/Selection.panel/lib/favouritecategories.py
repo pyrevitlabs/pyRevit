@@ -40,7 +40,8 @@ def configure(default_categories, title, button_name):
         dialog or an empty choice saves nothing.
 
     Args:
-        default_categories: Built-in categories the dialog's reset button checks.
+        default_categories: Built-in categories that the dialog's reset button leaves
+            as the only checked ones among the listed categories.
         title: Dialog title.
         button_name: Caption of the dialog's confirm button.
     """
@@ -93,5 +94,4 @@ def _check_defaults(default_categories, options):
         if category
     ]
     for option in options:
-        if option.name in default_names:
-            option.checked = True
+        option.checked = option.name in default_names

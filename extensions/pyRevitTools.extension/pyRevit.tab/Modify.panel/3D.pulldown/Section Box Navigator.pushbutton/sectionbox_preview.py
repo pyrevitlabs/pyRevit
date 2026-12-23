@@ -30,6 +30,7 @@ import os
 import uuid
 
 from pyrevit import DB, HOST_APP, forms, script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_from_value_func
 from pyrevit.framework import Controls, System
 from pyrevit.output.bridge import PageBridge
@@ -558,7 +559,7 @@ class PreviewSession(object):
             chunk = stream.next_chunk(CHUNK_SECONDS)
         except Exception as ex:
             logger.exception("Streaming the model failed: {}".format(ex))
-            self._send("error", {"message": str(ex)})
+            self._send("error", {"message": get_exception_message(ex)})
             return
         if chunk is not None:
             self.bridge.send("scene", raw_payload=scene_to_json(chunk))
@@ -676,7 +677,7 @@ class PreviewSession(object):
         try:
             self._write_box(view, payload["box"])
         except Exception as ex:
-            self._finish(view, request_id, False, str(ex))
+            self._finish(view, request_id, False, get_exception_message(ex))
             return
         self._finish(view, request_id, True)
 
@@ -706,7 +707,7 @@ class PreviewSession(object):
                 self.get_string(RANGE_PLANE_STRINGS[plane]) for plane in error.planes
             )
             return self.get_string("PreviewRangeInvalid").format(higher, lower)
-        return str(error)
+        return get_exception_message(error)
 
     def _on_use_scope_box(self, payload, request_id):
         view = self._active_view(payload)
@@ -729,7 +730,7 @@ class PreviewSession(object):
                     "Create Section Box from Scope Box", assign_section_box
                 )
             except Exception as ex:
-                self._finish(view, request_id, False, str(ex))
+                self._finish(view, request_id, False, get_exception_message(ex))
                 return
         else:
             parameter = view.get_Parameter(
@@ -746,7 +747,7 @@ class PreviewSession(object):
             try:
                 self._commit_edit("Assign Scope Box to View", assign_scope_box)
             except Exception as ex:
-                self._finish(view, request_id, False, str(ex))
+                self._finish(view, request_id, False, get_exception_message(ex))
                 return
         self._finish(view, request_id, True)
 
@@ -783,7 +784,7 @@ class PreviewSession(object):
         try:
             self._write_box(view, data)
         except Exception as ex:
-            self._finish(view, request_id, False, str(ex))
+            self._finish(view, request_id, False, get_exception_message(ex))
             return
         self._finish(view, request_id, True)
 
@@ -844,7 +845,7 @@ class PreviewSession(object):
         try:
             self._write_box(view, box)
         except Exception as ex:
-            self._finish(view, request_id, False, str(ex))
+            self._finish(view, request_id, False, get_exception_message(ex))
             return
         self._finish(view, request_id, True)
 

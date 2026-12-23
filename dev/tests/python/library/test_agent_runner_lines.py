@@ -66,9 +66,16 @@ def _load_runner():
     compat.get_elementid_value_func = lambda: int
     compat.PY2 = False
     compat.IRONPY = False
+    agent_spec = importlib.util.spec_from_file_location(
+        "pyrevit.agent", os.path.join(os.path.dirname(RUNNER_PATH), "__init__.py")
+    )
+    agent = importlib.util.module_from_spec(agent_spec)
+    agent_spec.loader.exec_module(agent)
+    pyrevit.agent = agent
     modules = {
         "System": system,
         "pyrevit": pyrevit,
+        "pyrevit.agent": agent,
         "pyrevit.api": api,
         "pyrevit.compat": compat,
     }
@@ -780,6 +787,8 @@ class AgentRunnerLoopGuardTests(unittest.TestCase):
             Workspace=None,
             TimeoutSeconds=timeout_s,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
@@ -830,6 +839,8 @@ class AgentRunnerLoopGuardTests(unittest.TestCase):
             Workspace=None,
             TimeoutSeconds=5,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
@@ -847,6 +858,8 @@ class AgentRunnerLoopGuardTests(unittest.TestCase):
             Workspace=None,
             TimeoutSeconds=5,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
@@ -924,6 +937,8 @@ class AgentRunnerRecklessTests(unittest.TestCase):
             TimeoutSeconds=timeout_s,
             Reckless=reckless,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=results.append,
@@ -1189,6 +1204,8 @@ class AgentRunnerStartRecorderTests(unittest.TestCase):
             Workspace=workspace,
             TimeoutSeconds=timeout_s,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
@@ -1629,6 +1646,39 @@ class AgentRunnerStartRecorderTests(unittest.TestCase):
         self.assertIs(guards["__agent_tick__"], module.__agent_tick__)
         self.assertIsNone(hook.find_module("json"))
 
+    def test_reload_reuses_the_module_and_keeps_it_when_the_new_source_fails(self):
+        """A reload runs in the existing module; only a first load that fails is removed."""
+        folder = self._workspace({"again.py": "VALUE = 1\n"})
+        guards = {"__agent_tick__": lambda: True, "__agent_loop__": iter}
+        hook = self.runner._WorkspaceLoopGuard(folder, guards)
+        sys.path.insert(0, folder)
+        self.addCleanup(sys.path.remove, folder)
+        self.addCleanup(sys.modules.pop, "again", None)
+        sys.modules.pop("again", None)
+        first = hook.load_module("again")
+        with open(os.path.join(folder, "again.py"), "w") as handle:
+            handle.write("VALUE = 2\n")
+        self.assertIs(first, hook.load_module("again"))
+        self.assertEqual(2, first.VALUE)
+        with open(os.path.join(folder, "again.py"), "w") as handle:
+            handle.write("raise RuntimeError('broken')\n")
+        with self.assertRaises(RuntimeError):
+            hook.load_module("again")
+        self.assertIs(first, sys.modules.get("again"))
+
+    def test_a_failed_first_load_leaves_no_module_behind(self):
+        """A module that raises while it is first imported is not left in sys.modules."""
+        folder = self._workspace({"broken.py": "raise RuntimeError('broken')\n"})
+        guards = {"__agent_tick__": lambda: True, "__agent_loop__": iter}
+        hook = self.runner._WorkspaceLoopGuard(folder, guards)
+        sys.path.insert(0, folder)
+        self.addCleanup(sys.path.remove, folder)
+        self.addCleanup(sys.modules.pop, "broken", None)
+        sys.modules.pop("broken", None)
+        with self.assertRaises(RuntimeError):
+            hook.load_module("broken")
+        self.assertNotIn("broken", sys.modules)
+
     def test_runtime_compiled_workspace_code_turns_on_line_checks(self):
         """On IronPython, a workspace module with exec asks for per-line deadline checks."""
         folder = self._workspace(
@@ -1702,6 +1752,8 @@ class AgentRunnerTracebackTests(unittest.TestCase):
             Workspace=None,
             TimeoutSeconds=timeout_s,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
@@ -1869,6 +1921,8 @@ class AgentRunnerTracedRecursionTests(unittest.TestCase):
             TimeoutSeconds=5,
             Reckless=False,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=results.append,
@@ -1977,6 +2031,8 @@ class AgentRunnerOutputTests(unittest.TestCase):
             Workspace=None,
             TimeoutSeconds=5,
             InputsJson="{}",
+            UIDocument=None,
+            Document=None,
             UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,

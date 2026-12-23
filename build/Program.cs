@@ -21,13 +21,7 @@ if (args is ["test-catalog", var catalogPath, var outputPath])
 
 var builder = Pipeline.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
-builder.Configuration.AddEnvironmentVariables();
-builder.Configuration.AddJsonFile(
-    $"appsettings.{builder.Configuration["DOTNET_ENVIRONMENT"] ?? "Development"}.json",
-    optional: true,
-    reloadOnChange: false);
-builder.Configuration.AddCommandLine(args);
+BuildConfiguration.AddBuildSources(builder.Configuration, args);
 
 var modes = PipelineModes.Parse(args);
 
@@ -69,6 +63,7 @@ if (modes.Ci)
     builder.Services.AddModule<StageBinAssetsModule>();
     builder.Services.AddModule<BuildAutocompModule>();
     builder.Services.AddModule<VerifyLibGit2Module>();
+    builder.Services.AddModule<PruneRuntimeAssetsModule>();
     builder.Services.AddModule<StageReleaseMetadataModule>();
     builder.Services.AddModule<WriteCiBinManifestModule>();
     builder.Services.AddModule<BinCompleteModule>();

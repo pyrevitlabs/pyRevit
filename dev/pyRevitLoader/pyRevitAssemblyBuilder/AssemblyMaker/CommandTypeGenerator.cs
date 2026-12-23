@@ -81,8 +81,6 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
 
             // Track emitted class names to prevent Roslyn CS0101
             // (duplicate type definition) which kills the entire extension assembly.
-            // The legacy loader isolates failures per-command via try/except in
-            // typemaker.make_bundle_types(); this HashSet provides equivalent safety.
             var emittedClassNames = new HashSet<string>(StringComparer.Ordinal);
 
             var libExtDirectories = LibraryExtensionSearchPaths.Collect(libraryExtensions);
@@ -339,10 +337,6 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 // For non-Dynamo scripts (Python, C#, VB, Ruby, etc.)
                 configs["full_frame"] = cmd.Engine?.FullFrame ?? false;
                 configs["persistent"] = cmd.Engine?.Persistent ?? false;
-
-                // Include mainthread setting if specified (for Python scripts that need main thread)
-                if (cmd.Engine?.MainThread != null)
-                    configs["mainthread"] = cmd.Engine.MainThread.Value;
             }
 
             // Build JSON string manually to ensure proper formatting

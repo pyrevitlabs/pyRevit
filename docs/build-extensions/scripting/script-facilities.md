@@ -1,6 +1,6 @@
 # Script facilities
 
-All pyRevit python scripts should use the [`pyrevit.script`](https://docs.pyrevitlabs.io/reference/pyrevit/script/) module to access pyRevit functionality. pyRevit internals are subject to change and accessing them directly is not suggested. Here is a list of supported modules for pyRevit scripts. This module provides access to **output window** (`pyrevit.output`), **logging** (`pyrevit.coreutils.logger`), **temporary files** (`pyrevit.coreutils.appdata`), and other misc features.
+All pyRevit python scripts should use the [`pyrevit.script`](../../reference/pyrevit/script.md) module to access pyRevit functionality. pyRevit internals are subject to change and accessing them directly is not suggested. Here is a list of supported modules for pyRevit scripts. This module provides access to **output window** (`pyrevit.output`), **logging** (`pyrevit.coreutils.logger`), **temporary files** (`pyrevit.coreutils.appdata`), and other misc features.
 
 ## Logging
 
@@ -89,7 +89,7 @@ proj_bg_fill_pattern_visibility = true
 ...
 ```
 
-If multiple parameters of different types have to be configured, the `settings_window` library can be used to avoid having to build a UI for that. It will dynamically generate a window based on the chosen setting types. Currently the following types are supported:
+If multiple parameters of different types have to be configured, the `settings_window` library can be used to avoid having to build a UI for that. It will dynamically generate a window based on the chosen setting types. The following types are supported:
 
 ```text
 "bool", "choice", "int", "float", "string", "color", "folder", or "file"

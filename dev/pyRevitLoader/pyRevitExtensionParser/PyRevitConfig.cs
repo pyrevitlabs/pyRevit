@@ -412,12 +412,11 @@ namespace pyRevitExtensionParser
         public bool Persistent { get; set; } = false;
 
         /// <summary>
-        /// Gets or sets whether the script should execute on the main UI thread.
+        /// Gets or sets the <c>mainthread</c> engine option of a bundle.
         /// </summary>
         /// <remarks>
-        /// <para>When true, script executes synchronously on the main thread.</para>
-        /// <para>When false or null, script may execute on a background thread.</para>
-        /// <para>Use this for scripts that need direct UI interaction.</para>
+        /// Only DynamoBIM scripts read it, as a synonym of <see cref="Automate"/>.
+        /// Other scripts always run on the Revit main thread.
         /// </remarks>
         public bool? MainThread { get; set; }
 

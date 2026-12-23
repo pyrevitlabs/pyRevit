@@ -7,6 +7,7 @@ from pyrevit import DB
 from pyrevit.revit.events import execute_in_revit_context
 from pyrevit.compat import get_elementid_value_func
 
+from panes.panel_ids import MATCH_HISTORY_CLIPBOARD_PANEL_ID
 from match.match_utils import (
     PropKeyValue,
     get_source_properties,
@@ -54,13 +55,10 @@ def _compose_xaml(root_xaml_path):
 
 def _merge_locale(control):
     """Merge the clipboard locale ResourceDictionary into a form."""
-    from pyrevit.userconfig import user_config
+    from pyrevit.coreutils import applocales
 
-    base = op.join(_DIR, "clipboard_ui")
-    locale_path = "{}.ResourceDictionary.{}.xaml".format(base, user_config.user_locale)
-    if not op.exists(locale_path):
-        locale_path = "{}.ResourceDictionary.en_us.xaml".format(base)
-    if op.exists(locale_path):
+    locale_path = applocales.find_locale_file(op.join(_DIR, "clipboard_ui.xaml"))
+    if locale_path:
         control.merge_resource_dict(locale_path)
 
 
@@ -470,7 +468,7 @@ class MatchHistoryClipboard(_ClipboardLogic, forms.WPFPanel):
     """
 
     panel_title = "pyRevit MatchHistory Clipboard"
-    panel_id = "0f3a0866-0123-4178-9f2c-121961bd292c"
+    panel_id = MATCH_HISTORY_CLIPBOARD_PANEL_ID
     panel_source = _PAGE_XAML
     resolve_theme = True
 

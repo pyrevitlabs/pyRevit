@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json.Linq;
 using pyRevitLabs.NLog;
@@ -16,6 +18,31 @@ namespace pyRevitExtensionParser
         /// Default locale used for localization fallback
         /// </summary>
         public static string DefaultLocale { get; set; } = "en_us";
+
+        /// <summary>
+        /// Locale code of the running Revit's language (e.g. <c>"de_de"</c>), or null when unknown.
+        /// Used as the locale when user_locale is empty.
+        /// </summary>
+        public static string HostLocale { get; private set; }
+
+        /// <summary>
+        /// Records the running Revit's language so ribbon titles and tooltips follow it when
+        /// no user_locale is set. Call before the extensions are parsed.
+        /// </summary>
+        /// <param name="revitLanguageName">Name of the Revit <c>LanguageType</c> value, e.g. <c>"German"</c>.
+        /// Unknown names and null clear the host locale.</param>
+        public static void SetHostLanguage(string revitLanguageName)
+        {
+            HostLocale = LocaleSupport.FromRevitLanguage(revitLanguageName);
+        }
+
+        private static readonly Regex NumericFamilySuffix = new Regex(@"_[0-9]+$");
+
+        /// <summary>
+        /// RevitProductData derives product years from the 2000-based major version.
+        /// Reserve 20xx suffixes even for Revit releases outside the loader's supported years.
+        /// </summary>
+        private static readonly Regex RevitYearFamilySuffix = new Regex(@"_20[0-9]{2}$");
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         internal static IParserLogger ParserLogger { get; private set; }
@@ -324,25 +351,30 @@ namespace pyRevitExtensionParser
         }
 
         /// <summary>
-        /// Sets DefaultLocale from user configuration, falling back to en_us when user_locale is empty.
+        /// Sets DefaultLocale from user configuration: user_locale, then the Revit language
+        /// recorded by <see cref="SetHostLanguage"/>, then en_us.
         /// Should be called before parsing extensions to ensure locale-aware localization.
         /// If locale has changed since last initialization, all caches are cleared.
         /// </summary>
+        /// <remarks>
+        /// Invariant: this order must match <c>pyrevit.coreutils.applocales.get_current_applocale</c>,
+        /// or ribbon titles and script strings show different languages.
+        /// </remarks>
         private static void InitializeLocaleFromConfig()
         {
             var config = GetConfig();
-            var userLocale = config.UserLocale;
+            var locale = LocaleSupport.ResolveLocale(config.UserLocale, HostLocale);
 
             // Check if locale has changed since last initialization
             // If locale changed, we need to invalidate all caches to force re-parsing
-            if (_localeInitialized && userLocale != _cachedLocale)
+            if (_localeInitialized && locale != _cachedLocale)
             {
-                logger.Debug("Locale changed from '{0}' to '{1}'. Clearing caches...", _cachedLocale, userLocale);
+                logger.Debug("Locale changed from '{0}' to '{1}'. Clearing caches...", _cachedLocale, locale);
                 ClearAllCaches();
             }
 
-            DefaultLocale = string.IsNullOrEmpty(userLocale) ? "en_us" : userLocale;
-            _cachedLocale = userLocale;
+            DefaultLocale = locale;
+            _cachedLocale = locale;
             _localeInitialized = true;
         }
 
@@ -729,7 +761,7 @@ namespace pyRevitExtensionParser
             if (component.LayoutOrder != null && component.LayoutOrder.Count > 0)
             {
                 var reorderedChildren = new List<ParsedComponent>();
-                var lastLayoutIndex = component.LayoutOrder.Count - 1;
+                var layoutMarkers = new HashSet<ParsedComponent>();
 
                 for (int idx = 0; idx < component.LayoutOrder.Count; idx++)
                 {
@@ -738,32 +770,30 @@ namespace pyRevitExtensionParser
 
                     if (matchingComponent == null && layoutItem.Contains("---"))
                     {
-                        if (idx < lastLayoutIndex)
+                        var separator = new ParsedComponent
                         {
-                            reorderedChildren.Add(new ParsedComponent
-                            {
-                                Name = "---",
-                                DisplayName = "---",
-                                Type = CommandComponentType.Separator,
-                                Directory = component.Directory
-                            });
-                        }
+                            Name = "---",
+                            DisplayName = "---",
+                            Type = CommandComponentType.Separator,
+                            Directory = component.Directory
+                        };
+                        layoutMarkers.Add(separator);
+                        reorderedChildren.Add(separator);
                         continue;
                     }
 
                     if (matchingComponent == null && layoutItem.Contains(">>>"))
                     {
-                        if (idx < lastLayoutIndex)
+                        var slideout = new ParsedComponent
                         {
-                            reorderedChildren.Add(new ParsedComponent
-                            {
-                                Name = ">>>",
-                                DisplayName = ">>>",
-                                Type = CommandComponentType.Separator,
-                                HasSlideout = true,
-                                Directory = component.Directory
-                            });
-                        }
+                            Name = ">>>",
+                            DisplayName = ">>>",
+                            Type = CommandComponentType.Separator,
+                            HasSlideout = true,
+                            Directory = component.Directory
+                        };
+                        layoutMarkers.Add(slideout);
+                        reorderedChildren.Add(slideout);
                         continue;
                     }
 
@@ -782,6 +812,11 @@ namespace pyRevitExtensionParser
                 // Apply layout directives (before, after, beforeall, afterall)
                 // External directives (where target is not found) are stored for post-UI-build sorting
                 ApplyLayoutDirectives(component, reorderedChildren, extension, tabName);
+
+                while (reorderedChildren.Count > 0 && layoutMarkers.Contains(reorderedChildren[reorderedChildren.Count - 1]))
+                {
+                    reorderedChildren.RemoveAt(reorderedChildren.Count - 1);
+                }
 
                 foreach (var child in component.Children)
                 {
@@ -1134,7 +1169,7 @@ namespace pyRevitExtensionParser
                         scriptPath = yaml;
                 }
 
-                if (scriptPath == null)
+                if (scriptPath == null && componentType != CommandComponentType.ContentButton)
                 {
                     var validEndings = new[] { "script", "_script", "-script", ".script" };
                     var dirFiles = bundleDirFiles.Where(f =>
@@ -1232,80 +1267,20 @@ namespace pyRevitExtensionParser
                 // and configScriptPath being the alternative content (CTRL+Click)
                 if (componentType == CommandComponentType.ContentButton)
                 {
-                    // Try to get content from bundle.yaml metadata first
-                    if (bundleInComponent != null && !string.IsNullOrEmpty(bundleInComponent.Content))
-                    {
-                        scriptPath = ResolveContentPath(dir, bundleInComponent.Content);
-                    }
-
-                    // If no content in metadata, use naming convention
+                    var families = bundleDirFiles.Where(file =>
+                        Path.GetExtension(file).Equals(".rfa", StringComparison.OrdinalIgnoreCase)).ToArray();
+                    scriptPath = ResolveContentPath(dir, bundleInComponent?.Content)
+                        ?? FindContentFile(families, "content", revitYear)
+                        ?? FindLegacyContentFile(families, revitYear);
                     if (scriptPath == null)
                     {
-                        // Look for version-specific content first: content_{version}.rfa
-                        var versionedContent = bundleDirFiles.FirstOrDefault(f =>
-                        {
-                            var name = Path.GetFileName(f);
-                            return name.StartsWith("content_", StringComparison.OrdinalIgnoreCase)
-                                && name.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase);
-                        });
-                        if (versionedContent != null)
-                        {
-                            scriptPath = versionedContent;
-                        }
-                        else
-                        {
-                            // Look for default content.rfa
-                            var defaultContent = Path.Combine(dir, "content.rfa");
-                            if (FileExists(defaultContent))
-                            {
-                                scriptPath = defaultContent;
-                            }
-                            else
-                            {
-                                // Look for any .rfa file in the directory
-                                var anyRfa = bundleDirFiles.FirstOrDefault(f =>
-                                    f.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase));
-                                if (anyRfa != null)
-                                {
-                                    scriptPath = anyRfa;
-                                }
-                            }
-                        }
+                        LogWarning($"'{dir}': no matching or generic content family for Revit year {revitYear}; skipping.");
+                        continue;
                     }
 
-                    // Handle alternative content (CTRL+Click)
-                    if (bundleInComponent != null && !string.IsNullOrEmpty(bundleInComponent.ContentAlt))
-                    {
-                        configScriptPath = ResolveContentPath(dir, bundleInComponent.ContentAlt);
-                    }
-                    else
-                    {
-                        // Look for version-specific alternative content: other_{version}.rfa
-                        var versionedAltContent = bundleDirFiles.FirstOrDefault(f =>
-                        {
-                            var name = Path.GetFileName(f);
-                            return name.StartsWith("other_", StringComparison.OrdinalIgnoreCase)
-                                && name.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase);
-                        });
-                        if (versionedAltContent != null)
-                        {
-                            configScriptPath = versionedAltContent;
-                        }
-                        else
-                        {
-                            // Look for default other.rfa
-                            var defaultAltContent = Path.Combine(dir, "other.rfa");
-                            if (FileExists(defaultAltContent))
-                            {
-                                configScriptPath = defaultAltContent;
-                            }
-                            else
-                            {
-                                // Fall back to main content path
-                                configScriptPath = scriptPath;
-                            }
-                        }
-                    }
+                    configScriptPath = !string.IsNullOrEmpty(bundleInComponent?.ContentAlt)
+                        ? ResolveContentPath(dir, bundleInComponent.ContentAlt)
+                        : FindContentFile(families, "other", revitYear) ?? scriptPath;
                 }
 
                 // Look for on/off icons for smartbuttons and toggle buttons
@@ -1519,6 +1494,7 @@ namespace pyRevitExtensionParser
                     InContextMenu = bundleInComponent?.InContextMenu ?? false,
                     ContextMenuTitle = SubstituteTemplates(bundleInComponent?.ContextMenuTitle, mergedTemplates),
                     Collapsed = bundleInComponent?.Collapsed ?? false,
+                    ShowText = bundleInComponent?.ShowText ?? true,
                     InheritIcon = bundleInComponent?.InheritIcon ?? true,
                     LargeIcon = bundleInComponent?.LargeIcon ?? false,
                     PanelBackground = bundleInComponent?.PanelBackground,
@@ -1626,6 +1602,98 @@ namespace pyRevitExtensionParser
             }
 
             return null;
+        }
+
+        private static string FindContentFile(string[] families, string role, int revitYear)
+        {
+            string FindByStem(string stem)
+            {
+                return families.FirstOrDefault(file =>
+                           Path.GetFileNameWithoutExtension(file).Equals(stem, StringComparison.OrdinalIgnoreCase))
+                    ?? families.FirstOrDefault(file => MatchesContentStem(Path.GetFileNameWithoutExtension(file), stem));
+            }
+
+            if (revitYear <= 0)
+                return FindByStem(role);
+
+            return FindByStem(role + "_" + revitYear.ToString(CultureInfo.InvariantCulture))
+                ?? FindByStem(role)
+                ?? FindNearestOlderYearFamily(families, revitYear, roleStem => MatchesContentStem(roleStem, role));
+        }
+
+        /// <summary>
+        /// Returns the family whose <c>_20xx</c> suffix is the latest year before <paramref name="revitYear"/>.
+        /// Revit opens families saved in an older version, so a bundle without a family for the running
+        /// year keeps its button.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a family suffixed with a later year than the running Revit is never returned,
+        /// because Revit cannot open it.
+        /// </remarks>
+        private static string FindNearestOlderYearFamily(string[] families, int revitYear, Func<string, bool> matchesRole)
+        {
+            if (revitYear <= 0)
+                return null;
+
+            return families
+                .Select(file => (File: file, Stem: Path.GetFileNameWithoutExtension(file)))
+                .Where(family => RevitYearFamilySuffix.IsMatch(family.Stem))
+                .Select(family => (
+                    family.File,
+                    Year: int.Parse(family.Stem.Substring(family.Stem.Length - 4), CultureInfo.InvariantCulture),
+                    RoleStem: family.Stem.Substring(0, family.Stem.Length - 5)))
+                .Where(family => family.Year < revitYear && matchesRole(family.RoleStem))
+                .OrderByDescending(family => family.Year)
+                .ThenBy(family => family.File, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(family => family.File, StringComparer.Ordinal)
+                .Select(family => family.File)
+                .FirstOrDefault();
+        }
+
+        private static bool MatchesContentStem(string name, string stem)
+        {
+            if (!name.EndsWith(stem, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var prefixLength = name.Length - stem.Length;
+            return prefixLength == 0 || "_- .".IndexOf(name[prefixLength - 1]) >= 0;
+        }
+
+        private static string FindLegacyContentFile(string[] families, int revitYear)
+        {
+            var hostYearSuffix = revitYear > 0
+                ? "_" + revitYear.ToString(CultureInfo.InvariantCulture)
+                : null;
+            var hostYearFamilies = new List<string>();
+            var unversionedFamilies = new List<string>();
+            foreach (var family in families)
+            {
+                var stem = Path.GetFileNameWithoutExtension(family);
+                var suffix = NumericFamilySuffix.Match(stem);
+                var roleStem = suffix.Success ? stem.Substring(0, suffix.Index) : stem;
+                var hasRevitYearSuffix = RevitYearFamilySuffix.IsMatch(stem);
+                if (hasRevitYearSuffix && MatchesContentStem(roleStem, "content"))
+                    return null;
+
+                if (MatchesContentStem(roleStem, "other"))
+                    continue;
+
+                if (!hasRevitYearSuffix)
+                    unversionedFamilies.Add(family);
+                else if (hostYearSuffix != null && stem.EndsWith(hostYearSuffix, StringComparison.Ordinal))
+                    hostYearFamilies.Add(family);
+            }
+
+            return FirstByName(hostYearFamilies)
+                ?? FirstByName(unversionedFamilies)
+                ?? FindNearestOlderYearFamily(families, revitYear, roleStem => !MatchesContentStem(roleStem, "other"));
+        }
+
+        private static string FirstByName(List<string> families)
+        {
+            return families.OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(file => file, StringComparer.Ordinal)
+                .FirstOrDefault();
         }
 
         /// <summary>
@@ -2282,6 +2350,25 @@ namespace pyRevitExtensionParser
             return result.ToString();
         }
 
+        private static bool IsEscapedByBackslash(string value, int index)
+        {
+            var backslashes = 0;
+            for (int i = index - 1; i >= 0 && value[i] == '\\'; i--)
+                backslashes++;
+            return backslashes % 2 == 1;
+        }
+
+        private static string UnquotePythonString(string value)
+        {
+            foreach (var triple in new[] { "\"\"\"", "'''" })
+                if (value.Length >= 6 && value.StartsWith(triple) && value.EndsWith(triple))
+                    return value.Substring(3, value.Length - 6);
+
+            if (value.Length >= 2 && (value[0] == '"' || value[0] == '\'') && value[value.Length - 1] == value[0])
+                return value.Substring(1, value.Length - 2);
+            return value;
+        }
+
         private static Dictionary<string, string> ExtractPythonDictionary(string line)
         {
             var parts = line.Split(new[] { '=' }, 2, StringSplitOptions.RemoveEmptyEntries);
@@ -2311,7 +2398,7 @@ namespace pyRevitExtensionParser
                             quoteChar = ch;
                             currentItem += ch;
                         }
-                        else if (inQuote && ch == quoteChar && (i == 0 || value[i - 1] != '\\'))
+                        else if (inQuote && ch == quoteChar && !IsEscapedByBackslash(value, i))
                         {
                             inQuote = false;
                             quoteChar = '\0';
@@ -2339,9 +2426,7 @@ namespace pyRevitExtensionParser
                         if (colonIndex > 0)
                         {
                             var key = item.Substring(0, colonIndex).Trim().Trim('\'', '"');
-                            var val = item.Substring(colonIndex + 1).Trim().Trim('\'', '"');
-                            // Don't process escape sequences - Python already handles them when the script is parsed
-                            dict[key] = val;
+                            dict[key] = ProcessPythonEscapeSequences(UnquotePythonString(item.Substring(colonIndex + 1).Trim()));
                         }
                     }
 

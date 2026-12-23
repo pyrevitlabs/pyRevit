@@ -209,7 +209,7 @@ namespace pyRevitCLI {
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
-                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later e.g. by the in-Revit extension manager" }
+                            { "--persist-credentials",  "Save credentials to the pyRevit config file (encrypted with Windows DPAPI, readable only by your Windows user) so the extension can be updated later by `pyrevit extensions update` or the in-Revit extension manager" }
                         }
                     );
 
@@ -229,7 +229,7 @@ namespace pyRevitCLI {
                             { "delete",                 "Delete an installed extension" },
                             { "origin",                 "Get/Set head origin of an extension deployed from git repo" },
                             { "enable | disable",       "Enable/Disable loading of an extension" },
-                            { "update",                 "Update an installed extension" }
+                            { "update",                 "Update an installed extension, using its stored credential when no --token or --username is given" }
                         },
                         options: new Dictionary<string, string>() {
                             { "<search_pattern>",       "Search pattern for extension name (regex)" },
@@ -238,6 +238,7 @@ namespace pyRevitCLI {
                             { "<origin_url>",           "New extension remote origin url" },
                             { "--reset",                "Reset remote origin url to default" },
                             { "--all",                  "All extensions" },
+                            { "--check",                "With update: only fetch and report how many commits behind each extension is, without changing it. Exit code 0 when none is behind, 1 when at least one is, -1 on error" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
@@ -324,7 +325,7 @@ namespace pyRevitCLI {
                             { "--models=<model_list_file>",
                                                         "Text file listing the model files to run the script on; requires --revit" },
                             { "--clone=<clone_name_or_path>",
-                                                        "Run on this clone's default engine instead of the attached clone, without attaching it" },
+                                                        "Run on this clone's default engine instead of the attached clone, without attaching it; writes a loader manifest with the standard add-in id, so Revit loads that clone's loader and not the attached one" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as JSON text in `__inputs__`" },
                             { "--inputs-file=<inputs_file>",
                                                         "Path of a JSON file whose object is exposed to the script as JSON text in `__inputs__`" },
@@ -371,6 +372,16 @@ namespace pyRevitCLI {
                                                         "Existing config file" },
                         });
 
+                case PyRevitCLICommandType.AgentSetup:
+                    return BuildHelp(
+                        new List<string>() { "agent setup" },
+                        header: "Connect pyRevit to the AI apps on this machine and install the skills for the ones that read skill folders",
+                        options: new Dictionary<string, string>() {
+                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode, opencode or copilot; skips detection" },
+                            { "--force",                "Replace a registration that points at a different pyRevit install" },
+                            { "--json",                 "Print the result per client as json" },
+                        });
+
                 case PyRevitCLICommandType.Agent:
                     return BuildHelp(
                         new List<string>() { "agent" },
@@ -379,13 +390,16 @@ namespace pyRevitCLI {
                             { "status",                 "List running Revit sessions with the agent host" },
                             { "context",                "Print the context of a Revit session (document, view, selection...)" },
                             { "capture",                "Save a PNG of a Revit view" },
-                            { "inspect",                "Describe elements of the active document by id" },
+                            { "inspect",                "Describe elements of a document by id" },
                             { "lookup",                 "Look up a Revit API type or member in the running Revit" },
                             { "run",                    "Run a Python script in Revit through the agent host" },
                             { "runs",                   "List recent agent runs" },
                             { "show",                   "Print the record of an agent run" },
-                            { "record",                 "Start, stop or check a session recording of what happens in Revit" },
-                            { "recordings",             "List recent session recordings" },
+                            { "session",                "Show (status), request, pause or end the agent session; only Revit can start one" },
+                            { "record",                 "Start, stop or check a recording of what happens in Revit; the user confirms a start in Revit" },
+                            { "recordings",             "List recent recordings" },
+                            { "setup",                  "Connect pyRevit to the AI apps on this machine and install the skills" },
+                            { "skills",                 "Install, check or remove the shipped agent skills in the skill folders of other coding agents" },
                         },
                         options: new Dictionary<string, string>() {
                             { "--json",                 "Print status as json" },
@@ -399,21 +413,36 @@ namespace pyRevitCLI {
                             { "<api_name>",             "Revit API type or member, e.g. Wall, Wall.Create, ElementId.Value" },
                             { "<script_file>",          "Python script to run" },
                             { "--mode=<run_mode>",      "query (default), dry_run or modify" },
-                            { "--engine=<engine_name>", "ironpython or cpython (default: configured agent engine)" },
+                            { "--engine=<engine_name>", "ironpython or cpython (default: configured agent engine; refused if an administrator locked another)" },
                             { "--title=<run_title>",    "Run title; used as the undo name for modify runs" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as `inputs`" },
-                            { "--revit=<revit_year>",   "Target Revit year, process id or clone name when several are running" },
+                            { "--revit=<year|pid|clone>", "Target Revit year, process id or clone name when several are running" },
                             { "--timeout=<seconds>",    "Stop the script after this many seconds (default 300, max 3600)" },
                             { "--workspace=<folder>",   "Folder of your own modules to put on sys.path for the run" },
+                            { "--document=<document_key>", "Document to run, capture or inspect in: a key from 'agent context' (default: the active document)" },
+                            { "--title=<request_title>", "What 'agent capture' or 'agent inspect' is for; shown in Revit's agent panel" },
                             { "--limit=<count>",        "Number of runs to list (default 20)" },
                             { "<run_id>",               "Run id printed by 'agent run' or 'agent runs', or the request id (req-...) of a request that got no answer" },
+                            { "--reason=<reason>",      "Why the session or recording is needed; shown to the user in Revit" },
                             { "<action>",               "start, stop or status, for 'agent record'" },
                             { "--no-screenshots",       "Record without screenshots" },
                             { "--screenshot-interval=<seconds>", "Minimum seconds between screenshots, 0 to 3600 (default 5); 0 takes one at every opportunity until --max-screenshots is reached" },
                             { "--max-screenshots=<count>", "Most screenshots in one recording, 0 to 100 (default 20)" },
                             { "--max-events=<count>",   "Most events in one recording, 1 to 20000 (default 5000)" },
                             { "--max-duration=<seconds>", "Stop the recording after this long, 1 to 14400 (default 1800)" },
-                        });
+                        },
+                        footer: "    Run 'pyrevit agent skills --help' for the options of the skills commands.");
+
+                case PyRevitCLICommandType.AgentSkills:
+                    return BuildHelp(
+                        new List<string>() { "agent skills" },
+                        header: "Install, check or remove the shipped agent skills in the skill folders of other coding agents",
+                        commands: new Dictionary<string, string>() {
+                            { "install",                "Copy the shipped skills into the skills folder of each target; refreshes stale copies" },
+                            { "status",                 "Report each skill per target as current, stale, edited, missing, foreign or failed" },
+                            { "uninstall",              "Remove the skills pyRevit installed; a folder pyRevit did not write is never touched" },
+                        },
+                        options: SkillsOptions());
 
                 case PyRevitCLICommandType.Mcp:
                     return BuildHelp(
@@ -425,10 +454,11 @@ namespace pyRevitCLI {
                             { "uninstall",              "Remove 'pyrevit mcp' from an MCP client" },
                         },
                         options: new Dictionary<string, string>() {
-                            { "--revit=<revit_year>",   "Default target Revit year, process id or clone name for the server" },
-                            { "claude | codex",         "Claude Code, OpenAI Codex (configured through their CLIs)" },
+                            { "--revit=<year|pid|clone>", "Default target Revit year, process id or clone name for the server" },
+                            { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
+                            { "copilot",                "GitHub Copilot app and CLI (configured through mcp-config.json)" },
                             { "--project",              "Register for the current directory instead of the user" },
                             { "--all",                  "Remove 'pyrevit mcp' from the user-level config of every MCP client" },
                             { "--owned",                "With --all, keep registrations that point to another pyrevit.exe" },
@@ -440,7 +470,7 @@ namespace pyRevitCLI {
                         header: "Manage pyRevit configurations",
                         mgmtCommands: new Dictionary<string, string>() {
                             { "routes",                 "Routes configurations" },
-                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, reckless runs)" },
+                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, session and recording start, reckless runs, admin lock)" },
                             { "telemetry",              "Script Telemetry configurations" },
                             { "apptelemetry",           "Application Telemetry configurations" },
                         },
@@ -507,6 +537,8 @@ namespace pyRevitCLI {
                             { "policy",                 "What agent scripts may do to the model" },
                             { "engine",                 "Python engine for agent runs that do not name one (default ironpython)" },
                             { "skills",                 "Let the agent use the user's own skills" },
+                            { "sessionstart",           "How agent sessions start: user (default), in Revit's agent panel, or auto, with an agent's first request" },
+                            { "recordingstart",         "How recordings start: user (default), with your click in Revit's agent panel, or auto, when the CLI or an agent asks" },
                             { "reckless",               "Run scripts without a timeout and transaction tracking; needs confirmation in Revit" },
                         },
                         options: new Dictionary<string, string>() {
@@ -551,6 +583,20 @@ namespace pyRevitCLI {
             }
 
             return null;
+        }
+
+        private static IDictionary<string, string> SkillsOptions() {
+            var options = new Dictionary<string, string>() {
+                { "--scope=<scope>",        "user (default): in your user profile, not combinable with --path; project: below --path, which selects it when --scope is omitted" },
+                { "--target=<targets>",     "Comma-separated targets or 'all' for every target (default: agents); see below" },
+            };
+            foreach (var target in SkillTargets.Describe())
+                options[target.Name] = $"Project {target.Project}, user {target.User}; read by {target.ReadBy}";
+            options["--path=<folder>"] = "Project folder; implies --scope=project (--scope=project alone uses the current folder); never the skills folder itself";
+            options["--force"] = "Replace (install) or remove (uninstall) a pyRevit-installed skill that was edited or holds extra files, naming them first; never touches a folder pyRevit did not write";
+            options["--prefix"] = "Install a skill whose name is taken by another folder as pyrevit-<name>";
+            options["--json"] = "Print status as json";
+            return options;
         }
 
         private static string BuildHelp(IEnumerable<string> docoptKeywords,

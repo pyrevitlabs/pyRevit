@@ -61,6 +61,44 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
         }
 
         [Test]
+        [Category("Regression")]
+        public void RuntimeLogSinkReceivesPlainEntriesFromBoundAndForwardedRecords() {
+            var defaultService = ScriptLoggerService.GetDefault();
+            var previousLevel = defaultService.GetMinimumLevel();
+            defaultService.SetMinimumLevel((int)ScriptLogLevel.Warning);
+            try {
+                var entries = new System.Collections.Generic.List<string>();
+                var runtime = CreateRuntime();
+                runtime.ScriptRuntimeConfigs.LogSink = entries.Add;
+                var service = ScriptLoggerService.GetForRuntime(runtime);
+
+                service.Log("bound", (int)ScriptLogLevel.Warning, "careful");
+                service.Log("forwarded", (int)ScriptLogLevel.Error, "failed", allowWindowCreation: false);
+                service.Log("hidden", (int)ScriptLogLevel.Info, "below the level");
+
+                Assert.That(entries, Is.EqualTo(new[] {
+                    "WARNING [bound] careful",
+                    "ERROR [forwarded] failed"
+                }));
+            }
+            finally {
+                defaultService.SetMinimumLevel(previousLevel);
+            }
+        }
+
+        [Test]
+        [Category("Regression")]
+        public void FailingLogSinkStillWritesTheConfiguredLogFile() {
+            var path = Path.Combine(_tempDirectory, "sink-failure.log");
+            var runtime = CreateRuntime(debugMode: true, logFilePath: path);
+            runtime.ScriptRuntimeConfigs.LogSink = _ => throw new InvalidOperationException("sink failed");
+
+            ScriptLoggerService.GetForRuntime(runtime).Log("sink", (int)ScriptLogLevel.Warning, "kept");
+
+            Assert.That(File.ReadAllText(path), Does.Contain("WARNING [<Test Command> sink] kept"));
+        }
+
+        [Test]
         public void ErrorsAreTrackedByTheRuntimeService() {
             var path = Path.Combine(_tempDirectory, "errors.log");
             var runtime = CreateRuntime(suppressOutput: true, logFilePath: path);

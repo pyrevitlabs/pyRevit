@@ -38,6 +38,13 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// <summary>True once the browser core is up; the document may still be navigating.</summary>
         bool IsCoreReady { get; }
 
+        /// <summary>
+        /// True once a view that came up can no longer show or return its
+        /// document. It never recovers: the owner replaces the renderer and
+        /// writes the content again.
+        /// </summary>
+        bool IsViewLost { get; }
+
         /// <summary>Completes when the renderer is up or has permanently failed; never faults.</summary>
         Task ReadyTask { get; }
 

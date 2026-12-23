@@ -1,5 +1,10 @@
 using System.Collections;
 using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Threading;
 using PyRevitLabs.PyRevit.Forms.Binding;
 using Python.Runtime;
 using Xunit;
@@ -399,6 +404,478 @@ assert editor.Text == 'second'
 editor.Text = 'edited'
 expression.UpdateSource()
 assert items[1]['name'] == 'edited'
+");
+    }
+
+    private const string BagHelpers = @"
+from collections import OrderedDict, Counter, defaultdict
+from PyRevitLabs.PyRevit.Forms.Binding import PythonBinding
+
+
+def bag(data):
+    return PythonBinding.DictSource(data)
+
+
+def edit(data, path, text):
+    editor = Controls.TextBox()
+    editor.DataContext = bag(data)
+    editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding(path))
+    expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
+    expression.UpdateTarget()
+    editor.Text = text
+    expression.UpdateSource()
+";
+
+    /// <summary>A dict source binds its keys by plain name and by <c>[key]</c>, nested and in dict subclasses.</summary>
+    [Fact]
+    public void DictKeysReadByNameAndIndexer() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha', 'inner': {'b': 'beta'}, 'n': 3}
+assert read(bag(data), 'a') == 'alpha'
+assert read(bag(data), '[a]') == 'alpha'
+assert read(bag(data), '[n]') == '3'
+assert read(bag(data), '[inner][b]') == 'beta'
+assert read(bag(data), 'inner.b') == 'beta'
+assert read(bag(OrderedDict(a='ordered')), '[a]') == 'ordered'
+assert read(bag(Counter('aab')), '[a]') == '2'
+");
+    }
+
+    /// <summary>A missing dict key reads as empty without an exception and is not inserted, even by a <c>defaultdict</c>.</summary>
+    [Fact]
+    public void MissingDictKeyReadsAsEmpty() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+assert read(bag(data), 'missing') == ''
+assert read(bag(data), '[missing]') == ''
+assert read(bag(data), '[missing][deeper]') == ''
+missing = defaultdict(list)
+assert read(bag(missing), '[x]') == ''
+assert read(bag(missing), 'x') == ''
+assert len(missing) == 0 and data == {'a': 'alpha'}
+");
+    }
+
+    /// <summary>Overriding <c>__contains__</c>, <c>__getitem__</c> or <c>__missing__</c> neither exposes virtual keys nor inserts keys; stored keys still read.</summary>
+    [Fact]
+    public void DictSubclassOverridesDoNotExposeOrInsertKeys() {
+        Python(BagHelpers + @"
+class Claims(dict):
+    def __contains__(self, key):
+        return True
+
+    def __getitem__(self, key):
+        return 'virtual'
+
+
+class Defaulting(defaultdict):
+    def __contains__(self, key):
+        return True
+
+
+claims = Claims(stored='real')
+assert read(bag(claims), 'absent') == ''
+assert read(bag(claims), '[absent]') == ''
+assert 'absent' not in dict.keys(claims)
+defaulting = Defaulting(list)
+assert read(bag(defaulting), '[x]') == ''
+assert read(bag(defaulting), 'x') == ''
+assert len(dict.keys(defaulting)) == 0
+");
+    }
+
+    private const string WatchedHelper = @"
+class Watched(dict):
+    writes = 0
+
+    def __setitem__(self, key, value):
+        Watched.writes += 1
+        if Watched.writes > 40:
+            raise AssertionError('notification storm')
+        dict.__setitem__(self, key, value)
+
+";
+
+    private void AssertSelectionRoundTrips(string setup, Func<Selector> make, string optionsPath, string selectedPath, string expectation, bool viaObject = false, string? watch = null) {
+        var notifications = 0;
+        host.Run(() => {
+            object context;
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + WatchedHelper + setup);
+                if (viaObject) {
+                    scope.Exec("holder = System.Collections.ArrayList()\nholder.Add(model)\n");
+                    var holder = (ArrayList)scope.Get("holder").AsManagedObject(typeof(ArrayList))!;
+                    context = holder[0]!;
+                }
+                else {
+                    context = PythonBinding.DictSource(scope.Get("model"));
+                }
+                PythonObjectProxy? inner = null;
+                if (watch is not null) {
+                    inner = (PythonObjectProxy)((PythonObjectProxy)context).GetAttribute(watch);
+                    inner.PropertyChanged += (_, _) => {
+                        if (++notifications > 40)
+                            throw new InvalidOperationException("notification storm");
+                    };
+                }
+                var selector = make();
+                selector.DataContext = context;
+                selector.SetBinding(ItemsControl.ItemsSourceProperty, new System.Windows.Data.Binding(optionsPath));
+                selector.SetBinding(Selector.SelectedItemProperty, new System.Windows.Data.Binding(selectedPath));
+                var window = new Window { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Content = selector };
+                window.Show();
+                try {
+                    window.UpdateLayout();
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
+                    selector.SelectedIndex = 1;
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
+                    scope.Exec(watch is null ? expectation + "\nassert 0 < Watched.writes < 10, Watched.writes\n" : expectation);
+                }
+                finally {
+                    window.Close();
+                    GC.KeepAlive(inner);
+                    GC.KeepAlive(context);
+                }
+            }
+        });
+        Assert.True(watch is null || notifications is > 0 and < 20, $"notifications: {notifications}");
+    }
+
+    /// <summary>A combo box over <c>[options]</c> and <c>[choice]</c> takes a selection made from code without a notification loop.</summary>
+    [Fact]
+    public void ComboBoxSelectionThroughIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>A list box does the same.</summary>
+    [Fact]
+    public void ListBoxSelectionThroughIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ListBox(), "[options]", "[choice]", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>A plain-name selection binding over an indexer items binding does too.</summary>
+    [Fact]
+    public void ComboBoxSelectionMixingNameAndIndexerBindingsRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "[options]", "choice", "assert model['choice'] == 'y'");
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "options", "[choice]", "assert model['choice'] == 'y'");
+        AssertSelectionRoundTrips("model = Watched(options=['x', 'y', 'z'], choice='x')", () => new ComboBox(), "options", "choice", "assert model['choice'] == 'y'");
+    }
+
+    /// <summary>Integer, dict and nested values round-trip through the selection.</summary>
+    [Fact]
+    public void ComboBoxSelectionOfIntDictAndNestedValuesRoundTrips() {
+        AssertSelectionRoundTrips("model = Watched(options=[1, 2, 3], choice=1)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == 2");
+        AssertSelectionRoundTrips("model = Watched(options=[{'n': 1}, {'n': 2}], choice=None)", () => new ComboBox(), "[options]", "[choice]", "assert model['choice'] == {'n': 2}");
+        AssertSelectionRoundTrips("model = {'inner': {'options': ['x', 'y'], 'choice': 'x'}}", () => new ComboBox(), "[inner][options]", "[inner][choice]", "assert model['inner']['choice'] == 'y', model", watch: "inner");
+    }
+
+    /// <summary>A dict held as an attribute of a plain object round-trips a selection too.</summary>
+    [Fact]
+    public void ComboBoxSelectionOnDictAttributeOfObjectRoundTrips() {
+        AssertSelectionRoundTrips("model = Item('holder', 0)\nmodel.data = {'options': ['x', 'y', 'z'], 'choice': 'x'}", () => new ComboBox(), "data[options]", "data[choice]", "assert model.data['choice'] == 'y', model.data", viaObject: true, watch: "data");
+    }
+
+    /// <summary>A missing key by plain name finds no property, so FallbackValue applies; by indexer it reads null, so TargetNullValue applies.</summary>
+    [Fact]
+    public void MissingDictKeyAppliesFallbackByNameAndNullValueByIndexer() {
+        Python(BagHelpers + @"
+def show(path, **options):
+    text = Controls.TextBlock()
+    text.DataContext = bag({'a': 'x'})
+    binding = Data.Binding(path)
+    for name, value in options.items():
+        setattr(binding, name, value)
+    text.SetBinding(Controls.TextBlock.TextProperty, binding).UpdateTarget()
+    return text.Text
+
+assert show('missing', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show('[missing]', FallbackValue='fallback', TargetNullValue='null') == 'null'
+assert show('[missing]', FallbackValue='fallback') == ''
+");
+    }
+
+    /// <summary>Editing a <c>[key]</c> binding writes the dict, including a nested dict.</summary>
+    [Fact]
+    public void DictKeyEditsWriteBackThroughIndexer() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha', 'inner': {'b': 'beta'}}
+edit(data, '[a]', 'edited')
+assert data['a'] == 'edited'
+edit(data, '[inner][b]', 'changed')
+assert data['inner']['b'] == 'changed'
+edit(data, '[fresh]', 'created')
+assert data['fresh'] == 'created'
+");
+    }
+
+    /// <summary>Writing a key by plain name refreshes a <c>[key]</c> binding of the same key.</summary>
+    [Fact]
+    public void DictKeyWrittenByNameRefreshesIndexerBinding() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+source = bag(data)
+by_name = Controls.TextBox()
+by_name.DataContext = source
+by_name.SetBinding(Controls.TextBox.TextProperty, Data.Binding('a'))
+by_index = Controls.TextBox()
+by_index.DataContext = source
+by_index.SetBinding(Controls.TextBox.TextProperty, Data.Binding('[a]'))
+assert by_index.Text == 'alpha'
+by_name.Text = 'edited'
+by_name.GetBindingExpression(Controls.TextBox.TextProperty).UpdateSource()
+assert data['a'] == 'edited'
+assert by_index.Text == 'edited', by_index.Text
+");
+    }
+
+    /// <summary>A dict source reads back as the same dict; dicts passed as plain objects are not converted.</summary>
+    [Fact]
+    public void DictSourceReadsBackAsTheSameDictAndOtherDictsStayRaw() {
+        Python(BagHelpers + @"
+data = {'a': 'alpha'}
+text = Controls.TextBlock()
+text.DataContext = bag(data)
+assert text.DataContext is data
+tag = Controls.TextBlock()
+tag.Tag = data
+assert tag.Tag is data
+");
+        host.Run(() => {
+            ArrayList holder;
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + "data = {'a': 1}\nholder = System.Collections.ArrayList()\nholder.Add(data)\nassert holder[0] is data\n");
+                holder = (ArrayList)scope.Get("holder").AsManagedObject(typeof(ArrayList))!;
+            }
+            Assert.IsNotType<PythonObjectProxy>(holder[0]);
+            Assert.IsAssignableFrom<PyObject>(holder[0]);
+        });
+    }
+
+    /// <summary>A dict subclass reached through a path lists its keys as an items source; a plain dict reached the same way is a key bag.</summary>
+    [Fact]
+    public void DictSubclassReachedThroughPathListsItsKeys() {
+        Python(BagHelpers + @"
+wrapper = Item('wrapper', 0)
+wrapper.od = OrderedDict([('a', 1), ('b', 2)])
+wrapper.dd = defaultdict(int, c=3)
+wrapper.plain = {'k': 'v'}
+assert read(wrapper, 'od.Count') == '2'
+assert read(wrapper, 'dd.Count') == '1'
+assert read(wrapper, 'plain.k') == 'v'
+box = Controls.ListBox()
+box.DataContext = wrapper
+box.SetBinding(Controls.ListBox.ItemsSourceProperty, Data.Binding('od'))
+assert [str(entry) for entry in box.Items] == ['a', 'b']
+box.SetBinding(Controls.ListBox.ItemsSourceProperty, Data.Binding('dd'))
+assert [str(entry) for entry in box.Items] == ['c']
+");
+    }
+
+    /// <summary><c>DictSource</c> returns the property-bag proxy, not the raw Python object.</summary>
+    [Fact]
+    public void DictSourceReturnsAProxy() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec("data = {'a': 1}");
+                Assert.IsType<PythonObjectProxy>(PythonBinding.DictSource(scope.Get("data")));
+            }
+        });
+    }
+
+    /// <summary>A dict key named <c>Item</c> binds by name and by index despite the proxy's own indexer.</summary>
+    [Fact]
+    public void DictKeyNamedItemBinds() {
+        Python(BagHelpers + @"
+data = {'Item': 'x'}
+assert read(bag(data), 'Item') == 'x'
+assert read(bag(data), '[Item]') == 'x'
+");
+    }
+
+    /// <summary>Binding a name <c>Item</c> never trips over the proxy's indexer, before or after indexer bindings, on dicts and objects.</summary>
+    [Fact]
+    public void ItemNamedTwoWayBindingsWorkAfterIndexerAndMissingItemBindings() {
+        Python(BagHelpers + @"
+missing = Item('plain', 1)
+assert read(missing, 'Item') == ''
+assert read(bag({'a': 'x'}), '[a]') == 'x'
+data = {'Item': 'x'}
+edit(data, 'Item', 'y')
+assert data['Item'] == 'y'
+edit(data, '[Item]', 'z')
+assert data['Item'] == 'z'
+holder = Item('holder', 1)
+holder.Item = 'attr'
+editor = Controls.TextBox()
+editor.DataContext = holder
+editor.SetBinding(Controls.TextBox.TextProperty, Data.Binding('Item'))
+expression = editor.GetBindingExpression(Controls.TextBox.TextProperty)
+expression.UpdateTarget()
+assert editor.Text == 'attr'
+editor.Text = 'edited'
+expression.UpdateSource()
+assert holder.Item == 'edited'
+");
+    }
+
+    /// <summary>The indexer's CLR name is not a binding path: a dict without that key reads empty, and a later dict with that key binds it.</summary>
+    [Fact]
+    public void IndexerClrNameIsNotABindingPath() {
+        Python(BagHelpers + @"
+assert read(bag({'a': 'x'}), 'DictKeys') == ''
+assert read(bag({'DictKeys': 'real'}), 'DictKeys') == 'real'
+assert read(bag({'DictKeys': 'real'}), '[DictKeys]') == 'real'
+assert read(Item('plain', 1), 'DictKeys') == ''
+");
+    }
+
+    /// <summary>A listener that rewrites the value during its notification still lets earlier listeners see the final value, and unchanged rewrites do not notify again.</summary>
+    [Fact]
+    public void ReentrantWriteDuringNotificationDeliversTheFinalValue() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec("data = {'a': 'start'}");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                var seenByFirst = new List<string?>();
+                var normalized = false;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a")
+                        seenByFirst.Add((string?)proxy.GetAttribute("a"));
+                };
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a" && !normalized) {
+                        normalized = true;
+                        proxy["a"] = "normalized";
+                    }
+                };
+                proxy["a"] = "first";
+                Assert.Equal("normalized", seenByFirst.Last());
+                Assert.InRange(seenByFirst.Count, 2, 4);
+                var before = seenByFirst.Count;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a")
+                        proxy["a"] = "normalized";
+                };
+                proxy["a"] = "normalized";
+                Assert.True(seenByFirst.Count - before <= 2);
+            }
+        });
+    }
+
+    /// <summary>The indexer's CLR name, absent as a key, falls back like any missing plain-name key.</summary>
+    [Fact]
+    public void MissingIndexerClrNameAppliesFallbackValue() {
+        Python(BagHelpers + @"
+def show(source, path, **options):
+    text = Controls.TextBlock()
+    text.DataContext = source
+    binding = Data.Binding(path)
+    for name, value in options.items():
+        setattr(binding, name, value)
+    text.SetBinding(Controls.TextBlock.TextProperty, binding).UpdateTarget()
+    return text.Text
+
+assert show(bag({'a': 'x'}), 'DictKeys', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show(Item('plain', 1), 'DictKeys', FallbackValue='fallback', TargetNullValue='null') == 'fallback'
+assert show(bag({'DictKeys': 'real'}), 'DictKeys', FallbackValue='fallback') == 'real'
+");
+    }
+
+    /// <summary>A reentrant write that changes the Python type notifies again; the same type and value does not; a missing key is not read.</summary>
+    [Fact]
+    public void ReentrantWriteChangeDetectionComparesTypesAndSkipsMissingKeys() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + @"
+calls = []
+data = defaultdict(lambda: calls.append('factory') or 'made')
+data['a'] = 'start'
+");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                void AssertFinal(object first, object second, object expected, bool notifiesAgain) {
+                    var seen = new List<object?>();
+                    var rewritten = false;
+                    PropertyChangedEventHandler recorder = (_, e) => {
+                        if (e.PropertyName == "a")
+                            seen.Add(proxy.GetAttribute("a"));
+                    };
+                    PropertyChangedEventHandler rewriter = (_, e) => {
+                        if (e.PropertyName == "a" && !rewritten) {
+                            rewritten = true;
+                            proxy["a"] = second;
+                        }
+                    };
+                    proxy.PropertyChanged += recorder;
+                    proxy.PropertyChanged += rewriter;
+                    proxy["a"] = first;
+                    proxy.PropertyChanged -= recorder;
+                    proxy.PropertyChanged -= rewriter;
+                    Assert.Equal(expected, seen.Last());
+                    Assert.Equal(notifiesAgain ? 2 : 1, seen.Count);
+                }
+                AssertFinal(1, true, true, true);
+                AssertFinal(true, 1, 1, true);
+                AssertFinal(1, 1.0, 1.0, true);
+                AssertFinal("y", "y", "y", false);
+
+                scope.Exec("calls.clear()\ndel data['a']");
+                var deleted = false;
+                proxy.PropertyChanged += (_, e) => {
+                    if (e.PropertyName == "a" && !deleted) {
+                        deleted = true;
+                        scope.Exec("del data['a']");
+                        proxy["a"] = "again";
+                    }
+                };
+                proxy["a"] = "first";
+                scope.Exec("assert calls == [], calls");
+            }
+        });
+    }
+
+    /// <summary>A <c>DictKeys</c> key created after the name was first absent reads once: a generator keeps its items and a list binds whole.</summary>
+    [Fact]
+    public void IndexerClrNameKeyCreatedLaterReadsOnce() {
+        host.Run(() => {
+            using (Py.GIL()) {
+                using var scope = Py.CreateScope();
+                scope.Exec(Common + BagHelpers + "data = {'a': 'x'}");
+                var proxy = PythonBinding.DictSource(scope.Get("data"));
+                var descriptors = ((ICustomTypeDescriptor)proxy).GetProperties();
+                var descriptor = descriptors.Find("DictKeys", false)!;
+                Assert.Same(System.Windows.DependencyProperty.UnsetValue, descriptor.GetValue(proxy));
+                scope.Exec("data['DictKeys'] = (i for i in range(3))");
+                Assert.Equal(3, ((IList)descriptor.GetValue(proxy)!).Count);
+                scope.Exec("data['DictKeys'] = [1, 2]");
+                Assert.Equal(2, ((IList)descriptor.GetValue(proxy)!).Count);
+            }
+        });
+    }
+
+    /// <summary>Only dict sources have keys: another object's indexer paths read as empty.</summary>
+    [Fact]
+    public void ObjectSourceIndexerPathsReadAsEmpty() {
+        Python(@"
+item = Item('x', 1)
+assert read(item, 'name') == 'x'
+assert read(item, '[name]') == ''
+assert read(item, '[__class__]') == ''
+");
+    }
+
+    /// <summary>A <c>[key]</c> path works on a dict inside a list reached from an object source.</summary>
+    [Fact]
+    public void DictInListItemReadsByIndexer() {
+        Python(BagHelpers + @"
+wrapper = Item('wrapper', 0)
+wrapper.records = [{'name': 'first'}, {'name': 'second'}]
+assert read(wrapper, 'records[1][name]') == 'second'
+assert read(wrapper, 'records[0].name') == 'first'
 ");
     }
 

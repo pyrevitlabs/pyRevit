@@ -11,6 +11,7 @@ clr.AddReference("PresentationFramework")
 from System.Collections.Generic import List
 from System import ArgumentException, NullReferenceException
 from pyrevit import revit, DB, forms, HOST_APP, script
+from pyrevit.coreutils import get_exception_message
 
 
 def get_localized_texts():
@@ -298,7 +299,8 @@ class Params2ParamWindow(forms.WPFWindow):
 
         except Exception as e:
             forms.alert(
-                "Error in window initialization: {}".format(str(e)), exitscript=True
+                "Error in window initialization: %s" % get_exception_message(e),
+                exitscript=True,
             )
 
     def set_localized_texts(self):
@@ -541,7 +543,10 @@ def main():
         window = Params2ParamWindow()
         window.show_dialog()
     except Exception as e:
-        forms.alert("Error initializing window: {}".format(str(e)), exitscript=True)
+        forms.alert(
+            "Error initializing window: %s" % get_exception_message(e),
+            exitscript=True,
+        )
 
 
 if __name__ == "__main__":

@@ -70,6 +70,7 @@ namespace pyRevitExtensionParser
         public string ContextMenuTitle { get; set; }
 
         public bool Collapsed { get; set; }
+        public bool ShowText { get; set; } = true;
         public bool InheritIcon { get; set; } = true;
         public bool LargeIcon { get; set; }
         public string TargetAssembly { get; set; }

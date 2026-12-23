@@ -146,7 +146,11 @@ _registered_panels = {}
 
 
 def is_registered_dockable_panel(panel_type):
-    """Return whether Revit has registered the panel type's stable pane identifier."""
+    """Return whether Revit has registered the panel type's stable pane identifier.
+
+    Args:
+        panel_type (type | WPFPanel | str): WPFPanel subclass or instance, or its UUID.
+    """
     return UI.DockablePane.PaneIsRegistered(_get_dockable_panel_id(panel_type))
 
 
@@ -200,7 +204,10 @@ def open_dockable_panel(panel_type_or_id):
 
 
 def close_dockable_panel(panel_type_or_id):
-    """Hide a previously registered dockable panel."""
+    """Hide a previously registered dockable panel.
+
+    Return silently when the pane has no window. Cancels a pending deferred show.
+    """
     toggle_dockable_panel(panel_type_or_id, False)
 
 

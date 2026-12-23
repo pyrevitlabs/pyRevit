@@ -167,7 +167,7 @@ Run `pipenv run check-py3 <path>` for what it can see (see [Linters](#what-the-l
 | IronPython 2.7 | A non-ASCII character in the source without a `# -*- coding: utf-8 -*-` line is a `SyntaxError` and the button does not load. CPython and IronPython 3 read source as UTF-8 and do not need the line | No |
 | IronPython 2.7 | `io.open(path, encoding="utf-16")` silently returns an empty string instead of the file's text. Check what a read returned, or read bytes and decode them | No |
 | IronPython 2.7 | `str` is bytes and `unicode` is text; `"é"` and `u"é"` are different types, and mixing them raises `UnicodeDecodeError` once a non-ASCII name arrives. `unicode` itself does not exist in Python 3, so use `six.text_type` for code that runs on every engine | Partly: `check-py3` flags the name `unicode` |
-| IronPython 2.7 | `**kwargs,` with a trailing comma in a signature or call does not parse | Yes: `check_ipy2_compat.py`, run by a pre-commit hook on `pyrevitlib/` only |
+| IronPython 2.7 | A trailing comma after `*args` or `**kwargs` in a signature does not parse | Yes: `check_ipy2_compat.py`, run by a pre-commit hook on `pyrevitlib/` only |
 | IronPython 3.4.2 | `print` in a session without a console fails with `unknown encoding: codepage___0`. Write to `script.get_output()` or a logger | No |
 | IronPython 3.4.2 | A script that leaves a Python worker thread running when it returns can end with `engine_error` and no traceback. Join every thread before the script ends | No |
 | CPython 3.12 | `open()` without `encoding=` uses the Windows ANSI code page (usually cp1252), not UTF-8. Always pass `encoding="utf-8"` | No |
@@ -248,7 +248,7 @@ Some API changes alter behaviour instead of removing a member: `ElementId` moved
 | Linter | Catches | Does not catch |
 |---|---|---|
 | `pipenv run check-py3 <path>` | Python 2 only names, iterators and modules, CLR APIs that behave differently on CPython (see [`dev/checks/README.md`](https://github.com/pyrevitlabs/pyRevit/blob/develop/dev/checks/README.md)) | Integer division, a missing coding line, file encodings, units, locale |
-| `python dev/checks/check_ipy2_compat.py <file.py>` | `**kwargs,` | Everything else that IronPython 2.7 cannot parse |
+| `python dev/checks/check_ipy2_compat.py <file.py>` | `*args,` and `**kwargs,` | Everything else that IronPython 2.7 cannot parse |
 | `pipenv run check-revit-api` | Revit API members that do not exist on every year the code runs on | What a changed member returns, units, locale, document state |
 
 Units, locale, document state, the view and selection, the environment and the failure paths need a person or a live test; no linter reaches them.
@@ -278,9 +278,11 @@ pyrevit clones add dev <path-to-repo>
 pyrevit attach dev default --installed
 ```
 
-In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. IronPython 3 needs a separate clone attachment.
+In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them. IronPython 3 needs a separate clone attachment.
 
-Set `PYREVIT_TEST_JUNIT_PATH` before launching Revit for XML evidence. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.
+`Run All Tests` writes the JUnit XML to `pyrevit-unit-tests.xml` and a summary to `pyrevit-unit-tests-summary.json`, both in the session's temp folder (often a GUID folder under `%TEMP%`; the `summary=` path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with `UNIT TESTS PASSED` or `UNIT TESTS FAILED tests=<n> failures=<n> errors=<n> unexpected=<n> skipped=<n> summary=<path>`; `unexpected` counts `@expectedFailure` tests that passed, and each one fails the run. The summary JSON holds `passed`, `tests`, `failures`, `errors`, `unexpected_successes`, `skipped`, `modules`, `failed_modules` and `finished_at`; read `finished_at` to confirm the file belongs to your run. Through `pyrevit agent run`, a passing run returns the summary as `result` and a failing one puts the counts and the summary path in the error message.
+
+Set `PYREVIT_TEST_JUNIT_PATH` before launching Revit to send the XML elsewhere; `Run All Tests` honours it and leaves that file alone. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.
 
 **C# host setup remains fixture-specific:** installing Revit does not make `dotnet test` a Revit host. API-dependent fixtures need suitable assembly resolution; live document/UI scenarios need execution inside Revit. There is no C# in-Revit runner yet. Document a validated invocation before claiming a fixture passed.
 
@@ -300,6 +302,109 @@ For a reproducible local matrix, use an absolute script path:
 pyrevit run C:/path/to/pyRevit/dev/tests/revit/run_dynamo.py --revit=2026 --purge
 ```
 
+Without `--clone` the run uses the clone attached to that Revit year. Add `--clone=<clone name or path>` to run a candidate that is not attached: Revit then loads that clone's loader and runner instead of the attached clone, as described in [`pyrevit run`](cli/run.md).
+
 The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to `.test-results/dynamo/<year>/<run-id>/result.json`, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; `--purge` deletes that directory after Revit exits and releases file locks. Omit `--purge` only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.
 
 Invoke this entry point once per journal process; its cold/repeat checks share one project. Use a fresh `pyrevit run` process for retries. Invoking it twice in one Revit process is not supported: the second invocation can fail graph-output verification after a new document is activated.
+
+### Testing agent skills and library changes through MCP
+
+A change to a skill under `pyrevitlib/pyrevit/agent/skills` or to a pyrevitlib helper it describes
+is best checked by running its snippets through the MCP server in a Revit started from your clone
+or git worktree with `pyrevit launch <clone> <engine> <year>`. A launch uses a manifest of its own
+and leaves the attachment alone; run it as a background process, since it stays up while that Revit
+runs. Details are in [Running several clones side by side](dev-guide.md#running-several-clones-at-the-same-time).
+`pyrevit attach dev default --installed` still works for a single session, but it rewrites the shared
+per-year `pyRevit.addin` that the next plain Revit start loads. The steps in between are easy to get
+wrong:
+
+1. **Rebuild only for C# changes.** C# files under `dev/` and the build pipeline under `build/`
+   need a rebuild. Python under `pyrevitlib` or `dev/tests` and the skill markdown don't.
+2. **Close Revit, stop the MCP servers, then rebuild.** Revit loads pyRevit from the clone's `bin\`
+   and keeps its DLLs open, and each client session runs `bin\pyrevit.exe mcp` from there too.
+   A build started while either runs fails with "The process cannot access the file ... because it
+   is being used by another process", for example on `pyRevitLabs.Language.dll` (Revit) or
+   `Colorful.Console.dll` (a server). Servers of other client sessions count too.
+
+    ```shell
+    pwsh dev/scripts/Stop-McpServers.ps1
+    cd build
+    dotnet run -c Debug -- --trust-cert
+    dotnet run -c Debug -- local
+    ```
+
+    `--trust-cert` is needed once per Windows user and again after the certificate is renewed (about
+    a year after it was created, within 30 days of expiry): `local` refuses to start until the developer
+    certificate is trusted, and Windows asks you to confirm the new root, see `build/README.md`.
+    `local` runs `ci` and then signs `bin\` with that certificate, so Revit loads the build without
+    the unsigned add-in dialog. A plain `ci` build is unsigned.
+
+    `-WhatIf` lists the servers without stopping them. Clients start a new server on the next
+    tool call, so don't call an MCP tool between the script and the build; afterwards the
+    new server starts by itself, or the client needs a reconnect.
+3. **Restart Revit after a build.** Close the launched Revit and run `pyrevit launch` again. The
+   "Security - Unsigned Add-In" dialog appears for unsigned builds only, such as a plain `ci`
+   build; accept it with **Load Once**, because the MCP host doesn't answer before that. A `local`
+   build is signed and doesn't raise it. Python-only changes need no rebuild, but they need a restart or
+   reload to take effect: IronPython can `reload()` a changed module, while
+   CPython keeps modules already in `sys.modules` across a pyRevit reload, see
+   [Differences from IronPython](build-extensions/scripting/cpython.md#differences-from-ironpython).
+   Restarting Revit loads the edits on both engines.
+4. **Repeat full test runs on the other IronPython.** `ironpython` runs on 2.7.12 or 3.4.2
+   depending on the engine the session was started with, while `cpython` is unaffected. Start one
+   session per engine with `pyrevit launch <clone> default <year>` and
+   `pyrevit launch <clone> 342 <year>`, one after the other or side by side, and select the session
+   with the `revit` argument of the MCP tools. `get_context` and every run's `engine` field show the
+   version in use. Run the full tests once per IronPython. Nothing is attached, so there is no
+   re-attach, and the next plain Revit start is unchanged.
+
+    If you test a single session through an attachment instead, the engine is one setting per clone:
+    `pyrevit attach <clone> default --installed` selects 2.7.12 and `pyrevit attach <clone> 342
+    --installed` selects 3.4.2. The switch rewrites the `.addin` manifest, so the running Revit keeps
+    its engine until it is restarted (and the **Load Once** dialog appears again on an unsigned build). Attach `default`
+    again, restart Revit and accept **Load Once** before continuing, and don't switch the attachment
+    while other sessions share the machine.
+5. **Run the snippets in scratch documents.** `run_query` rolls back changes to the active
+   document, so code that edits a family or project opens its own with `app.NewFamilyDocument(template)`
+   or `app.NewProjectDocument(DB.UnitSystem.Metric)` and closes it with `Close(False)` in `finally`.
+   Roll back an open transaction on that document first: `Close` raises while one is open, and the
+   error hides the original failure. Put back any user setting the snippet touched, such as
+   `app.SharedParametersFilename`.
+
+The [in-Revit agent tests](#in-revit-agent-tests) cover the shipped skills and the pyrevitlib side
+of the automation operations on both engines.
+
+### In-Revit agent tests
+
+The pyRevitDevTools extension has an **Agent Tests** pulldown under *pyRevitDev > Debug*. Its buttons
+drive the host from inside Revit through `AgentHost.HandleRequest`, which runs the same JSON-RPC
+requests the pipe carries synchronously on the Revit main thread. A command can't use the pipe
+itself: the pipe executes requests through an ExternalEvent that never fires while a command runs.
+
+| Button | Covers |
+|---|---|
+| Run Agent Tests | `get_context`, `inspect_elements`, `show`, `capture`, `lookup_api`; what each request refuses (invalid parameters, unsupported or closed views); query runs on both engines (results, error lines, timeouts, workspaces, records, dismissed dialogs); modify runs (decisions, change sets, rollback, open transactions, save and export blocks, other documents, documents a run keeps open, warnings, `readonly`, a policy changed during the run or outside Revit); the agent settings; sessions (start, pause, end, requests, the wrong document, added documents, automatic sessions, closing documents); change awareness; the agent panel (pane, log, refused runs, closing it pauses the session); the real named pipe (`ping`, `lookup_api`, errors, `revit_busy` while a command runs) |
+| Run Agent Tests (CPython) | The same tests started from a CPython command, which also checks that the command survives nested agent runs |
+| Run Agent Library Tests | The shipped and user skills, `lookup_pyrevit_api` and `list_automation` through a short-lived `pyrevit mcp` process, and the pyrevitlib side of the automation operations on both engines |
+| Run Agent Approval Tests | The `ask` prompt's *Keep* and *Discard*. The prompt is a native Windows message box that `DialogBoxShowing` can't answer, so a helper thread presses the button; if a prompt stays on screen, click the button its title names |
+
+The tests create two scratch projects in the temp folder, make sessions start in the panel and
+start one on the scratch project, and set the policy to `auto` (or `ask` for the approval tests) while they run.
+Starting, resuming and adding to a session need the agent panel's grant, so the tests read it
+from the panel's private state to stand in for the user's click, and they need the panel
+registered: restart Revit if pyRevit was attached after it started. They also answer the
+prompt that confirms `session_start = auto`.
+Then they end their session, close the projects without saving, reactivate the document that was
+open before, and restore the policy and the session setting. They refuse to start while an agent
+session the user started is open, so end yours in the panel first; one that started
+automatically is ended for them. The settings tests change the real pyRevit config and
+put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
+Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
+an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip
+code meets a window Revit has just re-created, and nothing in Revit can catch the exception.
+Each test is written to `%TEMP%\pyrevit-agent-tests.log` before it starts, so if Revit ever hangs, the
+last line of that file names the test that was running.
+
+`run_automation`, `navigate_revit_link` and the hints the MCP server adds to run errors call back
+into Revit through the pipe, which can't answer while a command runs, so these buttons don't cover them.

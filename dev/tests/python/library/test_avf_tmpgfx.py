@@ -36,6 +36,10 @@ ICON = (
 )
 
 
+def _fake_exception_message(ex):
+    return str(ex)
+
+
 class XYZ:
     def __init__(self, x, y, z):
         self.X, self.Y, self.Z = x, y, z
@@ -395,7 +399,9 @@ def load_avf(sfm, view):
             List=NetList,
             System=types.SimpleNamespace(String=str, Double=float),
         ),
-        "pyrevit.coreutils": stub_module("pyrevit.coreutils"),
+        "pyrevit.coreutils": stub_module(
+            "pyrevit.coreutils", get_exception_message=_fake_exception_message
+        ),
         "pyrevit.coreutils.logger": stub_module(
             "pyrevit.coreutils.logger", get_logger=lambda name: logger
         ),

@@ -48,6 +48,10 @@ The `wip`/`release` channel stamping (`Build__Channel` env var) and the other pi
 - User and extension-author docs: [`docs/`](docs), published at [docs.pyrevitlabs.io](https://docs.pyrevitlabs.io). Start at [`docs/build-extensions/index.md`](docs/build-extensions/index.md) for bundles, extensions and scripting.
 - Technical docs source: [`docs/`](docs) (mkdocs). Reference API is generated from source docstrings.
 
+Pages under `docs/` follow the [documentation rules](docs/contribute/documentation.md#documentation-rules).
+
+Screenshots and clips for tool guides follow [Tutorial clips](docs/contribute/documentation.md#tutorial-clips); the [`record-tutorial-media`](.github/skills/record-tutorial-media/SKILL.md) skill produces them.
+
 Build and validate before finishing doc changes:
 
 ```bash
@@ -66,7 +70,7 @@ pyrevit clones add dev <path-to-repo>
 pyrevit attach dev default --installed
 ```
 
-To check agent skills or pyrevitlib helpers against a live Revit through MCP, follow [Testing agent skills and library changes through MCP](docs/agent-runtime.md#testing-agent-skills-and-library-changes-through-mcp).
+To check agent skills or pyrevitlib helpers against a live Revit through MCP, follow [Testing agent skills and library changes through MCP](docs/testing.md#testing-agent-skills-and-library-changes-through-mcp).
 
 ## Development workflow
 
@@ -92,6 +96,11 @@ To check agent skills or pyrevitlib helpers against a live Revit through MCP, fo
 
 - Python: Google docstring convention. `ruff format` runs automatically on commit via a pre-commit hook for any staged Python file in the repo, except paths excluded by the hook (notably `site-packages/`, `pyrevitlib/rpw/`, and `dev/modules/`); it will reformat and fail the commit for review if it changes anything — install it once with `pipenv run pre-commit install`. Also run `pipenv run ruff check --fix <path>` to lint before finishing; that part isn't hook-enforced.
 - C#: matches each area's existing brace convention (see `.editorconfig`: same-line/K&R everywhere except `pyRevitAssemblyBuilder`, `pyRevitExtensionParser`, and `tests` under `dev/pyRevitLoader/`, which use Allman). `dotnet format` runs automatically on commit via the same pre-commit hook for any staged `.cs` file (vendored `dev/modules/` excluded) and will reformat and fail the commit for review if it changes anything.
+
+## Agent skills
+
+Shipped skills under `pyrevitlib/pyrevit/agent/skills` follow [`docs/contribute/agent-skills.md`](docs/contribute/agent-skills.md).
+A line states only what an agent would get wrong without it, and a review comment that only asks for an edge-case qualifier is answered with those rules and resolved without a change.
 
 ## Commenting guidelines
 

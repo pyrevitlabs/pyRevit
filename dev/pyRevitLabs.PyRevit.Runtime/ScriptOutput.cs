@@ -506,8 +506,18 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public void show() { window.Show(); }
         public void lock_size() { window.LockSize(); }
         public void unlock_size() { window.UnlockSize(); }
+        /// <summary>
+        /// Buffers new output. Content already in the page stays visible, including
+        /// the progress bar, injected elements, and their listeners.
+        /// </summary>
         public void freeze() { output_stream.Flush(); window.Freeze(); }
-        public void unfreeze() { window.Unfreeze(); }
+
+        /// <summary>
+        /// Releases buffered output after flushing the print stream, so a fast report
+        /// is part of the release and the window keeps its scroll position. Content
+        /// injected during the freeze stays and appears before the released output.
+        /// </summary>
+        public void unfreeze() { output_stream.Flush(); window.Unfreeze(); }
         public void set_title(string title) { window.OutputTitle = title; }
         public string get_title() { return window.OutputTitle; }
         public void set_width(double width) { window.Width = width; }
@@ -515,11 +525,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public void set_height(double height) { window.Height = height; }
         public double get_height() { return window.Height; }
         public void resize(double width, double height) { set_width(width); set_height(height); }
-        public void center() {
-            var workArea = System.Windows.SystemParameters.WorkArea;
-            window.Left = workArea.Left + ((workArea.Width - window.Width) / 2);
-            window.Top = workArea.Top + ((workArea.Height - window.Height) / 2);
-        }
+        public void center() { window.CenterOnScreen(); }
 
         public void set_font(string font_family, float font_size) {
             window.SetFont(font_family, font_size);
@@ -627,19 +633,29 @@ namespace PyRevitLabs.PyRevit.Runtime {
             if (!string.IsNullOrEmpty(last_line_style))
                 add_style(string.Format("tr:last-child {{ {0} }}", last_line_style));
 
-            var headers = PythonTableData.ToCells(columns);
-            var formatList = PythonTableData.ToCells(formats);
+            if (!string.IsNullOrEmpty(title))
+                print_md("### " + title);
+
+            print_md(TableToMarkdown(rows, PythonTableData.ToCells(columns), PythonTableData.ToCells(formats)));
+        }
+
+        /// <summary>
+        /// Writes the Markdown table that <see cref="print_table"/> renders through <see cref="MarkdownToHtml"/>.
+        /// </summary>
+        /// <remarks>
+        /// Every row has one cell per column of the widest row, empty ones included. A <c>|</c> inside a
+        /// header or value, or a Markdown-escaped <c>\|</c>, is written as <c>&amp;#124;</c>, so cell HTML
+        /// such as a <c>linkify</c> link keeps its <c>||</c> and the browser still reads a pipe.
+        /// </remarks>
+        internal static string TableToMarkdown(List<List<string>> rows, List<string> headers, List<string> formats) {
             var maxCols = 0;
             foreach (var row in rows)
                 maxCols = Math.Max(maxCols, row.Count);
 
-            if (!string.IsNullOrEmpty(title))
-                print_md("### " + title);
-
             var md = new StringBuilder();
             md.Append("|");
             for (var idx = 0; idx < maxCols; idx++)
-                md.Append((idx < headers.Count ? headers[idx] : string.Empty) + "|");
+                md.Append(EscapeTableCell(idx < headers.Count ? headers[idx] : string.Empty) + "|");
             md.AppendLine();
 
             md.Append("|");
@@ -651,14 +667,18 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 md.Append("|");
                 for (var idx = 0; idx < maxCols; idx++) {
                     var value = idx < row.Count ? row[idx] : string.Empty;
-                    if (idx < formatList.Count && !string.IsNullOrEmpty(formatList[idx]))
-                        value = ApplyFormat(formatList[idx], value);
-                    md.Append(value + "|");
+                    if (idx < formats.Count && !string.IsNullOrEmpty(formats[idx]))
+                        value = ApplyFormat(formats[idx], value);
+                    md.Append(EscapeTableCell(value) + "|");
                 }
                 md.AppendLine();
             }
 
-            print_md(md.ToString());
+            return md.ToString();
+        }
+
+        private static string EscapeTableCell(string value) {
+            return (value ?? string.Empty).Replace(@"\|", "&#124;").Replace("|", "&#124;");
         }
 
         public void print_html_table(
@@ -765,7 +785,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             window.InjectHtmlElement(targetName, elementTag, contents ?? string.Empty, attribsDict);
         }
 
-        private static string MarkdownToHtml(string markdown) {
+        internal static string MarkdownToHtml(string markdown) {
             var html = new StringBuilder();
             var lines = markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
             var inList = false;
@@ -849,8 +869,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 var trimmed = lines[i].Trim();
                 if (!(trimmed.StartsWith("|") && trimmed.EndsWith("|")))
                     continue;
-                if (Regex.IsMatch(trimmed, @"^\|[:\-\s\|]+\|$")) {
-                    foreach (var spec in trimmed.Trim('|').Split('|')) {
+                var cells = SplitTableRow(trimmed);
+                if (IsAlignmentRow(cells)) {
+                    foreach (var spec in cells) {
                         var s = spec.Trim();
                         var left = s.StartsWith(":");
                         var right = s.EndsWith(":");
@@ -865,18 +886,21 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     }
                     continue;
                 }
-                rows.Add(trimmed.Trim('|').Split('|'));
+                rows.Add(cells);
             }
 
             if (rows.Count == 0)
                 return string.Empty;
 
             var html = new StringBuilder("<table>");
-            html.Append("<thead><tr>");
             var headerCells = rows[0];
-            for (var idx = 0; idx < headerCells.Length; idx++)
-                html.AppendFormat("<th{0}>{1}</th>", AlignAttr(aligns, idx), InlineMarkdown(headerCells[idx].Trim()));
-            html.Append("</tr></thead><tbody>");
+            if (!Array.TrueForAll(headerCells, string.IsNullOrWhiteSpace)) {
+                html.Append("<thead><tr>");
+                for (var idx = 0; idx < headerCells.Length; idx++)
+                    html.AppendFormat("<th{0}>{1}</th>", AlignAttr(aligns, idx), InlineMarkdown(headerCells[idx].Trim()));
+                html.Append("</tr></thead>");
+            }
+            html.Append("<tbody>");
             for (var rowIdx = 1; rowIdx < rows.Count; rowIdx++) {
                 html.Append("<tr>");
                 var cells = rows[rowIdx];
@@ -888,6 +912,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return html.ToString();
         }
 
+        private static string[] SplitTableRow(string row) {
+            var inner = row.Substring(1);
+            if (inner.EndsWith("|"))
+                inner = inner.Substring(0, inner.Length - 1);
+            return inner.Split('|');
+        }
+
+        private static bool IsAlignmentRow(string[] cells) {
+            return Array.TrueForAll(cells, cell => Regex.IsMatch(cell, @"^\s*:?-+:?\s*$"));
+        }
+
         private static string AlignAttr(List<string> aligns, int idx) {
             if (idx < aligns.Count && !string.IsNullOrEmpty(aligns[idx]))
                 return string.Format(" style='text-align:{0}'", aligns[idx]);
@@ -895,21 +930,33 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static string InlineMarkdown(string text) {
-            var encoded = text ?? string.Empty;
+            var links = new List<string>();
             // links are converted first so emphasis patterns never touch urls
-            encoded = Regex.Replace(
-                encoded,
+            var encoded = Regex.Replace(
+                (text ?? string.Empty).Replace(LinkPlaceholderMark, string.Empty),
                 @"\[([^\]]+)\]\(([^)\s""']+)(?:\s+""[^""]*"")?\)",
-                match => string.Format(
-                    "<a href=\"{0}\" style=\"color:#f39c12;\">{1}</a>",
-                    WebUtility.HtmlEncode(match.Groups[2].Value),
-                    match.Groups[1].Value));
-            encoded = Regex.Replace(encoded, @"\*\*(.+?)\*\*", "<strong>$1</strong>");
+                match => {
+                    links.Add(string.Format(
+                        "<a href=\"{0}\" style=\"color:#f39c12;\">{1}</a>",
+                        WebUtility.HtmlEncode(WebUtility.HtmlDecode(match.Groups[2].Value)),
+                        EmphasisAndCode(match.Groups[1].Value)));
+                    return LinkPlaceholderMark + (links.Count - 1).ToString(CultureInfo.InvariantCulture) + LinkPlaceholderMark;
+                });
+            encoded = EmphasisAndCode(encoded);
+            return Regex.Replace(
+                encoded,
+                LinkPlaceholderMark + @"(\d+)" + LinkPlaceholderMark,
+                match => links[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)]);
+        }
+
+        private const string LinkPlaceholderMark = "\u0000";
+
+        private static string EmphasisAndCode(string text) {
+            var encoded = Regex.Replace(text, @"\*\*(.+?)\*\*", "<strong>$1</strong>");
             encoded = Regex.Replace(encoded, @"__(.+?)__", "<strong>$1</strong>");
             encoded = Regex.Replace(encoded, @"\*(.+?)\*", "<em>$1</em>");
             encoded = Regex.Replace(encoded, @"(?<!\w)_(.+?)_(?!\w)", "<em>$1</em>");
-            encoded = Regex.Replace(encoded, @"`(.+?)`", "<code>$1</code>");
-            return encoded;
+            return Regex.Replace(encoded, @"`(.+?)`", "<code>$1</code>");
         }
 
         private static string BuildHtmlTableHeader(List<string> columns, int tableUid, string borderStyle) {

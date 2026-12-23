@@ -16,7 +16,7 @@ from 3.10.
 
 The build runs it as part of `dotnet run -- ci` (`CheckRevitApiCompatModule`),
 after version stamping, so a local build gates on it too and CI needs no extra
-step. The module also fails when `catalog.json` does not cover exactly the
+step. The module also fails when `revit_api_catalog.json` does not cover exactly the
 Revit years `dev/Directory.Build.targets` builds for. Its tests live in
 `dev/tests/python/tooling/test_check_revit_api_compat.py`, which CI runs with the
 other standalone suites.
@@ -163,9 +163,10 @@ suppression.
 
 ## The API catalog
 
-The checker reads two files in `dev/checks/revit_api_catalog/`:
+The checker reads two files: `pyrevitlib/pyrevit/agent/revit_api_catalog.json` (which ships with
+pyrevitlib) and `dev/checks/revit_api_catalog/overrides.json`:
 
-- `catalog.json` is **generated**. It holds facts read from Autodesk's own
+- `revit_api_catalog.json` is **generated**. It holds facts read from Autodesk's own
   assemblies. For every Revit year from 2021, the earliest and the newest
   `Nice3point.Revit.Api.RevitAPI`/`RevitAPIUI` NuGet packages are diffed:
   - the years each public type and member exists, inherited members included
@@ -199,16 +200,38 @@ Regeneration is a maintenance step, never part of a lint run. Do it when a
 new Revit release (or an update that deprecates API) ships:
 
 ```bash
-pip install dnfile
-python dev/checks/build_revit_api_catalog.py
+pip install dnfile pefile
+python dev/checks/build_revit_api_catalog.py --extra-sample "2022=<SDK 2022.0.0 folder>/RevitAPI.dll"
 python -m pytest dev/tests/python/tooling/test_check_revit_api_compat.py
 python dev/checks/check_revit_api_compat.py --baseline
 ```
 
 It downloads about 100 MB of packages (cached under the system temp dir,
-`--cache-dir` to change) and takes a few minutes. `dnfile` is deliberately
-not in the Pipfile because only this step needs it. Review the
-`catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
+`--cache-dir` to change) and takes a few minutes. `dnfile` and `pefile` are deliberately
+not in the Pipfile because only this step needs them.
+
+The Nice3point package the generator reads has no Revit 2022.0.x build, so the
+earliest 2022 sample would be 2022.1 and members added in 2022.1 (for example `ViewSchedule.Split`) would
+look available for all of 2022. `--extra-sample YEAR=path` (one per year) samples the real
+`RevitAPI.dll` first (`RevitAPIUI.dll` is read from the same folder) and records its
+file version under `packages["2022"]["extra"]`.
+The committed sample is the lowest 2022 build, 2022.0.0 (22.0.0.348), so the catalog
+holds for every 2022.x; the public `Autodesk.Revit.SDK` 2022.0.0 NuGet package ships
+those signed DLLs: download the `.nupkg` (a zip) and extract `RevitAPI.dll` and `RevitAPIUI.dll`
+into an empty folder, then pass that folder in `--extra-sample` as above. Sample those, not a later 2022.0.x install: a later build has APIs
+that 2022.0.0 lacks (for example `ImportedModelIsEmpty`), so they would look available
+for every 2022 build.
+The generator warns about any year without a `YEAR.0.x` sample. Without
+`--extra-sample` it warns for 2022 and marks 2022.1 additions available all
+year, so do not regenerate from scratch without the SDK 2022.0.0 DLLs.
+
+Regeneration also drops the manual 2025 and 2026 `partial` of
+`ParameterUtils.IsValidRegionCode` (see `dev/checks/README.md`). Re-apply both
+by hand until a 2025.5 and a 2026.5 package exist: in `types["Autodesk.Revit.DB.ParameterUtils"]["members"]["IsValidRegionCode"]`
+set `"partial": [[2024, 2024], [2025, 2025], [2026, 2026]]`, leaving `"avail": [[2027, 2027]]`.
+`test_revit_api_catalog_data.py` fails the build if either is dropped.
+Review the
+`revit_api_catalog.json` diff like code. `ShippedCatalogTests` pins the known breaks, so
 a surprising change there fails loudly.
 
 ### Verifying in Revit
@@ -219,11 +242,14 @@ leaves it out because it resolves hundreds of types) checks, inside the running 
 type and member exists exactly when the catalog says it does. `partial`
 years are not checked, because the answer depends on the installed update.
 Failures name the running update (e.g. `Revit 2024.2`). Run it in each Revit
-version you have after regenerating. It needs a clone, because installers
-don't ship `dev/`.
+version you have after regenerating. It reads the catalog from pyrevitlib, so an
+install with the DevTools component can run it.
 
 ## Limits
 
+- The catalog lists only types and members whose availability or obsolescence differs
+  between years (2021 onward). A name absent from it is unchanged or unknown, not proof
+  that it exists.
 - There is no type inference. An ambiguous bare attribute is skipped rather
   than guessed, so some real breaks on shared names go unreported (e.g.
   `rev.NumberType` is only a warning).

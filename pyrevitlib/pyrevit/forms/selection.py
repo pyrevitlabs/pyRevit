@@ -16,6 +16,7 @@ from pyrevit import coreutils
 from pyrevit import framework
 from pyrevit import revit
 from pyrevit.compat import get_elementid_value_func
+from pyrevit.coreutils import applocales
 from pyrevit.coreutils import colors
 from pyrevit.forms import utils
 import os
@@ -23,6 +24,13 @@ import re
 from pyrevit.coreutils.logger import get_logger
 
 mlogger = get_logger(__name__)
+
+
+def _parameter_list_text(key):
+    return applocales.get_locale_string_from_xaml(
+        os.path.join(XAML_FILES_DIR, "SelectFromList.xaml"),
+        "SelectFromList.Parameters." + key,
+    )
 
 
 def _make_param_def(param, istype, checked=False):
@@ -879,14 +887,20 @@ def select_parameters(
         os.path.join(XAML_FILES_DIR, "ParameterItemStyle.xaml")
     )
     selected_params = SelectFromList.show(
-        {
-            "All Parameters": param_defs,
-            "Instance Parameters": [x for x in param_defs if not x.istype],
-            "Type Parameters": [x for x in param_defs if x.istype],
-        },
+        OrderedDict(
+            [
+                (_parameter_list_text("All"), param_defs),
+                (
+                    _parameter_list_text("Instance"),
+                    [x for x in param_defs if not x.istype],
+                ),
+                (_parameter_list_text("Type"), [x for x in param_defs if x.istype]),
+            ]
+        ),
         title=title,
         button_name=button_name,
-        group_selector_title="Parameter Filters:",
+        group_selector_title=_parameter_list_text("GroupSelector"),
+        sort_groups="unsorted",
         width=500,
         multiselect=multiple,
         item_template=itemplate,
@@ -994,16 +1008,28 @@ def select_family_parameters(
         os.path.join(XAML_FILES_DIR, "FamilyParameterItemStyle.xaml")
     )
     selected_params = SelectFromList.show(
-        {
-            "All Parameters": param_defs,
-            "Type Parameters": [x for x in param_defs if x.istype],
-            "Built-in Parameters": [x for x in param_defs if x.isbuiltin],
-            "Used as Label": [x for x in param_defs if x.islabeled],
-            "Associated to Others": [x for x in param_defs if x.isassociated],
-        },
+        OrderedDict(
+            [
+                (_parameter_list_text("All"), param_defs),
+                (
+                    _parameter_list_text("Associated"),
+                    [x for x in param_defs if x.isassociated],
+                ),
+                (
+                    _parameter_list_text("BuiltIn"),
+                    [x for x in param_defs if x.isbuiltin],
+                ),
+                (_parameter_list_text("Type"), [x for x in param_defs if x.istype]),
+                (
+                    _parameter_list_text("UsedAsLabel"),
+                    [x for x in param_defs if x.islabeled],
+                ),
+            ]
+        ),
         title=title,
         button_name=button_name,
-        group_selector_title="Parameter Filters:",
+        group_selector_title=_parameter_list_text("GroupSelector"),
+        sort_groups="unsorted",
         width=450,
         multiselect=multiple,
         item_template=itemplate,

@@ -1,6 +1,6 @@
 ---
 name: family-geometry
-description: Creating content inside Revit families. Covers reference planes, labelled dimensions, locked extrusions, formulas, shared parameters, visibility and graphics, materials, and nested families. Use it for "build a parametric family", "add reference planes and dimensions", "lock the extrusion to the planes", "nest one family in another", "add a shared parameter to a family" and similar tasks. Read family-editing first for opening, saving and loading families.
+description: Use when building geometry inside families, reference planes, labelled dimensions, locked extrusions, formulas, shared parameters, nesting, e.g. "build a parametric family". Read family-editing first.
 ---
 
 # Family geometry
@@ -168,7 +168,7 @@ t.Commit()
 
 ## Preview the family without loading it
 
-`capture_view` only shows the active document. A family from `NewFamilyDocument` or `EditFamily` has no window, so the host closes it when the run ends and no later `capture_view` can reach it. Look at it inside the run instead: export a temporary isometric 3D view into `export_dir`, then read the PNG listed in `exports`. A family the user has open and active needs none of this: `capture_view` works on it directly.
+`capture_view` only shows the active document. A family from `NewFamilyDocument` or `EditFamily` has no window, so `capture_view` can't reach it, whether the host closes it when the run ends or a modify run keeps it open in the session. Look at it inside the run instead: export a temporary isometric 3D view into `export_dir`, then read the PNG listed in `exports`. A family the user has open and active needs none of this: `capture_view` works on it directly.
 
 ```python
 import os
