@@ -2117,6 +2117,14 @@ class AgentRunnerOutputTests(unittest.TestCase):
             captured.truncate(size)
             self.assertEqual(kept, captured.getvalue(), size)
 
+    def test_a_refused_truncate_keeps_the_output(self):
+        """A size the stream rejects changes nothing."""
+        captured = self.runner._CappedOutput(3, 2)
+        captured.write("abcxyz")
+        with self.assertRaises(ValueError):
+            captured.truncate(-1)
+        self.assertEqual("abcyz", captured.getvalue())
+
     def test_truncate_does_not_deadlock_on_a_base_that_reads_itself(self):
         """IronPython 2.7's StringIO.truncate calls the overridden getvalue."""
         real = self.runner.StringIO

@@ -69,6 +69,16 @@ public class LaunchAgentStateTests : IDisposable {
     }
 
     /// <summary>
+    ///     Verifies that a machine config that can not be copied stops the launch instead of seeding part of it (#4548).
+    /// </summary>
+    [Fact]
+    public void AMachineConfigThatCanNotBeCopiedStopsTheLaunch() {
+        var machineConfig = Path.Combine(directory, "missing.ini");
+
+        Assert.Throws<PyRevitException>(() => PyRevitLauncher.SeedSessionConfig(machineConfig, machineConfig, configFile));
+    }
+
+    /// <summary>
     ///     Verifies that a launch which shares the user's config does not take <c>--filelogging</c> (#4548).
     /// </summary>
     [Fact]

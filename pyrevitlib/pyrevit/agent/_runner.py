@@ -165,13 +165,16 @@ class _CappedOutput(StringIO):
                 size = StringIO.tell(self)
                 if size == self._end:
                     size += len(tail)
-            kept_tail = tail[: max(size - self._end, 0)]
+            kept_tail = tail
             self._tail.clear()
             self._tail_length = 0
-            result = StringIO.truncate(self, min(size, self._end))
-            self._end = min(self._end, size)
-            if kept_tail:
-                self._keep_tail(kept_tail)
+            try:
+                result = StringIO.truncate(self, min(size, self._end))
+                kept_tail = tail[: max(size - self._end, 0)]
+                self._end = min(self._end, size)
+            finally:
+                if kept_tail:
+                    self._keep_tail(kept_tail)
             return result if result is None else size
 
 

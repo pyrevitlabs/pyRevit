@@ -301,11 +301,12 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// plaintext extension credentials and administrator agent pins, as when the loader seeds a user
         /// config from it.
         /// </summary>
+        /// <exception cref="PyRevitException">The machine config could not be copied.</exception>
         internal static void SeedSessionConfig(string sourceConfig, string machineConfig, string seededConfig) {
-            if (string.Equals(sourceConfig, machineConfig, StringComparison.OrdinalIgnoreCase))
-                PyRevitConfigService.SeedToUserConfig(sourceConfig, seededConfig);
-            else
+            if (!string.Equals(sourceConfig, machineConfig, StringComparison.OrdinalIgnoreCase))
                 File.Copy(sourceConfig, seededConfig);
+            else if (!PyRevitConfigService.SeedToUserConfig(sourceConfig, seededConfig))
+                throw new PyRevitException($"Can not copy the machine config \"{sourceConfig}\" into the session.");
         }
 
         /// <summary>
