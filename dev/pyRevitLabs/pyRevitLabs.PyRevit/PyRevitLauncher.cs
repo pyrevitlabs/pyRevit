@@ -126,7 +126,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                     if (sourceConfig == null && fileLogging && File.Exists(PyRevitConfigPaths.AdminConfigFilePath))
                         sourceConfig = PyRevitConfigPaths.AdminConfigFilePath;
                     if (sourceConfig != null)
-                        File.Copy(sourceConfig, seededConfig);
+                        SeedSessionConfig(sourceConfig, PyRevitConfigPaths.AdminConfigFilePath, seededConfig);
                     agentConfigFile = ResolveSessionConfig(
                         seededConfig,
                         PyRevitConfigPaths.AdminConfigFilePath,
@@ -294,6 +294,18 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 logger.Debug("Can not read the agent setting of \"{0}\" | {1}", configFile, exception.Message);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Copies <paramref name="sourceConfig"/> into the session. A copy of the machine config loses
+        /// plaintext extension credentials and administrator agent pins, as when the loader seeds a user
+        /// config from it.
+        /// </summary>
+        internal static void SeedSessionConfig(string sourceConfig, string machineConfig, string seededConfig) {
+            if (string.Equals(sourceConfig, machineConfig, StringComparison.OrdinalIgnoreCase))
+                PyRevitConfigService.SeedToUserConfig(sourceConfig, seededConfig);
+            else
+                File.Copy(sourceConfig, seededConfig);
         }
 
         /// <summary>

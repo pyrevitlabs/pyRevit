@@ -53,6 +53,22 @@ public class LaunchAgentStateTests : IDisposable {
     }
 
     /// <summary>
+    ///     Verifies that a session seeded from the machine config gets no plaintext credential and no agent pin (#4548).
+    /// </summary>
+    [Fact]
+    public void ASeededCopyOfTheMachineConfigDropsCredentialsAndPins() {
+        var machineConfig = Path.Combine(directory, "machine.ini");
+        File.WriteAllText(machineConfig, "[agent.admin]\nreckless = true\n[Tools.extension]\ndisabled = false\npassword = \"secret\"\n");
+
+        PyRevitLauncher.SeedSessionConfig(machineConfig, machineConfig, configFile);
+
+        var seeded = File.ReadAllText(configFile);
+        Assert.DoesNotContain("secret", seeded);
+        Assert.DoesNotContain("agent.admin", seeded);
+        Assert.Contains("Tools.extension", seeded);
+    }
+
+    /// <summary>
     ///     Verifies that a launch which shares the user's config does not take <c>--filelogging</c> (#4548).
     /// </summary>
     [Fact]
