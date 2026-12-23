@@ -2,7 +2,8 @@
 
 Loads ``pyrevitlib/pyrevit/output/bridge.py`` with stubbed ``pyrevit`` modules
 and a recording output window, and checks the channel filtering, the handler
-dispatch, the error reply and the message envelopes.
+dispatch, the error reply, the message envelopes and the report of a message
+the window did not accept.
 """
 
 import importlib.util
@@ -31,6 +32,7 @@ def load_bridge():
         "pyrevit.compat",
         "pyrevit.coreutils",
         "pyrevit.coreutils.logger",
+        "pyrevit.output",
     )
     previous = {name: sys.modules.get(name) for name in names}
     logger_module = types.ModuleType("pyrevit.coreutils.logger")
@@ -39,6 +41,10 @@ def load_bridge():
     coreutils_module.logger = logger_module
     compat_module = types.ModuleType("pyrevit.compat")
     compat_module.safe_strtype = str
+    output_module = types.ModuleType("pyrevit.output")
+    output_module._log_without_reopening = lambda log, message, *args: log(
+        message, *args
+    )
     pyrevit_module = types.ModuleType("pyrevit")
     pyrevit_module.coreutils = coreutils_module
     pyrevit_module.compat = compat_module
@@ -48,6 +54,7 @@ def load_bridge():
             "pyrevit.compat": compat_module,
             "pyrevit.coreutils": coreutils_module,
             "pyrevit.coreutils.logger": logger_module,
+            "pyrevit.output": output_module,
         }
     )
     try:
@@ -66,10 +73,12 @@ def load_bridge():
 class RecordingWindow:
     def __init__(self):
         self.raw = []
+        self.accepts = True
 
     def PostWebMessage(self, text):
-        self.raw.append(text)
-        return True
+        if self.accepts:
+            self.raw.append(text)
+        return self.accepts
 
 
 class RecordingOutput:
@@ -90,8 +99,12 @@ class RecordingOutput:
 
     def post_message(self, data):
         json.dumps(data)
-        self.posted.append(data)
-        return True
+        if self.window.accepts:
+            self.posted.append(data)
+        return self.window.accepts
+
+    def _post_json(self, text):
+        return self.window.PostWebMessage(text)
 
 
 class PageBridgeTests(unittest.TestCase):
@@ -211,6 +224,42 @@ class PageBridgeTests(unittest.TestCase):
                 "payload": {"a": [1, 2]},
             },
         )
+
+    def test_posting_reports_that_the_window_accepted_the_message(self):
+        self.assertIs(self.bridge.send("box", {}), True)
+        self.assertIs(self.bridge.send("scene", raw_payload="{}"), True)
+        self.assertIs(self.bridge.reply(1, True), True)
+
+    def test_a_dropped_reply_is_warned_about_with_channel_and_request(self):
+        self.output.window.accepts = False
+        with self.assertLogs("bridge_under_test", level="DEBUG") as logs:
+            self.assertIs(self.bridge.reply("req-8", True), False)
+        self.assertEqual([record.levelname for record in logs.records], ["WARNING"])
+        self.assertIn(self.bridge.channel, logs.output[0])
+        self.assertIn("req-8", logs.output[0])
+
+    def test_a_dropped_error_answer_is_warned_about_with_channel_and_request(self):
+        def fail(payload, request_id):
+            raise ValueError("bad cell")
+
+        self.bridge.handlers["push"] = fail
+        self.bridge.start()
+        self.output.window.accepts = False
+        with self.assertLogs("bridge_under_test", level="WARNING") as logs:
+            self.page_says("push", request_id="req-3")
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn(self.bridge.channel, logs.output[0])
+        self.assertIn("req-3", logs.output[0])
+
+    def test_a_dropped_event_is_reported_without_a_warning(self):
+        self.output.window.accepts = False
+        for body in ({"payload": {"a": 1}}, {"raw_payload": '{"a":1}'}):
+            with self.subTest(body=body):
+                with self.assertLogs("bridge_under_test", level="DEBUG") as logs:
+                    self.assertIs(self.bridge.send("scene", **body), False)
+                self.assertEqual(
+                    [record.levelname for record in logs.records], ["DEBUG"]
+                )
 
     def test_a_registered_function_is_answered_with_its_return_value(self):
         self.bridge.register("push", lambda payload: {"written": payload["n"]})

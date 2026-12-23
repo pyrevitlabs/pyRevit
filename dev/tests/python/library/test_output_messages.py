@@ -280,5 +280,15 @@ class PageMessageDispatchTests(unittest.TestCase):
                     self.assertIs(wrapper.on_message(print), False)
                 self.assertEqual([level for level, _ in self.logger.records], ["debug"])
 
+    def test_encoded_json_is_posted_verbatim_and_only_to_an_open_window(self):
+        with self.wrapper() as wrapper:
+            self.assertIs(wrapper._post_json('{"a": [1,2]}'), True)
+        self.assertEqual(self.output.posted, ['{"a": [1,2]}'])
+        self.output = FakeOutput(ready=False)
+        with self.wrapper() as wrapper:
+            self.assertIs(wrapper._post_json("{}"), False)
+        self.assertEqual(self.output.posted, [])
+
+
 if __name__ == "__main__":
     unittest.main()

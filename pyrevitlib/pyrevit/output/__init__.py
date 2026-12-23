@@ -574,18 +574,31 @@ class PyRevitOutputWindow(object):
                 Cyrillic and Latin-1 strings.
 
         Returns:
-            (bool): False when the window is closed or cannot deliver messages,
+            (bool): True when the message was accepted for delivery, which does
+            not mean the page received it: off the UI thread it is only queued.
+            False when the window is closed or cannot accept messages,
             including while the page is loading or navigating (e.g. right
             after :func:`open_page`).
         """
+        return self._post_json(json.dumps(data, ensure_ascii=False))
+
+    def _post_json(self, text):
+        """Send pre-encoded JSON to the page; returns as :func:`post_message`."""
         if not self._runtime_output().IsWindowReady:
             return False
-        return self._runtime_output().window.PostWebMessage(
-            json.dumps(data, ensure_ascii=False)
-        )
+        return self._runtime_output().window.PostWebMessage(text)
 
     def _dispatch_message(self, sender, args):
-        """Decode one page message and schedule every handler in API context."""
+        """Decode one page message and schedule every handler in API context.
+
+        A handler that cannot be scheduled is logged and does not keep the
+        others from being scheduled.
+
+        Note:
+            ``execute_in_revit_context`` reports a rejected callback as an
+            error itself, so a False return only adds the handler's name at
+            debug level.
+        """
         from pyrevit.revit import events
 
         try:
