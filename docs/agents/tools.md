@@ -103,9 +103,9 @@ replaced by `result_truncated: true`, a `result_summary` that gives its type and
 object, the type and size of its first fields, within 4,096 bytes) and a `result_note` that
 says to page it with `get_run`. A result over the host's 262,144-character limit is saved to
 `result.json` and never reaches the MCP server, so its response has `result_truncated` and
-`result_note` but no `result_summary`. Output is returned up to its first 8,192 bytes in UTF-8, with
-`output_truncated: true` and an `output_note` when there is more; `get_run` returns the output
-the host recorded.
+`result_note` but no `result_summary`. Output is returned inline up to 8,192 bytes in UTF-8;
+longer output keeps its start and its end, with `output_truncated: true` and an `output_note`, and
+`get_run` returns the output the host recorded.
 
 The change set starts with `summary`, one line the host builds from every change, for example
 `added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1

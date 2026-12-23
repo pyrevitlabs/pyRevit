@@ -500,17 +500,19 @@ func main() {
 					"default": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
-							"--isolated": complete.PredictNothing,
-							"--language": complete.PredictNothing,
-							"--log":      complete.PredictNothing,
+							"--filelogging": complete.PredictNothing,
+							"--isolated":    complete.PredictNothing,
+							"--language":    complete.PredictNothing,
+							"--log":         complete.PredictNothing,
 						},
 					},
 				},
 				Flags: complete.Flags{
-					"--help":     complete.PredictNothing,
-					"--isolated": complete.PredictNothing,
-					"--language": complete.PredictNothing,
-					"--log":      complete.PredictNothing,
+					"--filelogging": complete.PredictNothing,
+					"--help":        complete.PredictNothing,
+					"--isolated":    complete.PredictNothing,
+					"--language":    complete.PredictNothing,
+					"--log":         complete.PredictNothing,
 				},
 			},
 			"agent": complete.Command{
@@ -576,6 +578,13 @@ func main() {
 					"show": complete.Command{
 						Sub:   complete.Commands{},
 						Flags: complete.Flags{},
+					},
+					"log": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--revit": complete.PredictNothing,
+							"--tail":  complete.PredictNothing,
+						},
 					},
 					"session": complete.Command{
 						Sub: complete.Commands{

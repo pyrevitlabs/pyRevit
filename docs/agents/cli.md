@@ -27,9 +27,10 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 | `pyrevit agent capture` | Saves a PNG of a view, like `capture_view` |
 | `pyrevit agent inspect` | Describes elements by id, like `inspect_elements` |
 | `pyrevit agent lookup` | Looks up a Revit API type or member, like `lookup_revit_api` |
-| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one. It prints the result and output within the same [inline limits](tools.md#calls-and-results) as the MCP tools. A script that needs a larger result reads `result` from `response.json` in the printed `run_dir`, or the file `result_path` names when the result was over the host's 262,144-character limit. `response.json` also holds `os_user` and `revit_user`, so pass on only the fields you need |
+| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one. It prints the result and output within the same [inline limits](tools.md#calls-and-results) as the MCP tools. A script that needs a larger result reads `result` from `response.json` in the printed `run_dir`, or the file `result_path` names when the result was over the host's 262,144-character limit; `result_note` says which. `response.json` also holds `os_user` and `revit_user`, so pass on only the fields you need |
 | `pyrevit agent runs` | Lists recent runs |
-| `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id |
+| `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id, and `result.json` when the host saved the result there |
+| `pyrevit agent log` | Prints the [runtime log](#reading-a-sessions-log) of a session |
 | `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
 | `pyrevit agent record`, `pyrevit agent recordings` | Start, stop and list [recordings](records.md#recorder) |
 | `pyrevit agent setup` | Connects pyRevit to the AI apps on this machine in one step; see [Get started](get-started.md) |
@@ -38,7 +39,7 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 
 `capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
 
-`run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
+`run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show`, `log` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
 
 `--timeout` defaults to 300 and is capped at 3600; [reckless mode](approval.md#reckless-mode) ignores it.
 `--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
@@ -55,6 +56,18 @@ the build that provides the agent runtime. If that still happens after an upgrad
 install comes first on `PATH`: `where.exe pyrevit` in a new terminal lists every `pyrevit.exe` in the
 order Windows resolves them (`pyrevit env path which` does the same on a CLI that has it), and
 the first one is the one that runs. Update or uninstall that install.
+
+## Reading a session's log
+
+A session writes a runtime log while file logging is on. The log holds the messages of every level, whatever the debug level of the session is, so INFO lines such as `Load time: ... seconds` and DEBUG lines are in it.
+
+```powershell
+$ pyrevit launch dev default 2026 --isolated --filelogging
+$ pyrevit agent log --revit=dev               # the whole log of that session
+$ pyrevit agent log --revit=dev --tail=50     # its last 50 lines
+```
+
+For a session you start yourself, run `pyrevit configs filelogging enable` before Revit starts. `agent log` finds sessions through the agent host, so it needs a session with the agent runtime enabled. It prints the path of the log, a file in `%APPDATA%\pyRevit\<year>`, before the lines.
 
 ## Selecting a Revit session
 

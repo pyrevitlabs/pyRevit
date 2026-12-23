@@ -347,6 +347,7 @@ namespace pyRevitCLI {
                             { "<revit_year>",           RevitYearExample },
                             { "<model_file>",           "Model file Revit opens once it has started" },
                             { "--isolated",             "Give the session its own pyRevit config folder, seeded with a copy of the current config" },
+                            { "--filelogging",          "Write the session's runtime log to a file, read with 'pyrevit agent log'; needs --isolated" },
                             { "--language=<code>",      "Revit UI language code e.g. ENU" },
                         });
 
@@ -395,6 +396,7 @@ namespace pyRevitCLI {
                             { "run",                    "Run a Python script in Revit through the agent host" },
                             { "runs",                   "List recent agent runs" },
                             { "show",                   "Print the record of an agent run" },
+                            { "log",                    "Print the runtime log of a Revit session; needs file logging" },
                             { "session",                "Show (status), request, pause or end the agent session; only Revit can start one" },
                             { "record",                 "Start, stop or check a recording of what happens in Revit; the user confirms a start in Revit" },
                             { "recordings",             "List recent recordings" },
@@ -423,6 +425,7 @@ namespace pyRevitCLI {
                             { "--title=<request_title>", "What 'agent capture' or 'agent inspect' is for; shown in Revit's agent panel" },
                             { "--limit=<count>",        "Number of runs to list (default 20)" },
                             { "<run_id>",               "Run id printed by 'agent run' or 'agent runs', or the request id (req-...) of a request that got no answer" },
+                            { "--tail=<count>",         "Print only the last lines of the log, for 'agent log'" },
                             { "--reason=<reason>",      "Why the session or recording is needed; shown to the user in Revit" },
                             { "<action>",               "start, stop or status, for 'agent record'" },
                             { "--no-screenshots",       "Record without screenshots" },

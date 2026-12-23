@@ -29,7 +29,7 @@ import time
 import tokenize
 import traceback
 import types
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from itertools import compress
 
 try:
@@ -92,41 +92,65 @@ class RunTimedOut(BaseException):
 
 
 class _CappedOutput(StringIO):
-    """Captured stdout/stderr that keeps only the first ``limit`` characters.
+    """Captured stdout/stderr that keeps the start and the end of the output.
+
+    Keeps the first ``head`` and the last ``tail`` characters written and drops
+    what lies between as it is written, so printing without limit holds a
+    bounded amount of memory.
 
     Invariant:
-        Keeps one character past the host's 64 KB output cap
-        (``AgentRunService.MaxOutputChars``), so the host still sees the
-        output as truncated; anything later is dropped as it is written.
+        The runner sizes ``head`` and ``tail`` to one character past the host's
+        64 KB output cap (``AgentRunService.MaxOutputChars``), so the host still
+        sees long output as truncated and keeps both of its ends.
 
     Note:
-        The limit counts every character ever written and none is given
-        back: ``truncate`` shrinks the buffer but frees no room, and
-        ``seek`` is neutralised because writes always append, so a print
-        after the limit was reached is dropped even after ``truncate(0)``.
+        The head limit counts every character ever written and none is given
+        back: ``truncate`` shrinks the buffer and empties the tail but frees no
+        room, and ``seek`` is neutralised because writes always append.
         ``writelines`` must stay defined here: IronPython 3.4's StringIO
         implements it in .NET without calling an overridden ``write``, and
         ``sys.stdout.writelines`` then raises ``TypeError``.
     """
 
-    def __init__(self, limit):
+    def __init__(self, head, tail=0):
         StringIO.__init__(self)
-        self._room = limit
+        self._room = head
         self._end = 0
+        self._tail = deque()
+        self._tail_limit = tail
+        self._tail_length = 0
         self._lock = threading.Lock()
 
     def write(self, text):
         if PY2 and not isinstance(text, _TEXT_TYPES):
             text = str(text)
         with self._lock:
+            past_head = text
             if self._room > 0:
                 kept = text[: self._room]
+                past_head = text[len(kept) :]
                 self._room -= len(kept)
                 if StringIO.tell(self) != self._end:
                     StringIO.seek(self, self._end)
                 StringIO.write(self, kept)
                 self._end += len(kept)
+            if past_head and self._tail_limit:
+                self._keep_tail(past_head)
         return len(text)
+
+    def _keep_tail(self, text):
+        text = text[-self._tail_limit :]
+        self._tail.append(text)
+        self._tail_length += len(text)
+        while self._tail_length - len(self._tail[0]) >= self._tail_limit:
+            self._tail_length -= len(self._tail.popleft())
+
+    def getvalue(self):
+        with self._lock:
+            head = StringIO.getvalue(self)
+            if not self._tail:
+                return head
+            return head + "".join(self._tail)[-self._tail_limit :]
 
     def writelines(self, lines):
         for line in lines:
@@ -138,6 +162,8 @@ class _CappedOutput(StringIO):
                 size = StringIO.tell(self)
             result = StringIO.truncate(self, size)
             self._end = min(self._end, size)
+            self._tail.clear()
+            self._tail_length = 0
             return result
 
 
@@ -1262,7 +1288,7 @@ def run(context):
         _source_lines(source),
         SOURCE_NAME,
     )
-    captured = _CappedOutput(_MAX_OUTPUT_CHARS + 1)
+    captured = _CappedOutput(_MAX_OUTPUT_CHARS // 2, _MAX_OUTPUT_CHARS // 2 + 1)
     saved_stdout = sys.stdout
     saved_stderr = sys.stderr
     sys.stdout = captured

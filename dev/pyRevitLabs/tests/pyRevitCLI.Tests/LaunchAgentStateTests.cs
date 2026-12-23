@@ -1,3 +1,4 @@
+using pyRevitLabs.Common;
 using pyRevitLabs.PyRevit;
 
 namespace pyRevitCLI.Tests;
@@ -22,6 +23,43 @@ public class LaunchAgentStateTests : IDisposable {
     /// <inheritdoc />
     public void Dispose() {
         Directory.Delete(directory, true);
+    }
+
+    /// <summary>
+    ///     Verifies that <c>launch --filelogging</c> turns file logging on in the session's config and keeps its other settings (#4548).
+    /// </summary>
+    [Fact]
+    public void FileLoggingIsTurnedOnInTheSessionConfig() {
+        File.WriteAllText(configFile, "[agent]\nenabled = true\n");
+
+        PyRevitLauncher.EnableFileLogging(configFile, configFile);
+
+        var written = File.ReadAllText(configFile);
+        Assert.Contains("filelogging = true", written);
+        Assert.True(PyRevitLauncher.ReadAgentEnabled(configFile));
+    }
+
+    /// <summary>
+    ///     Verifies that file logging is refused when a machine config takes the place of the session's own (#4548).
+    /// </summary>
+    [Fact]
+    public void FileLoggingIsRefusedWhenTheSessionLoadsAnotherConfig() {
+        var machineConfig = Path.Combine(directory, "machine.ini");
+
+        var error = Assert.Throws<PyRevitException>(() => PyRevitLauncher.EnableFileLogging(configFile, machineConfig));
+
+        Assert.Contains(machineConfig, error.Message);
+        Assert.False(File.Exists(configFile));
+    }
+
+    /// <summary>
+    ///     Verifies that a launch which shares the user's config does not take <c>--filelogging</c> (#4548).
+    /// </summary>
+    [Fact]
+    public void FileLoggingNeedsAnIsolatedSession() {
+        var error = Assert.Throws<PyRevitException>(() => PyRevitLauncher.Prepare(null, default, 2026, isolated: false, fileLogging: true));
+
+        Assert.Contains("--isolated", error.Message);
     }
 
     /// <summary>

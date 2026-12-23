@@ -271,6 +271,82 @@ public sealed class AgentViewCommandsTests : IDisposable {
     }
 
     [Fact]
+    public void ShowRunPrintsAResultTheHostSavedToItsOwnFile() {
+        host.AddRun("abc123def456",
+            response: "{\"status\":\"ok\",\"result_truncated\":true}",
+            result: "{\"os_user\":\"a value of the script\"}");
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.ShowRun("abc123def456"));
+
+        Assert.Contains("--- result.json", printed);
+        Assert.Contains("a value of the script", printed);
+    }
+
+    [Fact]
+    public void AgentRunSaysWhereToReadAResultSavedToAFile() {
+        var script = Path.Combine(outputFolder, "huge.py");
+        File.WriteAllText(script, "result = 'x' * 300000");
+        host.Handler = request => FakeAgentHost.Result(request, new JObject {
+            ["status"] = "ok",
+            ["run_id"] = "abc123",
+            ["result"] = null,
+            ["result_truncated"] = true,
+            ["result_path"] = @"C:\runs\abc123\result.json",
+        });
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.RunScript(script, "query", null, "Huge", null, null));
+
+        var note = JObject.Parse(printed).Value<string>("result_note");
+        Assert.Contains("result_path", note);
+        Assert.Contains("pyrevit agent show", note);
+    }
+
+    [Fact]
+    public void LogPrintsTheRuntimeLogOfTheSessionWhileRevitHoldsItOpen() {
+        var logFile = Path.Combine(outputFolder, "runtime.log");
+        using var writer = new StreamWriter(new FileStream(logFile, FileMode.Create, FileAccess.Write, FileShare.ReadWrite));
+        writer.Write("INFO first\nINFO second\nINFO Load time: 3.10 seconds\n");
+        writer.Flush();
+        host.Register("2090", Environment.ProcessId, DateTime.UtcNow, logFile: logFile);
+
+        var whole = Printed(() => PyRevitCLIAgentCmds.PrintLog(null, null));
+        var tail = Printed(() => PyRevitCLIAgentCmds.PrintLog("1", null));
+
+        Assert.Contains(logFile, whole);
+        Assert.Contains("INFO first", whole);
+        Assert.Contains("Load time: 3.10 seconds", tail);
+        Assert.DoesNotContain("INFO second", tail);
+    }
+
+    [Fact]
+    public void LogSaysHowToTurnFileLoggingOnWhenTheSessionWritesNone() {
+        host.Register("2090", Environment.ProcessId, DateTime.UtcNow, logFile: Path.Combine(outputFolder, "missing.log"));
+
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.PrintLog(null, null));
+
+        Assert.Contains("--filelogging", error.Message);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-2")]
+    [InlineData("abc")]
+    public void LogRefusesATailThatIsNotAPositiveNumber(string tail) {
+        var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.PrintLog(tail, null));
+
+        Assert.Contains("--tail", error.Message);
+    }
+
+    [Fact]
+    public void LogParsesItsOptions() {
+        var arguments = Parse("agent", "log", "--tail=5", "--revit=2026");
+
+        Assert.True(arguments["log"].IsTrue);
+        Assert.Equal("5", PyRevitCLIArguments.Value(arguments, "--tail"));
+        Assert.Equal("2026", PyRevitCLIArguments.Value(arguments, "--revit"));
+    }
+
+    [Fact]
     public void AgentRunPrintsAResultTooLargeToReturnInlineAsASummary() {
         var script = Path.Combine(outputFolder, "big.py");
         File.WriteAllText(script, "result = 'x' * 40000");
