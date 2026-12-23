@@ -2202,7 +2202,8 @@ def create_detail_group_type(element_ids, name, doc=None):
     """Group detail elements and name the new group type.
 
     The group instance made from the elements stays in their view, to be the
-    master that ``place_detail_group`` copies.
+    master that ``place_detail_group`` copies. It is the only instance in the
+    returned type's ``Groups``.
 
     Args:
         element_ids (list[DB.ElementId]): view-specific elements of one view,
