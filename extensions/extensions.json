@@ -381,7 +381,7 @@
         {
             "builtin": "False",
             "type": "extension",
-            "name": "Model Checker",
+            "name": "ModelChecker",
             "description": "Checks one or more Revit models (blank model, sheets, purgeable elements, groups, unused view templates and filters, 3D views, links, warnings) without saving them, and exports the results to Excel.",
             "author": "Shardul Deshpande",
             "author_profile": "https://github.com/sharduldeshpande27-rgb",
