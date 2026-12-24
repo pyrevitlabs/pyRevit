@@ -377,7 +377,7 @@
             "website": "https://github.com/AntonioReventoneRojas/BIMgenieria",
             "image": "",
             "dependencies": []
-                },
+        },
         {
             "builtin": "False",
             "type": "extension",
