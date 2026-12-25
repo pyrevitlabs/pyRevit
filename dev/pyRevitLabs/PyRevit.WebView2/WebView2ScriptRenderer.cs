@@ -22,6 +22,10 @@ namespace PyRevitLabs.PyRevit.WebView2 {
     /// terminates the host. Only the explicitly synchronous read API
     /// (<see cref="WaitUntilReady"/>, <see cref="EvalScript"/>) pumps, and only
     /// from user commands.
+    ///
+    /// From the start of its initialization until it is disposed, the renderer
+    /// holds a <see cref="MessagePumpWatchdog"/>, because Revit 2021-2024 can
+    /// discard the message the browser's message pump runs on.
     /// </summary>
     public sealed class WebView2ScriptRenderer : IScriptRenderer {
         private static readonly object EnvironmentLock = new object();
@@ -47,6 +51,15 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private volatile bool _lastNavigationCompleted = true;
         private bool _disposed;
         private string _viewLossReason;
+        private MessagePumpWatchdog _pumpWatchdog;
+
+        /// <summary>
+        /// Test seam: runs first in the asynchronous initialization, and an
+        /// exception it throws is handled like any other start-up failure. It
+        /// lets tests provoke the failure without a browser, whose behavior on
+        /// a folder it cannot use varies between hosts.
+        /// </summary>
+        internal Action BeforeEnvironmentCreated;
 
         /// <summary>
         /// Creates the renderer.
@@ -226,6 +239,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             _readyTcs.TrySetResult(false);
             try {
                 InvokeOnUi(() => {
+                    if (_pumpWatchdog != null)
+                        _pumpWatchdog.Dispose();
                     DetachCoreEvents();
                     _control.Dispose();
                 });
@@ -286,6 +301,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 return;
             }
 
+            _pumpWatchdog = MessagePumpWatchdog.Acquire();
+
             ScriptRendererLog.Debug(
                 "init requested: loaded={0} size={1}x{2} visible={3}",
                 _control.IsLoaded, _control.ActualWidth, _control.ActualHeight, _control.IsVisible);
@@ -341,6 +358,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         /// </summary>
         private async Task InitializeCoreAsync(Func<string> firstNavigationProvider) {
             try {
+                BeforeEnvironmentCreated?.Invoke();
                 Task<CoreWebView2Environment> envTask;
                 lock (EnvironmentLock) {
                     if (_sharedEnvironment == null) {
@@ -400,6 +418,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 RaiseDocumentReady();
             }
             catch (Exception ex) {
+                _failure = RendererFailure.StartupFailed;
                 _initFailed = true;
                 _readyTcs.TrySetResult(false);
                 ScriptRendererLog.Error(

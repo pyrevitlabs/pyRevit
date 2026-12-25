@@ -27,6 +27,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime;
 using System.Runtime.CompilerServices;
 
 /* Note:
@@ -152,6 +153,7 @@ namespace PyRevitLoader
             double? processUptimeMilliseconds = null)
         {
             var timeline = LoadTimeline.Begin(firstLoad ? "pyRevit startup" : "pyRevit reload", startTimestamp);
+            var reloaded = false;
             timeline.ProcessUptimeAtStartMilliseconds = processUptimeMilliseconds;
             if (assembliesLoadedTimestamp.HasValue)
                 timeline.RecordSpan("LoadAssembliesInFolder", startTimestamp, assembliesLoadedTimestamp.Value);
@@ -173,6 +175,7 @@ namespace PyRevitLoader
                     uiApplication);
 
                 sessionManager.LoadSession(firstLoad);
+                reloaded = !firstLoad;
 
                 return Result.Succeeded;
             }
@@ -186,6 +189,25 @@ namespace PyRevitLoader
             finally
             {
                 timeline.End();
+                if (reloaded)
+                    ReleaseReloadGarbage();
+            }
+        }
+
+        private static void ReleaseReloadGarbage()
+        {
+            var logger = ServiceFactory.CreateLogger();
+            try
+            {
+                var stopwatch = Stopwatch.StartNew();
+                var heapBeforeMb = GC.GetTotalMemory(false) / 1048576;
+                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                logger.Debug($"Post-reload GC took {stopwatch.ElapsedMilliseconds}ms, managed heap {heapBeforeMb} -> {GC.GetTotalMemory(false) / 1048576} MB");
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Post-reload GC failed: {ex.Message}");
             }
         }
 

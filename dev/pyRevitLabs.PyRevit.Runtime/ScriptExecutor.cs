@@ -152,10 +152,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return slot.TryWithdraw(request);
         }
 
+        /// <summary>
+        /// Called by Revit on the main thread when the external event was raised. Claims the pending
+        /// request, if any, and runs it; a request already withdrawn or replaced is not run.
+        /// </summary>
+        /// <remarks>
+        /// The handler lives for the whole process, so <c>Take</c> must clear the slot: a request left
+        /// in it would pin the previous session's runtime objects (UIApplication, documents) across reloads.
+        /// </remarks>
         public void Execute(UIApplication uiApp) {
-            // release the executed script's references; this handler lives
-            // for the whole process and would otherwise pin the previous
-            // session's runtime objects (UIApp, documents) across reloads.
             slot.Take()?.Run(uiApp);
         }
 
@@ -346,6 +351,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // request command exec now
                 var raised = extExecEvent.Raise();
                 if (raised != ExternalEventRequest.Accepted && raised != ExternalEventRequest.Pending) {
+                    logger.Warn("Revit refused to raise the external event ({0}) for script: {1}",
+                        raised, scriptData.ScriptPath);
                     if (extExecEventHandler.TryWithdraw(request))
                         return ScriptExecutorResultCodes.FailedDelayedExecutionRequest;
                 }

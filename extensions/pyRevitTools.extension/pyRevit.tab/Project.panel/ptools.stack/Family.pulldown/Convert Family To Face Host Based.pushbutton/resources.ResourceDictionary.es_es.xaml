@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_family_instance">Seleccione al menos un ejemplar de una familia cargable.</sys:String>
+    <sys:String x:Key="confirm">Todos los ejemplares de estas familias se eliminan antes de convertirlas en familias basadas en cara. Una familia que Revit no convierte conserva sus ejemplares. ¿Continuar?</sys:String>
+    <sys:String x:Key="transaction">Convertir familias a basadas en cara</sys:String>
+    <sys:String x:Key="report_title">Conversión a familias basadas en cara</sys:String>
+    <sys:String x:Key="column_family">Familia</sys:String>
+    <sys:String x:Key="column_category">Categoría</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="result_converted">Convertida, {} ejemplares eliminados</sys:String>
+    <sys:String x:Key="result_not_supported">No admitida por Revit, sin cambios</sys:String>
+    <sys:String x:Key="result_unchanged">No alojada, Revit la dejó sin cambios</sys:String>
+    <sys:String x:Key="result_failed">Error, sin cambios: {}</sys:String>
+    <sys:String x:Key="result_rolled_back">Revertida por Revit, sin cambios</sys:String>
+</ResourceDictionary>

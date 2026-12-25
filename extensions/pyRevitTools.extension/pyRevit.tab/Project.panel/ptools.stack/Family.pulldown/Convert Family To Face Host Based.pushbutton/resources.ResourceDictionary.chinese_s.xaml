@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_family_instance">请至少选择一个可载入族的实例。</sys:String>
+    <sys:String x:Key="confirm">在将这些族转换为基于面的族之前，会删除它们的所有实例。Revit 未转换的族会保留其实例。是否继续？</sys:String>
+    <sys:String x:Key="transaction">将族转换为基于面的族</sys:String>
+    <sys:String x:Key="report_title">转换为基于面的族</sys:String>
+    <sys:String x:Key="column_family">族</sys:String>
+    <sys:String x:Key="column_category">类别</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="result_converted">已转换，已删除 {} 个实例</sys:String>
+    <sys:String x:Key="result_not_supported">Revit 不支持，未更改</sys:String>
+    <sys:String x:Key="result_unchanged">非基于主体的族，Revit 未作更改</sys:String>
+    <sys:String x:Key="result_failed">失败，未更改：{}</sys:String>
+    <sys:String x:Key="result_rolled_back">已被 Revit 回滚，未更改</sys:String>
+</ResourceDictionary>

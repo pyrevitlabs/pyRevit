@@ -117,6 +117,10 @@ def _load_pane(test_class):
         os.path.splitext(xaml_path)[0] + ".{}.en_us.xaml".format(infix)
     )
     coreutils_mod.applocales = applocales_mod
+    panes_pkg = ModuleType("panes")
+    panes_pkg.__path__ = []
+    panel_ids = ModuleType("panes.panel_ids")
+    panel_ids.MATCH_HISTORY_CLIPBOARD_PANEL_ID = "0f3a0866-0123-4178-9f2c-121961bd292c"
     match_pkg = ModuleType("match")
     match_pkg.__path__ = []
     match_utils = ModuleType("match.match_utils")
@@ -140,6 +144,8 @@ def _load_pane(test_class):
         "pyrevit.compat": compat_mod,
         "pyrevit.coreutils": coreutils_mod,
         "pyrevit.coreutils.applocales": applocales_mod,
+        "panes": panes_pkg,
+        "panes.panel_ids": panel_ids,
         "match": match_pkg,
         "match.match_utils": match_utils,
         "match.filter_utils": filter_utils,

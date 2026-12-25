@@ -52,14 +52,7 @@ Honest limits:
   changes the model or answers the approval prompt after the guard has ended. Those changes
   are neither approved nor recorded. Approval and `readonly` stop an agent's mistakes, not a
   hostile script: connect only agents you trust, and don't feed them untrusted content.
-- Sessions and the recorder's consent are consent steps, not isolation. A session limits which
-  documents a request may name and which documents a run may change, not what a script reads:
-  a script can read any open document through the Revit API. Starting or resuming a session,
-  adding a document and starting a recording need the agent panel's grant, and no public API
-  gives that access, so a plain call left behind by a run can't grant it, and the attempt
-  shows in the panel's activity log. Code that reads pyRevit's non-public state through
-  reflection still can: a resume made with the panel's grant is logged like any other, and
-  one made by writing the session's state directly is not logged.
+- Sessions and the recorder's consent are consent steps, not isolation: what they enforce and what they leave open is on [Sessions and the agent panel](agents/sessions.md#sessions-and-the-agent-panel). A call left behind by a run can't start or resume a session through pyRevit's API. It can still invoke the panel's commands, which carry the panel's grant. Code that reaches pyRevit's non-public state through reflection can also write that state directly.
 - Script engines are reused between runs. Whatever a run changes in the interpreter, such as
   `sys.modules`, patched pyRevit functions, builtins or environment variables, stays for later
   runs, and on CPython also for the user's CPython buttons, which share the one interpreter.
@@ -74,8 +67,9 @@ Honest limits:
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.
 - ExternalEvents only fire while Revit is idle, so a busy Revit returns `revit_busy`
   after 30 seconds. The error names Revit's open windows and whether an earlier agent
-  request is still running: a modal dialog Revit shows while idle, such as the save
-  reminder, isn't part of any run and blocks every request until the user answers it.
+  request is still running, and says it may be waiting on a window only when one is open.
+  A modal dialog Revit shows while idle, such as the save reminder, isn't part of any run and
+  blocks every request until the user answers it.
   `get_context` doesn't wait the full timeout for that: once Revit's main window is disabled by a
   modal dialog and the request has not started for about 1.5 seconds, it answers `revit_busy`, says
   that a modal dialog is open and names the open windows. This also covers a dialog that has no
@@ -87,10 +81,10 @@ Honest limits:
   `UndoElement::simplify PROBLEMS`). The host remembers a sample of the elements each
   committed run created and checks them after every rollback and before every run; a
   loss comes back as `warnings` in the run result.
-- A rollback can report success and still leave the model changed. In a workshared local
-  bound to a central model, deleting or changing elements the local doesn't own makes Revit
-  borrow them while the script's transaction commits. That flushes Revit's undo stack under
-  the run's open group, whose `RollBack()` then still returns `RolledBack`.
+- A rollback can report success and still leave the model changed. In a
+  [workshared model](agents/approval.md#workshared-models), borrowing an element while the
+  script's transaction commits flushes Revit's undo stack under the run's open group, whose
+  `RollBack()` then still returns `RolledBack`.
   After every rollback the
   host therefore checks the run's change set against the model: an element the run deleted
   that is still missing, or one it added that is still there, makes the run
@@ -100,12 +94,18 @@ Honest limits:
   added, and overwriting the family later reports them as deleted. When the run reported
   an added element, only deleted ids up to the highest id left in the model after the
   rollback count as elements that existed before the run; a run that reported none counts
-  every missing deleted element. The host can't undo the
-  changes then, and the borrowed ownership stays with the local; the user has to
-  undo in Revit or close the document without saving. The check does not cover
-  modifications: the host records no state from before the run, so a script that only
-  changes elements it doesn't own is reported `rolled_back` even if the changes stay. Run
-  dry runs of destructive or modifying scripts on a detached or non-workshared copy.
+  every missing deleted element.
+- The element check can't see a modification, so in a model attached to a central the host
+  commits one unused `DataStorage` element at the start of the run, inside the run's group, in
+  every such document it tracks. A flushed undo stack leaves the earlier transactions in place,
+  that element included, so one still in the model after the rollback makes the run
+  `rollback_incomplete`. The check does not depend on transaction names, so assimilated groups
+  can neither hide a leftover modification nor raise a false alarm. A kept run deletes the
+  element before the group is assimilated, and the element is never reported as a change. In a
+  `rollback_incomplete` run it stays in the model with the other changes. When
+  Revit refuses to create it, the run goes on without this check and the response warns that the
+  rollback was not verified, and a script that lists all
+  `DataStorage` elements of an attached model sees it while the run is active.
 - Revit regeneration inflates change sets: two new walls can report 100+ modified
   elements (rooms, tags, paths of travel, schedules). The MCP tools therefore return only
   counts, categories and the first 20 added, modified and deleted elements; the longer

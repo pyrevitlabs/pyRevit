@@ -4,9 +4,10 @@
 - [pyRevit Output Window](https://docs.pyrevitlabs.io/reference/pyrevit/output/): Access and utilize the output window in pyRevit commands.
 - [User Configuration Management](https://docs.pyrevitlabs.io/reference/pyrevit/userconfig/): Manage user configurations for pyRevit with examples.
 - [pyRevit Architecture Guide](https://docs.pyrevitlabs.io/architecture/): Overview of pyRevit architecture for contributors and users.
-- [Security Policy](https://docs.pyrevitlabs.io/SECURITY/): Report security vulnerabilities via email, not GitHub issues.
+- [Security Policy](https://docs.pyrevitlabs.io/SECURITY/): Report security vulnerabilities privately, not in public GitHub issues.
 - [Contributing to pyRevit](https://docs.pyrevitlabs.io/CONTRIBUTING/): Guide for contributing to the pyRevit project effectively.
 - [Code of Conduct](https://docs.pyrevitlabs.io/CODE_OF_CONDUCT/): A guide for maintaining a respectful and inclusive community.
+- [Credits](https://docs.pyrevitlabs.io/CREDITS/): The people, supporters and open source projects behind pyRevit.
 - [pyRevit Repository Structure](https://docs.pyrevitlabs.io/repo-organization/): Overview of pyRevit repository structure and organization.
 - [pyRevit Developer Guide](https://docs.pyrevitlabs.io/dev-guide/): Guide for setting up pyRevit development environment and contributions.
 - [Extensions](https://docs.pyrevitlabs.io/extensions/): Bundle structure, bundle.yaml keys, script engines, hooks and the __revit__ handle.
@@ -22,7 +23,8 @@
 - [Agent sessions and panel](https://docs.pyrevitlabs.io/agents/sessions/): Session states, the agent panel, refusals and since_last_call.
 - [Agent approval and policy](https://docs.pyrevitlabs.io/agents/approval/): readonly, ask and auto policy, the run document tab and reckless mode.
 - [Agent admin lock](https://docs.pyrevitlabs.io/teams/agent-admin-lock/): Pin agent settings for every user of a machine.
-- [MCP tools](https://docs.pyrevitlabs.io/agents/tools/): The tools the pyRevit MCP server offers, their results and automation operations.
+- [MCP tools](https://docs.pyrevitlabs.io/agents/tools/): Behaviour of the pyRevit MCP server's tools beyond their schemas, results and automation operations.
+- [MCP tool reference](https://docs.pyrevitlabs.io/agents/tool-reference/): Every MCP tool with its arguments and hints, generated from the server's tool list.
 - [Scripts for agents](https://docs.pyrevitlabs.io/agents/scripts/): Script contract, host enforcement, library guards and the Python a run uses.
 - [Agent skills](https://docs.pyrevitlabs.io/agents/skills/): Shipped skills, installing them as files and serving them over MCP.
 - [Agent run records and recorder](https://docs.pyrevitlabs.io/agents/records/): Run record storage and retention, and the recorder.

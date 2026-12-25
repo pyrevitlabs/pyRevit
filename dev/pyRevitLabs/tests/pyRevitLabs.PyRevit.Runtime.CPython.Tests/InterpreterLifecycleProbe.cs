@@ -27,6 +27,7 @@ internal sealed class InterpreterLifecycleRecord {
     public required string? DefinitionSites { get; init; }
     public required string? NamespaceRules { get; init; }
     public required string? MinusOneHashCodes { get; init; }
+    public required string? ClrModuleResync { get; init; }
     public required bool? DecoderLookupLetOtherThreadsConvert { get; init; }
     public required IReadOnlyDictionary<string, string> ScriptOutputConversions { get; init; }
 }
@@ -292,6 +293,27 @@ internal static class InterpreterLifecycleProbe {
         observed.append(str(TruthinessTarget.Ask(Func[bool](lambda: None))))
         sys.pyrevit_truthy = "|".join(observed)
         """;
+    private const string ClrModuleResyncProbe = """
+        import clr
+        import sys
+
+        saved = clr._available_namespaces
+        del clr._available_namespaces
+        try:
+            __import__("System.Timers")
+            without = "imported"
+        except Exception as ex:
+            without = type(ex).__name__
+        try:
+            clr.AddReference("System")
+            restored = hasattr(clr, "_available_namespaces")
+            timers = __import__("System.Timers", fromlist=["Timer"])
+            imported = timers.Timer.__name__
+        finally:
+            if not hasattr(clr, "_available_namespaces"):
+                clr._available_namespaces = saved
+        sys.pyrevit_clr_resync = "|".join([without, str(restored), imported])
+        """;
     private const string MinusOneHashProbe = """
         import clr
         import sys
@@ -451,6 +473,7 @@ internal static class InterpreterLifecycleProbe {
         string? definitionSites = Run(DefinitionSiteProbe, "__import__('sys').pyrevit_sites");
         string? namespaceRules = Run(NamespaceRulesProbe, "__import__('sys').pyrevit_namespace_rules");
         string? minusOneHashes = Run(MinusOneHashProbe, "__import__('sys').pyrevit_minus_one_hash");
+        string? clrModuleResync = Run(ClrModuleResyncProbe, "__import__('sys').pyrevit_clr_resync");
         bool? decoderLookup = ObserveDecoderLookup();
         IReadOnlyDictionary<string, string> conversions = ScriptOutputConversionProbe.Observe();
 
@@ -502,6 +525,7 @@ internal static class InterpreterLifecycleProbe {
             DefinitionSites = definitionSites,
             NamespaceRules = namespaceRules,
             MinusOneHashCodes = minusOneHashes,
+            ClrModuleResync = clrModuleResync,
             DecoderLookupLetOtherThreadsConvert = decoderLookup,
             ScriptOutputConversions = conversions,
         };

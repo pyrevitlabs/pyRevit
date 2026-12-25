@@ -22,7 +22,7 @@ public class McpModernProtocolTests : IDisposable {
     public void DiscoverDescribesTheModernServerAndTheSkillsExtension() {
         var result = Single(Modern(1, "server/discover"))["result"];
 
-        AssertComplete(result);
+        AssertComplete(result, scope: "private");
         Assert.Equal(new[] { ModernVersion }, result["supportedVersions"].Values<string>());
         Assert.NotNull(result["capabilities"]["tools"]);
         Assert.NotNull(result["capabilities"]["resources"]);
@@ -33,12 +33,12 @@ public class McpModernProtocolTests : IDisposable {
         Assert.Null(result["protocolVersion"]);
     }
 
+    /// <summary>Results that depend on the profile are cached privately: server/discover always, skill-name lists once user skills are on.</summary>
     [Fact]
     public void ResultsListingUserSkillNamesAreCachedPrivately() {
         Assert.Equal("public", McpProtocol.SkillNamesCacheScope(false));
         Assert.Equal("private", McpProtocol.SkillNamesCacheScope(true));
-        Assert.Equal("private", McpProtocol.Discover("text", "private").Value<string>("cacheScope"));
-        Assert.Equal("public", McpProtocol.Discover("text").Value<string>("cacheScope"));
+        Assert.Equal("private", McpProtocol.Discover("text").Value<string>("cacheScope"));
         Assert.Equal("private", McpProtocol.Complete(new JObject(), cacheable: true, cacheScope: "private").Value<string>("cacheScope"));
         Assert.Null(McpProtocol.Complete(new JObject(), cacheScope: "private")["cacheScope"]);
     }

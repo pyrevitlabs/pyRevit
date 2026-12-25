@@ -10,6 +10,7 @@ TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
 
 
+import ast
 import importlib.util
 import logging
 import os
@@ -26,7 +27,29 @@ REPO_ROOT = str(Path(__file__).resolve().parents[4])
 ROUTER_PATH = os.path.join(
     REPO_ROOT, "pyrevitlib", "pyrevit", "routes", "server", "router.py"
 )
+HANDLER_PATH = os.path.join(
+    REPO_ROOT, "pyrevitlib", "pyrevit", "routes", "server", "handler.py"
+)
 MARKER = "PYREVIT_TEST_ROUTE_SEGMENT_EVALUATED"
+
+
+def _shipped_reserved_var_names():
+    with open(HANDLER_PATH, encoding="utf-8") as handler_file:
+        tree = ast.parse(handler_file.read())
+    constants = {}
+    reserved = []
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        name = node.targets[0].id if isinstance(node.targets[0], ast.Name) else None
+        if isinstance(node.value, ast.Constant):
+            constants[name] = node.value.value
+        elif name == "RESERVED_VAR_NAMES":
+            reserved = [
+                constants[item.id] if isinstance(item, ast.Name) else item.value
+                for item in node.value.elts
+            ]
+    return reserved
 
 
 def _stub_modules():
@@ -43,7 +66,7 @@ def _stub_modules():
     coreutils.logger = logger
 
     handler = types.ModuleType("pyrevit.routes.server.handler")
-    handler.RESERVED_VAR_NAMES = ["request", "uiapp"]
+    handler.RESERVED_VAR_NAMES = _shipped_reserved_var_names()
 
     server = types.ModuleType("pyrevit.routes.server")
     server.handler = handler
@@ -221,6 +244,28 @@ class PathValuesAreNeverEvaluatedTests(unittest.TestCase):
         self.assertEqual(
             _params("/sisters/<int:version>", "/sisters/1+1"), {"version": "1+1"}
         )
+
+
+class AddRouteValidationTests(unittest.TestCase):
+    def _add(self, pattern):
+        routes = {}
+        with mock.patch.object(router, "get_routes", return_value=routes):
+            router.add_route("test-api", pattern, "GET", lambda: None)
+        return routes
+
+    def test_a_pattern_using_a_reserved_name_is_logged_and_not_registered(self):
+        with self.assertLogs("routes_router_under_test", level="ERROR") as logged:
+            routes = self._add("/posts/<int:uiapp>")
+
+        self.assertEqual(routes, {})
+        self.assertIn(
+            "Route pattern is invalid: /posts/<int:uiapp>", "\n".join(logged.output)
+        )
+
+    def test_a_pattern_with_ordinary_names_is_registered(self):
+        routes = self._add("/posts/<int:pid>")
+
+        self.assertEqual(list(routes), [_route("/posts/<int:pid>")])
 
 
 if __name__ == "__main__":

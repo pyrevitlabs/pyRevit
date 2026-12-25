@@ -456,7 +456,7 @@ class BlockTests(TestCase):
         """A background PDF export is cancelled as background_export and writes nothing."""
         response = _modify(
             "from System.Collections.Generic import List\n"
-            "if not hasattr(DB.PDFExportOptions, 'SetExportInBackground'):\n"
+            "if not hasattr(DB, 'PDFExportOptions') or not hasattr(DB.PDFExportOptions, 'SetExportInBackground'):\n"
             "    result = 'unsupported'\n"
             "else:\n"
             "    views = List[DB.ElementId]()\n    views.Add(doc.ActiveView.Id)\n"

@@ -278,9 +278,11 @@ pyrevit clones add dev <path-to-repo>
 pyrevit attach dev default --installed
 ```
 
-In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. IronPython 3 needs a separate clone attachment.
+In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them. IronPython 3 needs a separate clone attachment.
 
-Set `PYREVIT_TEST_JUNIT_PATH` before launching Revit for XML evidence. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.
+`Run All Tests` writes the JUnit XML to `pyrevit-unit-tests.xml` and a summary to `pyrevit-unit-tests-summary.json`, both in the session's temp folder (often a GUID folder under `%TEMP%`; the `summary=` path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with `UNIT TESTS PASSED` or `UNIT TESTS FAILED tests=<n> failures=<n> errors=<n> unexpected=<n> skipped=<n> summary=<path>`; `unexpected` counts `@expectedFailure` tests that passed, and each one fails the run. The summary JSON holds `passed`, `tests`, `failures`, `errors`, `unexpected_successes`, `skipped`, `modules`, `failed_modules` and `finished_at`; read `finished_at` to confirm the file belongs to your run. Through `pyrevit agent run`, a passing run returns the summary as `result` and a failing one puts the counts and the summary path in the error message.
+
+Set `PYREVIT_TEST_JUNIT_PATH` before launching Revit to send the XML elsewhere; `Run All Tests` honours it and leaves that file alone. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.
 
 **C# host setup remains fixture-specific:** installing Revit does not make `dotnet test` a Revit host. API-dependent fixtures need suitable assembly resolution; live document/UI scenarios need execution inside Revit. There is no C# in-Revit runner yet. Document a validated invocation before claiming a fixture passed.
 
@@ -299,6 +301,8 @@ For a reproducible local matrix, use an absolute script path:
 ```powershell
 pyrevit run C:/path/to/pyRevit/dev/tests/revit/run_dynamo.py --revit=2026 --purge
 ```
+
+Without `--clone` the run uses the clone attached to that Revit year. Add `--clone=<clone name or path>` to run a candidate that is not attached: Revit then loads that clone's loader and runner instead of the attached clone, as described in [`pyrevit run`](cli/run.md).
 
 The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to `.test-results/dynamo/<year>/<run-id>/result.json`, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; `--purge` deletes that directory after Revit exits and releases file locks. Omit `--purge` only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.
 
@@ -395,8 +399,7 @@ Then they end their session, close the projects without saving, reactivate the d
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
 automatically is ended for them. The settings tests change the real pyRevit config and
-put every value back. The pipe tests are skipped when the host is disabled, and the other tests have
-only been run with it enabled.
+put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
 Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
 an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip
 code meets a window Revit has just re-created, and nothing in Revit can catch the exception.

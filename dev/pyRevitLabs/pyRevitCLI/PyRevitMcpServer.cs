@@ -168,7 +168,7 @@ namespace pyRevitCLI {
                             Write(Result(id, Envelope(modern, new JObject())));
                             break;
                         case "server/discover" when modern:
-                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()), SkillNamesCacheScope())));
+                            Write(Result(id, McpProtocol.Discover(PyRevitAgentSkills.InstructionsForThisProcess(PyRevitAgentSkills.Load()))));
                             break;
                         case "skills/list" when modern:
                         case "skills/get" when modern:
@@ -256,7 +256,7 @@ namespace pyRevitCLI {
                     ["title"] = "pyRevit",
                     ["version"] = PyRevitCLI.CLIInfoVersion,
                 },
-                ["instructions"] = PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load()),
+                ["instructions"] = PyRevitAgentSkills.InstructionsForThisProcess(PyRevitAgentSkills.Load()),
             };
         }
 
@@ -694,15 +694,101 @@ namespace pyRevitCLI {
 
             var responsePath = Path.Combine(runDir, "response.json");
             var run = File.Exists(responsePath) ? (JObject)JsonText.Parse(File.ReadAllText(responsePath)) : new JObject();
+            PyRevitMcpRunResults.WithoutLocalOnlyFields(run);
             run["script"] = ReadIfExists(Path.Combine(runDir, "script.py"));
 
+            var paging = arguments["offset"] != null || arguments["length"] != null;
+            var offset = Math.Max(0, arguments.Value<int?>("offset") ?? 0);
+            var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? PyRevitMcpRunResults.DefaultResultPageChars));
+            var maxBytes = arguments["length"] == null ? PyRevitMcpRunResults.MaxInlineResultBytes : int.MaxValue;
             var resultPath = Path.Combine(runDir, "result.json");
             if (File.Exists(resultPath)) {
-                var offset = Math.Max(0, arguments.Value<int?>("offset") ?? 0);
-                var length = Math.Min(MaxRunResultPage, Math.Max(1, arguments.Value<int?>("length") ?? MaxRunResultPage));
-                run["result_page"] = ReadResultPage(resultPath, offset, length);
+                run["result_page"] = ReadResultPage(resultPath, offset, length, maxBytes);
             }
-            return run;
+            else if (run["result"] is JToken inline && inline.Type != JTokenType.Null) {
+                var text = inline.ToString(Formatting.None);
+                if (PyRevitMcpRunResults.Utf8Bytes(text) > PyRevitMcpRunResults.MaxInlineResultBytes || paging) {
+                    run.Remove("result");
+                    run["result_page"] = ResultPage(text, offset, length, maxBytes);
+                }
+            }
+            if (paging)
+                return new JObject { ["run_id"] = run.Value<string>("run_id") ?? RunIdOf(runDir), ["result_page"] = run["result_page"] ?? JValue.CreateNull() };
+            return PageFirst(run);
+        }
+
+        /// <summary>
+        /// The run id a run folder is named after (<c>&lt;timestamp&gt;-&lt;run_id&gt;</c>), for a record that
+        /// lost its own, so a call by request id never echoes the request id as the run id.
+        /// </summary>
+        private static string RunIdOf(string runDir) {
+            var name = Path.GetFileName(runDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            return name.Substring(name.LastIndexOf('-') + 1);
+        }
+
+        /// <summary>Room left in a default page for its offset, length and total and the reply around it.</summary>
+        private const int PageFieldsBytes = 512;
+
+        private static readonly string[] LongRecordFields = { "output", "script" };
+
+        /// <remarks>
+        /// A client that cuts a long tool result keeps its start, so the short outcome fields
+        /// come first, then the page an agent was sent for, then the recorded output and script.
+        /// </remarks>
+        private static JObject PageFirst(JObject run) {
+            if (!(run["result_page"] is JToken page))
+                return run;
+            var ordered = new JObject();
+            foreach (var property in run.Properties())
+                if (property.Name != "result_page" && !LongRecordFields.Contains(property.Name))
+                    ordered[property.Name] = property.Value;
+            ordered["result_page"] = page;
+            foreach (var name in LongRecordFields)
+                if (run[name] != null)
+                    ordered[name] = run[name];
+            return ordered;
+        }
+
+        /// <summary>
+        /// A page of a result the host kept inline in <c>response.json</c>, which the MCP server
+        /// returned only as a summary; same shape as a page of <c>result.json</c>.
+        /// </summary>
+        private static JObject ResultPage(string text, int offset, int length, int maxBytes) {
+            return PageOf(text, 0, text.Length, offset, length, maxBytes);
+        }
+
+        /// <summary>
+        /// The page of a result's text that starts at <paramref name="offset"/>, cut from
+        /// <paramref name="window"/>, the part of the text that starts at character
+        /// <paramref name="windowStart"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a page never starts or ends inside a surrogate pair, which the response
+        /// writer would turn into U+FFFD. An offset inside a pair starts the page one character
+        /// early and reports that offset; an end inside a pair takes the whole pair. The window
+        /// must hold the character before <paramref name="offset"/> and the one after the page.
+        /// A page also stops before <paramref name="maxBytes"/> of UTF-8, which keeps a default
+        /// page of text outside ASCII within the inline limit that made the result paged.
+        /// </remarks>
+        private static JObject PageOf(string window, long windowStart, long total, int offset, int length, int maxBytes) {
+            var from = Math.Min(offset, total);
+            var at = (int)(from - windowStart);
+            if (from > 0 && from < total && char.IsLowSurrogate(window[at]) && char.IsHighSurrogate(window[at - 1])) {
+                from--;
+                at--;
+            }
+            var count = (int)Math.Min(length, total - from);
+            if (count > 0 && from + count < total && char.IsHighSurrogate(window[at + count - 1]))
+                count++;
+            var page = window.Substring(at, count);
+            if (maxBytes < int.MaxValue)
+                page = PyRevitMcpRunResults.CutToJsonBytes(page, maxBytes - PageFieldsBytes);
+            return new JObject {
+                ["offset"] = from,
+                ["length"] = page.Length,
+                ["total_length"] = total,
+                ["text"] = page,
+            };
         }
 
         private static readonly string[] RecordingArguments = { "recording_id", "offset", "limit" };
@@ -730,26 +816,27 @@ namespace pyRevitCLI {
             return token.Value<int>();
         }
 
-        private static JObject ReadResultPage(string path, int offset, int length) {
-            var page = new StringBuilder();
+        /// <remarks>
+        /// Streams the file and keeps one character on each side of the page, so
+        /// <see cref="PageOf"/> can keep surrogate pairs whole without reading the whole result.
+        /// </remarks>
+        private static JObject ReadResultPage(string path, int offset, int length, int maxBytes) {
+            var window = new StringBuilder();
+            var windowStart = Math.Max(0L, (long)offset - 1);
+            var windowEnd = (long)offset + length + 1;
             var buffer = new char[64 * 1024];
             long total = 0;
             using (var reader = new StreamReader(path)) {
                 int read;
                 while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) {
-                    var from = Math.Max(offset, total);
-                    var to = Math.Min((long)offset + length, total + read);
+                    var from = Math.Max(windowStart, total);
+                    var to = Math.Min(windowEnd, total + read);
                     if (to > from)
-                        page.Append(buffer, (int)(from - total), (int)(to - from));
+                        window.Append(buffer, (int)(from - total), (int)(to - from));
                     total += read;
                 }
             }
-            return new JObject {
-                ["offset"] = offset,
-                ["length"] = page.Length,
-                ["total_length"] = total,
-                ["text"] = page.ToString(),
-            };
+            return PageOf(window.ToString(), Math.Min(windowStart, total), total, offset, length, maxBytes);
         }
 
         private static string ReadIfExists(string path) {
@@ -1265,11 +1352,11 @@ namespace pyRevitCLI {
                     RunModify, openWorld: true),
 
                 new McpTool("get_run", readOnly: true, new[] { "run_id" },
-                    () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and pages of a result too large to return inline (use offset/length).",
+                    () => ("Read a recorded run by run_id, or by the request_id of a request that got no answer: response, script, and the first page of a result too large to return inline. Pass offset/length to get only a page of the result.",
                         new JObject {
                             ["run_id"] = new JObject { ["type"] = "string" },
                             ["offset"] = new JObject { ["type"] = "integer", ["description"] = "Character offset into a truncated result." },
-                            ["length"] = new JObject { ["type"] = "integer", ["description"] = "Characters to return (max 204800)." },
+                            ["length"] = new JObject { ["type"] = "integer", ["description"] = "Characters to return (default 32768, max 204800)." },
                         }),
                     GetRun),
 

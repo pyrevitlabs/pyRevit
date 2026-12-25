@@ -281,6 +281,30 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _renderer.NavigationStartingRequested += WebView_NavigationStarting;
             _renderer.DocumentReady += WebView_DocumentReady;
             _renderer.MessageReceived += Renderer_MessageReceived;
+            WatchForStartupFailure(_renderer);
+        }
+
+        /// <summary>
+        /// Switches the window to plain text when the renderer fails to start
+        /// after the runtime probe passed. Unlike a missing runtime, which is
+        /// known as soon as the renderer starts, this failure arrives later on
+        /// a continuation, when no flush is necessarily pending to notice it.
+        /// </summary>
+        private void WatchForStartupFailure(IScriptRenderer renderer) {
+            renderer.ReadyTask.ContinueWith(_ => {
+                if (renderer.Failure != RendererFailure.StartupFailed)
+                    return;
+                try {
+                    Dispatcher.BeginInvoke(new Action(() => {
+                        if (!ReferenceEquals(renderer, _renderer))
+                            return;
+                        EnsureDocumentReady();
+                        QueueFlush();
+                    }));
+                }
+                catch {
+                }
+            });
         }
 
         /// <summary>
@@ -625,7 +649,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
-        /// <summary>Engine identity of the renderer, e.g. "WebView2/Chromium".</summary>
+        /// <summary>
+        /// Engine identity of the renderer, e.g. "WebView2/Chromium".
+        ///
+        /// Warning: never starts or waits for the renderer, so it is safe during
+        /// session load, and reports "WebView2/Chromium" until a failure is
+        /// known. A caller that needs the final answer waits first with
+        /// <see cref="WaitReadyBrowser"/>.
+        /// </summary>
         public string RendererEngine {
             get {
                 switch (_renderer.Failure) {
@@ -633,6 +664,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         return "WebView2 (runtime missing)";
                     case RendererFailure.BrokenDeployment:
                         return "WebView2 (failed to start)";
+                    case RendererFailure.StartupFailed:
+                        return "WebView2 (initialization failed)";
                     default:
                         return "WebView2/Chromium";
                 }
@@ -795,11 +828,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>
-        /// What the plain-text fallback tells the user. A broken deployment is
-        /// not fixed by installing the Evergreen runtime, so it must not offer
-        /// the download.
+        /// What the plain-text fallback tells the user. A broken deployment or
+        /// a runtime that is installed but cannot start is not fixed by
+        /// installing the Evergreen runtime, so neither may offer the download.
         /// </summary>
         private string BuildPlainTextFallbackNotice() {
+            if (_renderer.Failure == RendererFailure.StartupFailed) {
+                return "The WebView2 Runtime is installed but could not be started.\n"
+                    + "Script output is displayed as plain text. Check whether a company policy "
+                    + "disables WebView2 and see the pyRevit log for the cause.\n\n";
+            }
+
             if (_renderer.Failure == RendererFailure.BrokenDeployment) {
                 return "The WebView2 components of this pyRevit installation failed to start.\n"
                     + "Script output is displayed as plain text. Reinstall pyRevit to restore the "
