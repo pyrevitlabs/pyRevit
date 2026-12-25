@@ -67,8 +67,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// Important: the same fixed host operation, policy and consent as <see cref="CreateProject"/>.
         /// A workshared project is refused once the user has allowed the request. A document opened here joins
-        /// the current session and stays open when it ends; one that was already open stays as it was, so the user adds
-        /// it to the session in the agent panel. Main thread only.
+        /// the current session; one that was already open isn't added, so the user adds it in the agent panel.
+        /// Either stays open when the session ends, also when an agent's run had opened it. Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
@@ -87,8 +87,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 request.RequireFile();
                 RefuseWorkshared(request.Path);
             }
-            else if (AgentDocuments.IsSame(app.ActiveUIDocument?.Document, alreadyOpen))
+            else if (AgentDocuments.IsSame(app.ActiveUIDocument?.Document, alreadyOpen)) {
+                AgentSessions.KeepShownDocument(alreadyOpen);
                 return Describe(app, alreadyOpen);
+            }
             UIDocument opened;
             try {
                 opened = app.OpenAndActivateDocument(request.Path);
@@ -96,7 +98,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsOpenFailure(ex)) {
                 throw new AgentException("open_failed", $"Revit could not open '{request.Path}': {ex.Message}");
             }
-            if (!openBefore.Any(before => AgentDocuments.IsSame(before, opened.Document)))
+            if (openBefore.Any(before => AgentDocuments.IsSame(before, opened.Document)))
+                AgentSessions.KeepShownDocument(opened.Document);
+            else
                 AgentSessions.KeepOpenedFile(opened.Document);
             return Describe(app, opened.Document);
         }

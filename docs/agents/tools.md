@@ -56,7 +56,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - `open_document` opens an existing `.rvt` or `.rfa` as the active document, or activates it when this Revit already has it open. It refuses a workshared project: the user opens it in Revit with Create New Local, because agents don't open central files.
 - The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the paths, `auto` proceeds. The host checks the named files on disk only after that, because reaching a network path makes Windows sign in to its server.
 - Under `ask` they need no session, because the prompt is the user's consent. Under `auto` they need one like any other tool, and a paused session always stops them.
-- A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel.
+- A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel. A document a run opened stays open too once `open_document` shows it.
 - They return the same context as `get_context`. Without a session they return only the opened `document` and the `session` state.
 
 ### Running scripts

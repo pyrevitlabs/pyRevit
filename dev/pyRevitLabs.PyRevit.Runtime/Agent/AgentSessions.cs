@@ -263,6 +263,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Keeps a document that was already open and is now shown to the user open when the session
+        /// ends, even when an agent's run opened it. It doesn't add one to the session.
+        /// </summary>
+        /// <remarks>Must run on the Revit main thread.</remarks>
+        internal static void KeepShownDocument(Document doc) {
+            Tracker.KeepOpen(AgentDocuments.Keys.KeyOf(doc));
+        }
+
+        /// <summary>
         /// Runs <paramref name="work"/> without letting the documents it creates join a session that
         /// started automatically, so closing a temporary one can't end that session.
         /// </summary>

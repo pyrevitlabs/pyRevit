@@ -479,6 +479,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Takes the agent's mark off a session document the user now works in, so ending the session
+        /// leaves it open.
+        /// </summary>
+        /// <returns>False when the session has no document with that key that an agent opened.</returns>
+        public bool KeepOpen(string key) {
+            lock (sync) {
+                var index = documents.FindIndex(entry => entry.Key == key && entry.OpenedByAgent);
+                if (index < 0)
+                    return false;
+                documents[index] = new AgentSessionDocument(documents[index].Document, key, documents[index].Title);
+            }
+            OnChanged();
+            return true;
+        }
+
+        /// <summary>
         /// Follows a session document to the title it was saved under.
         /// </summary>
         /// <returns>False when the document isn't in the session or the title didn't change.</returns>

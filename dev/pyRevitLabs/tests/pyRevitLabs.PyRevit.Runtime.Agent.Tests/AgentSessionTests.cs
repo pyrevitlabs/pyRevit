@@ -607,6 +607,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void AnAgentsDocumentShownToTheUserIsNotReleasedWhenTheSessionEnds() {
+            var released = new List<string>();
+            tracker.EndedWithOpenedDocuments += documents => released.AddRange(documents.Select(entry => entry.Title));
+            StartOnDocument();
+            tracker.AdoptOpenedDocument(Annex);
+
+            Assert.True(tracker.KeepOpen("doc-2"));
+            Assert.False(tracker.KeepOpen("doc-2"));
+            Assert.Equal(new[] { "Tower.rvt", "Annex.rvt" }, Titles(tracker.Describe()));
+            tracker.EndInRevit(Now);
+
+            Assert.Empty(released);
+        }
+
+        [Fact]
         public void AnAgentsDocumentKeepsTheSessionGoingAfterTheUsersLastOneCloses() {
             var released = new List<string>();
             tracker.EndedWithOpenedDocuments += documents => released.AddRange(documents.Select(entry => entry.Title));
