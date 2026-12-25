@@ -12,6 +12,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 ADC_PATH = REPO_ROOT / "pyrevitlib/pyrevit/interop/adc.py"
@@ -86,6 +88,7 @@ def _load_adc(newer_host=False, installed=True, public=True, registry=None):
     return namespace, service
 
 
+@pytest.mark.regression
 class AdcApiLoadingTests(unittest.TestCase):
     """Importing the module must load an API (issue #4586)."""
 
@@ -113,6 +116,7 @@ class AdcApiLoadingTests(unittest.TestCase):
         self.assertIsNone(adc["_api_mode"])
 
 
+@pytest.mark.regression
 class AdcCustomWorkspaceTests(unittest.TestCase):
     """The filesystem fallback must honour a moved workspace (issue #3576)."""
 
@@ -153,6 +157,20 @@ class AdcCustomWorkspaceTests(unittest.TestCase):
             "HKLM": str(Path(self.temp.name, "machine")),
         }
         self.assertEqual(expected, self._resolve(registry))
+
+    def test_non_string_setting_is_ignored(self):
+        """A malformed user value must not hide the machine setting."""
+        expected = self._keynote_file()
+        self.assertEqual(expected, self._resolve({"HKCU": 1, "HKLM": self.temp.name}))
+
+    def test_legacy_drive_prefix_is_stripped_whatever_its_case(self):
+        """The drive name matches case-insensitively, so strip by length."""
+        adc, _ = _load_adc(installed=False)
+        drive = SimpleNamespace(Name="Autodesk Docs", WorkspaceLocation=self.temp.name)
+        self.assertEqual(
+            os.path.normpath(os.path.join(self.temp.name, "Org/keynotes.txt")),
+            adc["_drive_path_to_local_path"](drive, "autodesk docs://Org/keynotes.txt"),
+        )
 
     def test_without_a_setting_nothing_is_found(self):
         """An unregistered folder is not searched."""

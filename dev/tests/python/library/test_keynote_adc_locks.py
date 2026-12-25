@@ -1,0 +1,87 @@
+"""Exercise Keynote Manager's Desktop Connector lock release without Revit."""
+
+TEST_ENVIRONMENT = "HostFree"
+TEST_LEVEL = "Integration"
+
+
+import ast
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+SCRIPT_PATH = (
+    REPO_ROOT
+    / "extensions/pyRevitTools.extension/pyRevit.tab"
+    / "Drawing Set.panel/Keynotes.pushbutton/script.py"
+)
+METHODS = ("_bind_silent", "_release_adc_locks", "_release_unused_adc_locks")
+
+
+class _KeynoteSetupError(Exception):
+    """Stand in for the script's setup error."""
+
+
+def _load_window_class():
+    """Execute the real lock handling methods without the WPF window."""
+    tree = ast.parse(SCRIPT_PATH.read_text(encoding="utf-8"))
+    window = next(
+        node
+        for node in tree.body
+        if getattr(node, "name", None) == "KeynoteManagerWindow"
+    )
+    window.bases = []
+    window.body = [x for x in window.body if getattr(x, "name", None) in METHODS]
+    tree.body = [window]
+    namespace = {
+        "KeynoteSetupError": _KeynoteSetupError,
+        "adc": Mock(),
+        "logger": Mock(),
+    }
+    exec(compile(tree, str(SCRIPT_PATH), "exec"), namespace)
+    return namespace
+
+
+@pytest.mark.regression
+class KeynoteAdcLockTests(unittest.TestCase):
+    """A lock is not left behind for a file that never connected (issue #4586)."""
+
+    def setUp(self):
+        """Create a window that already holds one connected project's lock."""
+        self.namespace = _load_window_class()
+        self.adc = self.namespace["adc"]
+        self.window = self.namespace["KeynoteManagerWindow"]()
+        self.window._files = {"open.txt": {"conn": Mock(), "ext": "cloud://open"}}
+        self.window._adc_locks = {"cloud://open"}
+
+    def _bind_failing_project(self):
+        def resolve(_):
+            self.window._adc_locks.add("cloud://broken")
+            return "broken.txt", "cloud://broken", "adc"
+
+        self.window._resolve_kfile_for = resolve
+        self.window._open_kfile = Mock(side_effect=_KeynoteSetupError("broken"))
+        return self.window._bind_silent(SimpleNamespace(doc=None))
+
+    def test_failed_connection_releases_only_its_own_lock(self):
+        """The connected project keeps its lock."""
+        self.assertFalse(self._bind_failing_project())
+        self.adc.unlock_file.assert_called_once_with("cloud://broken")
+        self.assertEqual({"cloud://open"}, self.window._adc_locks)
+
+    def test_failed_unlock_is_retried_later(self):
+        """Closing the window gets another chance at a failed release."""
+        self.adc.unlock_file.side_effect = RuntimeError("offline")
+        self._bind_failing_project()
+        self.assertIn("cloud://broken", self.window._adc_locks)
+        self.adc.unlock_file.side_effect = None
+        self.window._release_adc_locks()
+        self.assertEqual(set(), self.window._adc_locks)
+
+
+if __name__ == "__main__":
+    unittest.main()

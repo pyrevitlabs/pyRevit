@@ -328,9 +328,7 @@ def _get_drive_from_local_path(adc, local_path):
 
 def _drive_path_to_local_path(drv_info, path):
     drive_schema = ADC_DRIVE_SCHEMA.format(drive_name=drv_info.Name)
-    return op.normpath(
-        op.join(drv_info.WorkspaceLocation, path.replace(drive_schema, ""))
-    )
+    return op.normpath(op.join(drv_info.WorkspaceLocation, path[len(drive_schema) :]))
 
 
 def _ensure_local_path(adc, path):
@@ -453,7 +451,7 @@ def _configured_workspace_roots():
                 wr.CloseKey(key)
         except EnvironmentError:
             continue
-        if location:
+        if isinstance(location, (str, type(""))) and location:
             roots.append(op.normpath(location))
     return roots
 
