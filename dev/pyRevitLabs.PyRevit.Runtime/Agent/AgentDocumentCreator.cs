@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
@@ -23,17 +24,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Important: this is a fixed host operation, outside the run guard that cancels
         /// <c>SaveAs</c> for scripts. The policy decides it: <c>readonly</c> refuses, <c>ask</c>
         /// prompts the user, <c>auto</c> proceeds. The file is never overwritten, and a file that was
-        /// saved but couldn't be opened is left on disk. Under <c>ask</c> it needs no open session, since
-        /// the prompt is the user's consent; the opened project joins the session when there is one.
+        /// saved but couldn't be opened is left on disk. No file the request names is touched, not even to
+        /// check that it exists, before the policy and the user allow it, because a network path makes
+        /// Windows sign in to that server. Under <c>ask</c> it needs no open session, since
+        /// the prompt is the user's consent; the opened project joins the session when there is one,
+        /// and stays open when that session ends.
         /// Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the project.
         /// </exception>
-        public static JToken CreateProject(UIApplication app, AgentNewDocument project) {
+        public static JToken CreateProject(UIApplication app, AgentNewDocument project, CancellationToken callerGone) {
             var template = project.ResolveTemplate(app.Application.DefaultProjectTemplate);
-            return Create(app, "project", template, project.Path, application => application.NewProjectDocument(template));
+            return Create(app, "project", template, project, callerGone, application => application.NewProjectDocument(template));
         }
 
         /// <summary>
@@ -48,9 +52,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the family.
         /// </exception>
-        public static JToken CreateFamily(UIApplication app, AgentNewDocument family) {
+        public static JToken CreateFamily(UIApplication app, AgentNewDocument family, CancellationToken callerGone) {
             var template = family.ResolveFamilyTemplate(app.Application.FamilyTemplatePath);
-            return Create(app, "family", template, family.Path, application => application.NewFamilyDocument(template));
+            return Create(app, "family", template, family, callerGone, application => application.NewFamilyDocument(template));
         }
 
         /// <summary>
@@ -59,25 +63,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         /// <remarks>
         /// Important: the same fixed host operation, policy and consent as <see cref="CreateProject"/>.
-        /// A workshared project is refused before the user is asked. A document opened here joins the
-        /// current session as the agent's; one that was already open stays as it was, so the user adds
+        /// A workshared project is refused once the user has allowed the request. A document opened here joins
+        /// the current session and stays open when it ends; one that was already open stays as it was, so the user adds
         /// it to the session in the agent panel. Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
-        /// <c>policy_readonly</c>, <c>invalid_params</c> for a workshared project, <c>declined</c> when the
+        /// <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
         /// user answers No, or <c>open_failed</c> when Revit can't read or open the file.
         /// </exception>
-        public static JToken Open(UIApplication app, AgentOpenDocument request) {
+        public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
             var policy = AgentRunService.PolicyInForce();
             AgentPermissions.CheckDocumentOperation(policy, "opening a document", AgentRunService.ReadOnlySetByAdministrator());
-            var alreadyOpen = AgentDocuments.Snapshot(app.Application)
+            var openBefore = AgentDocuments.Snapshot(app.Application);
+            var alreadyOpen = openBefore
                 .FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
-            if (alreadyOpen == null)
+            RequireConsent(
+                policy, () => AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Path, callerGone), callerGone,
+                "The user declined to open the document. Nothing was opened.");
+            if (alreadyOpen == null) {
+                request.RequireFile();
                 RefuseWorkshared(request.Path);
-            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Path))
-                throw new AgentException("declined", "The user declined to open the document. Nothing was opened.");
-            if (alreadyOpen != null && AgentDocuments.IsSame(app.ActiveUIDocument?.Document, alreadyOpen))
-                return AgentContext.Describe(app);
+            }
+            else if (AgentDocuments.IsSame(app.ActiveUIDocument?.Document, alreadyOpen))
+                return Describe(app, alreadyOpen);
             UIDocument opened;
             try {
                 opened = app.OpenAndActivateDocument(request.Path);
@@ -85,9 +93,39 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsOpenFailure(ex)) {
                 throw new AgentException("open_failed", $"Revit could not open '{request.Path}': {ex.Message}");
             }
-            if (alreadyOpen == null)
-                AgentSessions.AdoptOpenedDocuments(new[] { opened.Document });
-            return AgentContext.Describe(app);
+            if (!openBefore.Any(before => AgentDocuments.IsSame(before, opened.Document)))
+                AgentSessions.KeepOpenedFile(opened.Document);
+            return Describe(app, opened.Document);
+        }
+
+        /// <remarks>
+        /// Invariant: without a session, the user consented to this one file only, so the answer names
+        /// no other open document.
+        /// </remarks>
+        private static JToken Describe(UIApplication app, Document document) {
+            if (AgentSessions.Tracker.State != AgentSessionState.Inactive)
+                return AgentContext.Describe(app);
+            return new JObject {
+                ["document"] = new JObject {
+                    ["key"] = AgentDocuments.Keys.KeyOf(document),
+                    ["title"] = document.Title,
+                    ["path"] = document.PathName,
+                    ["in_session"] = false,
+                },
+                ["session"] = AgentSessions.Describe(),
+            };
+        }
+
+        /// <exception cref="AgentException">
+        /// <c>declined</c> when the user answers No, or the not-run refusal when the caller is gone.
+        /// </exception>
+        private static void RequireConsent(
+            AgentPolicy policy, Func<AgentApprovalAnswer> ask, CancellationToken callerGone, string declined) {
+            var answer = policy == AgentPolicy.Ask ? ask() : AgentApprovalAnswer.Approved;
+            if (answer == AgentApprovalAnswer.Declined)
+                throw new AgentException("declined", declined);
+            if (answer == AgentApprovalAnswer.CallerGone || callerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected before the request started.");
         }
 
         private static void RefuseWorkshared(string path) {
@@ -103,14 +141,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static JToken Create(
-            UIApplication app, string noun, string template, string path,
+            UIApplication app, string noun, string template, AgentNewDocument request, CancellationToken callerGone,
             Func<Autodesk.Revit.ApplicationServices.Application, Document> make) {
             var policy = AgentRunService.PolicyInForce();
             AgentPermissions.CheckDocumentOperation(policy, $"creating a {noun}", AgentRunService.ReadOnlySetByAdministrator());
-            if (policy == AgentPolicy.Ask && !AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, template, path))
-                throw new AgentException("declined", $"The user declined to create the {noun}. Nothing was created.");
+            var path = request.Path;
+            RequireConsent(
+                policy, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, template, path, callerGone), callerGone,
+                $"The user declined to create the {noun}. Nothing was created.");
+            request.RequireFiles();
             try {
-                Save(app.Application, make, path);
+                AgentSessions.WithoutJoining(() => Save(app.Application, make, path));
             }
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
                 throw new AgentException("create_failed", $"Revit could not create '{path}': {ex.Message}");
@@ -122,8 +163,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
                 throw new AgentException("create_failed", $"Revit saved '{path}' but could not open it: {ex.Message}");
             }
-            AgentSessions.AdoptOpenedDocuments(new[] { opened.Document });
-            return AgentContext.Describe(app);
+            AgentSessions.KeepOpenedFile(opened.Document);
+            return Describe(app, opened.Document);
         }
 
         private static void Save(

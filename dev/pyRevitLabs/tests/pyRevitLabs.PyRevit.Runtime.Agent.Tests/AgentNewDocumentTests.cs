@@ -19,12 +19,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         public void Dispose() => Directory.Delete(folder, true);
 
         private static string Refusal(string json) =>
-            Assert.Throws<AgentException>(() => AgentNewDocument.ParseProject(JObject.Parse(json))).Message;
+            Assert.Throws<AgentException>(() => AgentNewDocument.ParseProject(JObject.Parse(json)).RequireFiles()).Message;
 
         private static string Refusal(JObject parameters) => Refusal(parameters.ToString());
 
         private static string FamilyRefusal(JObject parameters) =>
-            Assert.Throws<AgentException>(() => AgentNewDocument.ParseFamily(parameters)).Message;
+            Assert.Throws<AgentException>(() => AgentNewDocument.ParseFamily(parameters).RequireFiles()).Message;
 
         private string FamilyTemplateFolder(params string[] relativeFiles) {
             var root = Directory.CreateDirectory(Path.Combine(folder, "Family Templates")).FullName;
@@ -134,6 +134,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var root = FamilyTemplateFolder(Path.Combine("English", "Metric Generic Model.rft"));
 
             Assert.Equal(Path.Combine(root, "English", "Metric Generic Model.rft"), AgentNewDocument.FindDefaultFamilyTemplate(root));
+        }
+
+        [Fact]
+        public void TheImperialTemplateWinsOverAMetricOneInAnEarlierFolder() {
+            var root = FamilyTemplateFolder(
+                Path.Combine("English", "Metric Generic Model.rft"), Path.Combine("English-Imperial", "Generic Model.rft"));
+
+            Assert.Equal(Path.Combine(root, "English-Imperial", "Generic Model.rft"), AgentNewDocument.FindDefaultFamilyTemplate(root));
+        }
+
+        [Fact]
+        public void ParsingNeverTouchesTheNamedFiles() {
+            var missing = Path.Combine(folder, "nope", "a.rvt");
+
+            var project = AgentNewDocument.ParseProject(new JObject { ["path"] = missing, ["template"] = Path.Combine(folder, "x.rte") });
+
+            Assert.Equal(missing, project.Path);
+            Assert.Equal(project.Template, project.ResolveTemplate(null));
         }
 
         [Fact]

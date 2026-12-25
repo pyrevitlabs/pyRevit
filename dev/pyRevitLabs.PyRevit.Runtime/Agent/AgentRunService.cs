@@ -693,23 +693,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Asks the user whether an agent may create a document (a project or a family) from a template and open it;
         /// No is the default.
         /// </summary>
-        /// <returns>True when the user answered Yes.</returns>
-        public static bool ConfirmNewDocument(IntPtr owner, string noun, string template, string path) {
+        public static AgentApprovalAnswer ConfirmNewDocument(IntPtr owner, string noun, string template, string path, CancellationToken callerGone) {
             var text = $"An agent wants to create a new {noun}." + Environment.NewLine + Environment.NewLine
                 + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
                 + "Create and open it? No creates nothing.";
-            return ShowPrompt(owner, text);
+            return AskUnlessCallerGone(owner, text, callerGone);
         }
 
         /// <summary>
         /// Asks the user whether an agent may open an existing project or family file; No is the default.
         /// </summary>
-        /// <returns>True when the user answered Yes.</returns>
-        public static bool ConfirmOpenDocument(IntPtr owner, string path) {
+        public static AgentApprovalAnswer ConfirmOpenDocument(IntPtr owner, string path, CancellationToken callerGone) {
             var text = "An agent wants to open a document." + Environment.NewLine + Environment.NewLine
                 + "File: " + path + Environment.NewLine + Environment.NewLine
                 + "Open it? No opens nothing.";
-            return ShowPrompt(owner, text);
+            return AskUnlessCallerGone(owner, text, callerGone);
         }
 
         public static bool ConfirmAutomaticSessions(IntPtr owner) {
@@ -776,12 +774,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 + BuildSummary(title, doc.Title, changes, otherDocuments, failures, preview.Description)
                 + Environment.NewLine + Environment.NewLine
                 + KeepQuestion(several, mayHaveBorrowed);
-            var dismissal = new PromptDismissal(GetCurrentThreadId());
-            bool approved;
-            using (callerGone.Register(() => Task.Run(dismissal.Run))) {
-                approved = ShowPrompt(owner, text);
-                dismissal.PromptClosed();
-            }
+            var answer = AskUnlessCallerGone(owner, text, callerGone);
+            var approved = answer == AgentApprovalAnswer.Approved;
             try {
                 preview.End();
             }
@@ -793,6 +787,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 catch (Exception) {
                 }
+            }
+            return answer;
+        }
+
+        /// <summary>
+        /// Shows the approval message box, and closes it as unanswered when the caller goes away.
+        /// </summary>
+        private static AgentApprovalAnswer AskUnlessCallerGone(IntPtr owner, string text, CancellationToken callerGone) {
+            if (callerGone.IsCancellationRequested)
+                return AgentApprovalAnswer.CallerGone;
+            var dismissal = new PromptDismissal(GetCurrentThreadId());
+            bool approved;
+            using (callerGone.Register(() => Task.Run(dismissal.Run))) {
+                approved = ShowPrompt(owner, text);
+                dismissal.PromptClosed();
             }
             if (approved)
                 return AgentApprovalAnswer.Approved;

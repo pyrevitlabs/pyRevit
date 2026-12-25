@@ -158,17 +158,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case "create_project":
                     var newProject = ParseParameters(() => AgentNewDocument.ParseProject(parameters));
                     return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject), parameters, "create_project",
+                        (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "create_family":
                     var newFamily = ParseParameters(() => AgentNewDocument.ParseFamily(parameters));
                     return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily), parameters, "create_family",
+                        (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "open_document":
                     var openDocument = ParseParameters(() => AgentOpenDocument.Parse(parameters));
                     return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.Open(app, openDocument), parameters, "open_document",
+                        (app, _, __) => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document",
                         AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
@@ -347,6 +347,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="keepChanges">
         /// Reports <c>since_last_call</c> without clearing it, so the next request reports it too.
         /// </param>
+        /// <remarks>
+        /// Whether a document-opening request needs a session depends on the policy in force, which
+        /// only the main thread may read, so on arrival only a pause stops one.
+        /// </remarks>
         private static JToken InvokeOnMainThread(
             Func<Autodesk.Revit.UI.UIApplication, Document, JToken> work, JObject parameters, string kind, string title, string reason,
             AgentRunMode? runMode = null, Func<JToken, JObject> describe = null, Action refuseEarly = null,
@@ -356,7 +360,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var record = AgentHost.Activity.Arrive(kind, title, reason, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
             var namesDocument = kind != "context" && !AgentPermissions.OpensDocuments(kind);
             try {
-                AgentSessions.CheckOnArrival(AgentPermissions.NeedsNoSession(kind, AgentRunService.ReadPolicy()));
+                AgentSessions.CheckOnArrival(AgentPermissions.OpensDocuments(kind));
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);

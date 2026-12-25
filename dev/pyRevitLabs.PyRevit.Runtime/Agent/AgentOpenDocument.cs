@@ -19,7 +19,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't a fully qualified, existing <c>.rvt</c> or <c>.rfa</c> file.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> or <c>.rfa</c> path.
         /// </exception>
         public static AgentOpenDocument Parse(JObject parameters) {
             var path = AgentParams.Get<string>(parameters, "path");
@@ -29,9 +29,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("invalid_params", "'path' must be an absolute path with a drive or network share.");
             if (!path.EndsWith(".rvt", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", "'path' must end in .rvt or .rfa.");
-            if (!File.Exists(path))
-                throw new AgentException("invalid_params", $"'{path}' does not exist.");
             return new AgentOpenDocument(path);
+        }
+
+        /// <summary>
+        /// Checks that the file exists. Parsing doesn't, so call this once the request is allowed.
+        /// </summary>
+        /// <exception cref="AgentException"><c>invalid_params</c> when there is no such file.</exception>
+        public void RequireFile() {
+            if (!File.Exists(Path))
+                throw new AgentException("invalid_params", $"'{Path}' does not exist.");
         }
 
         /// <summary>

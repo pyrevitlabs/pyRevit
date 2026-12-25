@@ -19,7 +19,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         private static string Refusal(string path) =>
-            Assert.Throws<AgentException>(() => AgentOpenDocument.Parse(new JObject { ["path"] = path })).Message;
+            Assert.Throws<AgentException>(() => AgentOpenDocument.Parse(new JObject { ["path"] = path }).RequireFile()).Message;
 
         [Fact]
         public void AProjectOrFamilyFileIsAccepted() {
@@ -33,6 +33,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains("absolute", Refusal("a.rvt"));
             Assert.Contains(".rvt or .rfa", Refusal(Existing("c.rte")));
             Assert.Contains("does not exist", Refusal(Path.Combine(folder, "missing.rvt")));
+        }
+
+        [Fact]
+        public void ParsingNeverTouchesTheFile() {
+            var missing = Path.Combine(folder, "missing.rvt");
+
+            Assert.Equal(missing, AgentOpenDocument.Parse(new JObject { ["path"] = missing }).Path);
         }
 
         [Fact]

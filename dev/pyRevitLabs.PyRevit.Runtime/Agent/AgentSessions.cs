@@ -47,6 +47,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private static readonly object sync = new object();
         private static bool eventsAttached;
+        private static bool joiningSuspended;
         private static Document closingDocument;
         private static int closingDocumentId;
 
@@ -244,6 +245,38 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return adopted;
         }
 
+        /// <summary>
+        /// Adds a file the host created or opened for an agent to the open session, if there is one.
+        /// </summary>
+        /// <remarks>
+        /// Important: unlike <see cref="AdoptOpenedDocuments"/>, it isn't marked as the agent's, so
+        /// ending the session leaves it open. It is a file on disk the user can edit, and closing it
+        /// without saving would lose that work. Must run on the Revit main thread.
+        /// </remarks>
+        internal static void KeepOpenedFile(Document doc) {
+            try {
+                Tracker.AddDocument(SessionDocument(doc), byUser: false);
+            }
+            catch (AgentException ex) when (ex.Code == "session_inactive") {
+                logger.Debug("'{0}' was opened without an agent session to join.", doc.Title);
+            }
+        }
+
+        /// <summary>
+        /// Runs <paramref name="work"/> without letting the documents it creates join a session that
+        /// started automatically, so closing a temporary one can't end that session.
+        /// </summary>
+        /// <remarks>Main thread only.</remarks>
+        internal static void WithoutJoining(Action work) {
+            joiningSuspended = true;
+            try {
+                work();
+            }
+            finally {
+                joiningSuspended = false;
+            }
+        }
+
         internal static void EndForHostStop() {
             Tracker.End(AgentSessionEndReasons.HostStopped, DateTime.UtcNow);
         }
@@ -416,7 +449,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static void JoinAutomaticSession(Document doc) {
-            if (doc == null || doc.IsLinked || !Tracker.StartedAutomatically)
+            if (joiningSuspended || doc == null || doc.IsLinked || !Tracker.StartedAutomatically)
                 return;
             var joined = SessionDocument(doc);
             if (Tracker.AddDocument(joined, byUser: false))

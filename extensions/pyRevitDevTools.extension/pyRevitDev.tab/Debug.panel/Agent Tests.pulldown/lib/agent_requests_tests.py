@@ -12,6 +12,7 @@ from agent_harness import AgentRequestError, TestCase, request
 from pyrevit import UI
 from pyrevit.loader import sessionmgr
 
+APPROVAL_PROMPT = "pyRevit Agent"
 PNG_SIGNATURE = b"\x89PNG"
 
 
@@ -58,7 +59,8 @@ class ContextTests(TestCase):
         path = op.join(scratch.folder, "agent-test-created.rvt")
         scratch.extra_paths.append(path)
         try:
-            context = request("create_project", path=path)
+            with harness.answer_prompts(APPROVAL_PROMPT, harness.YES):
+                context = request("create_project", path=path)
             self.assertTrue(op.exists(path))
             self.assertEqual("agent-test-created", context["document"]["title"])
             self.assertEqual(
@@ -73,8 +75,9 @@ class ContextTests(TestCase):
     def test_create_project_refuses_an_existing_file(self):
         """create_project never overwrites: an existing path is invalid_params."""
         scratch = harness.session()
-        with self.assertRaises(AgentRequestError) as refused:
-            request("create_project", path=scratch.other_path)
+        with harness.answer_prompts(APPROVAL_PROMPT, harness.YES):
+            with self.assertRaises(AgentRequestError) as refused:
+                request("create_project", path=scratch.other_path)
         self.assertEqual("invalid_params", refused.exception.code)
         self.assertEqual(
             scratch.project_title, request("get_context")["document"]["title"]

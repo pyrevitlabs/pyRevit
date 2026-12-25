@@ -23,8 +23,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>Parses a <c>create_project</c> request.</summary>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path whose folder exists and
-        /// whose file doesn't, or when a template is named that doesn't exist.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path.
         /// </exception>
         public static AgentNewDocument ParseProject(JObject parameters) {
             return Parse(parameters, ".rvt", null);
@@ -32,8 +31,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>Parses a <c>create_family</c> request.</summary>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rfa</c> path whose folder exists and
-        /// whose file doesn't, or when a template is named that isn't an existing <c>.rft</c> file.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rfa</c> path, or when a template is
+        /// named that isn't a <c>.rft</c> file.
         /// </exception>
         public static AgentNewDocument ParseFamily(JObject parameters) {
             return Parse(parameters, ".rfa", ".rft");
@@ -45,20 +44,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("invalid_params", $"'path' is required: the {extension} file to create.");
             if (!IsFullyQualified(path) || !path.EndsWith(extension, System.StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", $"'path' must be an absolute path ending in {extension}, with a drive or network share.");
-            var folder = System.IO.Path.GetDirectoryName(path);
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
-                throw new AgentException("invalid_params", $"The folder '{folder}' does not exist. Create it first.");
-            if (File.Exists(path))
-                throw new AgentException("invalid_params", $"'{path}' already exists. Choose a path that doesn't exist.");
 
             var template = AgentParams.Get<string>(parameters, "template");
             if (string.IsNullOrWhiteSpace(template))
                 template = null;
             else if (templateExtension != null && !template.EndsWith(templateExtension, System.StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", $"The template must be a {templateExtension} file, not '{template}'.");
-            else if (!File.Exists(template))
-                throw new AgentException("invalid_params", $"The template '{template}' does not exist.");
             return new AgentNewDocument(path, template);
+        }
+
+        /// <summary>
+        /// Checks the named files on disk. Parsing doesn't, so call this once the request is allowed.
+        /// </summary>
+        /// <exception cref="AgentException">
+        /// <c>invalid_params</c> when the path's folder doesn't exist, its file does, or the named template doesn't.
+        /// </exception>
+        public void RequireFiles() {
+            var folder = System.IO.Path.GetDirectoryName(Path);
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+                throw new AgentException("invalid_params", $"The folder '{folder}' does not exist. Create it first.");
+            if (File.Exists(Path))
+                throw new AgentException("invalid_params", $"'{Path}' already exists. Choose a path that doesn't exist.");
+            if (Template != null && !File.Exists(Template))
+                throw new AgentException("invalid_params", $"The template '{Template}' does not exist.");
         }
 
         /// <param name="defaultTemplate">
@@ -70,12 +78,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>invalid_params</c> when no template was named and the default is missing.
         /// </exception>
         public string ResolveTemplate(string defaultTemplate) {
-            var template = Template ?? defaultTemplate;
-            if (string.IsNullOrWhiteSpace(template))
+            if (Template != null)
+                return Template;
+            if (string.IsNullOrWhiteSpace(defaultTemplate))
                 throw new AgentException("invalid_params", "Revit has no default project template. Pass 'template'.");
-            if (!File.Exists(template))
-                throw new AgentException("invalid_params", $"The template '{template}' does not exist.");
-            return template;
+            if (!File.Exists(defaultTemplate))
+                throw new AgentException("invalid_params", $"Revit's default template '{defaultTemplate}' does not exist. Pass 'template'.");
+            return defaultTemplate;
         }
 
         /// <param name="familyTemplatePath">
@@ -90,7 +99,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Finds the Generic Model family template in the folder, then in its language folders.
+        /// Finds the Generic Model family template in the folder or its language folders, by its English
+        /// file names; the metric one is used only when no folder has the other.
         /// </summary>
         /// <exception cref="AgentException">
         /// <c>invalid_params</c> naming the folders searched and asking for an explicit template.
@@ -102,8 +112,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var searched = new[] { familyTemplatePath }
                 .Concat(Directory.GetDirectories(familyTemplatePath).OrderBy(folder => folder, System.StringComparer.OrdinalIgnoreCase))
                 .ToList();
-            var found = searched
-                .SelectMany(folder => DefaultFamilyTemplateNames.Select(name => System.IO.Path.Combine(folder, name)))
+            var found = DefaultFamilyTemplateNames
+                .SelectMany(name => searched.Select(folder => System.IO.Path.Combine(folder, name)))
                 .FirstOrDefault(File.Exists);
             if (found != null)
                 return found;
