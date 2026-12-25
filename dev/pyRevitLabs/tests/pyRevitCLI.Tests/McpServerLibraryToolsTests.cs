@@ -1,3 +1,4 @@
+using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
 namespace pyRevitCLI.Tests;
@@ -705,6 +706,28 @@ public partial class McpServerTests {
     }
 
     [Fact]
+    public void ThePyrevitLookupPagesAModuleListingWithLimitAndOffset() {
+        var lookup = Payload(Single(ToolCall(1, "lookup_pyrevit_api", new JObject {
+            ["query"] = "pyrevit.revit.db.query",
+            ["limit"] = 5,
+            ["offset"] = 5,
+        })));
+
+        Assert.Equal(5, lookup["members"].Count());
+        Assert.Equal(5, lookup.Value<int>("offset"));
+        Assert.Equal(5, lookup.Value<int>("limit"));
+        Assert.Equal(10, lookup.Value<int>("next_offset"));
+    }
+
+    [Fact]
+    public void ThePyrevitLookupRefusesAnOutOfRangeLimit() {
+        var response = Single(ToolCall(1, "lookup_pyrevit_api", new JObject { ["query"] = "wall", ["limit"] = 101 }));
+
+        Assert.True(IsError(response));
+        Assert.Equal("invalid_params", Payload(response).Value<string>("error"));
+    }
+
+    [Fact]
     public void TheCatalogPathPrefersTheShippedFileAndFallsBackToTheLegacyOne() {
         var clone = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var libraryRoot = Path.Combine(clone, "pyrevitlib");
@@ -805,6 +828,152 @@ public partial class McpServerTests {
         Assert.Equal("pyrevit", core.Value<string>("source"));
         Assert.Matches("^[0-9a-f]{64}$", core.Value<string>("sha256"));
         Assert.All(skills, skill => Assert.False(string.IsNullOrWhiteSpace(skill.Value<string>("description"))));
+    }
+
+    [Fact]
+    public void GetRunPagesAnInlineResultTooLargeForTheToolResult() {
+        var result = new JObject { ["text"] = new string('a', PyRevitMcpRunResults.DefaultResultPageChars + 10) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 100 })));
+
+        Assert.Null(run["result"]);
+        Assert.Equal(100, run["result_page"].Value<int>("length"));
+        Assert.Equal(result.ToString(Formatting.None).Length, run["result_page"].Value<int>("total_length"));
+        Assert.StartsWith("{\"text\":\"aaa", run["result_page"].Value<string>("text"));
+    }
+
+    [Fact]
+    public void GetRunPagesNeverSplitACharacterOutsideTheBasicPlane() {
+        var result = new JObject { ["text"] = "\U0001F6AA" + new string('a', PyRevitMcpRunResults.DefaultResultPageChars) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var ending = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0, ["length"] = 10 })));
+        var starting = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 10, ["length"] = 5 })));
+
+        Assert.Equal("{\"text\":\"\U0001F6AA", ending["result_page"].Value<string>("text"));
+        Assert.Equal(9, starting["result_page"].Value<int>("offset"));
+        Assert.StartsWith("\U0001F6AA", starting["result_page"].Value<string>("text"));
+    }
+
+    [Fact]
+    public void GetRunPagesAResultFileInPagesThatFitTheToolResultByDefault() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\"}", script: "result = big", result: new string('r', 100 * 1024));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.InRange(run["result_page"].Value<int>("length"), PyRevitMcpRunResults.MaxInlineResultBytes - 1024, PyRevitMcpRunResults.MaxInlineResultBytes);
+        Assert.Equal(100 * 1024, run["result_page"].Value<int>("total_length"));
+        Assert.Equal("result = big", run.Value<string>("script"));
+    }
+
+    [Fact]
+    public void GetRunWithOffsetOrLengthReturnsOnlyThePage() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\"}", script: "result = big", result: new string('r', 100 * 1024));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 32768 })));
+
+        Assert.Equal(new[] { "run_id", "result_page" }, run.Properties().Select(property => property.Name));
+        Assert.Equal(32768, run["result_page"].Value<int>("offset"));
+    }
+
+    [Fact]
+    public void ResultFilePagesNeverSplitACharacterOutsideTheBasicPlane() {
+        var result = new string('a', PyRevitMcpRunResults.DefaultResultPageChars - 1) + "\U0001F6AA" + new string('b', 10);
+        host.AddRun("abc123def456", response: "{}", result: result);
+
+        var first = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["length"] = PyRevitMcpRunResults.DefaultResultPageChars })))["result_page"];
+        var inside = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = PyRevitMcpRunResults.DefaultResultPageChars, ["length"] = 3 })))["result_page"];
+
+        Assert.EndsWith("\U0001F6AA", first.Value<string>("text"));
+        Assert.Equal(PyRevitMcpRunResults.DefaultResultPageChars - 1, inside.Value<int>("offset"));
+        Assert.Equal("\U0001F6AAb", inside.Value<string>("text"));
+    }
+
+    [Fact]
+    public void GetRunWithOffsetOnARunWithoutAResultReturnsOnlyANullPage() {
+        host.AddRun("abc123def456", response: "{\"result\":null,\"output\":\"printed\"}", script: "print('x')");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0 })));
+
+        Assert.Equal(new[] { "run_id", "result_page" }, run.Properties().Select(property => property.Name));
+        Assert.Equal(JTokenType.Null, run["result_page"].Type);
+    }
+
+    [Fact]
+    public void ADefaultGetRunPageOfTextOutsideAsciiStaysWithinTheInlineByteLimit() {
+        var result = new JObject { ["text"] = new string('\u6587', 12000) };
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var first = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })))["result_page"];
+        var next = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = first.Value<int>("length") })))["result_page"];
+
+        Assert.True(new System.Text.UTF8Encoding(false).GetByteCount(first.Value<string>("text")) <= PyRevitMcpRunResults.MaxInlineResultBytes);
+        Assert.True(first.Value<int>("length") < first.Value<int>("total_length"));
+        Assert.Equal(result.ToString(Formatting.None), first.Value<string>("text") + next.Value<string>("text"));
+    }
+
+    /// <summary>Regression for the #4473 review: a client that cuts a long reply kept neither the outcome nor the page.</summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void AGetRunWithoutOffsetPutsTheOutcomeThenThePageBeforeTheOutputAndScript() {
+        host.AddRun("abc123def456", response: "{\"output\":\"printed\",\"status\":\"ok\",\"decision\":\"rolled_back\"}", script: "result = big", result: new string('r', 100 * 1024));
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal(new[] { "status", "decision", "result_page", "output", "script" }, run.Properties().Select(property => property.Name));
+    }
+
+    [Fact]
+    public void ADefaultPageOfQuotedJsonStaysWithinTheInlineLimitOnceEscaped() {
+        var result = new JArray(Enumerable.Range(0, 4000).Select(index => new JObject { ["k"] = "v" + index }));
+        host.AddRun("abc123def456", response: new JObject { ["result"] = result }.ToString(Formatting.None));
+
+        var reply = Text(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 0 })));
+
+        Assert.True(new System.Text.UTF8Encoding(false).GetByteCount(reply) <= PyRevitMcpRunResults.MaxInlineResultBytes);
+    }
+
+    /// <summary>Regression for the #4473 review: paging by request id echoed the request id as the run id.</summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void PagingByRequestIdReturnsTheRunsOwnId() {
+        host.AddRun("abc123def456", response: "{\"run_id\":\"abc123def456\",\"result\":{\"x\":1}}", requestId: "req-0123456789ab");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "req-0123456789ab", ["offset"] = 0 })));
+
+        Assert.Equal("abc123def456", run.Value<string>("run_id"));
+        Assert.Equal("{\"x\":1}", run["result_page"].Value<string>("text"));
+    }
+
+    [Fact]
+    public void PagingByRequestIdARecordWithoutARunIdReturnsTheRunFoldersId() {
+        host.AddRun("abc123def456", response: "{\"result\":{\"x\":1}}", requestId: "req-0123456789ab");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "req-0123456789ab", ["offset"] = 0 })));
+
+        Assert.Equal("abc123def456", run.Value<string>("run_id"));
+    }
+
+    [Fact]
+    public void GetRunLeavesOutTheUserNamesOfTheRecord() {
+        host.AddRun("abc123def456", response: "{\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal("claude-code", run.Value<string>("client"));
+        Assert.Null(run["os_user"]);
+        Assert.Null(run["revit_user"]);
+    }
+
+    [Fact]
+    public void GetRunReturnsASmallInlineResultWhole() {
+        host.AddRun("abc123def456", response: "{\"result\":{\"count\":3}}");
+
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+
+        Assert.Equal(3, run["result"].Value<int>("count"));
+        Assert.Null(run["result_page"]);
     }
 
     [Fact]

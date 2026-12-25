@@ -29,7 +29,7 @@ LIB = REPO / "pyrevitlib/pyrevit"
 COREUTILS = LIB / "coreutils/__init__.py"
 
 CONVERTED_FILES = (
-    CORE / "Extensions.smartbutton/script.py",
+    CORE / "Extensions.smartbutton/extensions_ui.py",
     CORE / "Python Shell.pushbutton/script.py",
     TOOLS / "Drawing Set.panel/Keynotes.pushbutton/script.py",
     TOOLS / "Drawing Set.panel/Print Sheets.pushbutton/script.py",
@@ -47,8 +47,6 @@ CONVERTED_FILES = (
     TOOLS / "Modify.panel/edit1.stack/Overkill.pushbutton/script.py",
     TOOLS
     / "Modify.panel/edit3.stack/Edit.pulldown/Place Origin Marker.pushbutton/script.py",
-    TOOLS
-    / "Project.panel/Wipe.pulldown/Wipe All Project Parameters.pushbutton/script.py",
     TOOLS / "Project.panel/Wipe.pulldown/Wipe Data Schema.pushbutton/script.py",
     TOOLS
     / "Project.panel/ptools.stack/Family.pulldown"

@@ -2338,8 +2338,14 @@
   "CanBeDuplicated": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -2756,11 +2762,17 @@
   "ColumnHeaderHeight": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "bcl": true
+   "bcl": true,
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Combine": {
    "avail": [
@@ -3301,16 +3313,28 @@
   "DeleteSegment": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
   "DeleteWorksetOption": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -4508,8 +4532,14 @@
   "GetBodyRowHeights": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -4974,8 +5004,14 @@
   "GetDefaultLengthUnit": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -6419,16 +6455,28 @@
   "GetScheduleHeightsOnSheet": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
   "GetScheduleInstances": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -6483,8 +6531,14 @@
   "GetSegmentCount": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -6499,8 +6553,14 @@
   "GetSegmentHeight": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -7637,8 +7697,14 @@
   "ImportLevels": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -8417,8 +8483,14 @@
   "IsSplit": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -9243,8 +9315,14 @@
   "MergeSegments": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -10721,8 +10799,14 @@
   "SegmentIndex": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -11962,8 +12046,14 @@
   "SetSegmentHeight": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -12744,8 +12834,14 @@
   "TitleHeight": {
    "avail": [
     [
-     2022,
+     2023,
      2027
+    ]
+   ],
+   "partial": [
+    [
+     2022,
+     2022
     ]
    ]
   },
@@ -13220,6 +13316,10 @@
     "RevitAPI": "2022.1.1",
     "RevitAPIUI": "2022.1.1"
    },
+   "extra": {
+    "RevitAPI": "22.0.0.348",
+    "RevitAPIUI": "22.0.0.348"
+   },
    "latest": {
     "RevitAPI": "2022.1.80",
     "RevitAPIUI": "2022.1.80"
@@ -13466,7 +13566,7 @@
   "Autodesk.Revit.DB.AXMImportOptions": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
@@ -13474,7 +13574,13 @@
    "obsolete": {
     "message": "This class is deprecated in Revit 2027 and may be removed in a later version of Revit.",
     "since": 2027
-   }
+   },
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.AddInId": {
    "kind": "class",
@@ -15155,20 +15261,32 @@
     "GetDefaultLengthUnit": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "SetDefaultLengthUnit": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     }
    }
   },
@@ -15272,11 +15390,17 @@
     "IsSet": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "property"
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     }
    }
   },
@@ -17983,11 +18107,17 @@
     "ImportedModelIsEmpty": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "ImportedModelWithDifferentLengthUnits": {
@@ -18466,11 +18596,17 @@
     "NewCouplerTypeCreated": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     }
    }
@@ -21443,11 +21579,17 @@
     "LOCK_ALIGNMENT_UI_TOGGLE": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "LOWEST_ASSOCIATED_LEVEL": {
@@ -21923,11 +22065,17 @@
     "MULTIPLE_ALIGNMENT_UI_TOGGLE": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "MULTI_LEADER_TAG_UI": {
@@ -22193,11 +22341,17 @@
     "PREFER_DIM_SIDE_UI_FILTER": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "PREFER_PATTERN_ALIGN_UI_FILTER": {
@@ -25760,14 +25914,31 @@
      "kind": "field",
      "static": true
     },
+    "PG_WALL_CROSS_SECTION": {
+     "avail": [],
+     "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
+     "static": true
+    },
     "PG_WALL_CROSS_SECTION_DEFINITION": {
      "avail": [
       [
-       2022,
+       2023,
        2024
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     }
    },
@@ -26331,20 +26502,32 @@
   "Autodesk.Revit.DB.DeleteWorksetOption": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "enum"
+   "kind": "enum",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.DeleteWorksetSettings": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "class"
+   "kind": "class",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.DetailElementOrderUtils": {
    "kind": "class",
@@ -28547,11 +28730,17 @@
   "Autodesk.Revit.DB.ExportResolution": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "enum"
+   "kind": "enum",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.ExportUtils": {
    "kind": "class",
@@ -29224,11 +29413,17 @@
     "ModelAccessValidationService": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "ModifyConnectionRangesService": {
@@ -31083,6 +31278,33 @@
      ],
      "kind": "property",
      "static": true
+    },
+    "WallCrossSection": {
+     "avail": [],
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
+     "static": true
+    },
+    "WallCrossSectionDefinition": {
+     "avail": [
+      [
+       2023,
+       2027
+      ]
+     ],
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
+     "static": true
     }
    }
   },
@@ -31434,11 +31656,17 @@
     "OBJ": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "PDF": {
@@ -33415,20 +33643,32 @@
   "Autodesk.Revit.DB.OBJExportOptions": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "class"
+   "kind": "class",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.OBJImportOptions": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "class"
+   "kind": "class",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.OpenOptions": {
    "kind": "class",
@@ -33474,7 +33714,7 @@
     "IsAXMImportLinkAvailable": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
@@ -33483,6 +33723,12 @@
       "message": "This method is deprecated in Revit 2027 and may be removed in a later version of Revit.",
       "since": 2027
      },
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "IsMaterialLibraryAvailable": {
@@ -33498,11 +33744,17 @@
     "IsOBJImportLinkAvailable": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "IsPDFImportAvailable": {
@@ -33538,11 +33790,17 @@
     "IsSTLImportLinkAvailable": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     }
    }
@@ -35727,6 +35985,22 @@
      "kind": "property",
      "static": true
     },
+    "LockAlignmentUiToggle": {
+     "avail": [
+      [
+       2023,
+       2027
+      ]
+     ],
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
+     "static": true
+    },
     "LowestAssociatedLevel": {
      "avail": [
       [
@@ -36187,6 +36461,22 @@
      "kind": "property",
      "static": true
     },
+    "MultipleAlignmentUiToggle": {
+     "avail": [
+      [
+       2023,
+       2027
+      ]
+     ],
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
+     "static": true
+    },
     "NumberOfLeaders": {
      "avail": [
       [
@@ -36435,6 +36725,22 @@
       ]
      ],
      "kind": "property",
+     "static": true
+    },
+    "PreferDimSideUiFilter": {
+     "avail": [
+      [
+       2023,
+       2027
+      ]
+     ],
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "PreferPatternAlignUiFilter": {
@@ -39737,6 +40043,14 @@
       [
        2024,
        2024
+      ],
+      [
+       2025,
+       2025
+      ],
+      [
+       2026,
+       2026
       ]
      ],
      "static": true
@@ -40522,11 +40836,17 @@
   "Autodesk.Revit.DB.STLImportOptions": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "class"
+   "kind": "class",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.SchedulableField": {
    "kind": "class",
@@ -40695,11 +41015,17 @@
   "Autodesk.Revit.DB.ScheduleHeightsOnSheet": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "class"
+   "kind": "class",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.ScheduleSheetInstance": {
    "kind": "class",
@@ -40707,11 +41033,17 @@
     "SegmentIndex": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "property"
+     "kind": "property",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     }
    }
   },
@@ -40787,11 +41119,17 @@
   "Autodesk.Revit.DB.SheetDuplicateOption": {
    "avail": [
     [
-     2022,
+     2023,
      2027
     ]
    ],
-   "kind": "enum"
+   "kind": "enum",
+   "partial": [
+    [
+     2022,
+     2022
+    ]
+   ]
   },
   "Autodesk.Revit.DB.SiteLocation": {
    "kind": "class",
@@ -47120,11 +47458,17 @@
     "GetVertices": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     }
    }
   },
@@ -48215,47 +48559,77 @@
     "DeleteSegment": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "GetScheduleHeightsOnSheet": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "GetScheduleInstances": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "GetSegmentCount": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "GetSegmentHeight": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "ImageRowHeight": {
      "avail": [
@@ -48273,20 +48647,32 @@
     "IsSplit": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "MergeSegments": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "RowHeight": {
      "avail": [
@@ -48309,29 +48695,47 @@
     "SetSegmentHeight": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "Split": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "SplitSegment": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     }
    }
   },
@@ -48341,11 +48745,17 @@
     "CanBeDuplicated": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
-     "kind": "method"
+     "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ]
     },
     "Duplicate": {
      "kind": "method",
@@ -48820,21 +49230,33 @@
     "CanDeleteWorkset": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "DeleteWorkset": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "method",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     }
    }
@@ -50043,11 +50465,17 @@
     "ExportCADFormatsOBJ": {
      "avail": [
       [
-       2022,
+       2023,
        2027
       ]
      ],
      "kind": "field",
+     "partial": [
+      [
+       2022,
+       2022
+      ]
+     ],
      "static": true
     },
     "ExportCADFormatsSTEP": {

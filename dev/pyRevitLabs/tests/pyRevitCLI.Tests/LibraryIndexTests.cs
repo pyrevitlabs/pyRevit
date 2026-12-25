@@ -414,7 +414,7 @@ public class LibraryIndexTests : IDisposable {
         var lookup = PyRevitLibraryIndex.Lookup("HOST_APP");
 
         Assert.True(lookup.Value<bool>("found"));
-        var match = Assert.Single(lookup["matches"]);
+        var match = lookup["matches"].First();
         Assert.Equal("pyrevit.HOST_APP", match.Value<string>("name"));
         Assert.Equal("attribute", match.Value<string>("kind"));
         Assert.Equal("from pyrevit import HOST_APP", match.Value<string>("import"));
@@ -624,5 +624,271 @@ public class LibraryIndexTests : IDisposable {
 
         Assert.True(modules >= 100, $"found {modules} modules");
         Assert.True(symbols.Count >= 2000, $"found {symbols.Count} symbols");
+    }
+}
+
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Integration")]
+public class LibraryLookupTests {
+    private static List<string> TopNames(string query, int count = 5) {
+        var lookup = PyRevitLibraryIndex.Lookup(query);
+        return lookup["matches"].Take(count).Select(match => match.Value<string>("name")).ToList();
+    }
+
+    [Theory]
+    [InlineData("walls", "wall")]
+    [InlineData("categories", "category")]
+    [InlineData("families", "family")]
+    [InlineData("boxes", "box")]
+    [InlineData("views", "view")]
+    [InlineData("levels", "level")]
+    [InlineData("elements", "element")]
+    [InlineData("parameters", "parameter")]
+    [InlineData("sheets", "sheet")]
+    [InlineData("rooms", "room")]
+    [InlineData("doors", "door")]
+    [InlineData("curves", "curve")]
+    [InlineData("points", "point")]
+    [InlineData("transactions", "transaction")]
+    [InlineData("lines", "line")]
+    [InlineData("grids", "grid")]
+    [InlineData("types", "type")]
+    [InlineData("worksets", "workset")]
+    [InlineData("phases", "phase")]
+    [InlineData("ids", "id")]
+    [InlineData("class", "class")]
+    [InlineData("status", "status")]
+    [InlineData("units", "unit")]
+    [InlineData("caches", "cache")]
+    [InlineData("attaches", "attach")]
+    [InlineData("reaches", "reach")]
+    [InlineData("touches", "touch")]
+    [InlineData("series", "series")]
+    [InlineData("axes", "axis")]
+    [InlineData("buses", "bus")]
+    [InlineData("classes", "class")]
+    [InlineData("batches", "batch")]
+    [InlineData("has", "has")]
+    [InlineData("is", "is")]
+    [InlineData("as", "as")]
+    public void PluralsAreReducedAndInvariantWordsKept(string word, string singular) {
+        Assert.Equal(singular, PyRevitLibraryIndex.Singular(word));
+    }
+
+    [Theory]
+    [InlineData("new wall", "pyrevit.revit.db.create.create_wall")]
+    [InlineData("add wall", "pyrevit.revit.db.create.create_wall")]
+    [InlineData("all levels", "pyrevit.revit.db.query.find_level")]
+    [InlineData("delete elements", "pyrevit.revit.db.delete.delete_elements")]
+    [InlineData("param value", "pyrevit.revit.db.query.get_param_value")]
+    [InlineData("bounding box", "pyrevit.revit.db.query.get_elements_bounding_box")]
+    [InlineData("get walls", "rpw.db.wall.Wall.get_wall_type")]
+    [InlineData("rename element", "rpw.db.element.Element.name")]
+    [InlineData("walls", "pyrevit.revit.db.create.create_walls")]
+    [InlineData("levels", "pyrevit.revit.db.query.find_level")]
+    [InlineData("categories", "pyrevit.revit.db.query.get_elements_by_categories")]
+    [InlineData("params", "pyrevit.revit.db.query.get_param")]
+    [InlineData("bbox", "pyrevit.revit.db.query.get_elements_bounding_box")]
+    [InlineData("tx", "rpw.db.transaction.Transaction")]
+    public void StopWordsPluralsAndSynonymsFindTheHelper(string query, string expected) {
+        var top = TopNames(query);
+
+        Assert.True(top.Contains(expected), $"{query}: {string.Join(", ", top)}");
+    }
+
+    [Fact]
+    public void AnExactVerbOutranksASynonymVerb() {
+        Assert.Equal("pyrevit.revit.db.query.find_level", TopNames("find level").First());
+    }
+
+    [Fact]
+    public void SynonymGroupsInitializeWithoutDuplicateKeys() {
+        Assert.Null(Record.Exception(() => PyRevitLibraryIndex.Singular("walls")));
+    }
+
+    [Theory]
+    [InlineData("list zzzxyz", "zzzxyz")]
+    [InlineData("get zzzxyz", "zzzxyz")]
+    [InlineData("find zzzxyz", "zzzxyz")]
+    [InlineData("create level zzzqqq", "zzzqqq")]
+    [InlineData("new wall zzzunknownword", "zzzunknownword")]
+    public void AnUnknownWordIsAMissEvenWhenTheVerbMatches(string query, string unknown) {
+        var lookup = PyRevitLibraryIndex.Lookup(query);
+
+        Assert.False(lookup.Value<bool>("found"));
+        Assert.Empty(lookup["matches"]);
+        Assert.True(lookup["near_matches"].Count() <= 5);
+        Assert.Contains(unknown, lookup.Value<string>("note"));
+    }
+
+    [Fact]
+    public void NonAsciiWordsAreNotMangledIntoAsciiFragments() {
+        var lookup = PyRevitLibraryIndex.Lookup("café über 日本語");
+
+        Assert.False(lookup.Value<bool>("found"));
+        Assert.Empty(lookup["matches"]);
+    }
+
+    [Theory]
+    [InlineData("decimal unit")]
+    [InlineData("decimal units")]
+    public void UnitAndUnitsFindTheSameSymbol(string query) {
+        Assert.Contains(TopNames(query), name => name.EndsWith("decimal_symbol", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GetAllWallsRanksWallHelpersAboveGenericGetters() {
+        var top = TopNames("get all walls");
+
+        Assert.Contains("wall", top.First(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("wall", 75)]
+    [InlineData("wall", 100)]
+    [InlineData("pyrevit.revit.db.query", 100)]
+    public void ALimitUpToOneHundredIsAccepted(string query, int limit) {
+        var lookup = PyRevitLibraryIndex.Lookup(query, limit);
+
+        Assert.Equal(limit, lookup.Value<int>("limit"));
+    }
+
+    [Fact]
+    public void ASingleWordKeepsTheExactNameFirstAndAddsTheHelpersNamedAfterIt() {
+        var wall = PyRevitLibraryIndex.Lookup("wall")["matches"].Select(match => match.Value<string>("name")).ToList();
+        var level = PyRevitLibraryIndex.Lookup("level")["matches"].Select(match => match.Value<string>("name")).ToList();
+
+        Assert.EndsWith(".Wall", wall.First(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("pyrevit.revit.db.create.create_wall", wall);
+        Assert.Contains("pyrevit.revit.db.query.find_level", level);
+    }
+
+    /// <summary>
+    /// The plural "attaches" reduces to "attach", so the query finds <c>attach_wall_tops</c>.
+    /// </summary>
+    [Fact]
+    public void AttachesResolvesToAttachWallTops() {
+        var lookup = PyRevitLibraryIndex.Lookup("attaches wall tops");
+
+        Assert.True(lookup.Value<bool>("found"));
+        Assert.Contains(lookup["matches"], match => match.Value<string>("name") == "pyrevit.revit.db.update.attach_wall_tops");
+    }
+
+    [Fact]
+    public void AQualifiedNameReturnsOnlyItsSymbol() {
+        var match = Assert.Single(PyRevitLibraryIndex.Lookup("pyrevit.revit.db.query.find_level")["matches"]);
+
+        Assert.Equal("pyrevit.revit.db.query.find_level", match.Value<string>("name"));
+        Assert.NotNull(match["doc"]);
+    }
+
+    [Fact]
+    public void ANearMatchOnTheUnsafeListKeepsItsTier() {
+        var miss = PyRevitLibraryIndex.Lookup("post_command zzzqqq");
+
+        Assert.False(miss.Value<bool>("found"));
+        var near = miss["near_matches"].Where(entry => entry.Value<string>("name").EndsWith(".post_command", StringComparison.Ordinal)).ToList();
+        Assert.Contains(near, entry => entry.Value<string>("tier") == "deny" && !string.IsNullOrEmpty(entry.Value<string>("warning")));
+    }
+
+    [Fact]
+    public void AMissNamesAtMostFiveUnknownWords() {
+        var miss = PyRevitLibraryIndex.Lookup("zzaa zzbb zzcc zzdd zzee zzff zzgg zzhh");
+        var note = miss.Value<string>("note");
+
+        Assert.False(miss.Value<bool>("found"));
+        Assert.Contains("zzaa, zzbb, zzcc, zzdd, zzee", note);
+        Assert.DoesNotContain("zzff", note);
+        Assert.Contains("and 3 more", note);
+    }
+
+    [Fact]
+    public void AMissIsCompactAndSmallerThanAHit() {
+        var miss = PyRevitLibraryIndex.Lookup("zzz_not_a_real_helper");
+        var hit = PyRevitLibraryIndex.Lookup("find level");
+
+        Assert.False(miss.Value<bool>("found"));
+        Assert.Empty(miss["matches"]);
+        Assert.True(miss["near_matches"].Count() <= 5);
+        Assert.All(miss["near_matches"], near => Assert.Null(near["doc"] ?? near["summary"] ?? near["automation"]));
+        Assert.True(miss.ToString().Length < hit.ToString().Length);
+    }
+
+    [Fact]
+    public void AModuleListingIsPaged() {
+        var first = PyRevitLibraryIndex.Lookup("pyrevit.revit.db.query");
+        var second = PyRevitLibraryIndex.Lookup("pyrevit.revit.db.query", offset: 25);
+        var everything = PyRevitLibraryIndex.Lookup("pyrevit.revit.db.query", limit: 100);
+
+        Assert.Equal(25, first.Value<int>("limit"));
+        Assert.True(first.Value<int>("total") > 25);
+        Assert.Equal(25, first.Value<int>("next_offset"));
+        Assert.True(first.Value<bool>("members_truncated"));
+        Assert.Equal(25, first["members"].Count());
+        var firstNames = first["members"].Select(member => member.Value<string>("name"));
+        Assert.Empty(second["members"].Select(member => member.Value<string>("name")).Intersect(firstNames));
+        Assert.True(first.ToString().Length * 2 < everything.ToString().Length);
+    }
+
+    [Fact]
+    public void SearchMatchesArePaged() {
+        var first = PyRevitLibraryIndex.Lookup("wall", limit: 3);
+        var second = PyRevitLibraryIndex.Lookup("wall", limit: 3, offset: 3);
+
+        Assert.Equal(3, first["matches"].Count());
+        Assert.Equal(3, first.Value<int>("next_offset"));
+        Assert.Empty(second["matches"].Select(match => match.Value<string>("name"))
+            .Intersect(first["matches"].Select(match => match.Value<string>("name"))));
+        Assert.All(second["matches"], match => Assert.Null(match["doc"]));
+    }
+
+    [Theory]
+    [InlineData("pyrevit.revit.db.query", 0, 0)]
+    [InlineData("pyrevit.revit.db.query", 101, 0)]
+    [InlineData("wall", 101, 0)]
+    [InlineData("wall", 10, -1)]
+    public void AnOutOfRangePageIsInvalid(string query, int limit, int offset) {
+        var error = Assert.Throws<AgentClientException>(() => PyRevitLibraryIndex.Lookup(query, limit, offset));
+
+        Assert.Equal("invalid_params", error.Code);
+    }
+
+    private static readonly (string Query, string Expected)[] Benchmark = {
+        ("new wall", "pyrevit.revit.db.create.create_wall"),
+        ("add wall", "pyrevit.revit.db.create.create_wall"),
+        ("create walls", "pyrevit.revit.db.create.create_walls"),
+        ("new wall height", "pyrevit.revit.db.create.create_wall"),
+        ("all levels", "pyrevit.revit.db.query.find_level"),
+        ("find level", "pyrevit.revit.db.query.find_level"),
+        ("delete elements", "pyrevit.revit.db.delete.delete_elements"),
+        ("remove elements", "pyrevit.revit.db.delete.delete_elements"),
+        ("param value", "pyrevit.revit.db.query.get_param_value"),
+        ("set parameter value", "pyrevit.revit.db.update.update_param_value"),
+        ("bounding box", "pyrevit.revit.db.query.get_elements_bounding_box"),
+        ("how to create a sheet", "pyrevit.revit.db.create.create_sheet"),
+        ("list all sheets", "pyrevit.revit.db.query.get_sheets"),
+        ("load family", "pyrevit.revit.db.create.load_family"),
+        ("load fam", "pyrevit.revit.db.create.load_family"),
+        ("family symbol", "pyrevit.revit.db.query.find_family_symbol"),
+        ("section box", "pyrevit.revit.db.update.set_section_box"),
+        ("pick elements", "pyrevit.revit.selection.pick_elements"),
+        ("current selection", "rpw.ui.selection.Selection"),
+        ("create room", "pyrevit.revit.db.create.create_room"),
+        ("worksets", "pyrevit.revit.db.query.find_workset"),
+        ("view by name", "pyrevit.revit.db.query.get_view_by_name"),
+        ("create 3d view", "pyrevit.revit.db.create.create_3d_view"),
+        ("place family instance", "pyrevit.revit.db.create.place_family_instance"),
+        ("new floor", "pyrevit.revit.db.create.create_floor"),
+    };
+
+    [Fact]
+    public void NaturalLanguageQueriesFindTheirHelperInTheTopFive() {
+        var misses = Benchmark
+            .Select(entry => (entry.Query, entry.Expected, Top: TopNames(entry.Query)))
+            .Where(entry => !entry.Top.Contains(entry.Expected))
+            .Select(entry => $"{entry.Query}: {string.Join(", ", entry.Top)}")
+            .ToList();
+
+        Assert.Empty(misses);
     }
 }

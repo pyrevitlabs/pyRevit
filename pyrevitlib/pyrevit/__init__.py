@@ -604,7 +604,17 @@ _EXEC_PARAMS_NOT_SET = object()
 
 
 def _get_execution_scope_value(name):
-    frame = sys._getframe(1)
+    """Return ``name`` from the nearest calling script scope, or the not-set marker.
+
+    A frame qualifies when its globals hold both ``__scriptruntime__`` and ``name``.
+    The marker is also returned when no frame qualifies (a call re-entering from
+    .NET or another thread) and when ``sys._getframe`` is missing or raises
+    ``ValueError``.
+    """
+    try:
+        frame = sys._getframe(1)
+    except (AttributeError, ValueError):
+        return _EXEC_PARAMS_NOT_SET
     while frame:
         scope = frame.f_globals
         if "__scriptruntime__" in scope and name in scope:

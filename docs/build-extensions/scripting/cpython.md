@@ -26,23 +26,11 @@ CPython scripts are always read using UTF-8 encoding. There is no need to provid
 
 **RE**  [https://github.com/pyrevitlabs/pyRevit/issues/686](https://github.com/pyrevitlabs/pyRevit/issues/686)
 
-If you want to use CPython and pythonnet to implement any Revit API's .NET interface (for example: `Autodesk.Revit.DB.ISelectionFilter` in order to use with `Autodesk.Revit.UI.Selection.PickObject`), you must specify `__namespace__` attribute on the derived class
-
-Additionally, your `__namespace__` must be different each time you run your script, otherwise you will get an exception as shown below  
-Source [Implement a C# Interface in Python for .NET](https://stackoverflow.com/a/50462691)
-
-```text
-CPython Traceback:
-TypeError : Duplicate type name within an assembly.
-```
-
- You can use the pyRevit execution id for this purpose since it is unique for every execution.
+pythonnet generates a .NET type for a Python class that implements a Revit API interface (for example: `Autodesk.Revit.DB.ISelectionFilter` in order to use with `Autodesk.Revit.UI.Selection.PickObject`), so Revit can call its methods. Set `__namespace__` on the class to a fixed string literal that is specific to your script:
 
 ```python
-from pyrevit import EXEC_PARAMS
-
 class CategoriesFilter(Selection.ISelectionFilter):
-    __namespace__ = EXEC_PARAMS.exec_id
+    __namespace__ = "myextension.categories_filter"
 
     def __init__(self, names):
         self.names = names
@@ -54,6 +42,13 @@ class CategoriesFilter(Selection.ISelectionFilter):
         return False
 ```
 
+- **Fixed value.** Running the script again, or reloading a module that defines the class, reuses the generated type, or generates a second one next to it when the class's members changed. Neither raises an error. Classes with the same namespace, name and members share one type, even across scripts, so pick a namespace specific to your script.
+- **No per-run value.** A value such as `EXEC_PARAMS.exec_id` makes pythonnet generate a new type on every run and keep it until Revit closes.
+- **Literal.** The `CLR-NAMESPACE` check of `pipenv run check-py3` flags a class that implements a callback interface such as `ISelectionFilter` or `IExternalEventHandler` without a string literal, see [Differences between engines](../../pyrevit-style.md#differences-between-engines). A class that implements only interfaces works without `__namespace__` too: pythonnet names its namespace after the module and keys the type by the script file.
+- **Derived from a .NET class.** A class that derives from a .NET class, not only from interfaces, must set `__namespace__`. Without it, .NET callers get the base class's behavior and never reach your overrides.
+
+For the mechanism, see [Forms across Python engines](../../architecture.md#forms-across-python-engines).
+
 ## Differences from IronPython
 
 - **One interpreter per Revit session.** The interpreter starts with the first CPython command and stays up until Revit closes. Reloading pyRevit does not restart it, so modules already in `sys.modules` survive a reload, also with `engine: clean`.
@@ -61,3 +56,6 @@ class CategoriesFilter(Selection.ISelectionFilter):
 - **No named indexers.** pythonnet does not support `element.Parameter[...]` or `element.Geometry[options]`. Call `element.get_Parameter(...)` and `element.get_Geometry(options)`.
 - **Interface-typed values.** A property typed as an interface returns the interface, not the concrete class. Read the object's `__implementation__` attribute to get the concrete object.
 - **Module search paths.** The engine adds every folder in the `PYTHONPATH` environment variable to `sys.path`.
+- **Handled events.** A `Button.Click` inside a `DataTemplate` runs after the handlers of the elements between it and the window, except inside a `ContextMenu` or `ToolTip`, where the handler attaches to the element itself. Bubbling mouse and key events with a preview counterpart keep the IronPython order. A `Preview*` handler inside a template runs at the window root, before handlers on intermediate ancestors, and still runs when one of the elements between it and the window marks the event handled; on IronPython it runs on the element after them and never runs once one has. See [Forms across Python engines](../../architecture.md#forms-across-python-engines).
+- **Object equality.** Plain class instances and namedtuples passed to .NET `object` targets are proxied, which decides how they compare. See [Forms across Python engines](../../architecture.md#forms-across-python-engines).
+- **Equal items.** With equal items in a source, `SelectedItem` can resolve to a different index on CPython than on IronPython, depending on the source type and on whether `SelectedItem` is set before `ItemsSource`. Set `SelectedIndex`, or avoid equal items, when the position matters. CPython cannot select a `list`, `dict` or `set` held in a .NET `List` or `ObservableCollection`: it raises `TypeError`.

@@ -56,6 +56,19 @@ namespace pyRevitExtensionParser
         public string MinRevitVersion { get; set; }
         public string MaxRevitVersion { get; set; }
         public bool IsBeta { get; set; }
+
+        /// <summary>
+        /// Whether this ribbon button also gets an item in Revit's right-click menu, from the
+        /// <c>context_menu</c> key. Ignored for bundles inside a <c>.contextmenu</c> bundle.
+        /// </summary>
+        public bool InContextMenu { get; set; }
+
+        /// <summary>
+        /// The flyout title from the <c>context_menu</c> key, or null for a flyout named after the
+        /// button's tab.
+        /// </summary>
+        public string ContextMenuTitle { get; set; }
+
         public bool Collapsed { get; set; }
         public bool ShowText { get; set; } = true;
         public bool InheritIcon { get; set; } = true;

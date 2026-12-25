@@ -242,6 +242,20 @@ def filter_curves(elements, view_specific=None, room_sep_only=False):
         return [x for x in filtered_elements if x.ViewSpecific == view_specific]
 
 
+def is_grouped(curve_element):
+    return curve_element.GroupId != DB.ElementId.InvalidElementId
+
+
+def build_report(del_count, grouped_count):
+    if del_count > 0:
+        report = "{} lines were removed.".format(del_count)
+    else:
+        report = "Pretty clean! No lines were removed."
+    if grouped_count > 0:
+        report += "\n\n{} lines in groups were skipped.".format(grouped_count)
+    return report
+
+
 def ask_for_curve_type():
     # ask user for options and process
     options = ["All Lines", "Detail Lines", "Model Lines", "Room Separators"]
@@ -263,10 +277,14 @@ def overkill_curves(
 ):
     # collect comparison info on each detail-lines geomtery
     cgroup_collection = CurveGroupCollection(include_style=include_style)
+    grouped_count = 0
     for curve_element in filter_curves(
         curve_elements, view_specific=view_specific, room_sep_only=room_sep_only
     ):
-        cgroup_collection.extend(curve_element)
+        if is_grouped(curve_element):
+            grouped_count += 1
+        else:
+            cgroup_collection.extend(curve_element)
 
     del_count = 0
     with revit.Transaction("Overkill", swallow_errors=True):
@@ -274,10 +292,7 @@ def overkill_curves(
         for cgroup in cgroup_collection:
             del_count += cgroup.overkill(doc=revit.doc)
 
-    if del_count > 0:
-        forms.alert("{} lines were removed.".format(del_count))
-    else:
-        forms.alert("Pretty clean! No lines were removed.")
+    forms.alert(build_report(del_count, grouped_count))
 
 
 selected_curves = filter_curves(revit.get_selection())

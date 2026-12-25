@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_scope">选择搜索范围：</sys:String>
+    <sys:String x:Key="option_current_view">在当前视图中</sys:String>
+    <sys:String x:Key="option_model">在模型中</sys:String>
+    <sys:String x:Key="report_title">链接和导入的 DWG 文件</sys:String>
+    <sys:String x:Key="table_linked">链接的 DWG</sys:String>
+    <sys:String x:Key="table_imported">导入的 DWG</sys:String>
+    <sys:String x:Key="column_name">DWG 名称</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_creator">创建者</sys:String>
+    <sys:String x:Key="column_workset">工作集</sys:String>
+    <sys:String x:Key="column_level">标高</sys:String>
+    <sys:String x:Key="column_offset">相对标高的偏移</sys:String>
+    <sys:String x:Key="no_cad_in_view">当前视图中没有以“仅当前视图”放置的 DWG 文件。</sys:String>
+    <sys:String x:Key="no_cad_in_model">模型中没有链接或导入的 DWG 文件。</sys:String>
+</ResourceDictionary>

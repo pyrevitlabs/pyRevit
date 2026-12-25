@@ -453,6 +453,18 @@ namespace pyRevitExtensionParser
         public bool IsBeta { get; set; }
 
         /// <summary>
+        /// Gets or sets whether a ribbon button also gets an item in Revit's right-click menu
+        /// (<c>context_menu</c> key, Revit 2025 and newer).
+        /// </summary>
+        public bool InContextMenu { get; set; }
+
+        /// <summary>
+        /// Gets or sets the right-click menu flyout the item goes in, or null for a flyout named after
+        /// the button's tab. Only meaningful when <see cref="InContextMenu"/> is true.
+        /// </summary>
+        public string ContextMenuTitle { get; set; }
+
+        /// <summary>
         /// Gets or sets whether this component should appear collapsed by default.
         /// </summary>
         public bool Collapsed { get; set; }

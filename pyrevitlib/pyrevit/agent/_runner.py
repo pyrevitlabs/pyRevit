@@ -444,7 +444,10 @@ class _WorkspaceLoopGuard(object):
 
     def load_module(self, fullname):
         filename, is_package = self._locate(fullname, self._paths.pop(fullname, None))
-        module = types.ModuleType(fullname)
+        module = sys.modules.get(fullname)
+        created = module is None
+        if created:
+            module = types.ModuleType(fullname)
         module.__file__ = filename
         module.__loader__ = self
         if is_package:
@@ -456,7 +459,8 @@ class _WorkspaceLoopGuard(object):
         try:
             self.exec_module(module)
         except BaseException:
-            sys.modules.pop(fullname, None)
+            if created:
+                sys.modules.pop(fullname, None)
             raise
         return module
 
@@ -1211,7 +1215,7 @@ def run(context):
         ``workspace`` folder get the same loop rewrite through an import hook
         (:class:`_WorkspaceLoopGuard`) that lives only as long as the run.
         On IronPython, a run with no trace function
-        (see ``docs/agent-runtime.md``) has no check outside loop headers, so
+        (see ``docs/agents/scripts.md``) has no check outside loop headers, so
         a callback passed to ``map``, ``filter`` or ``sorted`` over an endless
         iterable is not stopped.
 
@@ -1232,7 +1236,7 @@ def run(context):
 
     Warning:
         When ``context.Reckless`` is true (``[agent] reckless``, see
-        ``docs/agent-runtime.md``), none of the above applies: the source is
+        ``docs/agents/approval.md``), none of the above applies: the source is
         compiled as submitted, no watchdog starts, no trace function is
         installed, and ``context.TimeoutSeconds`` is not enforced at all, so a
         runaway loop blocks Revit until the process is ended. Transactions
@@ -2232,7 +2236,7 @@ def warm_up():
     """Run a small script through :func:`run` so the first agent run finds the runner ready.
 
     The agent host calls this once per session load, after the first request
-    an agent sends (see ``docs/agent-runtime.md``). The script goes through
+    an agent sends (see ``docs/agent-runtime-guard.md``). The script goes through
     source rewriting, compilation, loop guards, transaction recording, the
     watchdog, result serialization and the rollback scan, against a context
     with no Revit application: it reads no document, starts no transaction

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Windows;
 using System.Windows.Threading;
 using Python.Runtime;
 using Dispatcher = System.Windows.Threading.Dispatcher;
@@ -14,7 +16,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Properties are a dict's string keys, or otherwise namedtuple fields, instance attributes and class
+    /// Properties are a dict's string keys, also reachable as <c>{Binding [key]}</c> through the
+    /// string indexer, or otherwise namedtuple fields, instance attributes and class
     /// <c>property</c>s; any other attribute, including ones served by <c>__getattr__</c>, is
     /// found when a binding path names it. Values are converted by type, so triggers, sorting
     /// and converters see CLR <see cref="bool"/>, <see cref="int"/>, <see cref="double"/> and
@@ -34,15 +37,20 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             new Dictionary<IntPtr, WeakReference<PythonObjectProxy>>();
         private static int pruneAt = 256;
 
+        internal const string IndexerClrName = "DictKeys";
+
         private readonly PyObject source;
         private readonly IntPtr handle;
         private readonly bool isDict;
         private bool? hashable;
+        private const int MaxNotifyRounds = 4;
+        private readonly HashSet<string> notifying = new HashSet<string>();
+        private readonly HashSet<string> changedWhileNotifying = new HashSet<string>();
 
-        private PythonObjectProxy(PyObject source) {
+        private PythonObjectProxy(PyObject source, bool isDict) {
             this.source = source;
             handle = source.Handle;
-            isDict = PyDict.IsDictType(source);
+            this.isDict = isDict;
         }
 
         PyObject IPythonValue.Source => source;
@@ -56,15 +64,19 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         public event PropertyChangedEventHandler PropertyChanged;
 
         /// <summary>Returns the live proxy for <paramref name="source"/>, creating it if needed.</summary>
-        /// <remarks>Requires the GIL. Takes ownership of <paramref name="source"/>.</remarks>
+        /// <remarks>
+        /// Requires the GIL. Takes ownership of <paramref name="source"/>. Invariant: no Python code runs
+        /// under the registry lock, which another GIL holder may be waiting for.
+        /// </remarks>
         internal static PythonObjectProxy For(PyObject source) {
+            var isDict = PythonBinding.IsDict(source);
             lock (Live) {
                 var key = source.Handle;
                 if (Live.TryGetValue(key, out var weak) && weak.TryGetTarget(out var existing)) {
                     source.Dispose();
                     return existing;
                 }
-                var proxy = new PythonObjectProxy(source);
+                var proxy = new PythonObjectProxy(source, isDict);
                 Live[key] = new WeakReference<PythonObjectProxy>(proxy);
                 if (Live.Count >= pruneAt)
                     Prune();
@@ -83,6 +95,20 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             pruneAt = Math.Max(256, Live.Count * 2);
         }
 
+        /// <summary>Reads or writes a dict key by name, so <c>{Binding [key]}</c> paths work.</summary>
+        /// <remarks>
+        /// Only dict proxies have keys: a non-dict proxy reads as null and ignores writes. A missing
+        /// key reads as null; a write creates the key and raises <c>Item[]</c>.
+        /// </remarks>
+        [IndexerName(IndexerClrName)]
+        public object this[string name] {
+            get => isDict ? GetAttribute(name) : null;
+            set {
+                if (isDict)
+                    SetAttribute(name, value);
+            }
+        }
+
         internal object GetAttribute(string name) {
             return TryGetAttribute(name, out var value) ? value : null;
         }
@@ -95,6 +121,10 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             using (Py.GIL()) {
                 PyObject python;
                 try {
+                    if (isDict && !HasKey(name)) {
+                        value = null;
+                        return false;
+                    }
                     python = isDict ? source.GetItem(name) : source.GetAttr(name);
                 }
                 catch (PythonException ex) {
@@ -109,25 +139,73 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
             }
         }
 
+        private bool HasKey(string name) {
+            using (var sample = new PyDict())
+            using (var dictType = sample.GetPythonType())
+            using (var key = new PyString(name))
+            using (var present = dictType.InvokeMethod("__contains__", source, key))
+                return present.IsTrue();
+        }
+
         private static bool IsMissingAttribute(PythonException error) {
             var type = error.Type?.Name;
             return type == "AttributeError" || type == "KeyError";
         }
 
+        /// <summary>Writes an attribute or key and notifies its listeners.</summary>
+        /// <remarks>
+        /// Invariant: a write made while the same name is being notified does not start a nested
+        /// notification, which would loop between a selection control and its items binding. When
+        /// such a write changed the value, the outer call notifies once more after its listeners
+        /// have run, at most <c>MaxNotifyRounds</c> times in total.
+        /// </remarks>
         internal void SetAttribute(string name, object value) {
+            var reentrant = notifying.Contains(name);
             using (Py.GIL()) {
                 var python = PythonBinding.ToPython(value);
                 try {
+                    var changed = !reentrant || Differs(name, python);
                     if (isDict)
                         source.SetItem(name, python);
                     else
                         source.SetAttr(name, python);
+                    if (reentrant && changed)
+                        changedWhileNotifying.Add(name);
                 }
                 finally {
                     PythonBinding.Release(value, python);
                 }
             }
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            if (reentrant)
+                return;
+            notifying.Add(name);
+            try {
+                for (var round = 0; round < MaxNotifyRounds; round++) {
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+                    if (isDict)
+                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
+                    if (!changedWhileNotifying.Remove(name))
+                        break;
+                }
+            }
+            finally {
+                notifying.Remove(name);
+                changedWhileNotifying.Remove(name);
+            }
+        }
+
+        private bool Differs(string name, PyObject next) {
+            try {
+                if (isDict && !HasKey(name))
+                    return true;
+                using (var current = isDict ? source.GetItem(name) : source.GetAttr(name))
+                using (var currentType = current.GetPythonType())
+                using (var nextType = next.GetPythonType())
+                    return !currentType.Equals(nextType) || !current.Equals(next);
+            }
+            catch (PythonException) {
+                return true;
+            }
         }
 
         /// <summary>Returns the Python <c>str()</c> of the object, which WPF shows by default.</summary>
@@ -283,8 +361,15 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
 
         public override PropertyDescriptor Find(string name, bool ignoreCase) {
             var found = base.Find(name, ignoreCase);
-            if (found != null || string.IsNullOrEmpty(name) || !owner.TryGetAttribute(name, out var value))
+            if (found != null || string.IsNullOrEmpty(name))
                 return found;
+            if (!owner.TryGetAttribute(name, out var value)) {
+                if (name != PythonObjectProxy.IndexerClrName)
+                    return null;
+                found = new PythonPropertyDescriptor(owner, name, true);
+                Add(found);
+                return found;
+            }
             found = new PythonPropertyDescriptor(owner, name, value);
             Add(found);
             return found;
@@ -296,9 +381,14 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
         private Type propertyType;
         private object pending;
         private bool hasPending;
+        private readonly bool unsetWhenMissing;
 
         internal PythonPropertyDescriptor(PythonObjectProxy owner, string name) : base(name, null) {
             this.owner = owner;
+        }
+
+        internal PythonPropertyDescriptor(PythonObjectProxy owner, string name, bool unsetWhenMissing) : this(owner, name) {
+            this.unsetWhenMissing = unsetWhenMissing;
         }
 
         internal PythonPropertyDescriptor(PythonObjectProxy owner, string name, object value) : this(owner, name) {
@@ -341,6 +431,8 @@ namespace PyRevitLabs.PyRevit.Forms.Binding {
                 Release();
                 return held;
             }
+            if (unsetWhenMissing && component is PythonObjectProxy bag)
+                return bag.TryGetAttribute(Name, out var present) ? present : DependencyProperty.UnsetValue;
             var value = (component as PythonObjectProxy)?.GetAttribute(Name);
             if (propertyType == null && ReferenceEquals(component, owner))
                 propertyType = TypeOf(value);

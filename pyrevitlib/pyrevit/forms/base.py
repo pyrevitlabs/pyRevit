@@ -70,8 +70,9 @@ def set_data_context(control, model):
 
     Forms adapt their own ``DataContext`` automatically. Under CPython a Python
     model assigned straight to a child control's ``DataContext`` reaches WPF as
-    a plain object: bindings read it once and TwoWay edits are lost. Use this
-    helper for child controls instead.
+    a plain object: bindings read it once and TwoWay edits are lost, and a
+    ``dict`` read through ``{Binding [key]}`` can crash Revit. Use this helper
+    for child controls instead.
 
     Args:
         control (object): A WPF element, or a pyRevit form.

@@ -7,6 +7,8 @@ import types
 import unittest
 from pathlib import Path
 
+import pytest
+
 
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Integration"
@@ -24,16 +26,57 @@ PROBE_PATH = os.path.join(
 
 
 class _Event(object):
+    """Revit's DocumentChanged event, shared by every Application wrapper."""
+
     def __init__(self):
         self.handlers = []
 
+
+class _EventBinding(object):
+    """``application.DocumentChanged`` as CPython exposes it (#4426).
+
+    pythonnet files a handler under the wrapper it was added through, so
+    ``-=`` through any other wrapper raises.
+    """
+
+    def __init__(self, event):
+        self._event = event
+        self._added = []
+
     def __iadd__(self, handler):
-        self.handlers.append(handler)
+        self._event.handlers.append(handler)
+        self._added.append(handler)
         return self
 
     def __isub__(self, handler):
-        self.handlers.remove(handler)
+        if handler not in self._added:
+            raise ValueError("unknown event handler")
+        self._added.remove(handler)
+        self._event.handlers.remove(handler)
         return self
+
+
+class _EventInfo(object):
+    """A CLR ``EventInfo``: add and remove act on the event itself."""
+
+    def __init__(self, event):
+        self._event = event
+
+    def AddEventHandler(self, source, handler):
+        self._event.handlers.append(handler)
+
+    def RemoveEventHandler(self, source, handler):
+        self._event.handlers.remove(handler)
+
+
+class _Application(object):
+    def __init__(self, event):
+        self._event = event
+        self.DocumentChanged = _EventBinding(event)
+
+    def GetType(self):
+        infos = {"DocumentChanged": _EventInfo(self._event)}
+        return types.SimpleNamespace(GetEvent=infos.get)
 
 
 class _FailureMessages(object):
@@ -76,11 +119,16 @@ class _ChangedArgs(object):
 
 class _FakeDoc(object):
     def __init__(self, effects):
-        self.Application = types.SimpleNamespace(DocumentChanged=_Event())
+        self.document_changed = _Event()
         self.effects = effects
         self.existing = set(effects)
         self.pending = []
         self._group_snapshot = None
+
+    @property
+    def Application(self):
+        """Return a new wrapper on every access, as Revit does."""
+        return _Application(self.document_changed)
 
     def Equals(self, other):
         return other is self
@@ -94,7 +142,7 @@ class _FakeDoc(object):
         self.pending.append(element_id)
 
     def _fire(self, args):
-        for handler in list(self.Application.DocumentChanged.handlers):
+        for handler in list(self.document_changed.handlers):
             handler(None, args)
 
     def commit(self, preprocessor):
@@ -478,19 +526,21 @@ class FindUnusedTests(unittest.TestCase):
         recorder.record(None, _ChangedArgs(other, [5], [6], []))
         self.assertFalse(recorder.changed)
 
+    @pytest.mark.regression
     def test_handler_is_removed_after_checking(self):
         """Unsubscribe from DocumentChanged after a normal run."""
         doc = _FakeDoc({10: {"deleted": [10]}})
         self.probe.find_unused(doc, [self._candidate(10)])
-        self.assertEqual(doc.Application.DocumentChanged.handlers, [])
+        self.assertEqual(doc.document_changed.handlers, [])
 
+    @pytest.mark.regression
     def test_handler_is_removed_when_a_check_raises(self):
         """Unsubscribe from DocumentChanged even when checking raises."""
         doc = _FakeDoc({10: {"deleted": [10]}})
         progress = types.SimpleNamespace(cancelled=False, update_progress=_raise)
         with self.assertRaises(RuntimeError):
             self.probe.find_unused(doc, [self._candidate(10)], progress_bar=progress)
-        self.assertEqual(doc.Application.DocumentChanged.handlers, [])
+        self.assertEqual(doc.document_changed.handlers, [])
 
     def test_cancelled_progress_stops_checking(self):
         """Stop at the candidate where the progress bar was cancelled."""
@@ -807,7 +857,7 @@ class PurgeTests(unittest.TestCase):
             self.probe._delete_and_roll_back = original
         self.assertEqual([x.element_id for x in result], [11])
         self.assertIn("transaction group refused", self.probe.logger.debug_calls[0])
-        self.assertEqual(doc.Application.DocumentChanged.handlers, [])
+        self.assertEqual(doc.document_changed.handlers, [])
 
     def test_line_style_counts_as_purged_once_its_graphics_style_is_gone(self):
         """Confirm a line style is purged through its graphics style."""
@@ -817,6 +867,35 @@ class PurgeTests(unittest.TestCase):
         )
         self.assertEqual(candidate.witness_id, 6)
         self.assertEqual(self.probe.purge(doc, [candidate]), ([candidate], []))
+
+
+class HasCentralTests(unittest.TestCase):
+    """Check when the probe treats a document as attached to a central."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the probe once with the pyrevit and Revit stubs."""
+        cls.probe = _load_probe()
+
+    def _has_central(self, **flags):
+        return self.probe.has_central(types.SimpleNamespace(**flags))
+
+    def test_workshared_attached_has_central(self):
+        """Report a central for a workshared, attached document."""
+        self.assertTrue(self._has_central(IsWorkshared=True, IsDetached=False))
+        self.assertTrue(self._has_central(IsWorkshared=True))
+
+    def test_not_workshared_has_no_central(self):
+        """Report none for a non-workshared document."""
+        self.assertFalse(self._has_central(IsWorkshared=False, IsDetached=False))
+
+    def test_detached_has_no_central(self):
+        """Report none for a detached document."""
+        self.assertFalse(self._has_central(IsWorkshared=True, IsDetached=True))
+
+    def test_missing_flags_have_no_central(self):
+        """Treat a document without the flags as having no central."""
+        self.assertFalse(self._has_central())
 
 
 if __name__ == "__main__":

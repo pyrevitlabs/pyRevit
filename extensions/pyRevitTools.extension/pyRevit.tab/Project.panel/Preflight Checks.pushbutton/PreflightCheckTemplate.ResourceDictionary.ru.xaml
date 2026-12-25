@@ -5,4 +5,8 @@
     <system:String x:Key="ExtensionLabel">Расширение</system:String>
     <system:String x:Key="SelectPreflightCheckTitle">Выбрать предварительную проверку</system:String>
     <system:String x:Key="RunCheckButton">Запустить проверку</system:String>
+    <system:String x:Key="ConfigCsvPickerTitle">Выберите CSV-файл с GUID критических предупреждений</system:String>
+    <system:String x:Key="ConfigExportQuestion">Экспортировать собранные данные в CSV-файл?</system:String>
+    <system:String x:Key="ConfigExportTitle">Экспорт данных</system:String>
+    <system:String x:Key="ConfigExportFolderTitle">Выберите папку для собранных данных</system:String>
 </ResourceDictionary>

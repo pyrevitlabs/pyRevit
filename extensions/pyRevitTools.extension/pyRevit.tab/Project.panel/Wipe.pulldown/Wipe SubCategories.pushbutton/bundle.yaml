@@ -8,12 +8,15 @@ title:
   de_de: Lösche best. Unterkategorien
   pt_br: Remover Subcategorias
 tooltip:
-  en_us: Reset all model categories and subcategories back to default
-  ko: 모든 모델 카테고리와 하위 카테고리를 기본값으로 재설정합니다
-  fr_fr: Réinitialise toutes les catégories et sous-catégories
-  ru: Сбрасывает все категории и подкатегории моделей до значений по умолчанию.
-  chinese_s: 将所有模型类别和子类别重置为默认状态
-  es_es: Restablecer todas las categorías y subcategorías del modelo a los valores predeterminados
-  de_de: >-
-    Diese Skript löscht die ausgewählten Unterkategorien aus dem Modell. Damit können also auch Linienstile und Unterkategorien von geladen Familien gelöscht werden! Nach der Bestätigung der Warnmeldung erscheint ein Auswahldialog, in dem man  die Unterkategorien auswählen kann, die gelöscht werden sollen.
-  pt_br: Redefinir todas as categorias e subcategorias do modelo para o padrão
+  en_us: Delete the subcategories you pick from a list of every subcategory that is not built into Revit, line styles and the subcategories of loaded families included. You are warned and asked to confirm twice; a table lists the result.
+  ko: Revit에 기본 제공되지 않는 모든 하위 카테고리(선 스타일 및 로드된 패밀리의 하위 카테고리 포함) 목록에서 선택한 하위 카테고리를 삭제합니다. 경고와 두 번의 확인을 거치며, 결과는 표로 표시됩니다.
+  fr_fr: Supprimer les sous-catégories choisies dans la liste de toutes les sous-catégories qui ne sont pas intégrées à Revit, y compris les styles de ligne et les sous-catégories des familles chargées. Un avertissement et deux confirmations précèdent la suppression ; un tableau donne le résultat.
+  ru: Удалить подкатегории, выбранные в списке всех подкатегорий, не встроенных в Revit, включая стили линий и подкатегории загруженных семейств. Перед удалением выводится предупреждение и дважды запрашивается подтверждение; таблица показывает результат.
+  chinese_s: 删除从列表中选取的子类别。列表包含所有非 Revit 内置的子类别，包括线样式和已载入族的子类别。删除前会给出警告并要求确认两次；表格列出结果。
+  es_es: Eliminar las subcategorías elegidas en una lista de todas las subcategorías que no vienen integradas en Revit, incluidos los estilos de línea y las subcategorías de las familias cargadas. Hay una advertencia y dos confirmaciones; una tabla muestra el resultado.
+  de_de: Die aus einer Liste gewählten Unterkategorien löschen. Die Liste enthält jede Unterkategorie, die nicht in Revit integriert ist, auch Linienstile und Unterkategorien geladener Familien. Es gibt eine Warnung und zwei Rückfragen; eine Tabelle zeigt das Ergebnis.
+  pt_br: Excluir as subcategorias escolhidas em uma lista de todas as subcategorias que não são internas do Revit, incluindo estilos de linha e subcategorias de famílias carregadas. Há um aviso e duas confirmações; uma tabela mostra o resultado.
+context:
+  any:
+    - doc-project
+    - doc-family

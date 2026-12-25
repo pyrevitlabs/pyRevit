@@ -77,4 +77,35 @@ public class CPythonEngineSourceTests {
                 body, "using (CrtLocale.Preserve(CrtLocale.LcCtype))", "PythonEngine.Initialize()"),
             "PythonEngine.Initialize() must run inside using (CrtLocale.Preserve(CrtLocale.LcCtype))");
     }
+
+    /// <summary>
+    /// A DesktopConnector load failure can cut <c>PythonEngine.Initialize</c> short after the
+    /// runtime is marked initialized, leaving <c>clr</c> without <c>_available_namespaces</c>
+    /// (pyRevit#4110). The engine must repair the module in that catch, with the
+    /// <c>clr.AddReference</c> call whose sync
+    /// <see cref="CPythonInterpreterLifecycleTests.ClrAddReference_RestoresTheNamespaceSyncAPartialInitSkipped"/>
+    /// pins, and must not let the repair throw.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void PartialInit_AfterADesktopConnectorFailure_ResyncsTheClrModule() {
+        string start = CSharpSource.MemberBody(
+            CSharpSource.CPythonEngine, "public override void Start(ref ScriptRuntime runtime)");
+        string resync = CSharpSource.MemberBody(
+            CSharpSource.CPythonEngine, "private static void CompleteClrModuleSync()");
+
+        Assert.True(
+            CSharpSource.IsInBlockOf(start, "if (!PythonEngine.IsInitialized)", "CompleteClrModuleSync();"),
+            "the clr re-sync must stay inside the interpreter bring-up");
+        Assert.True(
+            CSharpSource.IsInBlockOf(start, "catch (Exception ex) when (", "CompleteClrModuleSync();"),
+            "the clr re-sync must run in the DesktopConnector catch");
+        Assert.Contains("clr.AddReference('System')", CSharpSource.CPythonEngine, StringComparison.Ordinal);
+        Assert.True(
+            CSharpSource.IsInBlockOf(resync, "try", "PythonEngine.Exec("),
+            "the re-sync must not throw out of the engine start");
+        Assert.True(
+            CSharpSource.IsInBlockOf(resync, "try", "Py.Import("),
+            "reading the clr module back must not throw out of the engine start");
+    }
 }

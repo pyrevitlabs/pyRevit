@@ -46,7 +46,7 @@ def _load_shell():
         )
 
     try:
-        framework.add_reference_to_file(shell_path)
+        framework.clr.AddReference(framework.Assembly.LoadFrom(shell_path))
     except Exception as load_error:
         mlogger.exception("Failed to load Python Shell assembly")
         forms.alert(

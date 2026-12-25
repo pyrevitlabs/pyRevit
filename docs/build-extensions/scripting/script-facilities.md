@@ -89,7 +89,7 @@ proj_bg_fill_pattern_visibility = true
 ...
 ```
 
-If multiple parameters of different types have to be configured, the `settings_window` library can be used to avoid having to build a UI for that. It will dynamically generate a window based on the chosen setting types. Currently the following types are supported:
+If multiple parameters of different types have to be configured, the `settings_window` library can be used to avoid having to build a UI for that. It will dynamically generate a window based on the chosen setting types. The following types are supported:
 
 ```text
 "bool", "choice", "int", "float", "string", "color", "folder", or "file"

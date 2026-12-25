@@ -9,7 +9,6 @@ extensions/*
 !extensions/pyRevitTools.extension/
 !extensions/pyRevitTutor.extension/
 !extensions/extensions.json
-!extensions/README.md
 !extensions/pyRevitBundlesCreatorExtension.extension/
 # Generated product binaries (build locally or download from CI artifacts)
 bin/
@@ -22,18 +21,12 @@ dev/**/packages
 **/dev/**/bin
 **/dev/pyRevitLabs/TestResults/
 
-# ignore sphinx build files
-docs/_*
-!docs/_static
-
 # ignore standard python and os temp files
 __py*
-*.db
+*.pyc
+Thumbs.db
 .DS_Store
 Icon?
-
-# ignore sphinx files
-*.pyc
 
 # ignore local config file
 *.ini
@@ -47,15 +40,11 @@ release/Prerequisites/*
 dist/
 *.back*.aip
 
-# ignore linter configs
-.vscode/.ropeproject/*
-!.vscode/.ropeproject/config.py
-
-# resilio sync
-.sync
+# editor settings
+.idea
+.vscode/settings.json
 
 # misc
-.idea
 site/
 *.pdb
 *.deps.json
@@ -65,8 +54,8 @@ bin/**/*.xml
 *.dylib
 
 # claude
-.claude
-.vscode/settings.json
+.claude/*
+!.claude/rules/
 
 # build bin (modular pipelines)
 build/bin/*
