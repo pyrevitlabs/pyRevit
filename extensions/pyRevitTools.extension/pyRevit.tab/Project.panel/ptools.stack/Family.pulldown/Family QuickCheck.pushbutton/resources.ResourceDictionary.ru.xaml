@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_title">Выберите семейства для проверки</sys:String>
+    <sys:String x:Key="select_button">Проверить</sys:String>
+    <sys:String x:Key="no_families">В этой модели нет редактируемых семейств для проверки.</sys:String>
+    <sys:String x:Key="window_title">Быстрая проверка семейств (ошибок: {}, предупреждений: {})</sys:String>
+    <sys:String x:Key="summary_checked">Проверено семейств: {}.</sys:String>
+    <sys:String x:Key="summary_errors">Не удалось открыть семейств: {}; они могут быть повреждены.</sys:String>
+    <sys:String x:Key="summary_warnings">Семейств с предупреждениями: {}, всего предупреждений: {}.</sys:String>
+    <sys:String x:Key="summary_ok">Готово. Ошибок не найдено.</sys:String>
+</ResourceDictionary>

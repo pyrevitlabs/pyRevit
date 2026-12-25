@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="system_family">Selecione uma instância ou um tipo de uma família carregável. Famílias de sistema não têm definições de tipo externas.</sys:String>
+    <sys:String x:Key="file_not_found">O arquivo de família do qual ela foi carregada não foi encontrado:</sys:String>
+    <sys:String x:Key="all_loaded">Todos os tipos desta família já estão carregados.</sys:String>
+    <sys:String x:Key="select_title">Selecionar tipos para carregar</sys:String>
+    <sys:String x:Key="select_button">Carregar</sys:String>
+    <sys:String x:Key="transaction">Carregar tipos de família</sys:String>
+</ResourceDictionary>

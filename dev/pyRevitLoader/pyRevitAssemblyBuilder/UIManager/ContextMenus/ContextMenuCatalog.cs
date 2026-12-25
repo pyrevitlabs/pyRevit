@@ -8,17 +8,20 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
 {
     /// <summary>
     /// The flyouts one session load contributes to Revit's right-click menu, keyed by title.
-    /// Bundles with the same title share a flyout.
+    /// Bundles and flagged ribbon buttons with the same title share a flyout, where the entries of
+    /// every bundle come before the flagged buttons, whatever order the extensions loaded in.
     /// </summary>
     internal sealed class ContextMenuCatalog
     {
         private readonly List<string> _titles = new List<string>();
-        private readonly Dictionary<string, List<ContextMenuNode>> _menus =
+        private readonly Dictionary<string, List<ContextMenuNode>> _bundleNodes =
+            new Dictionary<string, List<ContextMenuNode>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<ContextMenuNode>> _buttonNodes =
             new Dictionary<string, List<ContextMenuNode>>(StringComparer.Ordinal);
 
         public IReadOnlyList<string> Titles => _titles;
 
-        public int CommandCount => _menus.Values.Sum(ContextMenuVisibility.CountCommands);
+        public int CommandCount => _titles.Sum(title => ContextMenuVisibility.CountCommands(NodesOf(title)));
 
         /// <summary>
         /// Adds a bundle's entries to the flyout with this title. A bundle without commands adds
@@ -26,25 +29,50 @@ namespace pyRevitAssemblyBuilder.UIManager.ContextMenus
         /// </summary>
         public void Add(string title, IReadOnlyList<ContextMenuNode> nodes)
         {
-            if (string.IsNullOrWhiteSpace(title) || ContextMenuVisibility.CountCommands(nodes) == 0)
-                return;
+            AddTo(_bundleNodes, title, nodes);
+        }
 
-            if (_menus.TryGetValue(title, out var existing))
-            {
-                existing.Add(new ContextMenuSeparatorNode());
-                existing.AddRange(nodes);
-                return;
-            }
-
-            _titles.Add(title);
-            _menus.Add(title, new List<ContextMenuNode>(nodes));
+        /// <summary>
+        /// Adds flagged ribbon buttons to the flyout with this title, after its bundle entries.
+        /// </summary>
+        public void AddFlaggedButtons(string title, IReadOnlyList<ContextMenuNode> nodes)
+        {
+            AddTo(_buttonNodes, title, nodes);
         }
 
         public IReadOnlyList<ContextMenuNode> NodesOf(string title)
         {
-            return _menus.TryGetValue(title, out var nodes)
-                ? nodes
-                : (IReadOnlyList<ContextMenuNode>)Array.Empty<ContextMenuNode>();
+            var nodes = new List<ContextMenuNode>();
+            if (_bundleNodes.TryGetValue(title, out var bundleNodes))
+                AppendGroup(nodes, bundleNodes);
+            if (_buttonNodes.TryGetValue(title, out var buttonNodes))
+                AppendGroup(nodes, buttonNodes);
+            return nodes;
+        }
+
+        private void AddTo(
+            Dictionary<string, List<ContextMenuNode>> menus,
+            string title,
+            IReadOnlyList<ContextMenuNode> nodes)
+        {
+            if (string.IsNullOrWhiteSpace(title) || ContextMenuVisibility.CountCommands(nodes) == 0)
+                return;
+
+            if (!_titles.Contains(title, StringComparer.Ordinal))
+                _titles.Add(title);
+
+            if (!menus.TryGetValue(title, out var group))
+                menus.Add(title, group = new List<ContextMenuNode>());
+
+            AppendGroup(group, nodes);
+        }
+
+        private static void AppendGroup(List<ContextMenuNode> target, IReadOnlyList<ContextMenuNode> nodes)
+        {
+            if (target.Count > 0)
+                target.Add(new ContextMenuSeparatorNode());
+
+            target.AddRange(nodes);
         }
 
         /// <summary>

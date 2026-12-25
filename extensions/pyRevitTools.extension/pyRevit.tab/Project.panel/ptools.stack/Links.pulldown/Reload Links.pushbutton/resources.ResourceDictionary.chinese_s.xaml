@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">选择链接类型：</sys:String>
+    <sys:String x:Key="option_revit_links">Revit 链接</sys:String>
+    <sys:String x:Key="option_cad_links">CAD 链接</sys:String>
+    <sys:String x:Key="select_links_title">选择要重新加载的链接</sys:String>
+    <sys:String x:Key="select_links_button">重新加载</sys:String>
+    <sys:String x:Key="no_revit_links">模型中没有 Revit 链接。</sys:String>
+    <sys:String x:Key="no_cad_links">模型中没有 CAD 链接。</sys:String>
+    <sys:String x:Key="reload_locally_title">本地重新加载？</sys:String>
+    <sys:String x:Key="reload_locally_message">是否在本地重新加载链接，而不获取所有权，也不影响其他用户？&#10;单击“否”将为所有用户重新加载。</sys:String>
+    <sys:String x:Key="reloading">正在重新加载“{}”</sys:String>
+    <sys:String x:Key="reload_completed">重新加载完成。</sys:String>
+    <sys:String x:Key="reload_failed">{} 个链接（共 {} 个）无法重新加载。请查看上方的错误。</sys:String>
+    <sys:String x:Key="transaction_reload_cad">重新加载 CAD 链接</sys:String>
+</ResourceDictionary>

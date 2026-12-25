@@ -135,6 +135,7 @@ nav:
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
     - FamSlide: tools/famslide.md
+    - Load and Save Families: tools/load-and-save-families.md
     - Export and Import Family Config: tools/family-config.md
   - Agents (MCP):
     - agents/index.md

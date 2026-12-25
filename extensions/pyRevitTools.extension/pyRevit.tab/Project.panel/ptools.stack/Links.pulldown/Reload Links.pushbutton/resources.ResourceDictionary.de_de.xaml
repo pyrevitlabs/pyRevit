@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">Verknüpfungstyp wählen:</sys:String>
+    <sys:String x:Key="option_revit_links">Revit-Verknüpfungen</sys:String>
+    <sys:String x:Key="option_cad_links">CAD-Verknüpfungen</sys:String>
+    <sys:String x:Key="select_links_title">Neu zu ladende Verknüpfungen wählen</sys:String>
+    <sys:String x:Key="select_links_button">Neu laden</sys:String>
+    <sys:String x:Key="no_revit_links">Das Modell enthält keine Revit-Verknüpfungen.</sys:String>
+    <sys:String x:Key="no_cad_links">Das Modell enthält keine CAD-Verknüpfungen.</sys:String>
+    <sys:String x:Key="reload_locally_title">Lokal neu laden?</sys:String>
+    <sys:String x:Key="reload_locally_message">Verknüpfungen lokal neu laden, ohne Elemente auszuleihen und ohne andere Benutzer zu beeinflussen?&#10;Mit "Nein" werden sie für alle Benutzer neu geladen.</sys:String>
+    <sys:String x:Key="reloading">"{}" wird neu geladen</sys:String>
+    <sys:String x:Key="reload_completed">Neu laden abgeschlossen.</sys:String>
+    <sys:String x:Key="reload_failed">{} von {} Verknüpfungen konnten nicht neu geladen werden. Siehe die Fehler oben.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">CAD-Verknüpfungen neu laden</sys:String>
+</ResourceDictionary>

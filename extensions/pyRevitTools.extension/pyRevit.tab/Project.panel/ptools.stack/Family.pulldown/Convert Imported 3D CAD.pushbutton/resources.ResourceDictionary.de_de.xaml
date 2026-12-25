@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_prompt">Importierte CAD-Instanz auswählen</sys:String>
+    <sys:String x:Key="not_cad_import">Das ausgewählte Element ist keine importierte CAD-Instanz.</sys:String>
+    <sys:String x:Key="no_cad_import_selected">Die Auswahl enthält keine importierte CAD-Instanz.</sys:String>
+    <sys:String x:Key="multiple_cad_imports">Mehrere CAD-Importe sind ausgewählt. Nur der erste wird konvertiert.</sys:String>
+    <sys:String x:Key="nothing_converted">Der CAD-Import enthält keine Volumenkörper oder Netze. Es wurde nichts konvertiert.</sys:String>
+    <sys:String x:Key="transaction">CAD-Import in FreeForm und DirectShape konvertieren</sys:String>
+</ResourceDictionary>
