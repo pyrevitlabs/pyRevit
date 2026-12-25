@@ -63,7 +63,7 @@ Then fill in the candidate commit and write the release-specific part from the m
 | Check | Passed when |
 |---|---|
 | `pyRevit CI` run of the candidate commit | Green, including its `wip` job when the candidate is on `develop`. A hotfix branch has no `wip` job, and the gate is the rest of the run. Covers the build, the C# suites, the build pipeline tests, the standalone Python tests and the Revit API compatibility lint |
-| `pyRevit Revit integration tests` run of the candidate commit | Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears |
+| `pyRevit Revit integration tests` run of the candidate commit | Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears. When no run exists for the candidate commit, start one with `workflow_dispatch` on the branch whose head is that commit (`develop`, `master`, `release/**` or `hotfix/*`; create a temporary branch at the commit when the head has moved on), and check that the run's SHA is the candidate's |
 | `mkdocs build --strict` | No warning. A hotfix of a release that already built with warnings adds none. No workflow runs it on the candidate commit (`pyRevit Docs Check` runs on pull requests, and `pyRevitDocsCI` builds without `--strict`), so run it by hand |
 | Published vulnerabilities in shipped dependencies (Dependabot alerts, advisories of the vendored and native libraries) | None with a fixed version available |
 

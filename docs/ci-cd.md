@@ -114,7 +114,7 @@ The engine directory per year is not a free choice. `pyrevitlib/pyrevit/compat.p
 
 ### Why not on pull requests
 
-The job does not run for pull requests, and in particular never for fork PRs. It needs a runner that holds a trusted certificate and executes the code under test; running unreviewed code there would let a PR sign binaries with a certificate the runner trusts. It is also slow, because each Revit year needs its own launch. Pushes to `develop` cover the change before it lands, and `workflow_dispatch` takes a `revit_years` input for targeted re-runs.
+The job does not run for pull requests, and in particular never for fork PRs. It needs a runner that holds a trusted certificate and executes the code under test; running unreviewed code there would let a PR sign binaries with a certificate the runner trusts. It is also slow, because each Revit year needs its own launch. It runs on pushes to `release/**` that touch the workflow's `paths` filter and on manual dispatch; `revit_years` on `workflow_dispatch` selects the years for targeted runs.
 
 ### Verified support matrix
 
