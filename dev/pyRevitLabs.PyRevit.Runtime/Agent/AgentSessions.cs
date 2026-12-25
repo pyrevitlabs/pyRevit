@@ -227,6 +227,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// The open documents <see cref="IsInSession"/> holds true for, from one state of the session,
+        /// which can end on the pipe thread at any time.
+        /// </summary>
+        /// <remarks>
+        /// Must run on the Revit main thread, because it compares documents and only that thread
+        /// starts sessions.
+        /// </remarks>
+        internal static List<Document> DocumentsInSession(Application app) {
+            var automatic = Tracker.StartedAutomatically;
+            var held = Tracker.Documents;
+            return app.Documents.Cast<Document>()
+                .Where(open => automatic || held.Any(entry => AgentDocuments.IsSame(entry.Document as Document, open)))
+                .ToList();
+        }
+
+        /// <summary>
         /// Whether the open session holds <paramref name="doc"/>, or no session is open and the one that
         /// starts automatically with the next request will. A request's document is resolved before
         /// <see cref="CheckOnDequeue"/> starts that session.

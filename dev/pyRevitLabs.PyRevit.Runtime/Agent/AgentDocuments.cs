@@ -119,20 +119,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// Invariant: a document outside the session is listed by key and title only, with
         /// <c>in_session</c> false. Its file path stays out, so the user's consent to a session
-        /// doesn't also hand over where other models live. <paramref name="isInSession"/> says which
-        /// documents the session holds; <paramref name="showsPath"/> says which of them may carry
-        /// a path.
+        /// doesn't also hand over where other models live. <paramref name="inSession"/> has the
+        /// documents the session holds; <paramref name="withPath"/> has those that may carry a path.
         /// </remarks>
-        public static JArray Describe(UIApplication uiApp, Func<Document, bool> isInSession, Func<Document, bool> showsPath) {
+        public static JArray Describe(UIApplication uiApp, IReadOnlyCollection<Document> inSession, IReadOnlyCollection<Document> withPath) {
             var active = uiApp.ActiveUIDocument?.Document;
             return new JArray(uiApp.Application.Documents.Cast<Document>().Select(open => {
-                var inSession = isInSession(open);
                 var described = new JObject {
                     ["key"] = Keys.KeyOf(open),
                     ["title"] = open.Title,
-                    ["in_session"] = inSession,
+                    ["in_session"] = inSession.Any(held => IsSame(held, open)),
                 };
-                if (showsPath(open))
+                if (withPath.Any(shown => IsSame(shown, open)))
                     described["path"] = open.PathName;
                 described["active"] = active != null && active.Equals(open);
                 described["linked"] = open.IsLinked;

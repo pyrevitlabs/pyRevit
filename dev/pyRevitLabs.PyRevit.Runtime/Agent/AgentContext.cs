@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 using Autodesk.Revit.DB;
@@ -57,17 +58,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Which documents <c>get_context</c> may give a path for: those in the session and the
         /// models linked into them, which scripts reach through the host.
         /// </summary>
-        private static Func<Document, bool> PathShownFor(UIApplication app) {
-            var linkedFromSession = app.Application.Documents.Cast<Document>()
-                .Where(document => !document.IsLinked && AgentSessions.IsInSession(document))
+        private static List<Document> DocumentsWithPath(IReadOnlyCollection<Document> sessionDocuments) {
+            var linkedFromSession = sessionDocuments
+                .Where(document => !document.IsLinked)
                 .SelectMany(document => new FilteredElementCollector(document)
                     .OfClass(typeof(RevitLinkInstance))
                     .Cast<RevitLinkInstance>()
                     .Select(instance => instance.GetLinkDocument())
-                    .Where(link => link != null))
-                .ToList();
-            return document => AgentSessions.IsInSession(document)
-                || linkedFromSession.Any(link => AgentDocuments.IsSame(link, document));
+                    .Where(link => link != null));
+            return sessionDocuments.Concat(linkedFromSession).ToList();
         }
 
         /// <remarks>
@@ -79,6 +78,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </remarks>
         public static JToken Describe(UIApplication app) {
             var env = new EnvDictionary();
+            var sessionDocuments = AgentSessions.DocumentsInSession(app.Application);
             var context = new JObject {
                 ["revit"] = new JObject {
                     ["version"] = app.Application.VersionNumber,
@@ -89,7 +89,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["pyrevit"] = DescribePyRevit(env, app.Application.VersionNumber),
                 ["agent"] = DescribeAgent(),
                 ["scripting"] = AgentScripting.Describe(env, app.Application.VersionNumber),
-                ["open_documents"] = AgentDocuments.Describe(app, AgentSessions.IsInSession, PathShownFor(app)),
+                ["open_documents"] = AgentDocuments.Describe(app, sessionDocuments, DocumentsWithPath(sessionDocuments)),
                 ["document"] = null,
                 ["active_view"] = null,
                 ["selection"] = null,
@@ -101,7 +101,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return context;
 
             var doc = uidoc.Document;
-            var inSession = AgentSessions.IsInSession(doc);
+            var inSession = sessionDocuments.Any(held => AgentDocuments.IsSame(held, doc));
             var described = new JObject {
                 ["key"] = AgentDocuments.Keys.KeyOf(doc),
                 ["title"] = doc.Title,
