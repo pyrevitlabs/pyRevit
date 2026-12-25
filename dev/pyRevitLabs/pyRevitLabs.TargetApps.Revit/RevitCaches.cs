@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 using MadMilkman.Ini;
 
@@ -119,25 +120,49 @@ namespace pyRevitLabs.TargetApps.Revit {
             return GetBIM360CacheDirectory(revitYear);
         }
 
-        // clear bim360 cache
-        public static void ClearCache(int revitYear, RevitCacheType cacheType) {
+        /// <summary>Deletes the cloud model cache of a Revit year.</summary>
+        /// <param name="revitYear">Product year of the cache.</param>
+        /// <param name="cacheType">Which cache of that year to delete.</param>
+        /// <param name="force">Ends the running Revit processes of that year, losing unsaved work.</param>
+        /// <exception cref="PyRevitException">
+        /// A Revit of that year is running and <paramref name="force"/> is false. Nothing is deleted.
+        /// </exception>
+        public static void ClearCache(int revitYear, RevitCacheType cacheType, bool force = false) {
             // make sure all revit instances are closed
             switch (cacheType) {
                 case RevitCacheType.BIM360Cache:
-                    var cachePath = GetActiveBIM360CacheDirectory(revitYear);
-                    logger.Debug("Attempting to clean {0}", cachePath);
-                    if (CommonUtils.VerifyPath(cachePath)) {
-                        RevitController.KillRunningRevits(revitYear);
-                        CommonUtils.DeleteDirectory(cachePath);
-                    }
+                    ClearCacheDirectory(revitYear, GetActiveBIM360CacheDirectory(revitYear), force);
                     break;
             }
         }
 
-        // clear all bim360 caches
-        public static void ClearAllCaches(RevitCacheType cacheType) {
-            foreach (RevitProduct revitProduct in RevitProduct.ListInstalledProducts())
-                ClearCache(revitProduct.ProductYear, cacheType);
+        /// <summary>Deletes the cloud model cache of every installed Revit year.</summary>
+        /// <param name="cacheType">Which cache to delete.</param>
+        /// <param name="force">Ends the running Revit processes of those years, losing unsaved work.</param>
+        /// <exception cref="PyRevitException">
+        /// A Revit whose cache would be deleted is running and <paramref name="force"/> is false.
+        /// Nothing is deleted for any year.
+        /// </exception>
+        public static void ClearAllCaches(RevitCacheType cacheType, bool force = false) {
+            var installedYears = RevitProduct.ListInstalledProducts().Select(product => product.ProductYear).ToList();
+            bool HasCache(int year) => CommonUtils.VerifyPath(GetActiveBIM360CacheDirectory(year));
+            if (!force && installedYears.Any(HasCache))
+                RevitController.EnsureNoRunningRevits(year => installedYears.Contains(year) && HasCache(year));
+
+            foreach (var year in installedYears)
+                ClearCache(year, cacheType, force);
+        }
+
+        internal static void ClearCacheDirectory(int revitYear, string cachePath, bool force) {
+            logger.Debug("Attempting to clean {0}", cachePath);
+            if (!CommonUtils.VerifyPath(cachePath))
+                return;
+
+            if (force)
+                RevitController.KillRunningRevits(revitYear);
+            else
+                RevitController.EnsureNoRunningRevits(year => year == revitYear);
+            CommonUtils.DeleteDirectory(cachePath);
         }
 
         private static string StripSurroundingQuotes(string value) {
