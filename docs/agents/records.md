@@ -21,14 +21,24 @@ Every run is recorded under `%APPDATA%\pyRevit\agent\runs\<timestamp>-<run_id>\`
   seconds, it rolls the run back and records `status` `rejected` with `decision`
   `discarded_caller_gone`. If the rollback fails, the record is `status` `error` with `decision`
   `rollback_incomplete` and changes may remain in the model: check the model, then have the user undo
-  them in Revit or close the document without saving. If the host does not find the prompt, it logs a
+  them in Revit or close the document without saving (see [Workshared models](approval.md#workshared-models)
+  where Undo is unavailable). If the host does not find the prompt, it logs a
   warning and leaves the prompt open; the user can still approve it and the run then commits, and the
   open prompt keeps blocking other requests until it is answered. Check the model before sending the run
   again. Under policy `ask`, sending it again gets a new prompt. Only a disconnect counts: a client that
   stays connected but stops reading keeps the prompt up. A client that sends more than 16 lines or 32
   million characters while the prompt is up is treated as disconnected.
-- `result.json`: present when the result was too large to return inline
+- `result.json`: present when the result's JSON was over 262,144 characters, the host's limit for keeping it in `response.json`. It is written to a temporary file and renamed into place, so it never holds part of a result.
 - `exports\`: present when the run exported files into its `export_dir`
+
+Every JSON record of a run says who sent it and when it arrived: `client` (the MCP client's
+name, or `null` for `pyrevit agent run`), `os_user` (the Windows account Revit runs as),
+`revit_user` (the Revit user name, `null` for a request refused before it started) and
+`received_utc`. The final `response.json` of a run that started adds `started_utc` and
+`finished_utc`; a provisional record has neither, and a `not_run` record adds `finished_utc`.
+Times are ISO 8601 in UTC. `pyrevit agent runs` shows the client. `os_user` and `revit_user`
+stay in the local records: `get_run`, `pyrevit agent run` and `pyrevit agent show` leave them
+out, so they don't reach the agent's model provider.
 
 For runs that start, `response.json` (and `get_run`) also carries `timings_ms`, the run's
 wall-clock breakdown in milliseconds. Host phases, in order: `queue_wait` (request parsed to

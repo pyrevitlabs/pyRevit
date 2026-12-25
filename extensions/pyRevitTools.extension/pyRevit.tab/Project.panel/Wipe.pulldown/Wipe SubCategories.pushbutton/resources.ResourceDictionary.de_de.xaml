@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="warning">Dieses Werkzeug ist sehr destruktiv. Es löscht die im nächsten Schritt gewählten Unterkategorien aus den Objektstilen, auch Linienstile und Unterkategorien geladener Familien. Fahren Sie nur fort, wenn Sie wissen, was Sie tun. Fortfahren?</sys:String>
+    <sys:String x:Key="none_found">Das Dokument enthält keine Unterkategorien, die gelöscht werden können.</sys:String>
+    <sys:String x:Key="select_title">Zu löschende Unterkategorien auswählen</sys:String>
+    <sys:String x:Key="select_button">Löschen</sys:String>
+    <sys:String x:Key="confirm">Zu löschende Unterkategorien: {}. Fortfahren?</sys:String>
+    <sys:String x:Key="transaction">Unterkategorien löschen</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgesetzt. Es wurde keine Unterkategorie gelöscht.</sys:String>
+    <sys:String x:Key="report_title">Gelöschte Unterkategorien</sys:String>
+    <sys:String x:Key="column_subcategory">Kategorie --&gt; Unterkategorie</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_failed">Nicht gelöscht: {}</sys:String>
+</ResourceDictionary>

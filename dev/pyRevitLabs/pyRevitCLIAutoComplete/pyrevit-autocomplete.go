@@ -627,12 +627,23 @@ func main() {
 							"--limit": complete.PredictNothing,
 						},
 					},
+					"setup": complete.Command{
+						Sub: complete.Commands{},
+						Flags: complete.Flags{
+							"--client": complete.PredictNothing,
+							"--force":  complete.PredictNothing,
+							"--help":   complete.PredictNothing,
+							"--json":   complete.PredictNothing,
+							"--log":    complete.PredictNothing,
+						},
+					},
 					"skills": complete.Command{
 						Sub: complete.Commands{
 							"install": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
 									"--log":    complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--prefix": complete.PredictNothing,
@@ -643,6 +654,7 @@ func main() {
 							"status": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
+									"--help":   complete.PredictNothing,
 									"--json":   complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--scope":  complete.PredictNothing,
@@ -653,13 +665,16 @@ func main() {
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--force":  complete.PredictNothing,
+									"--help":   complete.PredictNothing,
 									"--path":   complete.PredictNothing,
 									"--scope":  complete.PredictNothing,
 									"--target": complete.PredictNothing,
 								},
 							},
 						},
-						Flags: complete.Flags{},
+						Flags: complete.Flags{
+							"--help": complete.PredictNothing,
+						},
 					},
 				},
 				Flags: complete.Flags{
@@ -712,6 +727,13 @@ func main() {
 									"--project": complete.PredictNothing,
 								},
 							},
+							"copilot": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
 						},
 						Flags: complete.Flags{
 							"--log":     complete.PredictNothing,
@@ -756,6 +778,13 @@ func main() {
 								},
 							},
 							"opencode": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"copilot": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,

@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_views">Aucune vue ne contient de résultats de l'Analysis Visualization Framework (AVF).</sys:String>
+    <sys:String x:Key="picker_title">Sélectionner les vues dont purger les résultats AVF</sys:String>
+    <sys:String x:Key="picker_button">Purger les vues sélectionnées</sys:String>
+    <sys:String x:Key="transaction">Purger les résultats AVF</sys:String>
+    <sys:String x:Key="table_title">Vues purgées</sys:String>
+    <sys:String x:Key="column_view">Vue</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="result_purged">Purgée</sys:String>
+    <sys:String x:Key="result_failed">Échec, voir l'erreur ci-dessus</sys:String>
+    <sys:String x:Key="summary">Purgées : {}, échecs : {}</sys:String>
+</ResourceDictionary>

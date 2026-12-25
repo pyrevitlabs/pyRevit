@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Повторно сканирует активный документ семейства на предмет новых или удалённых параметров. Также полезно при переключении на другое открытое семейство.</system:String>
     <system:String x:Key="TooltipShuffle">Перемешать значения параметров. Присваивает каждому редактируемому параметру случайное значение в пределах текущего диапазона ползунка. Используйте с осторожностью - это действие нельзя отменить из FamSlide.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Удалить все неиспользуемые параметры. Удаляет параметры семейства, которые не управляют размерами, не участвуют в формулах и не являются встроенными. Используйте с осторожностью.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Показать/скрыть редактируемые параметры. Переключает видимость параметров, значение которых можно изменить напрямую.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Показать только редактируемые параметры. Скрывает параметры, заданные формулой, заблокированные или доступные только для чтения; повторный щелчок снова показывает все параметры.</system:String>
     <system:String x:Key="TooltipToggleLabels">Показать/скрыть метки. Переключает отображение небольших меток под именем каждого параметра.</system:String>
     <system:String x:Key="BtnClose">Закрыть</system:String>
     <system:String x:Key="TooltipClose">Закрыть FamSlide</system:String>
@@ -19,6 +19,7 @@
     <system:String x:Key="TagInstance">экземпляр</system:String>
     <system:String x:Key="TagType">тип</system:String>
     <system:String x:Key="TagAssociated">связан</system:String>
+    <system:String x:Key="TagLocked">заблокирован</system:String>
     <system:String x:Key="NoFamilyLoaded">(семейство не загружено)</system:String>
     <system:String x:Key="NoFamilyDocument">Нет активного документа семейства</system:String>
     <system:String x:Key="ValueYes">Да</system:String>
@@ -48,4 +49,10 @@
 
 Это действие нельзя отменить из FamSlide - при необходимости используйте отмену Revit.</system:String>
     <system:String x:Key="AlertPresetSaved">Пресет сохранён для {} параметр(ов).</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide: задать {}</system:String>
+    <system:String x:Key="TransactionRename">FamSlide: переименовать {}</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide: переключить экземпляр/тип для {}</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide: восстановить пресет</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide: перемешать значения параметров</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide: удалить неиспользуемые параметры</system:String>
 </ResourceDictionary>
