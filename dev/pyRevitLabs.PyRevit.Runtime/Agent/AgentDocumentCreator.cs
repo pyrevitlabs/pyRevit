@@ -124,7 +124,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <exception cref="AgentException">
-        /// <c>declined</c> when the user answers No, or the not-run refusal when the caller is gone.
+        /// <c>declined</c> when the user answers No, the not-run refusal when the caller is gone, or
+        /// <c>paused_by_user</c>, <c>paused_by_host</c> or <c>paused_by_agent</c> when the session was paused
+        /// while the prompt was up.
         /// </exception>
         private static void RequireConsent(
             AgentPolicy policy, Func<AgentApprovalAnswer> ask, CancellationToken callerGone, string declined) {
@@ -136,6 +138,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("declined", declined);
             if (answer == AgentApprovalAnswer.CallerGone || callerGone.IsCancellationRequested)
                 throw AgentException.NotRun("The caller disconnected before the request started.");
+            AgentSessions.CheckOnArrival(sessionNotNeeded: true);
         }
 
         private static void RefuseWorkshared(string path) {
