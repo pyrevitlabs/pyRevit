@@ -124,7 +124,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </exception>
         private static void RequireConsent(
             AgentPolicy policy, Func<AgentApprovalAnswer> ask, CancellationToken callerGone, string declined) {
-            var answer = policy == AgentPolicy.Ask ? ask() : AgentApprovalAnswer.Approved;
+            var answer = AgentApprovalAnswer.Approved;
+            if (policy == AgentPolicy.Ask)
+                using (AgentHost.Activity.BeginApproval())
+                    answer = ask();
             if (answer == AgentApprovalAnswer.Declined)
                 throw new AgentException("declined", declined);
             if (answer == AgentApprovalAnswer.CallerGone || callerGone.IsCancellationRequested)
