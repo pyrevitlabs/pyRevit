@@ -77,12 +77,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
             var policy = CheckAllowed("opening a document");
             var openBefore = AgentDocuments.Snapshot(app.Application);
-            var alreadyOpen = openBefore
-                .FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
+            var alreadyOpen = openBefore.FirstOrDefault(open => !open.IsLinked && request.MatchesWithoutDisk(open.PathName));
             RequireConsent(
-                policy, () => AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Title, request.Path, alreadyOpen == null && SessionIsOpen, callerGone),
+                policy, () => AgentApproval.ConfirmOpenDocument(
+                    app.MainWindowHandle, request.Title, request.Path, alreadyOpen == null && SessionIsOpen, request.MayHoldShortName, callerGone),
                 callerGone,
                 "The user declined to open the document. Nothing was opened.");
+            alreadyOpen = alreadyOpen
+                ?? openBefore.FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
             if (alreadyOpen == null) {
                 request.RequireFile();
                 RefuseWorkshared(request.Path);

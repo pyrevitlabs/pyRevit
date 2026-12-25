@@ -44,9 +44,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Whether the path may hold a Windows short name, such as <c>PROGRA~1</c>, which only the disk can expand.
+        /// </summary>
+        public bool MayHoldShortName => Path.IndexOf('~') >= 0;
+
+        /// <summary>
+        /// Whether an open document's path names the requested file, as far as that shows without touching the
+        /// requested file, so it is safe before the request is allowed. A path that may hold a short name
+        /// matches by its text only; <see cref="IsSamePath"/> decides those once the request is allowed.
+        /// </summary>
+        public bool MatchesWithoutDisk(string openPath) {
+            return MayHoldShortName ? string.Equals(openPath, Path, StringComparison.OrdinalIgnoreCase) : IsSamePath(openPath, Path);
+        }
+
+        /// <summary>
         /// Whether two paths name the same file: compared by full path, ignoring case, since Windows
         /// does. An empty path, as an unsaved document has, matches nothing.
         /// </summary>
+        /// <remarks>
+        /// Important: a path with a short name is expanded on disk, so call this with a requested path only
+        /// once the request is allowed.
+        /// </remarks>
         public static bool IsSamePath(string first, string second) {
             if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
                 return false;

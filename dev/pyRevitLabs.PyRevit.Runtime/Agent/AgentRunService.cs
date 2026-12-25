@@ -706,16 +706,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Asks the user whether an agent may open an existing project or family file; No is the default.
         /// </summary>
         /// <param name="joinsSession">Whether Yes also adds the document to the open agent session, so the prompt must say so.</param>
+        /// <param name="mayBeOpen">Whether the file may turn out to be open already, in which case it doesn't join.</param>
         public static AgentApprovalAnswer ConfirmOpenDocument(
-            IntPtr owner, string title, string path, bool joinsSession, CancellationToken callerGone) {
+            IntPtr owner, string title, string path, bool joinsSession, bool mayBeOpen, CancellationToken callerGone) {
             var text = "An agent wants to open a document." + Environment.NewLine + Environment.NewLine
                 + OperationLine(title) + "File: " + path + Environment.NewLine + Environment.NewLine
-                + JoinsSessionLine(joinsSession) + "Open it? No opens nothing.";
+                + JoinsSessionLine(joinsSession, mayBeOpen) + "Open it? No opens nothing.";
             return AskUnlessCallerGone(owner, text, callerGone);
         }
 
-        private static string JoinsSessionLine(bool joinsSession) {
-            return joinsSession ? "It joins the agent session, so agents can work in it." + Environment.NewLine : string.Empty;
+        private static string JoinsSessionLine(bool joinsSession, bool mayBeOpen = false) {
+            if (!joinsSession)
+                return string.Empty;
+            return (mayBeOpen ? "Unless it is already open, it joins" : "It joins") + " the agent session, so agents can work in it." + Environment.NewLine;
         }
 
         private static string OperationLine(string title) {

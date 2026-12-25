@@ -51,6 +51,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.False(AgentOpenDocument.IsSamePath(null, Path.Combine(folder, "a.rvt")));
         }
 
+        [Theory]
+        [InlineData(@"C:\Work\house.rvt", @"c:/work/HOUSE.rvt", true)]
+        [InlineData(@"C:\Work\house.rvt", @"C:\Work\cottage.rvt", false)]
+        [InlineData(@"C:\Work~1\house.rvt", @"c:\WORK~1\house.rvt", true)]
+        [InlineData(@"C:\Work~1\house.rvt", @"C:/Work~1/house.rvt", false)]
+        [InlineData("", @"C:\Work~1\house.rvt", false)]
+        public void AnOpenDocumentIsMatchedWithoutExpandingAShortName(string open, string requested, bool matches) {
+            var request = AgentOpenDocument.Parse(new JObject { ["path"] = requested });
+
+            Assert.Equal(matches, request.MatchesWithoutDisk(open));
+            Assert.Equal(requested.Contains('~'), request.MayHoldShortName);
+        }
+
         [Fact]
         public void AWorksharedProjectIsRefusedWithAWayToOpenIt() {
             var refusal = AgentOpenDocument.WorksharedRefusal(Path.Combine(folder, "a.rvt"));
