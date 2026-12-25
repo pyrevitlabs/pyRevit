@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Re-scan the active family document for new or removed parameters. Also useful after switching to a different open family.</system:String>
     <system:String x:Key="TooltipShuffle">Shuffle parameter values. Randomizes every editable parameter within its current slider range. Use with caution - this cannot be undone from FamSlide itself.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Delete all unused parameters. Removes family parameters that are not driving a dimension, not involved in a formula, and are not built-in. Use with caution.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Show/hide editable parameters. Toggles visibility of parameters whose slider or checkbox can be changed directly.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Show only editable parameters. Hides parameters that a formula drives or that are locked or read-only; click again to show all parameters.</system:String>
     <system:String x:Key="TooltipToggleLabels">Show/hide labels. Toggles the small tag pills shown under each parameter name.</system:String>
     <system:String x:Key="BtnClose">Close</system:String>
     <system:String x:Key="TooltipClose">Close FamSlide</system:String>
@@ -49,4 +49,10 @@ Open a family for editing and run this tool again.</system:String>
 
 This cannot be undone from FamSlide - use Revit's own Undo if needed.</system:String>
     <system:String x:Key="AlertPresetSaved">Preset saved for {} parameter(s).</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide: Set {}</system:String>
+    <system:String x:Key="TransactionRename">FamSlide: Rename {}</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide: Toggle Instance/Type {}</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide: Restore Preset</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide: Shuffle Parameter Values</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide: Delete Unused Parameters</system:String>
 </ResourceDictionary>

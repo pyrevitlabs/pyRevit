@@ -134,6 +134,7 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
+    - FamSlide: tools/famslide.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md
