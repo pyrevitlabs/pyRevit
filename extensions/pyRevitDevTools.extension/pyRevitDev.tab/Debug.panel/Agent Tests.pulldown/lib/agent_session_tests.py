@@ -110,6 +110,20 @@ class SessionTests(TestCase):
         self.assertIn(scratch.project.Title, harness.session_titles())
         self.assertIn(scratch.other.Title, harness.session_titles())
 
+    def test_get_context_gives_a_path_only_for_documents_in_the_session(self):
+        """Regression for #4518: a document outside the session is listed without its path."""
+        scratch = harness.session()
+        documents = dict(
+            (document["title"], document)
+            for document in harness.request("get_context")["open_documents"]
+        )
+        inside = documents[scratch.project.Title]
+        outside = documents[scratch.other.Title]
+        self.assertTrue(inside["in_session"])
+        self.assertIn("path", inside)
+        self.assertFalse(outside["in_session"])
+        self.assertNotIn("path", outside)
+
     def test_a_request_for_another_document_is_refused(self):
         """A run named for, or defaulting to, a document outside the session is refused."""
         scratch = harness.session()
@@ -231,6 +245,20 @@ class SessionTests(TestCase):
             harness.run("result = 1", document="doc-0")
         self.assertEqual("unknown_document", raised.exception.code)
         self.assertIn("get_context", raised.exception.message)
+
+    def test_a_path_gets_a_key_hint_only_when_the_session_covers_its_document(self):
+        """Regression for #4518: a guessed path doesn't confirm a document outside the session."""
+        path = harness.session().other_path
+        with self.assertRaises(AgentRequestError) as outside:
+            harness.run("result = 1", document=path)
+        harness.end_session()
+        harness.set_session_start("auto")
+        with self.assertRaises(AgentRequestError) as before_automatic_start:
+            harness.run("result = 1", document=path)
+        self.assertEqual("unknown_document", outside.exception.code)
+        self.assertNotIn("has the key", outside.exception.message)
+        self.assertEqual("unknown_document", before_automatic_start.exception.code)
+        self.assertIn("has the key", before_automatic_start.exception.message)
 
     def test_while_sessions_start_automatically_nothing_can_end_the_session(self):
         """Ending it would only let the next request start another, so pause is the stop."""
