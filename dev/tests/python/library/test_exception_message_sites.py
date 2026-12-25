@@ -342,6 +342,7 @@ def _load_get_exception_message():
         "_is_dotnet_exception",
         "_dotnet_message",
         "_strip_stack_trace",
+        "_exception_text",
         "_inner_messages",
         "_with_inner_messages",
         "get_exception_message",

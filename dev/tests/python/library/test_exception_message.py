@@ -20,6 +20,7 @@ _HELPER_NAMES = (
     "_is_dotnet_exception",
     "_dotnet_message",
     "_strip_stack_trace",
+    "_exception_text",
     "_inner_messages",
     "_with_inner_messages",
     "get_exception_message",
@@ -327,6 +328,67 @@ class GetExceptionMessageTests(unittest.TestCase):
     def test_python_message_lines_starting_with_at_are_kept(self):
         message = "Invalid coordinate\nat row 3 (col 2)\nExpected a positive value"
         self.assertEqual(self.get_exception_message(ValueError(message)), message)
+
+    def test_python_message_that_quotes_a_trace_marker_is_kept(self):
+        for message in (
+            "Expected --- End of stack trace marker",
+            "Expected --- End of stack trace ---",
+            "Bad log\n--- End of stack trace --- was not found",
+        ):
+            self.assertEqual(self.get_exception_message(ValueError(message)), message)
+
+    def test_python_message_with_an_unindented_call_line_is_kept(self):
+        message = "Invalid input\nat parser.validate(row)\nMissing required column"
+        ex = ValueError(message)
+        self.assertEqual(self.get_exception_message(ex), message)
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), message)
+
+    def test_every_dotnet_marker_line_is_cut(self):
+        for marker in (
+            "   --- End of inner exception stack trace ---",
+            "--- End of stack trace from previous location ---",
+            "--- End of stack trace from previous location"
+            " where exception was thrown ---",
+        ):
+            for newline in ("\n", "\r\n"):
+                text = newline.join(["failed", marker, "tail"])
+                self.assertEqual(self.get_exception_message(IOError(text)), "failed")
+
+    def test_dotnet_frames_with_file_generics_and_crlf_are_stripped(self):
+        for frame in (
+            "   at Foo.Bar.Run(String path) in C:\\src\\Bar.cs:line 12",
+            "   at Foo.List`1.Map[T](Func`2 f)",
+            "   at Foo.<>c__DisplayClass1_0.<Run>b__0(Object x)",
+        ):
+            text = "failed\r\n%s\r\n   at Example.Run()" % frame
+            self.assertEqual(self.get_exception_message(IOError(text)), "failed")
+
+    def test_str_that_raises_any_error_never_escapes(self):
+        class _BrokenStr(Exception):
+            def __str__(self):
+                raise RuntimeError("broken")
+
+        class _BrokenStrAndRepr(_BrokenStr):
+            def __repr__(self):
+                raise RuntimeError("broken")
+
+        self.assertEqual(self.get_exception_message(_BrokenStr(7)), "_BrokenStr(7)")
+        self.assertEqual(
+            self.get_exception_message(_BrokenStrAndRepr()), "_BrokenStrAndRepr"
+        )
+
+    def test_unreadable_dotnet_exception_never_escapes(self):
+        class _Unreadable(_DotNetException):
+            Message = ""
+
+            def GetType(self):
+                raise RuntimeError("broken")
+
+            def __str__(self):
+                raise RuntimeError("broken")
+
+        self.assertEqual(self.get_exception_message(_Unreadable()), "_Unreadable()")
 
     def test_dynamic_method_frame_is_stripped(self):
         text = "failed\n   at lambda_method1(Closure, Object)\n   at Example.Run()"
