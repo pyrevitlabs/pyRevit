@@ -20,7 +20,7 @@ TEST_LEVEL = "Unit"
 SCRIPT = (
     Path(__file__).resolve().parents[4]
     / "extensions/pyRevitCore.extension/pyRevit.tab"
-    / "pyRevit.panel/Extensions.smartbutton/script.py"
+    / "pyRevit.panel/Extensions.smartbutton/extensions_ui.py"
 )
 
 DEFINITIONS = (

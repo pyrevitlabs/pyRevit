@@ -761,7 +761,7 @@ namespace pyRevitExtensionParser
             if (component.LayoutOrder != null && component.LayoutOrder.Count > 0)
             {
                 var reorderedChildren = new List<ParsedComponent>();
-                var lastLayoutIndex = component.LayoutOrder.Count - 1;
+                var layoutMarkers = new HashSet<ParsedComponent>();
 
                 for (int idx = 0; idx < component.LayoutOrder.Count; idx++)
                 {
@@ -770,32 +770,30 @@ namespace pyRevitExtensionParser
 
                     if (matchingComponent == null && layoutItem.Contains("---"))
                     {
-                        if (idx < lastLayoutIndex)
+                        var separator = new ParsedComponent
                         {
-                            reorderedChildren.Add(new ParsedComponent
-                            {
-                                Name = "---",
-                                DisplayName = "---",
-                                Type = CommandComponentType.Separator,
-                                Directory = component.Directory
-                            });
-                        }
+                            Name = "---",
+                            DisplayName = "---",
+                            Type = CommandComponentType.Separator,
+                            Directory = component.Directory
+                        };
+                        layoutMarkers.Add(separator);
+                        reorderedChildren.Add(separator);
                         continue;
                     }
 
                     if (matchingComponent == null && layoutItem.Contains(">>>"))
                     {
-                        if (idx < lastLayoutIndex)
+                        var slideout = new ParsedComponent
                         {
-                            reorderedChildren.Add(new ParsedComponent
-                            {
-                                Name = ">>>",
-                                DisplayName = ">>>",
-                                Type = CommandComponentType.Separator,
-                                HasSlideout = true,
-                                Directory = component.Directory
-                            });
-                        }
+                            Name = ">>>",
+                            DisplayName = ">>>",
+                            Type = CommandComponentType.Separator,
+                            HasSlideout = true,
+                            Directory = component.Directory
+                        };
+                        layoutMarkers.Add(slideout);
+                        reorderedChildren.Add(slideout);
                         continue;
                     }
 
@@ -814,6 +812,11 @@ namespace pyRevitExtensionParser
                 // Apply layout directives (before, after, beforeall, afterall)
                 // External directives (where target is not found) are stored for post-UI-build sorting
                 ApplyLayoutDirectives(component, reorderedChildren, extension, tabName);
+
+                while (reorderedChildren.Count > 0 && layoutMarkers.Contains(reorderedChildren[reorderedChildren.Count - 1]))
+                {
+                    reorderedChildren.RemoveAt(reorderedChildren.Count - 1);
+                }
 
                 foreach (var child in component.Children)
                 {
@@ -1105,6 +1108,22 @@ namespace pyRevitExtensionParser
             return result;
         }
 
+        /// <summary>
+        /// The piece a bundle folder adds to the unique ids of the commands inside it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a <c>.contextmenu</c> folder adds its type as well, so its commands never share
+        /// an id, and with it a generated class, with ribbon commands of the same folder names such as
+        /// <c>Tools.tab/Run.panel/Go.pushbutton</c> and <c>Tools.contextmenu/Run.pulldown/Go.pushbutton</c>.
+        /// <c>GenericUIComponent.make_unique_name</c> in pyrevitlib must build the same ids.
+        /// </remarks>
+        internal static string UniqueIdPart(string namePart, CommandComponentType componentType)
+        {
+            return componentType == CommandComponentType.ContextMenu
+                ? $"{namePart}_contextmenu"
+                : namePart;
+        }
+
         private static List<ParsedComponent> ParseComponents(
             string baseDir,
             string extensionName,
@@ -1134,9 +1153,10 @@ namespace pyRevitExtensionParser
 
                 var namePart = Path.GetFileNameWithoutExtension(dir).Replace(" ", "");
                 var displayName = Path.GetFileNameWithoutExtension(dir);
+                var idPart = UniqueIdPart(namePart, componentType);
                 var fullPath = string.IsNullOrEmpty(parentPath)
-                    ? $"{extensionName}_{namePart}"
-                    : $"{parentPath}_{namePart}";
+                    ? $"{extensionName}_{idPart}"
+                    : $"{parentPath}_{idPart}";
 
                 var bundleDirFiles = GetFilesInDirectory(dir, "*", SearchOption.TopDirectoryOnly);
 
@@ -2328,6 +2348,25 @@ namespace pyRevitExtensionParser
             return result.ToString();
         }
 
+        private static bool IsEscapedByBackslash(string value, int index)
+        {
+            var backslashes = 0;
+            for (int i = index - 1; i >= 0 && value[i] == '\\'; i--)
+                backslashes++;
+            return backslashes % 2 == 1;
+        }
+
+        private static string UnquotePythonString(string value)
+        {
+            foreach (var triple in new[] { "\"\"\"", "'''" })
+                if (value.Length >= 6 && value.StartsWith(triple) && value.EndsWith(triple))
+                    return value.Substring(3, value.Length - 6);
+
+            if (value.Length >= 2 && (value[0] == '"' || value[0] == '\'') && value[value.Length - 1] == value[0])
+                return value.Substring(1, value.Length - 2);
+            return value;
+        }
+
         private static Dictionary<string, string> ExtractPythonDictionary(string line)
         {
             var parts = line.Split(new[] { '=' }, 2, StringSplitOptions.RemoveEmptyEntries);
@@ -2357,7 +2396,7 @@ namespace pyRevitExtensionParser
                             quoteChar = ch;
                             currentItem += ch;
                         }
-                        else if (inQuote && ch == quoteChar && (i == 0 || value[i - 1] != '\\'))
+                        else if (inQuote && ch == quoteChar && !IsEscapedByBackslash(value, i))
                         {
                             inQuote = false;
                             quoteChar = '\0';
@@ -2385,9 +2424,7 @@ namespace pyRevitExtensionParser
                         if (colonIndex > 0)
                         {
                             var key = item.Substring(0, colonIndex).Trim().Trim('\'', '"');
-                            var val = item.Substring(colonIndex + 1).Trim().Trim('\'', '"');
-                            // Don't process escape sequences - Python already handles them when the script is parsed
-                            dict[key] = val;
+                            dict[key] = ProcessPythonEscapeSequences(UnquotePythonString(item.Substring(colonIndex + 1).Trim()));
                         }
                     }
 
@@ -2658,7 +2695,8 @@ namespace pyRevitExtensionParser
             NoButton,
             Separator,
             ComboBox,
-            CheckBox
+            CheckBox,
+            ContextMenu
         }
 
         public static class CommandComponentTypeExtensions
@@ -2683,6 +2721,7 @@ namespace pyRevitExtensionParser
                     case ".nobutton": return CommandComponentType.NoButton;
                     case ".combobox": return CommandComponentType.ComboBox;
                     case ".checkbox": return CommandComponentType.CheckBox;
+                    case ".contextmenu": return CommandComponentType.ContextMenu;
                     default: return CommandComponentType.Unknown;
                 }
             }
@@ -2707,6 +2746,7 @@ namespace pyRevitExtensionParser
                 case CommandComponentType.NoButton: return ".nobutton";
                 case CommandComponentType.ComboBox: return ".combobox";
                 case CommandComponentType.CheckBox: return ".checkbox";
+                case CommandComponentType.ContextMenu: return ".contextmenu";
                 default: return string.Empty;
             }
         }

@@ -10,10 +10,12 @@ The pyRevit repository is organized in the following folders:
 - `extras` holds auxiliary scripts: the dark mode icon generator (`dark_mode`) and the bundle translation scripts (`bundle_translations`).
 - `licenses` contains the licenses of the included third party projects.
 - `pyrevitlib` contains pyRevit's Python libraries and related projects'. It is the library user scripts import to ease Revit API development.
-- `release` contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers).
+- `release` contains the static assets and installer scripts needed to build the final products (the pyRevit and pyRevit CLI installers), including `LICENSE.rtf`, the copy of the license that the CLI MSI installer shows.
 - `site-packages` is the collection of third-party Python packages that pyRevit makes available to scripts. The default engine is IronPython 2.7.12, so the packages must be compatible with it.
 - `.github` holds the GitHub Actions workflows, issue and pull request templates, and the agent skills under `.github/skills`.
+- `.claude` holds only `rules/`, the path-scoped agent rules, such as the one for the shipped agent skills; git ignores the rest of the folder.
 - `.cursor` configures Cursor cloud agents: the docs server, the toolchain bootstrap and the worktree setup commands.
+- `.vscode` holds VS Code snippets for pyRevit scripts and `bundle.yaml` files under `snippets/`. Its `settings.json` is personal: git ignores it.
 
 The root of the repository also holds these files:
 

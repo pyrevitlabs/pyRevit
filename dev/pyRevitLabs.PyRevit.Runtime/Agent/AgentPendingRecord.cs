@@ -25,7 +25,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="document">Title of the document the run works in.</param>
         public static JObject Build(
             AgentRunRequest request, string runId, string runDir, string sessionId = null, string document = null) {
-            return new JObject {
+            var record = new JObject {
                 ["run_id"] = runId,
                 ["run_dir"] = runDir,
                 ["request_id"] = request.RequestId,
@@ -37,6 +37,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["status"] = Status,
                 ["decision"] = Decision,
             };
+            request.AddCaller(record);
+            return record;
         }
 
         /// <summary>

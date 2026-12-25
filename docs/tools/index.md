@@ -16,4 +16,5 @@ Guides for the tools that ship with pyRevit.
 - [Overkill](overkill.md)
 - [Preflight Checks](preflight-checks.md)
 - [Wipe](wipe.md)
+- [FamSlide](famslide.md)
 - [Export and Import Family Config](family-config.md)

@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
 
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
@@ -67,9 +68,15 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentConfigRefresh.cs" Link="Sources\AgentConfigRefresh.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentBinaryCommit.cs" Link="Sources\AgentBinaryCommit.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPendingRecord.cs" Link="Sources\AgentPendingRecord.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentAtomicFile.cs" Link="Sources\AgentAtomicFile.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\JournalTail.cs" Link="Sources\JournalTail.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\BoundedLineReader.cs" Link="Sources\BoundedLineReader.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\JsonText.cs" Link="Sources\JsonText.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPanel.View.xaml" Link="Sources\AgentPanel.View.xaml" CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPanel.Strings_en_us.xaml" Link="Sources\AgentPanel.Strings_en_us.xaml" CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
 </Project>

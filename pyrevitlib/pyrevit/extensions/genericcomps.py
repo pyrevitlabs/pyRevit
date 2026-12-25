@@ -134,6 +134,8 @@ class GenericUIComponent(GenericComponent):
 
             name, ext = op.splitext(dname)
             if ext != "" and inside_ext:
+                if ext.lower() == exts.CONTEXT_MENU_POSTFIX:
+                    name = name + exts.UNIQUE_ID_SEPARATOR + ext[1:].lower()
                 pieces.append(name)
             else:
                 continue
@@ -378,6 +380,7 @@ class GenericUIContainer(GenericUIComponent):
         if self.layout_items:
             mlogger.debug("Reordering components per layout file...")
             laidout_cmps = []
+            layout_markers = []
             for litem in self.layout_items:
                 matching_cmp = next(
                     (x for x in self.components if x.name == litem.name), None
@@ -387,19 +390,21 @@ class GenericUIContainer(GenericUIComponent):
                     if litem.directive:
                         self._apply_layout_directive(litem.directive, matching_cmp)
                     laidout_cmps.append(matching_cmp)
-
-            # insert separators and slideouts per layout definition
-            mlogger.debug("Adding separators and slide outs per layout...")
-            last_item_index = len(self.layout_items) - 1
-            for idx, litem in enumerate(self.layout_items):
-                if exts.SEPARATOR_IDENTIFIER in litem.name and idx < last_item_index:
+                elif exts.SEPARATOR_IDENTIFIER in litem.name:
                     separator = GenericUIComponent()
                     separator.type_id = exts.SEPARATOR_IDENTIFIER
-                    laidout_cmps.insert(idx, separator)
-                elif exts.SLIDEOUT_IDENTIFIER in litem.name and idx < last_item_index:
+                    layout_markers.append(separator)
+                    laidout_cmps.append(separator)
+                elif exts.SLIDEOUT_IDENTIFIER in litem.name:
                     slideout = GenericUIComponent()
                     slideout.type_id = exts.SLIDEOUT_IDENTIFIER
-                    laidout_cmps.insert(idx, slideout)
+                    layout_markers.append(slideout)
+                    laidout_cmps.append(slideout)
+
+            while laidout_cmps and any(
+                laidout_cmps[-1] is marker for marker in layout_markers
+            ):
+                laidout_cmps.pop()
 
             mlogger.debug("Reordered sub_component list is: %s", laidout_cmps)
             return laidout_cmps

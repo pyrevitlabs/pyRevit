@@ -35,5 +35,12 @@ namespace pyRevitAssemblyBuilder.UIManager
         /// </summary>
         /// <param name="extensionName">The extension name to use as a prefix on each emitted line.</param>
         void EmitBuildUIPerfLines(string extensionName);
+
+        /// <summary>
+        /// Shows the <c>.contextmenu</c> bundles collected by <see cref="BuildUI"/> in Revit's right-click
+        /// menu, replacing what an earlier load showed. Call once, after every extension is built, in Revit
+        /// API context. Does nothing before Revit 2025.
+        /// </summary>
+        void PublishContextMenus();
     }
 }

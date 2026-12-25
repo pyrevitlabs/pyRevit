@@ -5,4 +5,8 @@
     <system:String x:Key="ExtensionLabel">Erweiterung</system:String>
     <system:String x:Key="SelectPreflightCheckTitle">Preflight-Prüfung auswählen</system:String>
     <system:String x:Key="RunCheckButton">Prüfung ausführen</system:String>
+    <system:String x:Key="ConfigCsvPickerTitle">CSV-Datei mit den GUIDs der kritischen Warnungen auswählen</system:String>
+    <system:String x:Key="ConfigExportQuestion">Gesammelte Daten in eine CSV-Datei exportieren?</system:String>
+    <system:String x:Key="ConfigExportTitle">Daten exportieren</system:String>
+    <system:String x:Key="ConfigExportFolderTitle">Ordner für die gesammelten Daten auswählen</system:String>
 </ResourceDictionary>

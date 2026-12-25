@@ -489,15 +489,6 @@ namespace pyRevitLabs.PyRevit {
             UpdateExtension(ext, credentials);
         }
 
-        // force update all extensions
-        // @handled @logs
-        public static void UpdateAllInstalledExtensions(GitInstallerCredentials credentials = null) {
-            _logger.Debug("Updating all installed extensions.");
-            // update all installed extensions
-            foreach (var ext in GetInstalledExtensions())
-                UpdateExtension(ext, credentials);
-        }
-
         // enable extension in config
         // @handled @logs
         private static void ToggleExtension(PyRevitExtension ext, bool state) {

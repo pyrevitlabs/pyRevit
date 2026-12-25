@@ -1,90 +1,98 @@
 """Figure out who made specific changes in the model."""
 
-from pyrevit import revit, DB, UI
+from collections import OrderedDict
+
 from pyrevit import forms
-from pyrevit import script
+from pyrevit import revit, DB
+from pyrevit.compat import get_elementid_value_func
+
+from teamhistory import get_text
+
+get_elementid_value = get_elementid_value_func()
+
+
+def get_keynote_file_path(doc, keynote_table):
+    if not DB.ExternalFileUtils.IsExternalFileReference(doc, keynote_table.Id):
+        return ""
+    file_reference = DB.ExternalFileUtils.GetExternalFileReference(
+        doc, keynote_table.Id
+    )
+    return DB.ModelPathUtils.ConvertModelPathToUserVisiblePath(file_reference.GetPath())
 
 
 def who_reloaded_keynotes():
-    location = revit.doc.PathName
-    if revit.doc.IsWorkshared:
-        try:
-            modelPath = DB.ModelPathUtils.ConvertUserVisiblePathToModelPath(location)
-            transData = DB.TransmissionData.ReadTransmissionData(modelPath)
-            externalReferences = transData.GetAllExternalFileReferenceIds()
-            for refId in externalReferences:
-                extRef = transData.GetLastSavedReferenceData(refId)
-                path = DB.ModelPathUtils.ConvertModelPathToUserVisiblePath(
-                    extRef.GetPath()
-                )
-
-                if (
-                    extRef.ExternalFileReferenceType
-                    == DB.ExternalFileReferenceType.KeynoteTable
-                    and "" != path
-                ):
-                    ktable = revit.doc.GetElement(extRef.GetReferencingId())
-                    editedByParam = ktable.get_Parameter(DB.BuiltInParameter.EDITED_BY)
-                    if editedByParam and editedByParam.AsString() != "":
-                        forms.alert(
-                            "Keynote table has been reloaded by:\n"
-                            "{0}\nTable Id is: {1}".format(
-                                editedByParam.AsString(), ktable.Id
-                            )
-                        )
-                    else:
-                        forms.alert(
-                            "No one own the keynote table. "
-                            "You can make changes and reload.\n"
-                            "Table Id is: {0}".format(ktable.Id)
-                        )
-        except Exception as e:
-            forms.alert("Model is not saved yet. Can not aquire keynote file location.")
+    keynote_table = DB.KeynoteTable.GetKeynoteTable(revit.doc)
+    if not keynote_table or not get_keynote_file_path(revit.doc, keynote_table):
+        forms.alert(get_text("no_keynote_file"))
+        return
+    table_id_line = get_text("keynote_table_id").format(
+        get_elementid_value(keynote_table.Id)
+    )
+    edited_by = keynote_table.get_Parameter(DB.BuiltInParameter.EDITED_BY)
+    if edited_by and edited_by.AsString():
+        forms.alert(
+            "\n".join(
+                [
+                    get_text("keynotes_reloaded_by").format(edited_by.AsString()),
+                    table_id_line,
+                ]
+            )
+        )
     else:
-        forms.alert("Model is not workshared.")
+        forms.alert("\n".join([get_text("keynotes_not_owned"), table_id_line]))
 
 
 def who_created_selection():
     selection = revit.get_selection()
-    if revit.doc.IsWorkshared:
-        if selection and len(selection) == 1:
-            eh = revit.query.get_history(selection.first)
-
-            forms.alert(
-                "Creator: {0}\nCurrent Owner: {1}\nLast Changed By: {2}".format(
-                    eh.creator, eh.owner, eh.last_changed_by
-                )
-            )
-        else:
-            forms.alert("Exactly one element must be selected.")
-    else:
-        forms.alert("Model is not workshared.")
-
-
-def who_created_activeview():
-    active_view = revit.active_view
-    view_id = active_view.Id.ToString()
-    view_name = active_view.Name
-    view_creator = DB.WorksharingUtils.GetWorksharingTooltipInfo(
-        revit.doc, active_view.Id
-    ).Creator
-
+    if len(selection) != 1:
+        forms.alert(get_text("select_one_element"))
+        return
+    history = revit.query.get_history(selection.first)
     forms.alert(
-        "{}\n{}\n{}".format(
-            "Creator of the current view: " + view_name,
-            "with the id: " + view_id,
-            "is: " + view_creator,
+        "\n".join(
+            [
+                get_text("history_creator").format(history.creator),
+                get_text("history_owner").format(history.owner),
+                get_text("history_last_changed_by").format(history.last_changed_by),
+            ]
         )
     )
 
 
-options = {
-    "Who Created Active View?": who_created_activeview,
-    "Who Created Selected Element?": who_created_selection,
-    "Who Reloaded Keynotes Last?": who_reloaded_keynotes,
-}
+def who_created_activeview():
+    active_view = revit.active_view
+    forms.alert(
+        "\n".join(
+            [
+                get_text("view_name").format(active_view.Name),
+                get_text("view_id").format(get_elementid_value(active_view.Id)),
+                get_text("history_creator").format(
+                    revit.query.get_history(active_view).creator
+                ),
+            ]
+        )
+    )
 
-selected_option = forms.CommandSwitchWindow.show(options.keys())
 
-if selected_option:
-    options[selected_option]()
+def main():
+    if not revit.doc.IsWorkshared:
+        forms.alert(get_text("not_workshared"), exitscript=True)
+
+    options = OrderedDict(
+        [
+            (get_text("option_view_creator"), who_created_activeview),
+            (get_text("option_element_creator"), who_created_selection),
+            (get_text("option_keynotes"), who_reloaded_keynotes),
+        ]
+    )
+
+    selected_option = forms.CommandSwitchWindow.show(
+        list(options.keys()), message=get_text("options_message")
+    )
+
+    if selected_option:
+        options[selected_option]()
+
+
+if __name__ == "__main__":
+    main()

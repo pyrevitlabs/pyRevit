@@ -1001,6 +1001,80 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual([[2025, 2025]], entry["avail"])
         self.assertEqual([[2024, 2024]], entry["partial"])
 
+    def test_warns_when_earliest_sample_is_not_a_dot_zero_release(self):
+        """Years whose earliest sample is not YEAR.0.x are reported."""
+        versions = {
+            2022: {"earliest": {"RevitAPI": "2022.1.1"}},
+            2023: {"earliest": {"RevitAPI": "2023.0.1"}},
+            2024: {
+                "extra": {"RevitAPI": "24.0.2.419"},
+                "earliest": {"RevitAPI": "2024.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+
+    def test_extra_sample_counts_only_when_it_is_a_dot_zero_build(self):
+        """An extra 2022.1 install does not cover the missing 2022.0 sample."""
+        versions = {
+            2022: {
+                "extra": {"RevitAPI": "22.1.0.1"},
+                "earliest": {"RevitAPI": "2022.1.1"},
+            },
+            2023: {
+                "extra": {"RevitAPI": "23.0.1.5"},
+                "earliest": {"RevitAPI": "2023.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+        self.assertIn("2022=RevitAPI.dll", builder.missing_dot_zero_warning(2022))
+
+    def test_parse_extra_samples(self):
+        """YEAR=path pairs become a year-to-path mapping."""
+        parsed = builder.parse_extra_samples(["2022=C:/a/RevitAPI.dll"])
+        self.assertEqual({2022: Path("C:/a/RevitAPI.dll")}, parsed)
+        with self.assertRaises(builder.CatalogBuildError):
+            builder.parse_extra_samples(["2022"])
+        with self.assertRaises(builder.CatalogBuildError):
+            builder.parse_extra_samples(["2022=a/RevitAPI.dll", "2022=b/RevitAPI.dll"])
+
+    def test_mixed_assembly_versions_do_not_count_as_a_dot_zero_sample(self):
+        """RevitAPI 22.1 beside RevitAPIUI 22.0 is not a dot-zero build."""
+        versions = {
+            2022: {
+                "extra": {"RevitAPI": "22.1.0.1", "RevitAPIUI": "22.0.2.392"},
+                "earliest": {"RevitAPI": "2022.1.1", "RevitAPIUI": "2022.1.1"},
+            },
+        }
+        self.assertEqual([2022], builder.years_missing_a_dot_zero_sample(versions))
+
+    def test_installed_assemblies_reject_directories(self):
+        """A directory named RevitAPIUI.dll fails the preflight."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            api.write_bytes(b"")
+            (Path(folder) / "RevitAPIUI.dll").mkdir()
+            with self.assertRaises(builder.CatalogBuildError):
+                builder._installed_assemblies(api)
+
+    def test_extra_sample_must_match_its_year(self):
+        """A 22.x assembly cannot be the extra sample for 2023."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            for name in ("RevitAPI.dll", "RevitAPIUI.dll"):
+                (Path(folder) / name).write_bytes(b"")
+            with mock.patch.object(builder, "_file_version", return_value="22.0.2.392"):
+                builder.validate_extra_sample(2022, api)
+                with self.assertRaises(builder.CatalogBuildError):
+                    builder.validate_extra_sample(2023, api)
+
+    def test_installed_assemblies_need_both_dlls(self):
+        """A missing RevitAPIUI.dll beside the extra sample is an error."""
+        with tempfile.TemporaryDirectory() as folder:
+            api = Path(folder) / "RevitAPI.dll"
+            api.write_bytes(b"")
+            with self.assertRaises(builder.CatalogBuildError):
+                builder._installed_assemblies(api)
+
 
 class UpdateAndInheritanceTests(_TempTree):
     """Partial years and inherited members in the linter."""
