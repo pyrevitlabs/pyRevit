@@ -80,7 +80,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var alreadyOpen = openBefore
                 .FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
             RequireConsent(
-                policy, () => AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Title, request.Path, callerGone), callerGone,
+                policy, () => AgentApproval.ConfirmOpenDocument(app.MainWindowHandle, request.Title, request.Path, alreadyOpen == null && SessionIsOpen, callerGone),
+                callerGone,
                 "The user declined to open the document. Nothing was opened.");
             if (alreadyOpen == null) {
                 request.RequireFile();
@@ -104,12 +105,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return Describe(app, opened.Document);
         }
 
+        private static bool SessionIsOpen => AgentSessions.Tracker.State != AgentSessionState.Inactive;
+
         /// <remarks>
         /// Invariant: without a session, the user consented to this one file only, so the answer names
         /// no other open document.
         /// </remarks>
         private static JToken Describe(UIApplication app, Document document) {
-            if (AgentSessions.Tracker.State != AgentSessionState.Inactive)
+            if (SessionIsOpen)
                 return AgentContext.Describe(app);
             return new JObject {
                 ["document"] = new JObject {
@@ -169,7 +172,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var template = resolveTemplate();
             var path = request.Path;
             RequireConsent(
-                policy, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, request.Title, template, path, callerGone), callerGone,
+                policy, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, request.Title, template, path, SessionIsOpen, callerGone),
+                callerGone,
                 $"The user declined to create the {noun}. Nothing was created.");
             request.RequireFiles();
             try {
