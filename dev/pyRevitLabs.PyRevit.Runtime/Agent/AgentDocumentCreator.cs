@@ -187,7 +187,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             if (!TryClose(created))
                 throw new AgentException("create_failed",
-                    $"Revit saved '{path}' but kept the temporary document open, so it was not opened. Close it in Revit and open the file.");
+                    $"Revit saved '{path}' but kept the document open without a window, so it is not shown. Try open_document; if that fails, ask the user to restart Revit.");
         }
 
         private static bool TryClose(Document document) {
