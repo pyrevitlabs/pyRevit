@@ -693,9 +693,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Asks the user whether an agent may create a document (a project or a family) from a template and open it;
         /// No is the default.
         /// </summary>
-        public static AgentApprovalAnswer ConfirmNewDocument(IntPtr owner, string noun, string template, string path, CancellationToken callerGone) {
+        public static AgentApprovalAnswer ConfirmNewDocument(
+            IntPtr owner, string noun, string title, string template, string path, CancellationToken callerGone) {
             var text = $"An agent wants to create a new {noun}." + Environment.NewLine + Environment.NewLine
-                + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
+                + OperationLine(title) + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
                 + "Create and open it? No creates nothing.";
             return AskUnlessCallerGone(owner, text, callerGone);
         }
@@ -703,11 +704,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Asks the user whether an agent may open an existing project or family file; No is the default.
         /// </summary>
-        public static AgentApprovalAnswer ConfirmOpenDocument(IntPtr owner, string path, CancellationToken callerGone) {
+        public static AgentApprovalAnswer ConfirmOpenDocument(IntPtr owner, string title, string path, CancellationToken callerGone) {
             var text = "An agent wants to open a document." + Environment.NewLine + Environment.NewLine
-                + "File: " + path + Environment.NewLine + Environment.NewLine
+                + OperationLine(title) + "File: " + path + Environment.NewLine + Environment.NewLine
                 + "Open it? No opens nothing.";
             return AskUnlessCallerGone(owner, text, callerGone);
+        }
+
+        private static string OperationLine(string title) {
+            return title == null ? string.Empty : "Operation: " + title + Environment.NewLine;
         }
 
         public static bool ConfirmAutomaticSessions(IntPtr owner) {

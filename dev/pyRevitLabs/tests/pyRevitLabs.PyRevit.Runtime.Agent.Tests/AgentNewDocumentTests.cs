@@ -145,6 +145,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void TheTitleIsCleanedForThePrompt() {
+            var parameters = new JObject { ["path"] = Path.Combine(folder, "a.rvt"), ["title"] = "New\r\nhouse" };
+
+            Assert.Equal("New house", AgentNewDocument.ParseProject(parameters).Title);
+            parameters.Remove("title");
+            Assert.Null(AgentNewDocument.ParseProject(parameters).Title);
+        }
+
+        [Fact]
         public void ParsingNeverTouchesTheNamedFiles() {
             var missing = Path.Combine(folder, "nope", "a.rvt");
 

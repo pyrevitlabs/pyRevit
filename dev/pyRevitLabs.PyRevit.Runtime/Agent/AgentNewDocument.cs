@@ -14,10 +14,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// </remarks>
     internal sealed class AgentNewDocument {
         public string Path { get; }
+        public string Title { get; }
         public string Template { get; }
 
-        private AgentNewDocument(string path, string template) {
+        private AgentNewDocument(string path, string template, string title) {
             Path = path;
+            Title = title;
             Template = template;
         }
 
@@ -50,7 +52,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 template = null;
             else if (templateExtension != null && !template.EndsWith(templateExtension, System.StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", $"The template must be a {templateExtension} file, not '{template}'.");
-            return new AgentNewDocument(path, template);
+            return new AgentNewDocument(path, template, AgentRequestText.Title(parameters));
         }
 
         /// <summary>

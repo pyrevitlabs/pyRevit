@@ -13,9 +13,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// </remarks>
     internal sealed class AgentOpenDocument {
         public string Path { get; }
+        public string Title { get; }
 
-        private AgentOpenDocument(string path) {
+        private AgentOpenDocument(string path, string title) {
             Path = path;
+            Title = title;
         }
 
         /// <exception cref="AgentException">
@@ -29,7 +31,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw new AgentException("invalid_params", "'path' must be an absolute path with a drive or network share.");
             if (!path.EndsWith(".rvt", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", "'path' must end in .rvt or .rfa.");
-            return new AgentOpenDocument(path);
+            return new AgentOpenDocument(path, AgentRequestText.Title(parameters));
         }
 
         /// <summary>
