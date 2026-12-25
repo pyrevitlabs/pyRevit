@@ -99,3 +99,48 @@ layout:
 layout:
   - pyRevit[beforeall:]
 ```
+
+## Modify Tab
+
+A tab bundle named `Modify.tab` can extend the native Revit **Modify** tab instead of creating a ribbon tab. This is opt-in: set `native: true` in `Modify.tab/bundle.yaml`. Without it, `Modify.tab` stays a regular pyRevit tab, so existing extensions with a `Modify.tab` folder are unaffected. Panels are then added to the native Modify tab, both the standalone tab and the contextual Modify tab that opens when elements are selected.
+
+```yaml
+native: true
+```
+
+```text
+MyExt.extension/
+  Modify.tab/
+    Selection.panel/
+      bundle.yaml
+      Tool.pushbutton/
+```
+
+A panel on `Modify.tab` shows only while the contextual Modify tab is active, that is, while something is selected. Panels also appear during placement commands, when Revit activates a contextual `Modify | Place ...` tab.
+
+### Category Filter
+
+Add `categories` to the `bundle.yaml` of the panel to show it only for selections that contain those categories. Entries are matched case-insensitively, by category name or by `BuiltInCategory` name without the `OST_` prefix. When the selection yields no match, the suffix of the contextual tab title (`Walls` in `Modify | Walls`) is compared.
+
+```yaml
+categories:
+  - Walls
+  - Floors
+```
+
+The inline form `categories: [Walls, Floors]` is equivalent. A panel without `categories` shows for any selection. `OST_*` names are language-independent, so they work on localized Revit UIs, while plain names are matched against localized category names.
+
+### Panel Placement
+
+Use the `[before:<panel>]` and `[after:<panel>]` layout directives in the `layout` of `Modify.tab` to place a panel relative to a native panel or to another panel of the same `Modify.tab`. A native panel is matched by its Id or title, another panel of the tab by its bundle name or title, case-insensitively. When both match, the panel of the tab wins. A target that is not found places the panel at the end of the tab.
+
+```yaml
+layout:
+  - Selection[before:Properties]
+```
+
+!!! warning
+    Modify tab panels rely on Autodesk ribbon internals (`AdWindows`) that can differ between Revit versions. When the native tab is not found, the panel is skipped and a warning is logged. No fallback tab is created.
+
+!!! note
+    Known limitation: `script.get_button()` and `script.get_all_buttons()` do not discover buttons hosted on the native Modify tab. `script.get_button()` returns `None` and `script.get_all_buttons()` returns `[]`.
