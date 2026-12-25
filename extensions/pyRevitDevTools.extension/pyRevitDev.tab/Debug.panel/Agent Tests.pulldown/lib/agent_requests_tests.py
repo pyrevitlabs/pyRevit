@@ -56,6 +56,9 @@ class ContextTests(TestCase):
     def test_create_project_saves_and_activates_a_new_document(self):
         """create_project writes the file, opens it and makes it the active document."""
         scratch = harness.session()
+        template = scratch.app.DefaultProjectTemplate
+        if not (template and op.exists(template)):
+            self.skipTest("this Revit has no default project template")
         path = op.join(scratch.folder, "agent-test-created.rvt")
         scratch.extra_paths.append(path)
         try:
