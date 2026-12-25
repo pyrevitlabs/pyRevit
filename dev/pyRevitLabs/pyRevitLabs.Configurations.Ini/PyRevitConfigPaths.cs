@@ -9,8 +9,7 @@ namespace pyRevitLabs.Configurations.Ini;
 /// <see cref="PyRevitInstallScope"/>). Honors the path-override env vars those
 /// helpers read, which keeps discovery testable without touching real machine dirs.
 /// </summary>
-public static class PyRevitConfigPaths
-{
+public static class PyRevitConfigPaths {
     /// <summary>File name used when creating a configuration that does not exist yet.</summary>
     public static string DefaultConfigsFileName => PyRevitLabsConsts.DefaultConfigsFileName;
 
@@ -25,7 +24,7 @@ public static class PyRevitConfigPaths
     /// else the default file name there.
     /// </summary>
     public static string UserConfigFilePath =>
-        FindConfigFileInDirectory(PyRevitAppDataPath)
+        PyRevitInstallScope.FindUserConfigIni()
         ?? Path.Combine(PyRevitAppDataPath, DefaultConfigsFileName);
 
     /// <summary>
