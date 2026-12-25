@@ -11696,7 +11696,7 @@ your own config; it refuses to replace a machine config it can't parse, so no pi
   to <code>false</code> the host answers <code>ping</code>, with <code>disabled_by_admin: true</code> so <code>pyrevit agent status</code> and
   the MCP <code>list_revit_instances</code> tool show it up front, and refuses everything else with
   <code>disabled_by_admin</code>; it stops listening on the next pyRevit reload or Revit restart. A <code>policy</code>
-  pin that caps at <code>readonly</code> refuses modify runs with <code>policy_readonly</code>, naming the administrator.
+  pin that caps at <code>readonly</code> refuses modify runs, and creating or opening documents, with <code>policy_readonly</code>, naming the administrator.
   <code>get_context</code> reports <code>agent.policy_managed</code>.</li>
 </ul>
 <p>Pins fail closed: an <code>enabled</code>, <code>user_skills</code> or <code>reckless</code> value that is not <code>true</code> or <code>false</code>
