@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9107,6 +9219,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9171,6 +9311,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9415,6 +9583,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -9535,6 +9731,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -11682,7 +11906,7 @@
 <ul>
 <li>Every mode needs the <code>document</code> to be the active one, because Revit switches to any document it renders.</li>
 <li><code>export</code> renders any view through Revit, named by name, id or sheet number. A schedule renders on a temporary sheet that is rolled back. A schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does a schedule filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it.</li>
-<li><code>viewport</code> renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. It fails with <code>view_too_narrow</code> when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use <code>export</code>.</li>
+<li><code>viewport</code> renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. Straight grids and levels that run past that region are trimmed to it, so their heads sit at its edge. Multi-segment grids are not trimmed, and in a workshared model nothing is, so those can still make the image wider than the window. Section and elevation markers are not trimmed either, so on a plan they can still widen the image. It fails with <code>view_too_narrow</code> when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use <code>export</code>.</li>
 <li><code>screen</code> captures the active view window as the user sees it (selection, temporary isolate). It fails with <code>view_not_active</code> for any other view, and with <code>view_obscured</code> when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count.</li>
 <li>View <code>3d</code> renders a temporary 3D view of model categories only, which is rolled back. It is framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box. <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model. Ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error.</li>
 <li><code>detail_level</code> and <code>display_style</code> apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group. A view template that controls them is detached there. In a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed. <code>viewport</code> refuses such a view while its temporary hide/isolate is on.</li>

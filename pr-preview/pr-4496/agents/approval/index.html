@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1400,6 +1512,17 @@
     <span class="md-ellipsis">
       
         While a modify run waits for approval
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workshared-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workshared models
       
     </span>
   </a>
@@ -9046,6 +9169,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9110,6 +9261,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9354,6 +9533,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -9474,6 +9681,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -11429,6 +11664,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#workshared-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workshared models
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-document-tab" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11539,6 +11785,18 @@ confirm the change, so answer that before leaving Revit unattended.
 Unattended agents also need a session: start one before you leave, or set
 <code>[agent] session_start</code> to <code>auto</code>.</p>
 </div>
+<h2 id="workshared-models">Workshared models</h2>
+<p>In a workshared model attached to a central model, changing or deleting an element the local
+file doesn't own borrows it from the central model. Revit clears its undo history when that
+happens, so the run can't be rolled back: not by a dry run, not by a query that changes the
+model, and not by <strong>No</strong> at the approval prompt. The changes stay in the model and the
+elements stay borrowed.</p>
+<p>The host checks every rollback and reports such a run as <code>rollback_incomplete</code> with <code>status</code>
+<code>error</code>, and the approval prompt warns about it when a run changed or deleted elements of
+such a model.
+To recover, close the model without saving or synchronizing it, which also
+discards your other unsaved work, and relinquish the borrowed elements. To try a script
+without that risk, run it on a copy opened with <strong>Detach from Central</strong>.</p>
 <h2 id="run-document-tab">Run document tab</h2>
 <p>The document captured at the start of a run has an amber pyRevit accent tab with black text throughout execution and the Keep/Discard prompt.
 The tooltip reads <code>Agent: &lt;run title&gt;</code> during execution and <code>Agent: &lt;run title&gt; (awaiting approval)</code> during approval.

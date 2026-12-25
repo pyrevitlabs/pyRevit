@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9024,6 +9136,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9088,6 +9228,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9332,6 +9500,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -9452,6 +9648,34 @@
     
   
     test_query_get_name
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_reload_gc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_reload_gc
   
 
     
@@ -11501,7 +11725,8 @@
 <p>Without <code>--clone</code>, pyRevit uses the clone and engine version that is attached to Revit, to run the script; So make sure that pyRevit is already attached to the Revit version you are intending to use.
 If it is not attached to that Revit version, the command prints an error and exits with a non-zero exit code without running the script.</p>
 <ul>
-<li><code>--clone=&lt;clone_name_or_path&gt;</code>: Run on another clone instead, given as the name of a registered clone or the path of a clone. The run uses that clone's default engine and its <code>pyRevitRunner.dll</code>, and neither reads nor changes the attachment, so pyRevit does not have to be attached to the Revit version. This is the way to try a runner or loader change from a git worktree. Revit still loads the add-in of the attached clone, if there is one, and an assembly with the same identity as one the attached clone already loaded is shared with it, so the script can run the attached clone's copy. Detach pyRevit from that Revit version to test a change in a loaded assembly.</li>
+<li><code>--clone=&lt;clone_name_or_path&gt;</code>: Run on another clone instead, given as the name of a registered clone or the path of a clone. The run uses that clone's default engine and its <code>pyRevitRunner.dll</code>, and neither reads nor changes the attachment, so pyRevit does not have to be attached to the Revit version. This is the way to try a runner or loader change from a git worktree. The run also writes a <code>pyRevit.addin</code> for that clone into its working directory (printed as <code>Loader Manifest File:</code>). It has the standard add-in id, so Revit loads that clone's loader and runner and does not load the attached clone of that Revit version. The run also names that manifest in the environment of the Revit it starts, as <code>pyrevit launch</code> does, so the code running in Revit, such as the agent host, reports that clone as the attached one. The shared config is not changed.</li>
+<li><code>--import=&lt;import_path&gt;</code>: Copy the content of this folder into the run's working directory. The folder must not contain another pyRevit add-in manifest: a differently named <code>.addin</code> with the standard pyRevit add-in id is copied next to the generated manifests and can bring the attached clone's loader back.</li>
 </ul>
 <p>All the pyrevit modules are accessible inside the script.</p>
 <p>Instead of a script path, you can give the name of a run command, a <code>&lt;name&gt;_command.py</code> script that an extension provides in its <code>commands</code> folder. <code>pyrevit run commands</code> lists them per clone:</p>
