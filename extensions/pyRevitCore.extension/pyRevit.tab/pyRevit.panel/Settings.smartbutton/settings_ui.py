@@ -197,12 +197,18 @@ class SettingsWindow(forms.WPFWindow):
         self._setup_search()
 
     def _setup_search(self):
+        envvar_texts = [
+            self.get_locale_string("EnvironmentVariables.ListView.VariableName"),
+            self.get_locale_string("EnvironmentVariables.ListView.VariableValue"),
+        ]
+        envvar_texts.extend(x.Id for x in self.envvars_lb.ItemsSource)
         self._search = SettingsSearch(
             self.sections_sp,
             {
+                self.envvars_ex: envvar_texts,
                 self.revitversions_ex: [
                     x.Content for x in self.supported_revit_versions_CB
-                ]
+                ],
             },
         )
 

@@ -198,7 +198,7 @@
                         </GroupBox>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource EnvironmentVariables.Title}" Tag="{DynamicResource EnvironmentVariables.Keywords}" IsExpanded="False" Margin="10,0">
+                <Expander x:Name="envvars_ex" Header="{DynamicResource EnvironmentVariables.Title}" Tag="{DynamicResource EnvironmentVariables.Keywords}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource EnvironmentVariables.Description}"/>
                         <ListView x:Name="envvars_lb" Margin="0,10,0,0" Height="300" FontFamily="Consolas">

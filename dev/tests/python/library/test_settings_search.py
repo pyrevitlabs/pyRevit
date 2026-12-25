@@ -172,6 +172,14 @@ class SettingsSearchTests(unittest.TestCase):
             self.search.apply(query)
             self.assertEqual(["Routes"], self.visible())
 
+    def test_text_of_hidden_elements_is_not_searched(self):
+        """Text of hidden elements is not searched."""
+        note = _TextBlock("Managed by your administrator")
+        note.Visibility = "Collapsed"
+        agent = _Expander("Agent", _Panel(note))
+        search = settings_search.SettingsSearch(_Panel(agent), {})
+        self.assertFalse(search.apply("administrator"))
+
     def test_data_bound_text_is_searched(self):
         """Data bound text is searched."""
         self.search.apply("2026")

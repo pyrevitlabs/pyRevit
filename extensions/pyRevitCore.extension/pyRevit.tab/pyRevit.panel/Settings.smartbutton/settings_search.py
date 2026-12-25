@@ -32,6 +32,9 @@ def _iter_texts(node, skip=()):
         return
     if not isinstance(node, Windows.DependencyObject):
         return
+    visible = Windows.Visibility.Visible
+    if getattr(node, "Visibility", visible) != visible:
+        return
     if isinstance(node, (Controls.TextBlock, Documents.Run)):
         yield node.Text
     for child in Windows.LogicalTreeHelper.GetChildren(node):
