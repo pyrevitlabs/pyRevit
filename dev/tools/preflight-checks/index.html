@@ -1202,6 +1202,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#set-up-the-audit-all-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set up the Audit All check
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -11492,6 +11503,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#set-up-the-audit-all-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set up the Audit All check
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -11561,11 +11583,11 @@
 
 
 <h1 id="preflight-checks">Preflight Checks</h1>
-<p><strong>Preflight Checks</strong> runs a model check and shows its result in the output window. It is in the <strong>Project</strong> panel of the pyRevit tab.</p>
+<p><strong>Preflight Checks</strong> runs a model check and shows its result in the output window. It is in the <strong>Project</strong> panel of the pyRevit tab and is available in project documents only.</p>
 <p><img alt="Select Preflight Check window listing checks with their description, author and extension" src="../../assets/tools/preflight-checks/select-check.png" /></p>
 <ol>
 <li>Click <strong>Preflight Checks</strong>. The window lists the available checks, each with its description, author and extension.</li>
-<li>Select a check. The panel on the right shows its description.</li>
+<li>Select a check. The panel on the right shows its description. Type in the box above the list to filter it.</li>
 <li>Click <strong>Run Check</strong>. The result opens in the output window.</li>
 </ol>
 <video controls muted playsinline preload="metadata" width="100%">
@@ -11577,6 +11599,22 @@
 <p><img alt="Result of Levels Data Lister in the output window" src="../../assets/tools/preflight-checks/result.png" /></p>
 <h2 id="your-own-checks">Your own checks</h2>
 <p>The list is built from the <code>checks</code> folder of every loaded extension, so an extension can add its own checks. See <a href="../../build-extensions/extensions/checks/">Checks</a> for how to write one.</p>
+<h2 id="set-up-the-audit-all-check">Set up the Audit All check</h2>
+<p>The <strong>Audit All (Including Links)</strong> check counts the critical warnings of the model and can add one row per audited model to a CSV file. Both come from a setup that you make once with a Shift-click on the button:</p>
+<ol>
+<li>Shift-click <strong>Preflight Checks</strong>.</li>
+<li>Pick the CSV file that lists the critical warnings. Its first column holds the GUID of each warning type to count. The button folder ships <code>critical_warnings.csv</code> with a starting list, and the file picker opens in that folder.</li>
+<li>Answer <strong>Export Data</strong>:<ul>
+<li><strong>Yes</strong>, then choose a folder: the check writes its results to <code>projects_data.csv</code> in that folder. A new file starts with a header row; later runs add a row per model and date, and skip a model that already has a row for that date.</li>
+<li><strong>No</strong>: the check exports nothing.</li>
+</ul>
+</li>
+</ol>
+<p>Cancelling the CSV file picker or the folder picker keeps the previous setup.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Run the setup before the first Audit All run. Without it the check has no list of critical warnings to compare with, and it stops with an error in the output window as soon as the model has a warning.</p>
+</div>
 
 
 
