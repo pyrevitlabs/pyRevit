@@ -198,7 +198,7 @@ def perform_preload():
 def perform_postload():
     """Finalize the session after the C# loader has built the UI.
 
-    Invoked by the C# session orchestrator as the last step of a load. Runs
+    Invoked by the C# session orchestrator once the UI is built. Runs
     post-load services, registers the assemblies the C# loader produced, reports
     load time, and tears down the startup output stream.
 
