@@ -52,6 +52,7 @@ Rules the host enforces:
 - A query that changes the model fails with `query_modified_model` and is rolled back.
 - A run started from inside another run (through `AgentHost.HandleRequest`) is refused with
   `nested_run`, or with `nested_cpython` when a CPython run is started from a CPython script.
+  `create_project`, `create_family` and `open_document` are refused with `nested_run` there too.
   A CPython script also can't start another CPython script while it runs, whether through
   `sessionmgr.execute_command`, a CPython event hook fired by the running script or a reload's
   startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script

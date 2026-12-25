@@ -33,7 +33,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
+        /// <c>nested_run</c> from inside an agent run, <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the project.
         /// </exception>
         public static JToken CreateProject(UIApplication app, AgentNewDocument project, CancellationToken callerGone) {
@@ -51,7 +51,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Important: the same fixed host operation, policy and consent as <see cref="CreateProject"/>.
         /// </remarks>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
+        /// <c>nested_run</c> from inside an agent run, <c>invalid_params</c> when no usable template exists, <c>policy_readonly</c>, <c>declined</c>
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the family.
         /// </exception>
         public static JToken CreateFamily(UIApplication app, AgentNewDocument family, CancellationToken callerGone) {
@@ -71,12 +71,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Either stays open when the session ends, also when an agent's run had opened it. Main thread only.
         /// </remarks>
         /// <exception cref="AgentException">
-        /// <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
+        /// <c>nested_run</c> from inside an agent run, <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
         /// user answers No, or <c>open_failed</c> when Revit can't read or open the file.
         /// </exception>
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
-            var policy = AgentRunService.PolicyInForce();
-            AgentPermissions.CheckDocumentOperation(policy, "opening a document", AgentRunService.ReadOnlySetByAdministrator());
+            var policy = CheckAllowed("opening a document");
             var openBefore = AgentDocuments.Snapshot(app.Application);
             var alreadyOpen = openBefore
                 .FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
@@ -123,6 +122,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             };
         }
 
+        /// <returns>The policy in force.</returns>
+        /// <exception cref="AgentException"><c>nested_run</c> or <c>policy_readonly</c>.</exception>
+        private static AgentPolicy CheckAllowed(string operation) {
+            if (AgentSessions.Tracker.IsRunExecuting)
+                throw new AgentException("nested_run", "A document can't be created or opened from inside an agent run.");
+            var policy = AgentRunService.PolicyInForce();
+            AgentPermissions.CheckDocumentOperation(policy, operation, AgentRunService.ReadOnlySetByAdministrator());
+            return policy;
+        }
+
         /// <exception cref="AgentException">
         /// <c>declined</c> when the user answers No, the not-run refusal when the caller is gone, or
         /// <c>paused_by_user</c>, <c>paused_by_host</c> or <c>paused_by_agent</c> when the session was paused
@@ -156,8 +165,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static JToken Create(
             UIApplication app, string noun, Func<string> resolveTemplate, AgentNewDocument request, CancellationToken callerGone,
             Func<Autodesk.Revit.ApplicationServices.Application, string, Document> make) {
-            var policy = AgentRunService.PolicyInForce();
-            AgentPermissions.CheckDocumentOperation(policy, $"creating a {noun}", AgentRunService.ReadOnlySetByAdministrator());
+            var policy = CheckAllowed($"creating a {noun}");
             var template = resolveTemplate();
             var path = request.Path;
             RequireConsent(
