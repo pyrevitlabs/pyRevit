@@ -306,8 +306,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     askedToLoosen = true;
                     return AgentApproval.ConfirmReckless(app.MainWindowHandle);
                 });
-            if (askedToLoosen && request.CallerGone.IsCancellationRequested)
-                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+            if (askedToLoosen) {
+                if (request.CallerGone.IsCancellationRequested)
+                    throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+                AgentHost.RefreshConfigIfChanged();
+                policyAtStart = policyInForce.Tighten(ReadPolicy());
+                AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
+                reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
+            }
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
