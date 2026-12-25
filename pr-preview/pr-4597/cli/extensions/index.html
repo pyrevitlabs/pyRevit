@@ -11800,7 +11800,7 @@
 </span></code></pre></div>
 <ul>
 <li><code>--dest</code>: This is optional. If not provided, pyRevit attempts to install extension at the default third-party extension folder (usually <code>%appdata%/pyRevit/Extensions</code>). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.</li>
-<li><code>--branch</code>: Optional. Specific branch of the extension repo to be installed. Without it, the default branch of the repository is installed.</li>
+<li><code>--branch</code>: Optional. Branch or tag of the extension repo to install. Without it, the default branch of the repository is installed. An extension installed from a tag stays at that version: <code>pyrevit extensions update</code> can not update it, and <code>--all</code> skips it.</li>
 </ul>
 <p>To install your own extensions, you’ll need to specify what type of extension you’re installing (ui or lib) and provide the url:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">extend</span> <span class="n">ui</span> <span class="n">MyExtension</span> <span class="s2">"https://www.github.com/my-extension.git"</span> <span class="p">-</span><span class="n">-dest</span><span class="p">=</span><span class="s2">"C:\pyRevit\Extensions"</span>
@@ -11821,6 +11821,7 @@
 <p>Delete an extension completely using:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">extensions</span> <span class="n">delete</span> <span class="n">pyApex</span>
 </span></code></pre></div>
+<p>When the extension is a link or junction to another folder, only the link is deleted.</p>
 <p>Set origin url on an extension using:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">$</span> <span class="c"># changing origin remote url for `pyApex` extension</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">extensions</span> <span class="n">origin</span> <span class="n">pyApex</span> <span class="n">https</span><span class="p">://</span><span class="n">www</span><span class="p">.</span><span class="n">git</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">repo</span><span class="p">.</span><span class="n">git</span>  
