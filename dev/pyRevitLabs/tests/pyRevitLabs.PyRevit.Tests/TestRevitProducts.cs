@@ -28,6 +28,19 @@ internal static class TestRevitProducts {
     }
 
     /// <summary>
+    ///     Creates an attachment of a fake clone to a fake Revit 2026, both under <paramref name="root"/>.
+    /// </summary>
+    internal static PyRevitAttachment MakeAttachment(string root, PyRevitAttachmentType type) {
+        var clone = MakeClone(Path.Combine(root, "clone"), "fake");
+        var engine = clone.GetEngines().Single();
+        var manifest = new RevitAddonManifest(PyRevitConsts.AddinName, engine.AssemblyPath, PyRevitConsts.AddinId,
+                                              PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
+        var attachment = new PyRevitAttachment(manifest, Fake2026(Path.Combine(root, "Revit 2026")), type);
+        attachment.SetClone(clone);
+        return attachment;
+    }
+
+    /// <summary>
     ///     Creates the minimal folder layout of a clone with one runner engine at <paramref name="cloneRoot"/>.
     /// </summary>
     internal static PyRevitClone MakeClone(string cloneRoot, string? name = null) {
