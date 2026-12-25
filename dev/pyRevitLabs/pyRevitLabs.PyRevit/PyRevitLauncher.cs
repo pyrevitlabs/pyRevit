@@ -90,8 +90,14 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// </summary>
         /// <param name="isolated">Give the session its own pyRevit user data folder, seeded with a copy of the user's configuration file.</param>
         /// <param name="modelPath">A full model path from <see cref="ParseModel"/> for Revit to open once it has started, or null.</param>
-        /// <exception cref="PyRevitException">The year is not installed or attachable, or the engine cannot be used as a runtime.</exception>
-        public static PyRevitLaunch Prepare(PyRevitClone clone, PyRevitEngineVersion engineVersion, int revitYear, bool isolated, string modelPath = null) {
+        /// <param name="fileLogging">Turn file logging on in the session's own config, so it writes a runtime log.</param>
+        /// <exception cref="PyRevitException">
+        /// The year is not installed or attachable, the engine cannot be used as a runtime, or
+        /// <paramref name="fileLogging"/> is asked of a session that would not read its own config.
+        /// </exception>
+        public static PyRevitLaunch Prepare(PyRevitClone clone, PyRevitEngineVersion engineVersion, int revitYear, bool isolated, string modelPath = null, bool fileLogging = false) {
+            if (fileLogging && !isolated)
+                throw new PyRevitException("--filelogging needs --isolated: it changes the session's own config, and without it the session shares yours.");
             if (!PyRevitAttachments.IsAttachableProductYear(revitYear))
                 throw new PyRevitException($"Can not launch Revit {revitYear}: this pyRevit line supports Revit "
                                            + $"{RevitProductData.MinimumSupportedProductYear} or newer.");
@@ -117,13 +123,17 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                     CommonUtils.EnsurePath(configRoot);
                     var seededConfig = Path.Combine(configRoot, PyRevitLabsConsts.DefaultConfigsFileName);
                     var sourceConfig = FindConfigToCopy(clone);
+                    if (sourceConfig == null && fileLogging && File.Exists(PyRevitConfigPaths.AdminConfigFilePath))
+                        sourceConfig = PyRevitConfigPaths.AdminConfigFilePath;
                     if (sourceConfig != null)
-                        File.Copy(sourceConfig, seededConfig);
+                        SeedSessionConfig(sourceConfig, PyRevitConfigPaths.AdminConfigFilePath, seededConfig);
                     agentConfigFile = ResolveSessionConfig(
                         seededConfig,
                         PyRevitConfigPaths.AdminConfigFilePath,
                         PyRevitInstallScope.IsAllUsersInstall(),
                         PyRevitInstallScope.IsElevatedProcess());
+                    if (fileLogging)
+                        EnableFileLogging(seededConfig, agentConfigFile);
                     agentEnabled = ReadAgentEnabled(agentConfigFile);
                 }
 
@@ -284,6 +294,34 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 logger.Debug("Can not read the agent setting of \"{0}\" | {1}", configFile, exception.Message);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Copies <paramref name="sourceConfig"/> into the session. A copy of the machine config loses
+        /// plaintext extension credentials and administrator agent pins, as when the loader seeds a user
+        /// config from it.
+        /// </summary>
+        /// <exception cref="PyRevitException">The machine config could not be copied.</exception>
+        internal static void SeedSessionConfig(string sourceConfig, string machineConfig, string seededConfig) {
+            if (!string.Equals(sourceConfig, machineConfig, StringComparison.OrdinalIgnoreCase))
+                File.Copy(sourceConfig, seededConfig);
+            else if (!PyRevitConfigService.SeedToUserConfig(sourceConfig, seededConfig))
+                throw new PyRevitException($"Can not copy the machine config \"{sourceConfig}\" into the session.");
+        }
+
+        /// <summary>
+        /// Sets <c>[core] filelogging</c> in <paramref name="seededConfig"/>.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// The session loads <paramref name="sessionConfig"/> instead, so the setting would have no effect.
+        /// </exception>
+        internal static void EnableFileLogging(string seededConfig, string sessionConfig) {
+            if (!string.Equals(seededConfig, sessionConfig, StringComparison.OrdinalIgnoreCase))
+                throw new PyRevitException($"--filelogging can not apply: the session loads the machine config \"{sessionConfig}\" "
+                                           + "instead of its own; set [core] filelogging = true there.");
+            var configuration = IniConfiguration.Create(seededConfig);
+            configuration.SetValue(PyRevitConsts.ConfigsCoreSection, PyRevitConsts.ConfigsFileLoggingKey, true);
+            configuration.SaveConfiguration();
         }
 
         /// <summary>

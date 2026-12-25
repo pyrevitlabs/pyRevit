@@ -69,6 +69,7 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentBinaryCommit.cs" Link="Sources\AgentBinaryCommit.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentPendingRecord.cs" Link="Sources\AgentPendingRecord.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentAtomicFile.cs" Link="Sources\AgentAtomicFile.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTextCut.cs" Link="Sources\AgentTextCut.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\JournalTail.cs" Link="Sources\JournalTail.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\BoundedLineReader.cs" Link="Sources\BoundedLineReader.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\JsonText.cs" Link="Sources\JsonText.cs"/>

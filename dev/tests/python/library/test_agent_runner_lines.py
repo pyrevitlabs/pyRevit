@@ -26,6 +26,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 RUNNER_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "agent", "_runner.py")
@@ -2042,9 +2044,41 @@ class AgentRunnerOutputTests(unittest.TestCase):
         self.runner.run(context)
         self.assertEqual([self.runner._MAX_OUTPUT_CHARS + 1], [len(o) for o in outputs])
         self.assertEqual(64 * 1024, self.runner._MAX_OUTPUT_CHARS)
+        self.assertTrue(outputs[0].startswith("xxxx"))
+        self.assertTrue(outputs[0].endswith("x\ntail"))
+
+    @pytest.mark.regression
+    def test_long_output_keeps_its_start_and_its_end(self):
+        """Issue #4548: the verdict a script prints last is not lost."""
+        captured = self.runner._CappedOutput(4, 6)
+        captured.write("head")
+        for _ in range(100):
+            captured.write("middle")
+        captured.write("end")
+        self.assertEqual("headdleend", captured.getvalue())
+
+    def test_one_long_write_fills_both_ends(self):
+        """A single write past both limits is split between them."""
+        captured = self.runner._CappedOutput(3, 3)
+        captured.write("abcdefghij")
+        self.assertEqual("abchij", captured.getvalue())
+
+    def test_output_within_the_limits_is_whole(self):
+        """Nothing is dropped while head and tail together hold it."""
+        captured = self.runner._CappedOutput(3, 4)
+        captured.writelines(["ab", "cd", "efg"])
+        self.assertEqual("abcdefg", captured.getvalue())
+
+    def test_the_tail_stays_bounded(self):
+        """Printing without limit does not accumulate the dropped middle."""
+        captured = self.runner._CappedOutput(5, 50)
+        for index in range(10000):
+            captured.write(str(index))
+        self.assertLessEqual(captured._tail_length, 60)
+        self.assertEqual(55, len(captured.getvalue()))
 
     def test_writes_past_the_cap_are_dropped(self):
-        """Print and writelines both stop at the cap."""
+        """Without a tail, print and writelines both stop at the head."""
         captured = self.runner._CappedOutput(10)
         print("abc", file=captured)
         captured.writelines(["de", "fghijkl"])
@@ -2069,11 +2103,53 @@ class AgentRunnerOutputTests(unittest.TestCase):
 
     def test_the_cap_is_not_given_back_by_truncate(self):
         """Truncating after the cap was reached still drops later writes."""
-        captured = self.runner._CappedOutput(3)
+        captured = self.runner._CappedOutput(3, 2)
         captured.write("abcdef")
         captured.truncate(0)
-        captured.write("x")
-        self.assertEqual("", captured.getvalue())
+        captured.write("xyz")
+        self.assertEqual("yz", captured.getvalue())
+
+    def test_truncate_keeps_the_tail_the_size_reaches(self):
+        """The size applies to the head and tail together."""
+        for size, kept in ((None, "abcyz"), (5, "abcyz"), (4, "abcy"), (2, "ab")):
+            captured = self.runner._CappedOutput(3, 2)
+            captured.write("abcxyz")
+            captured.truncate(size)
+            self.assertEqual(kept, captured.getvalue(), size)
+
+    def test_a_refused_truncate_keeps_the_output(self):
+        """A size the stream rejects changes nothing."""
+        captured = self.runner._CappedOutput(3, 2)
+        captured.write("abcxyz")
+        with self.assertRaises(ValueError):
+            captured.truncate(-1)
+        self.assertEqual("abcyz", captured.getvalue())
+
+    def test_truncate_does_not_deadlock_on_a_base_that_reads_itself(self):
+        """IronPython 2.7's StringIO.truncate calls the overridden getvalue."""
+        real = self.runner.StringIO
+
+        class SelfReadingStringIO(object):
+            tell = real.tell
+            seek = real.seek
+            write = real.write
+            getvalue = real.getvalue
+
+            @staticmethod
+            def truncate(stream, size):
+                head = stream.getvalue()[:size]
+                real.truncate(stream, size)
+                return head
+
+        captured = self.runner._CappedOutput(3, 2)
+        with mock.patch.object(self.runner, "StringIO", SelfReadingStringIO):
+            captured.write("abcxyz")
+            worker = threading.Thread(target=captured.truncate, args=(4,))
+            worker.daemon = True
+            worker.start()
+            worker.join(5)
+            self.assertFalse(worker.is_alive())
+        self.assertEqual("abcy", captured.getvalue())
 
     def test_a_seek_cannot_grow_the_output_past_the_cap(self):
         """Writes after a seek append, so no padded gap bypasses the cap."""

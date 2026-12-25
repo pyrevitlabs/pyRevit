@@ -244,6 +244,8 @@ namespace pyRevitCLI {
             if (response is JObject record) {
                 PyRevitMcpRunResults.WithoutLocalOnlyFields(record);
                 PyRevitMcpRunResults.LimitInline(record, PyRevitMcpRunResults.CliReadResult, PyRevitMcpRunResults.CliReadOutput);
+                if (record.Value<string>("result_path") != null)
+                    record["result_note"] = PyRevitMcpRunResults.CliReadSavedResult;
             }
             Console.WriteLine(response.ToString(Formatting.Indented));
 
@@ -399,11 +401,13 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
-        /// <c>pyrevit agent show</c>: prints a run's request, script and response.
+        /// <c>pyrevit agent show</c>: prints a run's request, script and response, and
+        /// <c>result.json</c> when the host saved the result there.
         /// </summary>
         /// <remarks>
-        /// Agents use this to recover a cancelled call, so the JSON records are printed without
+        /// Agents use this to recover a cancelled call, so the run records are printed without
         /// <see cref="PyRevitMcpRunResults.LocalOnlyFields"/>; the run folder keeps them.
+        /// <c>result.json</c> is the script's own data and is printed as it is.
         /// </remarks>
         public static void ShowRun(string runId) {
             var runDir = PyRevitAgentClient.FindRunDir(runId)
@@ -416,6 +420,51 @@ namespace pyRevitCLI {
                 Console.WriteLine();
                 Console.WriteLine("--- " + file);
                 Console.WriteLine(ShownRecord(path));
+            }
+            var resultPath = Path.Combine(runDir, "result.json");
+            if (File.Exists(resultPath)) {
+                Console.WriteLine();
+                Console.WriteLine("--- result.json");
+                Console.WriteLine(File.ReadAllText(resultPath));
+            }
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent log</c>: prints the runtime log of a running Revit, or its last
+        /// <paramref name="tail"/> lines.
+        /// </summary>
+        /// <remarks>
+        /// Reads the file the instance registration names, so it needs no agent session and answers
+        /// while Revit is busy.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// <paramref name="tail"/> is not a positive whole number, the session's build does not report
+        /// a log, or it has written none because file logging is off.
+        /// </exception>
+        public static void PrintLog(string tail, string revitSelector) {
+            var count = 0;
+            if (tail != null && (!int.TryParse(tail, out count) || count < 1))
+                throw new PyRevitException("--tail must be a positive whole number: " + tail);
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            if (instance.LogFile == null)
+                throw new PyRevitException($"Revit {instance.Describe()} does not report its runtime log; its pyRevit build is older than this CLI.");
+            if (!File.Exists(instance.LogFile))
+                throw new PyRevitException(
+                    $"Revit {instance.Describe()} has no runtime log, because file logging is off. Start the session with "
+                    + "'pyrevit launch ... --isolated --filelogging', or run 'pyrevit configs filelogging enable' and restart Revit.");
+
+            Console.WriteLine("Log file: " + instance.LogFile);
+            var lines = ReadSharedLines(instance.LogFile);
+            foreach (var line in tail == null ? lines : lines.TakeLast(count))
+                Console.WriteLine(line);
+        }
+
+        private static IEnumerable<string> ReadSharedLines(string path) {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream)) {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                    yield return line;
             }
         }
 

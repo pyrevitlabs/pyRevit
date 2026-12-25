@@ -419,6 +419,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ["revit_version"] = uiApp.Application.VersionNumber,
                     ["revit_build"] = uiApp.Application.VersionBuild,
                     ["started"] = DateTime.UtcNow.ToString("o"),
+                    ["log_file"] = ScriptLoggerService.GetDefaultLogFilePath(),
                 };
                 if (int.TryParse(uiApp.Application.VersionNumber, out var revitYear))
                     instance.Merge(AgentSessionIdentity.Describe(revitYear));

@@ -576,7 +576,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             JObject response, AgentScriptContext context, string runDir, string requestedEngine, JArray warnings) {
             var output = context.Output ?? string.Empty;
             response["output_truncated"] = output.Length > MaxOutputChars;
-            response["output"] = output.Length > MaxOutputChars ? output.Substring(0, MaxOutputChars) : output;
+            response["output"] = AgentTextCut.KeepEndsOfChars(output, MaxOutputChars);
 
             response["result"] = null;
             response["result_truncated"] = false;
