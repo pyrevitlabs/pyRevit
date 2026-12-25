@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Security.Principal;
 using System.Text;
@@ -56,13 +57,14 @@ namespace pyRevitLabs.PyRevit {
         public static void ClearAllCaches(bool force = false) {
             var cacheDirFinder = new Regex(@"\d\d\d\d");
             if (CommonUtils.VerifyPath(PyRevitLabsConsts.PyRevitPath)) {
-                if (!force)
+                var yearDirNames = Directory.GetDirectories(PyRevitLabsConsts.PyRevitPath)
+                    .Select(Path.GetFileName)
+                    .Where(dirName => cacheDirFinder.IsMatch(dirName))
+                    .ToList();
+                if (!force && yearDirNames.Count > 0)
                     RevitController.EnsureNoRunningRevits(year => Directory.Exists(GetCacheDirectory(year)));
-                foreach (string subDir in Directory.GetDirectories(PyRevitLabsConsts.PyRevitPath)) {
-                    var dirName = Path.GetFileName(subDir);
-                    if (cacheDirFinder.IsMatch(dirName))
-                        ClearCache(int.Parse(dirName), force);
-                }
+                foreach (var dirName in yearDirNames)
+                    ClearCache(int.Parse(dirName), force);
             }
             else
                 logger.Debug($"{PyRevitLabsConsts.PyRevitPath} directory not found, nothing to clear.");

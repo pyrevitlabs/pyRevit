@@ -123,6 +123,18 @@ public class CacheClearRunningRevitTests {
         Assert.That(Directory.Exists(cache), Is.True);
     }
 
+    [Test]
+    public void ClearAllCachesWithoutACacheIgnoresARevitOfUnknownYear() {
+        Directory.CreateDirectory(_appData);
+        var process = RunFakeRevit2026();
+        var unresolved = new RevitProcess(Process.GetProcessById(process.Id));
+        RevitController.RevitProcessSource = () => new List<RevitProcess> { unresolved };
+
+        Assert.DoesNotThrow(() => PyRevitCaches.ClearAllCaches());
+
+        Assert.That(process.HasExited, Is.False);
+    }
+
     private string MakeCache(string name) => Directory.CreateDirectory(Path.Combine(_appData, name)).FullName;
 
     private Process RunFakeRevit2026() {
