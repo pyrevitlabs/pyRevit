@@ -251,7 +251,7 @@ class RequestHandler(UI.IExternalEventHandler):
             if item.request.callback_url:
                 self.make_callback(item.request.callback_url, item.response)
         except Exception:
-            mlogger.debug("Routes callback failed | %s", traceback.format_exc())
+            mlogger.warning("Routes callback failed | %s", traceback.format_exc())
 
     @staticmethod
     def run_handler(handler, kwargs):
@@ -287,12 +287,15 @@ class RequestHandler(UI.IExternalEventHandler):
 
     @staticmethod
     def make_callback(callback_url, response):
-        """Prepare request from base.Response and submit to callback url."""
+        """POST a handler result to the callback url; no data sends an empty body."""
         # parse response object
         r = RequestHandler.parse_response(response)
         # prepare and submit request
         make_request(
-            url=callback_url, headers=r.headers, data=r.data, timeout=CALLBACK_TIMEOUT
+            url=callback_url,
+            headers=r.headers,
+            data=r.data or "",
+            timeout=CALLBACK_TIMEOUT,
         )
 
     @staticmethod
