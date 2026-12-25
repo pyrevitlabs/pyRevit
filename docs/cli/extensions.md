@@ -51,6 +51,8 @@ Delete an extension completely using:
 $ pyrevit extensions delete pyApex
 ```
 
+When the extension is a link or junction to another folder, only the link is deleted.
+
 Set origin url on an extension using:
 
 ```powershell
