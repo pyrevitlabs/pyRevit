@@ -99,7 +99,7 @@ committed to git and checked out with other line endings is not reported as `edi
 - Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
   and may shorten or drop longer ones; `install` and `status` warn about longer ones.
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
-  `--target=claude`. The `claude` target always writes to `~/.claude/skills`; while `CLAUDE_CONFIG_DIR` is set,
+  `--target=claude`. In user scope the `claude` target always writes to `~/.claude/skills`; while `CLAUDE_CONFIG_DIR` is set,
   Claude Code may read another folder, and the user-scope `install`, `status` and `uninstall` say so.
 - The server adds one line to its instructions, "Skills are also available as files: run
   `pyrevit agent skills install` (add `--target=claude` for Claude Code).", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the

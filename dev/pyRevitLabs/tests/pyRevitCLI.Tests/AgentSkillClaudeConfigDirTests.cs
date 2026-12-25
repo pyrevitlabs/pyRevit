@@ -13,7 +13,9 @@ public class AgentSkillClaudeConfigDirTests : SkillInstallFixture, IDisposable {
         base.Dispose();
     }
 
+    /// <summary>Regression for #4519: the direct skill commands gave no warning.</summary>
     [Fact]
+    [Trait("Purpose", "Regression")]
     public void AUserScopeClaudeTargetWarnsWhileClaudeConfigDirIsSet() {
         ClaudeMcpClient.ConfigDirOverride = () => Path.Combine(temp, "claude-config");
 
