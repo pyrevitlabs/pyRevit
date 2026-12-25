@@ -112,6 +112,21 @@ public sealed class AutocompleteGeneratorTests
     }
 
     [TestMethod]
+    public void CollectCommandFlags_hyphenatedCommand_keepsFullName()
+    {
+        var commands = AutocompleteGenerator.CollectCommandFlags(new[]
+        {
+            "pyrevit agent new-project <project_path> [--template=<template_path>]",
+            "pyrevit agent new-family <family_path> [--title=<request_title>]",
+        });
+
+        CollectionAssert.AreEquivalent(
+            new[] { string.Empty, "agent", "agent new-project", "agent new-family" }, commands.Keys.ToArray());
+        CollectionAssert.AreEquivalent(new[] { "template" }, commands["agent new-project"].ToArray());
+        CollectionAssert.AreEquivalent(new[] { "title" }, commands["agent new-family"].ToArray());
+    }
+
+    [TestMethod]
     public void CollectCommandFlags_adjacentFlags_keepsEveryFlag()
     {
         var flags = FlagsOf(
