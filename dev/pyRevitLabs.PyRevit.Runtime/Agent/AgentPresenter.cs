@@ -78,17 +78,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// another view that shows them. A temporary view change Revit rolls back fails with
         /// <c>show_failed</c> instead of reporting success. <c>view</c> is the view the action
         /// applied to; when zooming makes Revit open another view, <c>active_view</c> names it.
+        /// Invariant: a link's path is compared only with <paramref name="target"/>, which the
+        /// session gate let through, so a guessed path can't confirm where another model lives.
         /// </remarks>
         public static JToken Show(UIApplication app, Document target, Request request, AgentDialogCapture dialogs) {
-            var active = app.ActiveUIDocument;
             var linksDocument = request.Action != "reset"
                 && (!string.IsNullOrEmpty(request.DocumentTitle) || !string.IsNullOrEmpty(request.DocumentPath));
-            if (linksDocument && (active == null || !MatchesDocument(active.Document, request)))
-                throw new AgentException("stale_link", "The link belongs to a different or closed document. Activate its document, then inspect the elements again.");
             if (target == null)
-                throw new AgentException("no_active_document", "Revit has no active document.");
+                throw linksDocument ? StaleLink() : new AgentException("no_active_document", "Revit has no active document.");
             var uidoc = AgentDocuments.ActiveUIDocumentFor(app, target)
                 ?? throw AgentDocuments.NotActive(target, "show_elements works in the active view");
+            if (linksDocument && !MatchesDocument(target, request))
+                throw StaleLink();
             var doc = target;
             var view = uidoc.ActiveView;
             if (doc.IsModifiable)
@@ -169,6 +170,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["name"] = view.Name,
                 ["type"] = view.ViewType.ToString(),
             };
+        }
+
+        private static AgentException StaleLink() {
+            return new AgentException("stale_link", "The link belongs to a different or closed document. Activate its document, then inspect the elements again.");
         }
 
         private static bool MatchesDocument(Document document, Request request) {
