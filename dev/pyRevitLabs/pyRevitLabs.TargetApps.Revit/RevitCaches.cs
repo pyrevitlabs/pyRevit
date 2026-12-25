@@ -128,6 +128,7 @@ namespace pyRevitLabs.TargetApps.Revit {
                     logger.Debug("Attempting to clean {0}", cachePath);
                     if (CommonUtils.VerifyPath(cachePath)) {
                         RevitController.KillRunningRevits(revitYear);
+                        CommonUtils.DeleteDirectoryContents(cachePath);
                         CommonUtils.DeleteDirectory(cachePath);
                     }
                     break;
