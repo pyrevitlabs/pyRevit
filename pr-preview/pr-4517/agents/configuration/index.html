@@ -11650,7 +11650,7 @@
 <tr>
 <td><code>[agent] policy</code></td>
 <td><code>policy</code></td>
-<td><code>readonly</code>: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run needs approval in Revit. <code>auto</code>: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one, <code>auto</code> included, applies only after you confirm it in a Revit prompt before the next modify run, on the first run after Revit starts too; No keeps <code>ask</code> until the setting changes or Revit restarts.</td>
+<td><code>readonly</code>: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run needs approval in Revit. <code>auto</code>: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one, <code>auto</code> included, applies only after you confirm it in a Revit prompt before the next modify run, on the first run after Revit starts too; No keeps the policy in force (<code>ask</code> when Revit starts) until the setting changes or Revit restarts.</td>
 </tr>
 <tr>
 <td><code>[agent] engine</code></td>
