@@ -11,6 +11,8 @@ loading and cannot import ``pyrevit.coreutils`` yet.
 
 import ast
 import re
+import sys
+import traceback
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -463,6 +465,40 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
         with self.assertRaises(_GitError) as caught:
             process(_DotNetException())
         self.assertEqual(str(caught.exception), "Boom")
+
+    def _run_failing_route(self, error):
+        def handler():
+            raise error
+
+        namespace = {
+            "sys": sys,
+            "traceback": traceback,
+            "get_exception_message": self.coreutils.get_exception_message,
+            "excp": SimpleNamespace(
+                RouteHandlerException=lambda **fields: SimpleNamespace(**fields)
+            ),
+        }
+        run_handler = _extract(
+            LIB / "routes/server/handler.py", "run_handler", namespace
+        )
+        return run_handler(handler, None)
+
+    def test_route_error_keeps_the_dotnet_trace_in_its_own_field(self):
+        error = _DotNetException()
+        error.Source = "RevitAPI"
+        error.StackTrace = "   at Foo.Bar()"
+        error.TargetSite = None
+        response = self._run_failing_route(error)
+        self.assertEqual(response.message, "Boom")
+        self.assertEqual(response.clsx_message, "Boom")
+        self.assertEqual(response.clsx_source, "RevitAPI")
+        self.assertIn(TRACE, response.clsx_stacktrace)
+        self.assertEqual(response.clsx_targetsite, "")
+
+    def test_route_error_of_a_python_exception_reports_the_python_traceback(self):
+        response = self._run_failing_route(ValueError("bad"))
+        self.assertEqual(response.clsx_message, "bad")
+        self.assertIn("raise error", response.clsx_stacktrace)
 
     def test_extension_alert_has_no_trace(self):
         forms = _AlertRecorder()

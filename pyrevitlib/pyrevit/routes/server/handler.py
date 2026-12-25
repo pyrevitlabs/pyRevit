@@ -267,6 +267,8 @@ class RequestHandler(UI.IExternalEventHandler):
                 # grab original CLS exception (IronPython 2 exposes
                 # .clsException; IronPython 3 may not)
                 clsx = getattr(hndlr_ex, "clsException", None)
+                if clsx is None and hasattr(hndlr_ex, "StackTrace"):
+                    clsx = hndlr_ex
                 # get exception info
                 exc_type, exc_value, exc_tb = sys.exc_info()
                 # go back one frame to grab exception stack from handler
@@ -281,8 +283,10 @@ class RequestHandler(UI.IExternalEventHandler):
                     if clsx
                     else get_exception_message(hndlr_ex),
                     clsx_source=clsx.Source if clsx else "",
-                    clsx_stacktrace=clsx.StackTrace if clsx else tb_report,
-                    clsx_targetsite=(clsx.TargetSite.ToString() if clsx else ""),
+                    clsx_stacktrace=(clsx.StackTrace if clsx else None) or tb_report,
+                    clsx_targetsite=(
+                        clsx.TargetSite.ToString() if clsx and clsx.TargetSite else ""
+                    ),
                 )
         else:
             response = excp.RouteHandlerIsNotCallableException(handler.__name__)
