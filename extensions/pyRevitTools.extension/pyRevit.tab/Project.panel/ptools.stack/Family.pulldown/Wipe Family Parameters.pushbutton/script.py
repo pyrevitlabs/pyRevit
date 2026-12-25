@@ -2,7 +2,8 @@
 """Delete the picked parameters of the open family.
 
 Parameters Revit does not let delete, the built-in ones included, get their
-formula cleared and their value reset in the current family type instead.
+formula cleared instead. Number and text values are also reset in the current
+family type; other values are kept.
 """
 
 from pyrevit import forms, script
