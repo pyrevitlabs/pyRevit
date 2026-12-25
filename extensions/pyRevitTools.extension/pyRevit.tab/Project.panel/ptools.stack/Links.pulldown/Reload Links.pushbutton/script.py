@@ -28,6 +28,21 @@ def choose_link_kind():
     return kinds_by_label.get(selected_label, (None, None))
 
 
+def is_reloadable(link_type):
+    """Whether Revit can reload the type.
+
+    CAD imports are left out. A CAD link served by an external resource server
+    is not an external file reference, so it is matched by its resource
+    reference instead.
+    """
+    if isinstance(link_type, DB.RevitLinkType):
+        return True
+    return (
+        link_type.IsExternalFileReference()
+        or link_type.RefersToExternalResourceReferences()
+    )
+
+
 def choose_links(links):
     if len(links) == 1:
         return links
@@ -77,7 +92,7 @@ def main():
     links = [
         revit.db.ExternalRef(link_type, None)
         for link_type in revit.query.get_types_by_class(link_class, doc=revit.doc)
-        if link_type.IsExternalFileReference()
+        if is_reloadable(link_type)
     ]
     if not links:
         forms.alert(_t("no_" + kind_key), exitscript=True)
