@@ -12,7 +12,7 @@ open one.
   family an agent opened, aren't offered. Only a click in the panel starts or resumes a session.
   Agents and the CLI can only ask for one, pause it, or end it.
 - *In the session* lists the session's documents. **Remove** takes one out while another
-  remains; documents an agent opened are marked and have **Close** instead, which closes the
+  remains; documents an agent's run opened are marked and have **Close** instead, which closes the
   document without saving. *Other open documents* lists the rest, each with **Add**. The
   session keeps its id and state, and the agent's next response reports a document that joined
   or left in `since_last_call`.
@@ -79,7 +79,7 @@ session requests always pass.
 
 | Error type | When | What the agent does |
 |---|---|---|
-| `session_inactive` | No session is active, and sessions start in the panel | Call `request_session`, tell the user, and wait |
+| `session_inactive` | No session is active, and sessions start in the panel | Call `request_session`, tell the user, and wait. With no document open the user can't start one: call `create_project`, `create_family` or `open_document`, which need no session under policy `ask` |
 | `paused_by_user` | The user paused the session | Wait until the user resumes it |
 | `paused_by_host` | pyRevit paused it: a run changed a document outside the session, or the panel was closed. The message says which | Tell the user; only they can resume it |
 | `paused_by_agent` | An agent paused it, with `pyrevit agent session pause` or from code in a run | Tell the user; only they can resume it |

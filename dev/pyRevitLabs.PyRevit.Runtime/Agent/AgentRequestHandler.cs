@@ -52,7 +52,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <param name="line">One JSON-RPC request line.</param>
         /// <param name="callerGone">Cancelled when the client disconnects before the answer is sent.
-        /// Only a <c>run</c> request uses it, to discard a change set that waits for approval.</param>
+        /// Only a <c>run</c> request, to discard a change set that waits for approval, and the requests that
+        /// create or open a document use it.</param>
         public static string Handle(string line, CancellationToken callerGone = default) {
             JToken id = null;
             string method = null;
@@ -155,6 +156,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         (app, target, _) => AgentCapture.Capture(app, target, captureRequest), parameters,
                         "capture", AgentRequestText.Title(parameters),
                         describe: result => AgentLogDetails.FromCapture(result as JObject ?? new JObject(), AgentPaths.CapturesDir));
+                case "create_project":
+                    var newProject = ParseParameters(() => AgentNewDocument.ParseProject(parameters));
+                    return InvokeCapturingDialogs(
+                        (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project",
+                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                case "create_family":
+                    var newFamily = ParseParameters(() => AgentNewDocument.ParseFamily(parameters));
+                    return InvokeCapturingDialogs(
+                        (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family",
+                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                case "open_document":
+                    var openDocument = ParseParameters(() => AgentOpenDocument.Parse(parameters));
+                    return InvokeCapturingDialogs(
+                        (app, _, __) => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document",
+                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
                     var recordingReason = AgentRequestText.Reason(parameters);
@@ -266,9 +282,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <remarks>
         /// Dismissed dialogs are added to an object result as <c>dialogs</c>. <c>run</c> doesn't
         /// use this: its guard captures dialogs itself. <paramref name="failFastOnModalDialog"/>
-        /// is for requests that exist to tell the agent what Revit is doing: they answer
-        /// <c>revit_busy</c> naming the dialog as soon as a modal dialog blocks them, instead of
-        /// after the start timeout.
+        /// is for requests that tell the agent what Revit is doing or that open a
+        /// document: they answer <c>revit_busy</c> naming the dialog as soon as a modal dialog blocks
+        /// them, instead of after the start timeout. Requests that read or show the active model
+        /// wait for the start timeout.
         /// </remarks>
         private static JToken InvokeCapturingDialogs(
             Func<Autodesk.Revit.UI.UIApplication, Document, AgentDialogCapture, JToken> work, JObject parameters, string kind,
@@ -331,6 +348,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="keepChanges">
         /// Reports <c>since_last_call</c> without clearing it, so the next request reports it too.
         /// </param>
+        /// <remarks>
+        /// Whether a document-opening request needs a session depends on the policy in force, which
+        /// only the main thread may read, so on arrival only a pause stops one.
+        /// </remarks>
         private static JToken InvokeOnMainThread(
             Func<Autodesk.Revit.UI.UIApplication, Document, JToken> work, JObject parameters, string kind, string title, string reason,
             AgentRunMode? runMode = null, Func<JToken, JObject> describe = null, Action refuseEarly = null,
@@ -338,14 +359,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var startTimeout = StartTimeout(parameters);
             var documentKey = DocumentKey(parameters);
             var record = AgentHost.Activity.Arrive(kind, title, reason, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
-            var namesDocument = kind != "context";
+            var namesDocument = kind != "context" && !AgentPermissions.OpensDocuments(kind);
             try {
-                AgentSessions.CheckOnArrival();
+                AgentSessions.CheckOnArrival(AgentPermissions.OpensDocuments(kind));
                 refuseEarly?.Invoke();
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
                     var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
-                    AgentSessions.CheckOnDequeue(app, target);
+                    AgentSessions.CheckOnDequeue(app, target, AgentPermissions.NeedsNoSession(kind, AgentRunService.PolicyInForce()));
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
                         AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());

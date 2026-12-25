@@ -12,6 +12,7 @@ from agent_harness import AgentRequestError, TestCase, request
 from pyrevit import UI
 from pyrevit.loader import sessionmgr
 
+APPROVAL_PROMPT = "pyRevit Agent"
 PNG_SIGNATURE = b"\x89PNG"
 
 
@@ -51,6 +52,39 @@ class ContextTests(TestCase):
             self.assertNotEqual(first, harness.key_of(path))
         finally:
             reopened.Close(False)
+
+    def test_create_project_saves_and_activates_a_new_document(self):
+        """create_project writes the file, opens it and makes it the active document."""
+        scratch = harness.session()
+        template = scratch.app.DefaultProjectTemplate
+        if not (template and op.exists(template)):
+            self.skipTest("this Revit has no default project template")
+        path = op.join(scratch.folder, "agent-test-created.rvt")
+        scratch.extra_paths.append(path)
+        try:
+            with harness.answer_prompts(APPROVAL_PROMPT, harness.YES):
+                context = request("create_project", path=path)
+            self.assertTrue(op.exists(path))
+            self.assertEqual("agent-test-created", context["document"]["title"])
+            self.assertEqual(
+                "agent-test-created", request("get_context")["document"]["title"]
+            )
+        finally:
+            scratch.activate(scratch.project_path)
+            for document in list(scratch.app.Documents):
+                if op.normcase(str(document.PathName)) == op.normcase(path):
+                    document.Close(False)
+
+    def test_create_project_refuses_an_existing_file(self):
+        """create_project never overwrites: an existing path is invalid_params."""
+        scratch = harness.session()
+        with harness.answer_prompts(APPROVAL_PROMPT, harness.YES):
+            with self.assertRaises(AgentRequestError) as refused:
+                request("create_project", path=scratch.other_path)
+        self.assertEqual("invalid_params", refused.exception.code)
+        self.assertEqual(
+            scratch.project_title, request("get_context")["document"]["title"]
+        )
 
     def test_context_reports_both_engines(self):
         """get_context reports IronPython and CPython as available."""

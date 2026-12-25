@@ -1,0 +1,63 @@
+using System;
+using System.IO;
+
+using PyRevitLabs.PyRevit.Runtime.Agent;
+using pyRevitLabs.Json.Linq;
+
+namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
+    [Trait("Environment", "HostFree")]
+    [Trait("Level", "Unit")]
+    public sealed class AgentOpenDocumentTests : IDisposable {
+        private readonly string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+
+        public void Dispose() => Directory.Delete(folder, true);
+
+        private string Existing(string name) {
+            var path = Path.Combine(folder, name);
+            File.WriteAllText(path, string.Empty);
+            return path;
+        }
+
+        private static string Refusal(string path) =>
+            Assert.Throws<AgentException>(() => AgentOpenDocument.Parse(new JObject { ["path"] = path }).RequireFile()).Message;
+
+        [Fact]
+        public void AProjectOrFamilyFileIsAccepted() {
+            Assert.Equal(Existing("a.rvt"), AgentOpenDocument.Parse(new JObject { ["path"] = Path.Combine(folder, "a.rvt") }).Path);
+            Assert.Equal(Existing("b.RFA"), AgentOpenDocument.Parse(new JObject { ["path"] = Path.Combine(folder, "b.RFA") }).Path);
+        }
+
+        [Fact]
+        public void APathIsRequiredAbsoluteRevitAndExisting() {
+            Assert.Contains("required", Refusal(null));
+            Assert.Contains("absolute", Refusal("a.rvt"));
+            Assert.Contains(".rvt or .rfa", Refusal(Existing("c.rte")));
+            Assert.Contains("does not exist", Refusal(Path.Combine(folder, "missing.rvt")));
+        }
+
+        [Fact]
+        public void ParsingNeverTouchesTheFile() {
+            var missing = Path.Combine(folder, "missing.rvt");
+
+            Assert.Equal(missing, AgentOpenDocument.Parse(new JObject { ["path"] = missing }).Path);
+        }
+
+        [Fact]
+        public void PathsAreComparedByFullPathIgnoringCaseAndSeparators() {
+            Assert.True(AgentOpenDocument.IsSamePath(Path.Combine(folder, "a.rvt"), Path.Combine(folder, "A.RVT")));
+            Assert.True(AgentOpenDocument.IsSamePath(Path.Combine(folder, "sub", "..", "a.rvt"), Path.Combine(folder, "a.rvt")));
+            Assert.False(AgentOpenDocument.IsSamePath(Path.Combine(folder, "a.rvt"), Path.Combine(folder, "b.rvt")));
+            Assert.False(AgentOpenDocument.IsSamePath(string.Empty, Path.Combine(folder, "a.rvt")));
+            Assert.False(AgentOpenDocument.IsSamePath(null, Path.Combine(folder, "a.rvt")));
+        }
+
+        [Fact]
+        public void AWorksharedProjectIsRefusedWithAWayToOpenIt() {
+            var refusal = AgentOpenDocument.WorksharedRefusal(Path.Combine(folder, "a.rvt"));
+
+            Assert.Equal("invalid_params", refusal.Code);
+            Assert.Contains("workshared", refusal.Message);
+            Assert.Contains("Create New Local", refusal.Message);
+        }
+    }
+}

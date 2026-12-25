@@ -109,12 +109,7 @@ public static partial class AutocompleteGenerator
             line = line.Replace("--" + flag, string.Empty, StringComparison.Ordinal);
         }
 
-        foreach (Match match in ShortFlagPattern().Matches(line))
-        {
-            line = line.Replace("-" + match.Groups[1].Value, string.Empty, StringComparison.Ordinal);
-        }
-
-        line = line.Trim();
+        line = ShortFlagPattern().Replace(line, string.Empty).Trim();
         var commandPaths = new List<List<string>>();
 
         var optionalMatch = OptionalPattern().Match(line);
@@ -153,13 +148,13 @@ public static partial class AutocompleteGenerator
     [GeneratedRegex(@"(?<![\w-])--(\w[\w-]*)")]
     private static partial Regex FlagPattern();
 
-    [GeneratedRegex(@"-(\w+)\s?")]
+    [GeneratedRegex(@"(?<![\w-])-\w+\s?")]
     private static partial Regex ShortFlagPattern();
 
     [GeneratedRegex(@"\((.+?)\)")]
     private static partial Regex OptionalPattern();
 
-    [GeneratedRegex(@"\w+")]
+    [GeneratedRegex(@"\w[\w-]*")]
     private static partial Regex WordPattern();
 
     private sealed class GoCommand(string token)

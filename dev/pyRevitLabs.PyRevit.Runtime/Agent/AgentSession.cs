@@ -479,6 +479,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Takes the agent's mark off a session document the user now works in, so ending the session
+        /// leaves it open.
+        /// </summary>
+        /// <returns>False when the session has no document with that key that an agent opened.</returns>
+        public bool KeepOpen(string key) {
+            lock (sync) {
+                var index = documents.FindIndex(entry => entry.Key == key && entry.OpenedByAgent);
+                if (index < 0)
+                    return false;
+                documents[index] = new AgentSessionDocument(documents[index].Document, key, documents[index].Title);
+            }
+            OnChanged();
+            return true;
+        }
+
+        /// <summary>
         /// Follows a session document to the title it was saved under.
         /// </summary>
         /// <returns>False when the document isn't in the session or the title didn't change.</returns>
@@ -676,12 +692,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// automatically, a request with no session open passes, and Revit starts one when it
         /// picks the request up.
         /// </summary>
+        /// <param name="sessionNotNeeded">
+        /// The request passes while no session is open, as a request the user approves in a prompt
+        /// does; a paused session still stops it.
+        /// </param>
         /// <exception cref="AgentException">
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c> or <c>session_inactive</c>.
         /// </exception>
-        public void CheckOnArrival() {
+        public void CheckOnArrival(bool sessionNotNeeded = false) {
             lock (sync)
-                CheckStateLocked();
+                CheckStateLocked(sessionNotNeeded);
         }
 
         /// <summary>
@@ -704,9 +724,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c>, <c>session_inactive</c> or
         /// <c>document_not_in_session</c>.
         /// </exception>
-        public void CheckOnDequeue(Func<object, bool> isTarget, string targetTitle) {
+        public void CheckOnDequeue(Func<object, bool> isTarget, string targetTitle, bool sessionNotNeeded = false) {
             lock (sync) {
-                CheckStateLocked();
+                CheckStateLocked(sessionNotNeeded);
                 if (state != AgentSessionState.Active || targetTitle == null || startedAutomatically
                     || documents.Any(entry => isTarget(entry.Document)))
                     return;
@@ -754,7 +774,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return sessionId;
         }
 
-        private void CheckStateLocked() {
+        private void CheckStateLocked(bool sessionNotNeeded = false) {
             if (state == AgentSessionState.Paused && pausedCause == AgentSessionPauseCauses.Agent)
                 throw new AgentException("paused_by_agent",
                     $"The agent session is paused because {pausedReason} Only the user can resume it, in Revit: tell them, "
@@ -765,7 +785,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (state == AgentSessionState.Paused)
                 throw new AgentException("paused_by_user",
                     "The user paused the agent session in Revit. Tell the user you are waiting, and try again after they resume it.");
-            if (state != AgentSessionState.Inactive || startMode == AgentSessionStart.Auto)
+            if (state != AgentSessionState.Inactive || startMode == AgentSessionStart.Auto || sessionNotNeeded)
                 return;
             if (lastDeclined != null)
                 throw new AgentException("session_inactive",
@@ -890,11 +910,38 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <exception cref="AgentException"><c>policy_readonly</c> for a modify run under <c>readonly</c>.</exception>
         public static void CheckRun(AgentRunMode mode, AgentPolicy policy, bool readOnlySetByAdministrator = false) {
             if (mode == AgentRunMode.Modify && policy == AgentPolicy.ReadOnly)
-                throw new AgentException(
-                    "policy_readonly",
-                    "The pyRevit agent policy is 'readonly'"
-                    + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty)
-                    + ": modify runs are disabled. Use query or dry_run.");
+                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + ": modify runs are disabled. Use query or dry_run.");
+        }
+
+        /// <param name="readOnlySetByAdministrator">
+        /// True when an administrator capped the policy at <c>readonly</c>, so the refusal names them.
+        /// </param>
+        /// <param name="operation">What the refusal says is disabled, such as <c>creating a project</c>.</param>
+        /// <exception cref="AgentException"><c>policy_readonly</c> for creating or opening a document under <c>readonly</c>.</exception>
+        public static void CheckDocumentOperation(AgentPolicy policy, string operation, bool readOnlySetByAdministrator = false) {
+            if (policy == AgentPolicy.ReadOnly)
+                throw new AgentException("policy_readonly", ReadOnlyRefusal(readOnlySetByAdministrator) + $": {operation} is disabled.");
+        }
+
+        /// <summary>
+        /// Whether a request kind creates or opens a document, so it names no document and needs no
+        /// document open.
+        /// </summary>
+        public static bool OpensDocuments(string kind) {
+            return kind == "create_project" || kind == "create_family" || kind == "open_document";
+        }
+
+        /// <summary>
+        /// Whether a request kind may run with no session while sessions start in the agent panel:
+        /// a document-opening request under <c>ask</c>, where the user's approval prompt is the
+        /// consent. A paused session still stops it.
+        /// </summary>
+        public static bool NeedsNoSession(string kind, AgentPolicy policy) {
+            return OpensDocuments(kind) && policy == AgentPolicy.Ask;
+        }
+
+        private static string ReadOnlyRefusal(bool readOnlySetByAdministrator) {
+            return "The pyRevit agent policy is 'readonly'" + (readOnlySetByAdministrator ? " (set by your administrator)" : string.Empty);
         }
     }
 }

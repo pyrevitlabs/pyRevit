@@ -197,6 +197,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case "committed":
                 case "rejected":
                     return outcome;
+                case "declined":
+                    return "rejected";
                 default:
                     return "error";
             }

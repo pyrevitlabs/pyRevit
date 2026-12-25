@@ -47,6 +47,18 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers. Pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; it is not valid with `active` or `3d`. In `screen` mode a shared name resolves to the active view when it is one of them. A digits-only selector is tried as an id first, then as a name.
 - When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`. The field is absent otherwise.
 
+### Creating and opening documents
+
+`create_project`, `create_family` and `open_document` are fixed host operations, not scripts, so scripts still can't `SaveAs`. They name no `document`, and need a `title`.
+
+- `create_project` creates a project from `template` (default: Revit's default project template), saves it to `path`, a new `.rvt` in an existing folder, and opens it as the active document. It never overwrites a file.
+- `create_family` does the same for a new `.rfa` from a `.rft` template. Without `template` it looks for `Generic Model.rft`, then `Metric Generic Model.rft`, in Revit's family template folder and its language folders. Templates with localized file names aren't found, so pass `template` there; the error lists the folders searched.
+- `open_document` opens an existing `.rvt` or `.rfa` as the active document, or activates it when this Revit already has it open. It refuses a workshared project: the user opens it in Revit with Create New Local, because agents don't open central files.
+- The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the `title` and the paths, and says when the file will join the session, `auto` proceeds. The host checks the named files on disk only after that, because reaching a network path makes Windows sign in to its server.
+- Under `ask` they need no session, because the prompt is the user's consent. Under `auto` they need one like any other tool, and a paused session always stops them.
+- A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel. A document a run opened stays open too once `open_document` shows it.
+- They return the same context as `get_context`. Without a session they return only the opened `document` and the `session` state.
+
 ### Running scripts
 
 - `run_query` always rolls back model changes, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients.
@@ -76,15 +88,16 @@ Every request that runs on Revit's main thread closes the dialogs Revit opens du
 reports them in `dialogs`, so a dialog can't leave the call hanging.
 
 Tools that read, show or change the model (`run_query`, `run_modify`, `inspect_elements`,
-`show_elements`, `navigate_revit_link`, `capture_view`) require a `title` of at most 120
-characters and accept a `reason` of at most 300. The agent panel shows both in its log.
+`show_elements`, `navigate_revit_link`, `capture_view`, `create_project`, `create_family`,
+`open_document`) require a `title` of at most 120 characters and accept a `reason` of at most 300. The agent panel shows both in its log.
 
-Only agent-written code needs approval. `show_elements` is a fixed host operation that
+Under `ask`, only modify runs and the tools that
+[create or open documents](#creating-and-opening-documents) prompt the user. `show_elements` is a fixed host operation that
 changes presentation, never model elements. Temporary hide/isolate runs in its own small
 transaction because the Revit API requires one, and that state isn't saved with the
 model. The agent is told to use it rather than writing `run_modify` scripts to show
-things. Because they change view state or write files, `show_elements`,
-`navigate_revit_link` and `capture_view` are annotated for MCP clients as neither
+things. Because they change view state, write files or open documents, `show_elements`,
+`navigate_revit_link`, `capture_view`, `create_project`, `create_family` and `open_document` are annotated for MCP clients as neither
 read-only nor destructive. `run_query` and `run_modify` are annotated open-world and
 destructive, and not read-only, because the script they run can reach the network, the file
 system and other processes. `run_automation` is annotated read-only and closed-world: it only
@@ -136,7 +149,7 @@ other clients (such as `pyrevit agent run`) hold all its connections. The host a
 pipe thread, so a Revit that is only running another client's request still answers it. A Revit whose pipe is not listening, or that gets no answer within
 5 seconds, reports `responding: false` (`pyrevit agent status` uses the same ping, prints `busy` for a Revit that is only serving another client, and shows each session's clone and engine). A client's `notifications/cancelled` frees the call's
 turn. A call cancelled while it waited for its turn was not sent; one cancelled while waiting for
-Revit's answer keeps running in Revit, so its outcome is `unknown`; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records `discarded_caller_gone` (see the run record notes for the cases where the prompt stays up or the rollback fails). The server sends no response to a cancelled `tools/call`, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with `pyrevit agent runs` (newest first) and open it with `pyrevit agent show <run_id>`. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.
+Revit's answer keeps running in Revit, so its outcome is `unknown`; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records `discarded_caller_gone` (see the run record notes for the cases where the prompt stays up or the rollback fails). A [document tool](#creating-and-opening-documents) call cancelled before the user answers its prompt, or before Revit starts it, creates and opens nothing. Cancelled later, its outcome is `unknown`; these calls leave no run record, so check the file and Revit. The server sends no response to a cancelled `tools/call`, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with `pyrevit agent runs` (newest first) and open it with `pyrevit agent show <run_id>`. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.
 
 ## Automation operations
 

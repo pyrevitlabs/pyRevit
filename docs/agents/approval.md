@@ -1,6 +1,6 @@
 # Approval and policy
 
-This page is for users who decide what agents may change. The `policy` setting in [Configuration](configuration.md) chooses between `readonly`, `ask` and `auto`; under `ask` each modify run is kept or discarded in Revit.
+This page is for users who decide what agents may change. The `policy` setting in [Configuration](configuration.md) chooses between `readonly`, `ask` and `auto`; under `ask` each modify run is kept or discarded in Revit, and Revit asks before an agent [creates or opens a document](tools.md#creating-and-opening-documents).
 
 ## While a modify run waits for approval
 
