@@ -128,6 +128,10 @@ tab_filtercolors = {}
 ### Minify UI Configs
 
 ```text
-[MinifyUIconfig]
+[MinifyUI_config]
 hidden_tabs = ["Tabname1","Tabname2","Tabname3"]
+remember_state = false
+minifyui_active = false
 ```
+
+`remember_state` keeps the Minify Revit UI on/off state across Revit sessions. Turn it on or off with Shift+Click on the Minify Revit UI button. `minifyui_active` holds the remembered state.

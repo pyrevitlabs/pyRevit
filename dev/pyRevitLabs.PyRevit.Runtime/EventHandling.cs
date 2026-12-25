@@ -1591,65 +1591,40 @@ namespace PyRevitLabs.PyRevit.Runtime {
     /// RibbonTab data object. When Revit sets IsVisible=true during a
     /// view switch, the callback fires synchronously and overrides it
     /// back to false — before the WPF layout pass renders.
+    /// Tabs added to the ribbon or retitled while hiding is active, such as
+    /// tabs built later during startup, are hidden when their title is listed.
+    /// A hidden tab is shown again when it gets a title that is not listed.
     /// 
     /// Called from MinifyUI smartbutton via pyrevit.runtime.types.
     /// </summary>
     public static class RibbonTabVisibilityUtils {
-        public static bool IsHidingTabs { get; private set; }
+        private static readonly RibbonTabHider<Autodesk.Windows.RibbonTab> _hider
+            = new RibbonTabHider<Autodesk.Windows.RibbonTab>(
+                tab => tab.Title,
+                tab => tab.IsVisible,
+                (tab, visible) => tab.IsVisible = visible);
 
-        private static HashSet<string> _hiddenTabTitles = new HashSet<string>();
-        private static List<Autodesk.Windows.RibbonTab> _hookedTabs
-            = new List<Autodesk.Windows.RibbonTab>();
+        /// <summary>
+        /// True from a <see cref="StartHidingTabs"/> call with at least one title until
+        /// <see cref="StopHidingTabs"/>.
+        /// </summary>
+        public static bool IsHidingTabs => _hider.IsHiding;
 
+        /// <summary>
+        /// Hides the ribbon tabs that have one of the given titles and keeps them hidden, including
+        /// tabs added or retitled later. Replaces any hiding already active.
+        /// </summary>
+        /// <param name="tabTitles">Tab titles to hide. An empty sequence only stops active hiding.</param>
         public static void StartHidingTabs(IEnumerable<string> tabTitles) {
-            StopHidingTabs();
-
-            _hiddenTabTitles = new HashSet<string>(tabTitles);
-            if (_hiddenTabTitles.Count == 0)
-                return;
-
-            IsHidingTabs = true;
-
-            foreach (var tab in Autodesk.Windows.ComponentManager.Ribbon.Tabs) {
-                if (_hiddenTabTitles.Contains(tab.Title)) {
-                    var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
-                    if (inpc != null) {
-                        inpc.PropertyChanged += OnTabPropertyChanged;
-                        _hookedTabs.Add(tab);
-                    }
-                    tab.IsVisible = false;
-                }
-            }
+            _hider.Start(tabTitles, Autodesk.Windows.ComponentManager.Ribbon.Tabs);
         }
 
+        /// <summary>
+        /// Stops watching the ribbon and shows the tabs that hiding made invisible. Tabs that were
+        /// already invisible stay that way.
+        /// </summary>
         public static void StopHidingTabs() {
-            foreach (var tab in _hookedTabs) {
-                try {
-                    var inpc = tab as System.ComponentModel.INotifyPropertyChanged;
-                    if (inpc != null)
-                        inpc.PropertyChanged -= OnTabPropertyChanged;
-                    tab.IsVisible = true;
-                }
-                catch { }
-            }
-            _hookedTabs.Clear();
-            _hiddenTabTitles.Clear();
-            IsHidingTabs = false;
-        }
-
-        private static void OnTabPropertyChanged(
-                object sender,
-                System.ComponentModel.PropertyChangedEventArgs e) {
-            if (!IsHidingTabs) return;
-            if (e.PropertyName != "IsVisible") return;
-
-            var tab = sender as Autodesk.Windows.RibbonTab;
-            if (tab == null) return;
-            if (!_hiddenTabTitles.Contains(tab.Title)) return;
-
-            if (tab.IsVisible)
-                tab.IsVisible = false;
+            _hider.Stop();
         }
     }
 }
-
