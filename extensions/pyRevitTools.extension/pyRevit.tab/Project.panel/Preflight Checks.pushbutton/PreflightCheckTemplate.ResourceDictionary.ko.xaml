@@ -5,4 +5,8 @@
     <system:String x:Key="ExtensionLabel">확장 패키지</system:String>
     <system:String x:Key="SelectPreflightCheckTitle">사전 점검 선택</system:String>
     <system:String x:Key="RunCheckButton">점검 실행</system:String>
+    <system:String x:Key="ConfigCsvPickerTitle">중요 경고 GUID가 포함된 CSV 파일 선택</system:String>
+    <system:String x:Key="ConfigExportQuestion">수집한 데이터를 CSV 파일로 내보내시겠습니까?</system:String>
+    <system:String x:Key="ConfigExportTitle">데이터 내보내기</system:String>
+    <system:String x:Key="ConfigExportFolderTitle">수집한 데이터를 저장할 폴더 선택</system:String>
 </ResourceDictionary>
