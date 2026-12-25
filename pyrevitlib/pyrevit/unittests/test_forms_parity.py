@@ -1843,10 +1843,11 @@ class EventParityTests(unittest.TestCase):
             def link_clicked(self, sender, args):
                 self.seen.append("click")
 
+        import webbrowser
+
         opened = []
-        base = sys.modules["pyrevit.forms.base"]
-        browser = base.webbrowser
-        base.webbrowser = _Plain(open_new_tab=opened.append)
+        open_new_tab = webbrowser.open_new_tab
+        webbrowser.open_new_tab = opened.append
         try:
             window = LinkWindow(
                 '<TextBlock x:Name="links_tb"><Hyperlink NavigateUri="https://pyrevitlabs.io/" '
@@ -1872,7 +1873,7 @@ class EventParityTests(unittest.TestCase):
                     )
                 )
         finally:
-            base.webbrowser = browser
+            webbrowser.open_new_tab = open_new_tab
         self.assertEqual(["https://pyrevitlabs.io/"], opened)
         self.assertEqual(["click"], window.seen)
 

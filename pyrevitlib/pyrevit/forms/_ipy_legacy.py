@@ -15,7 +15,6 @@ import string
 from collections import OrderedDict
 import threading
 import datetime
-import webbrowser
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DOCS, BIN_DIR
 from pyrevit import PyRevitCPythonNotSupported, PyRevitException
@@ -30,10 +29,9 @@ if not IRONPY:
 
 from pyrevit import coreutils
 from pyrevit.coreutils.logger import get_logger
-from pyrevit.coreutils import colors
 from pyrevit.coreutils import envvars
 
-_perfmark("pyrevit.forms._ipy_legacy:after coreutils+logger+colors")
+_perfmark("pyrevit.forms._ipy_legacy:after coreutils+logger+envvars")
 from pyrevit import framework
 from pyrevit.framework import System
 from pyrevit.framework import Threading

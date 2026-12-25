@@ -4,7 +4,6 @@
 import os
 import os.path as op
 import threading
-import webbrowser
 
 from pyrevit import HOST_APP, EXEC_PARAMS, BIN_DIR
 from pyrevit import coreutils, framework, revit, versionmgr
@@ -484,6 +483,8 @@ class _WPFMixin(object):
 
         Wire up in XAML with:  RequestNavigate="handle_url_click"
         """
+        import webbrowser
+
         return webbrowser.open_new_tab(sender.NavigateUri.AbsoluteUri)
 
 
