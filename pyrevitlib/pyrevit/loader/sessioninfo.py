@@ -34,7 +34,12 @@ Args:
 
 
 def setup_runtime_vars():
-    """Setup runtime environment variables with session information."""
+    """Setup runtime environment variables with session information.
+
+    Note:
+        Without an attachment that names both a clone and one of its engines, the
+        clone name is "Unknown" and the IronPython version is "0".
+    """
     # set pyrevit version
     with _perfblock("pyrevit.loader.sessioninfo:pyrevit version"):
         pyrvt_ver = versionmgr.get_pyrevit_version().get_formatted()
@@ -47,13 +52,21 @@ def setup_runtime_vars():
     # set ironpython engine version env var
     with _perfblock("pyrevit.loader.sessioninfo:attachment"):
         attachment = user_config.get_current_attachment()
-    if attachment and attachment.Clone:
-        envvars.set_pyrevit_env_var(envvars.CLONENAME_ENVVAR, attachment.Clone.Name)
-        envvars.set_pyrevit_env_var(
-            envvars.IPYVERSION_ENVVAR, str(attachment.Engine.Version)
-        )
+    clone = attachment.Clone if attachment else None
+    engine = attachment.Engine if clone else None
+    if engine:
+        envvars.set_pyrevit_env_var(envvars.CLONENAME_ENVVAR, clone.Name)
+        envvars.set_pyrevit_env_var(envvars.IPYVERSION_ENVVAR, str(engine.Version))
     else:
-        mlogger.debug("Can not determine attachment.")
+        if clone:
+            mlogger.warning(
+                'No engine of clone "%s" contains "%s", named by manifest "%s".',
+                clone.ClonePath,
+                attachment.Manifest.Assembly,
+                attachment.Manifest.FilePath,
+            )
+        else:
+            mlogger.debug("Can not determine attachment.")
         envvars.set_pyrevit_env_var(envvars.CLONENAME_ENVVAR, "Unknown")
         envvars.set_pyrevit_env_var(envvars.IPYVERSION_ENVVAR, "0")
 

@@ -83,6 +83,18 @@ class RevitVersionCB:
         self.IsEnabled = is_enabled  # Whether the checkbox is enabled
 
 
+def engine_lock_message_key(attachment_type):
+    """Return the message key explaining why saving can not change the engine.
+
+    Returns None for an attachment that saving rewrites. The keys must cover the
+    attachment types that update_addinfiles leaves untouched.
+    """
+    return {
+        PyRevit.PyRevitAttachmentType.PerLaunch: "CoreSettings.ActiveEngine.PerLaunch",
+        PyRevit.PyRevitAttachmentType.AllUsers: "CoreSettings.ActiveEngine.AllUsers",
+    }.get(attachment_type)
+
+
 def addinfile_checkbox_state(is_all_users, clone_path, running_clone_path):
     """Return the (is_checked, is_enabled) state for an attached Revit year.
 
@@ -276,6 +288,12 @@ class SettingsWindow(forms.WPFWindow):
         # if addin-file is not writable, lock changing of the engine
         if attachment.IsReadOnly():
             self.availableEngines.IsEnabled = False
+
+        lock_message_key = engine_lock_message_key(attachment.AttachmentType)
+        if lock_message_key:
+            self.availableEngines.IsEnabled = False
+            self.engine_lock_tb.Text = self.get_locale_string(lock_message_key)
+            self.show_element(self.engine_lock_tb)
 
     def _setup_cpython_engines(self, attachment):
         """Sets up the list of available cpython engines."""

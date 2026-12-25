@@ -25,6 +25,8 @@
 
     <system:String x:Key="CoreSettings.Engines">Engines</system:String>
     <system:String x:Key="CoreSettings.ActiveEngine">Aktive Engine:</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.PerLaunch">Dieses Revit wurde mit pyrevit launch gestartet, daher legt dieser Befehl die Engine fest. Für eine andere Engine Revit so starten: pyrevit launch &lt;clone&gt; &lt;engine&gt; &lt;year&gt;</system:String>
+    <system:String x:Key="CoreSettings.ActiveEngine.AllUsers">pyRevit ist für alle Benutzer eingebunden. Ein Administrator ändert die Engine mit: pyrevit attach &lt;clone&gt; &lt;engine&gt; &lt;year&gt; --allusers</system:String>
     <system:String x:Key="CoreSettings.ActiveCPythonEngine">Aktive CPython-Engine:</system:String>
     <system:String x:Key="CoreSettings.UsingCPython">CPython verwenden:</system:String>
 

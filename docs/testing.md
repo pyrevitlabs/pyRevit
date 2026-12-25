@@ -271,14 +271,15 @@ Python scope is explicit in `pyproject.toml`, including unexecuted files. C# cov
 
 ## Revit integration tests
 
-Revit-dependent tests run locally, outside the shared test runner. Attach a development clone:
+Revit-dependent tests run locally, outside the shared test runner. Start Revit on your clone with [`pyrevit launch`](cli/doctor-launch-update.md#start-revit-on-a-clone-with-launch):
 
 ```powershell
-pyrevit clones add dev <path-to-repo>
-pyrevit attach dev default --installed
+pyrevit launch <path-to-repo> default <year> --isolated
 ```
 
-In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them. IronPython 3 needs a separate clone attachment.
+Use `342` instead of `default` to test on IronPython 3.4.2. DevTools is disabled by default: set `disabled = false` in the `[pyRevitDevTools.extension]` section of the config that seeds the [isolated session](dev-guide.md#running-several-clones-at-the-same-time) before you start it.
+
+In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them.
 
 `Run All Tests` writes the JUnit XML to `pyrevit-unit-tests.xml` and a summary to `pyrevit-unit-tests-summary.json`, both in the session's temp folder (often a GUID folder under `%TEMP%`; the `summary=` path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with `UNIT TESTS PASSED` or `UNIT TESTS FAILED tests=<n> failures=<n> errors=<n> unexpected=<n> skipped=<n> summary=<path>`; `unexpected` counts `@expectedFailure` tests that passed, and each one fails the run. The summary JSON holds `passed`, `tests`, `failures`, `errors`, `unexpected_successes`, `skipped`, `modules`, `failed_modules` and `finished_at`; read `finished_at` to confirm the file belongs to your run. Through `pyrevit agent run`, a passing run returns the summary as `result` and a failing one puts the counts and the summary path in the error message.
 
