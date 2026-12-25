@@ -104,6 +104,15 @@ class GetExceptionMessageTests(unittest.TestCase):
         )
         self.assertEqual(get_exception_message(_NonAsciiError()), "caf\u00e9")
 
+    def test_python_exception_whose_str_always_fails_falls_back_to_repr(self):
+        class _UnprintableError(Exception):
+            def __str__(self):
+                raise UnicodeEncodeError("ascii", "caf\u00e9", 3, 4, "ordinal")
+
+        self.assertEqual(
+            self.get_exception_message(_UnprintableError(7)), "_UnprintableError(7)"
+        )
+
     def test_python_exception_returns_str(self):
         self.assertEqual(
             self.get_exception_message(ValueError("bad value")), "bad value"
@@ -255,6 +264,12 @@ class GetExceptionMessageTests(unittest.TestCase):
         ex = IOError("   at Foo.Bar(Int32 x)\n--- End of stack trace ---")
         ex.clsException = _DotNetException()
         self.assertEqual(self.get_exception_message(ex), "Printer not found")
+
+    def test_python_message_that_mentions_an_end_marker_is_kept(self):
+        ex = ValueError("Expected --- End of file marker")
+        self.assertEqual(
+            self.get_exception_message(ex), "Expected --- End of file marker"
+        )
 
     def test_python_exception_with_end_of_stack_marker_is_cut(self):
         ex = IOError("failed\n--- End of inner exception stack trace ---")

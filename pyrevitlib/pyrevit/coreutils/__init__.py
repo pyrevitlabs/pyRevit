@@ -248,7 +248,7 @@ class SafeDict(dict):
 _STACK_TRACE_LINE = re.compile(
     r"^\s*at\s+(?:[^\s(]+\.[^\s(]+\(.*\)|[^\s(]+\(Closure\b.*\))", re.MULTILINE
 )
-_STACK_TRACE_END = "--- End of"
+_STACK_TRACE_END = re.compile(r"--- End of (inner exception )?stack trace")
 _INNER_DEPTH_LIMIT = 8
 _INNER_MESSAGES_SHOWN = 3
 
@@ -275,8 +275,8 @@ def _dotnet_message(ex):
 
 def _strip_stack_trace(text):
     match = _STACK_TRACE_LINE.search(text)
-    end = text.find(_STACK_TRACE_END)
-    cuts = [m for m in (match.start() if match else -1, end) if m >= 0]
+    end = _STACK_TRACE_END.search(text)
+    cuts = [found.start() for found in (match, end) if found]
     if not cuts:
         return text
     return text[: min(cuts)].rstrip()
@@ -332,7 +332,7 @@ def get_exception_message(ex):
 
     Python exceptions give ``str(ex)`` unchanged (custom ``__str__``, errno
     tuples, integer ``KeyError`` keys); a message ``str()`` cannot encode falls
-    back to ``safe_strtype``. On IronPython every Python exception
+    back to ``safe_strtype``, then to ``repr()``. On IronPython every Python exception
     also carries ``clsException``; it is used only to reach the .NET
     ``InnerException`` chain to append, and to supply the .NET message when
     ``str(ex)`` holds nothing but a .NET stack trace. A stack trace inside
@@ -345,7 +345,10 @@ def get_exception_message(ex):
     try:
         text = str(ex)
     except UnicodeError:
-        text = safe_strtype(ex)
+        try:
+            text = safe_strtype(ex)
+        except UnicodeError:
+            text = repr(ex)
     message = _strip_stack_trace(text)
     try:
         clr_exception = ex.clsException
