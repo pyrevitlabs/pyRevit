@@ -124,6 +124,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly string[] DefaultFamilyTemplateNames = { "Generic Model.rft", "Metric Generic Model.rft" };
 
+        /// <exception cref="AgentException"><c>invalid_params</c> when .NET Framework refuses the path's length.</exception>
         internal static bool IsFullyQualified(string path) {
             try {
                 var root = System.IO.Path.GetPathRoot(path);
@@ -135,6 +136,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             catch (System.ArgumentException) {
                 return false;
+            }
+            catch (PathTooLongException) {
+                throw new AgentException("invalid_params", "'path' is too long for Windows. Choose a shorter one.");
             }
         }
 
