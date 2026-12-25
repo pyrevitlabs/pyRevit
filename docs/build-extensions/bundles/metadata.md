@@ -84,7 +84,7 @@ Use the locale codes below for the various languages
 | Українська / Ukrainian | ukrainian,uk |
 | Tiếng Việt / Vietnamese | vietnamese,vi |
 
-pyRevit uses the language set in **pyRevit Settings > UI / UX > Region Settings > Select UI Language** when one is set, and otherwise the Revit language. Some languages in this table, such as Vietnamese, are not Revit languages: users see those translations only after they select the language in pyRevit Settings.
+Some languages in this table, such as Vietnamese, are not Revit languages: users see those translations only after they select the language in **pyRevit Settings > UI / UX > Region Settings**. See [Translate pyRevit](../../contribute/translate.md) for how pyRevit picks the UI language.
 
 #### Context Directives
 
