@@ -43,7 +43,7 @@ The command prints the session it started; the report below is the output of the
 ==> Launched Revit
 Process Id: 8924
 Product: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026\"
-Clone: dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+Clone: dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 Engine: DEFAULT (2712)
 Launch Directory: "C:\Users\<user>\AppData\Local\Temp\pyrevit\launch\b706c39202294487945ac357f1baaaa7"
 Config Root: "C:\Users\<user>\AppData\Local\Temp\pyrevit\launch\b706c39202294487945ac357f1baaaa7\pyRevit"
