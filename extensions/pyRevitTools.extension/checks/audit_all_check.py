@@ -1,4 +1,5 @@
 # -*- coding: UTF-8 -*-
+import io
 from traceback import format_exc
 from csv import writer, reader
 from os.path import isfile
@@ -683,9 +684,15 @@ class ReportData:
     def export_to_csv(self, export_file_path=EXPORT_FILE_PATH, headers=None):
         """
         Exports the current data to a CSV file.
-        If the CSV file does not exist, it creates a new file and writes the headers and data.
-        If the CSV file exists, it appends the data only if a row with the same date and document
-        name does not already exist.
+        If the CSV file does not exist or is empty, it creates a new file and writes the headers
+        and data. An empty file counts as new because a failed export on IronPython 3 left
+        0-byte logs behind. If the CSV file has content, it appends the data only if a row with
+        the same date and document name does not already exist.
+
+        The file is written as UTF-8 text on every engine, with a BOM at the start of a new file
+        so Excel opens it as UTF-8. The BOM is written once by hand, because IronPython 2.7's
+        "utf-8-sig" text writer repeats it on every write. Existing rows are read as UTF-8, or as
+        Latin-1 when an earlier IronPython export wrote them that way, and are never rewritten.
 
         Args:
             export_file_path (str): The path to the CSV file. Defaults to EXPORT_FILE_PATH.
@@ -698,23 +705,39 @@ class ReportData:
             headers = self.COLUMNS
         if export_file_path is None:
             return
-        if not isfile(export_file_path):
-            with open(export_file_path, mode="wb") as csv_file:
+        new_row = self.to_list()
+        if not isfile(export_file_path) or not os.path.getsize(export_file_path):
+            with io.open(
+                export_file_path, "w", encoding="utf-8", newline=""
+            ) as csv_file:
+                csv_file.write(u"\ufeff")
                 w = writer(csv_file, lineterminator="\n")
                 w.writerow(headers)
-                w.writerow(self.to_list())
+                w.writerow(new_row)
         else:
-            with open(export_file_path, mode="rb") as csv_file:
-                r = reader(csv_file, delimiter=",")
+            with io.open(export_file_path, "rb") as csv_file:
+                rows = reader((_decode_line(line) for line in csv_file), delimiter=",")
                 flag = any(
-                    row[1] == self.metadata.date
-                    and row[2] == self.document_info.clean_name
-                    for row in r
+                    row[1] == new_row[1] and row[2] == new_row[2] for row in rows
                 )
             if not flag:
-                with open(export_file_path, mode="ab") as csv_file:
+                with io.open(
+                    export_file_path, "a", encoding="utf-8", newline=""
+                ) as csv_file:
                     w = writer(csv_file, lineterminator="\n")
-                    w.writerow(self.to_list())
+                    w.writerow(new_row)
+
+
+def _decode_line(line):
+    """Decode one line of an Audit All CSV log.
+
+    Exports before the file was opened as UTF-8 text wrote Latin-1 letters such as "ä" as
+    single bytes on IronPython 2.7, so a line that is not valid UTF-8 is read as Latin-1.
+    """
+    try:
+        return line.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return line.decode("latin-1")
 
 
 def get_revit_link_pinning_status(rvtlink_instance=None):
