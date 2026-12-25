@@ -5,6 +5,7 @@ TEST_LEVEL = "Integration"
 
 
 import ast
+import ntpath
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -41,6 +42,7 @@ def _load_window_class():
         "KeynoteSetupError": _KeynoteSetupError,
         "adc": Mock(),
         "logger": Mock(),
+        "op": ntpath,
     }
     exec(compile(tree, str(SCRIPT_PATH), "exec"), namespace)
     return namespace
@@ -88,6 +90,13 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self._bind_failing_project()
         self.adc.unlock_file.assert_called_once_with("cloud://broken")
         self.assertIn("cloud://open", self.window._adc_locks)
+
+    def test_another_spelling_of_a_connected_file_keeps_its_lock(self):
+        """Windows paths differing in case or separators are one file."""
+        self.window._files = {"C:\\DC\\Open.txt": {"conn": Mock(), "ext": None}}
+        self.window._adc_locks = {"cloud://open": "c:/dc/open.txt"}
+        self.window._release_unused_adc_locks()
+        self.adc.unlock_file.assert_not_called()
 
 
 if __name__ == "__main__":

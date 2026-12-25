@@ -2910,8 +2910,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
 
         A failed unlock stays recorded so that a later release retries it.
         """
+        kept = [op.normcase(op.normpath(x)) for x in keep]
         for kfile_ext, local_kfile in list(self._adc_locks.items()):
-            if local_kfile in keep:
+            if op.normcase(op.normpath(local_kfile)) in kept:
                 continue
             try:
                 adc.unlock_file(kfile_ext)
@@ -3138,6 +3139,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                             "{} attempts.\n\nPlease reopen Keynote Manager "
                             "to try again.".format(MAX_KFILE_ATTEMPTS)
                         )
+                    self._release_unused_adc_locks()
                     self._change_kfile()
                     self._determine_kfile()
                     continue  # retry in THIS frame — never recurse
