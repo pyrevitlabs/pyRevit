@@ -186,6 +186,8 @@ jobs:
             Write-Host "=== Revit $year ($engine) ==="
             $process = Start-Process -FilePath $revit -ArgumentList '/language', 'ENU' -PassThru
 
+            $refusal = 'cannot run the external application "PyRevitLoader"'
+            $outcome = "Registering \w+ event by application PyRevitLoader|TaskDialog_Security_Unsigned_File_Loading|$refusal"
             $journal = $null
             $deadline = (Get-Date).AddSeconds(180)
             while ((Get-Date) -lt $deadline -and -not $process.HasExited) {
@@ -195,7 +197,7 @@ jobs:
               if (-not $candidate) { continue }
               if ($previous -and $candidate.Name -eq $previous) { continue }
               $lines = @(Get-Content $candidate.FullName -ErrorAction SilentlyContinue)
-              if ($lines | Where-Object { $_ -match 'PyRevitLoader' } | Select-Object -First 1) {
+              if ($lines | Where-Object { $_ -match $outcome } | Select-Object -First 1) {
                 Start-Sleep -Seconds 12
                 $journal = $candidate
                 break
@@ -209,7 +211,7 @@ jobs:
               $lines = @(Get-Content $journal.FullName)
               $registrations = @($lines | Where-Object { $_ -match 'Registering \w+ event by application PyRevitLoader' }).Count
               $unsignedDialog = [bool]($lines | Where-Object { $_ -match 'TaskDialog_Security_Unsigned_File_Loading' } | Select-Object -First 1)
-              $refused = [bool]($lines | Where-Object { $_ -match 'TaskDialog_External_Tools_External_Tool_Failure' -and $_ -match 'PyRevitLoader' } | Select-Object -First 1)
+              $refused = [bool]($lines | Where-Object { $_ -match $refusal } | Select-Object -First 1)
             }
 
             $null = $process.CloseMainWindow()
