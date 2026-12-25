@@ -8,17 +8,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static bool Accept(AgentPolicy inForce, AgentPolicy configured) => true;
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstPolicyReadIsTrustedWithoutAsking() {
+        [Trait("Purpose", "Regression")]
+        public void ALooserPolicyOnTheFirstReadNeedsConfirmingLikeAnyOther() {
+            var declined = new AgentPolicyInForce();
+            var accepted = new AgentPolicyInForce();
+
+            Assert.Equal(AgentPolicy.Ask, declined.Start(AgentPolicy.Auto, Refuse));
+            Assert.Equal(AgentPolicy.Ask, declined.Tighten(AgentPolicy.Auto));
+            Assert.Equal(AgentPolicy.Auto, accepted.Start(AgentPolicy.Auto, Accept));
+        }
+
+        [Fact]
+        public void TheDefaultPolicyOnTheFirstReadAppliesWithoutAsking() {
             var policy = new AgentPolicyInForce();
 
-            Assert.Equal(AgentPolicy.Auto, policy.Start(AgentPolicy.Auto, (_, __) => throw new Xunit.Sdk.XunitException("asked")));
+            Assert.Equal(AgentPolicy.Ask, policy.Start(AgentPolicy.Ask, (_, __) => throw new Xunit.Sdk.XunitException("asked")));
         }
 
         [Fact]
         public void AStricterPolicyAppliesWithoutAsking() {
             var policy = new AgentPolicyInForce();
-            policy.Start(AgentPolicy.Auto, Refuse);
+            policy.Start(AgentPolicy.Auto, Accept);
 
             Assert.Equal(AgentPolicy.ReadOnly, policy.Start(AgentPolicy.ReadOnly, (_, __) => throw new Xunit.Sdk.XunitException("asked")));
         }
@@ -53,7 +65,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         public void AStricterPolicySeenOutsideAStartStillNeedsConfirmingToLoosen() {
             var policy = new AgentPolicyInForce();
-            policy.Start(AgentPolicy.Auto, Refuse);
+            policy.Start(AgentPolicy.Auto, Accept);
             var asked = 0;
 
             policy.Tighten(AgentPolicy.ReadOnly);

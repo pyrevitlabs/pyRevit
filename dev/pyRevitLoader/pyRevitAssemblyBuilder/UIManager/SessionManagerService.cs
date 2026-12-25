@@ -307,15 +307,15 @@ namespace pyRevitAssemblyBuilder.SessionManager
 
             QueueBackgroundCleanup(firstLoad);
 
-            step = timeline.StartSpan("ConfigureAgentHost");
-            ConfigureAgentHost();
-            LogStep(step);
-
             // Finalize via the residual Python post-load services (hook activation,
             // doc colorizer, routes server, output teardown).
             step = timeline.StartSpan("Postload");
             ExecuteEntryScript(Constants.POSTLOAD_SCRIPT, "pyRevit Postload", firstLoad);
             LogStep(step, DescribeEngineSpans(step));
+
+            step = timeline.StartSpan("ConfigureAgentHost");
+            ConfigureAgentHost();
+            LogStep(step);
 
             if (ReadAndClearSessionReplacedFlag())
             {
@@ -746,6 +746,12 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// match the <c>[agent]</c> config. Runs on every load so a reload picks up config changes.
         /// Failures are logged and never abort the load.
         /// </summary>
+        /// <remarks>
+        /// Important: runs after Postload. It may show a modal confirmation, and hooks and the
+        /// routes server must not wait for the user's answer. It also runs when Postload triggered
+        /// a nested reload: that reload may have failed, and Revit accepts the agent panel only
+        /// during startup.
+        /// </remarks>
         private void ConfigureAgentHost()
         {
             if (_runtimeAssembly == null)

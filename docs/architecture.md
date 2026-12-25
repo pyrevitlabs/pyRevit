@@ -98,6 +98,7 @@ At startup the loader also binds the three assemblies, whether or not the sessio
 - Loads extensions and creates UI elements like ribbons and buttons in C# (see [below](#extensions-discovery)).
 - Registers and activates hooks, which enable features like event-driven scripts.
 - Runs `session_postload.py` to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).
+- Configures the [agent host](agent-runtime.md) last, because it may wait for the user to confirm an `auto` start setting.
 
 A reload re-enters the same `LoadSession` entry, so initial startup and reload share one code path.
 

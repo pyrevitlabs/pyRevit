@@ -21,8 +21,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// panel. Stopping and reading the state stay open to the pipe.
     /// Invariant: no public member starts a recording or makes recordings start automatically, so
     /// a plain call from an agent run, or from code a run left behind to act after it, can't.
-    /// Invariant: recordings start automatically only when the first configuration of the Revit
-    /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Invariant: recordings start automatically only when the config says so and the user
+    /// confirmed it in a Revit prompt; see <see cref="Configure"/>.
     /// Warning: this is a consent step, not a sandbox. Code in Revit's process can reach
     /// non-public state through reflection.
     /// Invariant: at most one recording is active per Revit process.
@@ -139,8 +139,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// enabled.
         /// </summary>
         /// <remarks>
-        /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
-        /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
+        /// <c>user</c> is in force when Revit starts, so <c>auto</c> takes effect only once the user
+        /// confirms it in a Revit prompt, on the first load too, as a looser policy does; No keeps
         /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
         /// agent run neither asks nor loosens; that refusal is logged and never thrown, so the
         /// rest of the host's configuration still runs.

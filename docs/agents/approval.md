@@ -16,11 +16,11 @@ This page is for users who decide what agents may change. The `policy` setting i
     Revit's taskbar button flashes (`FlashWindowEx`) until the prompt closes, and it can
     also stop earlier when Revit comes to the front. The prompt holds Revit's main thread, so other
     ExternalEvent add-ins such as Routes wait until it is answered, and other agent requests wait
-    or get `revit_busy`. For unattended automation, set `policy = auto` before starting Revit.
-    Switching from `ask` to `auto` while Revit is running makes the next modify run ask you to
-    confirm the change, so answer that before leaving Revit unattended.
+    or get `revit_busy`. For unattended automation, set `policy = auto`.
+    Revit asks you to confirm `auto` on the first modify run after each launch, and again
+    after any switch from `ask` to `auto`, so answer that before leaving Revit unattended.
     Unattended agents also need a session: start one before you leave, or set
-    `[agent] session_start` to `auto`.
+    `[agent] session_start` to `auto` and answer its prompt when pyRevit loads.
 
 ## Workshared models
 
@@ -62,7 +62,7 @@ It is off by default. Turn it on with `pyrevit configs agent reckless enable` an
 The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
 you confirm it in a Revit prompt before the next run of any mode, so a script that rewrites
-the config doesn't make later runs reckless; No keeps it off until the setting is turned off
+the config doesn't make later runs reckless, and a config already set to `true` asks on the first run after Revit starts; No keeps it off until the setting is turned off
 and on again or Revit restarts. A script that rewrites the config doesn't turn it on for its own run. A reckless run's
 response, its `response.json` record and the compact MCP result carry `"reckless": true`,
 and `get_context` reports `agent.reckless: true` while it is in force. An administrator can

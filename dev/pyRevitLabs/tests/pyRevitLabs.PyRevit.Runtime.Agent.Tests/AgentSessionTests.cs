@@ -192,7 +192,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AnAdminPinEndsAnAutomaticSessionWithoutAsking() {
-            var pinned = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+            var answers = new Queue<bool>(new[] { true });
+            var pinned = new AgentSessionTracker(null, () => answers.Dequeue());
             pinned.SetStartMode(AgentSessionStart.Auto, Now);
             pinned.StartAutomatically(new[] { Tower }, Now);
 
@@ -226,17 +227,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AfterAnAdminPinAutoNeedsTheConfirmationAgain() {
+            var answers = new Queue<bool>(new[] { true, false });
             var asked = 0;
             var confirmed = new AgentSessionTracker(null, () => {
                 asked++;
-                return false;
+                return answers.Dequeue();
             });
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
             confirmed.TightenStartModeToUser(Now);
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(1, asked);
+            Assert.Equal(2, asked);
             Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
         }
 
@@ -298,13 +300,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(1, resumed);
         }
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstStartModeIsTakenWithoutAsking() {
-            var first = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+        [Trait("Purpose", "Regression")]
+        public void AnAutomaticStartModeOnTheFirstReadNeedsTheConfirmation() {
+            var asked = 0;
+            var first = new AgentSessionTracker(null, () => {
+                asked++;
+                return false;
+            });
 
             first.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(AgentSessionStart.Auto, first.StartMode);
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentSessionStart.User, first.StartMode);
         }
 
         [Fact]

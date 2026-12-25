@@ -24,8 +24,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Invariant: no public member loosens the gate. Public members only report, pause, end,
     /// decline, or take a document out, so a plain call from an agent run, or from code a run
     /// left behind to act after it, can't give agents access.
-    /// Invariant: sessions start automatically only when the first configuration of the Revit
-    /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Invariant: sessions start automatically only when the config says so and the user
+    /// confirmed it in a Revit prompt; see <see cref="Configure"/>.
     /// Invariant: every resume, and every attempt the tracker refuses for lack of the grant, is
     /// written to the agent panel's activity log, so neither goes unseen.
     /// Warning: a session is a consent step, not a sandbox. Code in Revit's process can reach
@@ -253,8 +253,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// enabled.
         /// </summary>
         /// <remarks>
-        /// The first value of a Revit session is trusted. After that <c>auto</c> takes effect only
-        /// once the user confirms it in a Revit prompt, as a looser policy does; No keeps
+        /// <c>user</c> is in force when Revit starts, so <c>auto</c> takes effect only once the user
+        /// confirms it in a Revit prompt, on the first load too, as a looser policy does; No keeps
         /// <c>user</c> until Revit restarts or the setting changes again. A reload from inside an
         /// agent run neither asks nor loosens; that refusal is logged and never thrown, so the
         /// rest of the host's configuration still runs. Going back to <c>user</c> ends a session

@@ -11,17 +11,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private static bool NeverAsked(AgentSessionStart inForce, AgentSessionStart configured) =>
             throw new Xunit.Sdk.XunitException("asked");
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstSessionStartReadIsTrustedWithoutAsking() {
-            var start = new AgentSessionStartInForce();
+        [Trait("Purpose", "Regression")]
+        public void AnAutomaticStartOnTheFirstReadNeedsConfirmingLikeAnyOther() {
+            var declined = new AgentSessionStartInForce();
+            var accepted = new AgentSessionStartInForce();
 
-            Assert.Equal(AgentSessionStart.Auto, start.Start(AgentSessionStart.Auto, NeverAsked));
+            Assert.Equal(AgentSessionStart.User, declined.Start(AgentSessionStart.Auto, Refuse));
+            Assert.Equal(AgentSessionStart.User, declined.Tighten(AgentSessionStart.Auto));
+            Assert.Equal(AgentSessionStart.Auto, accepted.Start(AgentSessionStart.Auto, Accept));
         }
 
         [Fact]
         public void GoingBackToTheUserAppliesWithoutAsking() {
             var start = new AgentSessionStartInForce();
-            start.Start(AgentSessionStart.Auto, NeverAsked);
+            start.Start(AgentSessionStart.Auto, Accept);
 
             Assert.Equal(AgentSessionStart.User, start.Start(AgentSessionStart.User, NeverAsked));
         }
