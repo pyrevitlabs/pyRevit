@@ -47,6 +47,18 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers. Pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; it is not valid with `active` or `3d`. In `screen` mode a shared name resolves to the active view when it is one of them. A digits-only selector is tried as an id first, then as a name.
 - When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`. The field is absent otherwise.
 
+### Creating and opening documents
+
+`create_project`, `create_family` and `open_document` are fixed host operations, not scripts, so scripts still can't `SaveAs`. They name no `document`, and need a `title`.
+
+- `create_project` creates a project from `template` (default: Revit's default project template), saves it to `path`, a new `.rvt` in an existing folder, and opens it as the active document. It never overwrites a file.
+- `create_family` does the same for a new `.rfa` from a `.rft` template. Without `template` it looks for `Generic Model.rft`, then `Metric Generic Model.rft`, in Revit's family template folder and its language folders. Templates with localized file names aren't found, so pass `template` there; the error lists the folders searched.
+- `open_document` opens an existing `.rvt` or `.rfa` as the active document, or activates it when this Revit already has it open. It refuses a workshared project: the user opens it in Revit with Create New Local, because agents don't open central files.
+- The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the paths, `auto` proceeds. The host checks the named files on disk only after that, because reaching a network path makes Windows sign in to its server.
+- Under `ask` they need no session, because the prompt is the user's consent. Under `auto` they need one like any other tool, and a paused session always stops them.
+- A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel.
+- They return the same context as `get_context`. Without a session they return only the opened `document` and the `session` state.
+
 ### Running scripts
 
 - `run_query` always rolls back model changes, but the script itself has full access to the machine, so the tool isn't marked read-only for MCP clients.
@@ -66,12 +78,6 @@ from one document can't reach another. A key for a closed document is refused wi
 names exactly one open document, the message gives that document's key. The CLI's `pyrevit agent run` takes `--document` and works in the active
 document without it.
 
-`create_project` creates a project from a template (`template`, default Revit's default project template), saves it to `path`, which must be a new `.rvt` file in an existing folder, and opens it as the active document. It is a fixed host operation, so it isn't a script and scripts still can't `SaveAs`. The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the template and path, `auto` proceeds. It needs no session when `[agent] session_start` is `user` and the policy is `ask`, because the prompt is the user's consent; the new project then isn't in a session until the user starts one on it. Under `auto` it needs a session like any other tool, and a paused session stops it. It returns the same context as `get_context`.
-
-`create_family` is the same operation for a family: it creates a family from a `.rft` template (`template`, default the Generic Model family template found in Revit's family template folder, or in one of its language folders), saves it to `path`, which must be a new `.rfa` file in an existing folder, and opens it as the active document. When the default template isn't found, the error lists what was searched and asks for an explicit `template`. The policy, the approval prompt, the session rule and the returned context are those of `create_project`.
-
-`open_document` opens an existing `.rvt` or `.rfa` at `path` as the active document, or activates it when this Revit already has it open. It refuses a workshared project: the user opens it in Revit with Create New Local, because agents don't open central files. The policy and the session rule are those of `create_project`; the approval prompt names the file. A file it opens joins the current session as a document the agent opened, which closes without saving when the session ends; a file that was already open is left as it was, so the user adds it to the session in the agent panel. It returns the same context as `get_context`.
-
 While no document is open, `run_query` also runs without `document`: the script's `doc` and
 `uidoc` are `None`, so it can open the first model with `OpenAndActivateDocument`, and the
 decision of a run that succeeds is `no_document`. This needs `[agent] session_start` set to `auto`, because a session
@@ -82,15 +88,16 @@ Every request that runs on Revit's main thread closes the dialogs Revit opens du
 reports them in `dialogs`, so a dialog can't leave the call hanging.
 
 Tools that read, show or change the model (`run_query`, `run_modify`, `inspect_elements`,
-`show_elements`, `navigate_revit_link`, `capture_view`) require a `title` of at most 120
-characters and accept a `reason` of at most 300. The agent panel shows both in its log.
+`show_elements`, `navigate_revit_link`, `capture_view`, `create_project`, `create_family`,
+`open_document`) require a `title` of at most 120 characters and accept a `reason` of at most 300. The agent panel shows both in its log.
 
-Only agent-written code needs approval. `show_elements` is a fixed host operation that
+Under `ask`, only modify runs and the tools that
+[create or open documents](#creating-and-opening-documents) prompt the user. `show_elements` is a fixed host operation that
 changes presentation, never model elements. Temporary hide/isolate runs in its own small
 transaction because the Revit API requires one, and that state isn't saved with the
 model. The agent is told to use it rather than writing `run_modify` scripts to show
-things. Because they change view state or write files, `show_elements`,
-`navigate_revit_link` and `capture_view` are annotated for MCP clients as neither
+things. Because they change view state, write files or open documents, `show_elements`,
+`navigate_revit_link`, `capture_view`, `create_project`, `create_family` and `open_document` are annotated for MCP clients as neither
 read-only nor destructive. `run_query` and `run_modify` are annotated open-world and
 destructive, and not read-only, because the script they run can reach the network, the file
 system and other processes. `run_automation` is annotated read-only and closed-world: it only

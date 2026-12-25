@@ -79,7 +79,7 @@ session requests always pass.
 
 | Error type | When | What the agent does |
 |---|---|---|
-| `session_inactive` | No session is active, and sessions start in the panel | Call `request_session`, tell the user, and wait |
+| `session_inactive` | No session is active, and sessions start in the panel | Call `request_session`, tell the user, and wait. With no document open the user can't start one: call `create_project`, `create_family` or `open_document`, which need no session under policy `ask` |
 | `paused_by_user` | The user paused the session | Wait until the user resumes it |
 | `paused_by_host` | pyRevit paused it: a run changed a document outside the session, or the panel was closed. The message says which | Tell the user; only they can resume it |
 | `paused_by_agent` | An agent paused it, with `pyrevit agent session pause` or from code in a run | Tell the user; only they can resume it |

@@ -54,7 +54,7 @@ A guarded run can inspect template paths and make reversible changes to an exist
 
 Model tools work only in the agent session's documents, and only the user can start a session or add a document to it, in the agent panel. To work in another model, ask the user to open it in Revit and add it to the session. A session that started automatically takes in every document as it opens.
 
-Call `open_document` with the `path` of an existing `.rvt` or `.rfa` to open it for the user and make it the active document; a file this Revit already has open is only activated. It refuses a workshared project, so ask the user to open that one in Revit with Create New Local. A file it opens joins the current session; one that was already open does not, so ask the user to add it in the agent panel. The user's policy decides whether it asks first.
+Call `open_document` with the `path` of an existing `.rvt` or `.rfa` to open it for the user and make it the active document; a file this Revit already has open is only activated. It refuses a workshared project, so ask the user to open that one in Revit with Create New Local. A file it opens joins the current session and stays open when it ends; one that was already open does not, so ask the user to add it in the agent panel. The user's policy decides whether it asks first.
 
 A run can also open and show a file itself:
 
