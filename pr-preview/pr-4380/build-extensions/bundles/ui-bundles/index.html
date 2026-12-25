@@ -1181,6 +1181,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tools/famslide/" class="md-nav__link">
         
   
@@ -1209,14 +1237,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../tools/wipe-model-components/" class="md-nav__link">
+      <a href="../../../tools/load-and-save-families/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Wipe Model Components
+    Load and Save Families
   
 
     
@@ -12149,6 +12177,7 @@ The other bundle types are on <a href="../command-bundles/">Command bundles</a> 
 </span></code></pre></div>
 <p>Revit shows the bundle's items in a flyout named after its <code>title</code>, or after the folder when there is no title. Bundles with the same title share one flyout, also across extensions. <code>layout</code> orders the items and <code>---</code> adds a separator. <code>min_revit_version</code>, <code>max_revit_version</code> and <code>is_beta</code> work as they do on the ribbon. If the extension itself has a <code>layout</code>, it has to list the <code>.contextmenu</code> bundle too, or the menu is hidden.</p>
 <p>Other bundle types are skipped with a warning.</p>
+<p>To add a button that is already on the ribbon, without a copy of its folder, set the <a href="../metadata/#right-click-menu"><code>context_menu</code></a> key in its bundle file.</p>
 <h3 id="showing-items-in-context">Showing Items In Context</h3>
 <p>A button's <a href="../context/"><code>context</code></a> decides whether its item is in the menu: an item whose context does not match is left out, not greyed out, and a submenu left without items is left out too. A button without <code>context</code> is always shown. For example, <code>context: active-project-browser</code> shows an item only for a right-click in the Project Browser.</p>
 <p>pyRevit checks each context on every right-click and runs no script to do it, so a script can't change the menu while it opens.</p>
@@ -12161,7 +12190,7 @@ The other bundle types are on <a href="../command-bundles/">Command bundles</a> 
 <li>Revit enables only about 200 context menu commands, counted across add-ins, and greys out the rest. Keep these menus for the tools people reach for most.</li>
 <li>Commands run from the menu are not added to <em>Repeat Last Command</em> or <em>Recent Commands</em>.</li>
 <li>In the Project Browser, Revit shows an empty flyout when none of its items match.</li>
-<li>Revit can't remove a flyout. After you rename or delete a <code>.contextmenu</code> bundle and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.</li>
+<li>Revit can't remove a flyout. After you rename or delete a <code>.contextmenu</code> bundle, or change the flyout name in a <code>context_menu</code> key, and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.</li>
 </ul>
 
 

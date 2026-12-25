@@ -1181,6 +1181,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tools/famslide/" class="md-nav__link">
         
   
@@ -1209,14 +1237,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tools/wipe-model-components/" class="md-nav__link">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Wipe Model Components
+    Load and Save Families
   
 
     
@@ -11904,7 +11932,7 @@
 <summary>Info</summary>
 <p>Postfixes and every other constant on this page are defined in <a class="autorefs autorefs-internal" href="../reference/pyrevit/extensions/#pyrevit.extensions">pyrevit.extensions</a> (<code>pyrevitlib/pyrevit/extensions/__init__.py</code>).</p>
 </details>
-<p>A <code>contextmenu</code> bundle sits directly in the extension folder, next to the tabs, and adds its commands to Revit's right-click menu on Revit 2025 and newer. See <a href="../build-extensions/bundles/ui-bundles/#context-menu-ui-bundle">Context-Menu UI Bundle</a>.</p>
+<p>A <code>contextmenu</code> bundle sits directly in the extension folder, next to the tabs, and adds its commands to Revit's right-click menu on Revit 2025 and newer. See <a href="../build-extensions/bundles/ui-bundles/#context-menu-ui-bundle">Context-Menu UI Bundle</a>. A ribbon button can also be added to the menu with the <a href="../build-extensions/bundles/metadata/#right-click-menu"><code>context_menu</code></a> key.</p>
 <p>A <code>checkbox</code> bundle adds a ribbon checkbox. Its <code>script.py</code> can define <code>__chk_init__(ctx)</code>, which runs when the ribbon loads, and <code>__chk_on_change__(sender, args, ctx)</code>, which runs each time <code>ctx.is_checked</code> changes after <code>__chk_init__</code> returns. If <code>__chk_init__</code> raises or calls <code>sys.exit()</code>, <code>__chk_on_change__</code> is not connected until pyRevit reloads. If <code>script.py</code> or <code>__chk_init__</code> raises, the checkbox is also disabled; after <code>sys.exit()</code> it stays enabled but does nothing. Both run outside Revit API context, so they must not start transactions. All checkboxes run in one IronPython engine, but each keeps its own copy of the modules it imports from its bundle's <code>lib</code> folders and from library extensions, so two checkboxes can ship modules with the same name; pyRevit and the standard library are shared. Checkboxes stack only with other checkboxes: in a <code>stack</code> that also holds other items, the checkboxes are placed beside the stack and a warning is logged.</p>
 <p>A handler can also come from another module, as in <code>from chk_handlers import on_change as __chk_on_change__</code>, so several checkboxes can share one. <code>EXEC_PARAMS</code>, and with it <code>script.get_config()</code>, still resolves the checkbox the handler runs for.</p>
 <p>The <code>ctx</code> that both handlers receive has these members:</p>
