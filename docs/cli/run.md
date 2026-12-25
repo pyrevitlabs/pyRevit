@@ -9,7 +9,7 @@ $ pyrevit run "C:\myscript.py" --inputs='{"level": "Level 1"}'
 ==> Execution Environment
 Execution Id: "75a32a23-54b6-450f-a265-12d611970eda"
 Product: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026\"
-Clone: dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+Clone: dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 Engine: DEFAULT (netcore) | Kernel: IronPython 2 | Version: 2712 | Runtime: True | Path: "C:\pyRevit\dev\bin\netcore\engines\IPY2712PR\pyRevitLoader.dll" | Desc: "Custom pyRevit IronPython 2 Engine"
 Script: "C:\myscript.py"
 Working Directory: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970eda"
