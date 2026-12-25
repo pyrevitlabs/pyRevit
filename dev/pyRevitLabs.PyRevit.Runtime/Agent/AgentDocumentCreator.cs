@@ -26,7 +26,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// prompts the user, <c>auto</c> proceeds. The file is never overwritten, and a file that was
         /// saved but couldn't be opened is left on disk. No file the request names is touched, not even to
         /// check that it exists, before the policy and the user allow it, because a network path makes
-        /// Windows sign in to that server. Under <c>ask</c> it needs no open session, since
+        /// Windows sign in to that server. Revit's own default template is looked up after the policy check, because
+        /// the prompt names it. Under <c>ask</c> it needs no open session, since
         /// the prompt is the user's consent; the opened project joins the session when there is one,
         /// and stays open when that session ends.
         /// Main thread only.
@@ -36,8 +37,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the project.
         /// </exception>
         public static JToken CreateProject(UIApplication app, AgentNewDocument project, CancellationToken callerGone) {
-            var template = project.ResolveTemplate(app.Application.DefaultProjectTemplate);
-            return Create(app, "project", template, project, callerGone, application => application.NewProjectDocument(template));
+            return Create(
+                app, "project", () => project.ResolveTemplate(app.Application.DefaultProjectTemplate), project, callerGone,
+                (application, template) => application.NewProjectDocument(template));
         }
 
         /// <summary>
@@ -53,8 +55,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// when the user answers No, or <c>create_failed</c> when Revit can't create, save or open the family.
         /// </exception>
         public static JToken CreateFamily(UIApplication app, AgentNewDocument family, CancellationToken callerGone) {
-            var template = family.ResolveFamilyTemplate(app.Application.FamilyTemplatePath);
-            return Create(app, "family", template, family, callerGone, application => application.NewFamilyDocument(template));
+            return Create(
+                app, "family", () => family.ResolveFamilyTemplate(app.Application.FamilyTemplatePath), family, callerGone,
+                (application, template) => application.NewFamilyDocument(template));
         }
 
         /// <summary>
@@ -141,17 +144,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static JToken Create(
-            UIApplication app, string noun, string template, AgentNewDocument request, CancellationToken callerGone,
-            Func<Autodesk.Revit.ApplicationServices.Application, Document> make) {
+            UIApplication app, string noun, Func<string> resolveTemplate, AgentNewDocument request, CancellationToken callerGone,
+            Func<Autodesk.Revit.ApplicationServices.Application, string, Document> make) {
             var policy = AgentRunService.PolicyInForce();
             AgentPermissions.CheckDocumentOperation(policy, $"creating a {noun}", AgentRunService.ReadOnlySetByAdministrator());
+            var template = resolveTemplate();
             var path = request.Path;
             RequireConsent(
                 policy, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, template, path, callerGone), callerGone,
                 $"The user declined to create the {noun}. Nothing was created.");
             request.RequireFiles();
             try {
-                AgentSessions.WithoutJoining(() => Save(app.Application, make, path));
+                AgentSessions.WithoutJoining(() => Save(app.Application, application => make(application, template), path));
             }
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
                 throw new AgentException("create_failed", $"Revit could not create '{path}': {ex.Message}");
