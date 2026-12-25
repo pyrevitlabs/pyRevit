@@ -15,13 +15,19 @@ Supports two API surfaces:
 
 import os.path as op
 from pyrevit import PyRevitException
+from pyrevit.compat import winreg as wr
+from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import Process, System, add_reference_to_file
 
 from pyrevit import HOST_APP
 
+mlogger = get_logger(__name__)
+
 ADC_NAME = "Autodesk Desktop Connector"
 ADC_SHORTNAME = "ADC"
 ADC_DRIVE_SCHEMA = "{drive_name}://"
+ADC_SETTINGS_KEY = r"SOFTWARE\Autodesk\Desktop Connector Advanced Settings"
+ADC_WORKSPACE_VALUE = "WorkspaceLocation"
 
 # =====================================================================
 # API SURFACE DETECTION
@@ -225,7 +231,7 @@ def _try_load_public_api():
             API_PUBLIC = _pub
             return True
     except Exception as ex:
-        pass
+        mlogger.debug("ADC public API load failed: {}".format(ex))
     return False
 
 
@@ -253,7 +259,34 @@ def _try_load_legacy_api():
             ADC_API_DLL_PATH = dll
             return True
         except Exception as ex:
-            pass
+            mlogger.debug("ADC legacy API load failed from {}: {}".format(dll, ex))
+    return False
+
+
+def _load_api():
+    """Load the Desktop Connector API that suits the running Revit.
+
+    Without this call every operation in this module silently degrades to the
+    filesystem fallback, and locking and syncing do nothing.
+
+    Important:
+        On Revit 2025+ the legacy API must not be touched once the public API
+        has loaded. Instantiating DesktopConnectorService triggers a WCF
+        System.ServiceModel failure that stays cached in the AppDomain and
+        breaks the public API too.
+
+    Returns:
+        (str): "public", "legacy", or None if neither API could be loaded.
+    """
+    if HOST_APP.is_newer_than("2024") and _try_load_public_api():
+        return "public"
+    if _try_load_legacy_api():
+        return "legacy"
+    return None
+
+
+_api_mode = _load_api()
+mlogger.debug("ADC API mode: {}".format(_api_mode))
 
 
 # =====================================================================
@@ -405,17 +438,46 @@ def _adc_process_running():
     return False
 
 
+def _configured_workspace_roots():
+    """Return the custom workspace folders set in the registry.
+
+    The current user's setting comes before the machine-wide one.
+    """
+    roots = []
+    for hive in (wr.HKEY_CURRENT_USER, wr.HKEY_LOCAL_MACHINE):
+        try:
+            key = wr.OpenKey(hive, ADC_SETTINGS_KEY)
+            try:
+                location = wr.QueryValueEx(key, ADC_WORKSPACE_VALUE)[0]
+            finally:
+                wr.CloseKey(key)
+        except EnvironmentError:
+            continue
+        if location:
+            roots.append(op.normpath(location))
+    return roots
+
+
 def _find_workspace_roots():
     """Find ADC workspace root directories on this machine.
     Returns a list of directories that contain org/project folders.
 
+    Folders configured in the registry come first, then the defaults.
+
     Known ADC workspace layouts:
+      {workspace}\\ACCDocs\\{org}\\{project}\\...
+      {workspace}\\{org}\\{project}\\...
       %USERPROFILE%\\ACCDocs\\{org}\\{project}\\...
       %USERPROFILE%\\DC\\ACCDocs\\{org}\\{project}\\...
       %USERPROFILE%\\DC\\{org}\\{project}\\..."""
     import os as _os
 
     roots = []
+    for workspace in _configured_workspace_roots():
+        for candidate in [op.join(workspace, "ACCDocs"), workspace]:
+            if op.isdir(candidate) and candidate not in roots:
+                roots.append(candidate)
+
     user_profile = _os.environ.get("USERPROFILE", "")
     if not user_profile:
         return roots
