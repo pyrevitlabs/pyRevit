@@ -227,6 +227,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Whether the open session holds <paramref name="doc"/>, or no session is open and the one that
+        /// starts automatically with the next request will. A request's document is resolved before
+        /// <see cref="CheckOnDequeue"/> starts that session.
+        /// </summary>
+        /// <remarks>Must run on the Revit main thread, because it compares documents.</remarks>
+        internal static bool CoversOnceStarted(Document doc) {
+            return IsInSession(doc) || (StartsAutomatically && Tracker.State == AgentSessionState.Inactive && !doc.IsLinked);
+        }
+
+        /// <summary>
         /// Keeps the documents a modify run opened or created in the open session, as the agent's.
         /// </summary>
         /// <returns>

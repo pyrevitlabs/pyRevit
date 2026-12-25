@@ -447,8 +447,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The refusal for a <c>document</c> that is no open document's key. When it is the title
         /// or path of exactly one open document, the message gives that document's key, so the
         /// caller can send the key instead; a title or path never selects a document itself.
-        /// A path names only a document in the session, so a guessed path can't confirm that
-        /// another model is open.
+        /// A path names only a document in the session, or in the one that starts automatically
+        /// with the next request, so a guessed path can't confirm that another model
+        /// is open.
         /// </summary>
         private static AgentException UnknownDocument(Autodesk.Revit.UI.UIApplication app, string key) {
             var open = app.Application.Documents.Cast<Document>()
@@ -456,7 +457,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 .Select(document => (
                     Key: AgentDocuments.Keys.KeyOf(document),
                     Title: document.Title,
-                    Path: AgentSessions.IsInSession(document) ? document.PathName : null));
+                    Path: AgentSessions.CoversOnceStarted(document) ? document.PathName : null));
             var named = AgentDocumentBinding.Named(key, open);
             return new AgentException("unknown_document", named.HasValue
                 ? $"'{key}' isn't a document key; requests name documents by key. '{named.Value.Title}' has the key '{named.Value.Key}'."
