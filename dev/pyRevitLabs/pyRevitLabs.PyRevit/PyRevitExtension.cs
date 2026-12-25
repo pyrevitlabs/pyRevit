@@ -124,7 +124,16 @@ namespace pyRevitLabs.PyRevit {
         public bool RocketModeCompatible => Definition != null ? Definition.RocketModeCompatible : false;
         // grab name from path if def does not exist
         public string Name => Definition != null ? Definition.Name : GetExtensionNameFromInstall(InstallPath);
-        public PyRevitExtensionTypes Type => Definition != null ? Definition.Type : PyRevitExtensionTypes.Unknown;
+        /// <summary>
+        /// The type <c>extension.json</c> names, else the one the folder postfix of <see cref="InstallPath"/>
+        /// stands for. It is part of <see cref="ConfigName"/>, the section the loader reads by folder name.
+        /// </summary>
+        public PyRevitExtensionTypes Type {
+            get {
+                var declared = Definition?.Type ?? PyRevitExtensionTypes.Unknown;
+                return declared != PyRevitExtensionTypes.Unknown ? declared : GetExtensionTypeFromDirExt(InstallPath);
+            }
+        }
         public string Description => Definition != null ? Definition.Description : "";
         public string Author => Definition != null ? Definition.Author : "";
         public string AuthorProfile => Definition != null ? Definition.AuthorProfile : "";
