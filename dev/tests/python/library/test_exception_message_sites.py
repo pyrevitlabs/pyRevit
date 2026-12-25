@@ -90,8 +90,6 @@ CONVERTED_FILES = (
     DEV / "Debug.panel/Engine Tests.pulldown/Test CPython Command.pushbutton/script.py",
     DEV
     / "Debug.panel/Engine Tests.pulldown/Test CPython Regressions.pushbutton/script.py",
-    DEV
-    / "Debug.panel/Engine Tests.pulldown/Rocket Mode Scope Test.pushbutton/script.py",
     TOOLS.parent / "checks/audit_all_check.py",
 )
 
