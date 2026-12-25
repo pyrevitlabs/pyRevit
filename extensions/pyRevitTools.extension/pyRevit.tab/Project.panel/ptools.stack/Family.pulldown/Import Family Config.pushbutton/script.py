@@ -432,7 +432,11 @@ def ensure_types(fconfig):
             logger.debug("ensuring type: %s", tname)
             tcfg = get_type_config(tname, topts)
             if tcfg:
-                ftype = ensure_type(tcfg)
+                try:
+                    ftype = ensure_type(tcfg)
+                except Exception as addtype_ex:
+                    logger.error("Error creating type: %s | %s", tname, addtype_ex)
+                    continue
                 if ftype:
                     logger.debug("setting type values: %s", tname)
                     fm.CurrentType = ftype
