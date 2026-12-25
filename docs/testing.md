@@ -300,7 +300,7 @@ The rollback-only acceptance suite (**Debug > Forms Tests > Test CPython Forms**
 | Acceptance suite on other Revit years | The same buttons on each supported year other than 2024 and 2026 | The same |
 | Workshared model | Open a workshared project with its worksets, then run the acceptance buttons | The same, and no element is left checked out |
 | `forms.alert` | The script below, which **Test CPython Forms Manual** does not cover | The native dialog opens over Revit, OK prints `True`, Cancel and Escape print `False` |
-| Modeless window | A script that opens a window with `show()` instead of `show_dialog()` | Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler |
+| Modeless window | A CPython script (`#! python3`) that opens a window with `show()` instead of `show_dialog()` | Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler |
 | Clicks in a CPython dockable pane | `register_cpython_panel = true` under `[devtools_examples]` in the pyRevit config and a Revit restart, then **Open CPython Dockable Pane** and click its button | The counter increases on every click and the pane keeps working after a dock, undock and a view change |
 
 Run this in a CPython script to check the alert buttons. The pane row is off by default: without the config option the button shows a warning instead of opening the pane.
