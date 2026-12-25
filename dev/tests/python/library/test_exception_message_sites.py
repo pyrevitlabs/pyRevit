@@ -10,6 +10,7 @@ loading and cannot import ``pyrevit.coreutils`` yet.
 """
 
 import ast
+import ntpath
 import re
 import sys
 import traceback
@@ -515,6 +516,35 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
         )
         self.assertFalse(safe_delete(_Doc(), SimpleNamespace(Id=1)))
         ((args, kwargs),) = forms.calls
+        self.assertEqual(kwargs["expanded"], "Boom")
+
+    def test_locked_output_file_alert_has_no_trace(self):
+        forms = _AlertRecorder()
+
+        class _LockedFileError(Exception):
+            path = "C:/out/A101.pdf"
+            cause = _DotNetException()
+
+        def _fail(planned):
+            raise _LockedFileError()
+
+        namespace = {
+            "forms": forms,
+            "coreutils": self.coreutils,
+            "op": ntpath,
+            "_existing_files": lambda planned: [],
+            "_OutputReplacement": _fail,
+            "_LockedFileError": _LockedFileError,
+        }
+        replace_outputs = _extract(
+            TOOLS / "Drawing Set.panel/Print Sheets.pushbutton/script.py",
+            "_replace_existing_outputs",
+            namespace,
+        )
+        window = SimpleNamespace(_planned_output_files=lambda dir_path, sheets: [])
+        self.assertIsNone(replace_outputs(window, "C:/out", []))
+        ((args, kwargs),) = forms.calls
+        self.assertIn("A101.pdf", args[0])
         self.assertEqual(kwargs["expanded"], "Boom")
 
     def test_output_window_line_has_no_trace(self):

@@ -1230,7 +1230,7 @@ class PrintSheetsWindow(forms.WPFWindow):
                 "Cannot replace {}. Close it if it is open, then print again.".format(
                     op.basename(locked_err.path)
                 ),
-                expanded=str(locked_err.cause),
+                expanded=coreutils.get_exception_message(locked_err.cause),
             )
             return None
 
