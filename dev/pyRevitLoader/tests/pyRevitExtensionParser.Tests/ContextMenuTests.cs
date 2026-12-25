@@ -7,7 +7,7 @@ using static pyRevitExtensionParser.ExtensionParser;
 
 namespace pyRevitExtensionParser.Tests
 {
-    /// <summary>Coverage for #4325: how the parser reads a <c>.contextmenu</c> bundle.</summary>
+    /// <summary>Coverage for #4325: how the parser reads a <c>.contextmenu</c> bundle and the <c>context_menu</c> key.</summary>
     [TestFixture]
     [Category("HostFree")]
     [Category("Integration")]
@@ -73,6 +73,65 @@ namespace pyRevitExtensionParser.Tests
             ClearAllCaches();
 
             Assert.That(HashOf(builder), Is.Not.EqualTo(before));
+        }
+
+        [TestCase("context_menu: true", true, null)]
+        [TestCase("context_menu: yes", true, null)]
+        [TestCase("context_menu: false", false, null)]
+        [TestCase("context_menu: Selection Tools", true, "Selection Tools")]
+        [TestCase("context_menu: \"Yes\"", true, "Yes")]
+        [TestCase("context_menu:", false, null)]
+        [TestCase("context_menu: ~", false, null)]
+        [TestCase("context_menu: null", false, null)]
+        [TestCase("context_menu: NULL", false, null)]
+        [TestCase("context_menu: \"null\"", true, "null")]
+        [TestCase("title: Not In The Menu", false, null)]
+        public void ContextMenuKey_IsReadFromARibbonButton(string yaml, bool inMenu, string? expectedTitle)
+        {
+            var button = ParseSingleRibbonButton(yaml);
+
+            Assert.That(button.InContextMenu, Is.EqualTo(inMenu));
+            Assert.That(button.ContextMenuTitle, Is.EqualTo(expectedTitle));
+        }
+
+        [Test]
+        [NonParallelizable]
+        public void ContextMenuKey_WithAMapping_IsIgnoredWithAWarning()
+        {
+            var warnings = new RecordingParserLogger();
+            ParsedComponent button;
+            SetLogger(warnings);
+            try
+            {
+                button = ParseSingleRibbonButton("context_menu:\n  en_us: Tools");
+            }
+            finally
+            {
+                SetLogger(null);
+            }
+
+            Assert.That(button.InContextMenu, Is.False);
+            Assert.That(warnings.Warnings, Has.Exactly(1).Contains("context_menu"));
+        }
+
+        [Test]
+        public void ContextMenuKey_TitleUsesTheParentTemplates()
+        {
+            var button = ParseSingleRibbonButton("context_menu: \"{{suite}} Tools\"", panelYaml: "suite: Selection");
+
+            Assert.That(button.ContextMenuTitle, Is.EqualTo("Selection Tools"));
+        }
+
+        private ParsedComponent ParseSingleRibbonButton(string bundleYaml, string? panelYaml = null)
+        {
+            var builder = new TestExtensionBuilder(TestTempDir, "Keyed");
+            builder.Create();
+            var panel = builder.AddTab("Tools").AddPanel("Run");
+            if (panelYaml != null)
+                panel.WithBundleYaml(panelYaml);
+            panel.AddPushButton("Go", bundleYaml: bundleYaml);
+
+            return ParseInstalledExtensions(new[] { builder.ExtensionPath }).Single().CollectCommandComponents().Single();
         }
 
         private static string CreateMenu(TestExtensionBuilder builder)
