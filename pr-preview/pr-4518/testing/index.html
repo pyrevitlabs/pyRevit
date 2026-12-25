@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8961,6 +9073,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9025,6 +9165,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9249,6 +9417,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -12600,8 +12796,9 @@
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pyrevit</span> <span class="n">clones</span> <span class="n">add</span> <span class="n">dev</span> <span class="p">&lt;</span><span class="n">path-to-repo</span><span class="p">&gt;</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">pyrevit</span> <span class="n">attach</span> <span class="n">dev</span> <span class="k">default</span> <span class="p">-</span><span class="n">-installed</span>
 </span></code></pre></div>
-<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>), <code>test_reload_gc</code> (<strong>Reload GC Tests</strong>, it reloads the live session) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. IronPython 3 needs a separate clone attachment.</p>
-<p>Set <code>PYREVIT_TEST_JUNIT_PATH</code> before launching Revit for XML evidence. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.</p>
+<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>), <code>test_reload_gc</code> (<strong>Reload GC Tests</strong>, it reloads the live session) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. The <code>skip_in_agent_run</code> decorator in <code>pyrevit.unittests.agent_run</code> skips a test or class while a <code>pyrevit agent run</code> is active, because that run has a headless output window and no command bundle; <code>test_output_window</code> and <code>test_script_module</code> use it for the parts that need them. IronPython 3 needs a separate clone attachment.</p>
+<p><code>Run All Tests</code> writes the JUnit XML to <code>pyrevit-unit-tests.xml</code> and a summary to <code>pyrevit-unit-tests-summary.json</code>, both in the session's temp folder (often a GUID folder under <code>%TEMP%</code>; the <code>summary=</code> path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with <code>UNIT TESTS PASSED</code> or <code>UNIT TESTS FAILED tests=&lt;n&gt; failures=&lt;n&gt; errors=&lt;n&gt; unexpected=&lt;n&gt; skipped=&lt;n&gt; summary=&lt;path&gt;</code>; <code>unexpected</code> counts <code>@expectedFailure</code> tests that passed, and each one fails the run. The summary JSON holds <code>passed</code>, <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>unexpected_successes</code>, <code>skipped</code>, <code>modules</code>, <code>failed_modules</code> and <code>finished_at</code>; read <code>finished_at</code> to confirm the file belongs to your run. Through <code>pyrevit agent run</code>, a passing run returns the summary as <code>result</code> and a failing one puts the counts and the summary path in the error message.</p>
+<p>Set <code>PYREVIT_TEST_JUNIT_PATH</code> before launching Revit to send the XML elsewhere; <code>Run All Tests</code> honours it and leaves that file alone. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.</p>
 <p><strong>C# host setup remains fixture-specific:</strong> installing Revit does not make <code>dotnet test</code> a Revit host. API-dependent fixtures need suitable assembly resolution; live document/UI scenarios need execution inside Revit. There is no C# in-Revit runner yet. Document a validated invocation before claiming a fixture passed.</p>
 <p>For local load/signing smoke checks, launch the intended Revit year and inspect its journal and dialogs. Loading successfully does not prove functional correctness or contribute to CI coverage. Never publish locally test-signed binaries.</p>
 <p><a href="../ci-cd/#revit-integration-tests"><code>revit-integration.yml</code></a> signs <code>bin/</code> with a throwaway certificate, launches Revit 2022–2027 by default on a self-hosted runner, and fails if any session shows the unsigned add-in dialog. Its accepted year range excludes supported Revit 2021. It answers whether Revit loads the build cleanly; it does not run the Python unit tests.</p>
@@ -12611,6 +12808,7 @@
 <p>For a reproducible local matrix, use an absolute script path:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
 </span></code></pre></div>
+<p>Without <code>--clone</code> the run uses the clone attached to that Revit year. Add <code>--clone=&lt;clone name or path&gt;</code> to run a candidate that is not attached: Revit then loads that clone's loader and runner instead of the attached clone, as described in <a href="../cli/run/"><code>pyrevit run</code></a>.</p>
 <p>The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to <code>.test-results/dynamo/&lt;year&gt;/&lt;run-id&gt;/result.json</code>, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; <code>--purge</code> deletes that directory after Revit exits and releases file locks. Omit <code>--purge</code> only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.</p>
 <p>Invoke this entry point once per journal process; its cold/repeat checks share one project. Use a fresh <code>pyrevit run</code> process for retries. Invoking it twice in one Revit process is not supported: the second invocation can fail graph-output verification after a new document is activated.</p>
 <h3 id="testing-agent-skills-and-library-changes-through-mcp">Testing agent skills and library changes through MCP</h3>
