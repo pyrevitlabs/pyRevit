@@ -1181,6 +1181,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tools/load-and-save-families/" class="md-nav__link">
         
   
@@ -2165,6 +2193,56 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context-menu-ui-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context-Menu UI Bundle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Context-Menu UI Bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#showing-items-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing Items In Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revit-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revit Limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -9558,6 +9636,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -11788,6 +11894,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#context-menu-ui-bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context-Menu UI Bundle
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Context-Menu UI Bundle">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#showing-items-in-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Showing Items In Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#revit-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Revit Limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -11969,6 +12125,44 @@ The other bundle types are on <a href="../command-bundles/">Command bundles</a> 
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>extension: .splitpushbutton
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>can_contain: Other Command bundles
 </span></code></pre></div>
+<h2 id="context-menu-ui-bundle">Context-Menu UI Bundle</h2>
+<div class="admonition note">
+<p class="admonition-title">Revit 2025 or newer</p>
+<p>Older Revit versions do not let add-ins extend the right-click menu. pyRevit skips the bundle there.</p>
+</div>
+<p>This bundle adds commands to the menu that opens on a right-click in the drawing area or the Project Browser. It is not part of the ribbon, so it goes directly in the extension folder, next to the <code>.tab</code> bundles.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>extension: .contextmenu
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>can_contain:
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    - .pushbutton, .urlbutton and .invokebutton bundles
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    - .pulldown bundles, which become submenus and can contain the same bundles
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>MyExtension.extension/
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  MyTab.tab/
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  My Tools.contextmenu/
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    bundle.yaml
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    Match Type.pushbutton/
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>      bundle.yaml
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>      script.py
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    Walls.pulldown/
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>      Join All.pushbutton/
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>        script.py
+</span></code></pre></div>
+<p>Revit shows the bundle's items in a flyout named after its <code>title</code>, or after the folder when there is no title. Bundles with the same title share one flyout, also across extensions. <code>layout</code> orders the items and <code>---</code> adds a separator. <code>min_revit_version</code>, <code>max_revit_version</code> and <code>is_beta</code> work as they do on the ribbon. If the extension itself has a <code>layout</code>, it has to list the <code>.contextmenu</code> bundle too, or the menu is hidden.</p>
+<p>Other bundle types are skipped with a warning.</p>
+<h3 id="showing-items-in-context">Showing Items In Context</h3>
+<p>A button's <a href="../context/"><code>context</code></a> decides whether its item is in the menu: an item whose context does not match is left out, not greyed out, and a submenu left without items is left out too. A button without <code>context</code> is always shown. For example, <code>context: active-project-browser</code> shows an item only for a right-click in the Project Browser.</p>
+<p>pyRevit checks each context on every right-click and runs no script to do it, so a script can't change the menu while it opens.</p>
+<h3 id="running-commands">Running Commands</h3>
+<p>A click runs the button's script, and <code>Shift</code>-click runs its <code>config.py</code>. As on the ribbon, a title ends with a dot when the button has one.</p>
+<p>A command in the menu has no ribbon button, so functions that read or change the button, such as <code>script.toggle_icon()</code>, have nothing to act on. <code>icon.png</code> and <code>shortcuts</code> have no effect.</p>
+<h3 id="revit-limitations">Revit Limitations</h3>
+<ul>
+<li>Menu items have no icons, and Revit does not show their tooltips in the status bar.</li>
+<li>Revit enables only about 200 context menu commands, counted across add-ins, and greys out the rest. Keep these menus for the tools people reach for most.</li>
+<li>Commands run from the menu are not added to <em>Repeat Last Command</em> or <em>Recent Commands</em>.</li>
+<li>In the Project Browser, Revit shows an empty flyout when none of its items match.</li>
+<li>Revit can't remove a flyout. After you rename or delete a <code>.contextmenu</code> bundle and reload pyRevit, restart Revit to get rid of the empty flyout it can leave in the Project Browser.</li>
+</ul>
 
 
 
