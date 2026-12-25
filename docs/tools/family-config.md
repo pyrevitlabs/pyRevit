@@ -91,7 +91,7 @@ types:
 - **xref_sharedparams** is the text of a shared parameter file with the definitions of the shared parameters. Import uses it instead of your own shared parameter file, and restores your shared parameter file setting afterwards.
 - **types** holds one entry per family type, with a value per parameter. A value of a family type parameter is written as `Family : Type`, as Revit shows it.
 
-When you write a file by hand, a parameter without `type` becomes a text parameter, and one without `group` goes in the **Construction** group.
+When you write a file by hand, a parameter without `type` becomes a text parameter, and one without `group` goes in the **Construction** group. From Revit 2023, a new parameter whose group your Revit version does not have goes in **Other**.
 
 ## Limits
 

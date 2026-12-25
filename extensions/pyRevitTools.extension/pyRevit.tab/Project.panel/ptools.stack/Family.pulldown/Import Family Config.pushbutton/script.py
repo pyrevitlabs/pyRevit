@@ -146,8 +146,9 @@ def get_param_config(param_name, param_opts):
     """Extract parameter configurations from given dict.
 
     Returns:
-        (ParamConfig | None): the configuration, or None when the type or group
-            is not known to this Revit version
+        (ParamConfig): the configuration. `bitype` is None for a type this Revit
+            version does not know. From Revit 2023 an unknown group becomes
+            "Other"; before that `bigroup` is None.
     """
     param_famtype = None
     if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
@@ -159,7 +160,7 @@ def get_param_config(param_name, param_opts):
         if not (is_family_type or DB.SpecUtils.IsSpec(param_type)):
             param_type = None
         if param_group.TypeId and not DB.ParameterUtils.IsBuiltInGroup(param_group):
-            param_group = None
+            param_group = DB.ForgeTypeId("")
     else:
         param_group = get_enum_value(
             DB.BuiltInParameterGroup,
@@ -173,13 +174,6 @@ def get_param_config(param_name, param_opts):
         famcat_name = param_opts.get(PARAM_SECTION_CAT, None)
         if famcat_name:
             param_famtype = revit.query.get_category(famcat_name)
-
-    if not param_group:
-        logger.critical("can not determine parameter category for %s", param_name)
-        return None
-    if not param_type:
-        logger.critical("can not determine parameter type for %s", param_name)
-        return None
 
     return ParamConfig(
         name=param_name,
@@ -320,6 +314,9 @@ def find_shared_param_def(guid):
 def ensure_param(fm, pcfg):
     """Return the family parameter with the configured name, adding it when missing.
 
+    An existing parameter is returned whether or not this Revit version knows the
+    type and group the file gives it.
+
     Returns:
         (tuple[DB.FamilyParameter | None, str]): the parameter, or None when it
             could not be added, and the localized result for the report
@@ -337,6 +334,9 @@ def ensure_param(fm, pcfg):
     fparam = revit.query.get_family_parameter(pcfg.name, revit.doc)
     if fparam:
         return fparam, _t("result_existing")
+
+    if pcfg.bigroup is None or (pcfg.GUID is None and not pcfg.bitype):
+        return None, _t("result_unknown_type")
 
     try:
         if pcfg.GUID is not None:
@@ -379,9 +379,6 @@ def ensure_params(fconfig):
         if not (pname and popts):
             continue
         pcfg = get_param_config(pname, popts)
-        if not pcfg:
-            rows.append([pname, _t("result_unknown_type"), []])
-            continue
         fparam, result = ensure_param(fm, pcfg)
         row = [pname, result, []]
         rows.append(row)

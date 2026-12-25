@@ -33,7 +33,7 @@ Example:
 parameters:
     Shelf Height (Upper):
         type: Length or autodesk.spec.aec:length-2.0.0 (2023+)
-        group: PG_GEOMETRY or autodesk.parameter.group:geometry-1.0.0 (2023+)
+        group: PG_GEOMETRY or autodesk.parameter.group:dimensions-1.0.0 (2023+)
         instance: false
 types:
     24D"x36H":
