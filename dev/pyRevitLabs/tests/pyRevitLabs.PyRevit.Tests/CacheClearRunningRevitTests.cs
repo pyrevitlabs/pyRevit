@@ -114,7 +114,7 @@ public class CacheClearRunningRevitTests {
     public void ClearCacheRefusesWhileARevitOfUnknownYearRuns() {
         var cache = MakeCache("2026");
         var process = RunFakeRevit2026();
-        var unresolved = new RevitProcess(Process.GetProcessById(process.Id));
+        var unresolved = new RevitProcess(Process.GetProcessById(process.Id), revitProduct: null!);
         RevitController.RevitProcessSource = () => new List<RevitProcess> { unresolved };
 
         var error = Assert.Throws<PyRevitException>(() => PyRevitCaches.ClearCache(2026));
@@ -127,7 +127,7 @@ public class CacheClearRunningRevitTests {
     public void ClearAllCachesWithoutACacheIgnoresARevitOfUnknownYear() {
         Directory.CreateDirectory(_appData);
         var process = RunFakeRevit2026();
-        var unresolved = new RevitProcess(Process.GetProcessById(process.Id));
+        var unresolved = new RevitProcess(Process.GetProcessById(process.Id), revitProduct: null!);
         RevitController.RevitProcessSource = () => new List<RevitProcess> { unresolved };
 
         Assert.DoesNotThrow(() => PyRevitCaches.ClearAllCaches());
