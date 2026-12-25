@@ -56,11 +56,11 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self.adc = self.namespace["adc"]
         self.window = self.namespace["KeynoteManagerWindow"]()
         self.window._files = {"open.txt": {"conn": Mock(), "ext": "cloud://open"}}
-        self.window._adc_locks = {"cloud://open"}
+        self.window._adc_locks = {"cloud://open": "open.txt"}
 
     def _bind_failing_project(self):
         def resolve(_):
-            self.window._adc_locks.add("cloud://broken")
+            self.window._adc_locks["cloud://broken"] = "broken.txt"
             return "broken.txt", "cloud://broken", "adc"
 
         self.window._resolve_kfile_for = resolve
@@ -71,7 +71,7 @@ class KeynoteAdcLockTests(unittest.TestCase):
         """The connected project keeps its lock."""
         self.assertFalse(self._bind_failing_project())
         self.adc.unlock_file.assert_called_once_with("cloud://broken")
-        self.assertEqual({"cloud://open"}, self.window._adc_locks)
+        self.assertEqual({"cloud://open": "open.txt"}, self.window._adc_locks)
 
     def test_failed_unlock_is_retried_later(self):
         """Closing the window gets another chance at a failed release."""
@@ -80,7 +80,14 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self.assertIn("cloud://broken", self.window._adc_locks)
         self.adc.unlock_file.side_effect = None
         self.window._release_adc_locks()
-        self.assertEqual(set(), self.window._adc_locks)
+        self.assertEqual({}, self.window._adc_locks)
+
+    def test_connection_opened_locally_keeps_its_cloud_lock(self):
+        """A shared connection without "ext" still protects the file's lock."""
+        self.window._files = {"open.txt": {"conn": Mock(), "ext": None}}
+        self._bind_failing_project()
+        self.adc.unlock_file.assert_called_once_with("cloud://broken")
+        self.assertIn("cloud://open", self.window._adc_locks)
 
 
 if __name__ == "__main__":

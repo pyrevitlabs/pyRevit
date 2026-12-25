@@ -1476,7 +1476,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
         self._kfile_ext = None
         self._conn = None
         self._doc = revit.doc
-        self._adc_locks = set()
+        self._adc_locks = {}
         self._ext_handler = RevitActionHandler()
         self._ext_event = None
 
@@ -2830,7 +2830,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
 
         Binds nothing on the window, so a view switch can resolve a project
         the panel is not showing yet.  An ADC lock taken on the way is
-        recorded in self._adc_locks.  Raises
+        recorded in self._adc_locks against its local file.  Raises
         KeynoteSetupError when a file is configured but unreachable;
         returns a None kfile when the project simply has none set.
 
@@ -2851,7 +2851,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
         # No legacy DLL probing before this point.
         if adc.is_available():
             local_kfile = self._resolve_adc_keynote(kfile_ext)
-            self._adc_locks.add(kfile_ext)
+            self._adc_locks[kfile_ext] = local_kfile
             return local_kfile, kfile_ext, "adc"
 
         raise KeynoteSetupError(
@@ -2906,23 +2906,29 @@ class KeynoteManagerWindow(forms.WPFWindow):
             raise KeynoteSetupError("ADC communication failed.\n{}".format(adcex))
 
     def _release_adc_locks(self, keep=()):
-        """Unlock every recorded ADC file that is not in `keep`.
+        """Unlock every recorded ADC file whose local file is not in `keep`.
 
         A failed unlock stays recorded so that a later release retries it.
         """
-        for kfile_ext in list(self._adc_locks):
-            if kfile_ext in keep:
+        for kfile_ext, local_kfile in list(self._adc_locks.items()):
+            if local_kfile in keep:
                 continue
             try:
                 adc.unlock_file(kfile_ext)
-                self._adc_locks.discard(kfile_ext)
+                del self._adc_locks[kfile_ext]
             except Exception as ex:
                 logger.debug("could not unlock {} | {}".format(kfile_ext, ex))
 
     def _release_unused_adc_locks(self):
-        """Unlock ADC files that no connected keynote file is using."""
+        """Unlock ADC files that no connected keynote file is using.
+
+        Important:
+            Match on the local file, not on an entry's "ext": a connection
+            first opened through a local path is shared with projects that
+            reach the same file through ADC, and records no "ext".
+        """
         self._release_adc_locks(
-            keep=[x.get("ext") for x in self._files.values() if x.get("conn")]
+            keep=[kfile for kfile, x in self._files.items() if x.get("conn")]
         )
 
     def _change_kfile(self):
