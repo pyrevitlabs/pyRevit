@@ -63,7 +63,8 @@ Honest limits:
   and then gets `revit_busy` (`not_run`), which says how long an earlier request has run. A call
   whose client cancelled it or stopped waiting keeps running too, except a modify run waiting at the approval prompt whose client disconnected, which the host makes a
   best-effort attempt to discard; if the prompt is not found it stays open and the run can still commit
-  and block other requests. Four connections can be open at once; a fifth client waits for one to
+  and block other requests. A request to create or open a document is dropped too when its client
+  disconnects before the user approves it. Four connections can be open at once; a fifth client waits for one to
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.
 - ExternalEvents only fire while Revit is idle, so a busy Revit returns `revit_busy`
   after 30 seconds. The error names Revit's open windows and whether an earlier agent

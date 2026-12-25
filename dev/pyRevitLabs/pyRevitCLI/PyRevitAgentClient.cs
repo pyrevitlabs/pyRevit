@@ -523,7 +523,8 @@ namespace pyRevitCLI {
         /// tries to close the prompt as No and records <c>discarded_caller_gone</c> when it found the
         /// prompt and the rollback succeeded. If it did not find the prompt within about two seconds the
         /// prompt stays up and the user may still approve; if the rollback failed the record is
-        /// <c>rollback_incomplete</c> and changes may remain.
+        /// <c>rollback_incomplete</c> and changes may remain. A request to create or open a document is
+        /// dropped the same way while it waits for the user's approval, and leaves no record.
         /// A caller that must name the request in its own errors passes <paramref name="requestId"/>.
         /// </remarks>
         /// <exception cref="AgentClientException">
