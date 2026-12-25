@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8961,6 +9073,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/agent_run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    agent_run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/forms_acceptance/" class="md-nav__link">
         
   
@@ -9025,6 +9165,34 @@
     
   
     runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/summary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    summary
   
 
     
@@ -9249,6 +9417,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -12182,6 +12378,7 @@
 <li>Sessions of the same Revit year are told apart by clone: <code>pyrevit agent context --revit=&lt;clone name&gt;</code>, or <code>revit: "&lt;clone name&gt;"</code> in the MCP tools. See <a href="../agents/cli/#selecting-a-revit-session">Selecting a Revit session</a>.</li>
 <li>A launched session reads add-in manifests from the folder of the journal it starts with, and a manifest there replaces a standard-folder manifest with the same add-in id. A manifest in the working directory is ignored, so the launcher always starts Revit with a journal. The shared <code>Addins\&lt;year&gt;\pyRevit.addin</code> is neither read nor written, and the session reports the clone it loaded, not the one attached.</li>
 <li>Closing one session leaves the others, and the attachment, as they were.</li>
+<li><code>pyrevit run --clone=&lt;clone&gt;</code> loads that clone instead of the attached one for that run, and the session reports the clone it loaded. It does not isolate the config. See <a href="../cli/run/"><code>pyrevit run</code></a>.</li>
 <li>The config the session loads decides whether the agent host starts. With <code>--isolated</code> that is the seeded copy, unless the machine config takes precedence: it is read-only, the launch is elevated on an all-users install, or nothing was seeded. Without <code>[agent] enabled = true</code> the session stays unregistered for MCP. An <code>--isolated</code> launch checks this and prints an <code>Agent Host:</code> line in its summary that says so and names the machine config when that is the file to edit; other launches print no such line.</li>
 <li>A plain Revit start, and <code>pyrevit attach</code> or <code>detach</code>, keep working as before and ignore launched sessions.</li>
 </ul>
