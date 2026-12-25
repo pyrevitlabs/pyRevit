@@ -73,6 +73,15 @@
             </Setter>
         </Style>
 
+        <Style x:Key="EntryHeader" TargetType="Button" BasedOn="{StaticResource RowHeader}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CanExpand}" Value="False">
+                    <Setter Property="Cursor" Value="Arrow" />
+                    <Setter Property="Focusable" Value="False" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource Action}">
             <Setter Property="Margin" Value="0,0,6,6" />
             <Setter Property="Padding" Value="6,2" />
@@ -549,7 +558,7 @@
                                                 Margin="0,0,0,6"
                                                 Visibility="{Binding IsVisible, Converter={StaticResource Shown}}">
                                             <StackPanel>
-                                                <Button Style="{StaticResource RowHeader}"
+                                                <Button Style="{StaticResource EntryHeader}"
                                                         Command="{Binding ToggleCommand}"
                                                         AutomationProperties.Name="{Binding HeaderName}"
                                                         AutomationProperties.AutomationId="{Binding Id, StringFormat='AgentPanel.Log.Entry.{0}'}">
@@ -557,7 +566,22 @@
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
+                                                        <Path Grid.Column="2" Width="10" Height="10" Margin="8,4,0,0" VerticalAlignment="Top"
+                                                              Stroke="{DynamicResource AgentPanel.Accent}" StrokeThickness="1.5"
+                                                              Visibility="{Binding CanExpand, Converter={StaticResource Shown}}">
+                                                            <Path.Style>
+                                                                <Style TargetType="Path">
+                                                                    <Setter Property="Data" Value="M 3,1 L 7,5 L 3,9" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                                            <Setter Property="Data" Value="M 1,3 L 5,7 L 9,3" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Path.Style>
+                                                        </Path>
                                                         <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top">
                                                             <Ellipse.Style>
                                                                 <Style TargetType="Ellipse">
