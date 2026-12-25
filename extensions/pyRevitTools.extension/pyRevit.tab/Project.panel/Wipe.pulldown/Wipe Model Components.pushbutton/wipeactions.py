@@ -351,29 +351,31 @@ def collect_workset_elements(workset_id):
 
 
 def _view_actions():
-    actions = [
-        WipeAction("option_views_all", partial(collect_views, DB.View, None), True)
+    """Return the view options in the order they run.
+
+    Important:
+        Every unreferenced option, then every unsheeted one, must run before
+        the options that delete all views of a kind. Deleting plans first
+        removes the references that protect other views from the
+        unreferenced options.
+    """
+    variants = [
+        ("option_unreferenced_", {"keep_referenced": True}),
+        ("option_unsheeted_", {"keep_sheeted": True}),
+        ("option_views_", {}),
     ]
-    for kind, view_class, view_type in VIEW_KINDS:
-        actions.extend(
-            [
-                WipeAction(
-                    "option_views_" + kind,
-                    partial(collect_views, view_class, view_type),
-                    True,
-                ),
-                WipeAction(
-                    "option_unreferenced_" + kind,
-                    partial(collect_views, view_class, view_type, keep_referenced=True),
-                    True,
-                ),
-                WipeAction(
-                    "option_unsheeted_" + kind,
-                    partial(collect_views, view_class, view_type, keep_sheeted=True),
-                    True,
-                ),
-            ]
+    actions = [
+        WipeAction(
+            prefix + kind,
+            partial(collect_views, view_class, view_type, **keep),
+            True,
         )
+        for prefix, keep in variants
+        for kind, view_class, view_type in VIEW_KINDS
+    ]
+    actions.append(
+        WipeAction("option_views_all", partial(collect_views, DB.View, None), True)
+    )
     return actions
 
 
