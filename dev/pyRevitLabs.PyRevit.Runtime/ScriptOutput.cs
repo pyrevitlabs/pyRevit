@@ -340,13 +340,24 @@ namespace PyRevitLabs.PyRevit.Runtime {
             write((content ?? string.Empty) + Environment.NewLine);
         }
 
+        /// <summary>Writes a complete record and renders it, whatever its length.</summary>
+        /// <remarks>
+        /// Important: the stream takes a write of its chunk size or more for a part of a larger print and
+        /// holds it until the next write. No write has to follow a record, so without the flush a long one
+        /// opens the window and leaves it empty.
+        /// </remarks>
+        private void write_record(string content) {
+            write_line(content);
+            output_stream.Flush();
+        }
+
         internal void write_log_record(string content, bool markError) {
             if (markError)
                 mark_error();
 
             if (ScriptOutputUi.MayCreateOutputUi) {
                 using (Agent.AgentRecorder.SuppressOutput())
-                    write_line(content);
+                    write_record(content);
                 return;
             }
 
@@ -407,7 +418,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                     return;
 
                 if (dropped > 0) {
-                    write_line(ScriptLoggerService.FormatVisibleEntry(
+                    write_record(ScriptLoggerService.FormatVisibleEntry(
                         ScriptLogLevel.Warning,
                         HeldRecordsLoggerName,
                         string.Format(
@@ -420,7 +431,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 foreach (var record in released) {
                     if (record.MarkError)
                         mark_error();
-                    write_line(record.Content);
+                    write_record(record.Content);
                 }
             }
         }
