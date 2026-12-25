@@ -244,6 +244,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentRequestTheUserDeclinedIsNotAnError() {
+            Finish("create_project", "Start the house", "s1", "declined");
+            log.Update(activity.History);
+
+            Assert.Equal("rejected", log.Groups[0].Entries[0].StatusKind);
+        }
+
+        [Fact]
         public void AFailedRollbackIsFlaggedFirstWithItsDocumentAndReason() {
             Finish("modify", "Add walls", "s1", "ZeroDivisionError", Run(new JObject {
                 ["decision"] = "rollback_incomplete",

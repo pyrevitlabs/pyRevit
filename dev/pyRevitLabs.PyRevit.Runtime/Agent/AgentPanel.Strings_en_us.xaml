@@ -72,6 +72,9 @@
     <system:String x:Key="AgentPanel.Kind.inspect">Inspect elements</system:String>
     <system:String x:Key="AgentPanel.Kind.show">Show elements</system:String>
     <system:String x:Key="AgentPanel.Kind.capture">Capture view</system:String>
+    <system:String x:Key="AgentPanel.Kind.create_project">Create project</system:String>
+    <system:String x:Key="AgentPanel.Kind.create_family">Create family</system:String>
+    <system:String x:Key="AgentPanel.Kind.open_document">Open document</system:String>
     <system:String x:Key="AgentPanel.Kind.lookup">Look up API</system:String>
 
     <system:String x:Key="AgentPanel.Log.Title">Activity</system:String>
@@ -112,5 +115,5 @@
     <system:String x:Key="AgentPanel.Log.Engine">Engine: {0}</system:String>
     <system:String x:Key="AgentPanel.Log.RunFolder">Run record: {0}</system:String>
 
-    <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
+    <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent's script opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
 </ResourceDictionary>

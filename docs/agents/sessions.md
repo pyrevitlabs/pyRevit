@@ -12,7 +12,7 @@ open one.
   family an agent opened, aren't offered. Only a click in the panel starts or resumes a session.
   Agents and the CLI can only ask for one, pause it, or end it.
 - *In the session* lists the session's documents. **Remove** takes one out while another
-  remains; documents an agent opened are marked and have **Close** instead, which closes the
+  remains; documents an agent's run opened are marked and have **Close** instead, which closes the
   document without saving. *Other open documents* lists the rest, each with **Add**. The
   session keeps its id and state, and the agent's next response reports a document that joined
   or left in `since_last_call`.
