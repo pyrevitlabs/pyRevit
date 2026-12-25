@@ -40,6 +40,8 @@ SPEC_UNITS = {"length": ("mm", "m"), "angle": ("degrees",), "area": ("sf",)}
 INVALID_ID = -1
 NOT_BUILT_IN = -1
 WORKSET_PARAMETER = -1002053
+PHASE_CREATED_PARAMETER = "PHASE_CREATED"
+PHASE_DEMOLISHED_PARAMETER = "PHASE_DEMOLISHED"
 
 
 class FormatOptions(object):
@@ -136,6 +138,10 @@ class Material(Element):
 
 
 class Level(Element):
+    pass
+
+
+class Phase(Element):
     pass
 
 
@@ -264,10 +270,14 @@ def make_fake_db(parser):
         StorageType=StorageType,
         ElementType=ElementType,
         Material=Material,
+        Phase=Phase,
         InternalDefinition=InternalDefinition,
         ElementId=types.SimpleNamespace(InvalidElementId=INVALID_ID),
         BuiltInParameter=types.SimpleNamespace(
-            INVALID=NOT_BUILT_IN, ELEM_PARTITION_PARAM=WORKSET_PARAMETER
+            INVALID=NOT_BUILT_IN,
+            ELEM_PARTITION_PARAM=WORKSET_PARAMETER,
+            PHASE_CREATED=PHASE_CREATED_PARAMETER,
+            PHASE_DEMOLISHED=PHASE_DEMOLISHED_PARAMETER,
         ),
         DecimalSymbol=types.SimpleNamespace(Dot="Dot", Comma="Comma"),
         SpecTypeId=types.SimpleNamespace(
@@ -809,6 +819,76 @@ class ReferenceTests(CodecTestCase):
         parameter = self.element(1)
         self.write(parameter, "concrete")
         self.assertEqual([30], parameter.written)
+
+    def test_an_empty_phase_is_found_among_the_phases(self):
+        self.definition = InternalDefinition(
+            "reference", built_in=PHASE_DEMOLISHED_PARAMETER
+        )
+        self.doc.add(Phase(40, "Existing"))
+        self.doc.add(Phase(41, "New Construction"))
+        parameter = self.element(1)
+        self.assertEqual(["Existing", "New Construction"], self.choices(parameter))
+        self.write(parameter, "new construction")
+        self.assertEqual([41], parameter.written)
+
+    def choices(self, parameter):
+        return self.values.ValueCodec(self.doc).named_choices(parameter)
+
+    def test_the_choices_list_used_and_unused_elements_of_the_kind(self):
+        self.doc.add(Level(20, "L1"))
+        self.doc.add(Level(21, "l2"))
+        self.doc.add(Level(22, "L3"))
+        parameter = self.element(2, target=20, shown="L1")
+        self.assertEqual(["L1", "l2", "L3"], self.choices(parameter))
+
+    def test_an_ambiguous_type_name_is_offered_with_its_family(self):
+        self.add_type(10, "Concrete", "Basic Wall")
+        self.add_type(11, "200", "Basic Wall")
+        self.add_type(12, "200", "Curtain Wall")
+        parameter = self.element(1, target=10, shown="Concrete")
+        choices = self.choices(parameter)
+        self.assertEqual(["Basic Wall: 200", "Concrete", "Curtain Wall: 200"], choices)
+        for choice in choices:
+            self.write(parameter, choice)
+        self.assertEqual([11, 10, 12], parameter.written)
+
+    def test_types_are_listed_with_their_family_where_revit_shows_it(self):
+        self.add_type(10, "Concrete", "Basic Wall")
+        self.add_type(11, "Brick", "Basic Wall")
+        parameter = self.element(1, target=10, shown="Basic Wall: Concrete")
+        self.assertEqual(
+            ["Basic Wall: Brick", "Basic Wall: Concrete"], self.choices(parameter)
+        )
+
+    def test_a_name_no_element_can_be_told_apart_by_is_left_out(self):
+        self.doc.add(Level(20, "Roof"))
+        self.doc.add(Level(21, "Roof"))
+        self.doc.add(Level(22, "L1"))
+        parameter = self.element(1, target=22, shown="L1")
+        self.assertEqual(["L1"], self.choices(parameter))
+
+    def test_an_unused_optional_reference_has_no_choices(self):
+        self.assertEqual([], self.choices(self.element(1)))
+
+    def test_the_choices_of_a_named_whole_number_are_the_words_shown(self):
+        definition = InternalDefinition("int")
+        for element_id, value, shown in ((1, 1, "Exterior"), (2, 0, "Interior")):
+            owner = self.doc.add(Element(element_id, category=self.walls))
+            parameter = Parameter(
+                StorageType.Integer,
+                owner=owner,
+                definition=definition,
+                value=value,
+                shown=shown,
+            )
+        self.assertEqual(["Exterior", "Interior"], self.choices(parameter))
+        raw = self.values.ValueCodec(self.doc, "internal")
+        self.assertEqual([], raw.named_choices(parameter))
+
+    def test_a_plain_whole_number_has_no_choices(self):
+        owner = self.doc.add(Element(1, category=self.walls))
+        parameter = Parameter(StorageType.Integer, owner=owner, value=3, shown="3")
+        self.assertEqual([], self.choices(parameter))
 
 
 class Revit2021ReferenceTests(ReferenceTests):
