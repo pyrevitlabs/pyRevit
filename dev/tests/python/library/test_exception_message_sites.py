@@ -10,6 +10,7 @@ loading and cannot import ``pyrevit.coreutils`` yet.
 """
 
 import ast
+import io
 import ntpath
 import re
 import sys
@@ -596,8 +597,8 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
             def load(handle):
                 raise _DotNetException()
 
-        data_file = Path(__file__)
         namespace = {
+            "open": lambda path, mode: io.BytesIO(),
             "op": SimpleNamespace(exists=lambda path: True),
             "pickle": _Pickle,
             "get_exception_message": self.get_exception_message,
@@ -605,7 +606,7 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
         load = _extract(
             TOOLS / "Selection.panel/lib/selectionmemory.py", "_load", namespace
         )
-        self.assertIsNone(load(str(data_file), reports.append))
+        self.assertIsNone(load("memory.pickle", reports.append))
         self.assertEqual(len(reports), 1)
         self.assertTrue(reports[0].endswith("could not be read. | Boom"))
 
