@@ -333,7 +333,7 @@ namespace pyRevitLabs.PyRevit {
         /// </summary>
         /// <param name="cloneName">The name to register the clone under.</param>
         /// <param name="deploymentName">Deployments are not supported for git clones; any value throws.</param>
-        /// <param name="branchName">The branch to clone, or the default branch when null.</param>
+        /// <param name="branchName">The branch or tag to clone, or the default branch when null.</param>
         /// <param name="repoUrl">The git source, or the official repository when null.</param>
         /// <param name="destPath">The parent folder; the clone lives in a subfolder named after <paramref name="cloneName"/>.</param>
         /// <param name="credentials">Credentials for a private source.</param>
@@ -828,12 +828,19 @@ namespace pyRevitLabs.PyRevit {
                 PyRevitConfigs.DeleteConfig();
         }
 
-        // force update given or all registered clones
-        // @handled @logs
+        /// <summary>
+        /// Updates a clone: pulls the branch of a git clone, discarding uncommitted edits to tracked files, or
+        /// deploys an archive clone again.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// The git clone is not on a branch that tracks a remote branch, in which case nothing is changed, or
+        /// the update failed.
+        /// </exception>
         public static void Update(PyRevitClone clone, GitInstallerCredentials credentials, bool skipBin = false) {
             // current user config
             logger.Debug("Updating pyRevit clone \"{0}\"", clone.Name);
             if (clone.IsRepoDeploy) {
+
                 var res = GitInstaller.ForcedUpdate(clone.ClonePath, credentials);
                 if (res <= UpdateStatus.Conflicts)
                     throw new PyRevitException(string.Format("Error updating clone \"{0}\"", clone.Name));

@@ -99,8 +99,21 @@ namespace pyRevitLabs.Common {
 
 
         // public methods
-        // clone a repo to given destination
-        // @handled @logs
+        /// <summary>
+        /// Clones a repository and checks out a branch or a tag.
+        /// </summary>
+        /// <param name="branchName">
+        /// The branch or tag to check out, or null for the default branch. A branch wins over a tag of the
+        /// same name.
+        /// </param>
+        /// <remarks>
+        /// The name is looked up on the remote first, so an unknown one fails before anything is downloaded.
+        /// A tag leaves HEAD detached at its commit, as <c>git clone --branch</c> does: the clone is on no
+        /// branch, so <see cref="ForcedUpdate"/> refuses it.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// No branch or tag has that name, access was denied, or the clone failed.
+        /// </exception>
         public static Repository Clone(string repoPath, string branchName, string destPath, GitInstallerCredentials creds, bool checkout = true) {
             // build options and clone
             var cloneOps = new CloneOptions() { Checkout = checkout, BranchName = branchName };
@@ -109,12 +122,18 @@ namespace pyRevitLabs.Common {
             if (creds is GitInstallerCredentials && creds.IsValid())
                 cloneOps.FetchOptions.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
             try {
+                if (branchName != null && IsRemoteTag(repoPath, branchName, cloneOps.FetchOptions.CredentialsProvider))
+                    return CloneTag(repoPath, branchName, destPath, cloneOps);
+
                 // attempt at cloning the repo
                 logger.Debug("Cloning \"{0}\" branch \"{1}\" to \"{2}\"", repoPath.RedactUrlCredentials(), branchName, destPath);
                 Repository.Clone(repoPath, destPath, cloneOps);
 
                 // make repository object and return
                 return new Repository(destPath);
+            }
+            catch (PyRevitException) {
+                throw;
             }
             catch (Exception ex) {
                 // .Clone method does not return any specific exceptions for authentication failures
@@ -124,6 +143,62 @@ namespace pyRevitLabs.Common {
                 // otherwise, wrap and return the original message
                 else
                     throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        private static bool IsRemoteTag(string repoPath, string name, CredentialsHandler credentialsProvider) {
+            var remoteRefs = Repository.ListRemoteReferences(repoPath, credentialsProvider)
+                .Select(reference => reference.CanonicalName)
+                .ToList();
+            if (remoteRefs.Contains("refs/heads/" + name))
+                return false;
+            if (remoteRefs.Contains("refs/tags/" + name))
+                return true;
+            throw new PyRevitException(
+                String.Format("No branch or tag named \"{0}\" in \"{1}\"", name, repoPath.RedactUrlCredentials()));
+        }
+
+        /// <remarks>
+        /// The clone option for a branch name only finds branches, so the repository is cloned without a
+        /// checkout first. When a later step fails, what was cloned is deleted again, as LibGit2Sharp does for
+        /// a failed branch clone. A folder that existed before was empty, or the clone would have failed, so it
+        /// is emptied and kept.
+        /// </remarks>
+        private static Repository CloneTag(string repoPath, string tagName, string destPath, CloneOptions cloneOps) {
+            var checkout = cloneOps.Checkout;
+            var isNewFolder = !Directory.Exists(destPath);
+            cloneOps.BranchName = null;
+            cloneOps.Checkout = false;
+            logger.Debug("Cloning \"{0}\" tag \"{1}\" to \"{2}\"", repoPath.RedactUrlCredentials(), tagName, destPath);
+            Repository.Clone(repoPath, destPath, cloneOps);
+
+            Repository repo = null;
+            try {
+                repo = new Repository(destPath);
+                var taggedCommit = repo.Tags[tagName]?.PeeledTarget as Commit
+                    ?? throw new PyRevitException(String.Format("Tag \"{0}\" does not point to a commit.", tagName));
+                if (checkout)
+                    Commands.Checkout(repo, taggedCommit);
+                else
+                    repo.Refs.UpdateTarget("HEAD", taggedCommit.Sha);
+                return repo;
+            }
+            catch {
+                repo?.Dispose();
+                DeleteFailedClone(destPath, keepFolder: !isNewFolder);
+                throw;
+            }
+        }
+
+        private static void DeleteFailedClone(string clonePath, bool keepFolder) {
+            try {
+                if (keepFolder)
+                    CommonUtils.DeleteDirectoryContents(clonePath);
+                else
+                    CommonUtils.DeleteDirectory(clonePath);
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not delete the incomplete clone \"{0}\" | {1}", clonePath, ex.Message);
             }
         }
 
@@ -159,12 +234,22 @@ namespace pyRevitLabs.Common {
             }
         }
 
-        // rebase current branch and pull from master
-        // @handled @logs
+        /// <summary>
+        /// Pulls the checked-out branch from its remote, after discarding uncommitted edits to tracked files.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// HEAD is detached or its branch tracks no remote branch, in which case nothing is changed, or the
+        /// update failed.
+        /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
                 using (var repo = new Repository(repoPath)) {
+                    if (!repo.Head.IsTracking)
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
+                            repoPath));
+
                     var options = new PullOptions();
                     var fetchOpts = new FetchOptions();
 

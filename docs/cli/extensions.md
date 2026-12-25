@@ -18,7 +18,7 @@ $ pyrevit extend pyApex --dest="C:\pyRevit\Extensions"     # install pyApex exte
 ```
 
 - `--dest`: This is optional. If not provided, pyRevit attempts to install extension at the default third-party extension folder (usually `%appdata%/pyRevit/Extensions`). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.
-- `--branch`: Optional. Specific branch of the extension repo to be installed. Without it, the default branch of the repository is installed.
+- `--branch`: Optional. Branch or tag of the extension repo to install. Without it, the default branch of the repository is installed. An extension installed from a tag stays at that version: `pyrevit extensions update` can not update it, and `--all` skips it.
 
 To install your own extensions, you’ll need to specify what type of extension you’re installing (ui or lib) and provide the url:
 

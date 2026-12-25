@@ -255,6 +255,30 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
         }
 
+        /// <summary>
+        /// Regression for #4580: with no remote branch to update from, as after installing a tag, the update is
+        /// refused before it discards local edits.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Regression")]
+        public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(bool detached) {
+            string editedFile;
+            using (var clone = new Repository(clonePath)) {
+                if (detached)
+                    Commands.Checkout(clone, clone.Head.Tip);
+                else
+                    Commands.Checkout(clone, clone.CreateBranch("local"));
+                editedFile = Path.Combine(clonePath, clone.Index.First().Path);
+            }
+            File.WriteAllText(editedFile, "local edit");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("not on a branch that tracks a remote branch"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
         /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
         [TestCase("project401")]
         [TestCase("authentication required")]

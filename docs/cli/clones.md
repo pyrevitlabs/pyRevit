@@ -33,7 +33,9 @@ Now let’s create the final development clone. This is a full git repo.
 $ pyrevit clone dev --dest="C:\pyRevit\dev" --branch=develop
 ```
 
-- `--branch=`: Specify a specific branch to be cloned
+- `--branch=`: The branch or release tag to check out, such as `develop` or `v7.1.0.26319+1907`
+
+A clone of a release tag stays at that version. It is on no branch, so `pyrevit clones update` can not update it, and `--all` skips it.
 
 #### Retrying an interrupted clone
 
