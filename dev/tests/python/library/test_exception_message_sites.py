@@ -143,7 +143,8 @@ def _is_allowed_sink(node):
     if not isinstance(node, ast.Call):
         return False
     if isinstance(node.func, ast.Attribute):
-        return node.func.attr in LOG_METHODS
+        receiver = ast.unparse(node.func.value)
+        return node.func.attr in LOG_METHODS and receiver.endswith("logger")
     return isinstance(node.func, ast.Name) and node.func.id == "ImportError"
 
 
@@ -282,6 +283,16 @@ class ConvertedSitesStaticTests(unittest.TestCase):
         )
         lines = [line for line, _ in _unconverted_uses_in_source(sample)]
         self.assertEqual(lines, [4, 7])
+
+    def test_checker_exempts_loggers_but_not_dialogs(self):
+        sample = (
+            "try:\n    pass\n"
+            "except Exception as ex:\n"
+            "    self.logger.warning('a {}'.format(ex))\n"
+            "    forms.warning('b {}'.format(ex))\n"
+        )
+        lines = [line for line, _ in _unconverted_uses_in_source(sample)]
+        self.assertEqual(lines, [5])
 
     def test_checker_flags_fstrings(self):
         sample = (
@@ -496,6 +507,13 @@ class ConvertedSitesBehaviourTests(unittest.TestCase):
 
     def test_route_error_of_a_python_exception_reports_the_python_traceback(self):
         response = self._run_failing_route(ValueError("bad"))
+        self.assertEqual(response.clsx_message, "bad")
+        self.assertIn("raise error", response.clsx_stacktrace)
+
+    def test_route_error_with_only_some_dotnet_fields_is_a_python_error(self):
+        error = ValueError("bad")
+        error.StackTrace = "not a .NET trace"
+        response = self._run_failing_route(error)
         self.assertEqual(response.clsx_message, "bad")
         self.assertIn("raise error", response.clsx_stacktrace)
 

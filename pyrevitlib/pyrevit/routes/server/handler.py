@@ -267,7 +267,10 @@ class RequestHandler(UI.IExternalEventHandler):
                 # grab original CLS exception (IronPython 2 exposes
                 # .clsException; IronPython 3 may not)
                 clsx = getattr(hndlr_ex, "clsException", None)
-                if clsx is None and hasattr(hndlr_ex, "StackTrace"):
+                if clsx is None and all(
+                    hasattr(hndlr_ex, name)
+                    for name in ("Message", "Source", "StackTrace", "TargetSite")
+                ):
                     clsx = hndlr_ex
                 # get exception info
                 exc_type, exc_value, exc_tb = sys.exc_info()
