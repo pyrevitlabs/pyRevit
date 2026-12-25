@@ -1560,11 +1560,8 @@ def fuzzy_search_ratio(target_string, sfilter, regex=False):
     lower_sfilter_parts = [x.lower() for x in sfilter_parts]
     # exclude override
     if any(x[0] == "!" for x in sfilter_parts):
-        exclude_indices = [
-            lower_sfilter_parts.index(i) for i in lower_sfilter_parts if i[0] == "!"
-        ]
-        exclude_indices.reverse()
-        exclude_list = [lower_sfilter_parts.pop(i) for i in exclude_indices]
+        exclude_list = [x for x in lower_sfilter_parts if x[0] == "!"]
+        lower_sfilter_parts = [x for x in lower_sfilter_parts if x[0] != "!"]
         for e in exclude_list:
             # doesn't contain
             if len(e) > 1:
