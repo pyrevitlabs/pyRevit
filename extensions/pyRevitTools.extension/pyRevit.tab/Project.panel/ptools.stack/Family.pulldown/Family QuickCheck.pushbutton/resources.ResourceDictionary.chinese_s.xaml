@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_title">选择要检查的族</sys:String>
+    <sys:String x:Key="select_button">检查</sys:String>
+    <sys:String x:Key="no_families">此模型中没有可检查的可编辑族。</sys:String>
+    <sys:String x:Key="window_title">族快速检查（{} 个错误，{} 个警告）</sys:String>
+    <sys:String x:Key="summary_checked">已检查 {} 个族。</sys:String>
+    <sys:String x:Key="summary_errors">{} 个族无法打开，可能已损坏。</sys:String>
+    <sys:String x:Key="summary_warnings">{} 个族共产生 {} 个警告。</sys:String>
+    <sys:String x:Key="summary_ok">完成。未发现错误。</sys:String>
+</ResourceDictionary>
