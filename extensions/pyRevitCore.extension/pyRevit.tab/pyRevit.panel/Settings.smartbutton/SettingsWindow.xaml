@@ -382,6 +382,7 @@
                                         <Button Content="Cursor" Tag="cursor" Padding="10,2" Margin="0,0,5,5" Click="agent_install_client"/>
                                         <Button Content="VS Code" Tag="vscode" Padding="10,2" Margin="0,0,5,5" Click="agent_install_client"/>
                                         <Button Content="OpenCode" Tag="opencode" Padding="10,2" Margin="0,0,5,5" Click="agent_install_client"/>
+                                        <Button Content="GitHub Copilot" Tag="copilot" Padding="10,2" Margin="0,0,5,5" Click="agent_install_client"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </GroupBox>

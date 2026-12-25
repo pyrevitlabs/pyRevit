@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="filter_revit_files">Revit 文件</sys:String>
+    <sys:String x:Key="filter_revit_model">Revit 模型</sys:String>
+    <sys:String x:Key="filter_revit_template">Revit 样板</sys:String>
+    <sys:String x:Key="filter_revit_family">Revit 族</sys:String>
+    <sys:String x:Key="read_failed">无法将该文件作为 Revit 文件读取。</sys:String>
+    <sys:String x:Key="table_file">文件信息</sys:String>
+    <sys:String x:Key="table_project_info">项目信息</sys:String>
+    <sys:String x:Key="column_property">属性</sys:String>
+    <sys:String x:Key="column_value">值</sys:String>
+    <sys:String x:Key="created_in">创建版本</sys:String>
+    <sys:String x:Key="workshared">工作共享</sys:String>
+    <sys:String x:Key="central_model_path">中心模型路径</sys:String>
+    <sys:String x:Key="last_saved_path">上次保存路径</sys:String>
+    <sys:String x:Key="document_id">文档 ID</sys:String>
+    <sys:String x:Key="open_workset_settings">打开工作集设置</sys:String>
+    <sys:String x:Key="document_increment">文档增量</sys:String>
+    <sys:String x:Key="family_category">族类别</sys:String>
+    <sys:String x:Key="host_category">主体类别</sys:String>
+    <sys:String x:Key="yes">是</sys:String>
+    <sys:String x:Key="no">否</sys:String>
+</ResourceDictionary>

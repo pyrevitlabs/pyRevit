@@ -84,6 +84,41 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void TheRequestRecordSaysWhoSentItAndWhenItArrived() {
+            var parameters = Run(title: "Count doors");
+            parameters["client"] = "claude-code\r\nAdded: 0";
+            var request = AgentRunRequest.FromJson(parameters);
+            request.RevitUser = "jdoe";
+
+            var record = request.ToJson();
+
+            Assert.Equal("claude-code Added: 0", record.Value<string>("client"));
+            Assert.Equal(Environment.UserName, record.Value<string>("os_user"));
+            Assert.Equal("jdoe", record.Value<string>("revit_user"));
+            var received = record["received_utc"];
+            Assert.Equal(JTokenType.String, received.Type);
+            Assert.EndsWith("Z", received.Value<string>());
+            Assert.Equal(AgentRunRequest.UtcText(request.ReceivedUtc), received.Value<string>());
+        }
+
+        [Fact]
+        public void ALongClientNameIsCutWithoutSplittingACharacter() {
+            var parameters = Run();
+            parameters["client"] = new string('a', AgentActivity.MaxClientLength - 1) + "\U0001F6AA" + "b";
+
+            Assert.Equal(new string('a', AgentActivity.MaxClientLength - 1), AgentRunRequest.FromJson(parameters).Client);
+        }
+
+        [Fact]
+        public void ARequestFromACallerThatNamesNoClientRecordsNone() {
+            var parameters = Run();
+            parameters["client"] = 42;
+
+            Assert.Null(AgentRunRequest.FromJson(parameters).ToJson().Value<string>("client"));
+            Assert.Null(AgentRunRequest.FromJson(Run()).ToJson().Value<string>("client"));
+        }
+
+        [Fact]
         public void TitlesLoseLineBreaksAndFormatCharactersButKeepEmoji() {
             var request = AgentRunRequest.FromJson(Run(title: "Door \U0001F6AA fix\r\nAdded: 0\t\u2028x\u200By\u202Ez"));
 

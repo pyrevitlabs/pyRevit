@@ -8,14 +8,15 @@ title:
   de_de: Lösche best. Daten Schemas
   pt_br: Remover Esquema de Dados
 tooltip:
-  en_us: Erase selected data schema and its entities
-  ko: 선택한 데이터 스키마와 해당 엔티티를 지웁니다
-  fr_fr: Supprime les schémas de données sélectionnés et ses entités
-  ru: Очищает выделенную data schema и ее сущности.
-  chinese_s: 清除选定的数据模式及其包含的实体
-  es_es: Borrar esquema de datos seleccionado y sus entidades
-  de_de: >-
-    Es erscheint ein Auswahldialog mit allen verfügbaren Daten  Schemen im Projekt. Wählen Sie die Daten Schemen aus, die  Sie löschen wollen und bestätigen Sie die Auswahl mit dem  Button Select. Achtung: Die Daten Schemen werden von Add-Ins verwendet, um Daten zu speichern!
-  pt_br: Apagar esquema de dados selecionado e suas entidades
+  en_us: Erase the extensible storage schemas you pick, with all the data add-ins stored under them in this model. The list shows every schema loaded in this Revit session, including those of other open models and add-ins. Schemas an add-in protects cannot be erased; the output window lists the result for each schema.
+  ko: 선택한 확장 저장소 스키마와 애드인이 이 모델에 그 아래 저장한 모든 데이터를 지웁니다. 목록에는 다른 열린 모델과 애드인의 스키마를 포함해 이 Revit 세션에 로드된 모든 스키마가 표시됩니다. 애드인이 보호하는 스키마는 지울 수 없으며, 출력 창에 스키마별 결과가 표시됩니다.
+  fr_fr: Efface les schémas de stockage extensible choisis, avec toutes les données que les compléments ont stockées sous ces schémas dans ce modèle. La liste montre tous les schémas chargés dans cette session de Revit, y compris ceux d'autres modèles ouverts et de compléments. Les schémas protégés par un complément ne peuvent pas être effacés ; la fenêtre de sortie indique le résultat pour chaque schéma.
+  ru: Удаляет выбранные схемы расширяемого хранилища вместе со всеми данными, которые надстройки сохранили по ним в этой модели. Список показывает все схемы, загруженные в этом сеансе Revit, в том числе схемы других открытых моделей и надстроек. Схемы, защищённые надстройкой, удалить нельзя; окно вывода показывает результат для каждой схемы.
+  chinese_s: 清除所选的扩展存储模式，以及插件在此模型中按这些模式存储的所有数据。列表显示此 Revit 会话中加载的所有模式，包括其他已打开模型和插件的模式。受插件保护的模式无法清除；输出窗口列出每个模式的结果。
+  es_es: Borra los esquemas de almacenamiento extensible elegidos, con todos los datos que los complementos guardaron con ellos en este modelo. La lista muestra todos los esquemas cargados en esta sesión de Revit, incluidos los de otros modelos abiertos y complementos. Los esquemas protegidos por un complemento no se pueden borrar; la ventana de salida muestra el resultado de cada esquema.
+  de_de: Löscht die gewählten Extensible-Storage-Schemas mit allen Daten, die Add-Ins darunter in diesem Modell gespeichert haben. Die Liste zeigt alle in dieser Revit-Sitzung geladenen Schemas, auch die anderer geöffneter Modelle und von Add-Ins. Von einem Add-In geschützte Schemas lassen sich nicht löschen; das Ausgabefenster zeigt das Ergebnis je Schema.
+  pt_br: Apaga os esquemas de armazenamento extensível escolhidos, com todos os dados que os suplementos guardaram com eles neste modelo. A lista mostra todos os esquemas carregados nesta sessão do Revit, inclusive os de outros modelos abertos e suplementos. Esquemas protegidos por um suplemento não podem ser apagados; a janela de saída mostra o resultado de cada esquema.
 context:
-  - doc-project
+  any:
+    - doc-project
+    - doc-family

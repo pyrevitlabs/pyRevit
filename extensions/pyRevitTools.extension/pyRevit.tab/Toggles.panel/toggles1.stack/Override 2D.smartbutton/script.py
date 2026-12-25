@@ -1,7 +1,6 @@
 from time import sleep
 from pyrevit import DB, script, revit
 from pyrevit.coreutils import get_exception_message
-from pyrevit import forms
 from pyrevit.framework import List
 from pyrevit.revit import ui
 import pyrevit.extensions as exts
@@ -41,6 +40,8 @@ def set_override(r=255, g=0, b=0):
 
 @revit.carryout("Override 2D elements")
 def override_projection_lines(elements_set):
+    from pyrevit import forms
+
     count = 0
     if len(elements_set) > 0:
         try:
@@ -100,6 +101,8 @@ def enable_temp_isolation(view=active_view):
 
 
 if __name__ == "__main__":
+    from pyrevit import forms
+
     elements_set, elements_id_set = collect_view_specific_elements()
     overrides = active_view.GetElementOverrides(elements_set[0].Id)
     plcolor = overrides.ProjectionLineColor

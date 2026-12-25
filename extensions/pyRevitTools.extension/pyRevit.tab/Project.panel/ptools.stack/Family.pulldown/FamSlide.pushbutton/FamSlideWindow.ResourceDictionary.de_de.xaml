@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Durchsucht das aktive Familiendokument erneut nach neuen oder entfernten Parametern. Auch nützlich nach dem Wechsel zu einer anderen geöffneten Familie.</system:String>
     <system:String x:Key="TooltipShuffle">Parameterwerte mischen. Weist jedem editierbaren Parameter innerhalb seines aktuellen Schieberegler-Bereichs einen zufälligen Wert zu. Mit Vorsicht verwenden - dies kann in FamSlide nicht rückgängig gemacht werden.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Alle ungenutzten Parameter löschen. Entfernt Familienparameter, die keine Bemaßung steuern, in keiner Formel vorkommen und nicht integriert sind. Mit Vorsicht verwenden.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Editierbare Parameter ein-/ausblenden. Schaltet die Sichtbarkeit von Parametern um, deren Schieberegler oder Kontrollkästchen direkt geändert werden kann.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Nur editierbare Parameter anzeigen. Blendet Parameter aus, die eine Formel bestimmt oder die gesperrt oder schreibgeschützt sind; ein weiterer Klick zeigt wieder alle Parameter.</system:String>
     <system:String x:Key="TooltipToggleLabels">Beschriftungen ein-/ausblenden. Schaltet die kleinen Tags unter jedem Parameternamen um.</system:String>
     <system:String x:Key="BtnClose">Schließen</system:String>
     <system:String x:Key="TooltipClose">FamSlide schließen</system:String>
@@ -19,6 +19,7 @@
     <system:String x:Key="TagInstance">Instanz</system:String>
     <system:String x:Key="TagType">Typ</system:String>
     <system:String x:Key="TagAssociated">verknüpft</system:String>
+    <system:String x:Key="TagLocked">gesperrt</system:String>
     <system:String x:Key="NoFamilyLoaded">(keine Familie geladen)</system:String>
     <system:String x:Key="NoFamilyDocument">Kein Familiendokument aktiv</system:String>
     <system:String x:Key="ValueYes">Ja</system:String>
@@ -48,4 +49,10 @@ Dies kann in FamSlide nicht rückgängig gemacht werden - verwenden Sie bei Beda
 
 Dies kann in FamSlide nicht rückgängig gemacht werden - verwenden Sie bei Bedarf die Rückgängig-Funktion von Revit.</system:String>
     <system:String x:Key="AlertPresetSaved">Voreinstellung für {} Parameter gespeichert.</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide: {} festlegen</system:String>
+    <system:String x:Key="TransactionRename">FamSlide: {} umbenennen</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide: Instanz/Typ von {} umschalten</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide: Voreinstellung wiederherstellen</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide: Parameterwerte mischen</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide: Ungenutzte Parameter löschen</system:String>
 </ResourceDictionary>
