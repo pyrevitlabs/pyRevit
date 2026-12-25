@@ -429,4 +429,24 @@
     <system:String x:Key="Agent.Changed">A configuração do host de agentes foi alterada. É necessário recarregar o pyRevit para que a alteração tenha efeito. Deseja recarregar agora?</system:String>
     <system:String x:Key="Agent.InstallDone">O servidor MCP do pyRevit foi registrado no {}. Reinicie-o para começar a usar as ferramentas do pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">Não foi possível registrar o servidor MCP do pyRevit no {}.</system:String>
+
+    <system:String x:Key="Search.Placeholder">Pesquisar configurações</system:String>
+    <system:String x:Key="Search.NoResults">Nenhuma configuração corresponde à pesquisa.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade velocidade rápido lento atualizar atualização</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows desenvolvedor desenvolvimento experimental</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json cache limpar</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks variáveis de ambiente</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting registro depuração erros mensagens</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning verificação inicialização disco espaço aviso</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot IA assistente</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection uso estatísticas privacidade rastreamento</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone versão instalar ativar desativar</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization idioma língua tradução</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex cor cores abas</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip saída janela tela</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search extensão pasta diretório caminho</system:String>
 </ResourceDictionary>

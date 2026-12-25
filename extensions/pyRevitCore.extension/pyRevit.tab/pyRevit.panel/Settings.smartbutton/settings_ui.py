@@ -24,6 +24,7 @@ from pyrevit.userconfig import user_config
 from pyrevit.revit import tabs
 
 import pyrevitcore_globals
+from settings_search import SettingsSearch
 
 
 logger = script.get_logger()
@@ -193,6 +194,56 @@ class SettingsWindow(forms.WPFWindow):
         self._setup_agent()
         self._setup_telemetry()
         self._setup_addinfiles()
+        self._setup_search()
+
+    def _setup_search(self):
+        envvar_texts = [
+            self.get_locale_string("EnvironmentVariables.ListView.VariableName"),
+            self.get_locale_string("EnvironmentVariables.ListView.VariableValue"),
+        ]
+        envvar_texts.extend(x.Id for x in self.envvars_lb.ItemsSource)
+        self._search = SettingsSearch(
+            self.sections_sp,
+            {
+                self.envvars_ex: envvar_texts,
+                self.revitversions_ex: [
+                    x.Content for x in self.supported_revit_versions_CB
+                ],
+            },
+        )
+
+    def search_changed(self, sender, args):
+        """Show only the settings that match the search box."""
+        query = self.search_tb.Text.strip()
+        found = True
+        if query:
+            found = self._search.apply(query)
+        else:
+            self._search.clear()
+        if self.search_tb.Text:
+            self.hide_element(self.search_placeholder_tb)
+            self.show_element(self.clearsearch_b)
+        else:
+            self.show_element(self.search_placeholder_tb)
+            self.hide_element(self.clearsearch_b)
+        if found:
+            self.hide_element(self.search_noresults_tb)
+        else:
+            self.show_element(self.search_noresults_tb)
+        self.sections_sv.ScrollToTop()
+
+    def clear_search(self, sender, args):
+        """Empty the search box."""
+        self.search_tb.Clear()
+        self.search_tb.Focus()
+
+    def handle_input_key(self, sender, args):
+        """Clear the search on Escape, or close the window when it is empty."""
+        if args.Key == Windows.Input.Key.Escape and self.search_tb.Text:
+            self.clear_search(sender, args)
+            args.Handled = True
+            return
+        forms.WPFWindow.handle_input_key(self, sender, args)
 
     def _setup_core_options(self):
         """Sets up the pyRevit core configurations"""
