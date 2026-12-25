@@ -12,6 +12,7 @@ as a pass/fail table.
 import os
 
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 
 output = script.get_output()
 output.set_title("WebView2 Output Check")
@@ -26,7 +27,10 @@ def check(name, func):
     try:
         ok, detail = func()
     except Exception as ex:
-        ok, detail = False, "{}: {}".format(type(ex).__name__, ex)
+        ok, detail = (
+            False,
+            "{}: {}".format(type(ex).__name__, get_exception_message(ex)),
+        )
     results.append((name, bool(ok), detail))
 
 

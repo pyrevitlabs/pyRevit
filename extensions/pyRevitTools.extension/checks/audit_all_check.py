@@ -7,7 +7,7 @@ from operator import attrgetter
 from collections import OrderedDict
 from System.Collections.Generic import HashSet
 
-from pyrevit.coreutils import Timer
+from pyrevit.coreutils import Timer, get_exception_message
 from pyrevit import HOST_APP
 from pyrevit import DB
 from pyrevit.compat import get_elementid_value_func
@@ -1086,7 +1086,7 @@ def audit_document(doc, output):
                 generate_rvt_links_report(link_doc_data, output)
     except Exception as e:
         print(format_exc())
-        print(e)
+        print(get_exception_message(e))
 
 
 def generate_rvt_links_report(link_document_data, output):

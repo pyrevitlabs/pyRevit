@@ -1330,7 +1330,9 @@ def get_links(linktype=None, doc=None):
         return links
     except Exception as data_err:
         raise PyRevitException(
-            "Error reading links from model path: {} | {}".format(model_path, data_err)
+            "Error reading links from model path: {} | {}".format(
+                model_path, coreutils.get_exception_message(data_err)
+            )
         )
 
 

@@ -827,7 +827,7 @@ class PyRevitConfig(object):
                 mlogger.debug("Can not create clone from path: %s", str(cEx))
                 failure_reason = "no clone could be created at %s | %s" % (
                     HOME_DIR,
-                    str(cEx),
+                    coreutils.get_exception_message(cEx),
                 )
                 clone = None
         engines = clone.GetCPythonEngines() if clone else []

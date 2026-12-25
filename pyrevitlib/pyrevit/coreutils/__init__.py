@@ -185,7 +185,7 @@ class ScriptFileParser(object):
             except Exception as err:
                 raise PyRevitException(
                     "Error parsing parameter: {} in script file for : {} | {}".format(
-                        param_name, self.file_addr, err
+                        param_name, self.file_addr, get_exception_message(err)
                     )
                 )
         return default_value
@@ -246,9 +246,13 @@ class SafeDict(dict):
 
 
 _STACK_TRACE_LINE = re.compile(
-    r"^\s*at\s+(?:[^\s(]+\.[^\s(]+\(.*\)|[^\s(]+\(Closure\b.*\))", re.MULTILINE
+    r"^   at (?:[^\s(]+\.[^\s(]+\(.*\)|[^\s(]+\(Closure\b.*\))", re.MULTILINE
 )
-_STACK_TRACE_END = "--- End of"
+_STACK_TRACE_END = re.compile(
+    r"^[ \t]*--- End of (?:inner exception stack trace|stack trace"
+    r"(?: from previous location(?: where exception was thrown)?)?) ---[ \t\r]*$",
+    re.MULTILINE,
+)
 _INNER_DEPTH_LIMIT = 8
 _INNER_MESSAGES_SHOWN = 3
 
@@ -275,11 +279,20 @@ def _dotnet_message(ex):
 
 def _strip_stack_trace(text):
     match = _STACK_TRACE_LINE.search(text)
-    end = text.find(_STACK_TRACE_END)
-    cuts = [m for m in (match.start() if match else -1, end) if m >= 0]
+    end = _STACK_TRACE_END.search(text)
+    cuts = [found.start() for found in (match, end) if found]
     if not cuts:
         return text
     return text[: min(cuts)].rstrip()
+
+
+def _exception_text(ex):
+    for read in (str, safe_strtype, repr):
+        try:
+            return read(ex)
+        except Exception:
+            continue
+    return type(ex).__name__
 
 
 def _inner_messages(ex):
@@ -327,21 +340,25 @@ def get_exception_message(ex):
     An empty or null message, outer or inner, is replaced by the exception
     type name, except that IronPython returns an empty string for a .NET
     exception caught with ``except Exception``. Reading the message never
-    raises, whatever exception the ``Message`` access throws: it falls back to the type name, then to
-    ``safe_strtype(ex)``.
+    raises, whatever exception ``Message`` or a custom ``__str__`` throws. An
+    unreadable ``Message`` falls back to the type name, then to the text of
+    the exception as read for a Python exception.
 
     Python exceptions give ``str(ex)`` unchanged (custom ``__str__``, errno
-    tuples, integer ``KeyError`` keys). On IronPython every Python exception
-    also carries ``clsException``; it is used only to reach the .NET
+    tuples, integer ``KeyError`` keys); when ``str()`` raises,
+    ``safe_strtype``, ``repr()`` and the type name are tried in that order. On
+    IronPython every Python exception also carries ``clsException``; it is used only to reach the .NET
     ``InnerException`` chain to append, and to supply the .NET message when
     ``str(ex)`` holds nothing but a .NET stack trace. A stack trace inside
-    ``str(ex)`` (``at Foo.Bar(...)`` lines or an ``--- End of stack trace``
-    marker) is cut off.
+    ``str(ex)`` is cut off. It is recognized by whole lines as .NET writes
+    them: a frame indented by exactly three spaces (``   at Foo.Bar(...)``) or
+    an ``--- End of ... stack trace ---`` marker, so other text that mentions
+    a call or a marker is kept.
     """
     if _is_dotnet_exception(ex):
         message = _dotnet_message(ex)
-        return _with_inner_messages(message, ex) or safe_strtype(ex)
-    text = str(ex)
+        return _with_inner_messages(message, ex) or _exception_text(ex)
+    text = _exception_text(ex)
     message = _strip_stack_trace(text)
     try:
         clr_exception = ex.clsException
@@ -759,7 +776,9 @@ def read_source_file(source_file_path):
             return code_file.read()
     except Exception as read_err:
         raise PyRevitException(
-            "Error reading source file: {} | {}".format(source_file_path, read_err)
+            "Error reading source file: {} | {}".format(
+                source_file_path, get_exception_message(read_err)
+            )
         )
 
 

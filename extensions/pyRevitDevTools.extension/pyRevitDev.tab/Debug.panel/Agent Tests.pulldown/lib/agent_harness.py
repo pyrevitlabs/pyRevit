@@ -43,7 +43,7 @@ from System.Diagnostics import Process, ProcessStartInfo
 from System.Reflection import BindingFlags
 
 from pyrevit import DB, HOME_DIR, HOST_APP
-from pyrevit.coreutils import assmutils
+from pyrevit.coreutils import assmutils, get_exception_message
 from pyrevit.labs import Common, PyRevit
 from pyRevitLabs.Configurations.Ini import AgentAdminPolicy
 from pyrevit.runtime import RUNTIME_ASSM
@@ -688,7 +688,11 @@ class ScratchSession(object):
             try:
                 document.Close(False)
             except Exception as ex:
-                print("Could not close {}: {}".format(document.Title, ex))
+                print(
+                    "Could not close {}: {}".format(
+                        document.Title, get_exception_message(ex)
+                    )
+                )
         shutil.rmtree(self.folder, ignore_errors=True)
 
     def _close_extras(self):
@@ -704,7 +708,11 @@ class ScratchSession(object):
             try:
                 document.Close(False)
             except Exception as ex:
-                print("Could not close {}: {}".format(document.Title, ex))
+                print(
+                    "Could not close {}: {}".format(
+                        document.Title, get_exception_message(ex)
+                    )
+                )
 
     def _create(self, path, with_walls):
         template = self.app.DefaultProjectTemplate

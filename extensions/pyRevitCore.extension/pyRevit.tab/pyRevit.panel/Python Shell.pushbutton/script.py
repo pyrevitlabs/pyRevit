@@ -9,6 +9,7 @@ choose the mode.
 import sys
 
 from pyrevit import script, forms, framework, HOST_APP
+from pyrevit.coreutils import get_exception_message
 from System import AppDomain, InvalidOperationException
 from System.IO import File, Path
 from System.Collections.Generic import List
@@ -49,7 +50,10 @@ def _load_shell():
     except Exception as load_error:
         mlogger.exception("Failed to load Python Shell assembly")
         forms.alert(
-            "Python Shell could not load:\n\n" + shell_path + "\n\n" + str(load_error),
+            "Python Shell could not load:\n\n"
+            + shell_path
+            + "\n\n"
+            + get_exception_message(load_error),
             title="Python Shell",
             exitscript=True,
         )

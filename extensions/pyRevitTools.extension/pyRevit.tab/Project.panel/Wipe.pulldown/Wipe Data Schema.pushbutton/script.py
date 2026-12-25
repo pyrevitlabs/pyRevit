@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit.coreutils import applocales, escape_for_output
+from pyrevit.coreutils import (
+    applocales,
+    escape_for_output,
+    get_exception_message,
+)
 
 logger = script.get_logger()
 output = script.get_output()
@@ -45,7 +49,8 @@ def erase(schema):
         return row + [_t("result_erased")]
     except Exception as error:
         logger.exception("Failed erasing schema {}".format(row[1]))
-        return row + [_t("result_failed").format(escape_for_output(str(error)))]
+        message = escape_for_output(get_exception_message(error))
+        return row + [_t("result_failed").format(message)]
 
 
 def main():

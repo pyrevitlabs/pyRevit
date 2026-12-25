@@ -7,7 +7,11 @@ first. A family Revit does not convert keeps its instances.
 
 from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit.coreutils import applocales, escape_for_output
+from pyrevit.coreutils import (
+    applocales,
+    escape_for_output,
+    get_exception_message,
+)
 from pyrevit.framework import to_clr_list
 
 logger = script.get_logger()
@@ -75,7 +79,8 @@ def convert(family):
         return _t(refused.result_key)
     except Exception as error:
         logger.debug("Conversion of %s failed: %s", family.Name, error)
-        return _t("result_failed").format(escape_for_output(str(error)))
+        message = escape_for_output(get_exception_message(error))
+        return _t("result_failed").format(message)
     if not transaction.committed:
         return _t("result_rolled_back")
     return _t("result_converted").format(len(instance_ids))

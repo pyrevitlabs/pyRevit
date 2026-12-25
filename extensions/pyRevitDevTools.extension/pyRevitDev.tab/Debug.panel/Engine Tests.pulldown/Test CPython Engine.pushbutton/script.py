@@ -40,6 +40,7 @@ exec("print('exec test: hello from exec')")
 print("\n## pyrevit:")
 import pyrevit
 from pyrevit import revit
+from pyrevit.coreutils import get_exception_message
 
 print("pyrevit: {}".format(pyrevit))
 print("revit module: {}".format(revit))
@@ -66,7 +67,7 @@ try:
     if len(walls) > 5:
         print("  ... and {} more".format(len(walls) - 5))
 except Exception as ex:
-    print("Document test skipped: {}".format(ex))
+    print("Document test skipped: {}".format(get_exception_message(ex)))
 
 # Test standard library modules
 print("\n## stdlib:")
