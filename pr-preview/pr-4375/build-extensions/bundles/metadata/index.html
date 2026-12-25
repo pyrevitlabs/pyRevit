@@ -1209,6 +1209,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../tools/family-config/" class="md-nav__link">
         
   
@@ -2169,6 +2197,17 @@
     <span class="md-ellipsis">
       
         Keyboard Shortcuts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#right-click-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Right-Click Menu
       
     </span>
   </a>
@@ -11735,6 +11774,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#right-click-menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Right-Click Menu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#bundle-environment-configs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12002,8 +12052,13 @@
 <td>Українська / Ukrainian</td>
 <td>ukrainian,uk</td>
 </tr>
+<tr>
+<td>Tiếng Việt / Vietnamese</td>
+<td>vietnamese,vi</td>
+</tr>
 </tbody>
 </table>
+<p>pyRevit uses the language set in <strong>pyRevit Settings &gt; UI / UX &gt; Region Settings &gt; Select UI Language</strong> when one is set, and otherwise the Revit language. Some languages in this table, such as Vietnamese, are not Revit languages: users see those translations only after they select the language in pyRevit Settings.</p>
 <h4 id="context-directives">Context Directives</h4>
 <p>The bundle file can also set the execution context of the bundle. This helps activating the bundle, where the appropriate conditions are available. For example a bundle can request to be activated only when selection is available.</p>
 <div class="admonition tip">
@@ -12051,35 +12106,55 @@
 <li>If the user clears a bundle shortcut in Revit without saving, it comes back on the next load.</li>
 <li>Once the user saves the Keyboard Shortcuts dialog, Revit stores every current assignment, including the bundle's, in its own file. From then on the shortcut stays even if it is removed from the bundle file; remove it in the Keyboard Shortcuts dialog as well.</li>
 </ul>
+<h3 id="right-click-menu">Right-Click Menu</h3>
+<div class="admonition note">
+<p class="admonition-title">Revit 2025 or newer</p>
+<p>Older Revit versions do not let add-ins extend the right-click menu. pyRevit ignores the key there.</p>
+</div>
+<p>The bundle file can also add a ribbon button to the menu that opens on a right-click in the drawing area or the Project Browser. The button stays on the ribbon as well.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># in a flyout named after the button's tab</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">context_menu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># or in a flyout with this name</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">context_menu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Selection Tools</span>
+</span></code></pre></div>
+<p><code>context_menu</code> works on push, URL and invoke buttons, including those inside a pulldown, split button or stack. Other bundle types ignore it and log a warning. A value YAML reads as a boolean, such as <code>yes</code> or <code>off</code>, turns the item on or off, and <code>null</code> or <code>~</code> leaves it off; put such a value in quotes to use it as a flyout name.</p>
+<ul>
+<li>A button gets a menu item only when the ribbon shows it, so the <code>layout</code>, <code>is_beta</code> and Revit version rules of its own bundle and of every bundle above it apply.</li>
+<li>Items follow the order of the extension's own layouts. A panel that the ribbon moves next to a native Revit panel or another extension's panel keeps its original place in the menu. Flagged buttons inside a pulldown or split button are listed directly in the flyout, not in a submenu.</li>
+<li>A flyout name shared with a <a href="../ui-bundles/#context-menu-ui-bundle"><code>.contextmenu</code> bundle</a> adds the buttons to that flyout, after a separator. Flyouts are shared across extensions too.</li>
+<li>The button's <a href="../context/"><code>context</code></a> hides the item when it does not match, instead of greying it out.</li>
+</ul>
+<p>The <a href="../ui-bundles/#revit-limitations">limitations of context menus</a> apply. To group or order menu items independently of the ribbon, use a <code>.contextmenu</code> bundle instead.</p>
 <h3 id="bundle-environment-configs">Bundle Environment Configs</h3>
 <h4 id="supported-revit-versions">Supported Revit Versions</h4>
 <p>Bundle file can define the range of Revit versions that support the bundle. pyRevit will not load the bundle if it is not supported under the running Revit. In the example below, the bundle will be loaded with Revit 2022 up to 2025 and is expected to work with the APIs for these versions.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># minimium supported Revit version</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">min_revit_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2022</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># maximum supported Revit version</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">max_revit_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2025</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># minimium supported Revit version</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">min_revit_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2022</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># maximum supported Revit version</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nt">max_revit_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2025</span>
 </span></code></pre></div>
 <p>Bundle file can also set the state of the bundle. pyRevit user can decide whether to load the <em>Beta</em> bundles when starting Revit or not.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">is_beta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">is_beta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </span></code></pre></div>
 <h3 id="using-liquid-templates">Using Liquid Templates</h3>
 <p>Bundles can define template values for all their child command bundles (and IronPython global variables). These are key, value pairs that are set inside the bundle file. The child bundle files can user the liquid tags <code>{{ tag }}</code> to reuse these template values.</p>
 <p>For example, imagine all the help URLs for a series of tools, all direct to YouTube videos. Considering that YouTube videos have similar URLs that are formatted as <code>https://www.youtube.com/watch?v=&lt;video_id&gt;</code>, and the only unique part is the <code>&lt;video_id&gt;</code>, a good way to simplify these URLs is to define the repeated part of the URL (<code>https://www.youtube.com/watch?v=</code>) as a template and reuse the value in help URLs of the child bundles. In the examples below the liquid template tag <code>{{youtube}}</code> will be replaced with the value of <code>youtube</code> defined in the parent bundle file (<code>https://www.youtube.com/watch?v=</code>) when pyRevit is loading.</p>
 <p><strong>Inside Parent Bundle File</strong></p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">youtube</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://www.youtube.com/watch?v=</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">youtube</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://www.youtube.com/watch?v=</span>
 </span></code></pre></div>
 <p><strong>Inside Child Bundle Files</strong></p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">help_url</span><span class="p">:</span><span class="w"> </span><span class="s">"{{youtube}}H7b8hjHbauE"</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># final help url: https://www.youtube.com/watch?v=H7b8hjHbauE</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">help_url</span><span class="p">:</span><span class="w"> </span><span class="s">"{{youtube}}H7b8hjHbauE"</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># final help url: https://www.youtube.com/watch?v=H7b8hjHbauE</span>
 </span></code></pre></div>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">help_url</span><span class="p">:</span><span class="w"> </span><span class="s">"{{youtube}}po0lCldSGmk"</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># final help url: https://www.youtube.com/watch?v=po0lCldSGmk</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">help_url</span><span class="p">:</span><span class="w"> </span><span class="s">"{{youtube}}po0lCldSGmk"</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># final help url: https://www.youtube.com/watch?v=po0lCldSGmk</span>
 </span></code></pre></div>
 <p>You can also group all your template values under the <code>templates</code> key. This cleans up the metadata files.</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">templates</span><span class="p">:</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">youtube</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://www.youtube.com/watch?v=</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">author</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ehsan Iran-Nejad</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">templates</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">youtube</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://www.youtube.com/watch?v=</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">author</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ehsan Iran-Nejad</span>
 </span></code></pre></div>
 
 
