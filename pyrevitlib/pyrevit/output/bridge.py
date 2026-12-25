@@ -27,6 +27,7 @@ import uuid
 
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils.logger import get_logger
+from pyrevit.output import _log_without_reopening
 
 mlogger = get_logger(__name__)
 
@@ -111,7 +112,7 @@ class PageBridge(object):
             handler(payload, request_id)
         except Exception as ex:
             mlogger.debug("Handler '%s' failed: %s", action, ex)
-            self.send(
+            self._post_answer(
                 "error",
                 {
                     "action": action,
@@ -126,6 +127,24 @@ class PageBridge(object):
         ``raw_payload`` is pre-encoded JSON used instead of ``payload``, for
         large bodies serialized by a faster custom encoder than ``json.dumps``.
 
+        Returns:
+            (bool): False when the event was dropped, which is logged at debug
+            level only because live updates may outpace a loading page; see
+            :func:`pyrevit.output.PyRevitOutputWindow.post_message`.
+        """
+        posted = self._post(event, payload, raw_payload)
+        if not posted:
+            _log_without_reopening(
+                mlogger.debug,
+                "Event '%s' on channel '%s' was dropped",
+                event,
+                self.channel,
+            )
+        return posted
+
+    def _post(self, event, payload=None, raw_payload=None):
+        """Post one envelope and return whether the window accepted it.
+
         Note:
             The envelope is joined with ``+``, not ``str.format``: on
             IronPython 2 formatting non-ASCII text into a byte string raises,
@@ -134,11 +153,10 @@ class PageBridge(object):
             option.
         """
         if raw_payload is None:
-            self.output.post_message(
+            return self.output.post_message(
                 {"channel": self.channel, "event": event, "payload": payload}
             )
-            return
-        self.output.window.PostWebMessage(
+        return self.output._post_json(
             '{"channel":'
             + json.dumps(self.channel)
             + ',"event":'
@@ -155,5 +173,25 @@ class PageBridge(object):
             request_id (object): ``requestId`` of the page message.
             ok (bool): whether the request succeeded.
             message (object): JSON-serializable text or data for the page.
+
+        Returns:
+            (bool): False when the reply was dropped, which is logged as a
+            warning because the page's request stays pending; see
+            :func:`pyrevit.output.PyRevitOutputWindow.post_message`.
         """
-        self.send("result", {"requestId": request_id, "ok": ok, "message": message})
+        return self._post_answer(
+            "result", {"requestId": request_id, "ok": ok, "message": message}
+        )
+
+    def _post_answer(self, event, payload):
+        """Post the answer to a request, warning when it is dropped."""
+        posted = self._post(event, payload)
+        if not posted:
+            _log_without_reopening(
+                mlogger.warning,
+                "Answer '%s' to request '%s' on channel '%s' was dropped",
+                event,
+                payload["requestId"],
+                self.channel,
+            )
+        return posted
