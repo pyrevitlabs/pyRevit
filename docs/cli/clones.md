@@ -109,6 +109,8 @@ $ pyrevit clones delete --all       # delete all clones
 $ pyrevit clones delete --all --clearconfigs    # delete all clones and the whole user configuration file
 ```
 
+Deleting a clone removes the links and junctions in its folder and keeps the folders they point to.
+
 `--clearconfigs` deletes the active `pyRevit_config.ini`, including settings unrelated to the clones, so it only applies together with `--all`. With an all-users install, an elevated terminal deletes the machine-wide file in `%PROGRAMDATA%\pyRevit` and a standard terminal deletes the user's file in `%APPDATA%\pyRevit`; see the [configuration file](../teams/configuration-file.md). A machine-wide file with the Windows read-only attribute is the active file for every terminal and cannot be deleted. Unregistering the first clone already has to save that file, so the command fails there, stops and removes nothing. Deleting a single clone always keeps the configuration and only removes that clone's registration; `--clearconfigs` is ignored there with a warning on stderr.
 
 #### Managing Git Clones
