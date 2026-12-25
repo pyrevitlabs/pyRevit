@@ -134,8 +134,9 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
-    - FamSlide: tools/famslide.md
     - Wipe Model Components: tools/wipe-model-components.md
+    - FamSlide: tools/famslide.md
+    - Load and Save Families: tools/load-and-save-families.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md

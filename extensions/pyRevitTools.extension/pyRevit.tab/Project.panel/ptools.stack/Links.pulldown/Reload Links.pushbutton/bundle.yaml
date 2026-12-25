@@ -8,33 +8,13 @@ title:
   de_de: Verknüpfungen neu laden
   pt_br: Recarregar Vínculos
 tooltip:
-  en_us: >-
-    Reloads choosen Revit, CAD and DWG Links
-
-    Can reload links "locally" for workshared models
-  ko: 선택한 Revit, CAD 및 DWG 링크를 다시 로드합니다
-  fr_fr: >-
-    Recharge les liens Revit, CAD et DWG choisis
-
-    Peut recharger les liens "localement" pour les modèles partagés
-  ru: >-
-    Перезагружает выбранные Revit, CAD и DWG связи.
-
-    Может перезагружать ссылки "локально" для моделей с совместным доступом.
-  chinese_s: "重新加载选定的 Revit、CAD 和 DWG 链接
-
-    对于工作共享模型，可以“本地”重新加载链接"
-  es_es: >-
-    Recarga los enlaces Revit, CAD y DWG elegidos
-
-    Puede recargar enlaces "localmente" para modelos compartidos
-  de_de: >-
-    Lädt die ausgewählten Revit, CAD und DWG Verknüpfungen neu
-
-    Es kann Verknüpfungen von Modellen mit Arbeitsteilung "lokal" neu laden
-  pt_br: >-
-    Recarrega vínculos escolhidos do Revit, CAD e DWG
-    
-    Pode recarregar vínculos "localmente" para modelos com compartilhamento de trabalho
+  en_us: Reload the Revit links or CAD links you choose. In a workshared model, choose whether to reload the Revit links locally, without taking ownership and without affecting other users.
+  ko: 선택한 Revit 링크 또는 CAD 링크를 다시 로드합니다. 작업 공유 모델에서는 소유권을 가져오지 않고 다른 사용자에게 영향을 주지 않도록 Revit 링크를 로컬로 다시 로드할지 선택합니다.
+  fr_fr: Recharge les liens Revit ou CAO choisis. Dans un modèle partagé, choisissez de recharger les liens Revit localement, sans en prendre possession et sans affecter les autres utilisateurs.
+  ru: Перезагружает выбранные связи Revit или САПР. В совместной модели можно перезагрузить связи Revit локально, не занимая элементы и не затрагивая других пользователей.
+  chinese_s: 重新加载所选的 Revit 链接或 CAD 链接。在工作共享模型中，可以选择在本地重新加载 Revit 链接，而不获取所有权，也不影响其他用户。
+  es_es: Recarga los vínculos de Revit o CAD elegidos. En un modelo compartido, permite recargar los vínculos de Revit localmente, sin tomar la propiedad y sin afectar a otros usuarios.
+  de_de: Lädt die gewählten Revit- oder CAD-Verknüpfungen neu. In einem Modell mit Bearbeitungsbereichen können die Revit-Verknüpfungen lokal neu geladen werden, ohne Elemente auszuleihen und ohne andere Benutzer zu beeinflussen.
+  pt_br: Recarrega os vínculos do Revit ou CAD escolhidos. Em um modelo compartilhado, permite recarregar os vínculos do Revit localmente, sem assumir a propriedade e sem afetar outros usuários.
 context:
   - doc-project

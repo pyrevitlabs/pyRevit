@@ -1,50 +1,25 @@
-"""Loads other types from selected family instance."""
+# -*- coding: utf-8 -*-
+"""Load more types of the selected family from the file it was loaded from."""
 
-# pylint: disable=E0401,C0103
-import re
 import os.path as op
+import re
 
-from pyrevit import forms
+from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit import script
-
+from pyrevit.coreutils import applocales
 
 logger = script.get_logger()
 
-selection = revit.get_selection()
+RESOURCES = script.get_bundle_file("resources.xaml")
 
 
-# get family symbol from selection
-family = None
-if not selection.is_empty:
-    selected_comp = selection.first
-    if isinstance(selected_comp, DB.FamilySymbol):
-        logger.debug("Getting family from symbol with id: {}".format(selected_comp.Id))
-        family = selected_comp.Family
-    elif isinstance(selected_comp, DB.FamilyInstance):
-        logger.debug(
-            "Getting family from instance with id: {}".format(selected_comp.Id)
-        )
-        family = selected_comp.Symbol.Family
-    else:
-        forms.alert("System families do not have external type definition.")
-        logger.debug("Cancelled. System families do not have external type definition.")
-        script.exit()
-else:
-    forms.alert("At least one family instance must be selected.")
-    logger.debug("Cancelled. No elements selected.")
-    script.exit()
-
-# verify family symbol is ready
-if not family:
-    logger.error("Can not load family symbol.")
-    script.exit()
-else:
-    logger.debug("Family symbol aquired: {}".format(family))
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
-# define a class for family types so they can be smartly sorted
 class SmartSortableFamilyType:
+    """Family type name that sorts by the numbers it contains."""
+
     def __init__(self, type_name):
         self.type_name = type_name
         self.sort_alphabetically = False
@@ -73,61 +48,66 @@ class SmartSortableFamilyType:
             return self.number_list < other.number_list
 
 
-# collect all symbols already loaded
-loaded_symbols = set()
-for sym_id in family.GetFamilySymbolIds():
-    family_symbol = revit.doc.GetElement(sym_id)
-    family_symbol_name = revit.query.get_name(family_symbol)
-    sortable_sym = SmartSortableFamilyType(family_symbol_name)
-    logger.debug("Loaded Type: {}".format(sortable_sym))
-    loaded_symbols.add(sortable_sym)
+def get_selected_family():
+    selected = revit.get_selection().first
+    if isinstance(selected, DB.FamilySymbol):
+        logger.debug("Getting family from symbol with id: {}".format(selected.Id))
+        return selected.Family
+    if isinstance(selected, DB.FamilyInstance):
+        logger.debug("Getting family from instance with id: {}".format(selected.Id))
+        return selected.Symbol.Family
+    logger.debug("Cancelled. System families do not have external type definition.")
+    forms.alert(_t("system_family"), exitscript=True)
 
 
-# get family document and verify the file exists
-fam_doc = revit.doc.EditFamily(family)
-fam_doc_path = fam_doc.PathName
-if not op.exists(fam_doc_path):
-    forms.alert("Can not find original family file at\n{}".format(fam_doc_path))
-    logger.debug("Could not find original family file at {}".format(fam_doc_path))
-    script.exit()
-else:
-    logger.debug("Loading family from: {}".format(fam_doc_path))
+def to_sortable_types(symbols):
+    return {SmartSortableFamilyType(revit.query.get_name(symbol)) for symbol in symbols}
 
 
-# fake load the family so we can get the symbols
-symbol_list = set()
-with revit.ErrorSwallower():
-    with revit.DryTransaction("Fake load"):
-        # remove existing family so we can load the original
-        revit.doc.Delete(family.Id)
-        # now load the original and get its symbols
-        for family_symbol in revit.create.load_family(fam_doc_path):
-            family_symbol_name = revit.query.get_name(family_symbol)
-            sortable_sym = SmartSortableFamilyType(family_symbol_name)
-            logger.debug("Importable Type: {}".format(sortable_sym))
-            symbol_list.add(sortable_sym)
-        # okay. we have all the symbols.
-        # DryTransaction will rollback all the changes
+def get_family_path(family):
+    family_path = revit.doc.EditFamily(family).PathName
+    if not op.exists(family_path):
+        logger.debug("Could not find original family file at {}".format(family_path))
+        forms.alert(_t("file_not_found"), sub_msg=family_path, exitscript=True)
+    logger.debug("Loading family from: {}".format(family_path))
+    return family_path
 
 
-# ask user for required symbol and load into current document
-options = sorted(symbol_list - loaded_symbols)
-if options:
-    selected_symbols = forms.SelectFromList.show(options, multiselect=True)
-    logger.debug("Selected symbols are: {}".format(selected_symbols))
-    if selected_symbols:
-        with revit.Transaction("Loaded family type"):
-            try:
-                for symbol in selected_symbols:
-                    logger.debug("Loading symbol: {}".format(symbol))
-                    revit.doc.LoadFamilySymbol(fam_doc_path, symbol.type_name)
-                logger.debug("Successfully loaded all selected symbols")
-            except Exception as load_err:
-                logger.error(
-                    "Error loading family symbol from {} | {}".format(
-                        fam_doc_path, load_err
-                    )
-                )
-                raise load_err
-else:
-    forms.alert("All the family types are already loaded.")
+def get_file_types(family, family_path):
+    """Return the types of the family file, read by loading it in a rolled-back transaction."""
+    with revit.ErrorSwallower():
+        with revit.DryTransaction("Fake load"):
+            # remove existing family so we can load the original
+            revit.doc.Delete(family.Id)
+            # now load the original and get its symbols
+            return to_sortable_types(revit.create.load_family(family_path))
+
+
+def main():
+    family = get_selected_family()
+    loaded_types = to_sortable_types(
+        revit.doc.GetElement(symbol_id) for symbol_id in family.GetFamilySymbolIds()
+    )
+    family_path = get_family_path(family)
+    options = sorted(get_file_types(family, family_path) - loaded_types)
+    if not options:
+        forms.alert(_t("all_loaded"), exitscript=True)
+
+    selected_types = forms.SelectFromList.show(
+        options,
+        title=_t("select_title"),
+        button_name=_t("select_button"),
+        multiselect=True,
+    )
+    logger.debug("Selected symbols are: {}".format(selected_types))
+    if not selected_types:
+        return
+    with revit.Transaction(_t("transaction")):
+        for family_type in selected_types:
+            logger.debug("Loading symbol: {}".format(family_type))
+            revit.doc.LoadFamilySymbol(family_path, family_type.type_name)
+    logger.debug("Successfully loaded all selected symbols")
+
+
+if __name__ == "__main__":
+    main()
