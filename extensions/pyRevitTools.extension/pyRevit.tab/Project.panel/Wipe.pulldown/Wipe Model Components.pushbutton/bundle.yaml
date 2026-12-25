@@ -10,36 +10,36 @@ title:
 tooltip:
   en_us: >-
     Delete whole kinds of elements from the model, for example before you hand it to a consultant: views by type, sheets, schedules, groups, links, rooms, materials, patterns, filters, the elements on a workset and more.
-    Pick the options in the list and click Wipe Model; open views are always kept.
-    The output window lists what each option removed and what Revit refused, and one Undo restores the model, except removed external links.
+    Pick the options in the list and click Wipe Model; open views are always kept, except keynote legends, which the legend option also removes when open.
+    The output window lists what each option removed and what Revit refused, and one Undo restores the model, except removed external links and the constraints that referenced them.
   ko: >-
     모델에서 요소 종류 전체를 삭제합니다. 예를 들어 컨설턴트에게 전달하기 전에 사용합니다: 유형별 뷰, 시트, 일람표, 그룹, 링크, 룸, 재료, 패턴, 필터, 작업세트의 요소 등.
-    목록에서 옵션을 선택하고 "모델 삭제"를 클릭하십시오. 열린 뷰는 항상 유지됩니다.
-    출력 창에 각 옵션이 삭제한 항목과 Revit이 거부한 항목이 표시되며, 한 번의 실행 취소로 삭제된 외부 링크를 제외한 모델이 복원됩니다.
+    목록에서 옵션을 선택하고 "모델 삭제"를 클릭하십시오. 열린 뷰는 항상 유지됩니다. 단, 키노트 범례는 열려 있어도 범례 옵션으로 삭제됩니다.
+    출력 창에 각 옵션이 삭제한 항목과 Revit이 거부한 항목이 표시되며, 한 번의 실행 취소로 삭제된 외부 링크와 이를 참조하던 구속조건을 제외한 모델이 복원됩니다.
   fr_fr: >-
     Supprimer des catégories entières d'éléments du modèle, par exemple avant de le transmettre à un consultant : vues par type, feuilles, nomenclatures, groupes, liens, pièces, matériaux, motifs, filtres, éléments d'un sous-projet, etc.
-    Cochez les options dans la liste puis cliquez sur « Nettoyer le modèle » ; les vues ouvertes sont toujours conservées.
-    La fenêtre de sortie indique ce que chaque option a supprimé et ce que Revit a refusé, et une seule annulation restaure le modèle, sauf les liens externes supprimés.
+    Cochez les options dans la liste puis cliquez sur « Nettoyer le modèle » ; les vues ouvertes sont toujours conservées, sauf les légendes d'identification, que l'option des légendes supprime même ouvertes.
+    La fenêtre de sortie indique ce que chaque option a supprimé et ce que Revit a refusé, et une seule annulation restaure le modèle, sauf les liens externes supprimés et les contraintes qui les référençaient.
   ru: >-
     Удалить из модели целые группы элементов, например перед передачей её консультанту: виды по типу, листы, спецификации, группы, связи, помещения, материалы, штриховки, фильтры, элементы рабочего набора и другое.
-    Отметьте параметры в списке и нажмите «Очистить модель»; открытые виды всегда сохраняются.
-    В окне вывода указано, что удалил каждый параметр и что Revit отказался удалить; одна отмена восстанавливает модель, кроме удалённых внешних связей.
+    Отметьте параметры в списке и нажмите «Очистить модель»; открытые виды всегда сохраняются, кроме легенд пометок: параметр легенд удаляет их, даже если они открыты.
+    В окне вывода указано, что удалил каждый параметр и что Revit отказался удалить; одна отмена восстанавливает модель, кроме удалённых внешних связей и ссылавшихся на них зависимостей.
   chinese_s: >-
     从模型中删除整类图元，例如在交给顾问之前：按类型的视图、图纸、明细表、组、链接、房间、材质、填充图案、过滤器、某个工作集上的图元等。
-    在列表中勾选选项并点击“清除模型”；打开的视图始终保留。
-    输出窗口列出每个选项删除的内容以及 Revit 拒绝删除的内容，一次撤消即可恢复模型（已删除的外部链接除外）。
+    在列表中勾选选项并点击“清除模型”；打开的视图始终保留，但注释记号图例除外：图例选项会删除已打开的注释记号图例。
+    输出窗口列出每个选项删除的内容以及 Revit 拒绝删除的内容，一次撤消即可恢复模型（已删除的外部链接及引用它们的约束除外）。
   es_es: >-
     Eliminar tipos completos de elementos del modelo, por ejemplo antes de entregarlo a un consultor: vistas por tipo, planos, tablas de planificación, grupos, vínculos, habitaciones, materiales, patrones, filtros, los elementos de un subproyecto y más.
-    Marque las opciones en la lista y haga clic en "Limpiar modelo"; las vistas abiertas siempre se conservan.
-    La ventana de salida indica lo que eliminó cada opción y lo que Revit rechazó, y un solo Deshacer restaura el modelo, salvo los vínculos externos eliminados.
+    Marque las opciones en la lista y haga clic en "Limpiar modelo"; las vistas abiertas siempre se conservan, salvo las leyendas de notas clave, que la opción de leyendas elimina aunque estén abiertas.
+    La ventana de salida indica lo que eliminó cada opción y lo que Revit rechazó, y un solo Deshacer restaura el modelo, salvo los vínculos externos eliminados y las restricciones que los referenciaban.
   de_de: >-
     Ganze Elementarten aus dem Modell löschen, z. B. bevor Sie es an einen Fachplaner weitergeben: Ansichten nach Typ, Pläne, Bauteillisten, Gruppen, Verknüpfungen, Räume, Materialien, Muster, Filter, die Elemente eines Bearbeitungsbereichs und mehr.
-    Wählen Sie die Optionen in der Liste und klicken Sie auf „Modell bereinigen“; geöffnete Ansichten bleiben immer erhalten.
-    Das Ausgabefenster listet, was jede Option gelöscht hat und was Revit abgelehnt hat, und ein einziges Rückgängig stellt das Modell wieder her, außer gelöschten externen Verknüpfungen.
+    Wählen Sie die Optionen in der Liste und klicken Sie auf „Modell bereinigen“; geöffnete Ansichten bleiben immer erhalten, außer Schlüsselnotenlegenden, die die Legendenoption auch geöffnet löscht.
+    Das Ausgabefenster listet, was jede Option gelöscht hat und was Revit abgelehnt hat, und ein einziges Rückgängig stellt das Modell wieder her, außer gelöschten externen Verknüpfungen und den Abhängigkeiten, die sich darauf bezogen.
   pt_br: >-
     Remover tipos inteiros de elementos do modelo, por exemplo antes de entregá-lo a um consultor: vistas por tipo, folhas, tabelas, grupos, vínculos, ambientes, materiais, padrões, filtros, os elementos de um subprojeto e mais.
-    Marque as opções na lista e clique em "Limpar modelo"; as vistas abertas são sempre mantidas.
-    A janela de saída mostra o que cada opção removeu e o que o Revit recusou, e um único Desfazer restaura o modelo, exceto os vínculos externos removidos.
+    Marque as opções na lista e clique em "Limpar modelo"; as vistas abertas são sempre mantidas, exceto as legendas de notas-chave, que a opção de legendas remove mesmo abertas.
+    A janela de saída mostra o que cada opção removeu e o que o Revit recusou, e um único Desfazer restaura o modelo, exceto os vínculos externos removidos e as restrições que os referenciavam.
 help_url: https://docs.pyrevitlabs.io/tools/wipe-model-components/
 context:
   - doc-project
