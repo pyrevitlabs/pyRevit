@@ -266,7 +266,7 @@ git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyR
 
 ## Setting up the test sessions
 
-- **Check `agent.reckless` first.** `--isolated` seeds the session's config from yours, including `[agent] reckless`. With it on, runs have no timeout and **Run Agent Tests** never returns. Turn it off with `pyrevit configs agent reckless disable` before launching, and confirm with `get_context` that the session reports `agent.reckless` as `false`.
+- **Check `agent.reckless` first.** `--isolated` seeds the session's config from yours, including `[agent] reckless`. With it on, runs have no timeout and **Run Agent Tests** refuses to start. Turn it off with `pyrevit configs agent reckless disable` before launching, and confirm with `get_context` that the session reports `agent.reckless` as `false`.
 - **Open a model before running hosted buttons.** A sample model that ships with Revit gives the tests the elements they expect. Never save it.
 - **An unsigned build raises the Unsigned Add-In dialog.** Answer **Load Once**. **Always Load** stores the decision and hides the dialog from later checks.
 - **`pyrevit run` uses the attached clone**, not a launched one, unless you pass `--clone`. For `dev/tests/revit/run_dynamo.py`, run `pyrevit run <script> --revit=<year> --clone=<candidate> --purge`, which loads that clone's loader instead of the attached one (see [`pyrevit run`](cli/run.md)), or use the DevTools buttons in a launched session.

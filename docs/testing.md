@@ -398,7 +398,8 @@ prompt that confirms `session_start = auto`.
 Then they end their session, close the projects without saving, reactivate the document that was
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
-automatically is ended for them. The settings tests change the real pyRevit config and
+automatically is ended for them. They also refuse to start while [reckless mode](agents/approval.md#reckless-mode)
+is on, because the timeout tests loop until the host stops them. The settings tests change the real pyRevit config and
 put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
 Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
 an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip
