@@ -268,14 +268,14 @@ def ensure_param_value(fm, fparam, pcfg, failed_params):
     steps = []
     if pcfg.formula:
         logger.debug("Setting formula for: %s", pcfg.name)
-        if any(x in pcfg.formula for x in failed_params):
-            steps.append(_t("step_formula_failed_param"))
-        else:
-            try:
-                fm.SetFormula(fparam, pcfg.formula)
-                steps.append(_t("step_formula"))
-            except Exception as formula_ex:
-                logger.debug("Failed to set formula on: %s | %s", pcfg.name, formula_ex)
+        try:
+            fm.SetFormula(fparam, pcfg.formula)
+            steps.append(_t("step_formula"))
+        except Exception as formula_ex:
+            logger.debug("Failed to set formula on: %s | %s", pcfg.name, formula_ex)
+            if any(x in pcfg.formula for x in failed_params):
+                steps.append(_t("step_formula_failed_param"))
+            else:
                 steps.append(_t("step_formula_failed").format(formula_ex))
     elif pcfg.default and not fparam.IsReporting:
         logger.debug("Setting default value for: %s", pcfg.name)
