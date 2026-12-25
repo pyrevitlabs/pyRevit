@@ -182,22 +182,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 created.SaveAs(path, new SaveAsOptions { OverwriteExistingFile = false });
             }
             catch {
-                CloseAfterFailure(created);
+                TryClose(created);
                 throw;
             }
-            if (!created.Close(false))
+            if (!TryClose(created))
                 throw new AgentException("create_failed",
                     $"Revit saved '{path}' but kept the temporary document open, so it was not opened. Close it in Revit and open the file.");
         }
 
-        private static void CloseAfterFailure(Document document) {
+        private static bool TryClose(Document document) {
             try {
-                if (!document.Close(false))
-                    logger.Warn("Revit kept the unsaved new document open after SaveAs failed.");
+                if (document.Close(false))
+                    return true;
+                logger.Warn("Revit kept the temporary new document open.");
             }
             catch (Exception ex) {
-                logger.Warn(ex, "Could not close the unsaved new document after SaveAs failed.");
+                logger.Warn(ex, "Could not close the temporary new document.");
             }
+            return false;
         }
 
         private static bool IsOpenFailure(Exception ex) {
