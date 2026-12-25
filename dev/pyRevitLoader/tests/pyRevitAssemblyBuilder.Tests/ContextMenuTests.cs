@@ -180,6 +180,23 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
+        public void Catalog_PutsFlaggedButtonsAfterTheBundlesOfLaterExtensions()
+        {
+            var catalog = new ContextMenuCatalog();
+
+            catalog.AddFlaggedButtons("Tools", new ContextMenuNode[] { Command("Flagged") });
+            catalog.Add("Tools", new ContextMenuNode[] { Command("A") });
+            catalog.AddFlaggedButtons("Tools", new ContextMenuNode[] { Command("Also Flagged") });
+            catalog.Add("Tools", new ContextMenuNode[] { Command("B") });
+
+            Assert.That(catalog.Titles, Is.EqualTo(new[] { "Tools" }));
+            Assert.That(
+                Describe(catalog.NodesOf("Tools")),
+                Is.EqualTo(new[] { "A", "---", "B", "---", "Flagged", "---", "Also Flagged" }));
+            Assert.That(catalog.CommandCount, Is.EqualTo(4));
+        }
+
+        [Test]
         public void Catalog_HasNoFlyoutForABundleWithoutCommands()
         {
             var catalog = new ContextMenuCatalog();

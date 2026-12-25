@@ -218,7 +218,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                 extension.Children, _buildContext.CurrentSettings, assemblyInfo.Location, _logger);
 
             foreach (var (title, nodes) in groups)
-                _contextMenus.Add(title, nodes);
+                _contextMenus.AddFlaggedButtons(title, nodes);
         }
 
         /// <inheritdoc/>
