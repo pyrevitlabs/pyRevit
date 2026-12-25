@@ -24,8 +24,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Invariant: no public member loosens the gate. Public members only report, pause, end,
     /// decline, or take a document out, so a plain call from an agent run, or from code a run
     /// left behind to act after it, can't give agents access.
-    /// Invariant: sessions start automatically only when the first configuration of the Revit
-    /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Invariant: sessions start automatically only when the config says so and the user
+    /// confirmed it in a Revit prompt; see <see cref="Configure"/>.
     /// Invariant: every resume, and every attempt the tracker refuses for lack of the grant, is
     /// written to the agent panel's activity log, so neither goes unseen.
     /// Warning: a session is a consent step, not a sandbox. Code in Revit's process can reach

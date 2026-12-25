@@ -292,13 +292,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw AgentException.NotRun($"Another transaction is open in '{doc.Title}'.");
 
             AgentHost.RefreshConfigIfChanged();
+            var askedToLoosen = false;
             var policyAtStart = request.Mode == AgentRunMode.Modify
                 ? policyInForce.Start(ReadPolicy(),
-                    (inForce, configured) => AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured))
+                    (inForce, configured) => {
+                        askedToLoosen = true;
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+                    })
                 : policyInForce.Tighten(ReadPolicy());
             AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
             var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
-                (inForce, configured) => AgentApproval.ConfirmReckless(app.MainWindowHandle));
+                (inForce, configured) => {
+                    askedToLoosen = true;
+                    return AgentApproval.ConfirmReckless(app.MainWindowHandle);
+                });
+            if (askedToLoosen && request.CallerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);

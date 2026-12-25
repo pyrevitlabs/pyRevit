@@ -21,8 +21,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// panel. Stopping and reading the state stay open to the pipe.
     /// Invariant: no public member starts a recording or makes recordings start automatically, so
     /// a plain call from an agent run, or from code a run left behind to act after it, can't.
-    /// Invariant: recordings start automatically only when the first configuration of the Revit
-    /// session says so, or the user confirmed it in a Revit prompt; see <see cref="Configure"/>.
+    /// Invariant: recordings start automatically only when the config says so and the user
+    /// confirmed it in a Revit prompt; see <see cref="Configure"/>.
     /// Warning: this is a consent step, not a sandbox. Code in Revit's process can reach
     /// non-public state through reflection.
     /// Invariant: at most one recording is active per Revit process.

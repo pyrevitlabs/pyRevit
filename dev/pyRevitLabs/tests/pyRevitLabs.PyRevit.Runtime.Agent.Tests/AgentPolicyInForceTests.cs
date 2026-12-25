@@ -8,7 +8,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static bool Accept(AgentPolicy inForce, AgentPolicy configured) => true;
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void ALooserPolicyOnTheFirstReadNeedsConfirmingLikeAnyOther() {
             var declined = new AgentPolicyInForce();
             var accepted = new AgentPolicyInForce();

@@ -126,8 +126,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// user adds, only for a caller that presents the user's grant. It raises
     /// <see cref="GrantRefused"/> for any other caller and <see cref="Resumed"/> for every
     /// resume, so neither happens unseen.</item>
-    /// <item>A tracker given a confirmation makes sessions start automatically only when its
-    /// first start mode says so, or the confirmation says yes.</item>
+    /// <item>A tracker given a confirmation makes sessions start automatically only when the
+    /// confirmation says yes, for the first start mode too.</item>
     /// </list>
     /// Documents are opaque references; callers decide what counts as the same document.
     /// Every member but <see cref="SetStartMode"/> is safe to call from any thread. Events are
@@ -159,8 +159,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// when the tracker isn't connected to the agent panel and needs none.
         /// </param>
         /// <param name="confirmAutomaticStart">
-        /// Asks the user whether sessions may start automatically, when the start mode loosens
-        /// after the first one; null when no confirmation is needed.
+        /// Asks the user whether sessions may start automatically, when the start mode loosens,
+        /// the first one included; null when no confirmation is needed.
         /// </param>
         public AgentSessionTracker(AgentUserGrant.Issuer grants = null, Func<bool> confirmAutomaticStart = null) {
             this.grants = grants;

@@ -10,7 +10,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static bool NeverAsked(bool inForce, bool configured) => throw new Xunit.Sdk.XunitException("asked");
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void RecklessOnTheFirstReadNeedsConfirmingLikeAnyOther() {
             var declined = new AgentRecklessInForce();
             var accepted = new AgentRecklessInForce();

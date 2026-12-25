@@ -300,7 +300,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(1, resumed);
         }
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void AnAutomaticStartModeOnTheFirstReadNeedsTheConfirmation() {
             var asked = 0;
             var first = new AgentSessionTracker(null, () => {
