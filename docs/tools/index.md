@@ -19,3 +19,4 @@ Guides for the tools that ship with pyRevit.
 - [Wipe Model Components](wipe-model-components.md)
 - [FamSlide](famslide.md)
 - [Load and Save Families](load-and-save-families.md)
+- [Export and Import Family Config](family-config.md)

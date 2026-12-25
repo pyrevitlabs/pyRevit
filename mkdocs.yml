@@ -137,6 +137,7 @@ nav:
     - Wipe Model Components: tools/wipe-model-components.md
     - FamSlide: tools/famslide.md
     - Load and Save Families: tools/load-and-save-families.md
+    - Export and Import Family Config: tools/family-config.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md
