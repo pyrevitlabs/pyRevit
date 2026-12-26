@@ -1,6 +1,6 @@
 """Regression tests for the bounding box of the DirectContext3D server wrapper.
 
-Revit throws inside ``getBoundingBox`` when a registered server returns ``None``,
+The bug is described in pull request #4607; it has no issue. Revit throws inside ``getBoundingBox`` when a registered server returns ``None``,
 so a server with nothing to draw has to return an empty outline.
 """
 
