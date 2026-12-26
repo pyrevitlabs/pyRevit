@@ -8,6 +8,9 @@ using System.Windows.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using PyRevitLabs.PyRevit.Renderer;
+using pyRevitLabs.NLog;
+using pyRevitLabs.NLog.Config;
+using pyRevitLabs.NLog.Targets;
 using pyRevitLabs.PyRevit.Runtime.Shared;
 
 namespace PyRevitLabs.PyRevit.Renderer.Tests {
@@ -63,6 +66,34 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
                 Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
                 Assert.IsTrue(renderer.IsViewLost);
             });
+        }
+
+        /// <summary>
+        /// The log would blame a view of a window that is gone: the wait for an idle host can take
+        /// as long as the script.
+        /// </summary>
+        [TestMethod]
+        public void View_IsNotReportedLost_WhenTheWindowIsClosedBeforeTheHostIsIdle() {
+            var errors = new MemoryTarget("errors") { Layout = "${message}" };
+            var configuration = new LoggingConfiguration();
+            configuration.AddRule(LogLevel.Error, LogLevel.Fatal, errors);
+            var previous = LogManager.Configuration;
+            LogManager.Configuration = configuration;
+            try {
+                RunWithStartError(InvalidState, renderer => {
+                    renderer.EnsureReady(() => "about:blank");
+                    SkipWithoutRuntime(renderer);
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+                    renderer.Dispose();
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
+
+                    Assert.AreEqual(string.Empty, string.Join(" | ", errors.Logs));
+                });
+            }
+            finally {
+                LogManager.Configuration = previous;
+            }
         }
 
         /// <summary>Any other error of the control is still a start-up failure.</summary>

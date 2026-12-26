@@ -429,6 +429,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             }
             catch (InvalidOperationException ex) when (!_coreReady && IsClosedController(ex)) {
                 await _dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                if (_disposed)
+                    return;
                 RecordViewLoss(
                     "the browser closed it before it came up, as it does when the UI thread is busy "
                     + "for more than a minute. " + ex.Message);
