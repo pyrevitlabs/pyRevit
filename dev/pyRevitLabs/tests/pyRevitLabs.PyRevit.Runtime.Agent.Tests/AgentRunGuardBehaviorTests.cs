@@ -1419,7 +1419,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     [Trait("Level", "Unit")]
     public class AgentRunGuardHandlerErrorTests {
         /// <summary>
-        /// A <c>Closed</c> handler that raised while a run closed its window ended the Revit process.
+        /// Regression for pyrevitlabs/pyRevit#4610: a <c>Closed</c> handler that raised while a run
+        /// closed its window ended the Revit process.
         /// </summary>
         [Fact]
         [Trait("Purpose", "Regression")]
