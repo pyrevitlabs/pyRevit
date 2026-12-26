@@ -13,6 +13,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 
 REPO_ROOT = str(Path(__file__).resolve().parents[4])
 EVENTS_PATH = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "revit", "events.py")
@@ -648,6 +650,7 @@ class ExecuteInRevitContextTests(unittest.TestCase):
         self.assertEqual(["ExternalEvent error: boom"], self.logger.errors)
         self.assertEqual([True], self.logger.exc_infos)
 
+    @pytest.mark.regression
     def test_failing_callback_is_printed_to_the_scheduling_output(self):
         """The output window is opened before the error is logged (#4381)."""
         printed = []

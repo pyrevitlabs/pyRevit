@@ -12,6 +12,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest import mock
 
+import pytest
+
 
 FORMS = Path(__file__).resolve().parents[4] / "pyrevitlib" / "pyrevit" / "forms"
 
@@ -247,6 +249,7 @@ class CommandSwitchTitleTests(unittest.TestCase):
         """A ``title=`` passed to ``show`` is the window title."""
         self.assertEqual("CAD Audit", self._title("CAD Audit"))
 
+    @pytest.mark.regression
     def test_missing_title_defaults_to_the_command_title(self):
         """Without a title the window shows the button title (issue #4381)."""
         self.assertEqual("Raum prüfen", self._title(None, "Raum prüfen"))

@@ -216,6 +216,7 @@ public class ScriptConsoleSourceTests {
 
     /// <summary>Reading the closed state must not open the replacement window that would hide it (#4381).</summary>
     [Fact]
+    [Trait("Purpose", "Regression")]
     public void ScriptOutput_IsClosedByUser_DoesNotCreateAWindow() {
         var output = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptOutput.cs"));
         Assert.Contains("public bool is_closed_by_user => _replacedClosedWindow || IsWindowClosed;", output);

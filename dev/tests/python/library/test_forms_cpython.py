@@ -20,6 +20,8 @@ import unittest
 from unittest import mock
 from xml.dom import minidom
 
+import pytest
+
 
 FORMS = Path(__file__).resolve().parents[4] / "pyrevitlib" / "pyrevit" / "forms"
 
@@ -142,6 +144,7 @@ class XamlPreparationTests(unittest.TestCase):
         self.assertEqual([], audit["unsupported"])
         self.assertEqual([], audit["template_direct"])
 
+    @pytest.mark.regression
     def test_xaml_keys_and_names_are_not_taken_for_handlers(self):
         """A string key that matches a function name is no handler (issue #4381)."""
         with tempfile.TemporaryDirectory() as temp_dir:

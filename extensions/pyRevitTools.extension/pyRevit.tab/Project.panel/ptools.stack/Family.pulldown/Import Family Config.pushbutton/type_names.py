@@ -4,7 +4,9 @@
 Revit 2022 and earlier name types and groups as `ParameterType` and
 `BuiltInParameterGroup` members; Revit 2023 and later identify them with
 ForgeTypeId strings. The two are matched through the member names of
-`SpecTypeId` and `GroupTypeId`, with aliases where Revit's names differ.
+`SpecTypeId` and `GroupTypeId`, with aliases where Revit's names differ. Revit
+2021 has no `GroupTypeId` and no `SpecTypeId` members for text, integer, yes/no
+and reference types, so there the name is read from the id itself.
 
 Every `ids` argument maps a normalized member name to its ForgeTypeId string.
 """
@@ -67,6 +69,14 @@ GROUP_ALIASES = {
     "PG_CURTAIN_MULLION_2": "CurtainMullionn2",
     "PG_PROFILE_1": "Profilen1",
     "PG_PROFILE_2": "Profilen2",
+    "PG_TERMINTATION": "Termination",
+}
+
+ID_NAME_ALIASES = {
+    "dimensions": "Geometry",
+    "spec.bool": "YesNo",
+    "spec.int64": "Integer",
+    "spec.string": "Text",
 }
 
 GROUP_PREFIX = "PG_"
@@ -101,6 +111,11 @@ def group_id(builtin_group_name, ids):
     return ids.get(normalize(member))
 
 
+def _ids_named_by(type_id):
+    name = _without_version(type_id).rsplit(":", 1)[-1]
+    return {normalize(ID_NAME_ALIASES.get(name, name)): type_id}
+
+
 def legacy_name(type_id, legacy_names, ids, to_id):
     """Return the legacy name that stands for a ForgeTypeId string, or None.
 
@@ -114,8 +129,9 @@ def legacy_name(type_id, legacy_names, ids, to_id):
         to_id (callable): `spec_id` or `group_id`.
     """
     wanted = _without_version(type_id)
-    for name in legacy_names:
-        found = to_id(name, ids)
-        if found and _without_version(found) == wanted:
-            return name
+    for candidates in (ids, _ids_named_by(type_id)):
+        for name in legacy_names:
+            found = to_id(name, candidates)
+            if found and _without_version(found) == wanted:
+                return name
     return None

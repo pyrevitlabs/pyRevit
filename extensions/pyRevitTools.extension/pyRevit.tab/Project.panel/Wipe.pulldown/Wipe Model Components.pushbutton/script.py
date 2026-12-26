@@ -87,18 +87,29 @@ def print_failures(failures):
 
 
 def confirm_elements(title, elements):
-    """Return the elements the user keeps checked, or None when cancelled."""
-    items = [
-        forms.TemplateListItem(element, checked=True, name_attr="Name")
-        for element in elements
-    ]
-    return forms.SelectFromList.show(
-        sorted(items, key=lambda item: item.name.lower()),
+    """Return the elements the user keeps checked, or None when cancelled.
+
+    Important:
+        `SelectFromList` also returns highlighted rows, so the checkboxes decide
+        what is deleted, not its result.
+    """
+    items = sorted(
+        (
+            forms.TemplateListItem(element, checked=True, name_attr="Name")
+            for element in elements
+        ),
+        key=lambda item: item.name.lower(),
+    )
+    confirmed = forms.SelectFromList.show(
+        items,
         title=title,
         width=500,
         button_name=_t("button_delete_checked"),
         multiselect=True,
     )
+    if confirmed is None:
+        return None
+    return [item.item for item in items if item.state]
 
 
 def run_option(option):
