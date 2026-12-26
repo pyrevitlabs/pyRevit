@@ -28,6 +28,7 @@ internal sealed class InterpreterLifecycleRecord {
     public required string? NamespaceRules { get; init; }
     public required string? MinusOneHashCodes { get; init; }
     public required string? ClrModuleResync { get; init; }
+    public required IReadOnlyDictionary<string, bool?> ScriptExits { get; init; }
     public required bool? DecoderLookupLetOtherThreadsConvert { get; init; }
     public required IReadOnlyDictionary<string, string> ScriptOutputConversions { get; init; }
 }
@@ -474,6 +475,7 @@ internal static class InterpreterLifecycleProbe {
         string? namespaceRules = Run(NamespaceRulesProbe, "__import__('sys').pyrevit_namespace_rules");
         string? minusOneHashes = Run(MinusOneHashProbe, "__import__('sys').pyrevit_minus_one_hash");
         string? clrModuleResync = Run(ClrModuleResyncProbe, "__import__('sys').pyrevit_clr_resync");
+        IReadOnlyDictionary<string, bool?> scriptExits = ObserveScriptExits();
         bool? decoderLookup = ObserveDecoderLookup();
         IReadOnlyDictionary<string, string> conversions = ScriptOutputConversionProbe.Observe();
 
@@ -526,9 +528,34 @@ internal static class InterpreterLifecycleProbe {
             NamespaceRules = namespaceRules,
             MinusOneHashCodes = minusOneHashes,
             ClrModuleResync = clrModuleResync,
+            ScriptExits = scriptExits,
             DecoderLookupLetOtherThreadsConvert = decoderLookup,
             ScriptOutputConversions = conversions,
         };
+    }
+
+    private static IReadOnlyDictionary<string, bool?> ObserveScriptExits() {
+        using Py.GILState gil = Py.GIL();
+        return new[] {
+            "import sys; sys.exit()",
+            "import sys; sys.exit(3)",
+            "import sys; sys.exit('No sheet')",
+            "raise type('Stop', (SystemExit,), {})()",
+            "raise ValueError('SystemExit')",
+            "raise KeyboardInterrupt()",
+            "pass",
+        }.ToDictionary(script => script, IsSystemExit);
+    }
+
+    private static bool? IsSystemExit(string script) {
+        using PyModule scope = Py.CreateScope("pyrevit_exit_probe");
+        try {
+            scope.Exec(script);
+            return null;
+        }
+        catch (PythonException ex) {
+            return CPythonExit.IsSystemExit(ex);
+        }
     }
 
     private static bool? ObserveDecoderLookup() {

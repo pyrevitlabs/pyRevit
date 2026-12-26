@@ -218,6 +218,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 try {
                     scope.Exec(scriptContents);
                 }
+                catch (PythonException cpyex) when (CPythonExit.IsSystemExit(cpyex)) {
+                    result = ScriptExecutorResultCodes.SysExited;
+                }
                 catch (PythonException cpyex) {
                     string cleanedPyTraceback = string.Empty;
                     string pyNetTraceback = string.Empty;
