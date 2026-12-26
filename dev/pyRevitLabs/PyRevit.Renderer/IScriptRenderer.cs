@@ -85,8 +85,9 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// False when the renderer cannot deliver messages, including while the
         /// core is starting or a navigation is pending, since navigation discards
         /// messages posted to the outgoing page, and while the browser shows its
-        /// error page. On another thread than the owner's, true means the message
-        /// is queued: it is dropped if its page is replaced before it is sent.
+        /// error page. True means the message is sent or queued. It is queued on
+        /// another thread than the owner's, and while the page itself navigates
+        /// away; if the page is replaced before it is sent, it is dropped.
         /// </returns>
         bool PostMessage(string json);
 

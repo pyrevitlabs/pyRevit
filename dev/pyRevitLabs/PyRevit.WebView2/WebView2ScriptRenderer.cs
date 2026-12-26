@@ -235,13 +235,13 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             if (!CanReceiveMessages || string.IsNullOrEmpty(json))
                 return false;
             if (_dispatcher.CheckAccess())
-                return SendMessage(json);
+                return SendMessageTo(page, json);
             _dispatcher.BeginInvoke(new Action(() => SendMessageTo(page, json)));
             return true;
         }
 
         private bool CanReceiveMessages {
-            get { return !_disposed && IsDocumentReady && !_showsErrorPage && !_pageIsBeingReplaced; }
+            get { return !_disposed && IsDocumentReady && !_showsErrorPage; }
         }
 
         /// <inheritdoc />
@@ -738,13 +738,15 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 MessageReceived?.Invoke(this, args);
         }
 
-        private void SendMessageTo(int page, string json) {
-            if (_disposed || page != _loadedPages)
+        private bool SendMessageTo(int page, string json) {
+            if (_disposed || page != _loadedPages) {
                 ScriptRendererLog.Debug("dropped a queued message because its page is gone");
-            else if (CanReceiveMessages)
-                SendMessage(json);
-            else
-                _heldMessages.Add(() => SendMessage(json));
+                return false;
+            }
+            if (IsDocumentReady && !_pageIsBeingReplaced)
+                return SendMessage(json);
+            _heldMessages.Add(() => SendMessage(json));
+            return true;
         }
 
         private bool SendMessage(string json) {

@@ -136,7 +136,7 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
         }
 
         [TestMethod]
-        public void PostMessage_ReturnsFalse_WhileThePageNavigatesItself() {
+        public void PostMessage_IsNotDelivered_WhenThePageNavigatesItselfAway() {
             WithRenderer((renderer, received, folder) => {
                 using (var server = new SlowPageServer(PageHtml("B"), 1000)) {
                     renderer.Navigate(WritePage(folder, "A"));
@@ -145,12 +145,36 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
                     renderer.PostScript("location.href = '" + server.Url + "';");
                     PumpUntil(() => server.Requested);
 
-                    Assert.IsFalse(renderer.PostMessage("1"));
-                    Assert.IsFalse(Task.Run(() => renderer.PostMessage("1")).Result);
+                    renderer.PostMessage("1");
+                    Task.Run(() => renderer.PostMessage("1")).Wait();
 
                     PumpUntil(() => received.Contains("loaded:B") && renderer.IsDocumentReady);
                     Assert.IsTrue(renderer.PostMessage("2"));
                     PumpUntil(() => received.Contains("B got 2"));
+                    CollectionAssert.DoesNotContain(received, "A got 1");
+                    CollectionAssert.DoesNotContain(received, "B got 1");
+                }
+            });
+        }
+
+        /// <summary>
+        /// The page may still wait for the answer to a request: a download, for example, starts as
+        /// a navigation and leaves the page in place.
+        /// </summary>
+        [TestMethod]
+        public void PostMessage_IsDeliveredLate_WhenThePageStaysAfterNavigatingItself() {
+            WithRenderer((renderer, received, folder) => {
+                using (var server = new SlowPageServer(null, 1000)) {
+                    renderer.Navigate(WritePage(folder, "A"));
+                    PumpUntil(() => received.Contains("loaded:A") && renderer.IsDocumentReady);
+
+                    renderer.PostScript("location.href = '" + server.Url + "';");
+                    PumpUntil(() => server.Requested);
+
+                    Assert.IsTrue(renderer.PostMessage("1"));
+                    Assert.IsTrue(Task.Run(() => renderer.PostMessage("2")).Result);
+
+                    PumpUntil(() => received.Contains("A got 1") && received.Contains("A got 2"));
                 }
             });
         }
