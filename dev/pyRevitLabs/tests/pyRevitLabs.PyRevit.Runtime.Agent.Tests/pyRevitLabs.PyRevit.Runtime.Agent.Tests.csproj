@@ -47,6 +47,8 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentLogDetails.cs" Link="Sources\AgentLogDetails.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentLogViewModel.cs" Link="Sources\AgentLogViewModel.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentAwareness.cs" Link="Sources\AgentAwareness.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentChangeLedger.cs" Link="Sources\AgentChangeLedger.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentChangesViewModel.cs" Link="Sources\AgentChangesViewModel.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRunRequest.cs" Link="Sources\AgentRunRequest.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentDispatcher.cs" Link="Sources\AgentDispatcher.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRunTimings.cs" Link="Sources\AgentRunTimings.cs"/>

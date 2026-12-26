@@ -103,6 +103,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         void StopRecording(Action<string> onError);
 
         void DeclineRecording();
+
+        /// <summary>The changes of every tracked document.</summary>
+        IList<AgentDocumentChanges> Changes { get; }
+
+        /// <summary>
+        /// Opens the view, or selects and zooms to the element, with <paramref name="id"/> in the
+        /// document with <paramref name="documentKey"/>, which must be active. A failure is
+        /// reported through <paramref name="onError"/> on the UI thread.
+        /// </summary>
+        void OpenChangedElement(string documentKey, long id, Action<string> onError);
     }
 
     /// <summary>
@@ -244,6 +254,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly AgentLogText strings;
         private string errorText;
         private HashSet<string> chosenKeys;
+        private bool isChangesShown;
 
         public AgentPanelViewModel(IAgentPanelBackend backend, Func<string, string> text) {
             this.backend = backend;
@@ -263,6 +274,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             StopRecordingCommand = new AgentPanelCommand(() => Post(backend.StopRecording));
             DeclineRecordingCommand = new AgentPanelCommand(() => Act(backend.DeclineRecording));
             Log = new AgentLogViewModel(text, ShowElement, new AgentLogImages(backend.LoadThumbnail, OpenImage));
+            Changes = new AgentChangesViewModel(
+                text, (documentKey, id) => Post(onError => backend.OpenChangedElement(documentKey, id, onError)));
             Refresh();
         }
 
@@ -366,6 +379,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public AgentLogViewModel Log { get; }
 
+        public AgentChangesViewModel Changes { get; }
+
+        /// <summary>Which of the two tabs below the session shows: the activity log or the changes.</summary>
+        public bool IsActivityShown {
+            get => !isChangesShown;
+            set => ShowTab(value, changes: false);
+        }
+
+        public bool IsChangesShown {
+            get => isChangesShown;
+            set => ShowTab(value, changes: true);
+        }
+
         public void Refresh() {
             var session = backend.Session ?? new JObject();
             var running = backend.HostRunning;
@@ -408,7 +434,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             DescribeLast(activity?.Last);
             DescribeWaiting(activity);
             Log.Update(activity?.History ?? new AgentRequestRecord[0]);
+            Changes.Update(backend.Changes);
 
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        }
+
+        private void ShowTab(bool chosen, bool changes) {
+            if (!chosen || isChangesShown == changes)
+                return;
+            isChangesShown = changes;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         }
 

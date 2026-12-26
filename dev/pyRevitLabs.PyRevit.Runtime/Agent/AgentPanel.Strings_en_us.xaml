@@ -113,4 +113,36 @@
     <system:String x:Key="AgentPanel.Log.RunFolder">Run record: {0}</system:String>
 
     <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
+
+    <system:String x:Key="AgentPanel.Changes.Title">Changes</system:String>
+    <system:String x:Key="AgentPanel.Changes.Filter.All">All</system:String>
+    <system:String x:Key="AgentPanel.Changes.Filter.Agent">Agent</system:String>
+    <system:String x:Key="AgentPanel.Changes.Filter.User">You</system:String>
+    <system:String x:Key="AgentPanel.Changes.Empty">Nothing to list yet. A document's changes are listed from the moment it joins a session.</system:String>
+    <system:String x:Key="AgentPanel.Changes.Since.Joined">since it joined a session at {0}</system:String>
+    <system:String x:Key="AgentPanel.Changes.Since.Saved">since last save (last saved {0})</system:String>
+    <system:String x:Key="AgentPanel.Changes.Since.Synchronized">since last sync (synchronized {0})</system:String>
+    <system:String x:Key="AgentPanel.Changes.Counts">{0} added, {1} modified, {2} deleted {3}</system:String>
+    <system:String x:Key="AgentPanel.Changes.None.All">No changes {0}</system:String>
+    <system:String x:Key="AgentPanel.Changes.None.Agent">The agent has changed nothing {0}</system:String>
+    <system:String x:Key="AgentPanel.Changes.None.User">You have changed nothing {0}</system:String>
+    <system:String x:Key="AgentPanel.Changes.AgentNothing">The agent has changed nothing in it.</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.Header">{0} ({1})</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.Views">Views</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.Sheets">Sheets</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.Schedules">Schedules</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.FamiliesAndTypes">Families and types</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.Other">Other</system:String>
+    <system:String x:Key="AgentPanel.Changes.Group.SideEffects">Also changed by Revit</system:String>
+    <system:String x:Key="AgentPanel.Changes.More">and {0} more</system:String>
+    <system:String x:Key="AgentPanel.Changes.Unnamed">Element {0}</system:String>
+    <system:String x:Key="AgentPanel.Changes.Status.Added">A</system:String>
+    <system:String x:Key="AgentPanel.Changes.Status.Modified">M</system:String>
+    <system:String x:Key="AgentPanel.Changes.Status.Deleted">D</system:String>
+    <system:String x:Key="AgentPanel.Changes.StatusName.Added">Added</system:String>
+    <system:String x:Key="AgentPanel.Changes.StatusName.Modified">Modified</system:String>
+    <system:String x:Key="AgentPanel.Changes.StatusName.Deleted">Deleted</system:String>
+    <system:String x:Key="AgentPanel.Changes.By.Agent">agent</system:String>
+    <system:String x:Key="AgentPanel.Changes.By.User">you</system:String>
+    <system:String x:Key="AgentPanel.Changes.By.Both">agent and you</system:String>
 </ResourceDictionary>

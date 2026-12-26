@@ -283,6 +283,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             public void DeclineRecording() {
             }
+
+            public IList<AgentDocumentChanges> Changes { get; } = new List<AgentDocumentChanges>();
+
+            public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
+            }
         }
     }
 }

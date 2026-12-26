@@ -18,6 +18,8 @@ using pyRevitLabs.Json.Linq;
 using pyRevitLabs.NLog;
 using pyRevitLabs.PyRevit;
 
+using DB = Autodesk.Revit.DB;
+
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
     /// The page Revit hosts in the agent pane. Builds its view the first time it is shown, so a
@@ -79,6 +81,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 AgentRecorder.Consent.Changed += QueueRefresh;
                 AgentHost.ConfigChanged += QueueRefresh;
                 AgentPanel.DocumentsChanged += QueueRefresh;
+                AgentChangeWatch.Ledger.Changed += QueueRefresh;
                 waitingTimer = new DispatcherTimer(WaitingRefreshInterval, DispatcherPriority.Background, (_, __) => Refresh(), Dispatcher);
                 new DispatcherTimer(
                     ConfigCheckInterval, DispatcherPriority.Background, (_, __) => AgentHost.RefreshConfigIfChanged(), Dispatcher);
@@ -211,6 +214,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         ? null
                         : $"Element {string.Join(", ", missing.Values<long>())} no longer exists in '{document}'.";
                 }
+            });
+        }
+
+        public IList<AgentDocumentChanges> Changes => AgentChangeWatch.Ledger.Snapshot();
+
+        public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
+            PostToRevit("show the element", onError, app => {
+                var doc = AgentDocuments.Keys.Find(documentKey);
+                if (doc == null)
+                    return "That document is no longer open.";
+                var uidoc = AgentDocuments.ActiveUIDocumentFor(app, doc);
+                if (uidoc == null)
+                    return $"Switch to '{doc.Title}' to show its elements.";
+                var element = doc.GetElement(AgentIds.FromValue(id));
+                if (element == null)
+                    return $"Element {id} no longer exists in '{doc.Title}'.";
+                if (element is DB.View view && !view.IsTemplate) {
+                    uidoc.RequestViewChange(view);
+                    return null;
+                }
+                var request = new AgentPresenter.Request { Action = "select", Zoom = !(element is DB.ElementType || element is DB.Family) };
+                request.Ids.Add(id);
+                using (var dialogs = new AgentDialogCapture(app))
+                    AgentPresenter.Show(app, doc, request, dialogs);
+                return null;
             });
         }
 

@@ -87,6 +87,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             AgentAwarenessWatch.Attach(app);
             var id = Tracker.Start(chosen.Select(SessionDocument), DateTime.UtcNow, grant);
             AgentAwarenessWatch.Restart(app);
+            AgentChangeWatch.Attach(app);
+            AgentChangeWatch.TrackSessionDocuments();
             return id;
         }
 
@@ -108,6 +110,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var added = SessionDocument(doc);
             if (Tracker.StartedAutomatically || !Tracker.AddDocument(added, byUser: true, grant))
                 throw new AgentException("already_in_session", $"'{doc.Title}' is already part of the agent session.");
+            AgentChangeWatch.TrackSessionDocuments();
             AgentAwarenessWatch.Awareness.RecordJoined(added.Key, added.Title);
             AgentHost.Activity.RecordAdded(added.Title, Tracker.CurrentSession, DateTime.UtcNow);
         }
@@ -241,6 +244,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     return null;
                 adopted.Add(new JObject { ["key"] = entry.Key, ["title"] = entry.Title });
             }
+            AgentChangeWatch.TrackSessionDocuments();
             return adopted;
         }
 
@@ -297,8 +301,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (Tracker.StartMode == AgentSessionStart.Auto && Tracker.State == AgentSessionState.Inactive) {
                 WatchDocuments(app.Application);
                 AgentAwarenessWatch.Attach(app);
-                if (Tracker.StartAutomatically(OpenDocuments(app.Application), DateTime.UtcNow))
+                if (Tracker.StartAutomatically(OpenDocuments(app.Application), DateTime.UtcNow)) {
                     AgentAwarenessWatch.Restart(app);
+                    AgentChangeWatch.Attach(app);
+                    AgentChangeWatch.TrackSessionDocuments();
+                }
             }
             foreach (var closed in Tracker.Documents.Where(entry => !IsOpen(entry.Document as Document)))
                 Leave(closed.Document as Document, closed);
@@ -419,8 +426,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (doc == null || doc.IsLinked || !Tracker.StartedAutomatically)
                 return;
             var joined = SessionDocument(doc);
-            if (Tracker.AddDocument(joined, byUser: false))
-                AgentAwarenessWatch.Awareness.RecordJoined(joined.Key, joined.Title);
+            if (!Tracker.AddDocument(joined, byUser: false))
+                return;
+            AgentChangeWatch.TrackSessionDocuments();
+            AgentAwarenessWatch.Awareness.RecordJoined(joined.Key, joined.Title);
         }
 
         private static void OnDocumentSavedAs(object sender, DocumentSavedAsEventArgs e) {

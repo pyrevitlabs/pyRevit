@@ -37,6 +37,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private static readonly Dictionary<string, string> NamesOtherThanTheVisibleText = new Dictionary<string, string> {
             ["AgentPanel.Documents.Choose"] = "joins the document title and note, which the checkbox shows as two runs of one TextBlock",
             ["AgentPanel.Log.Entry"] = "adds the row's expanded or collapsed state to its title",
+            ["AgentPanel.Changes.Group"] = "adds the group's expanded or collapsed state to its header",
         };
 
         private static readonly Regex MarkupName = new Regex(@"^\{(DynamicResource|Binding)\s+[^\s{}]+\s*\}$");
@@ -128,6 +129,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                     ChoiceDocuments = { new AgentPanelDocumentRow("doc-a", "Tower.rvt", "(active)"), new AgentPanelDocumentRow("doc-b", "Annex.rvt", null) },
                     SessionDocuments = { new AgentPanelDocumentRow("doc-a", "Tower.rvt", null), new AgentPanelDocumentRow("doc-b", "Annex.rvt", null) },
                     Log = log,
+                    Changes = RenderedChanges(strings),
                 };
 
                 var controls = Render(strings, data);
@@ -144,8 +146,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.Equal(
                     new[] { ("AgentPanel.Log.Element." + second.Id + ".101", "Walls 101"), ("AgentPanel.Log.Element." + first.Id + ".101", "Walls 101") },
                     controls.Where(control => control.Id.StartsWith("AgentPanel.Log.Element.", StringComparison.Ordinal)));
+                Assert.Equal(
+                    new[] { ("AgentPanel.Changes.Group.doc-a.Walls", "Walls (1) (expanded)"), ("AgentPanel.Changes.Group.doc-b.Walls", "Walls (1) (expanded)") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Changes.Group.", StringComparison.Ordinal)));
+                Assert.Equal(
+                    new[] { ("AgentPanel.Changes.Element.doc-a.101", "Basic Wall"), ("AgentPanel.Changes.Element.doc-b.101", "Basic Wall") },
+                    controls.Where(control => control.Id.StartsWith("AgentPanel.Changes.Element.", StringComparison.Ordinal)));
                 Assert.Empty(controls.Where(control => control.Id.Length > 0).GroupBy(control => control.Id).Where(group => group.Count() > 1));
             });
+        }
+
+        private static AgentChangesViewModel RenderedChanges(ResourceDictionary strings) {
+            var changes = new AgentChangesViewModel(key => strings[key] as string, (_, _) => { });
+            changes.Update(new[] { "doc-a", "doc-b" }.Select(key => new AgentDocumentChanges(
+                key, key + ".rvt", AgentBaselineCause.Joined, new DateTime(2026, 10, 5, 14, 5, 30, DateTimeKind.Utc),
+                new[] {
+                    new AgentChangedElement(
+                        101, AgentChangeStatus.Added, AgentChangeSource.Agent, false,
+                        new AgentElementInfo(AgentElementKind.Element, "Walls", "Basic Wall")),
+                })).ToList());
+            return changes;
         }
 
         private static AgentLogViewModel RenderedLog(ResourceDictionary strings, out AgentLogEntryViewModel first, out AgentLogEntryViewModel second) {
@@ -182,6 +202,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             public List<AgentPanelDocumentRow> ChoiceDocuments { get; } = new List<AgentPanelDocumentRow>();
             public List<AgentPanelDocumentRow> SessionDocuments { get; } = new List<AgentPanelDocumentRow>();
             public AgentLogViewModel Log { get; set; }
+            public AgentChangesViewModel Changes { get; set; }
         }
 
         private static IEnumerable<XElement> Controls() {

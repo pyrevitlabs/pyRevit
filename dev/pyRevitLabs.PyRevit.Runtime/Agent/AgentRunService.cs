@@ -406,6 +406,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     }
                 }
                 timings.Lap("guard_release");
+                AgentChangeWatch.RecordRun("Agent: " + request.Title, guard.ChangesLeftInModels);
                 if (guard.RollbackFailed) {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
