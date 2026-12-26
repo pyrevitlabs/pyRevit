@@ -46,8 +46,18 @@ namespace pyRevitLabs.Common {
             return OSVersionInfo.GetOSVersionInfo().FullName;
         }
 
-        public static Version GetInstalledDotNetVersion() {
-            return DotNetVersion.GetVersion();
+        /// <summary>
+        /// The highest installed .NET Framework (4.5 or later) version, or null when the registry reports none.
+        /// </summary>
+        public static Version GetInstalledDotNetFrameworkVersion() {
+            return DotNetVersion.GetFrameworkVersion();
+        }
+
+        /// <summary>
+        /// The highest modern .NET runtime version the dotnet CLI lists, or null when no dotnet CLI is found.
+        /// </summary>
+        public static Version GetInstalledDotNetRuntimeVersion() {
+            return DotNetVersion.GetDotNetCliVersion();
         }
 
         public static List<string> GetInstalledDotnetTargetPacks() {
@@ -62,16 +72,20 @@ namespace pyRevitLabs.Common {
             return targetPackPaths;
         }
 
-        public static List<string> GetInstalledDotnetCoreTargetPacks() {
-            var targetPackPaths = new List<string>();
-            var frameworkPath = Path.Combine(
+        /// <summary>
+        /// The install folders of the .NET SDKs under Program Files.
+        /// </summary>
+        /// <exception cref="DirectoryNotFoundException">No SDK is installed.</exception>
+        public static List<string> GetInstalledDotnetSdks() {
+            var sdkPaths = new List<string>();
+            var sdkRootPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 @"dotnet\sdk"
                 );
-            foreach (string path in Directory.GetDirectories(frameworkPath))
+            foreach (string path in Directory.GetDirectories(sdkRootPath))
                 if (Regex.Match(Path.GetFileName(path), @"\d\..+").Success)
-                    targetPackPaths.Add(path);
-            return targetPackPaths;
+                    sdkPaths.Add(path);
+            return sdkPaths;
         }
 
         public static string GetExecutingUserName() {
