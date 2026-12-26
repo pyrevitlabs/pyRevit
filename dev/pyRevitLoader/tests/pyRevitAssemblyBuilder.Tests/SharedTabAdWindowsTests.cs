@@ -4,7 +4,9 @@ using System.Threading;
 using Autodesk.Windows;
 using NUnit.Framework;
 using pyRevitAssemblyBuilder.UIManager;
+using pyRevitAssemblyBuilder.UIManager.Panels;
 using pyRevitLoader.Tests.TestSupport;
+using Brushes = System.Windows.Media.Brushes;
 
 namespace pyRevitExtensionParserTest
 {
@@ -119,6 +121,28 @@ namespace pyRevitExtensionParserTest
             Assert.That(removed.IsVisible, Is.False);
             Assert.That(kept.IsVisible, Is.True);
             Assert.That(kept.Source.Items.Select(item => item.IsVisible), Is.EqualTo(new[] { true, false }));
+        }
+
+        [Test]
+        public void Reload_ClearsTheColors_OfItsOwnPanelsOnly()
+        {
+            var vendor = AddPanel("CustomCtrl_%Modify%Vendor", "Vendor");
+            var own = AddOwnPanel("Tools");
+            vendor.CustomPanelBackground = own.CustomPanelBackground = Brushes.Red;
+
+            new RibbonScanner(new MockLogger()).ResetPanelBackgrounds();
+
+            Assert.That(vendor.CustomPanelBackground, Is.SameAs(Brushes.Red));
+            Assert.That(own.CustomPanelBackground, Is.Null);
+        }
+
+        [Test]
+        public void FindTab_PrefersTheId_OverAnEarlierTabWithThatTitle()
+        {
+            var titled = new RibbonTab { Id = "Vendor", Title = "Modify" };
+
+            Assert.That(PanelStyleManager.FindTab(new[] { titled, _tab }, "Modify"), Is.SameAs(_tab));
+            Assert.That(PanelStyleManager.FindTab(new[] { titled }, "modify"), Is.SameAs(titled));
         }
 
         private static void Reload(System.Action<RibbonScanner> build)
