@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -338,10 +339,11 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
             });
         }
 
-        private static void PumpUntil(Func<bool> condition) {
+        private static void PumpUntil(
+                Func<bool> condition, [CallerArgumentExpression(nameof(condition))] string awaited = null) {
             var deadline = DateTime.UtcNow.AddSeconds(30);
             while (!condition()) {
-                Assert.IsTrue(DateTime.UtcNow < deadline, "The page did not get there in 30 seconds.");
+                Assert.IsTrue(DateTime.UtcNow < deadline, "Still waiting after 30 seconds: " + awaited);
                 PumpFor(20);
             }
         }
@@ -381,6 +383,10 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
         /// Serves one page after a delay, which keeps the navigation to it pending. Without a page
         /// it answers 204 No Content.
         /// </summary>
+        /// <remarks>
+        /// A browser may open a spare connection and drop it unused. Each connection is answered on
+        /// its own, so that does not count as the request or keep the real one waiting.
+        /// </remarks>
         private sealed class SlowPageServer : IDisposable {
             private readonly TcpListener _listener = new TcpListener(IPAddress.Loopback, 0);
             private volatile bool _requested;
@@ -388,7 +394,7 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
             internal SlowPageServer(string html, int delayMilliseconds) {
                 _listener.Start();
                 Url = "http://localhost:" + ((IPEndPoint)_listener.LocalEndpoint).Port + "/";
-                var serving = ServeAsync(
+                var accepting = AcceptAsync(
                     html == null ? "204 No Content" : "200 OK",
                     Encoding.UTF8.GetBytes(html ?? string.Empty),
                     delayMilliseconds);
@@ -398,24 +404,34 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
 
             internal bool Requested { get { return _requested; } }
 
-            private async Task ServeAsync(string status, byte[] body, int delayMilliseconds) {
+            private async Task AcceptAsync(string status, byte[] body, int delayMilliseconds) {
                 try {
                     while (true) {
-                        using (var client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false))
-                        using (var stream = client.GetStream()) {
-                            await stream.ReadAsync(new byte[8192], 0, 8192).ConfigureAwait(false);
-                            _requested = true;
-                            await Task.Delay(delayMilliseconds).ConfigureAwait(false);
-                            var head = Encoding.ASCII.GetBytes(
-                                "HTTP/1.1 " + status
-                                + "\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: "
-                                + body.Length + "\r\n\r\n");
-                            await stream.WriteAsync(head, 0, head.Length).ConfigureAwait(false);
-                            await stream.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
-                        }
+                        var client = await _listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                        var answering = AnswerAsync(client, status, body, delayMilliseconds);
                     }
                 }
-                catch (Exception ex) when (ex is ObjectDisposedException || ex is SocketException || ex is IOException) {
+                catch (Exception ex) when (ex is ObjectDisposedException || ex is SocketException) {
+                }
+            }
+
+            private async Task AnswerAsync(TcpClient client, string status, byte[] body, int delayMilliseconds) {
+                using (client) {
+                    try {
+                        var stream = client.GetStream();
+                        if (await stream.ReadAsync(new byte[8192], 0, 8192).ConfigureAwait(false) == 0)
+                            return;
+                        _requested = true;
+                        await Task.Delay(delayMilliseconds).ConfigureAwait(false);
+                        var head = Encoding.ASCII.GetBytes(
+                            "HTTP/1.1 " + status
+                            + "\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: "
+                            + body.Length + "\r\n\r\n");
+                        await stream.WriteAsync(head, 0, head.Length).ConfigureAwait(false);
+                        await stream.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is InvalidOperationException) {
+                    }
                 }
             }
 
