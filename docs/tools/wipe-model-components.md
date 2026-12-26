@@ -49,7 +49,7 @@ The view options always keep the views that are open in Revit, view templates, t
 | Option | What it removes |
 |---|---|
 | **Remove (and Explode) All Groups** | Ungroups every group, then removes the model and detail group types. The members of the groups stay in the model. |
-| **Remove All External Links** | The Revit and CAD link types the saved model file lists, with their instances. |
+| **Remove All External Links** | The linked Revit models and CAD files, with their instances. CAD imports stay. |
 | **Remove All Rooms** | The rooms. |
 | **Remove All Areas** | The areas. |
 | **Remove All Room Separation Lines** | The room separation lines. |
@@ -68,19 +68,20 @@ The view options always keep the views that are open in Revit, view templates, t
 | **Remove All Filters** | The view filters and the saved selections. |
 | **Call Revit "Purge Unused" after completion** | Nothing. Revit opens its **Purge Unused** window once the other options have finished. |
 
+The two materials options and **Remove All Imported Line Patterns** match by name, and templates in other languages name these things differently. Before one of them deletes anything, a list shows the matched names with every entry checked. Uncheck what you want to keep, then click **Delete Checked**. Closing the list skips the option.
+
 ## The report
 
 The output window lists every option you checked, under its name, with one of these results:
 
 - **Removed *n* of *m* elements.** Revit removed *n* of the *m* elements the option found.
 - **Nothing to remove.** The option found nothing.
+- **Skipped, nothing was removed.** You closed the list of matched names, or unchecked every entry.
 - **Revit rolled this option back, nothing was removed.** See [Revit warnings and errors](#revit-warnings-and-errors).
 
 When Revit refuses to delete some elements, a table **Elements Revit could not remove** follows, with one row per error message. Click the count in the **Elements** column to select those elements.
 
 ![Report in the output window](../assets/tools/wipe-model-components/wipe-report.png)
-
-**Remove All External Links** needs a saved model, because it reads the links from the model file. In a model that was never saved, the report asks you to save the model and run the option again.
 
 If an option fails with an error, the report shows the error under that option, and the other options still run.
 

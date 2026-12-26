@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Wipe Options</sys:String>
     <sys:String x:Key="button_wipe">Wipe Model</sys:String>
+    <sys:String x:Key="button_delete_checked">Delete Checked</sys:String>
     <sys:String x:Key="transaction_wipe">Wipe Model Components</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Nothing to remove.</sys:String>
+    <sys:String x:Key="message_skipped">Skipped, nothing was removed.</sys:String>
     <sys:String x:Key="message_removed_count">Removed {0} of {1} elements.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit rolled this option back, nothing was removed.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">The external links are read from the saved model file. Save the model and run this option again.</sys:String>
     <sys:String x:Key="message_option_failed">This option failed, see the error above. The other options are not affected.</sys:String>
     <sys:String x:Key="message_purge_posted">Revit opens Purge Unused when the wipe has finished.</sys:String>
     <sys:String x:Key="failures_title">Elements Revit could not remove</sys:String>

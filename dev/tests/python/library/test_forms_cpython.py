@@ -20,6 +20,8 @@ import unittest
 from unittest import mock
 from xml.dom import minidom
 
+import pytest
+
 
 FORMS = Path(__file__).resolve().parents[4] / "pyrevitlib" / "pyrevit" / "forms"
 
@@ -141,6 +143,33 @@ class XamlPreparationTests(unittest.TestCase):
         self.assertEqual([], audit["unparsed"])
         self.assertEqual([], audit["unsupported"])
         self.assertEqual([], audit["template_direct"])
+
+    @pytest.mark.regression
+    def test_xaml_keys_and_names_are_not_taken_for_handlers(self):
+        """A string key that matches a function name is no handler (issue #4381)."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            forms_dir = root / "pyrevitlib" / "pyrevit" / "forms"
+            bundle = root / "extensions" / "a.extension" / "b.pushbutton"
+            forms_dir.mkdir(parents=True)
+            bundle.mkdir(parents=True)
+            (forms_dir / "_xaml.py").write_text('_EVENTS = {"Click"}\n', "utf-8")
+            (bundle / "script.py").write_text(
+                "def choose_scope():\n    pass\n", "utf-8"
+            )
+            (bundle / "window.xaml").write_text(
+                '<Window xmlns:x="urn:x">'
+                '<String x:Key="choose_scope">choose_scope</String>'
+                '<Button x:Name="choose_scope" Name="choose_scope"'
+                ' Tag="choose_scope" Click="choose_scope"/>'
+                "</Window>",
+                "utf-8",
+            )
+
+            audit = _load_usage_module()._xaml_event_audit(root)
+
+        self.assertEqual(1, audit["handler_count"])
+        self.assertEqual([], audit["unsupported"])
 
     def test_bundled_scripts_adapt_child_data_contexts(self):
         """Child controls receive models through forms.set_data_context."""
@@ -1431,7 +1460,7 @@ class NativeDialogTests(unittest.TestCase):
         ]
         dialog = SimpleNamespace(Show=lambda: result, AddCommandLink=lambda *args: None)
         scope = {
-            "EXEC_PARAMS": SimpleNamespace(command_name="Test"),
+            "EXEC_PARAMS": SimpleNamespace(command_title="Test"),
             "UI": SimpleNamespace(
                 TaskDialog=lambda title: dialog,
                 TaskDialogResult=_Result,

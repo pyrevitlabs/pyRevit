@@ -3,6 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:system="clr-namespace:System;assembly=mscorlib">
 
+    <system:String x:Key="CommandSwitchWindow.Title">명령 옵션</system:String>
+
     <system:String x:Key="CommandSwitchWindow.MessageLabel.Content">
         명령 옵션을 선택하세요.
     </system:String>

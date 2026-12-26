@@ -1,4 +1,7 @@
-"""Check yaml.dump_dict hands YamlDotNet .NET values on CPython (regression for #4398)."""
+"""Check yaml.dump_dict hands YamlDotNet .NET values.
+
+Regression for #4398 (CPython objects) and #4381 (IronPython key order).
+"""
 
 import importlib.util
 from collections import OrderedDict
@@ -97,7 +100,7 @@ def _config():
 
 @pytest.mark.regression
 class YamlDumpDictTests(unittest.TestCase):
-    """dump_dict passes .NET collections to YamlDotNet on CPython only."""
+    """dump_dict passes .NET collections to YamlDotNet on both engines."""
 
     def setUp(self):
         """Give each test its own output file."""
@@ -136,14 +139,13 @@ class YamlDumpDictTests(unittest.TestCase):
         self.assertEqual(0.5, graph["types"]["600 x 600"]["ratio"])
         self.assertEqual("Length", width["type"])
 
-    def test_on_ironpython_the_dict_is_passed_unchanged(self):
-        """IronPython keeps handing YamlDotNet the dict itself."""
-        config = _config()
-        yaml = _load_yaml(ironpython=True, serialized=self.serialized)
+    def test_on_ironpython_mappings_keep_their_key_order(self):
+        """IronPython dicts lose their order in .NET, so they are converted too."""
+        graph = self._dump(ironpython=True)
 
-        yaml.dump_dict(config, self.path)
-
-        self.assertIs(config, self.serialized[0])
+        self.assertIsInstance(graph, _Dictionary)
+        self.assertEqual(["parameters", "types", "tags", "levels"], list(graph))
+        self.assertIsInstance(graph["parameters"]["Width"], _Dictionary)
 
     def test_the_file_is_written_with_line_feeds(self):
         """The YAML file ends each line with a single line feed."""

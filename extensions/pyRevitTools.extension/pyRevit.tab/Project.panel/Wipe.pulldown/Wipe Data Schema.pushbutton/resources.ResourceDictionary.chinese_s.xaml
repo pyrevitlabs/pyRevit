@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">没有加载任何数据模式。</sys:String>
     <sys:String x:Key="picker_title">选择要清除的数据模式</sys:String>
     <sys:String x:Key="picker_button">清除所选模式</sys:String>
+    <sys:String x:Key="mark_in_model">此模型中有数据</sys:String>
+    <sys:String x:Key="mark_no_write_access">无写入权限</sys:String>
     <sys:String x:Key="transaction">清除数据模式</sys:String>
     <sys:String x:Key="result_erased">已清除</sys:String>
     <sys:String x:Key="result_failed">失败：{}</sys:String>

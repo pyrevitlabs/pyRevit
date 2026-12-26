@@ -75,6 +75,7 @@
 
     !! 仅限 Revit 2018 + !!
     !!使用前请加载链接!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">未设置严重警告列表，因此没有警告计为严重。按住 Shift 键单击 Preflight Checks 以选择列表。</system:String>
     <system:String x:Key="CheckDescription_AuditAll">所有模型的预检审核，包括链接模型。
 !!必须加载链接。!!
 此质量控制工具返回以下数据:

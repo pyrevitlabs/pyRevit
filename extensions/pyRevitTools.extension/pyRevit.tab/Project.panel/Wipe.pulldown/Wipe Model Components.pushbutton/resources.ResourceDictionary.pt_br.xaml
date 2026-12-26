@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Opções de remoção</sys:String>
     <sys:String x:Key="button_wipe">Limpar modelo</sys:String>
+    <sys:String x:Key="button_delete_checked">Excluir marcados</sys:String>
     <sys:String x:Key="transaction_wipe">Remover componentes do modelo</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Nada a remover.</sys:String>
+    <sys:String x:Key="message_skipped">Ignorado, nada foi removido.</sys:String>
     <sys:String x:Key="message_removed_count">{0} de {1} elementos removidos.</sys:String>
     <sys:String x:Key="message_rolled_back">O Revit reverteu esta opção, nada foi removido.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">Os vínculos externos são lidos do arquivo do modelo salvo. Salve o modelo e execute esta opção novamente.</sys:String>
     <sys:String x:Key="message_option_failed">Esta opção falhou, veja o erro acima. As demais opções não são afetadas.</sys:String>
     <sys:String x:Key="message_purge_posted">O Revit abre "Limpar não utilizados" quando a remoção terminar.</sys:String>
     <sys:String x:Key="failures_title">Elementos que o Revit não conseguiu remover</sys:String>

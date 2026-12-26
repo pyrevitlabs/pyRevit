@@ -22,13 +22,15 @@ def pick_revit_file():
         files_filter="|".join(
             [
                 _t("filter_revit_files"),
-                "*.rvt;*.rte;*.rfa",
+                "*.rvt;*.rte;*.rfa;*.rft",
                 _t("filter_revit_model"),
                 "*.rvt",
                 _t("filter_revit_template"),
                 "*.rte",
                 _t("filter_revit_family"),
                 "*.rfa",
+                _t("filter_revit_family_template"),
+                "*.rft",
             ]
         )
     )

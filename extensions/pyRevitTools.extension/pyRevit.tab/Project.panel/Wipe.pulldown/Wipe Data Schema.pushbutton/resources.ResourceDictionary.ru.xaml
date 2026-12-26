@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">Схемы данных не загружены.</sys:String>
     <sys:String x:Key="picker_title">Выберите схемы данных для удаления</sys:String>
     <sys:String x:Key="picker_button">Удалить выбранные схемы</sys:String>
+    <sys:String x:Key="mark_in_model">есть данные в этой модели</sys:String>
+    <sys:String x:Key="mark_no_write_access">нет доступа на запись</sys:String>
     <sys:String x:Key="transaction">Удалить схемы данных</sys:String>
     <sys:String x:Key="result_erased">Удалена</sys:String>
     <sys:String x:Key="result_failed">Ошибка: {}</sys:String>

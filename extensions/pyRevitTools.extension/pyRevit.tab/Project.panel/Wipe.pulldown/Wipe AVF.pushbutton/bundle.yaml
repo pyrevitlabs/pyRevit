@@ -8,13 +8,13 @@ title:
   de_de: AVF bereinigen
   pt_br: Limpar AVF
 tooltip:
-  en_us: Purge the Analysis Visualization Framework (AVF) results that add-ins or analyses left in views. Pick the views from the list of views where AVF was used; the output window lists the views purged. Undo does not bring the results back.
-  ko: 애드인이나 분석이 뷰에 남긴 AVF(Analysis Visualization Framework) 결과를 정리합니다. AVF가 사용된 뷰 목록에서 뷰를 선택하면 출력 창에 정리된 뷰가 표시됩니다. 실행 취소로 결과를 되돌릴 수 없습니다.
-  fr_fr: Purge les résultats de l'Analysis Visualization Framework (AVF) laissés dans les vues par des compléments ou des analyses. Choisissez les vues dans la liste des vues où l'AVF a été utilisé ; la fenêtre de sortie liste les vues purgées. L'annulation ne restaure pas les résultats.
-  ru: Очищает результаты Analysis Visualization Framework (AVF), оставленные в видах надстройками или расчётами. Выберите виды из списка видов, в которых использовался AVF; окно вывода покажет очищенные виды. Отмена не возвращает результаты.
-  chinese_s: 清除插件或分析在视图中留下的分析可视化框架（AVF）结果。从使用过 AVF 的视图列表中选择视图，输出窗口会列出已清除的视图。撤消无法恢复这些结果。
-  es_es: Purga los resultados del Analysis Visualization Framework (AVF) que complementos o análisis dejaron en las vistas. Elija las vistas en la lista de vistas en las que se usó AVF; la ventana de salida muestra las vistas purgadas. Deshacer no recupera los resultados.
-  de_de: Bereinigt die Ergebnisse des Analysis Visualization Framework (AVF), die Add-Ins oder Analysen in Ansichten hinterlassen haben. Wählen Sie die Ansichten aus der Liste der Ansichten, in denen AVF verwendet wurde; das Ausgabefenster listet die bereinigten Ansichten. Rückgängig stellt die Ergebnisse nicht wieder her.
-  pt_br: Limpa os resultados do Analysis Visualization Framework (AVF) que suplementos ou análises deixaram nas vistas. Escolha as vistas na lista de vistas em que o AVF foi usado; a janela de saída lista as vistas limpas. Desfazer não traz os resultados de volta.
+  en_us: Purge the Analysis Visualization Framework (AVF) results that add-ins or analyses left in views. Pick the views from the list of views that hold AVF results; the output window lists the views purged. Undo does not bring the results back.
+  ko: 애드인이나 분석이 뷰에 남긴 AVF(Analysis Visualization Framework) 결과를 정리합니다. AVF 결과가 있는 뷰 목록에서 뷰를 선택하면 출력 창에 정리된 뷰가 표시됩니다. 실행 취소로 결과를 되돌릴 수 없습니다.
+  fr_fr: Purge les résultats de l'Analysis Visualization Framework (AVF) laissés dans les vues par des compléments ou des analyses. Choisissez les vues dans la liste des vues qui contiennent des résultats AVF ; la fenêtre de sortie liste les vues purgées. L'annulation ne restaure pas les résultats.
+  ru: Очищает результаты Analysis Visualization Framework (AVF), оставленные в видах надстройками или расчётами. Выберите виды из списка видов, содержащих результаты AVF; окно вывода покажет очищенные виды. Отмена не возвращает результаты.
+  chinese_s: 清除插件或分析在视图中留下的分析可视化框架（AVF）结果。从含有 AVF 结果的视图列表中选择视图，输出窗口会列出已清除的视图。撤消无法恢复这些结果。
+  es_es: Purga los resultados del Analysis Visualization Framework (AVF) que complementos o análisis dejaron en las vistas. Elija las vistas en la lista de vistas que contienen resultados AVF; la ventana de salida muestra las vistas purgadas. Deshacer no recupera los resultados.
+  de_de: Bereinigt die Ergebnisse des Analysis Visualization Framework (AVF), die Add-Ins oder Analysen in Ansichten hinterlassen haben. Wählen Sie die Ansichten aus der Liste der Ansichten, die AVF-Ergebnisse enthalten; das Ausgabefenster listet die bereinigten Ansichten. Rückgängig stellt die Ergebnisse nicht wieder her.
+  pt_br: Limpa os resultados do Analysis Visualization Framework (AVF) que suplementos ou análises deixaram nas vistas. Escolha as vistas na lista de vistas que contêm resultados AVF; a janela de saída lista as vistas limpas. Desfazer não traz os resultados de volta.
 context:
   - doc-project

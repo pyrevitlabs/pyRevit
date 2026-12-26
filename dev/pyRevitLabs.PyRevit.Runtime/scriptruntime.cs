@@ -85,6 +85,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
     public class ScriptRuntime : IDisposable {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+        private const string ConfigScriptTitlePostfix = "\u25CF";
 
         // app handles
         private UIApplication _uiApp = null;
@@ -312,6 +313,22 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        /// <summary>
+        /// The localized title of the command's ribbon button, in one line and without the
+        /// config script dot; the command name for a command without a button.
+        /// </summary>
+        /// <remarks>Warning: reads the ribbon, so call it on the host's UI thread only.</remarks>
+        public string CommandTitle {
+            get {
+                var text = string.IsNullOrEmpty(ScriptData.CommandControlId) ? null : UIControl?.Text;
+                if (text == null)
+                    return ScriptData.CommandName;
+                var words = text.Replace(ConfigScriptTitlePostfix, string.Empty)
+                    .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                return words.Length > 0 ? string.Join(" ", words) : ScriptData.CommandName;
+            }
+        }
+
         // environment
         // pyrevit
         public EnvDictionary EnvDict { get; set; }
@@ -471,7 +488,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 if (re && output != null && !output.ClosedByUser)
                     return TrackOutputWindow(output);
                 var newOutput = new ScriptConsole(ScriptRuntimeConfigs.DebugMode, UIApp);
-                newOutput.OutputTitle = ScriptData.CommandName;
+                newOutput.OutputTitle = CommandTitle;
                 newOutput.OutputId = ScriptData.CommandUniqueId;
                 newOutput.AppVersion = string.Format(
                     "{0}:{1}:{2}",

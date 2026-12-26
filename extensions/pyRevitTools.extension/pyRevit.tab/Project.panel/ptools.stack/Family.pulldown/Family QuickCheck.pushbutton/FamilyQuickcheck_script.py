@@ -93,30 +93,38 @@ def main():
     error_count = 0
     warned_count = 0
     warning_count = 0
-    output.reset_progress()
+    checked_count = 0
     with revit.ErrorSwallower(log_errors=True) as swallower:
-        for checked_count, family in enumerate(families, 1):
-            name = escape_for_output(revit.query.get_name(family))
-            logger.debug("Opening family: %s", name)
-            try:
-                warnings = open_and_close(family, swallower)
-            except Exception as error:
-                output.print_md(
-                    ":cross_mark: **{}**: {}".format(
-                        name, escape_for_output(str(error))
+        with forms.ProgressBar(
+            title=_t("progress_title"), cancellable=True
+        ) as progress_bar:
+            for family in families:
+                name = escape_for_output(revit.query.get_name(family))
+                logger.debug("Opening family: %s", name)
+                try:
+                    warnings = open_and_close(family, swallower)
+                except Exception as error:
+                    output.print_md(
+                        ":cross_mark: **{}**: {}".format(
+                            name, escape_for_output(str(error))
+                        )
                     )
-                )
-                error_count += 1
-            else:
-                print_family_result(name, warnings)
-                if warnings:
-                    warned_count += 1
-                    warning_count += len(warnings)
-            output.update_progress(checked_count, len(families))
-            output.set_title(_t("window_title").format(error_count, warning_count))
-            if output.is_closed_by_user:
-                return
-    print_summary(len(families), error_count, warned_count, warning_count)
+                    error_count += 1
+                else:
+                    print_family_result(name, warnings)
+                    if warnings:
+                        warned_count += 1
+                        warning_count += len(warnings)
+                checked_count += 1
+                progress_bar.update_progress(checked_count, len(families))
+                if output.is_closed_by_user:
+                    return
+                output.set_title(_t("window_title").format(error_count, warning_count))
+                if progress_bar.cancelled:
+                    break
+    if checked_count < len(families):
+        output.print_md(_t("summary_stopped").format(len(families) - checked_count))
+    print_summary(checked_count, error_count, warned_count, warning_count)
 
 
 if __name__ == "__main__":

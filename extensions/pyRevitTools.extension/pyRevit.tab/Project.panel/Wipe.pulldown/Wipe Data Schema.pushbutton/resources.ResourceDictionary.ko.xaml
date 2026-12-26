@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">로드된 데이터 스키마가 없습니다.</sys:String>
     <sys:String x:Key="picker_title">지울 데이터 스키마 선택</sys:String>
     <sys:String x:Key="picker_button">선택한 스키마 지우기</sys:String>
+    <sys:String x:Key="mark_in_model">이 모델에 데이터 있음</sys:String>
+    <sys:String x:Key="mark_no_write_access">쓰기 권한 없음</sys:String>
     <sys:String x:Key="transaction">데이터 스키마 지우기</sys:String>
     <sys:String x:Key="result_erased">지워짐</sys:String>
     <sys:String x:Key="result_failed">실패: {}</sys:String>

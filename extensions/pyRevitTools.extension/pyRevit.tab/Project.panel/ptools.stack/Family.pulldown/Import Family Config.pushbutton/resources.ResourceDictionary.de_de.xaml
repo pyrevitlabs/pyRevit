@@ -23,6 +23,7 @@
     <sys:String x:Key="result_unknown_type">Nicht hinzugefügt: Typ oder Gruppe ist dieser Revit-Version unbekannt</sys:String>
     <sys:String x:Key="type_created">Erstellt</sys:String>
     <sys:String x:Key="type_updated">Aktualisiert</sys:String>
+    <sys:String x:Key="type_skipped">Übersprungen: {}</sys:String>
     <sys:String x:Key="value_missing_param">{}: Parameter ist nicht in der Familie</sys:String>
     <sys:String x:Key="value_reporting">{}: Berichtsparameter, Wert nicht gesetzt</sys:String>
     <sys:String x:Key="value_failed">{}: {}</sys:String>

@@ -23,6 +23,7 @@
     <sys:String x:Key="result_unknown_type">추가 안 됨: 이 Revit 버전에서 알 수 없는 유형 또는 그룹</sys:String>
     <sys:String x:Key="type_created">생성됨</sys:String>
     <sys:String x:Key="type_updated">업데이트됨</sys:String>
+    <sys:String x:Key="type_skipped">건너뜀: {}</sys:String>
     <sys:String x:Key="value_missing_param">{}: 패밀리에 해당 매개변수가 없음</sys:String>
     <sys:String x:Key="value_reporting">{}: 보고 매개변수, 값 설정 안 됨</sys:String>
     <sys:String x:Key="value_failed">{}: {}</sys:String>

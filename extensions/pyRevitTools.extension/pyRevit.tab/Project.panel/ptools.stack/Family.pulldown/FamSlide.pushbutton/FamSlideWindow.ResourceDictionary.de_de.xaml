@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Durchsucht das aktive Familiendokument erneut nach neuen oder entfernten Parametern. Auch nützlich nach dem Wechsel zu einer anderen geöffneten Familie.</system:String>
     <system:String x:Key="TooltipShuffle">Parameterwerte mischen. Weist jedem editierbaren Parameter innerhalb seines aktuellen Schieberegler-Bereichs einen zufälligen Wert zu. Mit Vorsicht verwenden - dies kann in FamSlide nicht rückgängig gemacht werden.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Alle ungenutzten Parameter löschen. Entfernt Familienparameter, die keine Bemaßung steuern, in keiner Formel vorkommen und nicht integriert sind. Mit Vorsicht verwenden.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Nur editierbare Parameter anzeigen. Blendet Parameter aus, die eine Formel bestimmt oder die gesperrt oder schreibgeschützt sind; ein weiterer Klick zeigt wieder alle Parameter.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Nur editierbare Parameter anzeigen. Blendet Parameter aus, die eine Formel bestimmt oder die schreibgeschützt sind; ein weiterer Klick zeigt wieder alle Parameter.</system:String>
     <system:String x:Key="TooltipToggleLabels">Beschriftungen ein-/ausblenden. Schaltet die kleinen Tags unter jedem Parameternamen um.</system:String>
     <system:String x:Key="BtnClose">Schließen</system:String>
     <system:String x:Key="TooltipClose">FamSlide schließen</system:String>
@@ -41,6 +41,7 @@ Dies kann in FamSlide nicht rückgängig gemacht werden - verwenden Sie bei Beda
     <system:String x:Key="DialogRenameTitle">Parameter umbenennen</system:String>
     <system:String x:Key="PromptRenameParameter">Geben Sie einen neuen Namen für diesen Parameter ein:</system:String>
     <system:String x:Key="AlertRenameFailed">Parameter '{}' konnte nicht umbenannt werden. Er ist möglicherweise integriert, oder der neue Name wird bereits verwendet.</system:String>
+    <system:String x:Key="AlertValueRefused">Revit hat den Wert für den Parameter '{}' nicht angenommen.</system:String>
     <system:String x:Key="AlertToggleInstanceTypeFailed">Instanz/Typ für Parameter '{}' konnte nicht umgeschaltet werden. Er wird möglicherweise durch eine Formel gesteuert oder anderweitig von Revit eingeschränkt.</system:String>
     <system:String x:Key="TooltipSavePreset">Voreinstellung speichern. Speichert die aktuellen Werte aller editierbaren Parameter dieser Familie, damit Sie später schnell dorthin zurückkehren können.</system:String>
     <system:String x:Key="TooltipRestorePreset">Voreinstellung wiederherstellen. Wendet die zuletzt mit 'Voreinstellung speichern' gesicherten Werte für diese Familie erneut an. Ohne gespeicherte Voreinstellung passiert nichts.</system:String>

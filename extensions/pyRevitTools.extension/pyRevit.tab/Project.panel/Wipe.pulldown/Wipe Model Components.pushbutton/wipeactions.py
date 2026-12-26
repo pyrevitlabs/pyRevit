@@ -24,15 +24,6 @@ READONLY_VIEWS = [
     DB.ViewType.Internal,
 ]
 
-VIEWREF_PREFIX = {
-    DB.ViewType.CeilingPlan: "Reflected Ceiling Plan: ",
-    DB.ViewType.FloorPlan: "Floor Plan: ",
-    DB.ViewType.EngineeringPlan: "Structural Plan: ",
-    DB.ViewType.DraftingView: "Drafting View: ",
-    DB.ViewType.Section: "Section: ",
-    DB.ViewType.ThreeD: "3D View: ",
-}
-
 VIEW_KINDS = [
     ("floor_plans", DB.ViewPlan, DB.ViewType.FloorPlan),
     ("ceiling_plans", DB.ViewPlan, DB.ViewType.CeilingPlan),
@@ -46,34 +37,38 @@ VIEW_KINDS = [
 ]
 
 
-class WipeSkipped(Exception):
-    """Raised by a collector when its option cannot run; carries the message key."""
-
-    def __init__(self, message_key):
-        super(WipeSkipped, self).__init__(message_key)
-        self.message_key = message_key
-
-
 class WipeAction(object):
     """One option of the wipe list.
 
     Attributes:
         key (str): resource key of the option label; also identifies the option.
-        collect (callable): returns the elements to delete when the option runs,
-            or raises `WipeSkipped`. None for an option that deletes nothing.
+        collect (callable): returns the elements to delete when the option runs.
+            None for an option that deletes nothing.
         runs_first (bool): the option runs before every option without it,
             because those options act on what it leaves behind (for example,
             elevation markers become empty once the elevations are deleted).
         prepare (callable): run inside the delete transaction, before deleting.
         label_args (tuple): values formatted into the label.
+        confirm_names (bool): the user confirms the collected elements by name
+            before they are deleted, because the option matches them by a name
+            that differs between template languages.
     """
 
-    def __init__(self, key, collect, runs_first=False, prepare=None, label_args=()):
+    def __init__(
+        self,
+        key,
+        collect,
+        runs_first=False,
+        prepare=None,
+        label_args=(),
+        confirm_names=False,
+    ):
         self.key = key
         self.collect = collect
         self.runs_first = runs_first
         self.prepare = prepare
         self.label_args = label_args
+        self.confirm_names = confirm_names
 
 
 def keep_valid(elements, is_removable):
@@ -146,27 +141,21 @@ def collect_group_types():
 
 
 def collect_external_links():
-    """Return the Revit and CAD link types listed in the saved model file.
+    """Return the linked Revit models and CAD files of the open model.
 
-    Raises:
-        WipeSkipped: the model has no file yet, or its transmission data
-            cannot be read.
+    CAD imports and nested Revit links are left out.
     """
-    if not revit.doc.PathName:
-        raise WipeSkipped("message_links_need_saved_model")
-    try:
-        model_path = DB.ModelPathUtils.ConvertUserVisiblePathToModelPath(
-            revit.doc.PathName
-        )
-        transmission_data = DB.TransmissionData.ReadTransmissionData(model_path)
-        reference_ids = transmission_data.GetAllExternalFileReferenceIds()
-    except Exception:
-        logger.debug("Transmission data could not be read.", exc_info=True)
-        raise WipeSkipped("message_links_need_saved_model")
-    links = [revit.doc.GetElement(reference_id) for reference_id in reference_ids]
-    return keep_valid(
-        links, lambda link: isinstance(link, (DB.RevitLinkType, DB.CADLinkType))
+    revit_links = keep_valid(
+        revit.query.get_types_by_class(DB.RevitLinkType),
+        lambda link: not link.IsNestedLink,
     )
+    cad_links = keep_valid(
+        revit.query.get_types_by_class(DB.CADLinkType),
+        lambda link: (
+            link.IsExternalFileReference() or link.RefersToExternalResourceReferences()
+        ),
+    )
+    return revit_links + cad_links
 
 
 def collect_sheets():
@@ -212,13 +201,13 @@ def collect_imported_line_patterns():
     ]
 
 
-def get_referenced_view_names():
-    """Return the target view names of every reference viewer, with type prefix."""
+def get_referenced_view_ids():
+    """Return the ids of the views a reference viewer points to."""
     viewers = _elements_of_category(DB.BuiltInCategory.OST_ReferenceViewer)
     return {
         viewer.get_Parameter(
             DB.BuiltInParameter.REFERENCE_VIEWER_TARGET_VIEW
-        ).AsValueString()
+        ).AsElementId()
         for viewer in viewers
     }
 
@@ -229,7 +218,7 @@ def get_sheeted_view_ids():
     ]
 
 
-def _is_referenced(view, referenced_view_names):
+def _is_referenced(view, referenced_view_ids):
     referencing_sheet = view.get_Parameter(DB.BuiltInParameter.VIEW_REFERENCING_SHEET)
     referencing_detail = view.get_Parameter(DB.BuiltInParameter.VIEW_REFERENCING_DETAIL)
     if (
@@ -239,8 +228,7 @@ def _is_referenced(view, referenced_view_names):
         and referencing_detail.AsString() != ""
     ):
         return True
-    prefix = VIEWREF_PREFIX.get(view.ViewType, "")
-    return (prefix + _name(view)) in referenced_view_names
+    return view.Id in referenced_view_ids
 
 
 def _is_sheeted(view, sheeted_view_ids):
@@ -267,7 +255,7 @@ def collect_views(view_class, view_type, keep_referenced=False, keep_sheeted=Fal
     placed on a sheet, directly or through a dependent view.
     """
     open_view_ids = _open_view_ids()
-    referenced_view_names = get_referenced_view_names()
+    referenced_view_ids = get_referenced_view_ids()
     sheeted_view_ids = get_sheeted_view_ids()
 
     def is_removable(view):
@@ -277,7 +265,7 @@ def collect_views(view_class, view_type, keep_referenced=False, keep_sheeted=Fal
             return False
         if view.ViewType == DB.ViewType.ThreeD and _name(view) == "{3D}":
             return False
-        if keep_referenced and _is_referenced(view, referenced_view_names):
+        if keep_referenced and _is_referenced(view, referenced_view_ids):
             return False
         if keep_sheeted and _is_sheeted(view, sheeted_view_ids):
             return False
@@ -420,9 +408,15 @@ ACTIONS = (
             partial(_elements_of_category, DB.BuiltInCategory.OST_CLines),
         ),
         WipeAction("option_unnamed_reference_planes", collect_unnamed_reference_planes),
-        WipeAction("option_materials", collect_materials),
-        WipeAction("option_render_materials", collect_render_materials),
-        WipeAction("option_imported_line_patterns", collect_imported_line_patterns),
+        WipeAction("option_materials", collect_materials, confirm_names=True),
+        WipeAction(
+            "option_render_materials", collect_render_materials, confirm_names=True
+        ),
+        WipeAction(
+            "option_imported_line_patterns",
+            collect_imported_line_patterns,
+            confirm_names=True,
+        ),
         WipeAction("option_view_templates", collect_view_templates),
         WipeAction("option_elevation_markers", collect_empty_elevation_markers),
         WipeAction(

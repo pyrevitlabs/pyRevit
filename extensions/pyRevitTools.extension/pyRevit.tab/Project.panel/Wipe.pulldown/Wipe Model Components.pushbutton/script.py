@@ -86,18 +86,45 @@ def print_failures(failures):
     )
 
 
+def confirm_elements(title, elements):
+    """Return the elements the user keeps checked, or None when cancelled.
+
+    Important:
+        `SelectFromList` also returns highlighted rows, so the checkboxes decide
+        what is deleted, not its result.
+    """
+    items = sorted(
+        (
+            forms.TemplateListItem(element, checked=True, name_attr="Name")
+            for element in elements
+        ),
+        key=lambda item: item.name.lower(),
+    )
+    confirmed = forms.SelectFromList.show(
+        items,
+        title=title,
+        width=500,
+        button_name=_t("button_delete_checked"),
+        multiselect=True,
+    )
+    if confirmed is None:
+        return None
+    return [item.item for item in items if item.state]
+
+
 def run_option(option):
     """Delete what the option collects and print its result under its label."""
     output.insert_divider()
     output.print_md("### {}".format(escape_for_output(option.name)))
-    try:
-        elements = option.action.collect()
-    except wipeactions.WipeSkipped as skipped:
-        output.print_md(_t(skipped.message_key))
-        return
+    elements = option.action.collect()
     if not elements:
         output.print_md(_t("message_nothing_to_remove"))
         return
+    if option.action.confirm_names:
+        elements = confirm_elements(option.name, elements)
+        if not elements:
+            output.print_md(_t("message_skipped"))
+            return
     committed, removed, failures = delete_elements(
         option.name, elements, option.action.prepare
     )

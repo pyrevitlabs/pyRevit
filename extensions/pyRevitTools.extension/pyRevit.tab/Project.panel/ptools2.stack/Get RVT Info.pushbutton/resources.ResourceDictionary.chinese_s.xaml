@@ -6,6 +6,7 @@
     <sys:String x:Key="filter_revit_model">Revit 模型</sys:String>
     <sys:String x:Key="filter_revit_template">Revit 样板</sys:String>
     <sys:String x:Key="filter_revit_family">Revit 族</sys:String>
+    <sys:String x:Key="filter_revit_family_template">Revit 族样板</sys:String>
     <sys:String x:Key="read_failed">无法将该文件作为 Revit 文件读取。</sys:String>
     <sys:String x:Key="table_file">文件信息</sys:String>
     <sys:String x:Key="table_project_info">项目信息</sys:String>

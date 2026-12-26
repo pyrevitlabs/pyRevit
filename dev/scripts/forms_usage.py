@@ -8,7 +8,22 @@ import re
 from xml.dom import minidom
 
 
-_NON_EVENT_ATTRIBUTES = {"DisplayMemberPath"}
+_NON_EVENT_ATTRIBUTES = {
+    "Content",
+    "DisplayMemberPath",
+    "ElementName",
+    "Header",
+    "Name",
+    "Path",
+    "Property",
+    "SelectedValuePath",
+    "Tag",
+    "TargetName",
+    "Text",
+    "Title",
+    "ToolTip",
+    "Value",
+}
 _CPYTHON_MODAL_ONLY = set()
 _CPYTHON_HOST_REQUIRED = set()
 _CPYTHON_UNSUPPORTED = set()
@@ -135,6 +150,7 @@ def _xaml_event_audit(root):
                 attribute = node.attributes.item(index)
                 if (
                     attribute.name in _NON_EVENT_ATTRIBUTES
+                    or attribute.name.startswith("x:")
                     or attribute.value not in handlers
                 ):
                     continue

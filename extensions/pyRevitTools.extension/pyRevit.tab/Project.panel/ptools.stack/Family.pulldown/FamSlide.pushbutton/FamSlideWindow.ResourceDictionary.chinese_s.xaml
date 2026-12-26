@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">重新扫描当前族文档，检测新增或删除的参数。切换到其他已打开的族后也很有用。</system:String>
     <system:String x:Key="TooltipShuffle">打乱参数值。在当前滑块范围内为每个可编辑参数随机赋值。请谨慎使用 - 此操作无法在 FamSlide 中撤销。</system:String>
     <system:String x:Key="TooltipDeleteUnused">删除所有未使用的参数。移除未驱动任何标注、未用于公式且非内置的族参数。请谨慎使用。</system:String>
-    <system:String x:Key="TooltipToggleEditable">仅显示可编辑参数。隐藏由公式驱动、已锁定或只读的参数；再次单击可显示所有参数。</system:String>
+    <system:String x:Key="TooltipToggleEditable">仅显示可编辑参数。隐藏由公式驱动或只读的参数；再次单击可显示所有参数。</system:String>
     <system:String x:Key="TooltipToggleLabels">显示/隐藏标签。切换每个参数名称下方小标签的显示。</system:String>
     <system:String x:Key="BtnClose">关闭</system:String>
     <system:String x:Key="TooltipClose">关闭 FamSlide</system:String>
@@ -41,6 +41,7 @@
     <system:String x:Key="DialogRenameTitle">重命名参数</system:String>
     <system:String x:Key="PromptRenameParameter">请输入该参数的新名称：</system:String>
     <system:String x:Key="AlertRenameFailed">无法重命名参数 "{}"。它可能是内置参数，或新名称已被使用。</system:String>
+    <system:String x:Key="AlertValueRefused">Revit 未接受参数“{}”的值。</system:String>
     <system:String x:Key="AlertToggleInstanceTypeFailed">无法切换参数 "{}" 的实例/类型。它可能由公式驱动，或受到 Revit 的其他限制。</system:String>
     <system:String x:Key="TooltipSavePreset">保存预设。存储此族中所有可编辑参数的当前值，以便稍后快速恢复。</system:String>
     <system:String x:Key="TooltipRestorePreset">恢复预设。重新应用此族上次通过"保存预设"保存的值。如果尚未保存任何预设，则不执行任何操作。</system:String>

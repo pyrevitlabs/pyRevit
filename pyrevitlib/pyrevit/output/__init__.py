@@ -208,7 +208,15 @@ class PyRevitOutputWindow(object):
 
     @property
     def is_closed_by_user(self):
-        """Whether the window has been closed by the user."""
+        """Whether a window of this output has been closed.
+
+        Stays True after a later write opens a new window.
+
+        Note:
+            A script holds Revit's UI thread, so a click on the close button
+            takes effect only while window messages are processed, for example
+            in a `forms.ProgressBar` update.
+        """
         return self._runtime_output().is_closed_by_user
 
     @property

@@ -36,21 +36,22 @@ def get_cad_import():
     return cad_imports[0]
 
 
-def get_symbol_geometry(cad_import):
+def get_placed_geometry(cad_import):
+    """Return the geometry of the import where the instance places it."""
     geometry_objects = []
     for geometry in cad_import.get_Geometry(DB.Options()):
         logger.debug(geometry)
         if isinstance(geometry, DB.GeometryInstance):
-            geometry_objects.extend(geometry.GetSymbolGeometry())
+            geometry_objects.extend(geometry.GetInstanceGeometry())
     return geometry_objects
 
 
-def build_mesh_shape(mesh, transform):
+def build_mesh_shape(mesh):
     builder = DB.TessellatedShapeBuilder()
     builder.OpenConnectedFaceSet(False)
     for index in range(mesh.NumTriangles):
         triangle = mesh.Triangle[index]
-        points = [transform.OfPoint(triangle.Vertex[corner]) for corner in range(3)]
+        points = [triangle.Vertex[corner] for corner in range(3)]
         builder.AddFace(
             DB.TessellatedFace(
                 to_clr_list(DB.XYZ, points), DB.ElementId.InvalidElementId
@@ -74,21 +75,19 @@ def create_direct_shape(shape, category_id, name):
 def main():
     forms.check_familydoc(exitscript=True)
     cad_import = get_cad_import()
-    cad_transform = cad_import.GetTransform()
     cad_name = revit.query.get_name(revit.doc.GetElement(cad_import.GetTypeId()))
     family_category_id = revit.doc.OwnerFamily.FamilyCategory.Id
 
     solid_count = 0
     mesh_count = 0
     with revit.Transaction(_t("transaction")):
-        for geometry in get_symbol_geometry(cad_import):
+        for geometry in get_placed_geometry(cad_import):
             logger.debug(geometry)
-            if isinstance(geometry, DB.Solid):
-                # if hasattr(gel, 'Volume') and gel.Volume > 0.0:
+            if isinstance(geometry, DB.Solid) and geometry.Volume > 0.0:
                 DB.FreeFormElement.Create(revit.doc, geometry)
                 solid_count += 1
             elif isinstance(geometry, DB.Mesh):
-                shape = build_mesh_shape(geometry, cad_transform)
+                shape = build_mesh_shape(geometry)
                 create_direct_shape(shape, family_category_id, cad_name)
                 mesh_count += 1
 

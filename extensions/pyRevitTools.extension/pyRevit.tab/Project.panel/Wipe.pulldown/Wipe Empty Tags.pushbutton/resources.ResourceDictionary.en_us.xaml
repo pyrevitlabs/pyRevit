@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="picker_title">Select plan views to remove empty tags from</sys:String>
+    <sys:String x:Key="picker_title">Select views to remove empty tags from</sys:String>
     <sys:String x:Key="picker_button">Remove Empty Tags</sys:String>
     <sys:String x:Key="no_empty_tags">No empty tags were found.</sys:String>
     <sys:String x:Key="transaction">Remove empty tags</sys:String>

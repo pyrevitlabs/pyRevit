@@ -75,7 +75,3 @@ The tool stops with a message when:
 - the selection is a system family, such as a wall or a floor, which has no family file;
 - the file the family was loaded from is no longer at its path, or the family has no stored path;
 - every type of the file is already in the model.
-
-!!! note "Family left open"
-
-    **Load More Types** opens the family in the background to read its file path and does not close it. The family stays open as a document without a window.
