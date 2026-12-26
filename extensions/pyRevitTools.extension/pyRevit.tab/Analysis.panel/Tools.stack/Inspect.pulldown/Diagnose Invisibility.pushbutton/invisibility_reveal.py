@@ -11,7 +11,9 @@ Cost is bounded on purpose: candidates come from a bounding-box filter on the
 zoomed screen area, tiny elements and categories a view can never draw are
 skipped, explicitly hidden elements are diagnosed first, a time budget stops the
 diagnosis, and only the largest elements are drawn as solids (the rest as
-boxes). The summary reports what was left out.
+boxes). The summary reports what was left out. Analytical elements, and large
+elements without solids such as scope boxes or property lines, are drawn as
+outlines so their faces don't cover the model.
 
 Warning:
     The server is registered with Revit's DirectContext3D service and the
@@ -24,6 +26,7 @@ import time
 from collections import namedtuple
 
 from pyrevit import DB, HOST_APP
+from pyrevit.api import DirectContext3D as dc3d
 from pyrevit.compat import get_elementid_from_value_func
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.revit import dc3dserver, query
@@ -34,7 +37,7 @@ from invisibility_checks import (
     diagnose,
     id_value,
 )
-from invisibility_ghost import element_meshes
+from invisibility_ghost import solid_meshes
 
 logger = get_logger(__name__)
 
@@ -43,6 +46,7 @@ _element_id = get_elementid_from_value_func()
 _NEVER_DRAWN_CATEGORY_NAMES = (
     "OST_Sheets",
     "OST_AreaSchemeLines",
+    "OST_Cameras",
     "OST_CLines",
     "OST_SketchLines",
 )
@@ -254,8 +258,8 @@ def _candidates(view, outline, min_size, visible_ids, matches=None):
     collector reports are kept, after those: it still lists elements that
     have no geometry at the view's detail level or sit outside the crop,
     which only ``diagnose`` can tell. Categories the view can never draw
-    (sheets, reference planes, sketches, rooms in 3D) are not candidates;
-    neither are elements ``matches`` rejects.
+    (sheets, cameras, reference planes, sketches, rooms in 3D) are not
+    candidates; neither are elements ``matches`` rejects.
     """
     collector = DB.FilteredElementCollector(
         view.Document
@@ -469,12 +473,29 @@ def build_overlay(uidoc, view, pinned_ids=(), scope=None):
     return hits, rows, stats
 
 
+def _is_analytical(element):
+    category = element.Category
+    return (
+        category is not None
+        and category.CategoryType == DB.CategoryType.AnalyticalModel
+    )
+
+
+def _box_meshes(box, color, edge_color):
+    if box is None:
+        return []
+    mesh = dc3dserver.Mesh.from_boundingbox(box, color, edge_color=edge_color)
+    return [mesh] if mesh is not None else []
+
+
 def mesh_hits(doc, hits, only_ids=None, first_ids=()):
     """Mesh ``hits`` for ``dc3dserver.Server``, biggest first.
 
     The ``_MAX_SOLID_ELEMENTS`` biggest are drawn as solids, the rest, and any
     that would pass the triangle cap, as boxes; so meshing a filtered subset
     spends the whole budget on it. The budget covers all of ``hits`` together.
+    Analytical elements, and elements among the biggest that have no solids, are
+    drawn as edges only.
 
     Args:
         doc (DB.Document): resolves the hit ids.
@@ -499,17 +520,18 @@ def mesh_hits(doc, hits, only_ids=None, first_ids=()):
         color = _overlay_color(hit.code)
         edge_color = _overlay_color(hit.code, _OPAQUE)
         meshes = []
+        outlined = _is_analytical(element)
         if rank < _MAX_SOLID_ELEMENTS:
-            meshes = element_meshes(
+            meshes = solid_meshes(
                 element, color, DB.ViewDetailLevel.Coarse, edge_color=edge_color
             )
-        if not meshes or triangles + _triangle_count(meshes) > _MAX_TRIANGLES:
-            mesh = (
-                dc3dserver.Mesh.from_boundingbox(hit.box, color, edge_color=edge_color)
-                if hit.box is not None
-                else None
-            )
-            meshes = [mesh] if mesh is not None else []
+            outlined = outlined or not meshes
+        if not meshes or (
+            not outlined and triangles + _triangle_count(meshes) > _MAX_TRIANGLES
+        ):
+            meshes = _box_meshes(hit.box, color, edge_color)
+        if outlined:
+            meshes = [dc3dserver.Mesh(mesh.edges, []) for mesh in meshes]
         triangles += _triangle_count(meshes)
         meshes_by_id[hit.id] = meshes
     return meshes_by_id
@@ -526,6 +548,21 @@ class _ViewServer(dc3dserver.Server):
 
     def CanExecute(self, view):
         return view.Id == self.view_id and super(_ViewServer, self).CanExecute(view)
+
+    def RenderScene(self, view, display_style):
+        """Draw the meshes, with their edges in Shaded views as well.
+
+        Note:
+            ``dc3dserver.Server`` draws no edges in Shaded views, which would
+            make the outline-only meshes invisible there.
+        """
+        super(_ViewServer, self).RenderScene(view, display_style)
+        if (
+            display_style == DB.DisplayStyle.Shading
+            and self._line_buffer is not None
+            and not dc3d.DrawContext.IsTransparentPass()
+        ):
+            self._line_buffer.flush()
 
 
 def _corner_key(corners):
