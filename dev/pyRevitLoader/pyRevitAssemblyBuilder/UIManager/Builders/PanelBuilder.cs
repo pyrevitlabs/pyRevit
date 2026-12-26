@@ -66,9 +66,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             var panelName = component.DisplayName;
             var panelText = ExtensionParser.GetComponentTitle(component);
 
-            var panel = _uiApp.GetRibbonPanels(tabName)
-                .FirstOrDefault(p => p.Name == panelName)
-                ?? _uiApp.CreateRibbonPanel(tabName, panelName);
+            var existingPanel = _uiApp.GetRibbonPanels(tabName).FirstOrDefault(p => p.Name == panelName);
+            var panel = existingPanel ?? _uiApp.CreateRibbonPanel(tabName, panelName);
 
             ApplyTitle(panel, panelText);
 
@@ -77,6 +76,8 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
                 var adwPanel = _styleManager.GetAdWindowsPanel(panel, tabName);
                 if (adwPanel != null)
                 {
+                    if (existingPanel == null)
+                        PyRevitPanels.Add(adwPanel.Source?.Id);
                     adwPanel.IsVisible = true;
                     adwPanel.IsEnabled = true;
                 }

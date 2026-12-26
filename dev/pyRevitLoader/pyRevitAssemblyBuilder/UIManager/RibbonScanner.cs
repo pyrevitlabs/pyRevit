@@ -19,6 +19,10 @@ namespace pyRevitAssemblyBuilder.UIManager
     /// 2. During session load, elements are marked as "touched" when created/updated
     /// 3. After loading, untouched elements are deactivated (hidden)
     /// </summary>
+    /// <remarks>
+    /// Invariant: only panels in <see cref="PyRevitPanels"/> are scanned or changed. A pyRevit tab can
+    /// also hold panels of Revit or of another add-in.
+    /// </remarks>
     public class RibbonScanner : IUIRibbonScanner
     {
         private readonly ILogger _logger;
@@ -112,7 +116,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                         foreach (var panelObj in tab.Panels)
                         {
                             var panel = panelObj as RibbonPanel;
-                            if (panel == null) continue;
+                            if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                             var panelName = RibbonPanelNaming.GetStableName(panel);
                             if (string.IsNullOrEmpty(panelName))
@@ -347,10 +351,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                     // Only process if this is a registered pyRevit tab that wasn't touched
                     if (untouchedElements.Contains(tabKey))
                     {
-                        // Deactivate: set visible=false, enabled=false (matching Python behavior)
-                        DeactivateTab(tab);
-                        hiddenCount++;
-                        _logger.Debug($"Deactivated orphaned tab: {tab.Title}");
+                        hiddenCount += RemoveTab(tab);
                         continue; // Skip processing panels if tab is hidden
                     }
 
@@ -360,7 +361,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                         foreach (var panelObj in tab.Panels.ToList())
                         {
                             var panel = panelObj as RibbonPanel;
-                            if (panel == null) continue;
+                            if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                             var panelName = RibbonPanelNaming.GetStableName(panel);
                             var panelKey = BuildKey("panel", panelName, tab.Id);
@@ -455,7 +456,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                     foreach (var panelObj in tab.Panels)
                     {
                         var panel = panelObj as RibbonPanel;
-                        if (panel == null) continue;
+                        if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                         // Reset custom backgrounds
                         try
@@ -488,6 +489,33 @@ namespace pyRevitAssemblyBuilder.UIManager
             if (string.IsNullOrEmpty(parentId))
                 return $"{elementType}:{elementId}";
             return $"{elementType}:{parentId}:{elementId}";
+        }
+
+        private static bool IsPyRevitPanel(RibbonPanel panel)
+        {
+            return PyRevitPanels.Contains(panel.Source?.Id);
+        }
+
+        /// <summary>
+        /// Hides a tab that pyRevit no longer builds. A tab that also holds panels of Revit or another
+        /// add-in stays, and loses only pyRevit's panels and its tag.
+        /// </summary>
+        /// <returns>The number of elements it hid.</returns>
+        private int RemoveTab(RibbonTab tab)
+        {
+            var panels = tab.Panels?.OfType<RibbonPanel>().ToList() ?? new List<RibbonPanel>();
+            if (panels.All(IsPyRevitPanel))
+            {
+                DeactivateTab(tab);
+                _logger.Debug($"Deactivated orphaned tab: {tab.Title}");
+                return 1;
+            }
+
+            var ownPanels = panels.Where(IsPyRevitPanel).ToList();
+            ownPanels.ForEach(DeactivatePanel);
+            tab.Tag = null;
+            _logger.Debug($"Deactivated {ownPanels.Count} orphaned panels in shared tab: {tab.Title}");
+            return ownPanels.Count;
         }
 
         /// <summary>
