@@ -669,11 +669,14 @@ class Server(dc3d.IDirectContext3DServer):
     def RenderScene(self, view, display_style):
         try:
             if self.meshes:
-                if self._line_buffers is None or not all(
+                built_buffers = (
+                    (self._line_buffers or [])
+                    + (self._opaque_buffers or [])
+                    + (self._transparent_buffers or [])
+                )
+                if not built_buffers or not all(
                     geometry_buffer.is_valid(display_style)
-                    for geometry_buffer in self._line_buffers
-                    + self._opaque_buffers
-                    + self._transparent_buffers
+                    for geometry_buffer in built_buffers
                 ):
                     self.update_buffers(display_style)
 

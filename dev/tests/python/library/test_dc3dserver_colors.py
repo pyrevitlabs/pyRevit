@@ -13,6 +13,7 @@ import pathlib
 import sys
 import types
 import unittest
+from unittest import mock
 
 import pytest
 
@@ -127,6 +128,9 @@ def load_dc3dserver():
         PrimitiveType=types.SimpleNamespace(
             TriangleList="TriangleList", LineList="LineList"
         ),
+        DrawContext=types.SimpleNamespace(
+            IsTransparentPass=lambda: False, FlushBuffer=lambda *args: None
+        ),
         IDirectContext3DServer=object,
     )
     db = types.SimpleNamespace(
@@ -227,6 +231,18 @@ class BufferColorTests(unittest.TestCase):
             [("Position", {"color": RED}), ("Position", {"color": ORANGE})],
             [(item.vertex_format, item.effect_instance.colors) for item in buffers],
         )
+
+    def test_a_build_that_failed_entirely_is_retried_on_the_next_render(self):
+        server = self.dc3d.Server.__new__(self.dc3d.Server)
+        server.meshes = [self.mesh(RED + (0,))]
+        with mock.patch.object(
+            self.dc3d.dc3d, "VertexBuffer", side_effect=RuntimeError
+        ):
+            server.RenderScene(None, STYLES.FlatColors)
+
+        server.RenderScene(None, STYLES.FlatColors)
+
+        self.assertEqual(1, len(server._opaque_buffers))
 
 
 if __name__ == "__main__":
