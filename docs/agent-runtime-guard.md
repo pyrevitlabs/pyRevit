@@ -12,6 +12,10 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
       The script may close documents it creates or opens during the run; save is cancelled while the run lasts.
       After the guard is disposed, a committed or unchanged modify run's documents join the session; after any other run, the host closes the ones still open in the background without saving, and documents with an open view are left open.
     - `DialogBoxShowing` is captured and dismissed.
+    - An exception that reaches the main thread's WPF dispatcher unhandled is handled and reported in
+      `warnings`. A window's `Closed` handler that calls a refused library function raises one when
+      the script closes the window, and unhandled it would end the Revit process. The rest of that
+      handler doesn't run.
     - `FailuresProcessing` warnings are recorded and deleted, and errors roll back the
       failing transaction, in every non-linked document. A failure in a family or a new
       document fails the run with `revit_failure` instead of raising a dialog.
