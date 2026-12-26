@@ -118,20 +118,27 @@ class FamSlideCommitTests(unittest.TestCase):
         """An earlier submission that was never accepted is not restored."""
         self.row.storage_type = "String"
         self.row.value_cell = self.box
+        self.row.param = "Width"
+        written = []
         self.namespace["DB"] = types.SimpleNamespace(
             StorageType=types.SimpleNamespace(
                 Integer="Integer", Double="Double", String="String"
             )
         )
         self.namespace["revit"].doc = types.SimpleNamespace(
-            IsFamilyDocument=True, FamilyManager=None
+            IsFamilyDocument=True,
+            FamilyManager=types.SimpleNamespace(
+                Set=lambda param, value: written.append((param, value))
+            ),
         )
         self.namespace["revit"].Transaction = _RolledBack
         self.window._build_input = lambda fm, row: (None, "held")
 
         self.window._commit_text(self.row, "3")
 
+        self.assertEqual([("Width", "3")], written)
         self.assertEqual(("held", "held"), (self.box.Text, self.row.shown_text))
+        self.assertEqual([], self.reported)
 
     def test_a_committed_value_stays(self):
         """Nothing is reverted or reported after a commit."""
