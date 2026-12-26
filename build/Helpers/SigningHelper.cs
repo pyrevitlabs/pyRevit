@@ -296,28 +296,26 @@ public static class SigningHelper
         return arguments;
     }
 
-    public static IEnumerable<string> FindPyRevitBinaries(string rootFolder)
-    {
-        if (!Directory.Exists(rootFolder))
-        {
-            yield break;
-        }
+    /// <summary>
+    /// Finds what a release has to sign: pyRevit's own binaries, and third-party ones that carry no signature.
+    /// </summary>
+    /// <remarks>
+    /// Smart App Control blocks an unsigned DLL whoever built it, and a single one can keep pyRevit from starting.
+    /// Binaries that another publisher signed keep that signature.
+    /// </remarks>
+    public static IEnumerable<string> FindBinariesToSign(string rootFolder) =>
+        FindBinaries(rootFolder)
+            .Where(file => IsPyRevitBinary(file) || !TestSignatureDetector.IsSigned(file));
 
-        foreach (var file in Directory.EnumerateFiles(rootFolder, "*.*", SearchOption.AllDirectories))
-        {
-            var name = Path.GetFileName(file);
-            if (!name.StartsWith("pyrevit", StringComparison.OrdinalIgnoreCase)
-                && !name.StartsWith("pyRevit", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+    public static IEnumerable<string> FindPyRevitBinaries(string rootFolder) =>
+        FindBinaries(rootFolder).Where(IsPyRevitBinary);
 
-            var extension = Path.GetExtension(file);
-            if (extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)
-                || extension.Equals(".dll", StringComparison.OrdinalIgnoreCase))
-            {
-                yield return file;
-            }
-        }
-    }
+    internal static IEnumerable<string> FindBinaries(string rootFolder) =>
+        Directory.Exists(rootFolder)
+            ? Directory.EnumerateFiles(rootFolder, "*.*", SearchOption.AllDirectories)
+                .Where(file => Path.GetExtension(file).ToLowerInvariant() is ".exe" or ".dll")
+            : [];
+
+    private static bool IsPyRevitBinary(string file) =>
+        Path.GetFileName(file).StartsWith("pyrevit", StringComparison.OrdinalIgnoreCase);
 }

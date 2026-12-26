@@ -17,7 +17,7 @@ public sealed class SignBinariesModule(
         => ModuleConfiguration.Create().WithSigningGate(signingOptions).Build();
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)
     {
-        var files = SigningHelper.FindPyRevitBinaries(PyRevitPaths.BinPath).ToArray();
+        var files = SigningHelper.FindBinariesToSign(PyRevitPaths.BinPath).ToArray();
         await SigningHelper.SignFilesAsync(
             context,
             signingOptions.Value,

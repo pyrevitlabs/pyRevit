@@ -34,7 +34,7 @@ The CI **`notify`** job (develop pushes only) runs `dotnet run -- notify` inline
 
 This split guarantees that:
 
-- every DLL shipped inside an installer carries an Authenticode signature,
+- every `.dll` and `.exe` in `bin/` carries an Authenticode signature: its publisher's, or pyRevit's if it has none,
 - the installer `.exe`/`.msi` themselves are Authenticode-signed,
 - the `.nupkg`'s embedded checksum matches the signed installer users actually download, and
 - the `.nupkg` itself carries a NuGet author signature so Chocolatey clients can verify it.

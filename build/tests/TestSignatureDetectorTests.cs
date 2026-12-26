@@ -58,13 +58,15 @@ public sealed class TestSignatureDetectorTests {
     }
 
     [TestMethod]
-    public void EnsureNoTestSignedBinaries_rejects_a_test_signed_binary() {
+    [DataRow("pyRevitProbe.dll")]
+    [DataRow("Vendor.dll")]
+    public void EnsureNoTestSignedBinaries_rejects_a_test_signed_binary(string name) {
         using var bin = new TempBin();
-        SignWithThrowawayCertificate(bin.AddBinary("pyRevitProbe.dll"), "CN=pyRevit CI Test probe");
+        SignWithThrowawayCertificate(bin.AddBinary(name), "CN=pyRevit CI Test probe");
 
         var error = Assert.ThrowsExactly<InvalidOperationException>(
             () => TestSignatureDetector.EnsureNoTestSignedBinaries(bin.Path));
-        StringAssert.Contains(error.Message, "pyRevitProbe.dll");
+        StringAssert.Contains(error.Message, name);
     }
 
     [TestMethod]
@@ -84,7 +86,7 @@ public sealed class TestSignatureDetectorTests {
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
     }
 
-    private static void SignWithThrowawayCertificate(string file, string subject) {
+    internal static void SignWithThrowawayCertificate(string file, string subject) {
         if (!OperatingSystem.IsWindows()) {
             Assert.Inconclusive("Authenticode signing is only available on Windows.");
         }
@@ -122,7 +124,7 @@ public sealed class TestSignatureDetectorTests {
         Assert.AreEqual(0, process.ExitCode, stderr);
     }
 
-    private sealed class TempBin : IDisposable {
+    internal sealed class TempBin : IDisposable {
         public string Path { get; } = Directory.CreateTempSubdirectory("pyrevit-bin-").FullName;
 
         public string AddBinary(string name) {
