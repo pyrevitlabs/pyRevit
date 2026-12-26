@@ -1,0 +1,46 @@
+name: Notify issues of a release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Tag of a published release whose linked issues to notify (e.g. v7.2.0.26357+1709). Every run adds a comment to each of them.
+        type: string
+        required: true
+
+jobs:
+  notify:
+    if: >
+      github.repository == 'pyrevitlabs/pyRevit' && (
+        github.event_name == 'workflow_dispatch' ||
+        (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+      )
+    runs-on: windows-2025
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+
+      - name: Notify linked issues
+        shell: pwsh
+        working-directory: build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          Build__Channel: release
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $encodedTag = [uri]::EscapeDataString($env:RELEASE_TAG)
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$encodedTag" | ConvertFrom-Json
+          if (-not $release.html_url) { throw "No published release has the tag $env:RELEASE_TAG." }
+          $env:Build__NotifyUrl = $release.html_url
+          dotnet run -c Release -- notify

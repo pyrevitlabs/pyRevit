@@ -30,22 +30,11 @@ public sealed class NotifyIssuesModule(
     protected override async Task ExecuteModuleAsync(IModuleContext context, CancellationToken cancellationToken)
     {
         var versionInfo = VersionHelper.CreateVersionInfo(VersionHelper.ReadBuildVersion());
-        var notifyUrl = buildOptions.Value.NotifyUrl;
-        if (string.IsNullOrWhiteSpace(notifyUrl))
-        {
-            notifyUrl = ReadPublishedReleaseUrl();
-        }
-
-        if (string.IsNullOrWhiteSpace(notifyUrl))
-        {
-            context.Summary.Warning("NotifyUrl is not set; skipping issue notifications.");
-            return;
-        }
-
+        var notifyUrl = ResolveNotifyUrl(buildOptions.Value.NotifyUrl);
         var channel = buildOptions.Value.Channel;
         var isRelease = channel.Equals("release", StringComparison.OrdinalIgnoreCase);
         var previousTag = isRelease
-            ? await FindPreviousTagAsync(context, cancellationToken)
+            ? await FindPreviousTagAsync(context, "v" + versionInfo.BuildVersion, cancellationToken)
             : ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha);
 
         var comment = isRelease
@@ -297,6 +286,16 @@ public sealed class NotifyIssuesModule(
         && body.StartsWith(WipCommentPrefix, StringComparison.Ordinal)
         && string.Equals(authorLogin, NotifierLogin, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The link to announce: the configured one, or else that of the release this checkout just drafted.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// There is neither. A warning is not enough: the release runs of 7.0.0 to 7.2.0 notified nobody and stayed green.
+    /// </exception>
+    internal static string ResolveNotifyUrl(string? configuredUrl) =>
+        (string.IsNullOrWhiteSpace(configuredUrl) ? ReadPublishedReleaseUrl() : configuredUrl)
+        ?? throw new InvalidOperationException("Build__NotifyUrl is not set, so there is no link to post on the linked issues.");
+
     internal static string? ReadPublishedReleaseUrl()
     {
         if (!File.Exists(PyRevitPaths.GitHubReleaseUrlFile))
@@ -308,14 +307,16 @@ public sealed class NotifyIssuesModule(
         return string.IsNullOrWhiteSpace(url) ? null : url;
     }
 
-    private static async Task<string> FindPreviousTagAsync(IModuleContext context, CancellationToken cancellationToken)
+    private static async Task<string> FindPreviousTagAsync(
+        IModuleContext context,
+        string releaseTag,
+        CancellationToken cancellationToken)
     {
         var result = await context.Git().Commands.ForEachRef(
             new GitForEachRefOptions
             {
                 Sort = "-creatordate",
                 Format = "%(refname)",
-                Count = "2",
                 Arguments = ["refs/tags/v*"],
             },
             new CommandExecutionOptions { LogSettings = CommandLoggingOptions.Silent },
@@ -326,7 +327,20 @@ public sealed class NotifyIssuesModule(
             .Select(tag => tag.Replace("refs/tags/", string.Empty, StringComparison.Ordinal))
             .ToArray();
 
-        return tags.Length >= 2 ? tags[1] : tags.FirstOrDefault() ?? "HEAD~1";
+        return SelectPreviousTag(tags, releaseTag);
+    }
+
+    /// <summary>
+    /// The tag created just before <paramref name="releaseTag"/>, or the newest one when the release has no tag yet.
+    /// </summary>
+    /// <remarks>
+    /// Goes by date and not by ancestry: v6.5.2 is not in the history of v6.5.3, whose nearest tagged
+    /// ancestor is v4.8.15.
+    /// </remarks>
+    internal static string SelectPreviousTag(string[] tagsNewestFirst, string releaseTag)
+    {
+        var release = Array.IndexOf(tagsNewestFirst, releaseTag);
+        return tagsNewestFirst.ElementAtOrDefault(release + 1) ?? "HEAD~1";
     }
 
     private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, string from)

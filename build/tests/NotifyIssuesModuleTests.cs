@@ -96,6 +96,55 @@ public sealed class NotifyIssuesModuleTests
             IssueReferenceHelper.ExtractIssueNumbers("no ticket here").ToList());
     }
 
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4579: a run without a link notified nobody and still succeeded.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    [DataRow(null)]
+    [DataRow("")]
+    public void ResolveNotifyUrl_throws_when_there_is_no_link(string? configured)
+    {
+        Directory.CreateDirectory(PyRevitPaths.DistPath);
+        var path = PyRevitPaths.GitHubReleaseUrlFile;
+        var previous = File.Exists(path) ? File.ReadAllText(path) : null;
+        try
+        {
+            File.Delete(path);
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => NotifyIssuesModule.ResolveNotifyUrl(configured));
+        }
+        finally
+        {
+            if (previous is not null)
+            {
+                File.WriteAllText(path, previous);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4579: a release can be announced after a newer one was tagged.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    [DataRow("v7.2.0", "v7.1.0")]
+    [DataRow("v7.1.0", "v7.0.1")]
+    [DataRow("v7.0.1", "HEAD~1")]
+    [DataRow("v7.3.0", "v7.2.0")]
+    public void SelectPreviousTag_returns_the_tag_before_the_release(string releaseTag, string expected)
+    {
+        Assert.AreEqual(expected, NotifyIssuesModule.SelectPreviousTag(["v7.2.0", "v7.1.0", "v7.0.1"], releaseTag));
+    }
+
+    [TestMethod]
+    public void ResolveNotifyUrl_uses_the_configured_link()
+    {
+        const string configured = "https://example.test/releases/tag/v7.2.0";
+
+        Assert.AreEqual(configured, NotifyIssuesModule.ResolveNotifyUrl(configured));
+    }
+
     [TestMethod]
     public void ReadPublishedReleaseUrl_returns_null_when_file_missing()
     {
