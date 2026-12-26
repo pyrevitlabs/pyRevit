@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """DirectContext3DServer wrapper and utilities."""
 
-from collections import namedtuple
+from collections import OrderedDict, namedtuple
 import traceback
 
 from pyrevit import DB
@@ -317,8 +317,42 @@ class Mesh(object):
             return None
 
 
+def _group_by_color(items):
+    keys = {}
+    groups = OrderedDict()
+    for item in items:
+        key = keys.get(item.color)
+        if key is None:
+            key = keys[item.color] = (
+                item.color.GetRed(),
+                item.color.GetGreen(),
+                item.color.GetBlue(),
+                item.color.GetTransparency(),
+            )
+        groups.setdefault(key, []).append(item)
+    return groups
+
+
+def _effect_instance(format_bits, red, green, blue, transparency, lit=False):
+    effect_instance = dc3d.EffectInstance(format_bits)
+    color = DB.Color(red, green, blue)
+    if lit:
+        effect_instance.SetAmbientColor(color)
+        effect_instance.SetDiffuseColor(color)
+    else:
+        effect_instance.SetColor(color)
+    effect_instance.SetTransparency(transparency / 255.0)
+    return effect_instance
+
+
 class Buffer(object):
-    """Buffer container for DirectContext3DServer."""
+    """Buffer container for DirectContext3DServer.
+
+    Important:
+        A buffer holds geometry of one color, which its effect instance
+        carries. Don't move the color into the vertices: in some models Revit
+        draws per-vertex colors with red and blue swapped.
+    """
 
     def __init__(
         self,
@@ -356,138 +390,151 @@ class Buffer(object):
         )
 
     @classmethod
-    def build_edge_buffer(cls, display_style, meshes):
+    def build_edge_buffers(cls, display_style, meshes):
+        """Build the line buffers of the meshes' edges.
+
+        Args:
+            display_style (DB.DisplayStyle): display style of the drawn view.
+            meshes (list[Mesh]): source geometry.
+
+        Returns:
+            (list[Buffer]): one buffer per edge color.
+        """
         try:
-            if not meshes:
-                return
-            edges = [edge for edges in [m.edges for m in meshes] for edge in edges]
-
-            format_bits = dc3d.VertexFormatBits.PositionColored
-            vertex_format = dc3d.VertexFormat(format_bits)
-
-            effect_instance = dc3d.EffectInstance(format_bits)
-
-            vertex_count = dc3d.VertexPositionColored.GetSizeInFloats() * len(edges) * 2
-            vertex_buffer = dc3d.VertexBuffer(vertex_count)
-
-            index_count = dc3d.IndexLine.GetSizeInShortInts() * len(edges)
-            index_buffer = dc3d.IndexBuffer(index_count)
-
-            vertex_buffer.Map(vertex_count)
-            index_buffer.Map(index_count)
-            vertex_stream_pos = vertex_buffer.GetVertexStreamPositionColored()
-            index_stream_pos = index_buffer.GetIndexStreamLine()
-            for edge_index, edge in enumerate(edges):
-                first_idx = edge_index * 2
-                vertex_stream_pos.AddVertex(
-                    dc3d.VertexPositionColored(edge.a, edge.color)
-                )
-                vertex_stream_pos.AddVertex(
-                    dc3d.VertexPositionColored(edge.b, edge.color)
-                )
-                index_stream_pos.AddLine(dc3d.IndexLine(first_idx, first_idx + 1))
-            vertex_buffer.Unmap()
-            index_buffer.Unmap()
-
-            return cls(
-                display_style,
-                vertex_buffer,
-                vertex_count,
-                index_buffer,
-                index_count,
-                vertex_format,
-                effect_instance,
-                dc3d.PrimitiveType.LineList,
-                0,
-                len(edges),
-            )
-        except:
+            edges = [edge for mesh in meshes for edge in mesh.edges]
+            return [
+                cls._build_line_buffer(display_style, color, group)
+                for color, group in _group_by_color(edges).items()
+            ]
+        except Exception:
             print(traceback.format_exc())
+            return []
 
     @classmethod
-    def build_triangle_buffer(cls, display_style, meshes, transparent=False):
+    def build_triangle_buffers(cls, display_style, meshes, transparent=False):
+        """Build the triangle buffers of the meshes' faces.
+
+        Args:
+            display_style (DB.DisplayStyle): display style of the drawn view.
+                Shaded styles light the faces, hidden line draws them white.
+            meshes (list[Mesh]): source geometry.
+            transparent (bool, optional): build the translucent faces instead
+                of the opaque ones.
+
+        Returns:
+            (list[Buffer]): one buffer per face color.
+        """
         try:
-            if not meshes:
-                return
             triangles = [
                 triangle
-                for triangles in [m.triangles for m in meshes]
-                for triangle in triangles
+                for mesh in meshes
+                for triangle in mesh.triangles
                 if transparent == (triangle.color.GetTransparency() > 0)
             ]
-
-            if not triangles:
-                return
-
-            shaded = any(
-                [
-                    display_style == DB.DisplayStyle.Shading,
-                    display_style == DB.DisplayStyle.ShadingWithEdges,
-                ]
-            )
-
-            format_bits = dc3d.VertexFormatBits.PositionNormalColored
-            vertex_format = dc3d.VertexFormat(format_bits)
-
-            if shaded:
-                effect_instance = dc3d.EffectInstance(
-                    dc3d.VertexFormatBits.PositionNormalColored
-                )
-            else:
-                effect_instance = dc3d.EffectInstance(
-                    dc3d.VertexFormatBits.PositionColored
-                )
-
-            vertex_count = (
-                dc3d.VertexPositionNormalColored.GetSizeInFloats() * len(triangles) * 3
-            )
-            vertex_buffer = dc3d.VertexBuffer(vertex_count)
-
-            index_count = dc3d.IndexTriangle.GetSizeInShortInts() * len(triangles)
-            index_buffer = dc3d.IndexBuffer(index_count)
-
-            vertex_buffer.Map(vertex_count)
-            index_buffer.Map(index_count)
-            vertex_stream_pos = vertex_buffer.GetVertexStreamPositionNormalColored()
-            index_stream_pos = index_buffer.GetIndexStreamTriangle()
-            for triangle_index, triangle in enumerate(triangles):
-                if display_style == DB.DisplayStyle.HLR:
-                    color = DB.ColorWithTransparency(
-                        255, 255, 255, triangle.color.GetTransparency()
-                    )
-                else:
-                    color = triangle.color
-                normal = triangle.normal
-                first_idx = triangle_index * 3
-                vertex_stream_pos.AddVertex(
-                    dc3d.VertexPositionNormalColored(triangle.a, normal, color)
-                )
-                vertex_stream_pos.AddVertex(
-                    dc3d.VertexPositionNormalColored(triangle.b, normal, color)
-                )
-                vertex_stream_pos.AddVertex(
-                    dc3d.VertexPositionNormalColored(triangle.c, normal, color)
-                )
-                index_stream_pos.AddTriangle(
-                    dc3d.IndexTriangle(first_idx, first_idx + 1, first_idx + 2)
-                )
-            vertex_buffer.Unmap()
-            index_buffer.Unmap()
-
-            return cls(
-                display_style,
-                vertex_buffer,
-                vertex_count,
-                index_buffer,
-                index_count,
-                vertex_format,
-                effect_instance,
-                dc3d.PrimitiveType.TriangleList,
-                0,
-                len(triangles),
-            )
-        except:
+            return [
+                cls._build_face_buffer(display_style, color, group)
+                for color, group in _group_by_color(triangles).items()
+            ]
+        except Exception:
             print(traceback.format_exc())
+            return []
+
+    @classmethod
+    def _build_line_buffer(cls, display_style, color, edges):
+        format_bits = dc3d.VertexFormatBits.Position
+        vertex_format = dc3d.VertexFormat(format_bits)
+
+        effect_instance = _effect_instance(format_bits, *color)
+
+        vertex_count = dc3d.VertexPosition.GetSizeInFloats() * len(edges) * 2
+        vertex_buffer = dc3d.VertexBuffer(vertex_count)
+
+        index_count = dc3d.IndexLine.GetSizeInShortInts() * len(edges)
+        index_buffer = dc3d.IndexBuffer(index_count)
+
+        vertex_buffer.Map(vertex_count)
+        index_buffer.Map(index_count)
+        vertex_stream_pos = vertex_buffer.GetVertexStreamPosition()
+        index_stream_pos = index_buffer.GetIndexStreamLine()
+        for edge_index, edge in enumerate(edges):
+            first_idx = edge_index * 2
+            vertex_stream_pos.AddVertex(dc3d.VertexPosition(edge.a))
+            vertex_stream_pos.AddVertex(dc3d.VertexPosition(edge.b))
+            index_stream_pos.AddLine(dc3d.IndexLine(first_idx, first_idx + 1))
+        vertex_buffer.Unmap()
+        index_buffer.Unmap()
+
+        return cls(
+            display_style,
+            vertex_buffer,
+            vertex_count,
+            index_buffer,
+            index_count,
+            vertex_format,
+            effect_instance,
+            dc3d.PrimitiveType.LineList,
+            0,
+            len(edges),
+        )
+
+    @classmethod
+    def _build_face_buffer(cls, display_style, color, triangles):
+        lit = display_style in (
+            DB.DisplayStyle.Shading,
+            DB.DisplayStyle.ShadingWithEdges,
+        )
+        if display_style == DB.DisplayStyle.HLR:
+            color = (255, 255, 255, color[3])
+
+        if lit:
+            format_bits = dc3d.VertexFormatBits.PositionNormal
+            vertex_size = dc3d.VertexPositionNormal.GetSizeInFloats()
+        else:
+            format_bits = dc3d.VertexFormatBits.Position
+            vertex_size = dc3d.VertexPosition.GetSizeInFloats()
+        vertex_format = dc3d.VertexFormat(format_bits)
+
+        effect_instance = _effect_instance(format_bits, *color, lit=lit)
+
+        vertex_count = vertex_size * len(triangles) * 3
+        vertex_buffer = dc3d.VertexBuffer(vertex_count)
+
+        index_count = dc3d.IndexTriangle.GetSizeInShortInts() * len(triangles)
+        index_buffer = dc3d.IndexBuffer(index_count)
+
+        vertex_buffer.Map(vertex_count)
+        index_buffer.Map(index_count)
+        if lit:
+            vertex_stream_pos = vertex_buffer.GetVertexStreamPositionNormal()
+        else:
+            vertex_stream_pos = vertex_buffer.GetVertexStreamPosition()
+        index_stream_pos = index_buffer.GetIndexStreamTriangle()
+        for triangle_index, triangle in enumerate(triangles):
+            first_idx = triangle_index * 3
+            for point in (triangle.a, triangle.b, triangle.c):
+                if lit:
+                    vertex = dc3d.VertexPositionNormal(point, triangle.normal)
+                else:
+                    vertex = dc3d.VertexPosition(point)
+                vertex_stream_pos.AddVertex(vertex)
+            index_stream_pos.AddTriangle(
+                dc3d.IndexTriangle(first_idx, first_idx + 1, first_idx + 2)
+            )
+        vertex_buffer.Unmap()
+        index_buffer.Unmap()
+
+        return cls(
+            display_style,
+            vertex_buffer,
+            vertex_count,
+            index_buffer,
+            index_count,
+            vertex_format,
+            effect_instance,
+            dc3d.PrimitiveType.TriangleList,
+            0,
+            len(triangles),
+        )
 
     def flush(self):
         dc3d.DrawContext.FlushBuffer(
@@ -546,9 +593,6 @@ class Server(dc3d.IDirectContext3DServer):
             self.description = description
             self.vendor_id = vendor_id
             self.meshes = []
-            self._line_buffer = None
-            self._transparent_buffer = None
-            self._opaque_buffer = None
             self.enabled_view_types = [
                 DB.ViewType.ThreeD,
                 DB.ViewType.Elevation,
@@ -625,48 +669,31 @@ class Server(dc3d.IDirectContext3DServer):
     def RenderScene(self, view, display_style):
         try:
             if self.meshes:
-                if all(
-                    [
-                        self._line_buffer is None,
-                        self._opaque_buffer is None,
-                        self._transparent_buffer is None,
-                    ]
-                ) or any(
-                    [
-                        (
-                            self._line_buffer is not None
-                            and not self._line_buffer.is_valid(display_style)
-                        ),
-                        (
-                            self._opaque_buffer is not None
-                            and not self._opaque_buffer.is_valid(display_style)
-                        ),
-                        (
-                            self._transparent_buffer is not None
-                            and not self._transparent_buffer.is_valid(display_style)
-                        ),
-                    ]
+                built_buffers = (
+                    (self._line_buffers or [])
+                    + (self._opaque_buffers or [])
+                    + (self._transparent_buffers or [])
+                )
+                if not built_buffers or not all(
+                    geometry_buffer.is_valid(display_style)
+                    for geometry_buffer in built_buffers
                 ):
                     self.update_buffers(display_style)
 
                 if dc3d.DrawContext.IsTransparentPass():
-                    if (
-                        self._transparent_buffer is not None
-                        and display_style != DB.DisplayStyle.Wireframe
-                    ):
-                        self._transparent_buffer.flush()
+                    if display_style != DB.DisplayStyle.Wireframe:
+                        for geometry_buffer in self._transparent_buffers:
+                            geometry_buffer.flush()
                 else:
+                    if display_style != DB.DisplayStyle.Wireframe:
+                        for geometry_buffer in self._opaque_buffers:
+                            geometry_buffer.flush()
                     if (
-                        self._opaque_buffer is not None
-                        and display_style != DB.DisplayStyle.Wireframe
-                    ):
-                        self._opaque_buffer.flush()
-                    if (
-                        self._line_buffer is not None
-                        and display_style != DB.DisplayStyle.Rendering
+                        display_style != DB.DisplayStyle.Rendering
                         and display_style != DB.DisplayStyle.Shading
                     ):
-                        self._line_buffer.flush()
+                        for geometry_buffer in self._line_buffers:
+                            geometry_buffer.flush()
         except:
             print(traceback.format_exc())
 
@@ -682,9 +709,9 @@ class Server(dc3d.IDirectContext3DServer):
         self._meshes = meshes
         try:
             self._meshes = meshes
-            self._line_buffer = None
-            self._opaque_buffer = None
-            self._transparent_buffer = None
+            self._line_buffers = None
+            self._opaque_buffers = None
+            self._transparent_buffers = None
         except Exception:
             print(traceback.format_exc())
 
@@ -704,10 +731,10 @@ class Server(dc3d.IDirectContext3DServer):
             service.RemoveServer(self.GetServerId())
 
     def update_buffers(self, display_style):
-        self._line_buffer = Buffer.build_edge_buffer(display_style, self.meshes)
-        self._opaque_buffer = Buffer.build_triangle_buffer(
+        self._line_buffers = Buffer.build_edge_buffers(display_style, self.meshes)
+        self._opaque_buffers = Buffer.build_triangle_buffers(
             display_style, self.meshes, transparent=False
         )
-        self._transparent_buffer = Buffer.build_triangle_buffer(
+        self._transparent_buffers = Buffer.build_triangle_buffers(
             display_style, self.meshes, transparent=True
         )
