@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Параметры очистки</sys:String>
     <sys:String x:Key="button_wipe">Очистить модель</sys:String>
+    <sys:String x:Key="button_delete_checked">Удалить отмеченные</sys:String>
     <sys:String x:Key="transaction_wipe">Очистить компоненты модели</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Удалять нечего.</sys:String>
+    <sys:String x:Key="message_skipped">Пропущено, ничего не удалено.</sys:String>
     <sys:String x:Key="message_removed_count">Удалено элементов: {0} из {1}.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit отменил этот параметр, ничего не удалено.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">Внешние связи читаются из сохранённого файла модели. Сохраните модель и запустите этот параметр снова.</sys:String>
     <sys:String x:Key="message_option_failed">Этот параметр завершился ошибкой, см. выше. Остальные параметры не затронуты.</sys:String>
     <sys:String x:Key="message_purge_posted">Revit откроет «Удалить неиспользуемые» после завершения очистки.</sys:String>
     <sys:String x:Key="failures_title">Элементы, которые Revit не смог удалить</sys:String>

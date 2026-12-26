@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">Es sind keine Datenschemas geladen.</sys:String>
     <sys:String x:Key="picker_title">Zu löschende Datenschemas wählen</sys:String>
     <sys:String x:Key="picker_button">Ausgewählte Schemas löschen</sys:String>
+    <sys:String x:Key="mark_in_model">Daten in diesem Modell</sys:String>
+    <sys:String x:Key="mark_no_write_access">kein Schreibzugriff</sys:String>
     <sys:String x:Key="transaction">Datenschemas löschen</sys:String>
     <sys:String x:Key="result_erased">Gelöscht</sys:String>
     <sys:String x:Key="result_failed">Fehlgeschlagen: {}</sys:String>

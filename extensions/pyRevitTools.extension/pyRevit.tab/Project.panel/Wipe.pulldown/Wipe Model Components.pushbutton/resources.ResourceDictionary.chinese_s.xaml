@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">清除选项</sys:String>
     <sys:String x:Key="button_wipe">清除模型</sys:String>
+    <sys:String x:Key="button_delete_checked">删除已勾选项</sys:String>
     <sys:String x:Key="transaction_wipe">清除模型构件</sys:String>
     <sys:String x:Key="message_nothing_to_remove">没有可删除的内容。</sys:String>
+    <sys:String x:Key="message_skipped">已跳过，未删除任何内容。</sys:String>
     <sys:String x:Key="message_removed_count">已删除 {0} / {1} 个图元。</sys:String>
     <sys:String x:Key="message_rolled_back">Revit 回滚了此选项，未删除任何内容。</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">外部链接从已保存的模型文件中读取。请保存模型后再次运行此选项。</sys:String>
     <sys:String x:Key="message_option_failed">此选项失败，请参阅上方的错误。其他选项不受影响。</sys:String>
     <sys:String x:Key="message_purge_posted">清除完成后，Revit 将打开“清除未使用项”。</sys:String>
     <sys:String x:Key="failures_title">Revit 无法删除的图元</sys:String>

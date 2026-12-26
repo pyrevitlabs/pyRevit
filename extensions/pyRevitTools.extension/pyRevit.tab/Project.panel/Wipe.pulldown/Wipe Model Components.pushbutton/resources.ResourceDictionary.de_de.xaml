@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Optionen zum Löschen</sys:String>
     <sys:String x:Key="button_wipe">Modell bereinigen</sys:String>
+    <sys:String x:Key="button_delete_checked">Markierte löschen</sys:String>
     <sys:String x:Key="transaction_wipe">Modellkomponenten löschen</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Nichts zu löschen.</sys:String>
+    <sys:String x:Key="message_skipped">Übersprungen, nichts wurde entfernt.</sys:String>
     <sys:String x:Key="message_removed_count">{0} von {1} Elementen gelöscht.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit hat diese Option zurückgenommen, nichts wurde gelöscht.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">Die externen Verknüpfungen werden aus der gespeicherten Modelldatei gelesen. Speichern Sie das Modell und führen Sie diese Option erneut aus.</sys:String>
     <sys:String x:Key="message_option_failed">Diese Option ist fehlgeschlagen, siehe den Fehler oben. Die anderen Optionen sind nicht betroffen.</sys:String>
     <sys:String x:Key="message_purge_posted">Revit öffnet „Nicht verwendete bereinigen“, sobald das Löschen abgeschlossen ist.</sys:String>
     <sys:String x:Key="failures_title">Elemente, die Revit nicht löschen konnte</sys:String>

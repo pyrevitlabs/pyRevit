@@ -58,9 +58,8 @@ def alert(
         ```
     """
     # BUILD DIALOG
-    cmd_name = EXEC_PARAMS.command_name
     if not title:
-        title = cmd_name if cmd_name else "pyRevit"
+        title = EXEC_PARAMS.command_title or "pyRevit"
     tdlg = UI.TaskDialog(title)
 
     # process input types

@@ -78,6 +78,7 @@ A ferramenta de CQ retorna os seguintes dados:
 
     !! Revit 2018 + apenas !!
     !!Carregue vínculos antes de usar!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">Nenhuma lista de avisos críticos está definida, portanto nenhum conta como crítico. Clique em Preflight Checks com a tecla Shift para escolher uma.</system:String>
     <system:String x:Key="CheckDescription_AuditAll">Auditoria preliminar de todos os modelos, incluindo modelos vinculados.
 !!Os vínculos devem estar carregados.!!
 Esta ferramenta de CQ retorna os seguintes dados:

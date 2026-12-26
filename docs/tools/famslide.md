@@ -27,7 +27,7 @@ Each row has the parameter name, a control and the value of the current family t
 | Text | A value box |
 | Material, nested family type and other element parameters | The value only, read-only |
 
-Rows that cannot be changed directly have a disabled control and show their value as plain text: parameters with a formula, locked parameters, read-only parameters and element parameters.
+Rows that cannot be changed directly have a disabled control and show their value as plain text: parameters with a formula, read-only parameters and element parameters. Locked parameters can be changed: the lock in the Family Types dialog only keeps the value while you drag geometry.
 
 ### Labels
 
@@ -45,9 +45,11 @@ The coloured labels under each name say how the parameter is used:
 
 ## Changing values
 
-- **Slider**: drag it and release the mouse button, or click it and use the arrow keys, **Home** or **End**. The value is applied when you release the mouse button or the key. An arrow key moves a length by a tenth of a foot and an angle by a tenth of a radian.
+- **Slider**: drag it and release the mouse button, or click it and use the arrow keys, **Home** or **End**. The value box follows the slider, and the value is applied when you release the mouse button or the key. An arrow key moves the value by one tenth of the family's unit, or by the unit rounding when that is coarser, and an integer by one.
 - **Value box**: type a value in the units the family shows, such as `1200` or `1200 mm`, and press **Enter** or click elsewhere.
 - **Checkbox**: click it.
+
+When Revit does not accept a value, such as text in a length box, a message says so and the row goes back to the value of the family.
 
 Each change is one transaction named **FamSlide: Set** and the parameter name, so **Undo** in Revit takes it back.
 
@@ -61,6 +63,8 @@ The buttons at the bottom of the panel, from left to right:
 - **Delete all unused parameters** removes, after you confirm, every parameter of the family that does not label a dimension, is not in a formula, is not driven by one, is not associated with another parameter and is not built-in. FamSlide cannot see every use of a parameter, so check the list of parameters before you save the family.
 - **Show only editable parameters** hides the rows that cannot be changed directly. Click it again to show all rows.
 - **Show/hide labels** hides or shows the labels under the names.
+
+The two show/hide buttons have a border while their option is on.
 - **Save preset** stores the current values of the parameters that can be changed directly, for this family, while the panel is open.
 - **Restore preset** sets those parameters back to the stored values, after you confirm. FamSlide stores a preset for each family when it first shows that family, so **Restore preset** also takes you back to the values the family had then.
 
@@ -80,7 +84,3 @@ Built-in parameters have no menu.
 ## Limits
 
 - Presets are kept only while the panel is open and are not saved with the family.
-- The tooltip of a slider while you drag shows the value in Revit's internal units (feet for lengths, radians for angles), rounded to a whole number. The value box shows the value in the family's units.
-- Integer and currency parameters show no value in the value box.
-- A value Revit does not accept, such as text in a length box, is not applied and no message appears. The box keeps the text until the panel is rebuilt.
-- Locked parameters cannot be changed in FamSlide, although Revit itself accepts a new value for them. Change them in the Family Types dialog.

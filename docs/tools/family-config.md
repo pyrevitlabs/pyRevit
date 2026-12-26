@@ -8,7 +8,7 @@ Both buttons are in the **Family** pulldown on the ***Project*** panel of the py
 
 1. Open the family and click **Export Family Config**.
 2. Choose where to save the file, in the dialog **Save the family configuration file**.
-3. The list **Select Parameters to Export** shows every parameter of the family, with tags for type parameters, built-in parameters, parameters used as labels and parameters associated with others. Use **Parameter Filters** or the search box to narrow it, check the parameters and click **Export**.
+3. The list **Select Parameters to Export** shows every parameter of the family, with tags for type parameters, built-in parameters, parameters used as labels and parameters associated with others. Use **Parameter Filters** or the search box to narrow it, check the parameters and click **Export**. The file lists them in the order of the **Family Types** dialog.
 
     ![Parameter list of Export Family Config](../assets/tools/family-config/export-parameter-picker.png)
 
@@ -28,14 +28,16 @@ Cancelling the save dialog or closing the parameter list ends the tool without w
 The tool then works through the file in one transaction, so one **Undo** takes back the whole import:
 
 - A parameter that is not in the family is added with the type, group, instance or type setting, and category the file gives it. A shared parameter is added from the shared parameter definition stored in the file, with its GUID.
-- A parameter that is already in the family, found by name, keeps its definition. Only its formula and values change.
+- A parameter that is already in the family, found by name, keeps its definition. Only its formula and values change, and it is made reporting if the file says so.
 - Formulas are set after all parameters exist, so a formula can use a parameter that comes later in the file.
-- Each family type in the file is created if the family does not have it, and gets the values from the file. Parameters with a formula keep their formula; their value in the file is ignored.
+- A parameter the file marks as reporting, and gives no formula, is made reporting. If Revit refuses, the report says why.
+- Each family type in the file is created under the name the file gives it if the family does not have it, and gets the values from the file. Parameters with a formula keep their formula; their value in the file is ignored. Reporting parameters get no value.
+- A family without types gets a temporary **Default** type so that formulas can be set. It is deleted when the file adds other family types.
 
 The output window lists the result in two tables:
 
-- **Parameters**: each parameter of the file with **Added**, **Already in the family, definition kept**, or **Not added** and the reason, and whether its formula or default value was set.
-- **Family types**: each type with **Created** or **Updated**, the number of values set, and the values that could not be set, with the reason.
+- **Parameters**: each parameter of the file with **Added**, **Already in the family, definition kept**, or **Not added** and the reason, and whether its formula or default value was set and it was made reporting.
+- **Family types**: each type with **Created**, **Updated**, or **Skipped** and the reason, the number of values set, and the values that could not be set, with the reason. Revit refuses, for example, a type name that is only spaces.
 
 ![Import report](../assets/tools/family-config/import-report.png)
 
@@ -50,53 +52,50 @@ The file is YAML with three sections. This example was written by Revit 2026 fro
 ```yaml
 parameters:
   P06 Length:
-    group: autodesk.parameter.group:dimensions-1.0.0
-    reporting: false
     type: autodesk.spec.aec:length-2.0.1
-    formula:
+    group: autodesk.parameter.group:dimensions-1.0.0
     instance: false
+    reporting: false
+    formula:
   P06 Double Length:
-    group: autodesk.parameter.group:dimensions-1.0.0
-    reporting: false
     type: autodesk.spec.aec:length-2.0.1
+    group: autodesk.parameter.group:dimensions-1.0.0
+    instance: false
+    reporting: false
     formula: P06 Length * 2
-    instance: false
   P06 Nested:
-    group: autodesk.parameter.group:general-1.0.0
-    reporting: false
-    category: Generic Models
     type: autodesk.revit.category.family:genericModel-1.0.0
-    formula:
+    group: autodesk.parameter.group:general-1.0.0
     instance: false
-  P06 Shared Depth:
-    group: autodesk.parameter.group:dimensions-1.0.0
     reporting: false
-    GUID: 76048d66-fe65-4b0d-b69c-487eba3ac205
-    type: autodesk.spec.aec:length-2.0.1
     formula:
+    category: OST_GenericModel
+  P06 Shared Depth:
+    type: autodesk.spec.aec:length-2.0.1
+    group: autodesk.parameter.group:dimensions-1.0.0
     instance: false
+    reporting: false
+    formula:
+    GUID: 76048d66-fe65-4b0d-b69c-487eba3ac205
+types:
+  0762 x 0762mm:
+    P06 Length: internal:4.0
+    P06 Double Length: internal:8.0
+    P06 Nested: 'Family3 : Nested B'
+    P06 Shared Depth: internal:3.5
 xref_sharedparams: >+
   # This is a Revit shared parameter file.
   ...
   PARAM	76048d66-fe65-4b0d-b69c-487eba3ac205	P06 Shared Depth	LENGTH		1	1		1	0
-types:
-  0762 x 0762mm:
-    P06 Length: 1219.20
-    P06 Double Length: 2438.40
-    P06 Nested: 'Family3 : Nested B'
-    P06 Shared Depth: 1066.80
 ```
 
-- **parameters** holds one entry per parameter. `type` and `group` are the Revit identifiers of the parameter's type and group. `category` is written for family type parameters, `GUID` for shared parameters, and `default` when the current values were exported as defaults.
+- **parameters** holds one entry per parameter. `type` and `group` are the Revit identifiers of the parameter's type and group. `category` is written for family type parameters, as the `BuiltInCategory` name, which is the same in every Revit language. `GUID` is written for shared parameters, and `default` when the current values were exported as defaults.
 - **xref_sharedparams** is the text of a shared parameter file with the definitions of the shared parameters. Import uses it instead of your own shared parameter file, and restores your shared parameter file setting afterwards.
-- **types** holds one entry per family type, with a value per parameter. A value of a family type parameter is written as `Family : Type`, as Revit shows it.
+- **types** holds one entry per family type, with a value per parameter. A value of a family type parameter is written as `Family : Type`, as Revit shows it. A measured value, such as a length, is written as `internal:<number>` in Revit's internal units (feet for lengths), so it does not depend on the units or decimal separator of the family.
 
-When you write a file by hand, a parameter without `type` becomes a text parameter, and one without `group` goes in the **Construction** group. From Revit 2023, a new parameter whose group your Revit version does not have goes in **Other**.
+When you write a file by hand, a parameter without `type` becomes a text parameter, and one without `group` goes in the **Construction** group. From Revit 2023, a new parameter whose group your Revit version does not have goes in **Other**. A measured value without `internal:` is read in the units of the family, for example `1200`.
 
 ## Limits
 
-- This page describes files written by Revit 2023 and later, which store `type` and `group` as identifiers such as `autodesk.spec.aec:length-2.0.1`. Files written by Revit 2021 or 2022, and imports into those versions, were not checked.
-- The `category` of a family type parameter is the category name in the Revit language that wrote the file, so a file written in an English Revit fails for that parameter in a Revit in another language.
-- Measured values, such as lengths, are written as Revit shows them in the family's units, without the unit. Import them into a family that uses the same units and the same decimal separator.
+- Revit 2021 and 2022 write the names of their own parameter types and groups instead of identifiers such as `autodesk.spec.aec:length-2.0.1`. Import translates between the two forms; this was not checked in a running Revit 2021 or 2022.
 - A family type parameter can only be added when the family already has a nested family of that category loaded. Otherwise the report says which category to load.
-- A family type whose name is only spaces is not imported.

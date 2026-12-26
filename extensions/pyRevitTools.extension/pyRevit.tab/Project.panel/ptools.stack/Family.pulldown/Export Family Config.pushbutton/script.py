@@ -9,6 +9,8 @@ parameter file with their definitions is stored under ``xref_sharedparams``.
 
 The structure of this config file is as shown below:
 
+Parameters are written in the order of the Family Types dialog.
+
 parameters:
     <parameter-name>:
         type: <Autodesk.Revit.DB.ParameterType> or
@@ -19,7 +21,7 @@ parameters:
         reporting: <true|false>
         formula: <str>
         default: <str>
-        category: <category name of a family type parameter>
+        category: <BuiltInCategory name of a family type parameter>
         GUID: <GUID of a shared parameter>
 types:
     <type-name>:
@@ -27,6 +29,11 @@ types:
         <parameter-name>: <value>
         ...
 xref_sharedparams: <shared parameter file text>
+
+Values of measured parameters, such as lengths, are written as
+``internal:<number>`` in Revit's internal units, so they do not depend on the
+units or decimal separator of the family that wrote them. Import also reads a
+value string in the family's units.
 
 
 Example:
@@ -37,7 +44,7 @@ parameters:
         instance: false
 types:
     24D"x36H":
-        Shelf Height (Upper): 3'-0"
+        Shelf Height (Upper): internal:3.0
 
 Note: If a parameter is in the revit file and the yaml file,
 but shared in one and family in the other, after import,
@@ -45,7 +52,8 @@ the parameter won't change. So if it was shared in the revit file,
 but family in the yaml file, it will remain shared.
 """
 # pylint: disable=import-error,invalid-name,broad-except
-# FIXME export parameter ordering
+
+from collections import OrderedDict
 
 from pyrevit import forms, script
 from pyrevit import HOST_APP
@@ -80,26 +88,11 @@ SHAREDPARAM_GROUP = "Exported Parameters"
 
 FAMILY_SYMBOL_FORMAT = "{} : {}"
 ELECTRICAL_LOAD_CLASS_FORMAT = "ELECTRICAL_LOAD_CLASS : {}"
+INTERNAL_VALUE_FORMAT = "internal:{!r}"
 
 
 def _t(key):
     return applocales.get_locale_string_from_xaml(RESOURCES, key)
-
-
-class SortableParam(object):
-    """Family parameter ordered by formula dependency.
-
-    A parameter used in another parameter's formula is considered smaller
-    (lower on the output) than that parameter.
-    """
-
-    def __init__(self, fparam):
-        self.fparam = fparam
-
-    def __lt__(self, other_sortableparam):
-        formula = other_sortableparam.fparam.Formula
-        if formula:
-            return self.fparam.Definition.Name in formula
 
 
 def is_yes_no(fparam):
@@ -143,8 +136,8 @@ def get_param_typevalue(ftype, fparam):
 
     Parameters that reference other elements are stored by name, not by element
     id, since the same element will most probably have a different id in another
-    document. Yes/No values are stored as "true" or "false", other numbers as the
-    value string Revit shows in the family's units.
+    document. Yes/No values are stored as "true" or "false", integers as numbers
+    and measured values in internal units.
     """
     if fparam.StorageType == DB.StorageType.ElementId:
         if is_family_type(fparam):
@@ -158,42 +151,43 @@ def get_param_typevalue(ftype, fparam):
         if is_yes_no(fparam):
             return "true" if ftype.AsInteger(fparam) == 1 else "false"
         return ftype.AsInteger(fparam)
-    return ftype.AsValueString(fparam)
+    value = ftype.AsDouble(fparam)
+    return None if value is None else INTERNAL_VALUE_FORMAT.format(value)
 
 
-def include_type_configs(cfgs_dict, sparams):
+def include_type_configs(cfgs_dict, fparams):
     for ftype in revit.doc.FamilyManager.Types:
-        cfgs_dict[TYPES_SECTION_NAME][ftype.Name] = {
-            sparam.fparam.Definition.Name: get_param_typevalue(ftype, sparam.fparam)
-            for sparam in sparams
-        }
+        cfgs_dict[TYPES_SECTION_NAME][ftype.Name] = OrderedDict(
+            (fparam.Definition.Name, get_param_typevalue(ftype, fparam))
+            for fparam in fparams
+        )
 
 
-def add_default_values(cfgs_dict, sparams):
+def add_default_values(cfgs_dict, fparams):
     current_type = revit.doc.FamilyManager.CurrentType
-    for sparam in sparams:
-        fparam_value = get_param_typevalue(current_type, sparam.fparam)
+    for fparam in fparams:
+        fparam_value = get_param_typevalue(current_type, fparam)
         if fparam_value not in (None, ""):
-            param_config = cfgs_dict[PARAM_SECTION_NAME][sparam.fparam.Definition.Name]
+            param_config = cfgs_dict[PARAM_SECTION_NAME][fparam.Definition.Name]
             param_config[PARAM_SECTION_DEFAULT] = fparam_value
 
 
 def get_famtype_famcat(fparam):
-    """Return the category name of a family type parameter.
+    """Return the BuiltInCategory name of a family type parameter's category.
 
-    Before Revit 2023 the API does not tell which category a family type
-    parameter is for, so the category comes from the nested type the current
-    family type points to, and is None when that value is empty.
+    The name is the same in every Revit language. Before Revit 2023 the API does
+    not tell which category a family type parameter is for, so the category comes
+    from the nested type the current family type points to, and is None when that
+    value is empty.
     """
     if HOST_APP.is_newer_than(2022):
-        category = revit.query.get_category(
-            DB.Category.GetBuiltInCategory(fparam.Definition.GetDataType())
-        )
-    else:
-        current_type = revit.doc.FamilyManager.CurrentType
-        famtype = revit.doc.GetElement(current_type.AsElementId(fparam))
-        category = famtype.Category if famtype else None
-    return category.Name if category else None
+        return str(DB.Category.GetBuiltInCategory(fparam.Definition.GetDataType()))
+    current_type = revit.doc.FamilyManager.CurrentType
+    famtype = revit.doc.GetElement(current_type.AsElementId(fparam))
+    if not famtype:
+        return None
+    builtin_category = revit.query.get_builtincategory(famtype.Category)
+    return str(builtin_category) if builtin_category else None
 
 
 def get_param_config(fparam):
@@ -202,15 +196,17 @@ def get_param_config(fparam):
         fparam_group = fparam.Definition.GetGroupTypeId().TypeId
     else:
         fparam_type = str(fparam.Definition.ParameterType)
-        fparam_group = fparam.Definition.ParameterGroup
+        fparam_group = str(fparam.Definition.ParameterGroup)
 
-    param_config = {
-        PARAM_SECTION_TYPE: fparam_type,
-        PARAM_SECTION_GROUP: fparam_group,
-        PARAM_SECTION_INST: fparam.IsInstance,
-        PARAM_SECTION_REPORT: fparam.IsReporting,
-        PARAM_SECTION_FORMULA: fparam.Formula,
-    }
+    param_config = OrderedDict(
+        [
+            (PARAM_SECTION_TYPE, fparam_type),
+            (PARAM_SECTION_GROUP, fparam_group),
+            (PARAM_SECTION_INST, fparam.IsInstance),
+            (PARAM_SECTION_REPORT, fparam.IsReporting),
+            (PARAM_SECTION_FORMULA, fparam.Formula),
+        ]
+    )
     if fparam.IsShared:
         param_config[PARAM_SECTION_GUID] = fparam.GUID
     if is_family_type(fparam):
@@ -220,6 +216,16 @@ def get_param_config(fparam):
     return param_config
 
 
+def in_family_order(fparams):
+    """Return the given parameters in the order of the Family Types dialog."""
+    names = {fparam.Definition.Name for fparam in fparams}
+    return [
+        fparam
+        for fparam in revit.doc.FamilyManager.GetParameters()
+        if fparam.Definition.Name in names
+    ]
+
+
 def read_configs(fparams, include_types=False, include_defaults=False):
     """Read the definitions and values of the given family parameters.
 
@@ -227,25 +233,24 @@ def read_configs(fparams, include_types=False, include_defaults=False):
         (tuple[dict, list[DB.FamilyParameter]]): the configuration to write,
             and the shared parameters among the given ones
     """
-    cfgs_dict = dict(
-        {
-            PARAM_SECTION_NAME: {},
-            TYPES_SECTION_NAME: {},
-            SHAREDPARAM_DEF: "",
-        }
+    cfgs_dict = OrderedDict(
+        [
+            (PARAM_SECTION_NAME, OrderedDict()),
+            (TYPES_SECTION_NAME, OrderedDict()),
+            (SHAREDPARAM_DEF, ""),
+        ]
     )
-    export_sparams = [SortableParam(x) for x in fparams]
+    ordered_params = in_family_order(fparams)
     shared_params = []
-    for sparam in sorted(export_sparams, reverse=True):
-        fparam = sparam.fparam
+    for fparam in ordered_params:
         cfgs_dict[PARAM_SECTION_NAME][fparam.Definition.Name] = get_param_config(fparam)
         if fparam.IsShared:
             shared_params.append(fparam)
 
     if include_types:
-        include_type_configs(cfgs_dict, export_sparams)
+        include_type_configs(cfgs_dict, ordered_params)
     elif include_defaults:
-        add_default_values(cfgs_dict, export_sparams)
+        add_default_values(cfgs_dict, ordered_params)
 
     return cfgs_dict, shared_params
 

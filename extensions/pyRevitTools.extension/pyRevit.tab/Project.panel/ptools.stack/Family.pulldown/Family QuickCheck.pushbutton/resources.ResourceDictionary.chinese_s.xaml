@@ -6,6 +6,8 @@
     <sys:String x:Key="select_button">检查</sys:String>
     <sys:String x:Key="no_families">此模型中没有可检查的可编辑族。</sys:String>
     <sys:String x:Key="window_title">族快速检查（{} 个错误，{} 个警告）</sys:String>
+    <sys:String x:Key="progress_title">正在检查族：{value}/{max_value}</sys:String>
+    <sys:String x:Key="summary_stopped">在完成前已停止。未检查的族：{}</sys:String>
     <sys:String x:Key="summary_checked">已检查 {} 个族。</sys:String>
     <sys:String x:Key="summary_errors">{} 个族无法打开，可能已损坏。</sys:String>
     <sys:String x:Key="summary_warnings">{} 个族共产生 {} 个警告。</sys:String>

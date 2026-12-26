@@ -5,6 +5,8 @@ import math
 import os.path as op
 import re
 
+from System.Drawing.Imaging import ImageFormat
+
 from pyrevit import forms, script
 from pyrevit import revit, DB
 from pyrevit.coreutils import Timer, applocales, escape_for_output
@@ -50,14 +52,31 @@ def size_tagged_name(file_name, size_label):
     return "{}.{}.{}".format(to_ascii_name(stem), size_label, extension)
 
 
-def export_image(image_type, folder):
-    """Save the image of an image type and rename the type after the saved file.
+def unique_png_name(image_type, used_names):
+    """Return a PNG file name no other image type of this run has taken.
+
+    Pages of one PDF share their source file name, so they carry the page number.
+    """
+    stem, extension = op.splitext(op.basename(image_type.Path))
+    if extension.lower() == ".pdf":
+        stem = "{}_p{}".format(stem, image_type.PageNumber)
+    name = stem + ".png"
+    counter = 2
+    while name.lower() in used_names:
+        name = "{}_{}.png".format(stem, counter)
+        counter += 1
+    used_names.add(name.lower())
+    return name
+
+
+def export_image(image_type, folder, used_names):
+    """Save the image of an image type as PNG and rename the type after the file.
 
     Returns the file name and the file size label.
     """
-    file_name = op.basename(image_type.Path)
+    file_name = unique_png_name(image_type, used_names)
     file_path = op.join(folder, file_name)
-    image_type.GetImage().Save(file_path)
+    image_type.GetImage().Save(file_path, ImageFormat.Png)
     size_label = format_file_size(op.getsize(file_path))
     image_type.Name = size_tagged_name(file_name, size_label)
     return file_name, size_label
@@ -78,10 +97,11 @@ def main():
 
     timer = Timer()
     rows = []
+    used_names = set()
     with revit.Transaction(_t("transaction_rename")):
         for image_type in image_types:
             try:
-                file_name, size_label = export_image(image_type, folder)
+                file_name, size_label = export_image(image_type, folder, used_names)
             except Exception:
                 logger.exception(
                     "Exporting image type {} failed.".format(image_type.Id)

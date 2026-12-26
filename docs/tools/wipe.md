@@ -33,6 +33,6 @@ Each purge pass is one undo step named **Deep Purge**. After several passes, und
 
 ## Other Wipe tools
 
-The pulldown holds further buttons, each named for what it wipes: **Wipe Model Components**, **Wipe Attached Constraints**, **Wipe Selected Families**, **Wipe Site Designer Line Styles**, **Wipe Unpurgeable Viewport Types**, **Wipe Data Schema**, **Wipe BIM360 Collab Cache**, **Wipe SubCategories**, **Wipe Unused Filters**, **Wipe Unused View Templates**, **Wipe Empty Elevation Tags**, **Remove Empty Tags**, **Wipe ArrowHeads type**, **Wipe All Project Parameters**, **Wipe AVF** and **Wipe External Services**.
+The pulldown holds further buttons, each named for what it wipes: **Wipe Model Components**, **Wipe Attached Constraints**, **Wipe Selected Families**, **Wipe Unpurgeable Viewport Types**, **Wipe Data Schema**, **Wipe BIM360 Collab Cache**, **Wipe SubCategories**, **Wipe Unused Filters**, **Wipe Unused View Templates**, **Wipe Empty Elevation Tags**, **Remove Empty Tags**, **Wipe ArrowHeads type**, **Wipe All Project Parameters**, **Wipe AVF** and **Wipe External Services**.
 
 Work on a copy of the model when you try one, and review the result before you save.

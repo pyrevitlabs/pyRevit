@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">No data schemas are loaded.</sys:String>
     <sys:String x:Key="picker_title">Select data schemas to erase</sys:String>
     <sys:String x:Key="picker_button">Erase Selected Schemas</sys:String>
+    <sys:String x:Key="mark_in_model">has data in this model</sys:String>
+    <sys:String x:Key="mark_no_write_access">no write access</sys:String>
     <sys:String x:Key="transaction">Erase data schemas</sys:String>
     <sys:String x:Key="result_erased">Erased</sys:String>
     <sys:String x:Key="result_failed">Failed: {}</sys:String>

@@ -214,7 +214,7 @@ class ResetCallbackTests(unittest.TestCase):
 class CommandSwitchTitleTests(unittest.TestCase):
     """CommandSwitchWindow keeps a caller's title and defaults otherwise."""
 
-    def _title(self, title):
+    def _title(self, title, command_title=None):
         class InputWindow(object):
             def __init__(self, context, title, width, height, **kwargs):
                 self.Title = title
@@ -231,6 +231,7 @@ class CommandSwitchTitleTests(unittest.TestCase):
             {"CommandSwitchWindow"},
             {
                 "TemplateUserInputWindow": InputWindow,
+                "EXEC_PARAMS": SimpleNamespace(command_title=command_title),
                 "DEFAULT_CMDSWITCHWND_WIDTH": 1,
                 "DEFAULT_INPUTWINDOW_HEIGHT": 1,
                 "DEFAULT_RECOGNIZE_ACCESS_KEY": True,
@@ -246,13 +247,14 @@ class CommandSwitchTitleTests(unittest.TestCase):
         """A ``title=`` passed to ``show`` is the window title."""
         self.assertEqual("CAD Audit", self._title("CAD Audit"))
 
-    def test_missing_title_defaults_to_command_options(self):
-        """Without a title the window keeps its historical default."""
-        self.assertEqual("Command Options", self._title(None))
+    def test_missing_title_defaults_to_the_command_title(self):
+        """Without a title the window shows the button title (issue #4381)."""
+        self.assertEqual("Raum prüfen", self._title(None, "Raum prüfen"))
+        self.assertEqual("Raum prüfen", self._title("", "Raum prüfen"))
 
-    def test_empty_title_defaults_to_command_options(self):
-        """An empty ``title=`` falls back to the default."""
-        self.assertEqual("Command Options", self._title(""))
+    def test_missing_title_outside_a_command_is_left_to_the_locale_string(self):
+        """The base window then looks up the localized default title."""
+        self.assertIsNone(self._title(None))
 
 
 class SharedBackendTests(unittest.TestCase):

@@ -169,41 +169,40 @@ def get_collab_caches():
     return collab_caches
 
 
+def _remove_cache_part(path, remove, label):
+    mlogger.debug("Deleting %s", path)
+    try:
+        if op.exists(path):
+            remove(path)
+    except Exception as remove_ex:
+        mlogger.error("Error deleting %s @ %s | %s", label, path, str(remove_ex))
+    return not op.exists(path)
+
+
 def clear_model_cache(collab_cache_model):
     """Clear caches for given collaboration cache model.
 
+    Every part is tried, also after one of them fails. A part that cannot be
+    deleted, for example a file Revit holds open, is logged.
+
     Args:
         collab_cache_model (bim360.CollabCacheModel): cache model to clear
+
+    Returns:
+        (list[str]): the paths that are still there, empty when the cache was
+            cleared
     """
-    if isinstance(collab_cache_model, CollabCacheModel):
-        cm = collab_cache_model
-        mlogger.debug("Deleting %s", cm.model_path)
-        try:
-            if op.exists(cm.model_path):
-                os.remove(cm.model_path)
-        except Exception as cmdel_ex:
-            mlogger.error(
-                "Error deleting model cache @ %s | %s", cm.model_path, str(cmdel_ex)
-            )
+    if not isinstance(collab_cache_model, CollabCacheModel):
+        return []
 
-        mlogger.debug("Deleting %s", cm.model_backup_path)
-        try:
-            if op.exists(cm.model_backup_path):
-                coreutils.fully_remove_dir(cm.model_backup_path)
-        except Exception as cmbdel_ex:
-            mlogger.error(
-                "Error deleting model backup @ %s | %s",
-                cm.model_backup_path,
-                str(cmbdel_ex),
-            )
-
-        mlogger.debug("Deleting %s", cm.central_cache_model_path)
-        try:
-            if op.exists(cm.central_cache_model_path):
-                os.remove(cm.central_cache_model_path)
-        except Exception as ccmdel_ex:
-            mlogger.error(
-                "Error deleting central model cache @ %s | %s",
-                cm.central_cache_model_path,
-                str(ccmdel_ex),
-            )
+    cm = collab_cache_model
+    parts = [
+        (cm.model_path, os.remove, "model cache"),
+        (cm.model_backup_path, coreutils.fully_remove_dir, "model backup"),
+        (cm.central_cache_model_path, os.remove, "central model cache"),
+    ]
+    return [
+        path
+        for path, remove, label in parts
+        if not _remove_cache_part(path, remove, label)
+    ]

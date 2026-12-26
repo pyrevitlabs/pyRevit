@@ -214,6 +214,17 @@ public class ScriptConsoleSourceTests {
         Assert.True(flush >= 0 && scroll > flush);
     }
 
+    /// <summary>Reading the closed state must not open the replacement window that would hide it (#4381).</summary>
+    [Fact]
+    public void ScriptOutput_IsClosedByUser_DoesNotCreateAWindow() {
+        var output = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptOutput.cs"));
+        Assert.Contains("public bool is_closed_by_user => _replacedClosedWindow || IsWindowClosed;", output);
+        var track = CSharpSource.MemberBody(output, "internal void TrackRuntimeWindow(ScriptConsole window)");
+        var remember = track.IndexOf("RememberClosedWindow();", StringComparison.Ordinal);
+        var replace = track.IndexOf("_window = window;", StringComparison.Ordinal);
+        Assert.True(remember >= 0 && replace > remember);
+    }
+
     /// <summary>Plain-text conversion preserves table columns, rows, block breaks, and entities.</summary>
     /// <param name="html">The rendered HTML fragment.</param>
     /// <param name="expected">The readable plain-text representation.</param>

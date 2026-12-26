@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="picker_title">Выберите планы для удаления пустых марок</sys:String>
+    <sys:String x:Key="picker_title">Выберите виды, с которых удалить пустые марки</sys:String>
     <sys:String x:Key="picker_button">Удалить пустые марки</sys:String>
     <sys:String x:Key="no_empty_tags">Пустые марки не найдены.</sys:String>
     <sys:String x:Key="transaction">Удалить пустые марки</sys:String>

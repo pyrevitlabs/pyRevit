@@ -6,6 +6,8 @@
     <sys:String x:Key="select_button">확인</sys:String>
     <sys:String x:Key="no_families">이 모델에는 확인할 편집 가능한 패밀리가 없습니다.</sys:String>
     <sys:String x:Key="window_title">패밀리 빠른 검사 (오류 {}개, 경고 {}개)</sys:String>
+    <sys:String x:Key="progress_title">패밀리 검사 중: {value}/{max_value}</sys:String>
+    <sys:String x:Key="summary_stopped">끝나기 전에 중지했습니다. 검사하지 않은 패밀리: {}</sys:String>
     <sys:String x:Key="summary_checked">패밀리 {}개를 확인했습니다.</sys:String>
     <sys:String x:Key="summary_errors">패밀리 {}개를 열 수 없으며 손상되었을 수 있습니다.</sys:String>
     <sys:String x:Key="summary_warnings">패밀리 {}개에서 총 {}개의 경고가 발생했습니다.</sys:String>

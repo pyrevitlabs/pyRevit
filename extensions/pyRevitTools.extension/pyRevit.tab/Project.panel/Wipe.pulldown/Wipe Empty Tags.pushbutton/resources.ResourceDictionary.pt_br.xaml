@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="picker_title">Selecione as vistas de planta das quais remover identificadores vazios</sys:String>
+    <sys:String x:Key="picker_title">Selecione as vistas das quais remover identificadores vazios</sys:String>
     <sys:String x:Key="picker_button">Remover Identificadores Vazios</sys:String>
     <sys:String x:Key="no_empty_tags">Nenhum identificador vazio foi encontrado.</sys:String>
     <sys:String x:Key="transaction">Remover identificadores vazios</sys:String>

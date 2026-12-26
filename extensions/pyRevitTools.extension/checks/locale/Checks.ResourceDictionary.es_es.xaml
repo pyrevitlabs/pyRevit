@@ -78,6 +78,7 @@ La herramienta de control de calidad le devuelve los siguientes datos:
 
     !! Solo Revit 2018 + !!
     !!¡Cargue los enlaces antes de usar!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">No hay ninguna lista de advertencias críticas, por lo que ninguna cuenta como crítica. Haga Mayús-clic en Preflight Checks para elegir una.</system:String>
     <system:String x:Key="CheckDescription_AuditAll">Auditoría previa de todos los modelos, incluyendo modelos vinculados.
 !!¡Los enlaces deben estar cargados.!!
 Esta herramienta de control de calidad devuelve los siguientes datos:
