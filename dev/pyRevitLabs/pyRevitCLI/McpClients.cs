@@ -26,7 +26,14 @@ namespace pyRevitCLI {
             new CursorMcpClient(),
             new VSCodeMcpClient(),
             new OpenCodeMcpClient(),
+            new CopilotMcpClient(),
         };
+
+        /// <summary>
+        /// The tool timeout written for clients whose own default is too short for a run. Matches the longest
+        /// agent script timeout_s; the approval wait runs outside timeout_s.
+        /// </summary>
+        public const int ToolTimeoutSeconds = 3600;
 
         public static McpClient For(McpClientKind kind) {
             return All.First(client => client.Kind == kind);
@@ -101,8 +108,9 @@ namespace pyRevitCLI {
         /// </summary>
         /// <remarks>
         /// Clients with a command line tool (claude, codex, opencode) are detected only when that
-        /// tool is found; a leftover config folder alone does not count. Cursor and VS Code are
-        /// detected when their user config folder exists. Read-only.
+        /// tool is found; a leftover config folder alone does not count. GitHub Copilot is detected by its
+        /// <c>copilot</c> tool or its desktop app. Cursor and VS Code are detected when their user config
+        /// folder exists. Read-only.
         /// </remarks>
         public abstract bool IsDetected(string home, string appData);
 
@@ -164,6 +172,12 @@ namespace pyRevitCLI {
 
         protected static string CommandOrUnknownOwner(JToken entry, string command) {
             return entry == null || !string.IsNullOrWhiteSpace(command) ? command : UnknownOwnerCommand;
+        }
+
+        protected static bool IsInsideFolder(string directory, string folder) {
+            var parent = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var target = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return target.StartsWith(parent, StringComparison.OrdinalIgnoreCase);
         }
 
         protected static bool IsThisInstall(string registered) {
@@ -340,7 +354,7 @@ namespace pyRevitCLI {
             if (project)
                 throw new PyRevitException(Kind + " only supports user-level MCP servers; drop --project.");
             var home = HomeFolder();
-            UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
+            UpdateConfig(home, text => CodexToml.Upsert(text, command, ToolTimeoutSeconds));
         }
 
         public override bool UsesClientCli => PyRevitCLIAgentCmds.ClientToolFound(Tool);
@@ -351,7 +365,7 @@ namespace pyRevitCLI {
                 base.InstallRegistration(command, project: false);
                 return;
             }
-            UpdateConfig(home, text => CodexToml.Upsert(text, command, CodexToml.ToolTimeoutSeconds));
+            UpdateConfig(home, text => CodexToml.Upsert(text, command, ToolTimeoutSeconds));
         }
 
         protected override void RemoveRegistration(bool project) {
@@ -428,9 +442,7 @@ namespace pyRevitCLI {
         private static string WritableCodexDirectory(string home) {
             RejectRelativeCodexHome();
             var configured = CodexDirectory(home);
-            var profile = Path.GetFullPath(home).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            var target = Path.GetFullPath(configured).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            if (!target.StartsWith(profile, StringComparison.OrdinalIgnoreCase))
+            if (!IsInsideFolder(configured, home))
                 throw new PyRevitException($"CODEX_HOME ({configured}) is outside your profile, so the Codex config is not edited; register with the codex command line tool or unset CODEX_HOME.");
             return configured;
         }
@@ -497,12 +509,6 @@ namespace pyRevitCLI {
     /// <c>[mcp_servers.pyrevit.tools.*]</c> sub-tables, which are headers of their own.
     /// </remarks>
     internal static class CodexToml {
-        /// <summary>
-        /// Matches the longest agent script timeout_s (3600 s); the approval wait runs outside
-        /// timeout_s. Codex's own default is 60 s.
-        /// </summary>
-        public const int ToolTimeoutSeconds = 3600;
-
         private const string TomlKey = @"(?:[A-Za-z0-9_-]+|""(?:[^""\\]|\\.)*""|'[^']*')";
         private static readonly Regex HeaderLine = new Regex(@"^\s*\[\[?\s*" + TomlKey + @"(?:\s*\.\s*" + TomlKey + @")*\s*\]\]?\s*(#.*)?\z", RegexOptions.Compiled);
         private const string McpServersKey = @"(?:mcp_servers|""mcp_servers""|'mcp_servers')";
@@ -887,6 +893,14 @@ namespace pyRevitCLI {
 
         protected abstract string UserConfigPath(string home, string appData);
 
+        /// <summary>
+        /// The user-level config about to be written or cleaned up.
+        /// </summary>
+        /// <exception cref="PyRevitException">The config must not be edited.</exception>
+        protected virtual string WritableUserConfigPath(string home, string appData) {
+            return UserConfigPath(home, appData);
+        }
+
         protected virtual string RegisteredCommand(JToken entry) {
             return entry?.Value<string>("command");
         }
@@ -905,7 +919,7 @@ namespace pyRevitCLI {
         }
 
         public override void InstallToUserProfile(string command, string home, string appData) {
-            UpdateJsonConfig(UserConfigPath(home, appData), ServersKey, Entry(command));
+            UpdateJsonConfig(WritableUserConfigPath(home, appData), ServersKey, Entry(command));
         }
 
         protected override void RemoveRegistration(bool project) {
@@ -930,7 +944,7 @@ namespace pyRevitCLI {
                         Console.WriteLine($"Kept {Kind} in {path}: not registered to {Environment.ProcessPath}.");
                     return;
                 }
-                UpdateJsonConfig(path, ServersKey, null);
+                UpdateJsonConfig(WritableUserConfigPath(home, appData), ServersKey, null);
                 Console.WriteLine($"Removed MCP server \"{PyRevitCLIAgentCmds.McpServerName}\" from {Kind} ({path}).");
             }
             catch (Exception ex) {
@@ -941,7 +955,7 @@ namespace pyRevitCLI {
         private string ConfigPath(bool project) {
             return project
                 ? ProjectConfigPath()
-                : UserConfigPath(
+                : WritableUserConfigPath(
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
         }
@@ -1079,6 +1093,149 @@ namespace pyRevitCLI {
         private static string ConfigFile(string directory) {
             var jsonc = Path.Combine(directory, "opencode.jsonc");
             return File.Exists(jsonc) ? jsonc : Path.Combine(directory, "opencode.json");
+        }
+    }
+
+    /// <summary>
+    /// The GitHub Copilot app and Copilot CLI, which share <c>mcp-config.json</c> in <c>~/.copilot</c> or
+    /// <c>COPILOT_HOME</c>, and per project <c>.github/mcp.json</c>.
+    /// </summary>
+    /// <remarks>
+    /// Copilot in VS Code does not read these files; <see cref="VSCodeMcpClient"/> covers it.
+    /// Copilot ignores <c>.github/mcp.json</c> when the same folder has a <c>.mcp.json</c>, so a project install is
+    /// refused there. The project registration stays out of <c>.mcp.json</c> because that file is Claude Code's
+    /// project config, where the two entries would replace and remove each other. For the same reason a project
+    /// uninstall only reports an entry there, and fails while either project file still lists one Copilot reads.
+    /// Important: the entry printed for <c>.mcp.json</c> has type <c>stdio</c>; Claude Code skips a <c>local</c> one.
+    /// <para>
+    /// <c>COPILOT_HOME</c> follows the <c>CODEX_HOME</c> rule: unset or blank means <c>~/.copilot</c>; an absolute
+    /// value is read, and edited only when it is inside the profile; a relative value blocks the user-level
+    /// registration and reads as another install's.
+    /// </para>
+    /// </remarks>
+    internal sealed class CopilotMcpClient : JsonFileMcpClient {
+        internal static Func<string> CopilotHomeOverride = () => Environment.GetEnvironmentVariable("COPILOT_HOME");
+
+        /// <summary>
+        /// The folder a machine-wide install of the desktop app goes into. Replaced by tests.
+        /// </summary>
+        internal static Func<string> ProgramFilesFolder = () => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+        public override McpClientKind Kind => McpClientKind.Copilot;
+
+        protected override string ServersKey => "mcpServers";
+
+        protected override JObject Entry(string command) {
+            return new JObject {
+                ["type"] = "local",
+                ["command"] = command,
+                ["args"] = new JArray("mcp"),
+                ["tools"] = new JArray("*"),
+                ["timeout"] = ToolTimeoutSeconds * 1000,
+            };
+        }
+
+        public override bool IsDetected(string home, string appData) {
+            return PyRevitCLIAgentCmds.ClientToolFound("copilot") || DesktopAppInstalled(home);
+        }
+
+        private static bool DesktopAppInstalled(string home) {
+            return new[] { Path.Combine(home, "AppData", "Local", "Programs"), ProgramFilesFolder() }
+                .Where(folder => !string.IsNullOrWhiteSpace(folder))
+                .Any(folder => File.Exists(Path.Combine(folder, "GitHub Copilot", "github.exe")));
+        }
+
+        public override string BlockingProblem =>
+            CopilotHomeIsRelative() ? $"COPILOT_HOME is a relative path ({CopilotHomeOverride()}); set it to an absolute folder or unset it." : null;
+
+        protected override string ReadUserRegisteredCommand(string home, string appData) {
+            return CopilotHomeIsRelative() ? UnknownOwnerCommand : base.ReadUserRegisteredCommand(home, appData);
+        }
+
+        protected override void InstallRegistration(string command, bool project) {
+            if (project) {
+                RejectIgnoredProjectConfig(command);
+                RejectBareServerList(ProjectConfigPath());
+            }
+            base.InstallRegistration(command, project);
+        }
+
+        private void RejectIgnoredProjectConfig(string command) {
+            var preferred = PreferredProjectConfigPath();
+            if (!File.Exists(preferred))
+                return;
+            var server = PyRevitCLIAgentCmds.McpServerName;
+            throw new PyRevitException(
+                $"Copilot ignores {ProjectConfigPath()} while {preferred} exists, so nothing was written. In that file, set "
+                + $"\"{server}\" under \"mcpServers\" to this entry, replacing one already there; Claude Code reads it too:\n"
+                + $"\"{server}\": {SharedProjectEntry(command).ToString(Formatting.Indented)}");
+        }
+
+        private JObject SharedProjectEntry(string command) {
+            var entry = Entry(command);
+            entry["type"] = "stdio";
+            return entry;
+        }
+
+        protected override void RemoveRegistration(bool project) {
+            base.RemoveRegistration(project);
+            if (project)
+                RejectRemainingProjectRegistration();
+        }
+
+        private void RejectRemainingProjectRegistration() {
+            var server = PyRevitCLIAgentCmds.McpServerName;
+            foreach (var path in new[] { PreferredProjectConfigPath(), ProjectConfigPath() }) {
+                var config = PyRevitCLIAgentCmds.TryReadJson(path);
+                if (config == null && File.Exists(path))
+                    throw new PyRevitException($"Could not parse {path}; fix or remove it and retry.");
+                if (config?["mcpServers"]?[server] != null || config?[server] != null)
+                    throw new PyRevitException($"{path} still lists \"{server}\", which Copilot reads; remove that entry by hand.");
+            }
+        }
+
+        private static string PreferredProjectConfigPath() {
+            return Path.Combine(Environment.CurrentDirectory, ".mcp.json");
+        }
+
+        protected override string ProjectConfigPath() {
+            return Path.Combine(Environment.CurrentDirectory, ".github", "mcp.json");
+        }
+
+        protected override string UserConfigPath(string home, string appData) {
+            return Path.Combine(ConfigDirectory(home), "mcp-config.json");
+        }
+
+        protected override string WritableUserConfigPath(string home, string appData) {
+            var problem = BlockingProblem;
+            if (problem != null)
+                throw new PyRevitException(problem);
+            var directory = ConfigDirectory(home);
+            if (!IsInsideFolder(directory, home))
+                throw new PyRevitException($"COPILOT_HOME ({directory}) is outside your profile, so the Copilot config is not edited; register in Copilot itself or unset COPILOT_HOME.");
+            var path = UserConfigPath(home, appData);
+            var link = ReparsePoints.FindLink(path, home);
+            if (link != null)
+                throw new PyRevitException($"{link} is a link or junction, so {path} is not changed; register by hand instead.");
+            return path;
+        }
+
+        private static bool CopilotHomeIsRelative() {
+            var configured = CopilotHomeOverride();
+            return !string.IsNullOrWhiteSpace(configured) && !Path.IsPathFullyQualified(configured);
+        }
+
+        private static string ConfigDirectory(string home) {
+            var configured = CopilotHomeOverride();
+            return string.IsNullOrWhiteSpace(configured) ? Path.Combine(home, ".copilot") : configured;
+        }
+
+        private static void RejectBareServerList(string path) {
+            var config = PyRevitCLIAgentCmds.TryReadJson(path);
+            if (config == null || config["mcpServers"] != null)
+                return;
+            if (config.Properties().Any(property => property.Value is JObject server && (server["command"] != null || server["url"] != null)))
+                throw new PyRevitException($"{path} lists its servers at the top level, so adding \"mcpServers\" would hide them; move them under \"mcpServers\" or register by hand.");
         }
     }
 }

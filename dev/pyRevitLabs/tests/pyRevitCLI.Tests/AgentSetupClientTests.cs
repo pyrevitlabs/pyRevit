@@ -18,6 +18,7 @@ public class AgentSetupClientTests {
     [InlineData("cursor", "Cursor", "agents")]
     [InlineData("vscode", "VSCode", "agents")]
     [InlineData("opencode", "OpenCode", "agents")]
+    [InlineData("copilot", "Copilot", "agents")]
     [InlineData("CURSOR", "Cursor", "agents")]
     public void ClientNamesMapToAKindAndASkillsTarget(string name, string kind, string target) {
         Assert.Equal(kind, PyRevitAgentSetup.ParseClient(name).ToString());
@@ -31,7 +32,7 @@ public class AgentSetupClientTests {
     public void UnknownClientNamesListTheValidOnes(string name) {
         var error = Assert.Throws<PyRevitException>(() => PyRevitAgentSetup.ParseClient(name));
 
-        Assert.Contains("claude, codex, cursor, vscode, opencode", error.Message);
+        Assert.Contains("claude, codex, cursor, vscode, opencode, copilot", error.Message);
     }
 
     [Fact]

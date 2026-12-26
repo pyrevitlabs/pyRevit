@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_family_instance">Sélectionnez au moins une instance de famille chargeable.</sys:String>
+    <sys:String x:Key="confirm">Toutes les instances de ces familles sont supprimées avant leur conversion en familles hébergées par une face. Une famille que Revit ne convertit pas conserve ses instances. Continuer ?</sys:String>
+    <sys:String x:Key="transaction">Convertir les familles en familles hébergées par une face</sys:String>
+    <sys:String x:Key="report_title">Conversion en familles hébergées par une face</sys:String>
+    <sys:String x:Key="column_family">Famille</sys:String>
+    <sys:String x:Key="column_category">Catégorie</sys:String>
+    <sys:String x:Key="column_result">Résultat</sys:String>
+    <sys:String x:Key="result_converted">Convertie, {} instances supprimées</sys:String>
+    <sys:String x:Key="result_not_supported">Non pris en charge par Revit, inchangée</sys:String>
+    <sys:String x:Key="result_unchanged">Non hébergée, laissée inchangée par Revit</sys:String>
+    <sys:String x:Key="result_failed">Échec, inchangée : {}</sys:String>
+    <sys:String x:Key="result_rolled_back">Annulée par Revit, inchangée</sys:String>
+</ResourceDictionary>

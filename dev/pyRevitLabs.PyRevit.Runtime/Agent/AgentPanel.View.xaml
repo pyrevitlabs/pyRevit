@@ -229,8 +229,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal" Background="Transparent">
-                            <Border x:Name="Box" Width="14" Height="14" VerticalAlignment="Center"
+                        <DockPanel Background="Transparent">
+                            <Border x:Name="Box" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"
                                     Background="{DynamicResource AgentPanel.Card}"
                                     BorderBrush="{DynamicResource AgentPanel.Muted}"
                                     BorderThickness="1">
@@ -240,7 +240,7 @@
                                       Visibility="Collapsed" />
                             </Border>
                             <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                        </StackPanel>
+                        </DockPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Check" Property="Visibility" Value="Visible" />
@@ -263,7 +263,7 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <DockPanel>
                         <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
@@ -279,8 +279,8 @@
                                 </Style>
                             </Ellipse.Style>
                         </Ellipse>
-                        <TextBlock Text="{Binding StateLabel}" FontSize="14" FontWeight="SemiBold" />
-                    </StackPanel>
+                        <TextBlock Text="{Binding StateLabel}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </DockPanel>
 
                     <TextBlock Text="{Binding DocumentLine}" Margin="18,4,0,12" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding PausedReason}"
@@ -323,6 +323,7 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,2">
                                         <Button DockPanel.Dock="Right"
+                                                VerticalAlignment="Top"
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding RemoveCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Remove}"
@@ -331,6 +332,7 @@
                                             <TextBlock Text="{DynamicResource AgentPanel.Remove}" />
                                         </Button>
                                         <Button DockPanel.Dock="Right"
+                                                VerticalAlignment="Top"
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding CloseCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Close}"
@@ -355,14 +357,15 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,2">
                                         <Button DockPanel.Dock="Right"
+                                                VerticalAlignment="Top"
                                                 Style="{StaticResource Chip}"
                                                 Command="{Binding AddCommand}"
                                                 AutomationProperties.Name="{DynamicResource AgentPanel.Add}"
                                                 AutomationProperties.AutomationId="{Binding Key, StringFormat='AgentPanel.Documents.Add.{0}'}">
-                                            <StackPanel Orientation="Horizontal">
+                                            <DockPanel>
                                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" />
-                                                <TextBlock Text="{DynamicResource AgentPanel.Add}" />
-                                            </StackPanel>
+                                                <TextBlock Text="{DynamicResource AgentPanel.Add}" TextWrapping="Wrap" />
+                                            </DockPanel>
                                         </Button>
                                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                                             <Run Text="{Binding Title, Mode=OneWay}" />
@@ -380,40 +383,40 @@
                                 AutomationProperties.Name="{Binding StartLabel}"
                                 AutomationProperties.AutomationId="AgentPanel.Session.Start"
                                 Visibility="{Binding CanStart, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE768;" />
-                                <TextBlock Text="{Binding StartLabel}" />
-                            </StackPanel>
+                                <TextBlock Text="{Binding StartLabel}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding PauseCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Pause}"
                                 AutomationProperties.AutomationId="AgentPanel.Session.Pause"
                                 Visibility="{Binding CanPause, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE769;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Pause}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Pause}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding ResumeCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Resume}"
                                 AutomationProperties.AutomationId="AgentPanel.Session.Resume"
                                 Visibility="{Binding CanResume, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE768;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Resume}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Resume}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding EndCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.End}"
                                 AutomationProperties.AutomationId="AgentPanel.Session.End"
                                 Visibility="{Binding CanEnd, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE71A;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.End}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.End}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                     </WrapPanel>
 
@@ -439,19 +442,19 @@
                                 AutomationProperties.Name="{Binding AcceptLabel}"
                                 AutomationProperties.AutomationId="AgentPanel.Request.Accept"
                                 Visibility="{Binding CanAccept, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE768;" />
-                                <TextBlock Text="{Binding AcceptLabel}" />
-                            </StackPanel>
+                                <TextBlock Text="{Binding AcceptLabel}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding DeclineCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Decline}"
                                 AutomationProperties.AutomationId="AgentPanel.Request.Decline">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Decline}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Decline}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                     </WrapPanel>
                 </StackPanel>
@@ -471,19 +474,19 @@
                                 Command="{Binding RecordCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Record}"
                                 AutomationProperties.AutomationId="AgentPanel.RecordingRequest.Record">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C8;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Record}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Record}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding DeclineRecordingCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Decline}"
                                 AutomationProperties.AutomationId="AgentPanel.RecordingRequest.Decline">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Decline}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Decline}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                     </WrapPanel>
                 </StackPanel>
@@ -493,7 +496,7 @@
                     Margin="0,10,0,0"
                     Visibility="{Binding ShowsRecording, Converter={StaticResource Shown}}">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <DockPanel>
                         <Ellipse Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
@@ -506,8 +509,8 @@
                                 </Style>
                             </Ellipse.Style>
                         </Ellipse>
-                        <TextBlock Text="{DynamicResource AgentPanel.Recording.Title}" FontSize="14" FontWeight="SemiBold" />
-                    </StackPanel>
+                        <TextBlock Text="{DynamicResource AgentPanel.Recording.Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </DockPanel>
                     <TextBlock Text="{Binding RecordingLine}" Margin="18,4,0,12" TextWrapping="Wrap" />
                     <WrapPanel>
                         <Button Style="{StaticResource Action}"
@@ -515,20 +518,20 @@
                                 AutomationProperties.Name="{DynamicResource AgentPanel.Record}"
                                 AutomationProperties.AutomationId="AgentPanel.Recording.Record"
                                 Visibility="{Binding CanRecord, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C8;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.Record}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.Record}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                         <Button Style="{StaticResource Action}"
                                 Command="{Binding StopRecordingCommand}"
                                 AutomationProperties.Name="{DynamicResource AgentPanel.StopRecording}"
                                 AutomationProperties.AutomationId="AgentPanel.Recording.Stop"
                                 Visibility="{Binding CanStopRecording, Converter={StaticResource Shown}}">
-                            <StackPanel Orientation="Horizontal">
+                            <DockPanel>
                                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE71A;" />
-                                <TextBlock Text="{DynamicResource AgentPanel.StopRecording}" />
-                            </StackPanel>
+                                <TextBlock Text="{DynamicResource AgentPanel.StopRecording}" TextWrapping="Wrap" />
+                            </DockPanel>
                         </Button>
                     </WrapPanel>
                 </StackPanel>
@@ -574,7 +577,7 @@
                           Visibility="{Binding IsActivityShown, Converter={StaticResource Shown}}">
                     <TextBlock Text="{DynamicResource AgentPanel.Log.ShowLookups}" Style="{StaticResource Muted}" />
                 </CheckBox>
-                <StackPanel Orientation="Horizontal">
+                <WrapPanel>
                     <RadioButton Style="{StaticResource Tab}" GroupName="AgentPanel.Tabs"
                                  IsChecked="{Binding IsActivityShown, Mode=TwoWay}"
                                  AutomationProperties.Name="{DynamicResource AgentPanel.Log.Title}"
@@ -582,12 +585,13 @@
                         <TextBlock Text="{DynamicResource AgentPanel.Log.Title}" FontSize="13" FontWeight="SemiBold" />
                     </RadioButton>
                     <RadioButton Style="{StaticResource Tab}" GroupName="AgentPanel.Tabs"
+                                 Margin="0"
                                  IsChecked="{Binding IsChangesShown, Mode=TwoWay}"
                                  AutomationProperties.Name="{DynamicResource AgentPanel.Changes.Title}"
                                  AutomationProperties.AutomationId="AgentPanel.Tab.Changes">
                         <TextBlock Text="{DynamicResource AgentPanel.Changes.Title}" FontSize="13" FontWeight="SemiBold" />
                     </RadioButton>
-                </StackPanel>
+                </WrapPanel>
             </DockPanel>
 
             <StackPanel Visibility="{Binding IsActivityShown, Converter={StaticResource Shown}}">
@@ -668,7 +672,7 @@
                                                     <StackPanel Margin="16,8,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Shown}}">
                                                         <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,0,0,6"
                                                                    Visibility="{Binding HasReason, Converter={StaticResource Shown}}" />
-                                                        <TextBlock Text="{Binding Changes}" Margin="0,0,0,2"
+                                                        <TextBlock Text="{Binding Changes}" Margin="0,0,0,2" TextWrapping="Wrap"
                                                                    Visibility="{Binding HasChanges, Converter={StaticResource Shown}}" />
                                                         <TextBlock Text="{Binding Categories}" Style="{StaticResource Muted}" Margin="0,0,0,6"
                                                                    Visibility="{Binding HasCategories, Converter={StaticResource Shown}}" />
@@ -692,7 +696,7 @@
                                                                                         <Binding Path="Id" />
                                                                                     </MultiBinding>
                                                                                 </AutomationProperties.AutomationId>
-                                                                            <TextBlock Text="{Binding Label}" />
+                                                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                                                                         </Button>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>

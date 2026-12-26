@@ -136,7 +136,8 @@ namespace pyRevitExtensionParser
             ".panelbutton",
             ".content",
             ".combobox",
-            ".checkbox"
+            ".checkbox",
+            ".contextmenu"
         };
 
         private static readonly HashSet<string> _hashDirNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

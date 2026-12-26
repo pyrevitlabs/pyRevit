@@ -119,7 +119,7 @@ namespace pyRevitLabs.Common {
             catch (Exception ex) {
                 // .Clone method does not return any specific exceptions for authentication failures
                 // so let's translate the cryptic exception messages to something meaninful for the user
-                if (ex.Message.Contains("401") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --username and --password");
                 // otherwise, wrap and return the original message
                 else
@@ -264,7 +264,7 @@ namespace pyRevitLabs.Common {
                 throw;
             }
             catch (Exception ex) {
-                if (ex.Message.Contains("401") || ex.Message.Contains("authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --token, or --username and --password", ex);
                 throw new PyRevitException(ex.Message, ex);
             }

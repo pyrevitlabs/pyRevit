@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="unnamed_server">未命名服务器</sys:String>
+    <sys:String x:Key="unknown_server">未知服务器</sys:String>
+    <sys:String x:Key="no_description">无说明</sys:String>
+    <sys:String x:Key="no_servers">未找到活动的 DirectContext3D 或临时图形服务器。</sys:String>
+    <sys:String x:Key="select_title">选择要移除的外部服务服务器</sys:String>
+    <sys:String x:Key="select_button">移除所选服务器</sys:String>
+    <sys:String x:Key="report_title">外部服务服务器</sys:String>
+    <sys:String x:Key="column_service">服务</sys:String>
+    <sys:String x:Key="column_server">服务器</sys:String>
+    <sys:String x:Key="column_description">说明</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="result_removed">已移除</sys:String>
+    <sys:String x:Key="result_not_registered">已不再注册，已跳过</sys:String>
+    <sys:String x:Key="result_failed">失败，请参阅上方的错误</sys:String>
+</ResourceDictionary>

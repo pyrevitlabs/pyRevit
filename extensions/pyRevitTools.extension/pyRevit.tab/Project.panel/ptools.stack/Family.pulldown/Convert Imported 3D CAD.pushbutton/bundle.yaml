@@ -8,14 +8,14 @@ title:
   de_de: Konvertiere importierte 3D CAD Objekte
   pt_br: Converter Cad 3D Importado
 tooltip:
-  en_us: Convert Imported CAD Symbol to FreeForm or DirectShape Elements
-  ko: 가져온 CAD 기호를 FreeForm 또는 DirectShape 요소로 변환합니다.
-  fr_fr: Convertir un symbole CAD importé en éléments FreeForm ou DirectShape
-  ru: Конвертирует импортированные CAD модели в формообразующий элемент или DirectShape.
-  chinese_s: 将导入的 CAD 符号转换为自由形状或注入形状图元
-  es_es: Convertir símbolo CAD importado a elementos de forma libre o DirectShape
-  de_de: Konvertiert importierte CAD Objekte in FreeForm oder DirectShape Elemente
-  pt_br: Converter Símbolo CAD Importado para Elementos FreeForm ou DirectShape
+  en_us: Convert an imported CAD instance in the Family Editor. Each solid becomes a FreeForm element and each mesh a DirectShape of the family's category; the import itself is kept. Uses the selected CAD import, or asks you to pick one when nothing is selected.
+  ko: 패밀리 편집기에서 가져온 CAD 인스턴스를 변환합니다. 각 솔리드는 FreeForm 요소가 되고 각 메시는 패밀리 카테고리의 DirectShape가 되며, 가져온 항목 자체는 유지됩니다. 선택한 CAD 가져오기를 사용하며, 아무것도 선택하지 않으면 하나를 선택하도록 요청합니다.
+  fr_fr: Convertir une instance CAO importée dans l'éditeur de familles. Chaque solide devient un élément FreeForm et chaque maillage un DirectShape de la catégorie de la famille ; l'import lui-même est conservé. Utilise l'import CAO sélectionné, ou vous demande d'en choisir un si rien n'est sélectionné.
+  ru: Преобразовать импортированный экземпляр САПР в редакторе семейств. Каждое тело становится формообразующим элементом, каждая сеть — элементом DirectShape категории семейства; сам импорт сохраняется. Используется выбранный импорт САПР, а если ничего не выбрано, предлагается указать его.
+  chinese_s: 在族编辑器中转换导入的 CAD 实例。每个实体变为自由形状图元，每个网格变为族类别的 DirectShape；导入本身会保留。使用所选的 CAD 导入，未选择任何内容时会要求您拾取一个。
+  es_es: Convertir una instancia CAD importada en el editor de familias. Cada sólido pasa a ser un elemento de forma libre y cada malla un DirectShape de la categoría de la familia; la importación se conserva. Usa la importación CAD seleccionada o le pide designar una si no hay nada seleccionado.
+  de_de: Eine importierte CAD-Instanz im Familieneditor konvertieren. Jeder Volumenkörper wird zu einem FreeForm-Element und jedes Netz zu einem DirectShape der Familienkategorie; der Import selbst bleibt erhalten. Verwendet den ausgewählten CAD-Import oder fordert zur Auswahl auf, wenn nichts ausgewählt ist.
+  pt_br: Converter uma instância CAD importada no Editor de Famílias. Cada sólido vira um elemento FreeForm e cada malha um DirectShape da categoria da família; a importação em si é mantida. Usa a importação CAD selecionada ou pede que você selecione uma quando nada estiver selecionado.
 is_beta: 
 context:
   - doc-family

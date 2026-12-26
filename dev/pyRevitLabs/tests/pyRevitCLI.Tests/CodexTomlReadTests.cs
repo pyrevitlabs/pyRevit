@@ -137,7 +137,7 @@ public class CodexTomlReadTests : IDisposable {
     [InlineData("[mcp_servers.\"other\\q\"]\ncommand = 'x'\n")]
     [InlineData("[mcp_servers.pyrevit]\ncommand = 'x'\nnote = \"\\q\"\n")]
     public void TheWriterRefusesAnythingWithAnUndecodableEscape(string toml) {
-        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, CodexToml.ToolTimeoutSeconds));
+        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, McpClient.ToolTimeoutSeconds));
         Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Remove(toml));
     }
 
@@ -166,13 +166,13 @@ public class CodexTomlReadTests : IDisposable {
     [InlineData("[[mcp_servers]]\npyrevit = { command = 'x' }\n")]
     [InlineData("mcp_servers = { other = { args = [\n 'a',\n] }, pyrevit = { command = 'x' } }\n")]
     public void TheWriterRefusesToRewriteUnsupportedDefinitionsOfPyrevit(string toml) {
-        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, CodexToml.ToolTimeoutSeconds));
+        Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Upsert(toml, Exe, McpClient.ToolTimeoutSeconds));
         Assert.Throws<pyRevitLabs.Common.PyRevitException>(() => CodexToml.Remove(toml));
     }
 
     [Fact]
     public void TheWriterReplacesATableWhoseHeaderUsesAnEscapedPyrevitKey() {
-        var updated = CodexToml.Upsert("[mcp_servers.\"\\u0070yrevit\"]\ncommand = 'x'\n", Exe, CodexToml.ToolTimeoutSeconds);
+        var updated = CodexToml.Upsert("[mcp_servers.\"\\u0070yrevit\"]\ncommand = 'x'\n", Exe, McpClient.ToolTimeoutSeconds);
 
         Assert.Single(updated.Split('\n'), l => l.StartsWith("[mcp_servers."));
         Assert.DoesNotContain("command = 'x'", updated);

@@ -7,7 +7,7 @@ The guard around each run, the decisions behind it and its known limits are on [
 ## <span id="design"></span>Architecture
 
 ```text
- Claude Code / Codex / Cursor / VS Code / OpenCode
+ Claude Code / Codex / Cursor / VS Code / OpenCode / GitHub Copilot
             │  MCP over stdio
             ▼
  ┌──────────────────────────────┐   pyRevitCLI (net8, out of process)

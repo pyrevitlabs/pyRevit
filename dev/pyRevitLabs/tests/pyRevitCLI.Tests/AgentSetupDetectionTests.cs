@@ -12,6 +12,7 @@ namespace pyRevitCLI.Tests;
 public class AgentSetupDetectionTests : IDisposable {
     private readonly Func<string, bool> previousFound = PyRevitCLIAgentCmds.ClientToolFound;
     private readonly Func<string> previousCodexHome = CodexMcpClient.CodexHomeOverride;
+    private readonly Func<string> previousCopilotHome = CopilotMcpClient.CopilotHomeOverride;
     private readonly string home = Directory.CreateTempSubdirectory("pyrevit-setup-home-").FullName;
     private readonly string appData;
 
@@ -20,10 +21,12 @@ public class AgentSetupDetectionTests : IDisposable {
         Directory.CreateDirectory(appData);
         PyRevitCLIAgentCmds.ClientToolFound = tool => false;
         CodexMcpClient.CodexHomeOverride = () => null;
+        CopilotMcpClient.CopilotHomeOverride = () => null;
     }
 
     public void Dispose() {
         CodexMcpClient.CodexHomeOverride = previousCodexHome;
+        CopilotMcpClient.CopilotHomeOverride = previousCopilotHome;
         PyRevitCLIAgentCmds.ClientToolFound = previousFound;
         Directory.Delete(home, recursive: true);
     }
@@ -43,6 +46,7 @@ public class AgentSetupDetectionTests : IDisposable {
     [InlineData("Claude", "claude")]
     [InlineData("Codex", "codex")]
     [InlineData("OpenCode", "opencode")]
+    [InlineData("Copilot", "copilot")]
     public void ToolClientsAreDetectedThroughTheirExecutable(string kind, string tool) {
         PyRevitCLIAgentCmds.ClientToolFound = name => name == tool;
 
@@ -53,6 +57,7 @@ public class AgentSetupDetectionTests : IDisposable {
     [InlineData("Claude", ".claude")]
     [InlineData("Codex", ".codex")]
     [InlineData("OpenCode", ".config/opencode")]
+    [InlineData("Copilot", ".copilot")]
     public void ToolClientsAreNotDetectedFromAConfigFolderAlone(string kind, string folder) {
         Directory.CreateDirectory(Path.Combine(home, folder));
 
@@ -90,6 +95,7 @@ public class AgentSetupDetectionTests : IDisposable {
     [InlineData("Cursor")]
     [InlineData("VSCode")]
     [InlineData("OpenCode")]
+    [InlineData("Copilot")]
     public void NoConfigMeansNotRegistered(string kind) {
         Assert.Equal(RegistrationState.NotRegistered, Client(kind).GetRegistration(home, appData));
     }
@@ -98,6 +104,7 @@ public class AgentSetupDetectionTests : IDisposable {
     [InlineData("Claude", ".claude.json", "mcpServers")]
     [InlineData("Cursor", ".cursor/mcp.json", "mcpServers")]
     [InlineData("VSCode", "AppData/Code/User/mcp.json", "servers")]
+    [InlineData("Copilot", ".copilot/mcp-config.json", "mcpServers")]
     public void JsonRegistrationStateFollowsTheCommand(string kind, string file, string key) {
         var client = Client(kind);
         string Config(string entry) => "{\"" + key + "\":{" + entry + "}}";
@@ -147,6 +154,7 @@ public class AgentSetupDetectionTests : IDisposable {
     [InlineData("Cursor", ".cursor/mcp.json")]
     [InlineData("OpenCode", ".config/opencode/opencode.json")]
     [InlineData("Codex", ".codex/config.toml")]
+    [InlineData("Copilot", ".copilot/mcp-config.json")]
     public void AnUnparsableConfigIsNotRegisteredAndIsLeftAlone(string kind, string file) {
         var path = Write("{ not json [mcp_servers.pyrevit", file);
 
@@ -190,6 +198,51 @@ public class AgentSetupDetectionTests : IDisposable {
         Write("[mcp_servers.pyrevit]\n" + key + Quoted(Environment.ProcessPath) + "\n", ".codex/config.toml");
 
         Assert.Equal(RegistrationState.RegisteredHere, Client("Codex").GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("Microsoft VS Code/bin/copilot-shim")]
+    [InlineData("Code/User/globalStorage/github.copilot-chat/copilotCli")]
+    public void TheCopilotLauncherVSCodePutsOnPathIsNotCopilotCli(string folder) {
+        var shim = Path.GetDirectoryName(Write("", folder, "copilot.exe"));
+        var real = Path.GetDirectoryName(Write("", "GitHubCopilotCLI", "copilot.exe"));
+
+        Assert.Null(PyRevitCLIAgentCmds.FindTool("copilot", new[] { shim, shim + Path.DirectorySeparatorChar }));
+        Assert.Equal(Path.Combine(real, "copilot.exe"), PyRevitCLIAgentCmds.FindTool("copilot", new[] { shim, real }));
+    }
+
+    [Theory]
+    [InlineData("AppData/Local/Programs")]
+    [InlineData("ProgramFiles")]
+    public void TheCopilotDesktopAppIsDetectedWithoutACopilotCommand(string folder) {
+        var previous = CopilotMcpClient.ProgramFilesFolder;
+        CopilotMcpClient.ProgramFilesFolder = () => Path.Combine(home, "ProgramFiles");
+        try {
+            Write("", folder, "GitHub Copilot", "github.exe");
+
+            Assert.True(Client("Copilot").IsDetected(home, appData));
+        }
+        finally {
+            CopilotMcpClient.ProgramFilesFolder = previous;
+        }
+    }
+
+    [Fact]
+    public void CopilotRegistrationIsReadFromCopilotHomeWhenItIsSet() {
+        var copilotHome = Path.Combine(home, "elsewhere");
+        Write("{\"mcpServers\":{\"pyrevit\":{\"command\":" + Quoted(Environment.ProcessPath) + "}}}", "elsewhere", "mcp-config.json");
+        CopilotMcpClient.CopilotHomeOverride = () => copilotHome;
+
+        Assert.Equal(RegistrationState.RegisteredHere, Client("Copilot").GetRegistration(home, appData));
+    }
+
+    [Theory]
+    [InlineData("some-relative-folder")]
+    [InlineData("C:.copilot")]
+    public void ARelativeCopilotHomeIsReadAsAnotherInstallSoNothingIsReplacedOnAGuess(string configured) {
+        CopilotMcpClient.CopilotHomeOverride = () => configured;
+
+        Assert.Equal(RegistrationState.RegisteredElsewhere, Client("Copilot").GetRegistration(home, appData));
     }
 
     [Fact]

@@ -8,12 +8,12 @@ title:
   de_de: Lösche BIM360 Collab Speicher
   pt_br: Remover Cache de Colaboração Bim360
 tooltip:
-  en_us: Erase selected BIM360 collaboration cache
-  ko: 선택한 BIM360 협업 캐시를 지웁니다
-  fr_fr: Efface le Collaboration Cache de BIM360
-  ru: Очищает выбранный кэш совместной работы BIM360.
-  chinese_s: 清除选定的 BIM360 协作缓存
-  es_es: Borrar caché de colaboración BIM360 seleccionado
-  de_de: Hiermit wird der BIM360 Collaboration Speicher gelöscht
-  pt_br: Apagar cache de colaboração BIM360 selecionado
+  en_us: Delete the local copies of cloud models (BIM 360, Autodesk Construction Cloud) that this Revit version keeps on this computer. Pick the models from a list; Revit downloads them again the next time they are opened. Close and synchronize them first, because unsynchronized changes are lost.
+  ko: 이 Revit 버전이 이 컴퓨터에 보관하는 클라우드 모델(BIM 360, Autodesk Construction Cloud)의 로컬 사본을 삭제합니다. 목록에서 모델을 선택하면 다음에 열 때 Revit이 다시 다운로드합니다. 동기화하지 않은 변경 내용은 사라지므로 먼저 동기화하고 닫으십시오.
+  fr_fr: Supprime les copies locales des modèles cloud (BIM 360, Autodesk Construction Cloud) que cette version de Revit garde sur cet ordinateur. Choisissez les modèles dans une liste ; Revit les télécharge à nouveau à la prochaine ouverture. Synchronisez-les et fermez-les d'abord, car les modifications non synchronisées sont perdues.
+  ru: Удаляет локальные копии облачных моделей (BIM 360, Autodesk Construction Cloud), которые эта версия Revit хранит на компьютере. Выберите модели в списке; Revit загрузит их снова при следующем открытии. Сначала синхронизируйте и закройте их, так как несинхронизированные изменения будут потеряны.
+  chinese_s: 删除此 Revit 版本在本机保存的云模型（BIM 360、Autodesk Construction Cloud）本地副本。从列表中选择模型；下次打开时 Revit 会重新下载。请先同步并关闭这些模型，未同步的更改将会丢失。
+  es_es: Elimina las copias locales de modelos en la nube (BIM 360, Autodesk Construction Cloud) que esta versión de Revit guarda en este equipo. Elija los modelos en una lista; Revit los vuelve a descargar la próxima vez que se abran. Sincronícelos y ciérrelos antes, porque los cambios no sincronizados se pierden.
+  de_de: Löscht die lokalen Kopien von Cloud-Modellen (BIM 360, Autodesk Construction Cloud), die diese Revit-Version auf diesem Computer speichert. Wählen Sie die Modelle aus einer Liste; Revit lädt sie beim nächsten Öffnen neu herunter. Synchronisieren und schließen Sie sie vorher, denn nicht synchronisierte Änderungen gehen verloren.
+  pt_br: Exclui as cópias locais de modelos na nuvem (BIM 360, Autodesk Construction Cloud) que esta versão do Revit mantém neste computador. Escolha os modelos em uma lista; o Revit os baixa novamente na próxima abertura. Sincronize e feche-os antes, porque alterações não sincronizadas são perdidas.
 context: zero-doc
