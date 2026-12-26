@@ -57,6 +57,9 @@ public sealed class TestSignatureDetectorTests {
         Assert.AreEqual(0, TestSignatureDetector.FindTestSignedFiles([file]).Count);
     }
 
+    /// <summary>
+    /// Release signing leaves a signed third-party file alone, so a test signature on one would ship.
+    /// </summary>
     [TestMethod]
     [DataRow("pyRevitProbe.dll")]
     [DataRow("Vendor.dll")]

@@ -29,6 +29,9 @@ public sealed class SigningHelperTests
             SigningHelper.FindBinariesToSign(bin.Path).Select(Path.GetFileName).ToArray());
     }
 
+    /// <summary>
+    /// Taking a locked file for unsigned would sign over the publisher's signature once the lock is gone.
+    /// </summary>
     [TestMethod]
     public void FindBinariesToSign_fails_when_it_cannot_tell_whether_a_file_is_signed()
     {
