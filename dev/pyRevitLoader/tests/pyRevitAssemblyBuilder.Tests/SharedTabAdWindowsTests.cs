@@ -26,13 +26,15 @@ namespace pyRevitExtensionParserTest
     [NonParallelizable]
     public class SharedTabAdWindowsTests
     {
+        private string? _adWindowsPath;
         private RibbonControl? _previousRibbon;
         private RibbonTab _tab = null!;
 
         [OneTimeSetUp]
         public void LoadInstalledAdWindows()
         {
-            if (InstalledAdWindows.Register() == null)
+            _adWindowsPath = InstalledAdWindows.Register();
+            if (_adWindowsPath == null)
                 Assert.Ignore($"No installed Revit has an AdWindows.dll that runs on {RuntimeInformation.FrameworkDescription}.");
         }
 
@@ -45,6 +47,7 @@ namespace pyRevitExtensionParserTest
         [SetUp]
         public void ShowATab()
         {
+            TestContext.Out.WriteLine($"AdWindows: {_adWindowsPath} on {RuntimeInformation.FrameworkDescription}");
             _previousRibbon = ComponentManager.Ribbon;
             _tab = new RibbonTab { Id = "Modify", Title = "Modify", Tag = UIManagerConstants.PyRevitTabIdentifier };
             var ribbon = new RibbonControl();
