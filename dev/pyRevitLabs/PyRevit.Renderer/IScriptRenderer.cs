@@ -29,7 +29,11 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// </summary>
         RendererFailure Failure { get; }
 
-        /// <summary>True when the renderer could not be brought up; it will never render.</summary>
+        /// <summary>
+        /// True when the renderer could not be brought up; it will never render.
+        /// Stays false for a view that was lost while it started; see
+        /// <see cref="IsViewLost"/>.
+        /// </summary>
         bool InitializationFailed { get; }
 
         /// <summary>True when the document is readable and can accept content.</summary>
@@ -40,12 +44,16 @@ namespace PyRevitLabs.PyRevit.Renderer {
 
         /// <summary>
         /// True once a view that came up can no longer show or return its
-        /// document. It never recovers: the owner replaces the renderer and
-        /// writes the content again.
+        /// document, or once the browser gave up on a view because the UI
+        /// thread was busy while it started. It never recovers: the owner
+        /// replaces the renderer and writes the content again.
         /// </summary>
         bool IsViewLost { get; }
 
-        /// <summary>Completes when the renderer is up or has permanently failed; never faults.</summary>
+        /// <summary>
+        /// Completes when the renderer is up, has permanently failed, or lost its
+        /// view while it started; never faults.
+        /// </summary>
         Task ReadyTask { get; }
 
         /// <summary>
@@ -56,8 +64,9 @@ namespace PyRevitLabs.PyRevit.Renderer {
         void EnsureReady(Func<string> firstNavigationProvider);
 
         /// <summary>
-        /// Block the calling thread until the document is readable or
-        /// initialization has permanently failed.
+        /// Block the calling thread until the document is readable,
+        /// initialization has permanently failed, or the view was lost while it
+        /// started.
         /// </summary>
         void WaitUntilReady(int timeoutMilliseconds = 30000);
 

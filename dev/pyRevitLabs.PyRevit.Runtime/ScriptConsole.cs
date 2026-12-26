@@ -1239,7 +1239,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>
         /// Bring the renderer up and block until the document can be read, then
-        /// drain buffered content so a following read observes it.
+        /// drain buffered content so a following read observes it. If the view
+        /// is lost while waiting, this waits for each replacement in turn, but
+        /// never twice for the same view: a read that arrives while the view is
+        /// being replaced cannot get a new one before it returns.
         ///
         /// Warning: for the synchronous API only — DOM reads, freeze, and
         /// injection, which run from user commands and would otherwise silently
@@ -1248,7 +1251,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         internal void EnsureDocumentReadyBlocking() {
             EnsureDocumentReady();
-            _renderer.WaitUntilReady();
+            IScriptRenderer awaited = null;
+            while (_plainTextOutput == null && !ReferenceEquals(awaited, _renderer)) {
+                awaited = _renderer;
+                awaited.WaitUntilReady();
+                EnsureDocumentReady();
+            }
             SyncFlushBlocking();
         }
 
