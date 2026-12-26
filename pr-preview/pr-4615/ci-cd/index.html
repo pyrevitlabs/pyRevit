@@ -12293,7 +12293,7 @@
 <tr>
 <td><strong><code>Notify issues of a release</code></strong></td>
 <td><a href="https://github.com/pyrevitlabs/pyRevit/blob/develop/.github/workflows/notify-release.yml"><code>notify-release.yml</code></a></td>
-<td>After a GitHub release with a <code>v*</code> tag is <strong>published</strong>, unless it is a pre-release, runs <code>dotnet run -- notify</code> to comment on every issue named in a commit subject since the previous release tag. Can also be dispatched with a release tag; every run posts new comments.</td>
+<td>After a GitHub release with a <code>v*</code> tag is <strong>published</strong>, or a pre-release becomes a full release, runs <code>dotnet run -- notify</code> to comment on every issue named in a commit subject since the previous release tag. Can also be dispatched with a release tag; every run posts new comments.</td>
 </tr>
 <tr>
 <td><strong><code>pyRevit Revit integration tests</code></strong></td>
