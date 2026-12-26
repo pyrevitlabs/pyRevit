@@ -74,6 +74,18 @@ namespace pyRevitAssemblyBuilder.Tests
         }
 
         [Test]
+        public void OwnAssemblyPath_IsAnotherFileOfTheSameExtension()
+        {
+            var service = new AssemblyBuilderService("2024", AssemblyBuildStrategy.Roslyn, new MockLogger());
+
+            var own = service.OwnAssemblyPath(AssemblyPath, "Tools");
+
+            Assert.That(own, Is.Not.EqualTo(AssemblyPath));
+            Assert.That(Path.GetDirectoryName(own), Is.EqualTo(TestTempDir));
+            Assert.That(ExtensionAssemblyName.BelongsTo(Path.GetFileNameWithoutExtension(own), "Tools"), Is.True);
+        }
+
+        [Test]
         public void WriteSource_IsSkipped_WhileAnotherSessionWritesIt()
         {
             var service = new AssemblyBuilderService("2024", AssemblyBuildStrategy.Roslyn, new MockLogger());

@@ -11,8 +11,8 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
     /// one Revit year build into the same file.
     /// </summary>
     /// <remarks>
-    /// A session that cannot get its turn goes ahead without it, so one that hangs does not keep
-    /// the others from loading.
+    /// A session that cannot get its turn does not wait forever, so one that hangs does not keep the
+    /// others from loading. It must leave the file alone: check <see cref="IsHeld"/>.
     ///
     /// Invariant: disposed on the thread that took it, as a <see cref="Mutex"/> requires.
     /// </remarks>
@@ -27,7 +27,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             _mutex = mutex;
         }
 
-        /// <summary>False when the session goes ahead without its turn.</summary>
+        /// <summary>False when the session did not get its turn, and another one may be writing the file.</summary>
         internal bool IsHeld => _mutex != null;
 
         internal static AssemblyBuildLock Take(string assemblyPath, TimeSpan timeout)
