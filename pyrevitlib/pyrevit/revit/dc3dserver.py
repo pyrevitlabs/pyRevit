@@ -576,27 +576,37 @@ class Server(dc3d.IDirectContext3DServer):
         return ""
 
     def GetBoundingBox(self, view):
-        try:
-            if not self.meshes:
-                return
+        """Get the box enclosing the meshes drawn in a view.
 
+        Args:
+            view (DB.View): View Revit is about to draw.
+
+        Returns:
+            DB.Outline: Box around all mesh vertices, or an empty outline when
+                there is nothing to draw.
+
+        Important:
+            Never return ``None``. Revit then throws inside
+            ``getBoundingBox`` and logs it in the journal.
+        """
+        try:
             vertices = [
                 vertex
-                for vertices in [m.vertices for m in self.meshes]
+                for vertices in [m.vertices for m in self.meshes or []]
                 for vertex in vertices
             ]
 
-            if not len(vertices) > 1:
-                return
+            if len(vertices) > 1:
+                outline = DB.Outline(vertices[0], vertices[1])
 
-            outline = DB.Outline(vertices[0], vertices[1])
+                for idx in range(2, len(vertices)):
+                    outline.AddPoint(vertices[idx])
 
-            for idx in range(2, len(vertices)):
-                outline.AddPoint(vertices[idx])
-
-            return outline
+                return outline
         except:
             print(traceback.format_exc())
+
+        return DB.Outline(DB.XYZ(1, 1, 1), DB.XYZ(-1, -1, -1))
 
     def GetDescription(self):
         return self.description
