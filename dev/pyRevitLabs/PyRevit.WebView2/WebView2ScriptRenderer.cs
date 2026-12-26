@@ -31,6 +31,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private static readonly object EnvironmentLock = new object();
         private static Task<CoreWebView2Environment> _sharedEnvironment;
         private static int _runtimeMissingPromptShown;
+        private const int InvalidState = unchecked((int)0x8007139F);
         private static Exception _loaderFolderError;
 
         static WebView2ScriptRenderer() {
@@ -55,9 +56,10 @@ namespace PyRevitLabs.PyRevit.WebView2 {
 
         /// <summary>
         /// Test seam: runs first in the asynchronous initialization, and an
-        /// exception it throws is handled like any other start-up failure. It
-        /// lets tests provoke the failure without a browser, whose behavior on
-        /// a folder it cannot use varies between hosts.
+        /// exception it throws is handled as if the start-up itself had thrown
+        /// it. It lets tests provoke a failed start or a lost view without a
+        /// browser, whose behavior on a folder it cannot use varies between
+        /// hosts.
         /// </summary>
         internal Action BeforeEnvironmentCreated;
 
@@ -110,9 +112,9 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         /// <inheritdoc />
         public bool IsViewLost {
             get {
-                if (_disposed || !_coreReady)
+                if (_disposed)
                     return false;
-                return _viewLossReason != null || InvokeOnUi(ProbeView) != null;
+                return _viewLossReason != null || (_coreReady && InvokeOnUi(ProbeView) != null);
             }
         }
 
@@ -355,6 +357,14 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         /// of racing ahead of the initial page. A faulted shared environment is
         /// evicted so a transient failure does not poison every later window in
         /// this Revit session.
+        ///
+        /// The browser gives up on a view after a little more than a minute when
+        /// a script keeps the UI thread busy, and hands over a closed controller
+        /// once the thread runs again. A new view can still come up, so this is
+        /// recorded as a lost view and not as a fault. It is recorded only when
+        /// the thread is idle: between two steps of a script that is still
+        /// running, the browser would give up on the next view as well. The same
+        /// error once the core is up has another cause and stays a fault.
         /// </summary>
         private async Task InitializeCoreAsync(Func<string> firstNavigationProvider) {
             try {
@@ -417,6 +427,13 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 _readyTcs.TrySetResult(true);
                 RaiseDocumentReady();
             }
+            catch (InvalidOperationException ex) when (!_coreReady && IsClosedController(ex)) {
+                await _dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                RecordViewLoss(
+                    "the browser closed it before it came up, as it does when the UI thread is busy "
+                    + "for more than a minute. " + ex.Message);
+                _readyTcs.TrySetResult(false);
+            }
             catch (Exception ex) {
                 _failure = RendererFailure.StartupFailed;
                 _initFailed = true;
@@ -424,6 +441,10 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 ScriptRendererLog.Error(
                     "WebView2 initialization failed; this output window will not render. {0}", ex);
             }
+        }
+
+        private static bool IsClosedController(InvalidOperationException error) {
+            return error.InnerException is COMException inner && inner.HResult == InvalidState;
         }
 
 #if !NETFRAMEWORK
