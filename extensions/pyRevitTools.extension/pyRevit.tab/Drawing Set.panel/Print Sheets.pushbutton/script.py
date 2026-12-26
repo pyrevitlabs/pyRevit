@@ -125,6 +125,16 @@ PAPER_SIZE_TOLERANCE_MM = 3.0
 SHEET_OVERSIZE_EPSILON_MM = 0.5
 FULL_SIZE_ZOOM_PERCENT = 100
 
+PRINT_PARAMETER_BY_PDF_OPTION = (
+    ("HideCropBoundaries", "HideCropBoundaries"),
+    ("HideScopeBoxes", "HideScopeBoxes"),
+    ("HideReferencePlane", "HideReforWorkPlanes"),
+    ("HideUnreferencedViewTags", "HideUnreferencedViewTags"),
+    ("MaskCoincidentLines", "MaskCoincidentLines"),
+    ("ViewLinksInBlue", "ViewLinksinBlue"),
+    ("ReplaceHalftoneWithThinLines", "ReplaceHalftoneWithThinLines"),
+)
+
 WARNED_PAPER_SIZES = set()
 
 
@@ -320,6 +330,16 @@ class PrintUtils:
     ):
         """Build PDF export options and map compatible print settings.
 
+        Args:
+            hcb (bool): hide crop boundaries, without ``print_params``
+            hsb (bool): hide scope boxes, without ``print_params``
+            hrp (bool): hide reference and work planes, without ``print_params``
+            hvt (bool): hide unreferenced view tags, without ``print_params``
+            mcl (bool): mask coincident lines, without ``print_params``
+            print_params (DB.PrintParameters): settings to follow, which win
+                over the arguments above
+            sheets (list[DB.ViewSheet]): sheets to export with these options
+
         Note:
             Revit's Fit to Page leaves a white border inside the PDF page even
             when the paper is exactly the sheet size. When ``sheets`` all have
@@ -345,6 +365,11 @@ class PrintUtils:
                 opts.RasterQuality = print_params.RasterQuality
             except Exception as ex:
                 logger.debug("Could not map RasterQuality: %s", ex)
+            for option_name, param_name in PRINT_PARAMETER_BY_PDF_OPTION:
+                try:
+                    setattr(opts, option_name, getattr(print_params, param_name))
+                except Exception as ex:
+                    logger.debug("Could not map %s: %s", param_name, ex)
             try:
                 opts.AlwaysUseRaster = (
                     print_params.HiddenLineViews
