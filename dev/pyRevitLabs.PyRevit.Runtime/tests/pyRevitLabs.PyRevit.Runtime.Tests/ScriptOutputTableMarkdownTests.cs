@@ -58,6 +58,56 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             }));
         }
 
+        /// <summary>Regression for #4401: a row of dashes was read as an alignment row and not shown.</summary>
+        [TestCase("-")]
+        [TestCase("---")]
+        [TestCase(":-:")]
+        public void RowOfDashes_StaysADataRow(string dashes) {
+            var html = RenderTable(
+                Rows(Row("a", "b"), Row(dashes, dashes), Row("c", "d")),
+                new List<string> { "A", "B" });
+
+            Assert.That(BodyRows(html), Is.EqualTo(new[] {
+                new[] { "a", "b" },
+                new[] { dashes, dashes },
+                new[] { "c", "d" },
+            }));
+        }
+
+        /// <summary>Regression for #4401: with dashes as column names, the first data row became the header.</summary>
+        [Test]
+        public void ColumnsNamedWithDashes_StayTheHeader() {
+            var html = RenderTable(Rows(Row("a", "b")), new List<string> { "-", "-" });
+
+            Assert.That(html, Does.Contain("<th style='text-align:left'>-</th><th style='text-align:left'>-</th>"));
+            Assert.That(BodyRows(html), Is.EqualTo(new[] { new[] { "a", "b" } }));
+        }
+
+        /// <summary>Regression for #4401: a line break ended the row and spilled the rest below it.</summary>
+        [TestCase("\n")]
+        [TestCase("\r\n")]
+        [TestCase("\r")]
+        public void LineBreaksInCells_StayInTheCell(string lineBreak) {
+            var html = RenderTable(
+                Rows(Row("a" + lineBreak + "b", "c"), Row("d", "e")),
+                new List<string> { "A" + lineBreak + "1", "B" });
+
+            Assert.That(html, Does.Contain("<th style='text-align:left'>A<br />1</th>"));
+            Assert.That(BodyRows(html), Is.EqualTo(new[] {
+                new[] { "a<br />b", "c" },
+                new[] { "d", "e" },
+            }));
+        }
+
+        [TestCase("| :---: |\n| A |\n| 1 |")]
+        [TestCase("| :---: |\n| ---\n| A |\n| 1 |")]
+        public void HandWrittenTableStartingWithAnAlignmentRow_RendersAsBefore(string markdown) {
+            var html = ScriptOutput.MarkdownToHtml(markdown);
+
+            Assert.That(html, Does.Contain("<th style='text-align:center'>A</th>"));
+            Assert.That(BodyRows(html), Is.EqualTo(new[] { new[] { "1" } }));
+        }
+
         [Test]
         public void TableWithoutColumns_RendersEveryRowAsData() {
             var html = RenderTable(Rows(Row("a", "b"), Row("c", "")), new List<string>());
