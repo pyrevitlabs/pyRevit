@@ -174,6 +174,31 @@ setInterval(function () { view.postMessage('alive:{0}'); }, 50);
         }
 
         /// <summary>
+        /// WebView2 documents that the first navigation can complete after the second one started.
+        /// Current versions complete it before.
+        /// </summary>
+        [TestMethod]
+        public void MessageReceived_IgnoresThePageBeingReplaced_WhenASecondNavigationTakesOver() {
+            WithRenderer((renderer, received, folder) => {
+                using (var first = new SlowPageServer(PageHtml("B"), 1000))
+                using (var second = new SlowPageServer(PageHtml("C"), 1000)) {
+                    renderer.NavigationStartingRequested += (sender, args) => received.Add("leaving for " + args.Uri);
+                    renderer.Navigate(WritePage(folder, "A"));
+                    PumpUntil(() => received.Contains("alive:A") && renderer.IsDocumentReady);
+
+                    renderer.Navigate(first.Url);
+                    PumpUntil(() => first.Requested);
+                    renderer.Navigate(second.Url);
+                    PumpUntil(() => received.Contains("alive:C") && renderer.IsDocumentReady);
+
+                    var afterLeaving = received.Skip(received.IndexOf("leaving for " + second.Url) + 1).ToList();
+                    CollectionAssert.DoesNotContain(afterLeaving, "alive:A");
+                    CollectionAssert.DoesNotContain(received, "loaded:B");
+                }
+            });
+        }
+
+        /// <summary>
         /// The browser reports neither the start nor the end of a jump within the page.
         /// </summary>
         [TestMethod]

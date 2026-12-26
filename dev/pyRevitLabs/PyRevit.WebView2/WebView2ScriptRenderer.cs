@@ -52,6 +52,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private volatile bool _lastNavigationCompleted = true;
         private volatile bool _showsErrorPage;
         private volatile bool _pageIsBeingReplaced;
+        private ulong _replacingNavigationId;
         private bool _mayStayOnPage;
         private volatile int _loadedPages;
         private volatile bool _disposed;
@@ -253,6 +254,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 InvokeOnUi(() => {
                     if (_pumpWatchdog != null)
                         _pumpWatchdog.Dispose();
+                    _heldMessages.Clear();
                     DetachCoreEvents();
                     _control.Dispose();
                 });
@@ -601,6 +603,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             NavigationStartingRequested?.Invoke(this, args);
             e.Cancel = args.Cancel;
             _pageIsBeingReplaced = !args.Cancel;
+            _replacingNavigationId = e.NavigationId;
             _mayStayOnPage = false;
         }
 
@@ -647,9 +650,15 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             }
         }
 
+        /// <summary>
+        /// A navigation that a newer one took over from may complete after the
+        /// newer one started. The page is still being replaced then.
+        /// </summary>
         private void OnNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e) {
             ScriptRendererLog.Debug(
                 "navigation completed: success={0} status={1}", e.IsSuccess, e.WebErrorStatus);
+            if (_pageIsBeingReplaced && e.NavigationId != _replacingNavigationId)
+                return;
             SettleNavigation(e.IsSuccess);
         }
 
@@ -730,8 +739,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         }
 
         private void SendMessageTo(int page, string json) {
-            if (page != _loadedPages)
-                ScriptRendererLog.Debug("dropped a queued message because its page was replaced");
+            if (_disposed || page != _loadedPages)
+                ScriptRendererLog.Debug("dropped a queued message because its page is gone");
             else if (CanReceiveMessages)
                 SendMessage(json);
             else
