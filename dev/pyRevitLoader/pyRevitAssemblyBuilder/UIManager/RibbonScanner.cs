@@ -352,7 +352,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                     if (untouchedElements.Contains(tabKey))
                     {
                         hiddenCount += RemoveTab(tab);
-                        continue; // Skip processing panels if tab is hidden
+                        continue;
                     }
 
                     // Process panels in this tab
