@@ -90,7 +90,7 @@ namespace pyRevitCLI {
             // create json data object
             var jsonData = new Dictionary<string, object>() {
                         { "meta", new Dictionary<string, object>() {
-                                { "version", "0.1.0"}
+                                { "version", "0.2.0"}
                             }
                         },
                         { "clones", PyRevitClones.GetRegisteredClones() },

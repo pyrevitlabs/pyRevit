@@ -6,7 +6,7 @@ namespace pyRevitLabs.Common.Tests {
     /// </summary>
     [TestFixture]
     [Category("HostFree")]
-    [Category("Unit")]
+    [Category("Integration")]
     [Category("Regression")]
     public class UserEnvDotNetVersionTests {
         /// <summary>.NET Framework stays on 4.x, whatever newer runtimes the machine has.</summary>
