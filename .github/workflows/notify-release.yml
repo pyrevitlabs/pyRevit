@@ -41,11 +41,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $encodedTag = [uri]::EscapeDataString($env:RELEASE_TAG)
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$encodedTag" | ConvertFrom-Json
-          if (-not $release.html_url) { throw "No published release has the tag $env:RELEASE_TAG." }
+          if (-not $release.html_url -or $release.prerelease) { throw "No published full release has the tag $env:RELEASE_TAG." }
           $earlier = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]' |
             ForEach-Object { $_ | ConvertFrom-Json } |
             Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like 'v*' -and $_.published_at -lt $release.published_at } |
             ForEach-Object { $_.tag_name })
+          if ($LASTEXITCODE -ne 0) { throw "Could not read all releases of $env:GITHUB_REPOSITORY." }
           Write-Host "Notifying for $($release.tag_name), with the commits that are in none of the $($earlier.Count) earlier releases."
           $env:Build__NotifyUrl = $release.html_url
           $env:Build__NotifyFromSha = $earlier -join ' '
