@@ -100,6 +100,7 @@ public sealed class NotifyIssuesModuleTests
     /// Regression for pyrevitlabs/pyRevit#4579: a run without a link notified nobody and still succeeded.
     /// </summary>
     [TestMethod]
+    [TestCategory("Integration")]
     [TestCategory("Regression")]
     [DataRow(null)]
     [DataRow("")]
@@ -152,6 +153,7 @@ public sealed class NotifyIssuesModuleTests
     }
 
     [TestMethod]
+    [TestCategory("Integration")]
     public void ReadPublishedReleaseUrl_returns_null_when_file_missing()
     {
         var path = PyRevitPaths.GitHubReleaseUrlFile;
@@ -177,6 +179,7 @@ public sealed class NotifyIssuesModuleTests
     }
 
     [TestMethod]
+    [TestCategory("Integration")]
     public void ReadPublishedReleaseUrl_reads_trimmed_url_from_dist_file()
     {
         Directory.CreateDirectory(PyRevitPaths.DistPath);
