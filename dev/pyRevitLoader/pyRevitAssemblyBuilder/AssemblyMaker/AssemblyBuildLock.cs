@@ -61,11 +61,15 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             }
         }
 
+        /// <summary>
+        /// A global name, because a user can be signed in to Windows more than once and all of those
+        /// sessions share the folder.
+        /// </summary>
         private static string NameFor(string assemblyPath)
         {
             using var sha256 = SHA256.Create();
             var hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(Path.GetFullPath(assemblyPath).ToLowerInvariant()));
-            return "Local\\pyrevit-assembly-" + BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
+            return "Global\\pyrevit-assembly-" + BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
         }
 
         public void Dispose()

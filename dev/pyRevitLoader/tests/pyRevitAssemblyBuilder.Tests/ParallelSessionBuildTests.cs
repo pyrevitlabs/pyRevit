@@ -65,9 +65,9 @@ namespace pyRevitAssemblyBuilder.Tests
         [Test]
         public void Lock_PassesOn_WhenASessionDiesWhileItBuilds()
         {
-            var session = new Thread(() => AssemblyBuildLock.Take(AssemblyPath, Long));
+            var session = new Thread(() => AssemblyBuildLock.Take(AssemblyPath, Soon)) { IsBackground = true };
             session.Start();
-            session.Join();
+            Assert.That(session.Join(Long), Is.True);
 
             using (var next = AssemblyBuildLock.Take(AssemblyPath, Long))
                 Assert.That(next.IsHeld, Is.True);
