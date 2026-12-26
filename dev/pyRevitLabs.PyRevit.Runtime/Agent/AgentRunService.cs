@@ -456,6 +456,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var finalOtherDocuments = guard.DescribeOtherDocuments();
                 foreach (var failure in guard.CleanupFailures)
                     warnings.Add("Guard cleanup failed: " + failure);
+                foreach (var error in guard.HandlerErrors)
+                    warnings.Add("An event handler failed during the run; the host caught the error so Revit stays open: " + error);
                 if (guard.RollbackUnverifiedTitles.Count > 0)
                     warnings.Add("Revit refused the host's rollback check in " + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
                         + ", so a rollback of a modification there is not verified. Check the model before relying on it.");

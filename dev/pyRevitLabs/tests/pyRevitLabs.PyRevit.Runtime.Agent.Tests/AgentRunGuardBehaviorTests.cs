@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Windows.Threading;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
@@ -1411,6 +1412,43 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var id = new ElementId();
             document.Elements[id] = element;
             return id;
+        }
+    }
+
+    [Trait("Environment", "HostFree")]
+    [Trait("Level", "Unit")]
+    public class AgentRunGuardHandlerErrorTests {
+        /// <summary>
+        /// A <c>Closed</c> handler that raised while a run closed its window ended the Revit process.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AnUnhandledDispatcherExceptionIsRecordedOnceWhileArmed() {
+            using (var guard = new AgentRunGuard(new UIApplication(), new Document())) {
+                guard.Arm("Test");
+
+                Raise("The agent run guard refused the call.");
+                Raise("The agent run guard refused the call.");
+
+                Assert.Equal("The agent run guard refused the call.", Assert.Single(guard.HandlerErrors));
+            }
+        }
+
+        [Fact]
+        public void DispatcherExceptionsReachTheCallerAfterTheRun() {
+            var guard = new AgentRunGuard(new UIApplication(), new Document());
+            using (guard)
+                guard.Arm("Test");
+
+            var error = Assert.Throws<InvalidOperationException>(() => Raise("after the run"));
+
+            Assert.Equal("after the run", error.Message);
+            Assert.Empty(guard.HandlerErrors);
+        }
+
+        private static void Raise(string message) {
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.Send, new Action(() => throw new InvalidOperationException(message)));
         }
     }
 }
