@@ -99,6 +99,10 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             }));
         }
 
+        /// <summary>
+        /// Scripts can pass <c>print_md</c> a table that starts with its alignment row. That row still
+        /// sets the alignment, also when the next line has no closing pipe and so isn't a table row.
+        /// </summary>
         [TestCase("| :---: |\n| A |\n| 1 |")]
         [TestCase("| :---: |\n| ---\n| A |\n| 1 |")]
         public void HandWrittenTableStartingWithAnAlignmentRow_RendersAsBefore(string markdown) {
