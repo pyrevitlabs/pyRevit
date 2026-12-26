@@ -326,11 +326,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// The changes the run left in documents that stay open, kept or not rolled back, the run's
-        /// own document first.
+        /// own document first. Documents the run created are listed whether or not they stay open.
         /// </summary>
         public IList<(Document Document, AgentChangeSet Changes)> ChangesLeftInModels =>
             (ownChangesKept || RollbackFailed ? new[] { (Document: doc, Changes: changes) } : new (Document Document, AgentChangeSet Changes)[0])
-                .Concat(others.Where(other => other.Kept || IsUnreverted(other)).Select(other => (other.Document, other.Changes)))
+                .Concat(others.Where(other => other.Kept || other.OpenedDuringRun || IsUnreverted(other))
+                    .Select(other => (other.Document, other.Changes)))
                 .Where(entry => entry.Document != null && !entry.Changes.IsEmpty)
                 .ToList();
 
@@ -472,6 +473,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             documentsCreatedDuringRun.Add(created);
             if (IsWatchedDocument(created))
                 return;
+            others.FirstOrDefault(candidate => AgentDocuments.IsSame(candidate.Document, created))?.Changes.ForgetParts();
             others.Add(new AgentOtherDocument(created, openedDuringRun: true));
         }
 
@@ -483,8 +485,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (IsWatchedDocument(opened))
                 return;
             var tracked = others.FirstOrDefault(candidate => AgentDocuments.IsSame(candidate.Document, opened));
-            if (tracked != null)
+            if (tracked != null) {
                 tracked.MarkOpenedFromDisk();
+                tracked.Changes.ForgetParts();
+            }
             else
                 others.Add(new AgentOtherDocument(opened, openedDuringRun: false, openedFromDisk: true));
         }
@@ -773,6 +777,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
     }
 
+    /// <summary>One <c>DocumentChanged</c> event, copied while its arguments are valid.</summary>
+    internal sealed class AgentChangeEvent {
+        public AgentChangeEvent(DocumentChangedEventArgs e) {
+            Added = e.GetAddedElementIds().ToList();
+            Modified = e.GetModifiedElementIds().ToList();
+            Deleted = e.GetDeletedElementIds().ToList();
+            Names = e.GetTransactionNames().ToList();
+            Operation = e.Operation;
+        }
+
+        public IList<ElementId> Added { get; }
+        public IList<ElementId> Modified { get; }
+        public IList<ElementId> Deleted { get; }
+        public IList<string> Names { get; }
+        public UndoOperation Operation { get; }
+    }
+
     /// <summary>
     /// Element ids touched during one agent run, accumulated across every transaction the
     /// script commits inside the run's group.
@@ -782,8 +803,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly HashSet<ElementId> modified = new HashSet<ElementId>();
         private readonly HashSet<ElementId> deleted = new HashSet<ElementId>();
         private readonly List<string> transactions = new List<string>();
-        private readonly List<(IList<ElementId> Added, IList<ElementId> Modified, IList<ElementId> Deleted)> parts =
-            new List<(IList<ElementId>, IList<ElementId>, IList<ElementId>)>();
+        private readonly List<AgentChangeEvent> parts = new List<AgentChangeEvent>();
         private bool recordedAddition;
 
         public bool IsEmpty => added.Count == 0 && modified.Count == 0 && deleted.Count == 0;
@@ -792,8 +812,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public ICollection<ElementId> Added => added.ToList();
 
-        /// <summary>The ids of each recorded transaction, oldest first, not folded together.</summary>
-        public IReadOnlyList<(IList<ElementId> Added, IList<ElementId> Modified, IList<ElementId> Deleted)> Parts => parts;
+        /// <summary>Each recorded change event, oldest first, not folded together.</summary>
+        public IReadOnlyList<AgentChangeEvent> Parts => parts;
+
+        /// <summary>
+        /// Drops <see cref="Parts"/> recorded so far: what Revit changes while it creates or opens a
+        /// document is that document's starting state. The other members keep it.
+        /// </summary>
+        public void ForgetParts() => parts.Clear();
 
         public ICollection<ElementId> Touched =>
             added.Concat(modified).Distinct().ToList();
@@ -857,7 +883,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (!added.Contains(id))
                     modified.Add(id);
             transactions.AddRange(e.GetTransactionNames());
-            parts.Add((e.GetAddedElementIds().ToList(), e.GetModifiedElementIds().ToList(), e.GetDeletedElementIds().ToList()));
+            parts.Add(new AgentChangeEvent(e));
         }
 
         /// <summary>

@@ -141,6 +141,50 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void RedoingAcrossTheBaselineFollowsTheUndoOrderNotTheName() {
+            Known(5, 6);
+            ledger.Reset(Key, "Tower.rvt", AgentBaselineCause.Saved, Joined, HighestId);
+            User("Move", Part(modified: new[] { 6L }));
+            ledger.Undo(Key, new[] { "Move" }, Part(modified: new[] { 6L }));
+            ledger.Undo(Key, new[] { "Move" }, Part(modified: new[] { 5L }));
+
+            ledger.Redo(Key, new[] { "Move" }, Part(modified: new[] { 5L }));
+            Assert.Empty(Elements());
+
+            ledger.Redo(Key, new[] { "Move" }, Part(modified: new[] { 6L }));
+            Assert.Equal(new[] { (6L, AgentChangeStatus.Modified) }, Changes());
+        }
+
+        [Fact]
+        public void WhatAKeptRunRolledBackItselfIsNotListed() {
+            Known(5, 6);
+
+            ledger.Record(
+                Key, AgentChangeSource.Agent, "Agent: Move",
+                Named("Tried", modified: new[] { 5L }),
+                new AgentChangePart(None, new[] { 5L }, None, new[] { "Tried" }, isRollback: true),
+                Named("Move", modified: new[] { 6L }));
+
+            Assert.Equal(new[] { (6L, AgentChangeStatus.Modified) }, Changes());
+        }
+
+        [Fact]
+        public void ARollbackThatNamesNoRecordedTransactionStillCancelsWhatItRemoved() {
+            Known(101);
+
+            ledger.Record(
+                Key, AgentChangeSource.Agent, "Agent: Wall",
+                Named("Wall", added: new[] { 101L }),
+                new AgentChangePart(None, None, new[] { 101L }, new[] { "Group" }, isRollback: true));
+
+            Assert.Empty(Elements());
+        }
+
+        private static AgentChangePart Named(string name, long[] added = null, long[] modified = null) {
+            return new AgentChangePart(added ?? None, modified ?? None, None, new[] { name });
+        }
+
+        [Fact]
         public void UndoingOneNamedStepLeavesAnEarlierStepOfTheSameBatch() {
             Known(101, 5);
             User("Wall", Part(added: new[] { 101L }));

@@ -79,14 +79,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     var key = KeyOfTracked(document);
                     if (key == null)
                         continue;
-                    var parts = changeSet.Parts;
+                    var parts = changeSet.Parts.ToList();
                     var created = parts.SelectMany(part => part.Added).Distinct().ToList();
                     var modified = parts.SelectMany(part => part.Modified).Distinct();
                     Describe(key, created.Concat(modified));
                     var gone = created.Where(id => document.GetElement(id) == null).Select(AgentIds.ToValue);
                     Ledger.Record(
                         key, AgentChangeSource.Agent, name,
-                        parts.Select(part => PartOf(part.Added, part.Modified, part.Deleted))
+                        parts.Select(part => PartOf(
+                                part.Added, part.Modified, part.Deleted, part.Names,
+                                part.Operation == UndoOperation.TransactionGroupRolledBack))
                             .Concat(new[] { new AgentChangePart(new long[0], new long[0], gone) })
                             .ToArray());
                 }
@@ -97,9 +99,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static AgentChangePart PartOf(
-            IEnumerable<ElementId> added, IEnumerable<ElementId> modified, IEnumerable<ElementId> deleted) {
+            IEnumerable<ElementId> added, IEnumerable<ElementId> modified, IEnumerable<ElementId> deleted,
+            IEnumerable<string> names = null, bool isRollback = false) {
             return new AgentChangePart(
-                added.Select(AgentIds.ToValue), modified.Select(AgentIds.ToValue), deleted.Select(AgentIds.ToValue));
+                added.Select(AgentIds.ToValue), modified.Select(AgentIds.ToValue), deleted.Select(AgentIds.ToValue),
+                names, isRollback);
         }
 
         private static void Track(Document doc) {

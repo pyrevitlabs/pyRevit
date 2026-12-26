@@ -236,9 +236,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 }
                 var request = new AgentPresenter.Request { Action = "select", Zoom = !(element is DB.ElementType || element is DB.Family) };
                 request.Ids.Add(id);
-                using (var dialogs = new AgentDialogCapture(app))
-                    AgentPresenter.Show(app, doc, request, dialogs);
-                return null;
+                using (var dialogs = new AgentDialogCapture(app)) {
+                    var shown = AgentPresenter.Show(app, doc, request, dialogs) as JObject;
+                    return shown?["zoom_error"] == null
+                        ? null
+                        : $"Element {id} is selected, but Revit could not zoom to it. Open a view that shows it.";
+                }
             });
         }
 

@@ -72,17 +72,49 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public AgentElementInfo Info { get; }
     }
 
-    /// <summary>The element ids one committed transaction reported.</summary>
+    /// <summary>The element ids one committed transaction or rolled-back group reported.</summary>
     internal sealed class AgentChangePart {
-        public AgentChangePart(IEnumerable<long> addedIds, IEnumerable<long> modifiedIds, IEnumerable<long> deletedIds) {
+        public AgentChangePart(
+            IEnumerable<long> addedIds, IEnumerable<long> modifiedIds, IEnumerable<long> deletedIds,
+            IEnumerable<string> names = null, bool isRollback = false) {
             Added = addedIds.ToArray();
             Modified = modifiedIds.ToArray();
             Deleted = deletedIds.ToArray();
+            Names = names?.ToArray() ?? new string[0];
+            IsRollback = isRollback;
         }
 
         public IReadOnlyList<long> Added { get; }
         public IReadOnlyList<long> Modified { get; }
         public IReadOnlyList<long> Deleted { get; }
+
+        /// <summary>The transaction names Revit reported.</summary>
+        public IReadOnlyList<string> Names { get; }
+
+        /// <summary>A transaction group rolled back the transactions <see cref="Names"/> lists.</summary>
+        public bool IsRollback { get; }
+
+        /// <summary>
+        /// The parts that stayed in the model: a rollback takes out the latest earlier part of each
+        /// name it lists, and is kept itself only when it matches none.
+        /// </summary>
+        public static IReadOnlyList<AgentChangePart> WithoutRolledBack(IEnumerable<AgentChangePart> parts) {
+            var kept = new List<AgentChangePart>();
+            foreach (var part in parts) {
+                var matched = false;
+                if (part.IsRollback)
+                    foreach (var name in part.Names.Reverse()) {
+                        var index = kept.FindLastIndex(earlier => earlier.Names.Contains(name));
+                        if (index < 0)
+                            continue;
+                        kept.RemoveAt(index);
+                        matched = true;
+                    }
+                if (!matched)
+                    kept.Add(part);
+            }
+            return kept;
+        }
     }
 
     /// <summary>One document's net changes, as the panel lists them.</summary>
@@ -199,9 +231,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>Adds one undo step: a committed transaction, or a kept agent run.</summary>
         /// <param name="name">The name Revit gives the step in its undo history.</param>
-        /// <param name="parts">The step's transactions, oldest first.</param>
+        /// <param name="parts">
+        /// The step's transactions and group rollbacks, oldest first; what was rolled back is left out.
+        /// </param>
         public void Record(string key, AgentChangeSource source, string name, params AgentChangePart[] parts) {
-            Edit(key, book => book.Record(new Step(source, name, batch, parts)));
+            Edit(key, book => book.Record(new Step(source, name, batch, AgentChangePart.WithoutRolledBack(parts))));
         }
 
         /// <param name="names">The transaction names Revit reports as undone.</param>
@@ -337,22 +371,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     Take(taken);
                 if (remaining.Count > 0)
                     TakeGroup(taken, covered);
-                if (taken.Count > 0)
-                    undone.Add((names, taken));
-                else
-                    done.Add(new Step(
-                        AgentChangeSource.User, names.FirstOrDefault(), batch, new[] { undo }, revertsSaved: true));
+                if (taken.Count == 0) {
+                    var revert = new Step(
+                        AgentChangeSource.User, names.FirstOrDefault(), batch, new[] { undo }, revertsSaved: true);
+                    done.Add(revert);
+                    taken.Add(revert);
+                }
+                undone.Add((names, taken));
                 Invalidate();
             }
 
             public void Redo(IList<string> names, AgentChangePart redo, long batch) {
                 var last = undone.Count - 1;
                 if (last >= 0 && undone[last].Names.Intersect(names).Any()) {
-                    done.AddRange(undone[last].Steps);
+                    foreach (var step in undone[last].Steps)
+                        if (step.RevertsSaved)
+                            done.Remove(step);
+                        else
+                            done.Add(step);
                     undone.RemoveAt(last);
                 }
-                else if (done.Count > 0 && done[done.Count - 1].RevertsSaved && names.Contains(done[done.Count - 1].Name))
-                    done.RemoveAt(done.Count - 1);
                 else
                     done.Add(new Step(AgentChangeSource.User, names.FirstOrDefault(), batch, new[] { redo }));
                 Invalidate();

@@ -434,7 +434,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             DescribeLast(activity?.Last);
             DescribeWaiting(activity);
             Log.Update(activity?.History ?? new AgentRequestRecord[0]);
-            Changes.Update(backend.Changes);
+            if (isChangesShown)
+                Changes.Update(backend.Changes);
 
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         }
@@ -443,6 +444,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (!chosen || isChangesShown == changes)
                 return;
             isChangesShown = changes;
+            if (changes)
+                Changes.Update(backend.Changes);
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         }
 
