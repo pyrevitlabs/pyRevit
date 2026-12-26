@@ -527,9 +527,7 @@ class FamSlideWindow(forms.WPFWindow):
             return
         previous_text = row.shown_text
         row.shown_text = value_box.Text
-        if not events.execute_in_revit_context(
-            self._commit_text, value_box, row.shown_text, previous_text
-        ):
+        if not events.execute_in_revit_context(self._commit_text, row, row.shown_text):
             row.shown_text = previous_text
 
     def on_refresh_click(self, sender, args):
@@ -570,8 +568,7 @@ class FamSlideWindow(forms.WPFWindow):
 
         self._commit_value(row, set_value, self.refresh_from_document)
 
-    def _commit_text(self, value_box, text, previous_text):
-        row = value_box.Tag
+    def _commit_text(self, row, text):
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
@@ -585,11 +582,11 @@ class FamSlideWindow(forms.WPFWindow):
             elif row.storage_type == DB.StorageType.String:
                 fm.Set(row.param, str(text))
 
-        def show_previous_value():
-            row.shown_text = previous_text
-            value_box.Text = previous_text
+        def show_family_value():
+            row.shown_text = self._build_input(fm, row)[1] or ""
+            row.value_cell.Text = row.shown_text
 
-        self._commit_value(row, set_value, show_previous_value)
+        self._commit_value(row, set_value, show_family_value)
 
     def _commit_value(self, row, set_value, revert):
         """Set a value in a transaction and revert the row when Revit drops it.

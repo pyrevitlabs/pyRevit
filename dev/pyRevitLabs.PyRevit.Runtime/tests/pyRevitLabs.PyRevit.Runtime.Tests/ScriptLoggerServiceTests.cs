@@ -209,6 +209,11 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             var closedWindow = (ScriptConsole)CreateUninitialized(typeof(ScriptConsole));
             var replacement = (ScriptConsole)CreateUninitialized(typeof(ScriptConsole));
             Assert.That(output.is_closed_by_user, Is.False);
+            Assert.That(
+                typeof(ScriptOutput)
+                    .GetField("_window", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(output),
+                Is.Null);
 
             output.TrackRuntimeWindow(closedWindow);
             typeof(ScriptConsole).GetField("ClosedByUser")!.SetValue(closedWindow, true);

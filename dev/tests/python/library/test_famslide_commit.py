@@ -54,7 +54,7 @@ def _load_window(namespace):
         node
         for node in window.body
         if isinstance(node, ast.FunctionDef)
-        and node.name in ("_submit_value_box", "_commit_value")
+        and node.name in ("_submit_value_box", "_commit_text", "_commit_value")
     ]
     exec(
         compile(ast.Module(body=[window], type_ignores=[]), str(SCRIPT), "exec"),
@@ -86,7 +86,6 @@ class FamSlideCommitTests(unittest.TestCase):
             "revit": types.SimpleNamespace(Transaction=_Transaction, doc=None),
         }
         self.window = _load_window(self.namespace)()
-        self.window._commit_text = None
         self.window._report_refused_value = lambda row, error: self.reported.append(
             error
         )
@@ -104,7 +103,7 @@ class FamSlideCommitTests(unittest.TestCase):
         """Later typing does not change what the callback commits."""
         self.window._submit_value_box(self.box)
 
-        self.assertEqual([(self.box, "2", "1")], self.scheduled)
+        self.assertEqual([(self.row, "2")], self.scheduled)
         self.assertEqual("2", self.row.shown_text)
 
     def test_a_refused_schedule_can_be_submitted_again(self):
@@ -114,6 +113,25 @@ class FamSlideCommitTests(unittest.TestCase):
         self.window._submit_value_box(self.box)
 
         self.assertEqual("1", self.row.shown_text)
+
+    def test_a_failure_shows_the_value_the_family_holds(self):
+        """An earlier submission that was never accepted is not restored."""
+        self.row.storage_type = "String"
+        self.row.value_cell = self.box
+        self.namespace["DB"] = types.SimpleNamespace(
+            StorageType=types.SimpleNamespace(
+                Integer="Integer", Double="Double", String="String"
+            )
+        )
+        self.namespace["revit"].doc = types.SimpleNamespace(
+            IsFamilyDocument=True, FamilyManager=None
+        )
+        self.namespace["revit"].Transaction = _RolledBack
+        self.window._build_input = lambda fm, row: (None, "held")
+
+        self.window._commit_text(self.row, "3")
+
+        self.assertEqual(("held", "held"), (self.box.Text, self.row.shown_text))
 
     def test_a_committed_value_stays(self):
         """Nothing is reverted or reported after a commit."""
