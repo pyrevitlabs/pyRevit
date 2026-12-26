@@ -498,8 +498,12 @@ namespace pyRevitAssemblyBuilder.UIManager
 
         /// <summary>
         /// Hides a tab that pyRevit no longer builds. A tab that also holds panels of Revit or another
-        /// add-in stays, and loses only pyRevit's panels and its tag.
+        /// add-in stays, and loses only pyRevit's panels.
         /// </summary>
+        /// <remarks>
+        /// Important: the tag stays. If the extension comes back, its old panel is used again, and only
+        /// a tagged tab is scanned for buttons it no longer has.
+        /// </remarks>
         /// <returns>The number of elements it hid.</returns>
         private int RemoveTab(RibbonTab tab)
         {
@@ -513,7 +517,6 @@ namespace pyRevitAssemblyBuilder.UIManager
 
             var ownPanels = panels.Where(IsPyRevitPanel).ToList();
             ownPanels.ForEach(DeactivatePanel);
-            tab.Tag = null;
             _logger.Debug($"Deactivated {ownPanels.Count} orphaned panels in shared tab: {tab.Title}");
             return ownPanels.Count;
         }

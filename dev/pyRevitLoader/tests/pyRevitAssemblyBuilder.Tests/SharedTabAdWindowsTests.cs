@@ -92,7 +92,24 @@ namespace pyRevitExtensionParserTest
             Assert.That(_tab.IsVisible && _tab.IsEnabled, Is.True);
             Assert.That(IsShown(native), Is.True);
             Assert.That(own.IsVisible, Is.False);
-            Assert.That(_tab.Tag, Is.Null);
+        }
+
+        [Test]
+        public void Reload_HidesARemovedButton_WhenItsExtensionComesBackWithoutIt()
+        {
+            AddPanel("select_shr", "Select", "ID_BUTTON_SELECT");
+            var own = AddOwnPanel("Tools", "Align", "Distribute");
+            Reload(scanner => { });
+
+            Reload(scanner =>
+            {
+                own.IsVisible = own.IsEnabled = true;
+                scanner.MarkElementTouched("tab", "Modify");
+                scanner.MarkElementTouched("panel", "Tools", "Modify");
+                scanner.MarkElementTouched("button", "Align", "Tools");
+            });
+
+            Assert.That(own.Source.Items.Select(item => item.IsVisible), Is.EqualTo(new[] { true, false }));
         }
 
         [Test]
