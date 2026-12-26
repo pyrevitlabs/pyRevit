@@ -1,4 +1,4 @@
-"""Regression for #4402: Overkill's Room Separators option leaves other lines alone."""
+"""Overkill never deletes a line of a kind that wasn't picked, or for another kind."""
 
 import enum
 from pathlib import Path
@@ -60,13 +60,13 @@ def _point(x, y, z=0.0):
     return SimpleNamespace(X=x, Y=y, Z=z)
 
 
-def _overlapping_pair(first_id, category, view_specific):
-    offset = float(first_id)
+def _overlapping_pair(first_id, curve_type, category, view_specific, offset):
     return [
         SimpleNamespace(
             Id=_ElementId(first_id + index),
             GeometryCurve=_Line(_point(start, offset), _point(start + 10.0, offset)),
             Category=SimpleNamespace(Id=_ElementId(category)),
+            CurveElementType=curve_type,
             ViewSpecific=view_specific,
             GroupId=_ElementId(NO_GROUP),
             LineStyle=mock.MagicMock(),
@@ -76,13 +76,17 @@ def _overlapping_pair(first_id, category, view_specific):
     ]
 
 
-def _kinds_cleaned_by(option):
-    """Run Overkill with nothing selected and return the kinds it deleted from."""
+def _kinds_deleted_by(option, offsets=(1.0, 2.0, 3.0, 4.0)):
+    """Run Overkill with nothing selected and return the kind of each deleted line."""
+    detail, model, symbolic, separator = offsets
+    lines = _BuiltInCategory.OST_Lines
+    separation = _BuiltInCategory.OST_RoomSeparationLines
     curves = {
-        "detail": _overlapping_pair(10, _BuiltInCategory.OST_Lines, True),
-        "model": _overlapping_pair(20, _BuiltInCategory.OST_Lines, False),
+        "detail": _overlapping_pair(10, "DetailCurve", lines, True, detail),
+        "model": _overlapping_pair(20, "ModelCurve", lines, False, model),
+        "symbolic": _overlapping_pair(30, "SymbolicCurve", lines, False, symbolic),
         "separator": _overlapping_pair(
-            30, _BuiltInCategory.OST_RoomSeparationLines, False
+            40, "RoomSeparation", separation, False, separator
         ),
     }
     in_view = [curve for pair in curves.values() for curve in pair]
@@ -121,7 +125,7 @@ def _kinds_cleaned_by(option):
     }
     with mock.patch.dict(sys.modules, modules):
         exec(compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec"), {})
-    return {kind_by_id[element_id.value] for element_id in deleted}
+    return sorted(kind_by_id[element_id.value] for element_id in deleted)
 
 
 @pytest.mark.regression
@@ -129,16 +133,29 @@ class OverkillRoomSeparatorTests(unittest.TestCase):
     """Regression for #4402: the option worked on every model line in the view."""
 
     def test_room_separators_option_only_cleans_room_separators(self):
-        self.assertEqual({"separator"}, _kinds_cleaned_by("Room Separators"))
+        self.assertEqual(["separator"], _kinds_deleted_by("Room Separators"))
 
     def test_other_options_clean_the_same_lines_as_before(self):
         for option, kinds in (
-            ("All Lines", {"detail", "model", "separator"}),
-            ("Detail Lines", {"detail"}),
-            ("Model Lines", {"model", "separator"}),
+            ("All Lines", ["detail", "model", "separator", "symbolic"]),
+            ("Detail Lines", ["detail"]),
+            ("Model Lines", ["model", "separator", "symbolic"]),
         ):
             with self.subTest(option=option):
-                self.assertEqual(kinds, _kinds_cleaned_by(option))
+                self.assertEqual(kinds, _kinds_deleted_by(option))
+
+
+@pytest.mark.regression
+class OverkillMixedKindsTests(unittest.TestCase):
+    """Regression for #4601: a model line could replace a room separator."""
+
+    def test_overlapping_lines_of_different_kinds_are_not_merged(self):
+        for option, kinds in (
+            ("All Lines", ["detail", "model", "separator", "symbolic"]),
+            ("Model Lines", ["model", "separator", "symbolic"]),
+        ):
+            with self.subTest(option=option):
+                self.assertEqual(kinds, _kinds_deleted_by(option, (1.0, 1.0, 1.0, 1.0)))
 
 
 if __name__ == "__main__":

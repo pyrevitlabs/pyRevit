@@ -37,9 +37,16 @@ class LinearCurveGroup(object):
         self.dir_offset = self.get_offset(p1, p2)
         # get curve weight
         self.weight = self.get_weight(curve) if include_style else None
+        self.kind = curve.CurveElementType
         # create curve group identity
-        # identity is a tuple (dir_x, dir_y, dir_offset, weight)
-        self.cgroup_id = (self.dir_x, self.dir_y, self.dir_offset, self.weight)
+        # identity is a tuple (dir_x, dir_y, dir_offset, weight, kind)
+        self.cgroup_id = (
+            self.dir_x,
+            self.dir_y,
+            self.dir_offset,
+            self.weight,
+            self.kind,
+        )
 
         # set cgroup boundary
         get_elementid_value = get_elementid_value_func()
