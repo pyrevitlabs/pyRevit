@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Threading;
 
@@ -32,21 +34,34 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
 
         internal static AssemblyBuildLock Take(string assemblyPath, TimeSpan timeout)
         {
-            Mutex mutex;
+            Mutex mutex = null;
             try
             {
                 mutex = new Mutex(false, NameFor(assemblyPath));
+                if (IsFromThisUser(mutex.GetAccessControl()) && WaitFor(mutex, timeout))
+                    return new AssemblyBuildLock(mutex);
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException || ex is WaitHandleCannotBeOpenedException)
             {
-                return new AssemblyBuildLock(null);
             }
 
-            if (WaitFor(mutex, timeout))
-                return new AssemblyBuildLock(mutex);
-
-            mutex.Dispose();
+            mutex?.Dispose();
             return new AssemblyBuildLock(null);
+        }
+
+        /// <summary>
+        /// Another user of the computer can work out the name, make the mutex first and never let go
+        /// of it. Waiting for that one would hold up every start.
+        /// </summary>
+        /// <remarks>
+        /// Windows makes the Administrators group the owner of what an elevated session creates, so
+        /// the user is not the only owner to accept.
+        /// </remarks>
+        internal static bool IsFromThisUser(MutexSecurity security)
+        {
+            using var user = WindowsIdentity.GetCurrent();
+            var owner = security.GetOwner(typeof(SecurityIdentifier));
+            return user.User.Equals(owner) || user.Owner.Equals(owner);
         }
 
         private static bool WaitFor(Mutex mutex, TimeSpan timeout)

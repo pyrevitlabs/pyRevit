@@ -1,4 +1,6 @@
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using pyRevitAssemblyBuilder.AssemblyMaker;
 using pyRevitLoader.Tests.TestSupport;
 
@@ -71,6 +73,19 @@ namespace pyRevitAssemblyBuilder.Tests
 
             using (var next = AssemblyBuildLock.Take(AssemblyPath, Long))
                 Assert.That(next.IsHeld, Is.True);
+        }
+
+        [Test]
+        public void Lock_CountsOnlyWhenThisUserMadeIt()
+        {
+            using var user = WindowsIdentity.GetCurrent();
+            var security = new MutexSecurity();
+
+            security.SetOwner(user.User!);
+            Assert.That(AssemblyBuildLock.IsFromThisUser(security), Is.True);
+
+            security.SetOwner(new SecurityIdentifier(WellKnownSidType.LocalServiceSid, null));
+            Assert.That(AssemblyBuildLock.IsFromThisUser(security), Is.False);
         }
 
         [Test]
