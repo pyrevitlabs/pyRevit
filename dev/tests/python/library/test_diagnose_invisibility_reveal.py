@@ -21,6 +21,8 @@ SCRIPT = (
 
 NEEDED = (
     "_NEVER_DRAWN_CATEGORY_NAMES",
+    "_never_drawn_category_ids",
+    "_is_candidate",
     "_is_analytical",
     "_box_meshes",
     "_triangle_count",
@@ -33,6 +35,15 @@ SOLIDS = 3
 TRIANGLES_PER_MESH = 12
 
 Hit = namedtuple("Hit", ("id", "code", "size", "box"))
+
+
+class _ElementId(str):
+    InvalidElementId = "invalid"
+
+
+class _Point(object):
+    def __sub__(self, other):
+        return SimpleNamespace(GetLength=lambda: 1.0)
 
 
 class _Mesh(object):
@@ -70,11 +81,15 @@ def _load(max_solid_elements=150, max_triangles=80000):
 
     namespace = {
         "DB": SimpleNamespace(
-            CategoryType=SimpleNamespace(AnalyticalModel=ANALYTICAL),
+            CategoryType=SimpleNamespace(
+                AnalyticalModel=ANALYTICAL, Internal="Internal"
+            ),
             ViewDetailLevel=SimpleNamespace(Coarse="Coarse"),
         ),
         "dc3dserver": SimpleNamespace(Mesh=_Mesh),
         "solid_meshes": solid_meshes,
+        "id_value": str,
+        "NOT_IN_3D_CATEGORIES": (),
         "_element_id": lambda value: value,
         "_overlay_color": lambda code, transparency=None: code,
         "_OPAQUE": 0,
@@ -83,6 +98,23 @@ def _load(max_solid_elements=150, max_triangles=80000):
     }
     exec(compile(tree, str(SCRIPT), "exec"), namespace)
     return namespace
+
+
+def _candidate(category_name):
+    namespace = _load()
+    namespace["DB"].BuiltInCategory = SimpleNamespace(
+        **{name: name for name in namespace["_NEVER_DRAWN_CATEGORY_NAMES"]}
+    )
+    namespace["DB"].ElementId = _ElementId
+    namespace["DB"].ViewType = SimpleNamespace(ThreeD="ThreeD")
+    view = SimpleNamespace(ViewType="FloorPlan", Id="view")
+    element = SimpleNamespace(
+        Category=SimpleNamespace(Id=category_name, CategoryType=MODEL),
+        OwnerViewId=_ElementId.InvalidElementId,
+        get_BoundingBox=lambda _: SimpleNamespace(Min=_Point(), Max=_Point()),
+    )
+    never_drawn = namespace["_never_drawn_category_ids"](view)
+    return namespace["_is_candidate"](element, view, never_drawn)
 
 
 def _mesh(elements, **limits):
@@ -132,8 +164,9 @@ class RevealMeshTests(unittest.TestCase):
 
         self.assertEqual(_faces(meshes[1]), TRIANGLES_PER_MESH)
 
-    def test_cameras_are_never_drawn(self):
-        self.assertIn("OST_Cameras", _load()["_NEVER_DRAWN_CATEGORY_NAMES"])
+    def test_cameras_are_not_candidates(self):
+        self.assertIsNone(_candidate("OST_Cameras"))
+        self.assertIsNotNone(_candidate("OST_Walls"))
 
 
 if __name__ == "__main__":
