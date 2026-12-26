@@ -527,7 +527,10 @@ class FamSlideWindow(forms.WPFWindow):
             return
         previous_text = row.shown_text
         row.shown_text = value_box.Text
-        events.execute_in_revit_context(self._commit_text, value_box, previous_text)
+        if not events.execute_in_revit_context(
+            self._commit_text, value_box, row.shown_text, previous_text
+        ):
+            row.shown_text = previous_text
 
     def on_refresh_click(self, sender, args):
         events.execute_in_revit_context(self.refresh_from_document)
@@ -558,39 +561,61 @@ class FamSlideWindow(forms.WPFWindow):
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        try:
-            with revit.Transaction(
-                _t("TransactionSetValue").format(row.name), doc=doc, log_errors=False
-            ):
-                if row.group == "yesno" or row.storage_type == DB.StorageType.Integer:
-                    fm.Set(row.param, int(round(value)))
-                else:
-                    fm.Set(row.param, float(value))
-        except Exception as error:
-            self.refresh_from_document()
-            self._report_refused_value(row, error)
 
-    def _commit_text(self, value_box, previous_text):
+        def set_value():
+            if row.group == "yesno" or row.storage_type == DB.StorageType.Integer:
+                fm.Set(row.param, int(round(value)))
+            else:
+                fm.Set(row.param, float(value))
+
+        self._commit_value(row, set_value, self.refresh_from_document)
+
+    def _commit_text(self, value_box, text, previous_text):
         row = value_box.Tag
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        text = value_box.Text
-        try:
-            with revit.Transaction(
-                _t("TransactionSetValue").format(row.name), doc=doc, log_errors=False
-            ):
-                if row.storage_type == DB.StorageType.Integer:
-                    fm.Set(row.param, int(text.strip()))
-                elif row.storage_type == DB.StorageType.Double:
-                    fm.SetValueString(row.param, text)
-                elif row.storage_type == DB.StorageType.String:
-                    fm.Set(row.param, str(text))
-        except Exception as error:
+
+        def set_value():
+            if row.storage_type == DB.StorageType.Integer:
+                fm.Set(row.param, int(text.strip()))
+            elif row.storage_type == DB.StorageType.Double:
+                fm.SetValueString(row.param, text)
+            elif row.storage_type == DB.StorageType.String:
+                fm.Set(row.param, str(text))
+
+        def show_previous_value():
             row.shown_text = previous_text
             value_box.Text = previous_text
+
+        self._commit_value(row, set_value, show_previous_value)
+
+    def _commit_value(self, row, set_value, revert):
+        """Set a value in a transaction and revert the row when Revit drops it.
+
+        Important: Revit's error dialog is forced to be modal so `committed`
+        is final, and `revert` runs before any alert takes the focus away from
+        the value box.
+        """
+        transaction = revit.Transaction(
+            _t("TransactionSetValue").format(row.name),
+            doc=revit.doc,
+            show_error_dialog=True,
+            log_errors=False,
+        )
+        try:
+            with transaction:
+                set_value()
+        except Exception as error:
+            revert()
             self._report_refused_value(row, error)
+            return
+        if transaction.committed:
+            return
+        revert()
+        if transaction.commit_status is None:
+            self._report_refused_value(row, "")
 
     def _report_refused_value(self, row, error):
         logger.debug("Revit refused a value for %s: %s", row.name, error)

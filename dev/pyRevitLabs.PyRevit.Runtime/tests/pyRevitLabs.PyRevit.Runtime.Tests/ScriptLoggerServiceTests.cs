@@ -202,6 +202,32 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             Assert.That(output.IsWindowReady, Is.True);
         }
 
+        [Test]
+        [Category("Regression")]
+        public void ClosedByUserSurvivesTheReplacementWindow() {
+            var output = (ScriptOutput)CreateUninitialized(typeof(ScriptOutput));
+            var closedWindow = (ScriptConsole)CreateUninitialized(typeof(ScriptConsole));
+            var replacement = (ScriptConsole)CreateUninitialized(typeof(ScriptConsole));
+            Assert.That(output.is_closed_by_user, Is.False);
+
+            output.TrackRuntimeWindow(closedWindow);
+            typeof(ScriptConsole).GetField("ClosedByUser")!.SetValue(closedWindow, true);
+            Assert.That(output.is_closed_by_user, Is.True);
+
+            output.TrackRuntimeWindow(replacement);
+            Assert.That(output.is_closed_by_user, Is.True);
+        }
+
+        [Test]
+        [Category("Regression")]
+        public void SavedOutputFileNameReplacesCharactersWindowsRefuses() {
+            var fileName = typeof(ScriptConsole)
+                .GetMethod("ToFileName", BindingFlags.Static | BindingFlags.NonPublic)!
+                .Invoke(null, new object[] { "List/Select Reveals?" });
+
+            Assert.That(fileName, Is.EqualTo("List_Select Reveals_"));
+        }
+
         [TestCase(ScriptLogLevel.Debug, "DEBUG [sample] value <tag>")]
         [TestCase(ScriptLogLevel.Info, "INFO [sample] value <tag>")]
         [TestCase(ScriptLogLevel.Warning, "&clt;div class=\"logdefault logwarning\"&cgt;&clt;strong&cgt;WARNING&clt;/strong&cgt; [sample] value <tag>&clt;/div&cgt;")]
