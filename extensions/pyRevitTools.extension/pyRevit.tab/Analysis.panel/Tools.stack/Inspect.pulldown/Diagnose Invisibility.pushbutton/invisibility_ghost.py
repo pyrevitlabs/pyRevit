@@ -35,10 +35,10 @@ def _solids(geometry):
                 pending.append(item)
 
 
-def element_meshes(
+def solid_meshes(
     element, color=GHOST_COLOR, detail_level=DB.ViewDetailLevel.Fine, edge_color=None
 ):
-    """Return meshes of an element's solids in ``color``, else of its bounding box.
+    """Return meshes of an element's solids in ``color``, empty when it has none.
 
     Edges are black unless ``edge_color`` is given.
     """
@@ -56,6 +56,14 @@ def element_meshes(
                     meshes.append(mesh)
     except Exception:
         meshes = []
+    return meshes
+
+
+def element_meshes(
+    element, color=GHOST_COLOR, detail_level=DB.ViewDetailLevel.Fine, edge_color=None
+):
+    """Return ``solid_meshes`` of an element, else a mesh of its bounding box."""
+    meshes = solid_meshes(element, color, detail_level, edge_color)
     if not meshes:
         bbox = element.get_BoundingBox(None)
         if bbox is not None:
