@@ -33,15 +33,15 @@ public sealed class NotifyIssuesModule(
         var notifyUrl = ResolveNotifyUrl(buildOptions.Value.NotifyUrl);
         var channel = buildOptions.Value.Channel;
         var isRelease = channel.Equals("release", StringComparison.OrdinalIgnoreCase);
-        var previousTag = isRelease
-            ? await FindPreviousTagAsync(context, "v" + versionInfo.BuildVersion, cancellationToken)
+        var baseRevision = isRelease
+            ? ResolveReleaseBaseRevision(buildOptions.Value.NotifyFromSha)
             : ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha);
 
         var comment = isRelease
             ? $":package: New public release is available for [{versionInfo.BuildVersion}]({notifyUrl})"
             : $"{WipCommentPrefix} for [{versionInfo.BuildVersion}]({notifyUrl})";
 
-        var changes = await CollectChangesAsync(context, previousTag);
+        var changes = await CollectChangesAsync(context, baseRevision);
         var repositoryInfo = context.GitHub().RepositoryInfo;
         var (owner, repositoryName) = GitHubRepositoryHelper.Resolve(
             buildOptions,
@@ -56,7 +56,7 @@ public sealed class NotifyIssuesModule(
 
         if (tickets.Count == 0)
         {
-            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + previousTag + ")");
+            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + baseRevision + ")");
             return;
         }
 
@@ -246,6 +246,19 @@ public sealed class NotifyIssuesModule(
     }
 
     /// <summary>
+    /// Base revision for release notifications: the tag of the release published before this one.
+    /// </summary>
+    /// <remarks>
+    /// The previous tag is not enough. The tags right before v6.4.0 and v6.0.0 never became a full release, so nobody had
+    /// been told about their commits.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">It is not given.</exception>
+    internal static string ResolveReleaseBaseRevision(string? previousReleaseTag) =>
+        string.IsNullOrWhiteSpace(previousReleaseTag)
+            ? throw new InvalidOperationException("Build__NotifyFromSha is not set, so there is no telling which commits are new in this release.")
+            : previousReleaseTag.Trim();
+
+    /// <summary>
     /// Base revision for WIP notifications: the last commit already notified, as resolved by CI
     /// (head of the last successful develop push run, or github.event.before).
     /// Falls back to the last commit only when it is missing (workflow_dispatch) or is the
@@ -305,42 +318,6 @@ public sealed class NotifyIssuesModule(
 
         var url = File.ReadAllText(PyRevitPaths.GitHubReleaseUrlFile).Trim();
         return string.IsNullOrWhiteSpace(url) ? null : url;
-    }
-
-    private static async Task<string> FindPreviousTagAsync(
-        IModuleContext context,
-        string releaseTag,
-        CancellationToken cancellationToken)
-    {
-        var result = await context.Git().Commands.ForEachRef(
-            new GitForEachRefOptions
-            {
-                Sort = "-creatordate",
-                Format = "%(refname)",
-                Arguments = ["refs/tags/v*"],
-            },
-            new CommandExecutionOptions { LogSettings = CommandLoggingOptions.Silent },
-            cancellationToken);
-
-        var tags = result.StandardOutput
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(tag => tag.Replace("refs/tags/", string.Empty, StringComparison.Ordinal))
-            .ToArray();
-
-        return SelectPreviousTag(tags, releaseTag);
-    }
-
-    /// <summary>
-    /// The tag created just before <paramref name="releaseTag"/>, or the newest one when the release has no tag yet.
-    /// </summary>
-    /// <remarks>
-    /// Goes by date and not by ancestry: v6.5.2 is not in the history of v6.5.3, whose nearest tagged
-    /// ancestor is v4.8.15.
-    /// </remarks>
-    internal static string SelectPreviousTag(string[] tagsNewestFirst, string releaseTag)
-    {
-        var release = Array.IndexOf(tagsNewestFirst, releaseTag);
-        return tagsNewestFirst.ElementAtOrDefault(release + 1) ?? "HEAD~1";
     }
 
     private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, string from)

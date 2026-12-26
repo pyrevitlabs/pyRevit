@@ -124,17 +124,21 @@ public sealed class NotifyIssuesModuleTests
     }
 
     /// <summary>
-    /// Regression for pyrevitlabs/pyRevit#4579: a release can be announced after a newer one was tagged.
+    /// Regression for pyrevitlabs/pyRevit#4579: a release without a base must not fall back to the last tag or commit.
     /// </summary>
     [TestMethod]
     [TestCategory("Regression")]
-    [DataRow("v7.2.0", "v7.1.0")]
-    [DataRow("v7.1.0", "v7.0.1")]
-    [DataRow("v7.0.1", "HEAD~1")]
-    [DataRow("v7.3.0", "v7.2.0")]
-    public void SelectPreviousTag_returns_the_tag_before_the_release(string releaseTag, string expected)
+    [DataRow(null)]
+    [DataRow(" ")]
+    public void ResolveReleaseBaseRevision_throws_without_the_previous_release(string? previousReleaseTag)
     {
-        Assert.AreEqual(expected, NotifyIssuesModule.SelectPreviousTag(["v7.2.0", "v7.1.0", "v7.0.1"], releaseTag));
+        Assert.ThrowsExactly<InvalidOperationException>(() => NotifyIssuesModule.ResolveReleaseBaseRevision(previousReleaseTag));
+    }
+
+    [TestMethod]
+    public void ResolveReleaseBaseRevision_uses_the_previous_release()
+    {
+        Assert.AreEqual("v7.1.0.26319+1907", NotifyIssuesModule.ResolveReleaseBaseRevision(" v7.1.0.26319+1907\n"));
     }
 
     [TestMethod]

@@ -42,5 +42,12 @@ jobs:
           $encodedTag = [uri]::EscapeDataString($env:RELEASE_TAG)
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$encodedTag" | ConvertFrom-Json
           if (-not $release.html_url) { throw "No published release has the tag $env:RELEASE_TAG." }
+          $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json
+          $previous = $releases |
+            Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like 'v*' -and $_.published_at -lt $release.published_at } |
+            Sort-Object published_at |
+            Select-Object -Last 1
+          Write-Host "Notifying for $($release.tag_name), with the commits since $($previous.tag_name)."
           $env:Build__NotifyUrl = $release.html_url
+          $env:Build__NotifyFromSha = $previous.tag_name
           dotnet run -c Release -- notify
