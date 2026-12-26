@@ -56,9 +56,10 @@ namespace PyRevitLabs.PyRevit.WebView2 {
 
         /// <summary>
         /// Test seam: runs first in the asynchronous initialization, and an
-        /// exception it throws is handled like any other start-up failure. It
-        /// lets tests provoke the failure without a browser, whose behavior on
-        /// a folder it cannot use varies between hosts.
+        /// exception it throws is handled as if the start-up itself had thrown
+        /// it. It lets tests provoke a failed start or a lost view without a
+        /// browser, whose behavior on a folder it cannot use varies between
+        /// hosts.
         /// </summary>
         internal Action BeforeEnvironmentCreated;
 
