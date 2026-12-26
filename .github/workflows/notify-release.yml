@@ -2,7 +2,7 @@ name: Notify issues of a release
 
 on:
   release:
-    types: [published]
+    types: [released]
   workflow_dispatch:
     inputs:
       release_tag:
