@@ -33,15 +33,15 @@ public sealed class NotifyIssuesModule(
         var notifyUrl = ResolveNotifyUrl(buildOptions.Value.NotifyUrl);
         var channel = buildOptions.Value.Channel;
         var isRelease = channel.Equals("release", StringComparison.OrdinalIgnoreCase);
-        var baseRevision = isRelease
-            ? ResolveReleaseBaseRevision(buildOptions.Value.NotifyFromSha)
-            : ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha);
+        var notified = isRelease
+            ? ResolveEarlierReleases(buildOptions.Value.NotifyFromSha)
+            : [ResolveWipBaseRevision(buildOptions.Value.NotifyFromSha)];
 
         var comment = isRelease
             ? $":package: New public release is available for [{versionInfo.BuildVersion}]({notifyUrl})"
             : $"{WipCommentPrefix} for [{versionInfo.BuildVersion}]({notifyUrl})";
 
-        var changes = await CollectChangesAsync(context, baseRevision);
+        var changes = await CollectChangesAsync(context, notified);
         var repositoryInfo = context.GitHub().RepositoryInfo;
         var (owner, repositoryName) = GitHubRepositoryHelper.Resolve(
             buildOptions,
@@ -56,7 +56,7 @@ public sealed class NotifyIssuesModule(
 
         if (tickets.Count == 0)
         {
-            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + baseRevision + ")");
+            context.Summary.KeyValue("Notify", "Issues", "0 (none linked since " + notified[0] + ")");
             return;
         }
 
@@ -246,17 +246,18 @@ public sealed class NotifyIssuesModule(
     }
 
     /// <summary>
-    /// Base revision for release notifications: the tag of the release published before this one.
+    /// The tags of the releases published before this one. What is in any of them has been notified.
     /// </summary>
     /// <remarks>
     /// The previous tag is not enough. The tags right before v6.4.0 and v6.0.0 never became a full release, so nobody had
-    /// been told about their commits.
+    /// been told about their commits. The previous release is not enough either: after a maintenance release of an older
+    /// line, it would bring back everything since that line was branched off.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">It is not given.</exception>
-    internal static string ResolveReleaseBaseRevision(string? previousReleaseTag) =>
-        string.IsNullOrWhiteSpace(previousReleaseTag)
-            ? throw new InvalidOperationException("Build__NotifyFromSha is not set, so there is no telling which commits are new in this release.")
-            : previousReleaseTag.Trim();
+    /// <exception cref="InvalidOperationException">None is given.</exception>
+    internal static string[] ResolveEarlierReleases(string? tags) =>
+        tags?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } earlier
+            ? earlier
+            : throw new InvalidOperationException("Build__NotifyFromSha is not set, so there is no telling which commits are new in this release.");
 
     /// <summary>
     /// Base revision for WIP notifications: the last commit already notified, as resolved by CI
@@ -320,13 +321,13 @@ public sealed class NotifyIssuesModule(
         return string.IsNullOrWhiteSpace(url) ? null : url;
     }
 
-    private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, string from)
+    private static async Task<IReadOnlyList<ChangeTicket>> CollectChangesAsync(IModuleContext context, IEnumerable<string> notified)
     {
         var result = await context.Git().Commands.Log(
             new GitLogOptions
             {
                 Pretty = "format:%h %s%n%b%n/",
-                Arguments = [$"{from}..HEAD"],
+                Arguments = ["HEAD", .. notified.Select(revision => "^" + revision)],
             });
 
         return ParseTickets(result.StandardOutput);

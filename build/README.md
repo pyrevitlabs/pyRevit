@@ -163,7 +163,7 @@ Non-secret defaults live in [`appsettings.json`](appsettings.json). Override via
 | Variable | Purpose |
 |----------|---------|
 | `Build__Channel` | `none`, `wip`, or `release` |
-| `Build__NotifyFromSha` | Revision after which `notify` collects commits: the last notified commit for WIP builds, the tag of the previous release for a release |
+| `Build__NotifyFromSha` | Which commits `notify` leaves out, because they were notified before: up to the last notified commit for WIP builds, everything in the earlier releases (tags, separated by spaces) for a release |
 | `Build__NotifyUrl` | URL posted to linked issues; `notify` fails without it, unless `publish` drafted a release in the same checkout |
 | `Signing__TenantId`, `Signing__ClientId`, `Signing__ClientSecret`, `Signing__Endpoint`, `Signing__SigningAccountName`, `Signing__CertificateProfileName` | Azure Trusted Signing |
 | `Publish__ChocoToken` | Chocolatey push token |

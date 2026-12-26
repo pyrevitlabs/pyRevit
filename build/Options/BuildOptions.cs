@@ -18,8 +18,8 @@ public sealed class BuildOptions
     public string? NotifyUrl { get; set; }
 
     /// <summary>
-    /// Where the commits to notify about start. WIP channel: the last commit already notified. Release channel: the tag
-    /// of the previous published release.
+    /// Which commits have been notified before. WIP channel: the last such commit. Release channel: the tags of all earlier
+    /// published releases, separated by spaces.
     /// </summary>
     public string? NotifyFromSha { get; set; }
 
