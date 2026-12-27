@@ -946,18 +946,16 @@ namespace pyRevitCLI {
                 .Select(warning => System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim())
                 .ToList();
             var replaceCommand = $"To replace edited skills run 'pyrevit agent skills install --scope=user --target={PyRevitAgentSetup.SkillsTarget(kind)} --force'.";
+            var shadowing = kind == McpClientKind.Copilot ? RefreshCopilotSkillCopies(home, shippedSkillsDir) : null;
             if (notWritten.Count > 0 && written == 0)
-                throw new PyRevitException($"no skills installed ({string.Join(", ", notWritten)}): {string.Join(" ", warnings)} {replaceCommand}");
+                throw new PyRevitException($"no skills installed ({string.Join(", ", notWritten)}): {string.Join(" ", warnings)} {replaceCommand} {shadowing}".TrimEnd());
             var notes = new List<string>();
             if (notWritten.Count > 0)
                 notes.Add($"skills installed except {string.Join(", ", notWritten)}: {string.Join(" ", warnings)} {replaceCommand}");
             else if (warnings.Count > 0)
                 notes.Add($"skills installed, but {warnings.Count} warning(s): {string.Join(" ", warnings)}");
-            if (kind == McpClientKind.Copilot) {
-                var shadowing = RefreshCopilotSkillCopies(home, shippedSkillsDir);
-                if (shadowing != null)
-                    notes.Add(shadowing);
-            }
+            if (shadowing != null)
+                notes.Add(shadowing);
             if (kind == McpClientKind.Claude && ClaudeMcpClient.ConfigDirIsSet)
                 notes.Add("skills went to ~/.claude/skills, which Claude Code may not read while CLAUDE_CONFIG_DIR is set");
             if (notes.Count > 0)

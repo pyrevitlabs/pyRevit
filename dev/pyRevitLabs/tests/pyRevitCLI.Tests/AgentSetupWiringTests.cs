@@ -281,6 +281,20 @@ public class AgentSetupWiringTests : IDisposable {
     }
 
     [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupRefreshesItsCopiesWhenNoSharedSkillCanBeWritten() {
+        InstallCopilotTargetSkills();
+        Run("copilot");
+        File.WriteAllText(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md"), "edited by hand\n");
+        File.AppendAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "newer\n");
+
+        var result = Run("copilot").Single();
+
+        Assert.False(result.SkillsInstalled);
+        Assert.Contains("newer", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+    }
+
+    [Fact]
     public void CopilotSetupAddsNoSkillsToTheCopilotFolder() {
         Run("copilot");
 

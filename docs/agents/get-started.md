@@ -137,7 +137,7 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
    `Agent: <title>`; *Discard* rolls them back.
 
 To remove the server: `pyrevit mcp uninstall <client>`, which also says when there was no entry
-to remove. `pyrevit mcp uninstall --all` removes
+to remove; for Claude Code, the `claude` tool reports that as an error. `pyrevit mcp uninstall --all` removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with `--owned`, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
 running it, never other users' profiles, so on a shared machine each user who registered the

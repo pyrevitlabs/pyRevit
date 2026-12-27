@@ -187,13 +187,19 @@ namespace pyRevitCLI {
         /// Replaces the config at <paramref name="path"/> with <paramref name="content"/> as UTF-8 without a BOM,
         /// through a temporary file beside it, so the file is never left half-written.
         /// </summary>
-        /// <remarks>A file that is a symbolic link stays one; its <see cref="LinkTarget"/> is replaced.</remarks>
+        /// <remarks>
+        /// An existing file keeps its access rules. A file that is a symbolic link stays one; its
+        /// <see cref="LinkTarget"/> is replaced.
+        /// </remarks>
         protected static void ReplaceFile(string path, string content) {
             var target = File.Exists(path) ? LinkTarget(path) ?? path : path;
             var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try {
                 File.WriteAllText(temporary, content, new UTF8Encoding(false));
-                File.Move(temporary, target, true);
+                if (File.Exists(target))
+                    File.Replace(temporary, target, null);
+                else
+                    File.Move(temporary, target);
             }
             finally {
                 if (File.Exists(temporary))

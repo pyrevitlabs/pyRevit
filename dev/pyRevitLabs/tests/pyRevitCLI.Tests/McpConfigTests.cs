@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using pyRevitCLI;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json.Linq;
@@ -475,6 +477,22 @@ public class McpProjectConfigTests : IDisposable {
         Assert.Equal(original, File.ReadAllText(oldFile));
         Assert.NotNull(Read(".cursor", "mcp.json")["mcpServers"]["pyrevit"]);
         Assert.Equal(new[] { "mcp.json", "old.json" }, Directory.GetFiles(Path.GetDirectoryName(config)).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void AReplacedConfigKeepsItsOwnAccessRules() {
+        Write("{}", ".cursor", "mcp.json");
+        var config = new FileInfo(Path.Combine(project, ".cursor", "mcp.json"));
+        var everyone = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+        var security = config.GetAccessControl();
+        security.AddAccessRule(new FileSystemAccessRule(everyone, FileSystemRights.ReadData, AccessControlType.Allow));
+        config.SetAccessControl(security);
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Cursor, project: true);
+
+        var own = config.GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>();
+        Assert.Contains(own, rule => rule.IdentityReference.Equals(everyone));
     }
 
     [Fact]
