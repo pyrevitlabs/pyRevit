@@ -202,6 +202,33 @@ class CredentialHostTests(_StoredTokenTestCase):
 
         self.assertEqual({}, self.user_config.sections)
 
+    def test_dlls_from_before_the_host_say_how_to_update_them(self):
+        """The Update tool in Revit pulls new scripts, but not the DLLs they need."""
+        self.store()
+        kinds = types.SimpleNamespace(Token="token", Password="password")
+        security = types.ModuleType("pyRevitLabs.Configurations.Security")
+        security.ExtensionCredential = type("OldCredential", (), {})
+        security.ExtensionCredentialKind = kinds
+        security.ExtensionCredentialProtector = _Protector()
+        framework = types.ModuleType("pyrevit.framework")
+        framework.clr = MagicMock()
+        modules = {
+            "pyrevit.framework": framework,
+            "pyRevitLabs": types.ModuleType("pyRevitLabs"),
+            "pyRevitLabs.Configurations": types.ModuleType(
+                "pyRevitLabs.Configurations"
+            ),
+            "pyRevitLabs.Configurations.Security": security,
+        }
+        self.credentials._CRYPTO_HANDLES = None
+
+        with patch.dict(sys.modules, modules), self.assertLogs(level="WARNING") as log:
+            with self.assertRaises(self.credentials.PyRevitCredentialUnavailable):
+                self.credentials.get_credential(SECTION, remote_url=SAVED_URL)
+            self.assertEqual("", self.credentials.host_of(SAVED_URL))
+
+        self.assertIn("pyrevit clones update", log.output[0])
+
     def test_a_credential_without_a_host_still_works(self):
         """PyRevit 7.2 stored no host, and its credentials have to keep working."""
         self.store(url=None)

@@ -235,6 +235,13 @@ def _resolve_protector():
         )
         return None
 
+    if not hasattr(NetCredential, "HostOf"):
+        mlogger.warning(
+            "credentials: the pyRevit DLLs are older than its scripts, so saved "
+            "tokens can not be used. Close Revit and run: pyrevit clones update"
+        )
+        return None
+
     return ExtensionCredentialProtector, NetCredential, ExtensionCredentialKind
 
 
