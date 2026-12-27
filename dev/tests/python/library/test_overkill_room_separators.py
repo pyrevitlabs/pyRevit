@@ -119,6 +119,7 @@ def _kinds_deleted_by(option, offsets=(1.0, 2.0, 3.0, 4.0)):
             DB=db, forms=forms, revit=revit, script=mock.MagicMock()
         ),
         "pyrevit.framework": SimpleNamespace(List={_ElementId: list}),
+        "pyrevit.coreutils": SimpleNamespace(get_exception_message=str),
         "pyrevit.compat": SimpleNamespace(
             get_elementid_value_func=lambda: lambda element_id: element_id.value
         ),
