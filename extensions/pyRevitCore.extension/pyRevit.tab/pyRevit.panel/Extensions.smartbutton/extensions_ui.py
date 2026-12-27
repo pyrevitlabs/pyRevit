@@ -117,26 +117,28 @@ def _without_login(git_url):
     return "{}://{}".format(web_url.group(1).lower(), web_url.group(2))
 
 
-def _get_update_url(ext_pkg):
-    """Return the url of the repository an installed extension is updated from.
+def _get_update_remote(ext_pkg):
+    """Return the remote an installed extension is updated from.
 
     Args:
         ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
 
     Returns:
-        str: the url without a login, or None when the folder is not a repository
-        or its branch follows no remote
+        tuple: the name of the remote and its url without a login, or
+        ``(None, None)`` when the folder is not a repository or its branch follows
+        no remote
     """
     try:
         repo_info = git.get_repo(ext_pkg.installed_dir)
         try:
+            remote_name = repo_info.repo.Head.RemoteName
             fetch_url = git.get_fetch_url(repo_info)
         finally:
             repo_info.repo.Dispose()
     except Exception as repo_err:
         logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
-        return None
-    return _without_login(fetch_url) if fetch_url else None
+        return None, None
+    return (remote_name, _without_login(fetch_url)) if fetch_url else (None, None)
 
 
 def _get_git_url(ext_pkg):
@@ -154,7 +156,8 @@ def _get_git_url(ext_pkg):
         str: the url the updates come from, or the one in ``extension.json`` when
         that can't be read
     """
-    return _get_update_url(ext_pkg) or _without_login(ext_pkg.url or "")
+    _remote_name, update_url = _get_update_remote(ext_pkg)
+    return update_url or _without_login(ext_pkg.url or "")
 
 
 def _origin_note(ext_pkg):
@@ -170,17 +173,19 @@ def _origin_note(ext_pkg):
     Returns:
         str: text for the user
     """
-    update_url = _get_update_url(ext_pkg)
+    remote_name, update_url = _get_update_remote(ext_pkg)
     if not update_url:
         return (
             "pyRevit could not read which repository the extension gets its updates "
             "from. The saved URL does not change it.\n\n"
         )
-    return (
-        "The extension still gets its updates from {}. To change that, set the origin "
-        "of the repository in {}, for example with:\n\n"
-        "pyrevit extensions origin <name> <url>\n\n"
-    ).format(update_url, ext_pkg.installed_dir)
+    note = (
+        'The extension still gets its updates from {}, the remote "{}" of the '
+        "repository in {}. To change that, set the url of that remote"
+    ).format(update_url, remote_name, ext_pkg.installed_dir)
+    if remote_name != "origin":
+        return note + ".\n\n"
+    return note + " with:\n\npyrevit extensions origin <name> <url>\n\n"
 
 
 def _read_stored_token(section_name):

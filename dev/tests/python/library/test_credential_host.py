@@ -656,7 +656,9 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
     extension.
     """
 
-    def save(self, origin=OTHER_URL, url=None, token=None, answer=None):
+    def save(
+        self, origin=OTHER_URL, url=None, token=None, answer=None, remote="origin"
+    ):
         """Select the extension, change the given fields and save them.
 
         Returns:
@@ -672,14 +674,16 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         def get_repo(_directory):
             if origin is None:
                 raise ValueError("not a repository")
-            return MagicMock()
+            repo_info = MagicMock()
+            repo_info.repo.Head.RemoteName = remote
+            return repo_info
 
         manager = _functions(
             EXTENSION_MANAGER,
             (
                 "ExtensionsWindow",
                 "_get_git_url",
-                "_get_update_url",
+                "_get_update_remote",
                 "_may_store_token",
                 "_origin_note",
                 "_read_stored_token",
@@ -804,6 +808,16 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
 
         self.save(url=OTHER_URL)
 
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_the_origin_command_is_not_named_for_another_remote(self):
+        """It would change a remote that the updates don't come from."""
+        self.store(url=OTHER_URL)
+
+        self.save(url=SAVED_URL, answer=True, remote="upstream")
+
+        self.assertIn(OTHER_URL, self.saved_message)
+        self.assertIn('remote "upstream"', self.saved_message)
         self.assertNotIn("pyrevit extensions origin", self.saved_message)
 
     def test_a_url_that_was_not_read_from_the_repository_is_not_named(self):
