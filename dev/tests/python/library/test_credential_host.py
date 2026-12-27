@@ -50,7 +50,8 @@ class _NetCredential(object):
 
     @staticmethod
     def IsHostOf(host, url):
-        return bool(host) and host == _NetCredential.HostOf(url)
+        saved = _NetCredential.HostOf(host)
+        return bool(saved) and saved == _NetCredential.HostOf(url)
 
 
 class _Protector(object):
@@ -454,6 +455,66 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
         self.fetch(OTHER_URL, server_asks=False)
 
         self.assertEqual("", self.stored().host)
+
+
+@pytest.mark.regression
+class RedirectTests(_StoredTokenTestCase):
+    """A server that redirects a fetch doesn't get the token sent elsewhere."""
+
+    def ask(self, remote_url, requested_url):
+        """Ask for the login the way libgit2 does, and return what was sent."""
+        sent = []
+        error = type("PyRevitGitAuthenticationError", (Exception,), {})
+        git = _functions(
+            PYREVIT_ROOT / "coreutils" / "git.py",
+            ("_get_credentials_hndlr", "_credentials_hndlr"),
+            {
+                "credentials": self.credentials,
+                "PyRevitGitAuthenticationError": error,
+                "libgit": types.SimpleNamespace(
+                    Handlers=types.SimpleNamespace(
+                        CredentialsHandler=lambda call: call
+                    ),
+                    UsernamePasswordCredentials=types.SimpleNamespace,
+                ),
+            },
+        )
+        handler = git["_get_credentials_hndlr"](
+            "oauth2", "secret-token", remote_url, lambda: sent.append(True)
+        )
+        try:
+            return handler(requested_url, None, None).Password, bool(sent)
+        except error as refused:
+            return str(refused), bool(sent)
+
+    def test_the_host_of_the_remote_gets_the_token(self):
+        """libgit2 asks with the url of the request, not that of the repository."""
+        self.assertEqual(
+            ("secret-token", True), self.ask(SAVED_URL, SAVED_URL + "/info/refs")
+        )
+
+    def test_another_host_gets_an_error_instead(self):
+        """The message names both hosts and not the token."""
+        message, sent = self.ask(SAVED_URL, OTHER_URL)
+
+        self.assertFalse(sent)
+        self.assertIn("https://github.com", message)
+        self.assertIn("https://git.example.com", message)
+        self.assertNotIn("secret-token", message)
+
+    def test_nothing_is_sent_when_the_hosts_can_not_be_compared(self):
+        """Without the C# types there is no comparison, so the answer is no."""
+        self.credentials._CRYPTO_HANDLES = None
+        self.credentials._CRYPTO_LOAD_FAILED = True
+
+        self.assertFalse(self.ask(SAVED_URL, OTHER_URL)[1])
+
+    def test_a_remote_that_is_no_web_url_is_not_compared(self):
+        """As in the CLI, where such a remote is left alone too."""
+        self.assertEqual(
+            ("secret-token", True),
+            self.ask("git@github.com:org/tool.git", "ssh://git@github.com/org/tool"),
+        )
 
 
 @pytest.mark.regression

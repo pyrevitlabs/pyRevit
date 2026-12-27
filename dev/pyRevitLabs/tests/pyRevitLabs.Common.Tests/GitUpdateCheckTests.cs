@@ -195,9 +195,14 @@ namespace pyRevitLabs.Common.Tests {
         [TestCase("https://example.com/org/tool.git", "https://EXAMPLE.com/other/path", true)]
         [TestCase("https://user:token@example.com/org/tool.git", "https://example.com/org/tool.git", true)]
         [TestCase("http://example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("http://example.com:3000/org/tool.git", "https://example.com:3000/org/tool.git", true)]
+        [TestCase("http://example.com:8080/org/tool.git", "https://example.com:9443/org/tool.git", false)]
+        [TestCase("http://example.com/org/tool.git", "https://example.com:9443/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "http://example.com/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "https://evil.example.net/org/tool.git", false)]
         [TestCase("https://example.com/org/tool.git", "https://example.com:8443/org/tool.git", false)]
+        [TestCase("https://b\u00fccher.example/tool.git", "https://xn--bcher-kva.example/tool.git", true)]
+        [TestCase("https://example.com/org/tool.git", "not a url", false)]
         [TestCase("git@example.com:org/tool.git", "https://other.example.net/x", true)]
         public void IsSameAuthority_ComparesHostAndPort(string remoteUrl, string requestUrl, bool expected) {
             Assert.That(GitInstaller.IsSameAuthority(remoteUrl, requestUrl), Is.EqualTo(expected));
@@ -231,9 +236,41 @@ namespace pyRevitLabs.Common.Tests {
         public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials(string repoName) {
             using var redirecting = new HttpListener();
             using var challenging = new HttpListener();
+            var authorizationHeaders = new List<string?>();
+            var redirectingPort = RedirectToAHostThatAsksForALogin(redirecting, challenging, authorizationHeaders);
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
+                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        /// <summary>A clone doesn't send the credentials to a host the server redirects to either.</summary>
+        [Test]
+        public void Clone_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials() {
+            using var redirecting = new HttpListener();
+            using var challenging = new HttpListener();
+            var authorizationHeaders = new List<string?>();
+            var redirectingPort = RedirectToAHostThatAsksForALogin(redirecting, challenging, authorizationHeaders);
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.Clone(
+                $"http://127.0.0.1:{redirectingPort}/tool.git", branchName, Path.Combine(rootPath, "new"),
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        /// <returns>The port of the redirecting server.</returns>
+        private static int RedirectToAHostThatAsksForALogin(
+            HttpListener redirecting, HttpListener challenging, List<string?> authorizationHeaders) {
             var redirectingPort = StartOnFreePort(redirecting, "127.0.0.1");
             var challengingPort = StartOnFreePort(challenging, "localhost");
-            var authorizationHeaders = new List<string?>();
             Serve(redirecting, context => {
                 context.Response.StatusCode = 302;
                 context.Response.RedirectLocation = $"http://localhost:{challengingPort}" + context.Request.Url!.PathAndQuery;
@@ -244,15 +281,7 @@ namespace pyRevitLabs.Common.Tests {
                 context.Response.StatusCode = 401;
                 context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
             });
-            using (var clone = new Repository(clonePath))
-                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
-
-            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
-                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
-
-            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
-            lock (authorizationHeaders)
-                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+            return redirectingPort;
         }
 
         /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
