@@ -17,7 +17,7 @@ The **pyRevit CLI** installers are for administrators who deploy and configure p
 
 ## Update pyRevit
 
-Close Revit and every AI client that uses pyRevit's [MCP server](agents/get-started.md), such as Claude Code or Cursor. Such a client keeps `pyrevit.exe` running, and the installer then stops with **DeleteFile failed; code 5**. If that happens, close the client and choose **Try again**. If the error comes back, `pyrevit.exe` is still finishing a tool call. Wait a few minutes, or find the process as described in [Troubleshooting](agents/troubleshooting.md).
+Close Revit and every AI client that uses pyRevit's [MCP server](agents/get-started.md), such as Claude Code or Cursor. Such a client keeps `pyrevit.exe` running, and the installer then stops with **DeleteFile failed; code 5**. If that happens, close the client and choose **Try again**. If the error comes back, check whether `pyrevit.exe` is still running, as described in [Troubleshooting](agents/troubleshooting.md). It can take a few minutes to finish a tool call.
 
 Then run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
 
