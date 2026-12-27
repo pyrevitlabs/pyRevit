@@ -55,6 +55,7 @@ class RepoInfo(object):
         branch (str): current branch name
         username (str): credentials - username
         password (str): credentials - password
+        credentials_sent (bool): whether the server asked for the credentials
     """
 
     def __init__(self, repo):
@@ -65,6 +66,7 @@ class RepoInfo(object):
         self.repo = repo
         self.branch = repo.Head.FriendlyName
         self.username = self.password = None
+        self.credentials_sent = False
 
     def __repr__(self):
         return "<type 'RepoInfo' head '{}' @ {}>".format(
@@ -85,6 +87,14 @@ def _get_credentials_hndlr(username, password):
     )
 
 
+def _get_repo_credentials_hndlr(repo_info):
+    def send_credentials(url, uname, types):
+        repo_info.credentials_sent = True
+        return _credentials_hndlr(repo_info.username, repo_info.password)
+
+    return libgit.Handlers.CredentialsHandler(send_credentials)
+
+
 def _make_pull_options(repo_info):
     mlogger.debug("Making pull options: %s", repo_info)
     pull_ops = libgit.PullOptions()
@@ -96,8 +106,8 @@ def _make_pull_options(repo_info):
             "will not be logged for privacy purposes.)"
         )
 
-        pull_ops.FetchOptions.CredentialsProvider = _get_credentials_hndlr(
-            repo_info.username, repo_info.password
+        pull_ops.FetchOptions.CredentialsProvider = _get_repo_credentials_hndlr(
+            repo_info
         )
 
     return pull_ops
@@ -113,9 +123,7 @@ def _make_fetch_options(repo_info):
             "will not be logged for privacy purposes.)"
         )
 
-        fetch_ops.CredentialsProvider = _get_credentials_hndlr(
-            repo_info.username, repo_info.password
-        )
+        fetch_ops.CredentialsProvider = _get_repo_credentials_hndlr(repo_info)
 
     return fetch_ops
 
@@ -182,6 +190,21 @@ def get_repo(repo_dir):
     """
     repo = libgit.Repository(repo_dir)
     return RepoInfo(repo)
+
+
+def get_fetch_url(repo_info):
+    """Return the url that :func:`git_fetch` and :func:`git_pull` contact.
+
+    Args:
+        repo_info (RepoInfo): target repo object
+
+    Returns:
+        (str): url of the remote the checked-out branch follows, or None when it
+            follows none
+    """
+    remote_name = repo_info.repo.Head.RemoteName
+    remote = repo_info.repo.Network.Remotes[remote_name] if remote_name else None
+    return remote.Url if remote else None
 
 
 def git_pull(repo_info):

@@ -9,6 +9,7 @@ from pyrevit import coreutils
 from pyrevit import script
 from pyrevit import forms
 from pyrevit import extensions as exts
+from pyrevit.coreutils import git
 import pyrevit.extensions.extpackages as extpkgs
 
 from pyrevit.userconfig import user_config, CONSTS
@@ -108,6 +109,42 @@ def _repo_name_from_git_url(git_url):
     return url.strip() or ""
 
 
+def _without_login(git_url):
+    """Leave out the user name and password that a http or https url can carry."""
+    if not git_url.startswith(("http://", "https://")):
+        return git_url
+    protocol, rest = git_url.split("://", 1)
+    host, slash, path = rest.partition("/")
+    return protocol + "://" + host.rsplit("@", 1)[-1] + slash + path
+
+
+def _get_git_url(ext_pkg):
+    """Return the url an installed extension gets its updates from.
+
+    Important:
+        The token is saved for the host of the url in the window, and is sent to
+        no other. ``ext_pkg.url`` comes from ``extension.json``, which can still
+        name the original repository in a copy that is fetched from another one.
+
+    Args:
+        ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
+
+    Returns:
+        str: the url without a login, or the one in ``extension.json`` when the
+        folder is not a repository or its branch follows no remote
+    """
+    fetch_url = None
+    try:
+        repo_info = git.get_repo(ext_pkg.installed_dir)
+        try:
+            fetch_url = git.get_fetch_url(repo_info)
+        finally:
+            repo_info.repo.Dispose()
+    except Exception as repo_err:
+        logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
+    return _without_login(fetch_url or ext_pkg.url or "")
+
+
 def _read_stored_token(section_name):
     """Recover the saved token for an extension.
 
@@ -137,7 +174,43 @@ def _read_stored_token(section_name):
     return stored.secret, ""
 
 
-def _store_token(section_name, token):
+def _may_store_token(section_name, token, url, current_url):
+    """Ask before the saved token is reused for a url on another host.
+
+    The token field is filled in with the saved token, so changing only the url
+    would otherwise send that token to a host it was never meant for.
+
+    Args:
+        section_name (str): extension config section name
+        token (str): token in the token field
+        url (str): url of the repository the token would be saved for
+        current_url (str): url the extension has now, which is what a token stored
+            by pyRevit 7.2 or older is for
+
+    Returns:
+        bool: False when the user keeps the token for the host it has
+    """
+    from pyrevit.coreutils import credentials
+
+    try:
+        stored = credentials.get_credential(section_name)
+    except credentials.PyRevitCredentialUnavailable:
+        return True
+    if stored is None or stored.secret != token:
+        return True
+    host = stored.host or credentials.host_of(current_url)
+    if not host or credentials.is_same_host(host, url):
+        return True
+    return forms.alert(
+        "The saved token is for {}, and the new URL is on another host.\n\n"
+        "Send the same token there?".format(host),
+        yes=True,
+        no=True,
+        exitscript=False,
+    )
+
+
+def _store_token(section_name, token, url, current_url=None):
     """Seal and store a token, or clear the stored one when it is empty.
 
     Keeps the ``private_repo`` flag in step, which the credential store
@@ -149,6 +222,8 @@ def _store_token(section_name, token):
     Args:
         section_name (str): extension config section name
         token (str): token typed by the user, or "" to clear
+        url (str): url of the repository the token is for
+        current_url (str): url the extension has now, if it is installed
 
     Returns:
         bool: whether a credential is now stored for the section
@@ -164,7 +239,13 @@ def _store_token(section_name, token):
         credentials.delete_credential(section_name)
         return False
 
-    credentials.set_credential(section_name, credentials.DEFAULT_TOKEN_USERNAME, token)
+    if not _may_store_token(section_name, token, url, current_url):
+        credentials.remember_host(section_name, current_url, token)
+        return True
+
+    credentials.set_credential(
+        section_name, credentials.DEFAULT_TOKEN_USERNAME, token, remote_url=url
+    )
 
     from pyrevit.userconfig import user_config
 
@@ -495,6 +576,7 @@ class ExtensionsWindow(forms.WPFWindow):
             self.custom_ext_name_tb.Text = ext_pkg_item.Name or ""
         if ext_pkg_item.ext_pkg.is_installed and not ext_pkg_item.ext_pkg.builtin:
             # Installed custom extension: let the user edit URL and token, then Update.
+            self.custom_git_url_tb.Text = _get_git_url(ext_pkg_item.ext_pkg)
             self.custom_git_url_tb.IsReadOnly = False
             if getattr(self, "custom_ext_name_tb", None):
                 self.custom_ext_name_tb.IsReadOnly = (
@@ -670,6 +752,7 @@ class ExtensionsWindow(forms.WPFWindow):
                 # operations (e.g. auto-update), but the working copy itself is
                 # unchanged until a manual re-clone.
                 # TODO: improve this behaviour, review again
+                current_url = _get_git_url(pkg)
                 pkg.url = new_url
                 try:
                     pkg.config.url = new_url
@@ -680,7 +763,7 @@ class ExtensionsWindow(forms.WPFWindow):
                 # rather than assigning the key is what keeps the secret out of
                 # the config file, and what makes the clear actually remove the
                 # entry instead of leaving a blank one behind.
-                _store_token(pkg.config_section_name, token)
+                _store_token(pkg.config_section_name, token, new_url, current_url)
                 # TODO this reimport is necessary, otherwise it crashes
                 # with 'referenced before assignment'. Investigate.
                 from pyrevit.userconfig import user_config
@@ -705,7 +788,11 @@ class ExtensionsWindow(forms.WPFWindow):
                     dest_path = _get_default_ext_dir()
                 token = self.custom_token_pb.Password.strip()
                 if token:
-                    _store_token(self.selected_pkg.ext_pkg.config_section_name, token)
+                    _store_token(
+                        self.selected_pkg.ext_pkg.config_section_name,
+                        token,
+                        self.selected_pkg.ext_pkg.url,
+                    )
                 extpkgs.install(self.selected_pkg.ext_pkg, dest_path)
                 _ensure_path_registered(dest_path)
                 self._refresh_extension_list()
@@ -749,12 +836,7 @@ class ExtensionsWindow(forms.WPFWindow):
             # Use a clean URL; token is passed via config and used by git_clone
             # (embedding credentials in the URL can cause "too many redirects or
             # authentication replays" with libgit2)
-            if git_url.startswith("https://") or git_url.startswith("http://"):
-                if "@" in git_url.split("://", 1)[1].split("/")[0]:
-                    # Strip existing credentials from URL
-                    protocol, rest = git_url.split("://", 1)
-                    rest = rest.split("@", 1)[-1]
-                    git_url = protocol + "://" + rest
+            git_url = _without_login(git_url)
 
             # Get default extension directory
             dest_path = self.custom_ext_install_path_tb.Text
@@ -785,7 +867,7 @@ class ExtensionsWindow(forms.WPFWindow):
             # install: the package is not installed yet, so config_section_name
             # falls back to the extension folder name it will be cloned into.
             if token:
-                _store_token(temp_pkg.config_section_name, token)
+                _store_token(temp_pkg.config_section_name, token, git_url)
                 user_config.save_changes()  # i don't like it - drop this later
 
             extpkgs.install(temp_pkg, dest_path)

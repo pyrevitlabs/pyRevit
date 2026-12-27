@@ -413,7 +413,7 @@ def _get_stored_credential(extpkg):
 
     Returns:
         ExtensionCredential or None: the stored credential, or None when there
-        is none or it cannot be decrypted.
+        is none for the host of the package or it cannot be decrypted.
 
     Note:
         A credential that is stored but unreadable is reported as no credential
@@ -425,7 +425,9 @@ def _get_stored_credential(extpkg):
     from pyrevit.coreutils import credentials
 
     try:
-        return credentials.get_credential(extpkg.config_section_name)
+        return credentials.get_credential(
+            extpkg.config_section_name, remote_url=extpkg.url
+        )
     except credentials.PyRevitCredentialUnavailable as cred_err:
         mlogger.warning(
             "The stored credential for %s could not be read and will be ignored: %s",
