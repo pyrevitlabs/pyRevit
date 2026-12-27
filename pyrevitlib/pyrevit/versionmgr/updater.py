@@ -51,7 +51,7 @@ def _check_connection(host="8.8.8.8", port=53, timeout=3):
         return False
 
 
-def _get_extension_credentials(repo_info):
+def _get_extension_credentials(repo_info, fetch_url):
     """Resolve the stored credential for a repository.
 
     The gate is whether a credential is actually stored, not the
@@ -64,13 +64,16 @@ def _get_extension_credentials(repo_info):
         repo_info (RepoInfo): repository to authenticate against. For an
             installed extension its ``name`` is the extension folder name
             including the postfix, which is the config section name.
+        fetch_url (str): url the repository is fetched from, or None
 
     Returns:
         tuple: ``(username, secret)``, or ``(None, None)`` when no credential is
-        stored.
+        stored for the host of the repository.
     """
+    if not fetch_url:
+        return None, None
     try:
-        stored = credentials.get_credential(repo_info.name)
+        stored = credentials.get_credential(repo_info.name, remote_url=fetch_url)
     except credentials.PyRevitCredentialUnavailable:
         # Stored but unreadable. Returning (None, None) here would make libgit2
         # attempt an anonymous fetch and report a missing authentication
@@ -88,14 +91,35 @@ def _get_extension_credentials(repo_info):
     return stored.username, stored.secret
 
 
+def _authenticate(repo_info):
+    """Give a repository the credential for the host it is fetched from.
+
+    Replaces what an earlier fetch left on the same object, so a token never
+    stays there after the url has changed.
+
+    Returns:
+        str: url of the fetch, or None when the branch follows no remote
+    """
+    repo_info.username = repo_info.password = None
+    repo_info.credentials_sent = False
+    fetch_url = libgit.get_fetch_url(repo_info)
+    repo_info.username, repo_info.password = _get_extension_credentials(
+        repo_info, fetch_url
+    )
+    return fetch_url
+
+
+def _remember_credential_host(repo_info, fetch_url):
+    """Tie a credential stored without a host to the one that just accepted it."""
+    if repo_info.credentials_sent:
+        credentials.remember_host(repo_info.name, fetch_url, repo_info.password)
+
+
 def _fetch_remote(remote, repo_info):
     logger.debug("Fetching remote: %s of %s", remote.Name, repo_info.directory)
-    username, password = _get_extension_credentials(repo_info)
-    if username and password:
-        repo_info.username = username
-        repo_info.password = password
-
+    fetch_url = _authenticate(repo_info)
     libgit.git_fetch(repo_info)
+    _remember_credential_host(repo_info, fetch_url)
 
 
 def get_thirdparty_ext_repos():
@@ -152,12 +176,9 @@ def update_repo(repo_info):
     # bare exception and the caller would collapse it into a generic
     # "can not update repo", losing the only message that says what to do.
     try:
-        username, password = _get_extension_credentials(repo_info)
-        if username and password:
-            repo_info.username = username
-            repo_info.password = password
-
+        fetch_url = _authenticate(repo_info)
         updated_repo_info = libgit.git_pull(repo_info)
+        _remember_credential_host(repo_info, fetch_url)
         logger.debug("Successfully updated repo: %s", updated_repo_info.directory)
         return updated_repo_info
 

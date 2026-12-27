@@ -30,6 +30,7 @@ namespace pyRevitLabs.PyRevit {
             // make sure all revit instances are closed
             if (CommonUtils.VerifyPath(PyRevitLabsConsts.PyRevitPath)) {
                 RevitController.KillRunningRevits(revitYear);
+                CommonUtils.DeleteDirectoryContents(GetCacheDirectory(revitYear));
                 CommonUtils.DeleteDirectory(GetCacheDirectory(revitYear));
             }
             else

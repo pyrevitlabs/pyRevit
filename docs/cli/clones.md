@@ -33,7 +33,9 @@ Now let’s create the final development clone. This is a full git repo.
 $ pyrevit clone dev --dest="C:\pyRevit\dev" --branch=develop
 ```
 
-- `--branch=`: Specify a specific branch to be cloned
+- `--branch=`: The branch or release tag to check out, such as `develop` or `v7.1.0.26319+1907`
+
+A clone of a release tag stays at that version. It is on no branch, so `pyrevit clones update` can not update it, and `--all` skips it.
 
 #### Retrying an interrupted clone
 
@@ -75,9 +77,9 @@ You can see a list of registered clones using. Notice the full clones and the no
 $ pyrevit clones
 
 ==> Registered Clones (full git repos)
-dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
-main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
+main | Deploy: "base" | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 Get info on a clone or open the path in file explorer:
@@ -108,6 +110,8 @@ $ pyrevit clones delete base        # delete clone `base`
 $ pyrevit clones delete --all       # delete all clones
 $ pyrevit clones delete --all --clearconfigs    # delete all clones and the whole user configuration file
 ```
+
+Deleting a clone removes the links and junctions in its folder and keeps the folders they point to.
 
 `--clearconfigs` deletes the active `pyRevit_config.ini`, including settings unrelated to the clones, so it only applies together with `--all`. With an all-users install, an elevated terminal deletes the machine-wide file in `%PROGRAMDATA%\pyRevit` and a standard terminal deletes the user's file in `%APPDATA%\pyRevit`; see the [configuration file](../teams/configuration-file.md). A machine-wide file with the Windows read-only attribute is the active file for every terminal and cannot be deleted. Unregistering the first clone already has to save that file, so the command fails there, stops and removes nothing. Deleting a single clone always keeps the configuration and only removes that clone's registration; `--clearconfigs` is ignored there with a warning on stderr.
 

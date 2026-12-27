@@ -205,7 +205,7 @@ namespace pyRevitCLI {
                             { "<extension_name>",       "Extension name to install" },
                             { "<repo_url>",             "Extension source git repo url" },
                             { "--dest=<dest_path>",     "Extension destination directory" },
-                            { "--branch=<branch_name>", "Branch to clone from" },
+                            { "--branch=<branch_name>", "Branch or tag to clone from" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },

@@ -144,7 +144,7 @@ namespace pyRevitLabs.PyRevit {
             if (dryRun || planned.Count == 0)
                 return planned;
 
-            if (cfg.ReadOnly || cfg.Configuration.ReadOnly || HasReadOnlyAttribute(cfg.Configuration.ConfigurationPath))
+            if (IsReadOnly(cfg))
                 throw new PyRevitException($"Config file \"{cfg.Configuration.ConfigurationPath}\" is read-only.");
 
             backupPath = BackUpConfig(cfg.Configuration.ConfigurationPath);
@@ -154,6 +154,9 @@ namespace pyRevitLabs.PyRevit {
                 SeedShippedExtensionDefaults();
             return removed;
         }
+
+        internal static bool IsReadOnly(IConfigurationService cfg) =>
+            cfg.ReadOnly || cfg.Configuration.ReadOnly || HasReadOnlyAttribute(cfg.Configuration.ConfigurationPath);
 
         private static bool HasReadOnlyAttribute(string configPath) {
             return File.Exists(configPath) && (File.GetAttributes(configPath) & FileAttributes.ReadOnly) != 0;
