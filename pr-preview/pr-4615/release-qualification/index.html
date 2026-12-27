@@ -12829,7 +12829,7 @@
 </ul>
 <p>Every other finding is either fixed, or listed as a known issue in the release notes and assigned to a milestone.</p>
 <h2 id="draft-release-and-after-publishing">Draft release and after publishing</h2>
-<p>Pushing the tag builds the artifacts that users download. Check them before publishing the draft release. Publishing the release is what triggers the Chocolatey push and the Winget submission, so a failed check is the last chance to hold both back.</p>
+<p>Pushing the tag builds the artifacts that users download. Check them before publishing the draft release. Publishing the release is what triggers the Chocolatey push, the Winget submission and the comments on the linked issues, so a failed check is the last chance to hold them back.</p>
 <table>
 <thead>
 <tr>
@@ -12864,6 +12864,10 @@
 <tr>
 <td><code>Update Winget manifests</code> and <code>Push Chocolatey packages</code> workflows</td>
 <td>Both ran, and the <code>pyrevit</code> and <code>pyrevit-cli</code> versions are listed on Chocolatey (pending moderation counts)</td>
+</tr>
+<tr>
+<td><code>Notify issues of a release</code> workflow</td>
+<td>It ran without an error, and an issue that this release fixes has the comment</td>
 </tr>
 <tr>
 <td>Documentation site, published by the tag push</td>
