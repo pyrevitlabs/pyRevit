@@ -70,6 +70,20 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(PyRevitLauncher.ReadAgentReckless(UserConfigPath), Is.False);
         }
 
+        /// <summary>
+        /// Issue #4545: without an administrator pin, a launched session is reported as reckless when the
+        /// config it is given turns reckless mode on.
+        /// </summary>
+        [TestCase("[agent]\r\nreckless = true\r\n", true)]
+        [TestCase("[agent]\r\nreckless = false\r\n", false)]
+        [TestCase("[agent]\r\nenabled = true\r\n", false)]
+        [Category("Regression")]
+        public void TheRecklessSettingOfTheSeededConfigIsReported(string config, bool reckless) {
+            WriteUserConfig(config);
+
+            Assert.That(PyRevitLauncher.ReadAgentReckless(UserConfigPath), Is.EqualTo(reckless));
+        }
+
         [Test]
         public void NothingPinned_UserValuesApply() {
             WriteUserConfig("[agent]\r\nenabled = true\r\npolicy = auto\r\nengine = cpython\r\nuser_skills = true\r\n");
