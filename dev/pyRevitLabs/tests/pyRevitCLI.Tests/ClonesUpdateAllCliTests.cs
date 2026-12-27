@@ -124,4 +124,25 @@ public sealed class ClonesUpdateAllCliTests : IDisposable {
         Assert.Equal(Edited, VersionOf("Local"));
         Assert.Equal(Published, VersionOf("Tracked"));
     }
+
+    /// <summary>
+    ///     Verifies that a clone whose git config can't be read fails the command only once it is its turn, so
+    ///     the clones before it are updated.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public async Task UpdateAllUpdatesTheClonesBeforeOneThatCannotBeRead() {
+        await CloneAndRegister("First");
+        await CloneAndRegister("Unreadable");
+        File.AppendAllText(
+            Path.Combine(ClonePath("Unreadable"), ".git", "config"),
+            "[remote \"origin\"]\n\tfetch = ^refs/heads/private/*\n");
+        CommitVersion(Published);
+
+        var (exitCode, output, error) = await Pyrevit("clones", "update", "--all", "--skip-bin");
+
+        Assert.True(exitCode != 0, output + error);
+        Assert.Equal(Published, VersionOf("First"));
+        Assert.Equal(Installed, VersionOf("Unreadable"));
+    }
 }

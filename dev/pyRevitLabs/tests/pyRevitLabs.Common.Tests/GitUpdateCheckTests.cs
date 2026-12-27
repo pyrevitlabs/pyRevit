@@ -343,6 +343,7 @@ namespace pyRevitLabs.Common.Tests {
         [TestCase("detached")]
         [TestCase("no upstream")]
         [TestCase("local upstream")]
+        [TestCase("upstream left out of the fetch refspec")]
         [Category("Regression")]
         public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(string head) {
             string editedFile;
@@ -350,6 +351,9 @@ namespace pyRevitLabs.Common.Tests {
                 var cloned = clone.Head;
                 if (head == "detached")
                     Commands.Checkout(clone, clone.Head.Tip);
+                else if (head == "upstream left out of the fetch refspec")
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "+refs/heads/other:refs/remotes/origin/other" });
                 else
                     Commands.Checkout(clone, clone.CreateBranch("local"));
                 if (head == "local upstream")

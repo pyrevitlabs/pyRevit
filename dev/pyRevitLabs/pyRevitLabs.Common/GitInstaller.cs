@@ -594,7 +594,10 @@ namespace pyRevitLabs.Common {
         /// Tells whether the checked-out branch has an upstream branch configured on a remote, whether or not its
         /// remote-tracking ref has been fetched yet.
         /// </summary>
-        /// <returns>False when the folder is not a repository, HEAD is detached, or the branch tracks nothing on a remote.</returns>
+        /// <returns>
+        /// False when the folder is not a repository, HEAD is detached, the branch tracks nothing on a remote, or
+        /// the remote's fetch refspecs leave the upstream branch out.
+        /// </returns>
         public static bool HasConfiguredUpstream(string repoPath) {
             if (!IsValidRepo(repoPath))
                 return false;
@@ -606,7 +609,7 @@ namespace pyRevitLabs.Common {
         private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
             remote = null;
             var head = repo.Head;
-            if (repo.Info.IsHeadDetached
+            if (!head.IsTracking
                 || string.IsNullOrEmpty(head.RemoteName)
                 || string.IsNullOrEmpty(head.UpstreamBranchCanonicalName))
                 return false;

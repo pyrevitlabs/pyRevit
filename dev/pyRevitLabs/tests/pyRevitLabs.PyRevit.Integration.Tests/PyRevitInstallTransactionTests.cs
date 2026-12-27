@@ -945,6 +945,22 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(ex.Message, Does.Contain("clones delete"));
         }
 
+        /// <summary>A registered clone whose git config can't be read is still reported as an existing clone.</summary>
+        [Test]
+        public void DeployFromRepo_WhenTheRegisteredCloneCannotBeRead_StillReportsTheExistingClone() {
+            var source = CreateSourceRepo();
+            var dest = Path.Combine(_tempRoot, "repoDest");
+            PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
+            File.AppendAllText(
+                Path.Combine(dest, CloneName, ".git", "config"),
+                "[remote \"origin\"]\n\tfetch = ^refs/heads/private/*\n");
+
+            var ex = Assert.Throws<PyRevitException>(
+                () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
+
+            Assert.That(ex.Message, Does.Contain("already registered as clone"));
+        }
+
         /// <summary>A kept folder is not resumed when its clone name is registered at another path, so that registration is not re-pointed.</summary>
         [Test]
         public void DeployFromRepo_WhenTheCloneNameIsRegisteredElsewhere_RefusesAndKeepsTheRegistration() {

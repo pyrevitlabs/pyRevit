@@ -924,7 +924,7 @@ namespace pyRevitLabs.PyRevit {
         private static string AdviceFor(string path, ResumeDecision decision) {
             switch (decision.Kind) {
                 case ResumeDecisionKind.RegisteredClone:
-                    if (GitInstaller.IsValidRepo(path) && !GitInstaller.HasConfiguredUpstream(path))
+                    if (UpdateRefuses(path))
                         return string.Format(
                             "pyrevit clones update refuses it, because it is not on a branch that tracks a remote " +
                             "branch. Choose another --dest, or delete it with: pyrevit clones delete \"{0}\".",
@@ -1042,9 +1042,17 @@ namespace pyRevitLabs.PyRevit {
         }
 
         private static ResumeAdvice AdviceToKeep(string clonePath) {
-            return GitInstaller.HasConfiguredUpstream(clonePath)
-                ? ResumeAdvice.KeepWork
-                : ResumeAdvice.KeepWorkWithoutUpdate;
+            return UpdateRefuses(clonePath) ? ResumeAdvice.KeepWorkWithoutUpdate : ResumeAdvice.KeepWork;
+        }
+
+        private static bool UpdateRefuses(string clonePath) {
+            try {
+                return GitInstaller.IsValidRepo(clonePath) && !GitInstaller.HasConfiguredUpstream(clonePath);
+            }
+            catch (Exception ex) {
+                logger.Debug("Can not read the upstream of \"{0}\" | {1}", clonePath, ex.Message);
+                return false;
+            }
         }
 
         private static ResumeDecision DecideResume(
