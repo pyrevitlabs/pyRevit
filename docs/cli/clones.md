@@ -75,9 +75,9 @@ You can see a list of registered clones using. Notice the full clones and the no
 $ pyrevit clones
 
 ==> Registered Clones (full git repos)
-dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
-main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
+main | Deploy: "base" | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 Get info on a clone or open the path in file explorer:
