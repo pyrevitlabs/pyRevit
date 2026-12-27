@@ -126,12 +126,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             return name.Value;
         }
 
+        /// <summary>
+        /// The label is the first text that isn't an icon. A log entry has a summary and flags below
+        /// it, which don't stand in for a hidden title.
+        /// </summary>
         private static bool HasShownLabel(DependencyObject control) {
-            return Descendants(control)
+            var label = Descendants(control)
                 .OfType<TextBlock>()
-                .Any(text => !text.FontFamily.Source.StartsWith("Segoe Fluent Icons", StringComparison.Ordinal)
-                    && !string.IsNullOrWhiteSpace(Content(text))
-                    && IsShown(text, control));
+                .FirstOrDefault(text => !text.FontFamily.Source.StartsWith("Segoe Fluent Icons", StringComparison.Ordinal));
+            return label != null && !string.IsNullOrWhiteSpace(Content(label)) && IsShown(label, control);
         }
 
         /// <summary>

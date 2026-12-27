@@ -285,10 +285,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         /// <summary>
-        /// Revit renames a detached model while it opens, so the title it has when the first change
-        /// arrives can be an old one.
+        /// Regression for pyrevitlabs/pyRevit#4362: Revit renames a detached model while it opens, so
+        /// the title it has when the first change arrives can be an old one.
         /// </summary>
         [Fact]
+        [Trait("Purpose", "Regression")]
         public void AFileIsDescribedByTheTitleItHasOnceItIsOpen() {
             var app = new UIApplication();
             using (var guard = new AgentRunGuard(app, null)) {
