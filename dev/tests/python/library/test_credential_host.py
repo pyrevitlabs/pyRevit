@@ -10,6 +10,7 @@ import importlib.util
 import logging
 import os
 from pathlib import Path
+import re
 import sys
 import types
 import unittest
@@ -690,6 +691,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
                     get_repo=get_repo, get_fetch_url=lambda _repo_info: origin
                 ),
                 "logger": MagicMock(),
+                "re": re,
             },
         )
         config = types.SimpleNamespace(url=None)
@@ -783,6 +785,22 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
 
         self.assertEqual(OTHER_URL, config.url)
 
+    def test_an_at_sign_after_the_host_is_not_a_login(self):
+        """Cutting there would save the token for another host."""
+        for url in (
+            OTHER_URL + "?by=a@b.example",
+            OTHER_URL + "#a@b",
+            OTHER_URL + "/a@b",
+        ):
+            with self.subTest(url=url):
+                _shown, config, _questions = self.save(url=url)
+
+                self.assertEqual(url, config.url)
+        _shown, config, _questions = self.save(
+            url="https://git.example.com?by=a@b.example"
+        )
+        self.assertEqual("https://git.example.com?by=a@b.example", config.url)
+
     def test_adding_an_installed_extension_again_leaves_its_token_alone(self):
         """The token would be saved for the typed url, and the extension stays as it is."""
         self.store(url=SAVED_URL)
@@ -802,6 +820,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
                     alert=lambda message, **_options: messages.append(message),
                 ),
                 "logger": MagicMock(),
+                "re": re,
             },
         )
         extpackages = types.ModuleType("pyrevit.extensions.extpackages")

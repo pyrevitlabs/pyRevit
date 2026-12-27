@@ -111,11 +111,10 @@ def _repo_name_from_git_url(git_url):
 
 def _without_login(git_url):
     """Leave out the user name and password that a http or https url can carry."""
-    if not git_url.lower().startswith(("http://", "https://")):
+    web_url = re.match("(https?)://(?:[^/?#]*@)?(.*)", git_url, re.IGNORECASE)
+    if not web_url:
         return git_url
-    protocol, rest = git_url.split("://", 1)
-    host, slash, path = rest.partition("/")
-    return protocol.lower() + "://" + host.rsplit("@", 1)[-1] + slash + path
+    return "{}://{}".format(web_url.group(1).lower(), web_url.group(2))
 
 
 def _get_git_url(ext_pkg):

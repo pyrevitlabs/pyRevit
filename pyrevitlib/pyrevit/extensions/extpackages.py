@@ -218,12 +218,13 @@ class ExtensionPackage:
         ]
         if op.exists(EXTENSIONS_DEFAULT_DIR):
             search_dirs.append(EXTENSIONS_DEFAULT_DIR)
+        folder_name = op.normcase(self.ext_dirname)
         for ext_dir in search_dirs:
             if op.exists(ext_dir):
                 for sub_dir in os.listdir(ext_dir):
                     if (
                         op.isdir(op.join(ext_dir, sub_dir))
-                        and sub_dir == self.ext_dirname
+                        and op.normcase(sub_dir) == folder_name
                     ):
                         return op.join(ext_dir, sub_dir)
             else:

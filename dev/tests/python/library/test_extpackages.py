@@ -249,6 +249,17 @@ class ExtensionPackageLoadStateTests(unittest.TestCase):
                 self._installed_with_roots(shipped, [shipped.upper(), thirdparty]),
             )
 
+    @unittest.skipUnless(os.path.normcase("A") == "a", "case-insensitive paths only")
+    def test_a_folder_in_other_letter_case_is_the_same_extension(self):
+        """It has the same config section, so another token would replace its own."""
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = os.path.join(tmp, "eXample.extension")
+            os.makedirs(installed)
+
+            self.assertEqual(
+                installed, self._installed_with_roots(os.path.join(tmp, "none"), [tmp])
+            )
+
     def test_shipped_extension_is_found_when_no_user_copy_exists(self):
         """A package only the shipped root has still resolves."""
         with tempfile.TemporaryDirectory() as tmp:
