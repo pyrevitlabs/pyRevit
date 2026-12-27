@@ -157,12 +157,15 @@ def _get_git_url(ext_pkg):
     return _get_update_url(ext_pkg) or _without_login(ext_pkg.url or "")
 
 
-def _origin_note(ext_pkg, new_url):
+def _origin_note(ext_pkg):
     """Say that saving a url does not change where the updates come from.
+
+    Important:
+        The command has placeholders on purpose. A shell could run part of a name or
+        url, and the CLI takes the first extension whose name contains the given one.
 
     Args:
         ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
-        new_url (str): url that was saved
 
     Returns:
         str: text for the user
@@ -174,10 +177,10 @@ def _origin_note(ext_pkg, new_url):
             "from. The saved URL does not change it.\n\n"
         )
     return (
-        "The extension still gets its updates from {}. To change that, run this "
-        "command:\n\n"
-        'pyrevit extensions origin "{}" "{}"\n\n'
-    ).format(update_url, ext_pkg.name, new_url)
+        "The extension still gets its updates from {}. To change that, set the origin "
+        "of the repository in {}, for example with:\n\n"
+        "pyrevit extensions origin <name> <url>\n\n"
+    ).format(update_url, ext_pkg.installed_dir)
 
 
 def _read_stored_token(section_name):
@@ -811,7 +814,7 @@ class ExtensionsWindow(forms.WPFWindow):
                 url_changed = new_url != current_url
                 forms.alert(
                     "Extension settings saved.\n\n"
-                    + (_origin_note(pkg, new_url) if url_changed else "")
+                    + (_origin_note(pkg) if url_changed else "")
                     + "Revit will reload to apply the config changes.",
                     exitscript=False,
                 )

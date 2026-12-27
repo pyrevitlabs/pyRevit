@@ -789,17 +789,18 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         self.assertEqual(OTHER_URL, config.url)
 
     def test_a_changed_url_says_how_to_change_the_origin(self):
-        """Saving the url does not touch the repository, which updates come from."""
-        self.store(url=OTHER_URL)
-        new_url = SAVED_URL + "?a=1&b=2"
+        """Saving the url does not touch the repository, which updates come from.
 
-        self.save(url=new_url, answer=True)
+        A name or url in the command could mean something else to a shell, and the
+        name can match another extension too.
+        """
+        self.store(url=OTHER_URL)
+
+        self.save(url=SAVED_URL, answer=True)
 
         self.assertIn(OTHER_URL, self.saved_message)
-        self.assertIn(
-            'pyrevit extensions origin "MyTool" "{}"'.format(new_url),
-            self.saved_message,
-        )
+        self.assertIn("MyTool.extension", self.saved_message)
+        self.assertIn("pyrevit extensions origin <name> <url>", self.saved_message)
 
         self.save(url=OTHER_URL)
 
