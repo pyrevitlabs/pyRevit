@@ -304,6 +304,12 @@ class PyRevitOutputWindow(object):
     def inject_script(self, script_code, attribs=None, body=False):
         """Inject script tag into current head (or body) of the output window.
 
+        Note:
+            A script and a :func:`post_message` right after it are not ordered:
+            the page can receive the message before the script has run. Build
+            what the message needs in the page's own message handler, or let the
+            script post a message when it is done and answer that.
+
         Args:
             script_code (str): javascript code
             attribs (dict): dictionary of attribute names and value
