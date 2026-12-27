@@ -96,6 +96,16 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             if (deployment != null) Assert.That(clone.Deployment.Name, Is.EqualTo(deployment));
         }
 
+        /// <summary>A clone of a whole image has no deployment, so none is printed.</summary>
+        [Test]
+        public void DeployFromImage_WithoutADeployment_PrintsNone() {
+            PyRevitClones.DeployFromImage(CloneName, branchName: "fixture",
+                imagePath: _archive, destPath: Path.Combine(_root, "image"), installBinaries: false);
+
+            Assert.That(PyRevitClones.GetRegisteredClone(CloneName).ToString(),
+                Does.StartWith($"{CloneName} | Branch: \"fixture\" |"));
+        }
+
         /// <summary>Regression for #4594: a clone deployed from an image is printed with its deployment.</summary>
         [Test]
         [Category("Regression")]

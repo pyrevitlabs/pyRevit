@@ -764,6 +764,8 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(ex.Message, Does.Contain("HEAD is detached"));
             Assert.That(ex.Message, Does.Not.Contain("(no branch)"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
+            Assert.That(ex.Message, Does.Not.Contain("discards uncommitted edits"));
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
         }
 

@@ -877,6 +877,7 @@ namespace pyRevitLabs.PyRevit {
         private enum ResumeAdvice {
             DeleteFolder,
             KeepWork,
+            KeepWorkWithoutUpdate,
         }
 
         private sealed class ResumeDecision {
@@ -941,6 +942,13 @@ namespace pyRevitLabs.PyRevit {
             }
             if (decision.Advice == ResumeAdvice.DeleteFolder)
                 return "Move the folder aside, or delete it if it holds nothing you need, or choose another --dest.";
+            if (decision.Advice == ResumeAdvice.KeepWorkWithoutUpdate)
+                return string.Format(
+                    "Delete it if it holds nothing you need, or choose another --dest. To keep it, register it with: " +
+                    "pyrevit clones add <name> \"{0}\". That does not change the folder and installs no binaries, so " +
+                    "build them there if they are missing. pyrevit clones update refuses it, because it is not on a " +
+                    "branch that tracks a remote branch.",
+                    path);
             return string.Format(
                 "If it holds work you want to keep, commit or stash it first, then register the folder with: " +
                 "pyrevit clones add <name> \"{0}\" (this does not change the folder), or choose another --dest. " +
@@ -1059,7 +1067,7 @@ namespace pyRevitLabs.PyRevit {
             if (GitInstaller.IsHeadDetached(clonePath))
                 return ResumeDecision.NotResumable(
                     "its HEAD is detached, as after a tag or commit checkout, and those are never resumed",
-                    ResumeAdvice.KeepWork);
+                    ResumeAdvice.KeepWorkWithoutUpdate);
             var keptBranch = GitInstaller.GetCheckedoutBranch(clonePath);
             if (keptBranch != effectiveBranch)
                 return ResumeDecision.NotResumable(
@@ -1071,7 +1079,7 @@ namespace pyRevitLabs.PyRevit {
             if (!GitInstaller.HasTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "its branch does not track an existing remote branch",
-                    ResumeAdvice.KeepWork);
+                    ResumeAdvice.KeepWorkWithoutUpdate);
             if (GitInstaller.IsLocalAheadOfTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "it has local commits that are not on its remote branch",

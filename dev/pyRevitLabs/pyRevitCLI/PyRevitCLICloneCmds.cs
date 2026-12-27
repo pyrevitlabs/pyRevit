@@ -234,8 +234,8 @@ namespace pyRevitCLI {
             // all clones
             if (allClones) {
                 foreach (var clone in PyRevitClones.GetRegisteredClones())
-                    if (clone.IsRepoDeploy && GitInstaller.IsHeadDetached(clone.ClonePath))
-                        Console.WriteLine(string.Format("{0}: skipped, not on a branch", clone.Name));
+                    if (clone.IsRepoDeploy && !GitInstaller.HasConfiguredUpstream(clone.ClonePath))
+                        Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", clone.Name));
                     else if (PyRevitCLIAppCmds.IsRunningInsideClone(clone))
                         myClone = clone;
                     else
