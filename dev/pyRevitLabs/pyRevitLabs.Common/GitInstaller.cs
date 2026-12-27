@@ -145,7 +145,8 @@ namespace pyRevitLabs.Common {
                         if (remoteBranch != null) {
                             // create a local branch, with remote branch as tracking; update; and checkout
                             Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
-                            repo.Branches.Update(localBranch, b => b.Remote = remote.Name);
+                            repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
+                            break;
                         }
                     }
                 }

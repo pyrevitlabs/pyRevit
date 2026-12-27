@@ -5,7 +5,8 @@ using pyRevitLabs.Common;
 namespace pyRevitLabs.Common.Tests {
     /// <summary>
     /// Covers <see cref="GitInstaller.CheckForUpdates"/>, which backs <c>pyrevit extensions update --check</c>,
-    /// and the <see cref="GitInstaller.ForcedUpdate"/> that follows it.
+    /// the <see cref="GitInstaller.ForcedUpdate"/> that follows it, and the <see cref="GitInstaller.CheckoutBranch"/>
+    /// that decides which remote branch both of them use.
     /// </summary>
     /// <remarks>
     /// Each test clones a local "upstream" repository, so the fetch runs against a real remote without a network.
@@ -34,6 +35,16 @@ namespace pyRevitLabs.Common.Tests {
 
         [TearDown]
         public void DeleteRepositories() => DeleteDirectory(rootPath);
+
+        private void CreateUpstreamBranch(string name) {
+            using (var upstream = new Repository(upstreamPath))
+                Commands.Checkout(upstream, upstream.CreateBranch(name));
+        }
+
+        private void FetchIntoClone() {
+            using (var clone = new Repository(clonePath))
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+        }
 
         private static void DeleteDirectory(string path) {
             GC.Collect();
@@ -99,6 +110,45 @@ namespace pyRevitLabs.Common.Tests {
             GitInstaller.ForcedUpdate(clonePath, null);
 
             Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
+        }
+
+        /// <summary>
+        /// A branch the clone did not have yet follows the remote branch it was made from, so the clone can still be
+        /// updated after switching to it (#4595).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_AfterCheckingOutANewBranch_BringsInItsCommits() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+            CommitToUpstream("released");
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(GitInstaller.CheckForUpdates(clonePath, null).TrackedBranch, Is.EqualTo("origin/release"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "released.txt")), Is.True);
+        }
+
+        /// <summary>
+        /// A clone with a second remote, such as a fork, switches to a branch that both remotes have (#4595).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsTheFirst() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+            using (var clone = new Repository(clonePath)) {
+                clone.Network.Remotes.Add("second", upstreamPath);
+                Commands.Fetch(clone, "second", Array.Empty<string>(), null, null);
+            }
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+
+            using (var clone = new Repository(clonePath)) {
+                Assert.That(clone.Head.FriendlyName, Is.EqualTo("release"));
+                Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
+            }
         }
 
         [Test]
