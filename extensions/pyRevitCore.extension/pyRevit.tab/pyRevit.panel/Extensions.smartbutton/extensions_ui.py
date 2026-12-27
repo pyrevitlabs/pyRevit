@@ -735,13 +735,12 @@ class ExtensionsWindow(forms.WPFWindow):
                 new_url = _without_login(self.custom_git_url_tb.Text.strip())
                 token = self.custom_token_pb.Password.strip()
                 pkg = self.selected_pkg.ext_pkg
+                current_url = _get_git_url(pkg)
                 if not new_url:
                     forms.alert("Please enter a Git URL.", exitscript=False)
                     return
-                if not (
-                    new_url.startswith("http://")
-                    or new_url.startswith("https://")
-                    or new_url.startswith("git@")
+                if new_url != current_url and not new_url.startswith(
+                    ("http://", "https://", "git@")
                 ):
                     forms.alert(
                         "Git URL must start with https://, http://, or git@",
@@ -757,7 +756,6 @@ class ExtensionsWindow(forms.WPFWindow):
                 # operations (e.g. auto-update), but the working copy itself is
                 # unchanged until a manual re-clone.
                 # TODO: improve this behaviour, review again
-                current_url = _get_git_url(pkg)
                 # An empty field clears the stored token, matching the intent of
                 # the old `config.token = ""`. Going through the credential store
                 # rather than assigning the key is what keeps the secret out of
@@ -774,12 +772,17 @@ class ExtensionsWindow(forms.WPFWindow):
                 from pyrevit.userconfig import user_config
 
                 user_config.save_changes()
+                origin_note = ""
+                if new_url != current_url:
+                    origin_note = (
+                        "The extension still gets its updates from {}. To change "
+                        "that, run this command:\n\n"
+                        'pyrevit extensions origin "{}" {}\n\n'
+                    ).format(current_url, pkg.name, new_url)
                 forms.alert(
                     "Extension settings saved.\n\n"
-                    "Note: the installed repository's git remote has not been updated. "
-                    "If you changed the URL, run 'git remote set-url origin <new_url>' "
-                    "in the extension folder to retarget the working copy.\n\n"
-                    "Revit will reload to apply the config changes.",
+                    + origin_note
+                    + "Revit will reload to apply the config changes.",
                     exitscript=False,
                 )
                 self.Close()

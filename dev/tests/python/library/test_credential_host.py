@@ -732,6 +732,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         window.install_custom_extension(None, None)
 
         self.assertIn("Extension settings saved", messages[-1][0])
+        self.saved_message = messages[-1][0]
         return shown, config, [text for text, is_question in messages if is_question]
 
     def test_a_renewed_token_is_saved_for_the_url_the_updates_come_from(self):
@@ -784,6 +785,31 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         )
 
         self.assertEqual(OTHER_URL, config.url)
+
+    def test_a_changed_url_says_how_to_change_the_origin(self):
+        """Saving the url does not touch the repository, which updates come from."""
+        self.store(url=OTHER_URL)
+
+        self.save(url=SAVED_URL, answer=True)
+
+        self.assertIn(OTHER_URL, self.saved_message)
+        self.assertIn(
+            'pyrevit extensions origin "MyTool" ' + SAVED_URL, self.saved_message
+        )
+
+        self.save(url=OTHER_URL)
+
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_a_token_can_be_cleared_whatever_the_origin_is(self):
+        """The url field shows the origin, which can be a folder or an SSH url."""
+        for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
+            with self.subTest(origin=origin):
+                self.store()
+
+                self.save(origin=origin, token="")
+
+                self.assertIsNone(self.stored())
 
     def test_an_at_sign_after_the_host_is_not_a_login(self):
         """Cutting there would save the token for another host."""
