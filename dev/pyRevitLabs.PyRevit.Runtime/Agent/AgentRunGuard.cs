@@ -644,7 +644,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public Document Document { get; }
         public bool OpenedDuringRun { get; private set; }
-        public string Title { get; }
+        public string Title { get; private set; }
         public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
 
         /// <summary>
@@ -675,8 +675,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public bool ChangesReverted => rolledBack || (openedFromDisk && !Document.IsValidObject);
 
         /// <summary>
-        /// Counts a document the guard didn't know before as opened from a file, and moves its
-        /// changes so far to <see cref="ChangesOnOpen"/>.
+        /// Counts the document as opened from a file, and moves what changed in it until now to
+        /// <see cref="ChangesOnOpen"/>.
         /// </summary>
         /// <remarks>
         /// Invariant: does nothing for a document that was open at the start or was marked before,
@@ -687,6 +687,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             openedFromDisk = true;
             OpenedDuringRun = false;
+            Title = Document.Title;
             ChangesOnOpen = Changes;
             Changes = new AgentChangeSet();
         }

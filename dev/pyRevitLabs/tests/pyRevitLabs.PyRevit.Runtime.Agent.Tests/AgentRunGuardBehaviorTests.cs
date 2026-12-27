@@ -284,6 +284,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
+        /// <summary>
+        /// Revit renames a detached model while it opens, so the title it has when the first change
+        /// arrives can be an old one.
+        /// </summary>
+        [Fact]
+        public void AFileIsDescribedByTheTitleItHasOnceItIsOpen() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Tower", PathName = "central.rvt" };
+                app.Application.Change(opened);
+                opened.Title = "Tower_detached";
+                app.Application.Open(opened);
+
+                Assert.StartsWith("'Tower_detached' changed", Assert.Single(guard.DescribeChangesOnOpen()));
+            }
+        }
+
         [Fact]
         public void AFileThatNothingChangedWhileItOpenedIsNotDescribed() {
             var app = new UIApplication();

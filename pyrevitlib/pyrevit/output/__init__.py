@@ -575,10 +575,12 @@ class PyRevitOutputWindow(object):
 
         Returns:
             (bool): True when the message was accepted for delivery, which does
-            not mean the page received it: off the UI thread it is only queued.
+            not mean the page received it: off the UI thread it is only queued,
+            and while the page navigates itself it is held, then dropped if
+            another page replaces this one.
             False when the window is closed or cannot accept messages,
-            including while the page is loading or navigating (e.g. right
-            after :func:`open_page`).
+            including while pyRevit loads a page (e.g. right after
+            :func:`open_page`).
         """
         return self._post_json(json.dumps(data, ensure_ascii=False))
 
