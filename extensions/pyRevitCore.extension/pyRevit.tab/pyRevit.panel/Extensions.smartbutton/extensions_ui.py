@@ -117,8 +117,30 @@ def _without_login(git_url):
     return "{}://{}".format(web_url.group(1).lower(), web_url.group(2))
 
 
+def _get_update_url(ext_pkg):
+    """Return the url of the repository an installed extension is updated from.
+
+    Args:
+        ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
+
+    Returns:
+        str: the url without a login, or None when the folder is not a repository
+        or its branch follows no remote
+    """
+    try:
+        repo_info = git.get_repo(ext_pkg.installed_dir)
+        try:
+            fetch_url = git.get_fetch_url(repo_info)
+        finally:
+            repo_info.repo.Dispose()
+    except Exception as repo_err:
+        logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
+        return None
+    return _without_login(fetch_url) if fetch_url else None
+
+
 def _get_git_url(ext_pkg):
-    """Return the url an installed extension gets its updates from.
+    """Return the url to show and to save the token for.
 
     Important:
         The token is saved for the host of the url in the window, and is sent to
@@ -129,19 +151,33 @@ def _get_git_url(ext_pkg):
         ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
 
     Returns:
-        str: the url without a login, or the one in ``extension.json`` when the
-        folder is not a repository or its branch follows no remote
+        str: the url the updates come from, or the one in ``extension.json`` when
+        that can't be read
     """
-    fetch_url = None
-    try:
-        repo_info = git.get_repo(ext_pkg.installed_dir)
-        try:
-            fetch_url = git.get_fetch_url(repo_info)
-        finally:
-            repo_info.repo.Dispose()
-    except Exception as repo_err:
-        logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
-    return _without_login(fetch_url or ext_pkg.url or "")
+    return _get_update_url(ext_pkg) or _without_login(ext_pkg.url or "")
+
+
+def _origin_note(ext_pkg, new_url):
+    """Say that saving a url does not change where the updates come from.
+
+    Args:
+        ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
+        new_url (str): url that was saved
+
+    Returns:
+        str: text for the user
+    """
+    update_url = _get_update_url(ext_pkg)
+    if not update_url:
+        return (
+            "pyRevit could not read which repository the extension gets its updates "
+            "from. The saved URL does not change it.\n\n"
+        )
+    return (
+        "The extension still gets its updates from {}. To change that, run this "
+        "command:\n\n"
+        'pyrevit extensions origin "{}" "{}"\n\n'
+    ).format(update_url, ext_pkg.name, new_url)
 
 
 def _read_stored_token(section_name):
@@ -772,16 +808,10 @@ class ExtensionsWindow(forms.WPFWindow):
                 from pyrevit.userconfig import user_config
 
                 user_config.save_changes()
-                origin_note = ""
-                if new_url != current_url:
-                    origin_note = (
-                        "The extension still gets its updates from {}. To change "
-                        "that, run this command:\n\n"
-                        'pyrevit extensions origin "{}" {}\n\n'
-                    ).format(current_url, pkg.name, new_url)
+                url_changed = new_url != current_url
                 forms.alert(
                     "Extension settings saved.\n\n"
-                    + origin_note
+                    + (_origin_note(pkg, new_url) if url_changed else "")
                     + "Revit will reload to apply the config changes.",
                     exitscript=False,
                 )

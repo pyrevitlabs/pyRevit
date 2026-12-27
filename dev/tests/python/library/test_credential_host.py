@@ -679,7 +679,9 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
             (
                 "ExtensionsWindow",
                 "_get_git_url",
+                "_get_update_url",
                 "_may_store_token",
+                "_origin_note",
                 "_read_stored_token",
                 "_store_token",
                 "_without_login",
@@ -789,16 +791,28 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
     def test_a_changed_url_says_how_to_change_the_origin(self):
         """Saving the url does not touch the repository, which updates come from."""
         self.store(url=OTHER_URL)
+        new_url = SAVED_URL + "?a=1&b=2"
 
-        self.save(url=SAVED_URL, answer=True)
+        self.save(url=new_url, answer=True)
 
         self.assertIn(OTHER_URL, self.saved_message)
         self.assertIn(
-            'pyrevit extensions origin "MyTool" ' + SAVED_URL, self.saved_message
+            'pyrevit extensions origin "MyTool" "{}"'.format(new_url),
+            self.saved_message,
         )
 
         self.save(url=OTHER_URL)
 
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_a_url_that_was_not_read_from_the_repository_is_not_named(self):
+        """The url in extension.json need not be the one the updates come from."""
+        self.store(url=SAVED_URL)
+
+        self.save(origin=None, url=OTHER_URL, answer=True)
+
+        self.assertIn("could not read", self.saved_message)
+        self.assertNotIn(SAVED_URL, self.saved_message)
         self.assertNotIn("pyrevit extensions origin", self.saved_message)
 
     def test_a_token_can_be_cleared_whatever_the_origin_is(self):
