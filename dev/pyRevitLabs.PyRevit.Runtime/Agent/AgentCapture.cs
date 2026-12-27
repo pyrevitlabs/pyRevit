@@ -674,6 +674,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var target = ViewToEdit(doc, view);
                 OverrideDisplay(target, request.DetailLevel, request.DisplayStyle);
                 CropToCorners(target, corners[0], corners[1]);
+                ClipDatumsToCrop(doc, target);
                 var hasCrossing = HasAnnotationCrossingCrop(doc, target);
                 annotationClipped = ClipAnnotationToCrop(target) && hasCrossing;
                 return target;
@@ -708,6 +709,63 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 Min = new XYZ(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), crop.Min.Z),
                 Max = new XYZ(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), crop.Max.Z),
             };
+        }
+
+        /// <remarks>
+        /// Grids and levels are drawn to their extents in the view, which neither the crop nor
+        /// the annotation crop shortens, and the export frames everything the view draws, so a
+        /// datum running past the crop widens the image (pyrevitlabs/pyRevit#4416). Each straight
+        /// grid or level the view shows that runs past the crop gets view-specific extents
+        /// trimmed to it. Arcs, members of multi-segment grids, 3D views and datums whose extents
+        /// Revit refuses to change are left as they are.
+        /// Warning: in a workshared model nothing is trimmed. Changing a datum's extents edits
+        /// the datum, which borrows it, and the rollback does not give it back; checkout status
+        /// read inside a transaction can't rule that out.
+        /// Invariant: only call inside a transaction of the rolled-back capture group.
+        /// </remarks>
+        private static void ClipDatumsToCrop(Document doc, View view) {
+            if (doc.IsWorkshared || view is View3D)
+                return;
+            var crop = view.CropBox;
+            var toCrop = crop.Transform.Inverse;
+            var shortest = doc.Application.ShortCurveTolerance;
+            var datums = new FilteredElementCollector(doc, view.Id)
+                .WherePasses(new ElementMulticlassFilter(new List<Type> { typeof(Grid), typeof(Level) }))
+                .Cast<DatumPlane>()
+                .Where(datum => datum.CanBeVisibleInView(view) && !IsMultiSegmentGridMember(datum))
+                .ToList();
+            foreach (var datum in datums) {
+                try {
+                    TrimDatumToCrop(datum, view, toCrop, crop, shortest);
+                }
+                catch (Autodesk.Revit.Exceptions.ArgumentException) {
+                }
+            }
+        }
+
+        private static bool IsMultiSegmentGridMember(DatumPlane datum) =>
+            datum is Grid grid && MultiSegmentGrid.GetMultiSegementGridId(grid) != ElementId.InvalidElementId;
+
+        private static void TrimDatumToCrop(DatumPlane datum, View view, Transform toCrop, BoundingBoxXYZ crop, double shortest) {
+            var curves = datum.GetCurvesInView(DatumExtentType.ViewSpecific, view);
+            if (curves.Count != 1 || !(curves[0] is Line line))
+                return;
+            var start = line.GetEndPoint(0);
+            var finish = line.GetEndPoint(1);
+            var a = toCrop.OfPoint(start);
+            var b = toCrop.OfPoint(finish);
+            if (!ClipSegmentToCropXY(a.X, a.Y, b.X, b.Y, crop.Min.X, crop.Min.Y, crop.Max.X, crop.Max.Y, out var from, out var to))
+                return;
+            if (from <= 0 && to >= 1)
+                return;
+            var along = finish - start;
+            if ((to - from) * along.GetLength() < shortest)
+                return;
+            foreach (var end in new[] { DatumEnds.End0, DatumEnds.End1 })
+                if (datum.GetDatumExtentTypeInView(end, view) != DatumExtentType.ViewSpecific)
+                    datum.SetDatumExtentType(end, view, DatumExtentType.ViewSpecific);
+            datum.SetCurveInView(DatumExtentType.ViewSpecific, view,
+                Line.CreateBound(start + along.Multiply(from), start + along.Multiply(to)));
         }
 
         private static string ExportTemporary(Document doc, string directory, string baseName, Request request) {

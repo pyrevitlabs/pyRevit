@@ -80,11 +80,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// taken out or left open, a resume, and an attempt to give agents access that was refused.
     /// </summary>
     internal sealed class AgentLogEntryViewModel : INotifyPropertyChanged {
+        private readonly AgentLogText log;
         private bool isExpanded;
         private bool isVisible = true;
 
         public AgentLogEntryViewModel(AgentRequestRecord record, Func<string, string> text, Action<AgentLogElement> select, AgentLogImages images) {
-            var log = new AgentLogText(text);
+            log = new AgentLogText(text);
             var details = record.Details;
             var kind = log.Text("AgentPanel.Kind." + record.Kind);
 
@@ -163,6 +164,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public ICommand ToggleCommand { get; }
 
+        /// <summary>
+        /// The row header's UI Automation name: the title and whether the row is expanded, so a
+        /// screen reader announces the state that the row header button toggles.
+        /// </summary>
+        public string HeaderName => log.Format(isExpanded ? "AgentPanel.Log.Entry.Expanded" : "AgentPanel.Log.Entry.Collapsed", Title);
+
         public bool IsExpanded {
             get => isExpanded;
             set {
@@ -170,6 +177,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     return;
                 isExpanded = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsExpanded)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HeaderName)));
             }
         }
 

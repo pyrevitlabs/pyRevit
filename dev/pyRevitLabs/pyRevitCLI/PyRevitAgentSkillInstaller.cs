@@ -62,7 +62,15 @@ namespace pyRevitCLI {
     /// </remarks>
     internal static class PyRevitAgentSkillInstaller {
         internal const string DefaultTarget = "agents";
-        internal const string DefaultScope = "project";
+        internal const string DefaultScope = "user";
+
+        /// <summary>
+        /// The scope a run uses: the explicit <c>--scope</c>, else <c>project</c> when <c>--path</c> is given
+        /// (a project folder only means something there), else <see cref="DefaultScope"/>.
+        /// </summary>
+        internal static string ResolveScope(string scope, string path) {
+            return scope ?? (path != null ? "project" : DefaultScope);
+        }
         private const int MaxDescriptionChars = 240;
         private const int MaxListedExtras = 10;
         private const string NamePrefix = "pyrevit-";

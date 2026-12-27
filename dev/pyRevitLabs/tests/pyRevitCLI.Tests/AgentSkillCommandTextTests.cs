@@ -40,6 +40,20 @@ public class AgentSkillCommandTextTests : SkillInstallFixture {
         Assert.Empty(PyRevitCLIAgentCmds.SkillsAdvice(Context("agents"), new SkillsReport()));
     }
 
+    /// <summary>A user-scope agents install tells Antigravity users about its own folder, unless Antigravity is already a target.</summary>
+    [Fact]
+    public void AUserScopeAgentsInstallPointsToTheAntigravityTarget() {
+        var agents = PyRevitCLIAgentCmds.SkillsAdvice(Context("agents", "user"), Installed());
+        var withAntigravity = PyRevitCLIAgentCmds.SkillsAdvice(Context("agents,antigravity", "user"), Installed());
+        var all = PyRevitCLIAgentCmds.SkillsAdvice(Context("all", "user"), Installed());
+        var project = PyRevitCLIAgentCmds.SkillsAdvice(Context("agents"), Installed());
+
+        Assert.Contains(agents, line => line.Contains("--target=antigravity"));
+        Assert.DoesNotContain(withAntigravity, line => line.Contains("--target=antigravity"));
+        Assert.DoesNotContain(all, line => line.Contains("--target="));
+        Assert.DoesNotContain(project, line => line.Contains("--target=antigravity"));
+    }
+
     [Fact]
     public void TheRefreshCommandRepeatsTheInspectedScopeTargetsAndPath() {
         Assert.Equal("pyrevit agent skills install --scope=user --target=claude", PyRevitCLIAgentCmds.RefreshCommand("user", "claude", null));

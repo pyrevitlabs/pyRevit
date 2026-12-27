@@ -269,6 +269,17 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 }
             }
 
+            step = timeline.StartSpan("PublishContextMenus");
+            try
+            {
+                _uiManager?.PublishContextMenus();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Context menu error: {ex}");
+            }
+            LogStep(step);
+
             // STEP 3: Apply external layout directives (panel reordering)
             // This applies directives that reference external targets (native Revit panels or panels from other extensions)
             // Must be called after ALL UI is built so all panels exist

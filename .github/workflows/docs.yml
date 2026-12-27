@@ -14,6 +14,7 @@ on:
       - 'pyRevitfile'
       - 'dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt'
       - 'dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs'
+      - 'dev/pyRevitLabs/tests/pyRevitCLI.Tests/Goldens/mcp-legacy-2025-06-18.jsonl'
       - '.github/workflows/docs.yml'
       - '.github/scripts/publish-gh-pages.sh'
       - '.github/scripts/docs_versions.py'

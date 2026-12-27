@@ -85,6 +85,8 @@
     <system:String x:Key="AgentPanel.Log.Approval.auto">applied without asking</system:String>
     <system:String x:Key="AgentPanel.Log.Approval.user">you decided</system:String>
     <system:String x:Key="AgentPanel.Log.Reason">Why: {0}</system:String>
+    <system:String x:Key="AgentPanel.Log.Entry.Expanded">{0} (expanded)</system:String>
+    <system:String x:Key="AgentPanel.Log.Entry.Collapsed">{0} (collapsed)</system:String>
     <system:String x:Key="AgentPanel.Log.Added">You added {0} to the session.</system:String>
     <system:String x:Key="AgentPanel.Log.Removed">You took {0} out of the session.</system:String>
     <system:String x:Key="AgentPanel.Log.Resumed">The session was resumed.</system:String>

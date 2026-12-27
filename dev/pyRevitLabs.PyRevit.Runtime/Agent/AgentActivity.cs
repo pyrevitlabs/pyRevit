@@ -168,11 +168,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// comes from the client and the agent panel shows it.
         /// </summary>
         public void NoteClient(string name) {
-            var trimmed = AgentRequestText.Clean(name);
-            if (string.IsNullOrEmpty(trimmed))
+            var trimmed = AgentRequestText.Client(new JObject { ["client"] = name });
+            if (trimmed == null)
                 return;
-            if (trimmed.Length > MaxClientLength)
-                trimmed = trimmed.Substring(0, MaxClientLength);
             lock (sync) {
                 if (trimmed == client)
                     return;

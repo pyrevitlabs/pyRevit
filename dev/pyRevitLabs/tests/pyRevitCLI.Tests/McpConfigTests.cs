@@ -317,6 +317,65 @@ public class McpProjectConfigTests : IDisposable {
     }
 
     [Fact]
+    public void CopilotGetsAProjectEntryWithAToolTimeoutOfAnHour() {
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true);
+
+        var entry = Read(".github", "mcp.json")["mcpServers"]["pyrevit"];
+        Assert.Equal("local", entry.Value<string>("type"));
+        Assert.Equal(Environment.ProcessPath, entry.Value<string>("command"));
+        Assert.Equal(new[] { "mcp" }, entry["args"].Select(part => part.Value<string>()));
+        Assert.Equal(new[] { "*" }, entry["tools"].Select(tool => tool.Value<string>()));
+        Assert.Equal(3600000, entry.Value<int>("timeout"));
+        Assert.False(File.Exists(Path.Combine(project, ".mcp.json")));
+        Assert.Empty(cli.Calls);
+    }
+
+    [Fact]
+    public void CopilotRefusesAProjectEntryItWouldIgnoreNextToAnMcpJson() {
+        const string claude = "{\"mcpServers\":{}}";
+        Write(claude, ".mcp.json");
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("\"timeout\": 3600000", refused.Message);
+        Assert.Contains("\"type\": \"stdio\"", refused.Message);
+        Assert.False(Directory.Exists(Path.Combine(project, ".github")));
+        Assert.Equal(claude, File.ReadAllText(Path.Combine(project, ".mcp.json")));
+    }
+
+    [Fact]
+    public void CopilotDoesNotHideServersListedAtTheTopLevelOfAProjectFile() {
+        const string bare = "{\"other\":{\"command\":\"x\"}}";
+        Write(bare, ".github", "mcp.json");
+
+        Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Equal(bare, File.ReadAllText(Path.Combine(project, ".github", "mcp.json")));
+    }
+
+    [Theory]
+    [InlineData("{\"mcpServers\":{\"pyrevit\":{\"command\":\"x\"}}}", ".mcp.json")]
+    [InlineData("{\"pyrevit\":{\"command\":\"x\"}}", ".github/mcp.json")]
+    public void CopilotProjectUninstallDoesNotReportAnEntryItLeavesAsRemoved(string content, string file) {
+        var parts = file.Split('/');
+        Write(content, parts);
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("remove that entry by hand", refused.Message);
+        Assert.Equal(content, File.ReadAllText(Path.Combine(project, Path.Combine(parts))));
+    }
+
+    [Fact]
+    public void CopilotProjectUninstallDoesNotPassOverAnMcpJsonItCannotParse() {
+        Write("{ not json", ".mcp.json");
+
+        var refused = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Copilot, project: true));
+
+        Assert.Contains("Could not parse", refused.Message);
+    }
+
+    [Fact]
     public void InstallingKeepsOtherServersAndOtherKeys() {
         Write("{\"theme\":\"dark\",\"mcpServers\":{\"other\":{\"command\":\"x\"}}}", ".cursor", "mcp.json");
 

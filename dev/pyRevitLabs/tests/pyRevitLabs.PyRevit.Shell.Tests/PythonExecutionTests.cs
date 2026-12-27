@@ -53,6 +53,23 @@ namespace pyRevitLabs.PyRevit.Shell.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true, 2)]
+        [InlineData(false, 0)]
+        public void StreamsAreFlushedAfterARunOnlyWhenRequested(bool flushStreams, int expectedFlushes) {
+            var engine = Python.CreateEngine();
+            var scope = engine.CreateScope();
+            engine.Execute(
+                "import sys\nclass Counter(object):\n    def __init__(self):\n        self.count = 0\n"
+                + "    def write(self, text):\n        pass\n    def flush(self):\n        self.count += 1\n"
+                + "sys.stdout = Counter()\nsys.stderr = Counter()", scope);
+            using var execution = new PythonExecution { FlushStreamsAfterRun = flushStreams };
+
+            execution.Run(engine, () => engine.Execute("1 + 1", scope), command => command());
+
+            Assert.Equal(expectedFlushes, engine.Execute<int>("sys.stdout.count + sys.stderr.count", scope));
+        }
+
         [Fact]
         public async Task InterruptCancelsExecutionWaitingForApiContextAsync() {
             var engine = Python.CreateEngine();

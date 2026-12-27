@@ -1034,11 +1034,12 @@ public partial class McpServerTests : IDisposable {
     public void ARecordedRunIsReturnedWithItsScriptAndAPageOfItsResult() {
         host.AddRun("abc123def456", response: "{\"status\":\"ok\",\"run_id\":\"abc123def456\"}", script: "result = 1", result: "0123456789");
 
-        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 2, ["length"] = 4 })));
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+        var page = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 2, ["length"] = 4 })))["result_page"];
 
         Assert.Equal("ok", run.Value<string>("status"));
         Assert.Equal("result = 1", run.Value<string>("script"));
-        var page = run["result_page"];
+        Assert.Equal("0123456789", run["result_page"].Value<string>("text"));
         Assert.Equal(2, page.Value<int>("offset"));
         Assert.Equal(4, page.Value<int>("length"));
         Assert.Equal(10, page.Value<int>("total_length"));

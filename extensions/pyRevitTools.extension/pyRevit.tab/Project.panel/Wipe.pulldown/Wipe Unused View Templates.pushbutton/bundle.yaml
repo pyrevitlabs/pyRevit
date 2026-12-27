@@ -8,13 +8,13 @@ title:
   de_de: Lösche best. nicht verwendete Ansichtsvorlagen
   pt_br: Remover Modelos de Vista Não Utilizados
 tooltip:
-  en_us: Deletes all unused view templates (Any view template that has not been assigned to a view)
-  ko: 사용되지 않는 모든 뷰 템플릿을 삭제합니다(뷰에 지정되지 않은 모든 뷰 템플릿)
-  fr_fr: Supprime tous les gabarits de vue inutilisés (Tout gabarit de vue qui n'a pas été affecté à une vue)
-  ru: Удаляет все неиспользованные шаблоны видов (Любой шаблон вида, не назначенный к виду).
-  chinese_s: 删除所有未使用的视图样板（即未分配给任何视图的视图样板）
-  es_es: Elimina todas las plantillas de vista no utilizadas (Cualquier plantilla de vista que no haya sido asignada a una vista)
-  de_de: Es erscheint ein Auswahldialog, in dem nicht verwendete Ansichtsvorlagen ausgewählt werden können. Alle im Dialog ausgewählten Ansichtsvorlagen werden gelöscht.
-  pt_br: Exclui todos os modelos de vista não utilizados (Qualquer modelo de vista que não tenha sido atribuído a uma vista)
+  en_us: Delete the view templates you pick from a list of the templates that no view uses. Templates with "master" in their name are never offered. A table lists the deleted templates.
+  ko: 어떤 뷰에서도 사용하지 않는 템플릿 목록에서 선택한 뷰 템플릿을 삭제합니다. 이름에 "master"가 포함된 템플릿은 목록에 표시되지 않습니다. 삭제된 템플릿은 표로 표시됩니다.
+  fr_fr: Supprimer les gabarits de vue choisis dans la liste des gabarits qu'aucune vue n'utilise. Les gabarits dont le nom contient "master" ne sont jamais proposés. Un tableau liste les gabarits supprimés.
+  ru: Удалить шаблоны видов, выбранные в списке шаблонов, которые не использует ни один вид. Шаблоны со словом "master" в имени никогда не предлагаются. Таблица показывает удалённые шаблоны.
+  chinese_s: 删除从列表中选取的视图样板。列表包含没有任何视图使用的样板。名称中含有 "master" 的样板不会列出。表格列出已删除的样板。
+  es_es: Eliminar las plantillas de vista elegidas en una lista de las plantillas que no usa ninguna vista. Las plantillas con "master" en el nombre nunca se ofrecen. Una tabla muestra las plantillas eliminadas.
+  de_de: Die aus einer Liste gewählten Ansichtsvorlagen löschen. Die Liste enthält die Vorlagen, die keine Ansicht verwendet. Vorlagen mit "master" im Namen werden nie angeboten. Eine Tabelle zeigt die gelöschten Vorlagen.
+  pt_br: Excluir os modelos de vista escolhidos em uma lista dos modelos que nenhuma vista usa. Modelos com "master" no nome nunca são oferecidos. Uma tabela mostra os modelos excluídos.
 context:
   - doc-project

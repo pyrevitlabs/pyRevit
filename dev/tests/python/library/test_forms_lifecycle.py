@@ -250,6 +250,10 @@ class CommandSwitchTitleTests(unittest.TestCase):
         """Without a title the window keeps its historical default."""
         self.assertEqual("Command Options", self._title(None))
 
+    def test_empty_title_defaults_to_command_options(self):
+        """An empty ``title=`` falls back to the default."""
+        self.assertEqual("Command Options", self._title(""))
+
 
 class SharedBackendTests(unittest.TestCase):
     """Engine-neutral helpers behave the same for both backends."""

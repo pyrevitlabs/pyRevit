@@ -21,7 +21,10 @@ namespace pyRevitLabs.Common {
 
         private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(30);
 
-        private static readonly HttpClient HttpClient;
+        /// <summary>HTTP client used by every request; internal so tests can swap it, never reassigned by production code.</summary>
+        internal static HttpClient HttpClient;
+        /// <summary>Connectivity check used by every request; internal so tests can stub it, never reassigned by production code.</summary>
+        internal static Func<bool> InternetCheck = CheckInternetConnection;
         private static readonly HttpClient ConnectivityClient;
 
         static CommonUtils() {
@@ -171,14 +174,14 @@ namespace pyRevitLabs.Common {
 
         public static HttpResponseMessage GetHttpResponse(string url) {
             logger.Debug("Building HTTP request for: \"{0}\"", url);
-            if (!CheckInternetConnection())
+            if (!InternetCheck())
                 throw new pyRevitNoInternetConnectionException();
 
             return HttpClient.GetAsync(url).GetAwaiter().GetResult();
         }
 
         public static HttpResponseMessage SendHttpRequest(HttpRequestMessage request) {
-            if (!CheckInternetConnection())
+            if (!InternetCheck())
                 throw new pyRevitNoInternetConnectionException();
 
             return HttpClient.SendAsync(request).GetAwaiter().GetResult();
@@ -191,7 +194,7 @@ namespace pyRevitLabs.Common {
         }
 
         public static string DownloadFile(string url, string destPath) {
-            if (!CheckInternetConnection())
+            if (!InternetCheck())
                 throw new pyRevitNoInternetConnectionException();
 
             var partialPath = destPath + "." + Guid.NewGuid().ToString("N") + ".download";
@@ -358,7 +361,7 @@ namespace pyRevitLabs.Common {
                 return;
             }
 
-            if (CheckInternetConnection()) {
+            if (InternetCheck()) {
                 StartShell(CreateUrlStartInfo(url), logErrMsg);
             }
             else {
@@ -370,7 +373,7 @@ namespace pyRevitLabs.Common {
         }
 
         public static bool VerifyUrl(string url) {
-            if (!CheckInternetConnection())
+            if (!InternetCheck())
                 return true;
 
             try {

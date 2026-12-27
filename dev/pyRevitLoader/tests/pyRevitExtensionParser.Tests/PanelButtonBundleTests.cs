@@ -560,7 +560,7 @@ print('test')");
 
             Assert.IsNotNull(bundlePulldown.Children, "Pulldown children should not be null");
 
-            foreach (var layoutName in expectedLayout)
+            foreach (var layoutName in expectedLayout.Where(name => name != YearOnlyContentBundle))
             {
                 var child = bundlePulldown.Children.FirstOrDefault(c => c.DisplayName == layoutName);
                 Assert.IsNotNull(child, $"Pulldown child '{layoutName}' missing");
@@ -585,6 +585,9 @@ print('test')");
             Assert.AreEqual("PyRevitTestInvokeCommand", classInvoke.CommandClass);
         }
 
+        private const string YearOnlyContentBundle = "Test Content Bundle";
+        private const int ContentBundleRevitYear = 2027;
+
         [Test]
         public void TestContentBundleParsing()
         {
@@ -598,7 +601,7 @@ print('test')");
                 return;
             }
 
-            var extensions = ParseInstalledExtensions(new[] { devToolsPath });
+            var extensions = ParseInstalledExtensions(new[] { devToolsPath }, ContentBundleRevitYear);
             Assert.IsNotNull(extensions);
 
             var devToolsExt = extensions.FirstOrDefault();
@@ -608,18 +611,16 @@ print('test')");
 
             // Find "Test Content Bundle" - has RFA files in folder, no content in bundle.yaml
             var contentBundle = FindComponentRecursively(devToolsExt, "TestContentBundle");
-            if (contentBundle != null)
-            {
-                TestContext.Out.WriteLine($"Content Bundle: {contentBundle.DisplayName}");
-                TestContext.Out.WriteLine($"Type: {contentBundle.Type}");
-                TestContext.Out.WriteLine($"ScriptPath: {contentBundle.ScriptPath ?? "None"}");
-                TestContext.Out.WriteLine($"ConfigScriptPath: {contentBundle.ConfigScriptPath ?? "None"}");
+            Assert.IsNotNull(contentBundle, "Test Content Bundle should be built for a Revit year after its families");
+            TestContext.Out.WriteLine($"Content Bundle: {contentBundle.DisplayName}");
+            TestContext.Out.WriteLine($"Type: {contentBundle.Type}");
+            TestContext.Out.WriteLine($"ScriptPath: {contentBundle.ScriptPath ?? "None"}");
+            TestContext.Out.WriteLine($"ConfigScriptPath: {contentBundle.ConfigScriptPath ?? "None"}");
 
-                Assert.AreEqual(CommandComponentType.ContentButton, contentBundle.Type);
-                Assert.IsNotNull(contentBundle.ScriptPath, "Content bundle should have ScriptPath set to RFA file");
-                Assert.IsTrue(contentBundle.ScriptPath.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase),
-                    "ScriptPath should point to .rfa file");
-            }
+            Assert.AreEqual(CommandComponentType.ContentButton, contentBundle.Type);
+            Assert.IsNotNull(contentBundle.ScriptPath, "Content bundle should have ScriptPath set to RFA file");
+            Assert.IsTrue(contentBundle.ScriptPath.EndsWith("North Symbol_content_2020.rfa", StringComparison.OrdinalIgnoreCase),
+                "ScriptPath should point to the latest family saved before the running Revit year");
 
             // Find "Test Content Bundle - rfa in same folder and specified in bundle"
             var contentBundleInFolder = FindComponentRecursively(devToolsExt, "TestContentBundle-rfainsamefolderandspecifiedinbundle");

@@ -128,15 +128,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 }
 
                 var launch = new PyRevitLaunch(directory, product, clone, engine, configRoot, agentEnabled, agentConfigFile);
-                RevitAddons.CreateManifestFile(
-                    revitYear,
-                    Path.GetFileName(launch.ManifestFile),
-                    PyRevitConsts.AddinName,
-                    engine.AssemblyPath,
-                    PyRevitConsts.AddinId,
-                    PyRevitConsts.AddinClassName,
-                    PyRevitConsts.VendorId,
-                    addinPath: directory);
+                engine.WriteLoaderManifest(revitYear, directory);
                 File.WriteAllText(launch.JournalFile, BuildJournal(modelPath));
                 return launch;
             }

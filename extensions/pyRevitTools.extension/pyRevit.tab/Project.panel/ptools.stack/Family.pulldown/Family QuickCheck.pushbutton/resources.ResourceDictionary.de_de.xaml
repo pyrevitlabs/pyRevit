@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_title">Zu prüfende Familien auswählen</sys:String>
+    <sys:String x:Key="select_button">Prüfen</sys:String>
+    <sys:String x:Key="no_families">Dieses Modell enthält keine bearbeitbaren Familien zum Prüfen.</sys:String>
+    <sys:String x:Key="window_title">Familien Schnell-Check ({} Fehler, {} Warnungen)</sys:String>
+    <sys:String x:Key="summary_checked">{} Familien geprüft.</sys:String>
+    <sys:String x:Key="summary_errors">{} Familien konnten nicht geöffnet werden und sind möglicherweise beschädigt.</sys:String>
+    <sys:String x:Key="summary_warnings">{} Familien haben insgesamt {} Warnungen ausgelöst.</sys:String>
+    <sys:String x:Key="summary_ok">Fertig. Keine Fehler gefunden.</sys:String>
+</ResourceDictionary>

@@ -15,6 +15,7 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'dev/pyRevitLabs/tests/pyRevitCLI.Tests/Goldens/mcp-legacy-2025-06-18.jsonl'
 
 permissions:
   contents: read

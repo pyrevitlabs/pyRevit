@@ -1,0 +1,353 @@
+using System.Net;
+using LibGit2Sharp;
+using pyRevitLabs.Common;
+
+namespace pyRevitLabs.Common.Tests {
+    /// <summary>
+    /// Covers <see cref="GitInstaller.CheckForUpdates"/>, which backs <c>pyrevit extensions update --check</c>,
+    /// and the <see cref="GitInstaller.ForcedUpdate"/> that follows it.
+    /// </summary>
+    /// <remarks>
+    /// Each test clones a local "upstream" repository, so the fetch runs against a real remote without a network.
+    /// </remarks>
+    [TestFixture]
+    [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+    [Category("HostFree")]
+    [Category("Integration")]
+    public class GitUpdateCheckTests {
+        private readonly string rootPath = Path.Combine(Path.GetTempPath(), "gitUpdateCheck_" + Guid.NewGuid().ToString("N"));
+        private string upstreamPath = null!;
+        private string clonePath = null!;
+        private string branchName = null!;
+
+        [SetUp]
+        public void CreateUpstreamAndClone() {
+            upstreamPath = Path.Combine(rootPath, "upstream");
+            clonePath = Path.Combine(rootPath, "clone");
+            Repository.Init(upstreamPath);
+            using (var upstream = new Repository(upstreamPath)) {
+                CommitFile(upstream, "first");
+                branchName = upstream.Head.FriendlyName;
+            }
+            Repository.Clone(upstreamPath, clonePath);
+        }
+
+        [TearDown]
+        public void DeleteRepositories() => DeleteDirectory(rootPath);
+
+        private static void DeleteDirectory(string path) {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            DeleteDirectoryWithoutFinalizing(path);
+        }
+
+        private static void DeleteDirectoryWithoutFinalizing(string path) {
+            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(path, true);
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteHasNothingNew_ReportsUpToDate() {
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.BehindBy, Is.EqualTo(0));
+            Assert.That(result.AheadBy, Is.EqualTo(0));
+            Assert.That(result.UpdateAvailable, Is.False);
+            Assert.That(result.TrackedBranch, Is.EqualTo("origin/" + branchName));
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteHasNewCommits_CountsThem() {
+            CommitToUpstream("second", "third", "fourth");
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.BehindBy, Is.EqualTo(3));
+            Assert.That(result.AheadBy, Is.EqualTo(0));
+            Assert.That(result.UpdateAvailable, Is.True);
+            Assert.That(result.Branch, Is.EqualTo(branchName));
+        }
+
+        [Test]
+        public void CheckForUpdates_DoesNotChangeTheCheckedOutFiles() {
+            string headBefore = GitInstaller.GetHeadCommit(clonePath)!;
+            CommitToUpstream("second");
+
+            GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(GitInstaller.GetHeadCommit(clonePath), Is.EqualTo(headBefore));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.False);
+        }
+
+        [Test]
+        public void CheckForUpdates_AfterAnUpdate_ReportsUpToDate() {
+            CommitToUpstream("second");
+            GitInstaller.CheckForUpdates(clonePath, null);
+
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(GitInstaller.CheckForUpdates(clonePath, null).BehindBy, Is.EqualTo(0));
+        }
+
+        /// <summary>An update leaves no file of the clone open, so the clone can be deleted right away (PB-262).</summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_ReleasesTheFilesOfTheClone() {
+            CommitToUpstream("second");
+
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
+        }
+
+        [Test]
+        public void CheckForUpdates_WithLocalCommits_CountsThemAsAhead() {
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "local");
+            CommitToUpstream("second");
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.BehindBy, Is.EqualTo(1));
+            Assert.That(result.AheadBy, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CheckForUpdates_OnADetachedHead_Throws() {
+            using (var clone = new Repository(clonePath))
+                Commands.Checkout(clone, clone.Head.Tip);
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("tracks a remote branch"));
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteIsGone_Throws() {
+            DeleteDirectory(upstreamPath);
+
+            Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteHistoryWasReplaced_ReportsItAsBehind() {
+            using (var upstream = new Repository(upstreamPath)) {
+                var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
+                var unrelated = upstream.ObjectDatabase.CreateCommit(
+                    author, author, "unrelated", upstream.Head.Tip.Tree, Array.Empty<Commit>(), false);
+                upstream.Refs.UpdateTarget(upstream.Refs["refs/heads/" + branchName], unrelated.Id);
+            }
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.UpdateAvailable, Is.True);
+            Assert.That((result.BehindBy, result.AheadBy), Is.EqualTo((1, 1)));
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheRemoteTrackingRefIsMissing_FetchesItAndReports() {
+            using (var clone = new Repository(clonePath))
+                clone.Refs.Remove("refs/remotes/origin/" + branchName);
+            CommitToUpstream("second");
+
+            var result = GitInstaller.CheckForUpdates(clonePath, null);
+
+            Assert.That(result.BehindBy, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HasConfiguredUpstream_WhenTheRemoteTrackingRefIsMissing_ReturnsTrue() {
+            using (var clone = new Repository(clonePath))
+                clone.Refs.Remove("refs/remotes/origin/" + branchName);
+
+            Assert.That(GitInstaller.HasConfiguredUpstream(clonePath), Is.True);
+        }
+
+        [Test]
+        public void HasConfiguredUpstream_OnADetachedHead_ReturnsFalse() {
+            using (var clone = new Repository(clonePath))
+                Commands.Checkout(clone, clone.Head.Tip);
+
+            Assert.That(GitInstaller.HasConfiguredUpstream(clonePath), Is.False);
+        }
+
+        [Test]
+        public void CheckForUpdates_WhenTheTrackedRemoteBranchWasDeleted_Throws() {
+            using (var upstream = new Repository(upstreamPath))
+                upstream.CreateBranch("feature");
+            using (var clone = new Repository(clonePath)) {
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+                var feature = clone.CreateBranch("feature", clone.Branches["origin/feature"].Tip);
+                clone.Branches.Update(feature, branch => branch.Remote = "origin",
+                                      branch => branch.UpstreamBranch = "refs/heads/feature");
+                Commands.Checkout(clone, feature);
+            }
+            using (var upstream = new Repository(upstreamPath))
+                upstream.Branches.Remove("feature");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("no longer exists"));
+        }
+
+        [TestCase("https://example.com/org/tool.git", "https://example.com/org/tool.git/info/refs", true)]
+        [TestCase("https://example.com/org/tool.git", "https://EXAMPLE.com/other/path", true)]
+        [TestCase("https://user:token@example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("http://example.com/org/tool.git", "https://example.com/org/tool.git", true)]
+        [TestCase("https://example.com/org/tool.git", "http://example.com/org/tool.git", false)]
+        [TestCase("https://example.com/org/tool.git", "https://evil.example.net/org/tool.git", false)]
+        [TestCase("https://example.com/org/tool.git", "https://example.com:8443/org/tool.git", false)]
+        [TestCase("git@example.com:org/tool.git", "https://other.example.net/x", true)]
+        public void IsSameAuthority_ComparesHostAndPort(string remoteUrl, string requestUrl, bool expected) {
+            Assert.That(GitInstaller.IsSameAuthority(remoteUrl, requestUrl), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void CredentialsFor_ForTheHostOfTheRemote_ReturnsTheCredentials() {
+            var handler = GitInstaller.CredentialsFor(
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }, "https://example.com/org/tool.git");
+
+            var credentials = (UsernamePasswordCredentials)handler("https://example.com/org/tool.git", null, SupportedCredentialTypes.UsernamePassword);
+
+            Assert.That(credentials.Password, Is.EqualTo("secret"));
+        }
+
+        [Test]
+        public void CredentialsFor_ForAnotherHost_ThrowsWithoutSendingTheCredentials() {
+            var handler = GitInstaller.CredentialsFor(
+                new GitInstallerAccessTokenCredentials { AccessToken = "secret" }, "https://example.com/org/tool.git");
+
+            var error = Assert.Throws<PyRevitException>(
+                () => handler("https://evil.example.net/org/tool.git", null, SupportedCredentialTypes.UsernamePassword));
+
+            Assert.That(error!.Message, Does.Contain("evil.example.net").And.Not.Contain("secret"));
+        }
+
+        /// <summary>A 401 in the repository name does not turn the redirect error into "access denied" (#4555).</summary>
+        [Category("Regression")]
+        [TestCase("tool")]
+        [TestCase("tool401")]
+        public void CheckForUpdates_WhenTheRemoteRedirectsToAnotherHost_FailsWithoutSendingTheCredentials(string repoName) {
+            using var redirecting = new HttpListener();
+            using var challenging = new HttpListener();
+            var redirectingPort = StartOnFreePort(redirecting, "127.0.0.1");
+            var challengingPort = StartOnFreePort(challenging, "localhost");
+            var authorizationHeaders = new List<string?>();
+            Serve(redirecting, context => {
+                context.Response.StatusCode = 302;
+                context.Response.RedirectLocation = $"http://localhost:{challengingPort}" + context.Request.Url!.PathAndQuery;
+            });
+            Serve(challenging, context => {
+                lock (authorizationHeaders)
+                    authorizationHeaders.Add(context.Request.Headers["Authorization"]);
+                context.Response.StatusCode = 401;
+                context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
+            });
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{redirectingPort}/{repoName}.git");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(
+                clonePath, new GitInstallerAccessTokenCredentials { AccessToken = "secret" }));
+
+            Assert.That(error!.Message, Does.Contain("localhost").And.Not.Contain("secret"));
+            lock (authorizationHeaders)
+                Assert.That(authorizationHeaders, Is.Not.Empty.And.All.Null);
+        }
+
+        /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
+        [TestCase("project401")]
+        [TestCase("authentication required")]
+        [Category("Regression")]
+        public void Clone_IntoAnOccupiedFolderNamedLikeALoginError_ReportsTheFolderInsteadOfAccessDenied(string folderName) {
+            var occupied = Path.Combine(rootPath, folderName);
+            Directory.CreateDirectory(occupied);
+            File.WriteAllText(Path.Combine(occupied, "existing.txt"), "existing");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.Clone(upstreamPath, branchName, occupied, null));
+
+            Assert.That(error!.Message, Does.Contain(folderName).And.Not.Contain("Access denied"));
+        }
+
+        /// <summary>A server that answers 401 is reported as "access denied" by clone and update checks (#4555).</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Regression")]
+        public void CloneAndCheckForUpdates_WhenTheServerAnswers401_ReportAccessDenied(bool withCredentials) {
+            using var challenging = new HttpListener();
+            var url = $"http://127.0.0.1:{StartOnFreePort(challenging, "127.0.0.1")}/tool.git";
+            Serve(challenging, context => {
+                context.Response.StatusCode = 401;
+                context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
+            });
+            using (var clone = new Repository(clonePath))
+                clone.Config.Set("remote.origin.url", url);
+            var credentials = withCredentials ? new GitInstallerAccessTokenCredentials { AccessToken = "secret" } : null;
+
+            var cloneError = Assert.Throws<PyRevitException>(
+                () => GitInstaller.Clone(url, branchName, Path.Combine(rootPath, "new"), credentials));
+            var checkError = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, credentials));
+
+            Assert.That(cloneError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
+            Assert.That(checkError!.Message, Does.StartWith("Access denied").And.Not.Contain("secret"));
+        }
+
+        /// <summary>A proxy that asks for a login is not reported as "access denied to the repository" (#4555).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckForUpdates_WhenTheProxyAsksForALogin_ReportsTheProxy() {
+            using var proxy = new HttpListener();
+            var proxyPort = StartOnFreePort(proxy, "127.0.0.1");
+            Serve(proxy, context => {
+                context.Response.StatusCode = 407;
+                context.Response.AddHeader("Proxy-Authenticate", "Basic realm=\"proxy\"");
+            });
+            using (var clone = new Repository(clonePath)) {
+                clone.Config.Set("http.proxy", $"http://127.0.0.1:{proxyPort}");
+                clone.Config.Set("remote.origin.url", $"http://127.0.0.1:{proxyPort}/tool.git");
+            }
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.CheckForUpdates(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("proxy").And.Not.Contain("Access denied"));
+        }
+
+        private static int StartOnFreePort(HttpListener listener, string host) {
+            var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            listener.Prefixes.Add($"http://{host}:{port}/");
+            listener.Start();
+            return port;
+        }
+
+        private static void Serve(HttpListener listener, Action<HttpListenerContext> respond) {
+            Task.Run(() => {
+                while (listener.IsListening) {
+                    try {
+                        var context = listener.GetContext();
+                        respond(context);
+                        context.Response.Close();
+                    }
+                    catch (Exception) {
+                        return;
+                    }
+                }
+            });
+        }
+
+        private void CommitToUpstream(params string[] names) {
+            using var upstream = new Repository(upstreamPath);
+            foreach (var name in names)
+                CommitFile(upstream, name);
+        }
+
+        private static Commit CommitFile(Repository repo, string name) {
+            File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, name + ".txt"), name);
+            Commands.Stage(repo, name + ".txt");
+            var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
+            return repo.Commit(name, author, author);
+        }
+    }
+}

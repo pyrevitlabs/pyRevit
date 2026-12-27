@@ -37,6 +37,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void AKeyFromAnEarlierProcessNamesNothing() {
+            var document = new Document { PathName = "C:\\models\\tower.rvt" };
+            var earlierProcess = new AgentDocumentKeys();
+            var keptByTheAgent = earlierProcess.KeyOf(document);
+
+            keys.KeyOf(new Document { PathName = "C:\\models\\annex.rvt" });
+
+            Assert.NotEqual(keptByTheAgent, keys.KeyOf(document));
+            Assert.Null(keys.Find(keptByTheAgent));
+        }
+
+        [Fact]
         public void AKeyNoDocumentWasGivenNamesNothing() {
             keys.KeyOf(new Document());
 

@@ -3,16 +3,15 @@
 
 import random
 
-from pyrevit import revit, script
-from pyrevit.revit import Transaction
-from pyrevit import DB
+from pyrevit import script
+from pyrevit import revit, DB
 
 import famslide_paramutils
 
 logger = script.get_logger()
 
 
-def shuffle_parameter_values(doc, family_manager, rows):
+def shuffle_parameter_values(doc, family_manager, rows, transaction_name):
     """Randomize every editable numeric/Yes-No parameter within its
     default slider range. Intentionally does NOT touch formula-driven
     or read-only parameters.
@@ -23,15 +22,16 @@ def shuffle_parameter_values(doc, family_manager, rows):
     consistent with what their slider would show.
 
     Caller is responsible for confirming with the user first - this
-    is destructive and cannot be limited to a subset from here.
+    is destructive and cannot be limited to a subset from here. The
+    whole shuffle is one transaction named `transaction_name`.
     """
     current_type = family_manager.CurrentType
-    with Transaction("FamSlide: Shuffle Parameter Values", doc=doc):
+    with revit.Transaction(transaction_name, doc=doc):
         for row in rows:
             if not row.is_editable:
                 continue
             if row.group == "yesno":
-                family_manager.Set(row.param, int(random.randint(0, 1)))
+                family_manager.Set(row.param, random.randint(0, 1))
             elif row.storage_type == DB.StorageType.Double:
                 lo, hi = famslide_paramutils.default_range(
                     row, current_type.AsDouble(row.param)
@@ -45,16 +45,17 @@ def shuffle_parameter_values(doc, family_manager, rows):
     revit.uidoc.RefreshActiveView()
 
 
-def delete_unused_parameters(doc, family_manager, rows):
+def delete_unused_parameters(doc, family_manager, rows, transaction_name):
     """Remove every family parameter flagged as NOT `in_use` (per the
     heuristic in paramutils._scan_in_use) and not driving/driven by a
     formula, since those are much likelier to actually be safe to
     remove. Built-in parameters are never removable via the API and
     are skipped automatically.
 
-    Caller is responsible for confirming with the user first.
+    Caller is responsible for confirming with the user first. All
+    removals are one transaction named `transaction_name`.
     """
-    with Transaction("FamSlide: Delete Unused Parameters", doc=doc):
+    with revit.Transaction(transaction_name, doc=doc):
         for row in rows:
             if row.is_builtin:
                 continue

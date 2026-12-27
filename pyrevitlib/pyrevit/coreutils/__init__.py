@@ -1691,15 +1691,26 @@ def get_integer_length(number):
 
 
 def get_my_ip():
-    """Return local ip address of this machine.
+    """Return the local IPv4 address of this machine.
 
     Note:
-        socket is imported here so that a session that never asks for the
-        address does not pay to import it.
-    """
-    import socket
+        The lookup passes an empty name instead of the computer name: a name
+        made only of digits is read as an address literal, which fails on
+        IronPython and returns a wrong address from .NET.
 
-    return socket.gethostbyname(socket.gethostname())
+    Returns:
+        (str): First local IPv4 address, or "127.0.0.1" if none resolves.
+    """
+    from System.Net import Dns
+    from System.Net.Sockets import AddressFamily, SocketException
+
+    try:
+        for address in Dns.GetHostAddresses(""):
+            if address.AddressFamily == AddressFamily.InterNetwork:
+                return str(address)
+    except SocketException:
+        pass
+    return "127.0.0.1"
 
 
 def unique_name(base_name, existing_names):

@@ -42,7 +42,7 @@ namespace pyRevitLabs.Common {
         public const string ReleasesUrl = SourceRepoUrl + "/releases";
 
         public const string LicenseUrl = SourceRepoUrl + "/blob/master/LICENSE.txt";
-        public const string CreditsUrl = "credits" + RouterUrl;
+        public const string CreditsUrl = DocsUrl + "CREDITS/";
 
         // repo
         public const string DefaultGitDirName = ".git";

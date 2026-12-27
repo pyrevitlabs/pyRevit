@@ -9,42 +9,42 @@ title:
   pt_br: Obter Caminho do Central ●
 tooltip:
   en_us: |-
-    Print the central model path for workshared models or the local model path.
+    Print the path of the central model of a workshared model, or the file path of any other model or family, in the output window.
 
     Shift-click:
-    Open the model file in Explorer, or open the cloud model project page.
+    Show the model file in File Explorer, or open the project page in Autodesk Docs for a workshared cloud model.
   ko: |-
-    작업 공유 모델의 중앙 모델 경로 또는 로컬 모델 경로를 출력합니다.
+    작업 공유 모델의 중앙 모델 경로 또는 다른 모델이나 패밀리의 파일 경로를 출력 창에 표시합니다.
 
     Shift 키를 누르고 클릭:
-    모델 파일을 파일 탐색기에서 열거나 클라우드 모델의 프로젝트 페이지를 엽니다.
+    모델 파일을 파일 탐색기에서 표시하거나, 작업 공유 클라우드 모델의 경우 Autodesk Docs 프로젝트 페이지를 엽니다.
   fr_fr: |-
-    Afficher le chemin complet du modèle central (partagé) ou du modèle local.
+    Afficher dans la fenêtre de sortie le chemin du modèle central d'un modèle partagé, ou le chemin de fichier de tout autre modèle ou famille.
 
     Maj+clic :
-    Ouvrir le fichier modèle dans l'Explorateur, ou ouvrir la page projet BIM360/ACC/Forma Docs pour les modèles cloud.
+    Afficher le fichier du modèle dans l'Explorateur de fichiers, ou ouvrir la page du projet dans Autodesk Docs pour un modèle cloud partagé.
   ru: |-
-    Выводит полный путь к центральной (совместный доступ) или локальной модели.
+    Выводит в окно вывода путь к файлу-хранилищу модели с совместной работой или путь к файлу любой другой модели или семейства.
 
     Shift + Щелчок:
-    Открывает файл модели в Проводнике или страницу проекта BIM360/ACC/Forma Docs для облачных моделей.
-  chinese_s: "打印中心模型（工作共享）或本地模型的完整路径。
+    Показывает файл модели в Проводнике или открывает страницу проекта в Autodesk Docs для облачной модели с совместной работой.
+  chinese_s: |-
+    在输出窗口中显示工作共享模型的中心模型路径，或其他任何模型或族的文件路径。
 
     按住 Shift 键单击：
-
-    在资源管理器中打开模型文件，或为云模型打开 BIM360/ACC/Forma Docs 项目页面。"
+    在文件资源管理器中显示模型文件；对于工作共享的云模型，则在 Autodesk Docs 中打开项目页面。
   es_es: |-
-    Imprimir la ruta completa al modelo central (compartido) o al modelo local.
+    Mostrar en la ventana de salida la ruta del modelo central de un modelo de trabajo compartido, o la ruta del archivo de cualquier otro modelo o familia.
 
     Mayús-clic:
-    Abrir el archivo del modelo en el explorador, o abrir la página del proyecto BIM360/ACC/Forma Docs para modelos en la nube.
+    Mostrar el archivo del modelo en el Explorador de archivos, o abrir la página del proyecto en Autodesk Docs para un modelo en la nube de trabajo compartido.
   de_de: |-
-    Gibt den vollständigen Pfad zur Zentraldatei (Arbeitsteilung) oder lokalen Datei aus.
+    Den Pfad der Zentraldatei eines Modells mit Arbeitsteilung oder den Dateipfad jedes anderen Modells oder jeder Familie im Ausgabefenster ausgeben.
 
     Bei gedrückter Umschalttaste klicken:
-    Öffnet die Modelldatei im Explorer, oder öffnet die BIM360/ACC/Forma Docs Projektseite für Cloud-Modelle.
+    Die Modelldatei im Datei-Explorer anzeigen oder bei einem Cloud-Modell mit Arbeitsteilung die Projektseite in Autodesk Docs öffnen.
   pt_br: |-
-    Imprime o caminho completo para o modelo central (compartilhado) ou o modelo local.
+    Mostra na janela de saída o caminho do modelo central de um modelo compartilhado, ou o caminho do arquivo de qualquer outro modelo ou família.
 
     Clique mantendo a tecla Shift pressionada:
-    Abre o arquivo do modelo no Explorador, ou abre a página do projeto BIM360/ACC/Forma Docs para modelos na nuvem.
+    Mostra o arquivo do modelo no Explorador de Arquivos, ou abre a página do projeto no Autodesk Docs para um modelo compartilhado na nuvem.

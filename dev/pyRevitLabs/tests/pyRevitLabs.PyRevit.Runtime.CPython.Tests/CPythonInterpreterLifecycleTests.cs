@@ -150,6 +150,20 @@ public class CPythonInterpreterLifecycleTests {
     }
 
     /// <summary>
+    /// When <c>PythonEngine.Initialize</c> is cut short after the runtime is marked initialized,
+    /// the <c>clr</c> module never receives <c>_available_namespaces</c> and every CLR namespace
+    /// import fails (pyRevit#4110). <c>CPythonEngine</c> repairs it with
+    /// <c>clr.AddReference</c>, so pythonnet must keep re-running that sync on every call.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void ClrAddReference_RestoresTheNamespaceSyncAPartialInitSkipped() {
+        string? record = InterpreterLifecycleProbe.Record.ClrModuleResync;
+
+        Assert.Equal("AttributeError|True|Timer", record);
+    }
+
+    /// <summary>
     /// <c>CPythonEngine.Start</c> must only assign <c>Runtime.PythonDLL</c> while the runtime is
     /// down, because pythonnet rejects the assignment afterwards. Hoisting those initialize-only
     /// settings back out of the guard would make the first CPython command after a Reload fail with

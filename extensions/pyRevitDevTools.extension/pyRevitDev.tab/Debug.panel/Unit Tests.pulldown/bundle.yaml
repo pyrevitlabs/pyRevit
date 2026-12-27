@@ -40,3 +40,4 @@ layout:
   - Test Project Parameters
   - Create View Helpers Tests
   - Ribbon Control Id Tests
+  - Reload GC Tests

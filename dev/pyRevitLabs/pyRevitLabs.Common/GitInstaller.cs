@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using LibGit2Sharp;
+using LibGit2Sharp.Handlers;
 using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.NLog;
 
@@ -29,6 +30,32 @@ namespace pyRevitLabs.Common {
         NonFastForward,
         FastForward,
         UpToDate,
+    }
+
+    /// <summary>
+    /// How far a clone is from the remote branch it tracks, as measured by <see cref="GitInstaller.CheckForUpdates"/>.
+    /// </summary>
+    public sealed class UpdateCheckResult {
+        public UpdateCheckResult(string branch, string trackedBranch, int behindBy, int aheadBy) {
+            Branch = branch;
+            TrackedBranch = trackedBranch;
+            BehindBy = behindBy;
+            AheadBy = aheadBy;
+        }
+
+        /// <summary>The checked-out local branch.</summary>
+        public string Branch { get; }
+
+        /// <summary>The remote branch it tracks, such as <c>origin/main</c>.</summary>
+        public string TrackedBranch { get; }
+
+        /// <summary>Commits on the remote branch that the local branch does not have.</summary>
+        public int BehindBy { get; }
+
+        /// <summary>Commits on the local branch that the remote branch does not have.</summary>
+        public int AheadBy { get; }
+
+        public bool UpdateAvailable => BehindBy > 0;
     }
 
     public abstract class GitInstallerCredentials {
@@ -92,7 +119,7 @@ namespace pyRevitLabs.Common {
             catch (Exception ex) {
                 // .Clone method does not return any specific exceptions for authentication failures
                 // so let's translate the cryptic exception messages to something meaninful for the user
-                if (ex.Message.Contains("401") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --username and --password");
                 // otherwise, wrap and return the original message
                 else
@@ -137,48 +164,108 @@ namespace pyRevitLabs.Common {
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
-                var repo = new Repository(repoPath);
-                var options = new PullOptions();
-                var fetchOpts = new FetchOptions();
+                using (var repo = new Repository(repoPath)) {
+                    var options = new PullOptions();
+                    var fetchOpts = new FetchOptions();
 
-                // add username and password to clone options, if provided by user
-                if (creds is GitInstallerCredentials && creds.IsValid())
-                    fetchOpts.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                    // add username and password to clone options, if provided by user
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
-                options.FetchOptions = fetchOpts;
+                    options.FetchOptions = fetchOpts;
 
-                // before updating, let's first
-                // forced checkout to overwrite possible local changes
-                // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
-                var checkoutOptions = new CheckoutOptions();
-                checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
-                Commands.Checkout(repo, repo.Head, checkoutOptions);
+                    // before updating, let's first
+                    // forced checkout to overwrite possible local changes
+                    // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
+                    var checkoutOptions = new CheckoutOptions();
+                    checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
+                    Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                // now let's pull from the tracked remote
-                var res = Commands.Pull(repo,
-                                        new Signature("GitInstaller",
-                                                      commiterEmail,
-                                                      new DateTimeOffset(DateTime.Now)),
-                                        options);
+                    // now let's pull from the tracked remote
+                    var res = Commands.Pull(repo,
+                                            new Signature("GitInstaller",
+                                                          commiterEmail,
+                                                          new DateTimeOffset(DateTime.Now)),
+                                            options);
 
-                // process the results and let user know
-                if (res.Status == MergeStatus.FastForward) {
-                    logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.FastForward;
+                    // process the results and let user know
+                    if (res.Status == MergeStatus.FastForward) {
+                        logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.FastForward;
+                    }
+                    else if (res.Status == MergeStatus.NonFastForward) {
+                        logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.NonFastForward;
+                    }
+                    else if (res.Status == MergeStatus.Conflicts) {
+                        logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
+                        return UpdateStatus.Conflicts;
+                    }
+
+                    logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
+                    return UpdateStatus.UpToDate;
                 }
-                else if (res.Status == MergeStatus.NonFastForward) {
-                    logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.NonFastForward;
-                }
-                else if (res.Status == MergeStatus.Conflicts) {
-                    logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                    return UpdateStatus.Conflicts;
-                }
-
-                logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
-                return UpdateStatus.UpToDate;
             }
             catch (Exception ex) {
+                throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        /// <summary>
+        /// Fetches from the remote of the checked-out branch and reports how many commits the branch is behind or
+        /// ahead of its tracking branch.
+        /// </summary>
+        /// <remarks>
+        /// The fetch downloads new commits into the repository and moves the remote-tracking refs, but leaves the
+        /// checked-out branch, the index and the working tree as they are, so a following
+        /// <see cref="ForcedUpdate"/> finds them already downloaded. It prunes remote-tracking refs the remote no
+        /// longer has, so a deleted remote branch is reported instead of read from its stale ref.
+        /// <para>
+        /// Credentials are only handed to the host of the remote. A redirect to another host that asks for
+        /// credentials fails the fetch without sending them.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// HEAD is detached or the branch has no remote tracking branch, so there is nothing to compare against;
+        /// the remote could not be reached; or the credentials were refused.
+        /// </exception>
+        public static UpdateCheckResult CheckForUpdates(string repoPath, GitInstallerCredentials creds) {
+            logger.Debug("Checking repo \"{0}\" for updates...", repoPath);
+            try {
+                using (var repo = new Repository(repoPath)) {
+                    var head = repo.Head;
+                    if (!TryGetUpstreamRemote(repo, out var remote))
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to compare against.",
+                            repoPath));
+
+                    var fetchOpts = new FetchOptions { Prune = true };
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
+
+                    Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
+
+                    var branch = repo.Branches[head.FriendlyName];
+                    var trackedTip = branch.TrackedBranch?.Tip;
+                    if (trackedTip is null)
+                        throw new PyRevitException(string.Format(
+                            "The remote branch \"{0}\" of \"{1}\" no longer exists.",
+                            head.UpstreamBranchCanonicalName, repoPath));
+
+                    var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
+                    return new UpdateCheckResult(
+                        branch.FriendlyName,
+                        branch.TrackedBranch.FriendlyName,
+                        divergence.BehindBy ?? 0,
+                        divergence.AheadBy ?? 0);
+                }
+            }
+            catch (PyRevitException) {
+                throw;
+            }
+            catch (Exception ex) {
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
+                    throw new PyRevitException("Access denied to the repository. Try providing --token, or --username and --password", ex);
                 throw new PyRevitException(ex.Message, ex);
             }
         }
@@ -415,6 +502,86 @@ namespace pyRevitLabs.Common {
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Tells whether the checked-out branch has an upstream branch configured on a remote, whether or not its
+        /// remote-tracking ref has been fetched yet.
+        /// </summary>
+        /// <returns>False when the folder is not a repository, HEAD is detached, or the branch tracks nothing on a remote.</returns>
+        public static bool HasConfiguredUpstream(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return TryGetUpstreamRemote(repo, out _);
+        }
+
+        private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
+            remote = null;
+            var head = repo.Head;
+            if (repo.Info.IsHeadDetached
+                || string.IsNullOrEmpty(head.RemoteName)
+                || string.IsNullOrEmpty(head.UpstreamBranchCanonicalName))
+                return false;
+
+            remote = repo.Network.Remotes[head.RemoteName];
+            return remote != null;
+        }
+
+        private static string GetFetchRemoteUrl(Repository repo) {
+            string remoteName = repo.Head?.RemoteName;
+            return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+        }
+
+        /// <summary>
+        /// Builds the credentials callback of a fetch, which answers only for the host of the remote.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// Thrown from the callback when the server asks for credentials for another host, as after a redirect.
+        /// </exception>
+        internal static CredentialsHandler CredentialsFor(GitInstallerCredentials creds, string remoteUrl) {
+            return (requestUrl, _usernameFromUrl, _credTypes) => {
+                if (!IsSameAuthority(remoteUrl, requestUrl))
+                    throw new PyRevitException(string.Format(
+                        "The server asked for credentials for \"{0}\", which is not the host of the remote \"{1}\". "
+                        + "The credentials were not sent.",
+                        requestUrl.RedactUrlCredentials(), remoteUrl.RedactUrlCredentials()));
+                return creds.GetCredentials();
+            };
+        }
+
+        /// <summary>
+        /// Tells whether credentials meant for <paramref name="remoteUrl"/> may be sent to <paramref name="requestUrl"/>:
+        /// the same host and port, or the same host upgraded from http to https.
+        /// </summary>
+        /// <remarks>A remote that is not an absolute url, such as an scp-style address, is not compared.</remarks>
+        internal static bool IsSameAuthority(string remoteUrl, string requestUrl) {
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote)
+                || !Uri.TryCreate(requestUrl, UriKind.Absolute, out var request))
+                return true;
+
+            if (!string.Equals(remote.Host, request.Host, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (remote.Scheme == request.Scheme)
+                return remote.Port == request.Port;
+            return remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps;
+        }
+
+        /// <summary>
+        /// Reads the url of the remote that the checked-out branch fetches from, which is the one an update talks to.
+        /// </summary>
+        /// <returns>
+        /// The remote url, or null when the folder is not a valid repository or the branch has no remote of its own.
+        /// </returns>
+        public static string GetTrackingRemoteUrl(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return null;
+
+            using (var repo = new Repository(repoPath)) {
+                string remoteName = repo.Head?.RemoteName;
+                return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+            }
         }
 
         /// <summary>

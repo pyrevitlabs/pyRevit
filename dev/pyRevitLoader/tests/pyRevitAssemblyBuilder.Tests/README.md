@@ -29,8 +29,9 @@ CI never runs fixtures tagged `Revit`.
 | Fixture | Needs | Covers |
 |---|---|---|
 | `CheckBoxBuilderAdWindowsTests` | `AdWindows.dll` from an installed Revit; Revit does not run | `.checkbox` controls and stacks: ids returned to the UI manager, reuse on reload, row breaks, rows past the third and removed rows hidden |
+| `RibbonNamingAdWindowsTests` | `AdWindows.dll` from an installed Revit; Revit does not run | Panel lookup by the name in the panel id before the displayed title, and the tab title rule of `TabBuilder.ShouldApplyTitle` |
 
-`CheckBoxBuilderAdWindowsTests` loads `AdWindows.dll` from the newest `C:\Program Files\Autodesk\Revit 20xx` folder whose AdWindows targets the runtime the tests run on: Revit 2021 to 2024 for `net48`, Revit 2025 or later for `net8.0-windows`. When no installed Revit fits, the fixture is reported as skipped with the reason. Each test writes the `AdWindows.dll` path and the runtime to its output; add `--logger trx` to keep them with the results.
+`CheckBoxBuilderAdWindowsTests` and `RibbonNamingAdWindowsTests` load `AdWindows.dll` from the newest `C:\Program Files\Autodesk\Revit 20xx` folder whose AdWindows targets the runtime the tests run on: Revit 2021 to 2024 for `net48`, Revit 2025 or later for `net8.0-windows`. When no installed Revit fits, the fixture is reported as skipped with the reason. Each test writes the `AdWindows.dll` path and the runtime to its output; add `--logger trx` to keep them with the results.
 
 ```powershell
 dotnet test dev/pyRevitLoader/tests/pyRevitAssemblyBuilder.Tests/pyRevitAssemblyBuilder.Tests.csproj -f net48 --filter TestCategory=Revit

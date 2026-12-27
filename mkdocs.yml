@@ -54,6 +54,7 @@ watch:
   - pyRevitfile
   - dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt
   - dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs
+  - dev/pyRevitLabs/tests/pyRevitCLI.Tests/Goldens/mcp-legacy-2025-06-18.jsonl
 
 validation:
   links:
@@ -133,6 +134,10 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
+    - Wipe Model Components: tools/wipe-model-components.md
+    - FamSlide: tools/famslide.md
+    - Load and Save Families: tools/load-and-save-families.md
+    - Export and Import Family Config: tools/family-config.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md
@@ -140,6 +145,7 @@ nav:
     - Sessions and the agent panel: agents/sessions.md
     - Approval and policy: agents/approval.md
     - MCP tools: agents/tools.md
+    - MCP tool reference: agents/tool-reference.md
     - Scripts for agents: agents/scripts.md
     - Skills: agents/skills.md
     - Run records and the recorder: agents/records.md
@@ -240,6 +246,7 @@ nav:
     - Adding support for new Revit version: adding-revit-version.md
     - Translate pyRevit: contribute/translate.md
     - Documentation and tutorials: contribute/documentation.md
+    - Agent skill content: contribute/agent-skills.md
   - Help:
     - help/index.md
     - Installation issues: help/installation-issues.md

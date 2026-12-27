@@ -7,6 +7,42 @@ Everything below is also available in Revit under **pyRevit → Settings → Age
 the host is listening, and has one button per MCP client to register the server. The agent
 runtime is independent of the Routes server and doesn't need it enabled.
 
+The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
+Codex, Cursor, VS Code, opencode, GitHub Copilot), installs the skills for them in your user profile, and
+enables the agent host:
+
+```shell
+pyrevit agent setup
+```
+
+It prints one line per app and what to do next: reload pyRevit or restart Revit if setup just turned
+the agent host on (the host starts on the next pyRevit load), restart those apps, then ask the
+assistant about the open Revit model. Running it again leaves registrations and skills already in place alone,
+installs any missing skills and turns the agent host on if it is off, also with `--json`. An app
+that is not found is skipped; use `--client` to set one up anyway. An app already connected to a
+different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
+never overwritten, and the line for that app names it and the command that replaces it
+(`pyrevit agent skills install --scope=user --target=<claude|agents> --force`); `--force` on
+`agent setup` only replaces another install's registration. If an administrator locks the agent host
+setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
+alone when run from an elevated terminal, because that can change the machine-wide setting; run
+`pyrevit configs agent enable` on purpose there. `--json` prints no host note, so check it with
+`pyrevit configs agent`. If `CODEX_HOME` is set, setup reads Codex's registration from it, and
+writes the config file directly only when it is an absolute folder inside your profile; otherwise
+use the `codex` command line tool. A relative `CODEX_HOME` blocks Codex setup until you set an absolute
+folder or unset it.
+`CLAUDE_CONFIG_DIR` works the same way for Claude Code: an absolute folder is read for the existing
+registration, a relative one blocks Claude Code setup. Skills still go to `~/.claude/skills`, and
+the line for Claude Code says Claude Code may not read them while `CLAUDE_CONFIG_DIR` is set.
+Claude Code and the other apps are set up from a normal, non-elevated terminal.
+
+Cursor, VS Code and opencode read both skill folders, so they may list each skill twice when Claude
+Code is also set up. That is harmless.
+
+The steps below do the same by hand. They register the server but do not install skills; for that
+run `pyrevit agent skills install --scope=user --target=claude` for Claude Code, or
+`--target=agents` for Codex, Cursor, VS Code, opencode and GitHub Copilot.
+
 1. **Enable the agent host.** Run this with the `pyrevit.exe` of the clone you want the
    agent to use, then reload pyRevit or restart Revit.
 
@@ -23,11 +59,12 @@ runtime is independent of the Routes server and doesn't need it enabled.
     pyrevit mcp install cursor        # Cursor (~/.cursor/mcp.json)
     pyrevit mcp install vscode        # VS Code (user mcp.json)
     pyrevit mcp install opencode      # OpenCode (~/.config/opencode/opencode.json[c])
+    pyrevit mcp install copilot       # GitHub Copilot app and CLI (~/.copilot/mcp-config.json)
     ```
 
     Add `--project` to register for the current directory instead (Claude Code:
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
-    `opencode.json[c]`). Codex only supports user-level servers.
+    `opencode.json[c]`, GitHub Copilot: `.github/mcp.json`). Codex only supports user-level servers.
     A JSON config file that
     contains comments is never rewritten; the command prints the entry to add by hand.
 
@@ -52,6 +89,21 @@ runtime is independent of the Routes server and doesn't need it enabled.
     because adding the table by hand doesn't fix the encoding. The
     first edit saves the original file as `config.toml.pyrevit.bak` next to it, and later edits
     keep that first backup.
+
+    `copilot` registers one entry that the GitHub Copilot app and Copilot CLI share. Copilot in
+    VS Code is a separate client, `vscode`. The entry sets `timeout` to one hour, because
+    Copilot's tool timeout defaults to 30 seconds. `COPILOT_HOME` moves the user file: pyRevit
+    edits it there only when it is an absolute folder inside your profile, and a relative one
+    blocks the user-level registration. Copilot loads a project's servers only after you trust
+    the folder. It ignores `.github/mcp.json` when the same folder has a `.mcp.json`, such as the
+    one `pyrevit mcp install claude --project` writes, so the Copilot project install is refused
+    there and prints what to add to `.mcp.json` by hand. A `pyrevit` entry in `.mcp.json` also
+    wins over the user-level one, and without `timeout` it keeps the 30-second default.
+    `pyrevit mcp uninstall copilot --project` removes only the `.github/mcp.json` entry and fails
+    while `.mcp.json` lists `pyrevit`, so remove that one by hand.
+    `agent setup` counts Copilot as installed when it finds the desktop app or the `copilot`
+    command; the `copilot` launcher that VS Code puts on `PATH` doesn't count.
+
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the
     project. The check runs when the command starts and walks every folder above the target, so a
@@ -68,6 +120,7 @@ runtime is independent of the Routes server and doesn't need it enabled.
    Agents can read or change models only while a session is active, and only in its documents;
    **Add** next to another open document adds it later. When an agent asks for a session first,
    the panel opens with the agent's reason; click **Start** or **Decline**. See [Sessions and the agent panel](sessions.md#sessions-and-the-agent-panel).
+   On a dedicated agent machine, set `[agent] session_start` to `auto` so the first model request starts a session (see [Configuration](configuration.md)).
 5. **Check the connection:**
 
     ```shell
@@ -79,13 +132,6 @@ runtime is independent of the Routes server and doesn't need it enabled.
    show an approval prompt in Revit, with the changed elements selected and temporarily
    isolated in the active view. *Keep* commits them as one undo entry named
    `Agent: <title>`; *Discard* rolls them back.
-
-!!! note "Upgrading from an earlier build"
-
-    Agents need a session. Until the user starts one in the agent panel, model tools answer
-    `session_inactive`, and agents call `request_session` to ask for one. On a dedicated agent
-    machine, run `pyrevit configs agent sessionstart auto` and reload pyRevit: the first model
-    request then starts a session on every open document.
 
 To remove the server: `pyrevit mcp uninstall <client>`. `pyrevit mcp uninstall --all` removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with `--owned`, which

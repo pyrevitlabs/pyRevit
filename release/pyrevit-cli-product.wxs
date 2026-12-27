@@ -21,7 +21,7 @@
 
 		<!-- UI -->
 		<UIRef Id="WixUI_Minimal" />
-		<WixVariable Id="WixUILicenseRtf" Value="../LICENSE.rtf" />
+		<WixVariable Id="WixUILicenseRtf" Value="LICENSE.rtf" />
 		<WixVariable Id="WixUIDialogBmp" Value="pyrevit-cli-wix.bmp" />
 		<WixVariable Id="WixUIBannerBmp" Value="pyrevit-banner-wix.bmp" />
 

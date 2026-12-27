@@ -47,12 +47,12 @@ internal static class McpWire {
 
     public static void AssertInvalidParams(JObject response) => Assert.Equal(-32602, response["error"].Value<int>("code"));
 
-    public static void AssertComplete(JToken result, bool cached = true) {
+    public static void AssertComplete(JToken result, bool cached = true, string scope = "public") {
         Assert.Equal("complete", result.Value<string>("resultType"));
         if (!cached)
             return;
         Assert.True(result.Value<long>("ttlMs") > 0);
-        Assert.Equal("public", result.Value<string>("cacheScope"));
+        Assert.Equal(scope, result.Value<string>("cacheScope"));
     }
 }
 

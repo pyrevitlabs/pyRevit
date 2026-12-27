@@ -34,6 +34,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public IDictionary<string, object> Variables { get; set; }
         public string LogFilePath { get; set; }
         public bool SuppressOutput { get; set; }
+        internal Action<string> LogSink { get; set; }
 
         public object EventSender {
             get { return _eventSender; }

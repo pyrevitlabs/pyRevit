@@ -263,6 +263,37 @@ READ_ALERT_TITLE = "Keynote Manager - Read Error"
 PERMISSION_ALERT_TITLE = "Keynote Manager - Permission Error"
 WRITE_LOCK_TIMEOUT_MARKER = "Wait for unlock timeout"
 READ_TIMEOUT_MARKER = "Read timeout"
+
+
+def _is_deffrel_exception(ex, type_name):
+    exception_type = getattr(kdb.dfdb, type_name, None)
+    return isinstance(exception_type, type) and isinstance(ex, exception_type)
+
+
+def _is_timeout(ex, type_name, marker):
+    if _is_deffrel_exception(ex, type_name):
+        return True
+    return marker in (getattr(ex, "Message", None) or str(ex))
+
+
+def is_read_timeout(ex):
+    """Tell whether a DeffrelDB failure is a read timeout.
+
+    Matches DeffrelDB's ReadTimeoutException. An older pyRevitLabs.DeffrelDB
+    without the typed exceptions is recognised by its message text instead.
+    """
+    return _is_timeout(ex, "ReadTimeoutException", READ_TIMEOUT_MARKER)
+
+
+def is_write_lock_timeout(ex):
+    """Tell whether a DeffrelDB failure is a timeout waiting on a lock.
+
+    Matches DeffrelDB's LockWaitTimeoutException. An older pyRevitLabs.DeffrelDB
+    without the typed exceptions is recognised by its message text instead.
+    """
+    return _is_timeout(ex, "LockWaitTimeoutException", WRITE_LOCK_TIMEOUT_MARKER)
+
+
 RELEASE_LOCKS_HINT = (
     "If nobody is working on it - for example their Revit closed or "
     "crashed - click the padlock button next to Update Model to release "
@@ -336,14 +367,14 @@ def describe_lock_error(ex, operation=None):
             "An earlier change in this window did not finish.",
             "Close Keynote Manager, open it again, and retry.",
         )
-    if WRITE_LOCK_TIMEOUT_MARKER in text:
+    if is_write_lock_timeout(ex):
         return (
             "The keynote file is busy.",
             "Someone else is saving changes to it right now. Wait a few "
             "seconds and try again.\n\nIf this keeps happening, a Revit "
             "session may have closed or crashed while saving. " + RELEASE_LOCKS_HINT,
         )
-    if READ_TIMEOUT_MARKER in text:
+    if is_read_timeout(ex):
         details = (
             "Another program, such as Desktop Connector or OneDrive, may be "
             "syncing it. Wait a moment and try again."
@@ -369,9 +400,7 @@ def alert_db_error(ex, fallback=None, operation=None):
         if access_denied:
             title = READ_ALERT_TITLE if operation == "read" else PERMISSION_ALERT_TITLE
         else:
-            title = (
-                READ_ALERT_TITLE if READ_TIMEOUT_MARKER in text else LOCK_ALERT_TITLE
-            )
+            title = READ_ALERT_TITLE if is_read_timeout(ex) else LOCK_ALERT_TITLE
         forms.alert(
             friendly[0],
             sub_msg=friendly[1],
@@ -3034,9 +3063,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
             try:
                 self._conn = kdb.connect(self._kfile)
             except System.TimeoutException as toutex:
-                if (
-                    WRITE_LOCK_TIMEOUT_MARKER in toutex.Message
-                    and self._offer_write_lock_release(self._kfile)
+                if is_write_lock_timeout(toutex) and self._offer_write_lock_release(
+                    self._kfile
                 ):
                     continue
                 logger.debug("keynote file connect timed out | %s", toutex.Message)

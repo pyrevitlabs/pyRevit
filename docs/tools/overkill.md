@@ -9,6 +9,10 @@ Select the lines first, or select nothing:
 
 When it finishes, Overkill reports how many lines it removed.
 
+## Lines in groups
+
+Overkill leaves lines that belong to a model group or a detail group as they are, and reports how many it skipped. They are not extended, deleted or used to remove other lines. Revit disables Overkill in Edit Group mode.
+
 ![Overkill reporting that 4 lines were removed](../assets/tools/overkill/lines-removed.png)
 
 <video controls muted playsinline preload="metadata" width="100%">

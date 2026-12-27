@@ -8,13 +8,15 @@ title:
   de_de: Exportiere alle Rasterbilder
   pt_br: Exportar Todas as Imagens Raster
 tooltip:
-  en_us: Exports all original imported images to chosen path and adds file size to image type name
-  ko: 모든 원본 가져오기 이미지를 선택한 경로로 내보내고 이미지 유형 이름에 파일 크기를 추가합니다
-  fr_fr: Exporte toutes les images importées d'origine vers le chemin choisi et ajoute la taille du fichier au nom du type d'image
-  ru: Экспортирует все исходные импортированные изображения по выбранному пути и добавляет размер файла к имени типа изображения.
-  chinese_s: 将所有原始导入的图像导出到指定路径，并将文件大小添加到图像类型名称中
-  es_es: Exporta todas las imágenes importadas originales a la ruta elegida y agrega el tamaño del archivo al nombre del tipo de imagen
-  de_de: Es werden alle originalen importierten Rasterbilder in eine auswählbaren Pfad exportiert und fügt die Dateigröße dem Bildtypnamen hinzu
-  pt_br: Exporta todas as imagens importadas originais para o caminho escolhido e adiciona o tamanho do arquivo ao nome do tipo de imagem
+  en_us: Save every raster image of the model that was loaded from a file to a folder you pick, and add the file size to the name of each image type, for example "Logo.21.5KB.png". List the exported images in the output window. Saved renderings are skipped.
+  ko: '파일에서 불러온 모델의 모든 래스터 이미지를 선택한 폴더에 저장하고 각 이미지 유형 이름에 파일 크기를 추가합니다(예: "Logo.21.5KB.png"). 내보낸 이미지는 출력 창에 표시됩니다. 저장된 렌더링은 건너뜁니다.'
+  fr_fr: Enregistre dans un dossier choisi toutes les images raster du modèle chargées depuis un fichier et ajoute la taille du fichier au nom de chaque type d'image, par exemple « Logo.21.5KB.png ». Liste les images exportées dans la fenêtre de sortie. Les rendus enregistrés sont ignorés.
+  ru: Сохраняет в выбранную папку все растровые изображения модели, загруженные из файла, и добавляет размер файла к имени каждого типа изображения, например «Logo.21.5KB.png». Экспортированные изображения выводятся списком в окне вывода. Сохранённые визуализации пропускаются.
+  chinese_s: 将模型中所有从文件载入的光栅图像保存到所选文件夹，并将文件大小添加到每个图像类型名称中，例如“Logo.21.5KB.png”。导出的图像会在输出窗口中列出。已保存的渲染图像将被跳过。
+  es_es: Guarda en una carpeta elegida todas las imágenes raster del modelo cargadas desde un archivo y añade el tamaño del archivo al nombre de cada tipo de imagen, por ejemplo "Logo.21.5KB.png". Muestra las imágenes exportadas en la ventana de salida. Las renderizaciones guardadas se omiten.
+  de_de: Speichert alle aus einer Datei geladenen Rasterbilder des Modells in einem gewählten Ordner und hängt die Dateigröße an den Namen jedes Bildtyps an, zum Beispiel "Logo.21.5KB.png". Die exportierten Bilder werden im Ausgabefenster aufgelistet. Gespeicherte Renderings werden übersprungen.
+  pt_br: Salva em uma pasta escolhida todas as imagens raster do modelo carregadas de um arquivo e adiciona o tamanho do arquivo ao nome de cada tipo de imagem, por exemplo "Logo.21.5KB.png". Lista as imagens exportadas na janela de saída. Renderizações salvas são ignoradas.
 context:
-  - doc-project
+  any:
+    - doc-project
+    - doc-family

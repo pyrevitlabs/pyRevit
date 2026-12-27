@@ -22,6 +22,21 @@ This page is for users who decide what agents may change. The `policy` setting i
     Unattended agents also need a session: start one before you leave, or set
     `[agent] session_start` to `auto`.
 
+## Workshared models
+
+In a workshared model attached to a central model, changing or deleting an element the local
+file doesn't own borrows it from the central model. Revit clears its undo history when that
+happens, so the run can't be rolled back: not by a dry run, not by a query that changes the
+model, and not by **No** at the approval prompt. The changes stay in the model and the
+elements stay borrowed.
+
+The host checks every rollback and reports such a run as `rollback_incomplete` with `status`
+`error`, and the approval prompt warns about it when a run changed or deleted elements of
+such a model.
+To recover, close the model without saving or synchronizing it, which also
+discards your other unsaved work, and relinquish the borrowed elements. To try a script
+without that risk, run it on a copy opened with **Detach from Central**.
+
 ## Run document tab
 
 The document captured at the start of a run has an amber pyRevit accent tab with black text throughout execution and the Keep/Discard prompt.
@@ -31,8 +46,7 @@ All tabs for the same native document identity are highlighted, even when docume
 The first successful paint remains visible for at least 1.5 seconds; consecutive runs on that document share the highlight without an intermediate restore.
 Tab Coloring remains underneath the temporary overlay and resumes when it ends.
 
-**Settings > Agent Runtime (MCP) > Highlight the document tab during agent runs** controls `[agent] tab_highlight`, which defaults to `true` and applies to the next run without reloading pyRevit.
-The configuration accessor is `PyRevitConfigs.GetAgentTabHighlight()` / `SetAgentTabHighlight(bool)`; no flat Python userconfig alias is provided.
+The `[agent] tab_highlight` setting turns the highlight on or off; see [Configuration](configuration.md).
 Three consecutive visual failures disable highlighting until pyRevit is reloaded and produce one log entry without changing a run's outcome.
 
 ## Reckless mode
@@ -42,14 +56,8 @@ submitted, with no trace function. It is for users who accept the risks below in
 for speed. A script that loops or calls into Python many times can run many times faster
 on IronPython, where every traced line or checked loop header costs several microseconds.
 
-It is off by default. Turn it on or off with the CLI, or set `reckless = true` under
-`[agent]` in the pyRevit config:
-
-```shell
-pyrevit configs agent reckless enable
-pyrevit configs agent reckless disable
-pyrevit configs agent reckless          # prints the current setting
-```
+It is off by default. Turn it on with `pyrevit configs agent reckless enable` and off with `pyrevit configs agent reckless disable`, or set `reckless = true` under
+`[agent]` in the pyRevit config; see [Configuration](configuration.md).
 
 The host reads the setting at the start of each run, so a change applies to the next run
 without reloading pyRevit. Turning it off applies at once. Turning it on applies only after
