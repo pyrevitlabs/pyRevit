@@ -214,7 +214,7 @@ namespace pyRevitLabs.Common {
                     logger.Debug(string.Format("Branch \"{0}\" does not exist in local clone. " +
                                                "Attemping to checkout from remotes...", branchName));
                     // lookup remotes for the branch otherwise
-                    foreach (Remote remote in repo.Network.Remotes) {
+                    foreach (Remote remote in repo.Network.Remotes.OrderBy(r => r.Name != PyRevitLabsConsts.DefaultRemoteName)) {
                         string remoteBranchPath = remote.Name + "/" + branchName;
                         Branch remoteBranch = repo.Branches[remoteBranchPath];
                         if (remoteBranch != null) {

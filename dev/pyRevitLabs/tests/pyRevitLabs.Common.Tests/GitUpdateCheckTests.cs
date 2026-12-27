@@ -132,15 +132,17 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// A clone with a second remote, such as a fork, switches to a branch that both remotes have (#4595).
+        /// It follows origin, although Git lists the remotes by name.
         /// </summary>
-        [Test]
+        [TestCase("fork")]
+        [TestCase("second")]
         [Category("Regression")]
-        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsTheFirst() {
+        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsOrigin(string otherRemote) {
             CreateUpstreamBranch("release");
             FetchIntoClone();
             using (var clone = new Repository(clonePath)) {
-                clone.Network.Remotes.Add("second", upstreamPath);
-                Commands.Fetch(clone, "second", Array.Empty<string>(), null, null);
+                clone.Network.Remotes.Add(otherRemote, upstreamPath);
+                Commands.Fetch(clone, otherRemote, Array.Empty<string>(), null, null);
             }
 
             GitInstaller.CheckoutBranch(clonePath, "release");
