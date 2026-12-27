@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -83,6 +84,24 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             Directory.CreateDirectory(outputDir);
 
             string outputPath = Path.Combine(outputDir, fileName);
+            string assemblyPath = BuildOrReuse(extension, outputPath, libraryExtensions, rocketMode);
+            return new ExtensionAssemblyInfo(extension.Name, assemblyPath, isReloading);
+        }
+
+        /// <summary>
+        /// Builds the assembly unless it is there already. Another Revit session may be building it at
+        /// this moment, so the check and the build are one turn of <see cref="AssemblyBuildLock"/>.
+        /// A session that does not get its turn keeps off the shared file and builds its own.
+        /// </summary>
+        /// <returns>The path of the assembly to load.</returns>
+        private string BuildOrReuse(ParsedExtension extension, string outputPath, IEnumerable<ParsedExtension> libraryExtensions, bool rocketMode)
+        {
+            using var turn = AssemblyBuildLock.Take(outputPath, AssemblyBuildLock.DefaultTimeout);
+            if (!turn.IsHeld)
+            {
+                _logger.Debug($"Another session is still building: {outputPath}");
+                outputPath = OwnAssemblyPath(outputPath, extension.Name);
+            }
 
             // Check if assembly file already exists (hash-based caching)
             if (File.Exists(outputPath))
@@ -90,8 +109,8 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 _logger.Debug($"Found cached assembly: {outputPath}");
                 try
                 {
-                    var assemblyName = AssemblyName.GetAssemblyName(outputPath);
-                    return new ExtensionAssemblyInfo(extension.Name, outputPath, isReloading);
+                    AssemblyName.GetAssemblyName(outputPath);
+                    return outputPath;
                 }
                 catch (Exception ex)
                 {
@@ -111,16 +130,18 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 }
             }
 
-            try
-            {
-                BuildWithRoslyn(extension, outputPath, libraryExtensions, rocketMode);
+            BuildWithRoslyn(extension, outputPath, libraryExtensions, rocketMode);
+            return outputPath;
+        }
 
-                return new ExtensionAssemblyInfo(extension.Name, outputPath, isReloading);
-            }
-            catch
-            {
-                throw;
-            }
+        /// <summary>
+        /// Names an assembly that only this process builds. It keeps the form of the shared name, by
+        /// which reloads recognize the extension and the clean-up finds files that are left over.
+        /// </summary>
+        internal string OwnAssemblyPath(string sharedPath, string extensionName)
+        {
+            string hash = GetStableHash($"{sharedPath}|{Process.GetCurrentProcess().Id}").Substring(0, 16);
+            return Path.Combine(Path.GetDirectoryName(sharedPath), $"pyRevit_{_revitVersion}_{hash}_{extensionName}.dll");
         }
 
         /// <summary>
@@ -329,9 +350,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         {
             var generator = new RoslynCommandTypeGenerator(_logger);
             string code = generator.GenerateExtensionCode(extension, _revitVersion, libraryExtensions, rocketMode);
-            var csPath = Path.Combine(Path.GetDirectoryName(outputPath), $"{extension.Name}.cs");
-            File.WriteAllText(csPath, code);
-            _logger.Debug($"Generated C# code file: {csPath}");
+            WriteSource(Path.Combine(Path.GetDirectoryName(outputPath), $"{extension.Name}.cs"), code);
 
             var succeeded = IsolatedRoslyn.CompileExtensionAssembly(
                 code,
@@ -346,6 +365,23 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 foreach (var error in errors)
                     _logger.Error($"  {error}");
                 throw new Exception("Roslyn compilation failed.");
+            }
+        }
+
+        /// <summary>
+        /// Keeps the generated source next to the assembly for inspection. Nothing reads it, and every
+        /// session of this Revit year writes the same file, so a file in use is left alone.
+        /// </summary>
+        internal void WriteSource(string path, string code)
+        {
+            try
+            {
+                File.WriteAllText(path, code);
+                _logger.Debug($"Generated C# code file: {path}");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.Debug($"Did not write C# code file: {path} | {ex.Message}");
             }
         }
 
