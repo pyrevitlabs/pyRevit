@@ -23,6 +23,7 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
 4. **Decide:**
     - **any mode**, a document outside the session that was open at the start, or one opened from disk during the run, changed: roll back every group.
       The run fails with `other_document_modified` if the script completed successfully and left no transaction open.
+      Changes recorded before the guard's `DocumentOpened` handler runs come from opening the file: an upgrade, an updater or another add-in. They are reported in `warnings` and don't count.
       Only the groups of the run's document and of the session's other documents are ever assimilated.
     - **query**: always roll back. A recorded change becomes a `query_modified_model` error.
     - **dry_run**: roll back and return the change set.

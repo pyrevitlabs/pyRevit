@@ -214,6 +214,64 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4362: an add-in that writes to every file Revit opens
+        /// failed each run that read one.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ChangesMadeWhileAFileOpensAreReportedButAreNotTheScripts() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Change(opened, transaction: "Bind parameters");
+                app.Application.Change(opened, transaction: "Update templates");
+                app.Application.Open(opened);
+
+                Assert.False(guard.ChangedOtherOpenDocument);
+                Assert.False(guard.HasUnrevertedOtherDocumentChanges);
+                Assert.Empty(guard.DescribeOtherDocuments());
+                var description = Assert.Single(guard.DescribeChangesOnOpen());
+                Assert.Contains("'Disk'", description);
+                Assert.Contains("added 2 elements", description);
+                Assert.Contains("Bind parameters, Update templates", description);
+            }
+        }
+
+        /// <summary>Regression for pyrevitlabs/pyRevit#4362.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AChangeTheScriptMakesAfterAFileOpenedStillCounts() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Change(opened, transaction: "Bind parameters");
+                app.Application.Open(opened);
+                app.Application.Change(opened, transaction: "Script");
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.True(guard.HasUnrevertedOtherDocumentChanges);
+                var description = Assert.Single(guard.DescribeOtherDocuments());
+                Assert.Equal(1, description.Value<int>("added_count"));
+                Assert.Equal("Script", Assert.Single(description["transactions"]).Value<string>());
+            }
+        }
+
+        [Fact]
+        public void AFileThatNothingChangedWhileItOpenedIsNotDescribed() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Open(opened);
+                app.Application.Change(opened);
+
+                Assert.Empty(guard.DescribeChangesOnOpen());
+            }
+        }
+
         [Fact]
         public void DocumentsCreatedDuringTheRunStateTheirScopeInsteadOfARollbackFlag() {
             var app = new UIApplication();
