@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9427,6 +9539,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -11673,7 +11813,8 @@
 <p>Install pyRevit with one of the <strong>pyRevit</strong> installers. It already contains the CLI (<code>pyrevit.exe</code>), so there is no need to install the CLI installer as well.</p>
 <p>The <strong>pyRevit CLI</strong> installers are for administrators who deploy and configure pyRevit themselves with <code>pyrevit clones</code> and <code>pyrevit attach</code>, for example in a deployment script. They install <code>pyrevit.exe</code> and nothing else: no pyRevit clone and no extensions.</p>
 <h2 id="update-pyrevit">Update pyRevit</h2>
-<p>Close Revit and run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.</p>
+<p>Close Revit and every AI client that uses pyRevit's <a href="../agents/get-started/">MCP server</a>, such as Claude Code or Cursor. Such a client keeps <code>pyrevit.exe</code> running, and the installer then stops with <strong>DeleteFile failed; code 5</strong>. If that happens, close the client and choose <strong>Try again</strong>. If the error comes back, check whether <code>pyrevit.exe</code> is still running, as described in <a href="../agents/troubleshooting/">Troubleshooting</a>. It can take a few minutes to finish a tool call.</p>
+<p>Then run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.</p>
 <p>Before it copies the new release, and only when the install folder holds an install made by the same installer, it deletes the folders it ships: <code>bin</code>, <code>pyrevitlib</code>, <code>site-packages</code> and the bundled <code>pyRevit*.extension</code> folders under <code>extensions</code>. A tool that the new release removed or renamed is gone after the update. Everything else in the install folder stays, such as your own extensions next to the bundled ones in <code>extensions</code>. Changes you made inside the folders the installer ships are lost. The <a href="../teams/configuration-file/">configuration file</a> and the extensions installed with the <strong>Extensions</strong> tool or <code>pyrevit extend</code> are outside the install folder by default and stay too.</p>
 <p>The pyRevit CLI <code>.exe</code> installers update their own install folder the same way: they delete its <code>bin</code> folder before they copy the new release. The <code>.msi</code> replaces only the files it installed; other files in its <code>bin</code> folder stay.</p>
 <p>The all-users CLI <code>.exe</code> and the <code>.msi</code> both install to <code>Program Files\pyRevit CLI</code>. Keep using the package type you installed: uninstalling one of them removes files the other still needs. To switch between the <code>.exe</code> and the <code>.msi</code>, uninstall the existing pyRevit CLI first.</p>
