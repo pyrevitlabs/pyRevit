@@ -4,7 +4,7 @@ namespace pyRevitLabs.PyRevit.Tests;
 
 /// <summary>
 ///     Verifies which CPython engine of a clone runs a <c>#! python3</c> script. Regression for
-///     <c>pyrevit run</c> failing on such a script when no CPython engine was configured.
+///     <c>pyrevit run</c> failing on such a script when no CPython engine was configured (#4626).
 /// </summary>
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]

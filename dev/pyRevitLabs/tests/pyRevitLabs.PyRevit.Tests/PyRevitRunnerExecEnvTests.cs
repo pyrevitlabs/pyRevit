@@ -4,7 +4,7 @@ namespace pyRevitLabs.PyRevit.Tests;
 
 /// <summary>
 ///     Verifies how a <c>pyrevit run</c> starts Revit, what it keeps of the run and when it reports the run as
-///     failed. Regression for #4544 and for a failed run exiting successfully.
+///     failed. Regression for #4544 and for a failed run exiting successfully (#4626).
 /// </summary>
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]

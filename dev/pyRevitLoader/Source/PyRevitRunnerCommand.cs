@@ -107,9 +107,9 @@ namespace PyRevitRunner
 
                 // 3
                 // Log results
-                var succeeded = resultCode == ScriptExecutorResultCodes.Succeeded
-                    || resultCode == ScriptExecutorResultCodes.SysExited;
-                RecordStatus(LogFile, succeeded ? PyRevitRunnerStatus.Succeeded : PyRevitRunnerStatus.Failed);
+                var succeeded = resultCode == ScriptExecutorResultCodes.Succeeded;
+                var exited = resultCode == ScriptExecutorResultCodes.SysExited;
+                RecordStatus(LogFile, succeeded || exited ? PyRevitRunnerStatus.Succeeded : PyRevitRunnerStatus.Failed);
                 return succeeded ? Result.Succeeded : Result.Cancelled;
             }
             catch (Exception ex)
