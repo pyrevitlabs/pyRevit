@@ -1,5 +1,7 @@
 
-# Name of your PR
+# `<type>(<scope>): <summary>`
+
+See [Naming (recommended)](https://github.com/pyrevitlabs/pyRevit/blob/develop/CONTRIBUTING.md#naming-recommended) for branch, commit and PR title conventions.
 
 ## Description
 
