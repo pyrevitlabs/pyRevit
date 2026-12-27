@@ -11737,9 +11737,10 @@ a project file before you commit it.</p>
 <p><strong>Start Revit</strong> (or reload pyRevit), and open a model.</p>
 </li>
 <li><strong>Start an agent session.</strong> Open <strong>pyRevit → Agent Panel</strong> (next to Python Shell) and
-   tick the documents agents may work in (the active one is ticked), then click <strong>Start</strong>.
-   Agents can read or change models only while a session is active, and only in its documents;
-   <strong>Add</strong> next to another open document adds it later. When an agent asks for a session first,
+   click <strong>Start</strong>. While more than one document is open, first tick the ones agents may work
+   in (the active one is ticked). Agents can read or change models only while a session is
+   active, and only in its documents; to add one later, click <strong>Add</strong> next to it under
+   <strong>Details</strong>. When an agent asks for a session first,
    the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="../sessions/#sessions-and-the-agent-panel">Sessions and the agent panel</a>.
    On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session (see <a href="../configuration/">Configuration</a>).</li>
 <li>
