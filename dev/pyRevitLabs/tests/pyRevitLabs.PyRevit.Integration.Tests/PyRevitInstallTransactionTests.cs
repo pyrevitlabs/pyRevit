@@ -928,7 +928,10 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
         }
 
-        /// <summary>A registered clone of a tag can not be updated, so the advice for its folder does not say to.</summary>
+        /// <summary>
+        /// Regression for #4580: a registered clone of a tag can not be updated, so the advice for its folder does
+        /// not say to.
+        /// </summary>
         [Test]
         public void DeployFromRepo_WhenTheFolderIsARegisteredCloneOfATag_DoesNotAdviseAnUpdate() {
             var source = CreateSourceRepo();
@@ -945,7 +948,10 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(ex.Message, Does.Contain("if it holds nothing you need, delete it with: pyrevit clones delete"));
         }
 
-        /// <summary>A registered clone whose git config can't be read is still reported as an existing clone.</summary>
+        /// <summary>
+        /// Regression for #4580: a registered clone whose git config can't be read is still reported as an existing
+        /// clone.
+        /// </summary>
         [Test]
         public void DeployFromRepo_WhenTheRegisteredCloneCannotBeRead_StillReportsTheExistingClone() {
             var source = CreateSourceRepo();

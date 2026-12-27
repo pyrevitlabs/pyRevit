@@ -6,7 +6,8 @@ using pyRevitLabs.Common;
 namespace pyRevitCLI.Tests;
 
 /// <summary>
-///     Runs <c>pyrevit clones update --all</c> through the built CLI with clones that cannot be updated.
+///     Regression for #4580: runs <c>pyrevit clones update --all</c> through the built CLI with clones that
+///     cannot be updated, such as a clone of a release tag.
 /// </summary>
 /// <remarks>
 ///     Clones are updated in the order they were registered, so the clone that must still be reached is
