@@ -113,7 +113,7 @@ namespace pyRevitCLI {
                     extDef = PyRevitExtensions.FindRegisteredExtension(extName);
                 }
                 catch (PyRevitException notRegistered) {
-                    var installed = FindInstalledExtensions(extName);
+                    var installed = PyRevitExtensions.FindInstalledExtensions(extName);
                     if (installed.Count == 0)
                         throw new PyRevitException(string.Format(
                             "{0} in the extension sources, and no installed extension matches it", notRegistered.Message));
@@ -138,23 +138,6 @@ namespace pyRevitCLI {
                     }
                 }
             }
-        }
-
-        private static List<PyRevitExtension> FindInstalledExtensions(string extName) {
-            List<PyRevitExtension> matches;
-            try {
-                var matcher = new System.Text.RegularExpressions.Regex(
-                    extName,
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                    | System.Text.RegularExpressions.RegexOptions.IgnorePatternWhitespace);
-                matches = PyRevitExtensions.GetInstalledExtensions().Where(ext => matcher.IsMatch(ext.Name)).ToList();
-            }
-            catch (ArgumentException) {
-                return new List<PyRevitExtension>();
-            }
-
-            var exact = matches.Where(ext => string.Equals(ext.Name, extName, StringComparison.OrdinalIgnoreCase)).ToList();
-            return exact.Count == 1 ? exact : matches;
         }
 
         private static void PrintOrOpenInstalledExtension(PyRevitExtension installed, bool info, bool help) {
@@ -197,7 +180,7 @@ namespace pyRevitCLI {
                 var extension = PyRevitExtensions.GetInstalledExtension(extName);
                 if (extension != null) {
                     if (reset) {
-                        var ext = PyRevitExtensions.FindRegisteredExtension(extension.Name);
+                        var ext = PyRevitExtensions.FindRegisteredExtension(extension.Name, exactName: true);
                         if (ext != null)
                             extension.SetOrigin(ext.Url);
                         else

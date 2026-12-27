@@ -1,0 +1,237 @@
+using System;
+using System.IO;
+using System.Linq;
+
+using NUnit.Framework;
+
+using pyRevitLabs.Common;
+using pyRevitLabs.Configurations.Ini;
+using pyRevitLabs.PyRevit;
+
+namespace pyRevitLabs.PyRevit.Integration.Tests {
+    /// <summary>
+    /// Regression tests for #4633: a name that is part of another extension's name, such as Revitron and
+    /// Revitron UI, must lead to the extension that has it.
+    /// </summary>
+    [TestFixture]
+    [NonParallelizable]
+    [Category("HostFree")]
+    [Category("Integration")]
+    [Category("Regression")]
+    public class ExtensionNameTests {
+        private string _tempRoot;
+        private string _searchPath;
+        private string _previousPyRevitPathOverride;
+        private string _previousProgramDataPathOverride;
+        private string _previousIgnoreLocalConfig;
+        private string _previousDefinitionFileUri;
+
+        /// <summary>
+        /// Redirects pyRevit's folders and its extension list to a temporary root. A config file in the clone these
+        /// tests run from is ignored, since it would lead them to the extensions of a developer.
+        /// </summary>
+        [SetUp]
+        public void Setup() {
+            _tempRoot = Path.Combine(Path.GetTempPath(), "pyRevitExtensionNames_" + Guid.NewGuid().ToString("N"));
+            _searchPath = Path.Combine(_tempRoot, "extensions");
+            Directory.CreateDirectory(_searchPath);
+            _previousPyRevitPathOverride = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);
+            _previousProgramDataPathOverride = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar);
+            _previousIgnoreLocalConfig = Environment.GetEnvironmentVariable(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar);
+            _previousDefinitionFileUri = PyRevitConsts.ExtensionsDefinitionFileUri;
+            Environment.SetEnvironmentVariable(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar, "1");
+            Environment.SetEnvironmentVariable(
+                PyRevitLabsConsts.PyRevitPathOverrideEnvVar,
+                Path.Combine(_tempRoot, "AppDataPyRevit"));
+            Environment.SetEnvironmentVariable(
+                PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar,
+                Path.Combine(_tempRoot, "ProgramDataPyRevit"));
+            PyRevitInstallScope.ClearCachedInstallScope();
+            PyRevitInstallScope.SetRuntimeInstallRoot(null);
+            PyRevitConfigService.Reload();
+            Directory.CreateDirectory(PyRevitLabsConsts.PyRevitPath);
+            PyRevitExtensions.RegisterExtensionSearchPath(_searchPath);
+        }
+
+        /// <summary>Restores the environment, the install scope and the extension list, then deletes the temporary root.</summary>
+        [TearDown]
+        public void Cleanup() {
+            PyRevitConsts.ExtensionsDefinitionFileUri = _previousDefinitionFileUri;
+            try {
+                PyRevitConfigService.Reload();
+            }
+            finally {
+                PyRevitInstallScope.ClearCachedInstallScope();
+                PyRevitInstallScope.SetRuntimeInstallRoot(null);
+                Environment.SetEnvironmentVariable(
+                    PyRevitLabsConsts.PyRevitPathOverrideEnvVar,
+                    _previousPyRevitPathOverride);
+                Environment.SetEnvironmentVariable(
+                    PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar,
+                    _previousProgramDataPathOverride);
+                Environment.SetEnvironmentVariable(
+                    PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar,
+                    _previousIgnoreLocalConfig);
+                FixtureDirectory.Delete(_tempRoot);
+            }
+        }
+
+        private string Install(string folderName, string metadata = null) {
+            var path = Directory.CreateDirectory(Path.Combine(_searchPath, folderName)).FullName;
+            if (metadata != null)
+                File.WriteAllText(Path.Combine(path, PyRevitConsts.ExtensionDefFileName), metadata);
+            return path;
+        }
+
+        private void ListExtensions(params string[] names) {
+            var path = Path.Combine(_tempRoot, "extensions.json");
+            var extensions = string.Join(",", Array.ConvertAll(names, name =>
+                $@"{{ ""name"": ""{name}"", ""type"": ""extension"", ""url"": ""https://example.com/{name}.git"" }}"));
+            File.WriteAllText(path, $@"{{ ""extensions"": [{extensions}] }}");
+            PyRevitConsts.ExtensionsDefinitionFileUri = path;
+        }
+
+        /// <summary>Only the extension that has the name is deleted, whatever the order they are found in.</summary>
+        [TestCase("Revitron", "Revitron.lib", "Revitron UI.extension")]
+        [TestCase("revitron", "Revitron.lib", "Revitron UI.extension")]
+        [TestCase("Revitron UI", "Revitron UI.extension", "Revitron.lib")]
+        public void UninstallExtension_DeletesTheOneWithThatName(string name, string deleted, string kept) {
+            var deletedPath = Install(deleted);
+            var keptPath = Install(kept);
+
+            PyRevitExtensions.UninstallExtension(name);
+
+            Assert.That(Directory.Exists(deletedPath), Is.False);
+            Assert.That(Directory.Exists(keptPath), Is.True);
+        }
+
+        /// <summary>
+        /// Part of a name is not enough to delete an extension or its credential, and the name is no pattern here.
+        /// </summary>
+        [TestCase("Revitron")]
+        [TestCase("Revitron (")]
+        [TestCase(".*")]
+        public void UninstallExtension_WithoutTheFullName_DeletesNothing(string name) {
+            var installed = Install("Revitron UI.extension", @"{ ""name"": ""Revitron UI"", ""type"": ""extension"" }");
+            PyRevitConfigs.GetConfigFile().SetSectionKeyValue("Revitron UI.extension", PyRevitConsts.ExtensionCredentialKey, "sealed");
+            var configPath = PyRevitConfigs.GetConfigFile().Configuration.ConfigurationPath;
+            var config = File.ReadAllText(configPath);
+
+            var error = Assert.Throws<PyRevitException>(() => PyRevitExtensions.UninstallExtension(name));
+
+            Assert.That(error.Message, Does.Contain($"No installed extension is named \"{name}\""));
+            Assert.That(Directory.Exists(installed), Is.True);
+            Assert.That(config, Does.Contain("sealed"));
+            Assert.That(File.ReadAllText(configPath), Is.EqualTo(config));
+        }
+
+        /// <summary>
+        /// A working copy has the name its <c>extension.json</c> gives, like the released one next to it. Nothing
+        /// tells which of them is meant.
+        /// </summary>
+        [Test]
+        public void UninstallExtension_WhenTwoHaveTheName_DeletesNeither() {
+            var workingCopy = Install("pyApex-dev.extension", @"{ ""name"": ""pyApex"", ""type"": ""extension"" }");
+            var released = Install("pyApex.extension", @"{ ""name"": ""pyApex"", ""type"": ""extension"" }");
+
+            var error = Assert.Throws<PyRevitException>(() => PyRevitExtensions.UninstallExtension("pyApex"));
+
+            Assert.That(error.Message, Does.Contain("pyApex-dev.extension").And.Contain("pyApex.extension"));
+            Assert.That(Directory.Exists(workingCopy), Is.True);
+            Assert.That(Directory.Exists(released), Is.True);
+        }
+
+        /// <summary>An extension without a name in its metadata is not what an empty name stands for.</summary>
+        [TestCase(null, "{}")]
+        [TestCase("", @"{ ""name"": """" }")]
+        public void UninstallExtension_WithoutAName_DeletesNothing(string name, string metadata) {
+            var installed = Install("Unnamed.extension", metadata);
+
+            Assert.That(() => PyRevitExtensions.UninstallExtension(name), Throws.Exception);
+
+            Assert.That(Directory.Exists(installed), Is.True);
+        }
+
+        /// <summary>Only the end of the folder name is the extension type.</summary>
+        [Test]
+        public void Name_WithATypeInTheMiddle_KeepsIt() {
+            Assert.That(new PyRevitExtension(Install("Acme.libTools.extension")).Name, Is.EqualTo("Acme.libTools"));
+        }
+
+        /// <summary>A name doesn't have to be a valid pattern.</summary>
+        [Test]
+        public void AnExactNameThatIsNoValidPattern_IsFound() {
+            Install("C++ Tools.extension");
+            Install("Other.extension");
+            ListExtensions("Other", "C++ Tools");
+
+            Assert.That(PyRevitExtensions.GetInstalledExtension("C++ Tools").Name, Is.EqualTo("C++ Tools"));
+            Assert.That(PyRevitExtensions.FindInstalledExtensions("C++ Tools").Single().Name, Is.EqualTo("C++ Tools"));
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("C++ Tools").Name, Is.EqualTo("C++ Tools"));
+        }
+
+        /// <summary><c>info</c> and <c>help</c> report all matches, unless one has exactly the name.</summary>
+        [TestCase("tron", new[] { "Revitron", "Revitron UI" })]
+        [TestCase("Revitron", new[] { "Revitron" })]
+        [TestCase("Revitron UI", new[] { "Revitron UI" })]
+        [TestCase("nothing", new string[0])]
+        [TestCase("^$", new string[0])]
+        [TestCase("Revitron (", new string[0])]
+        public void FindInstalledExtensions_ReturnsAllMatchesUnlessOneHasTheName(string name, string[] expected) {
+            Install("Revitron.lib");
+            Install("Revitron UI.extension");
+            Install("Unnamed.extension", "{}");
+
+            Assert.That(PyRevitExtensions.FindInstalledExtensions(name).Select(ext => ext.Name), Is.EquivalentTo(expected));
+        }
+
+        /// <summary>The other commands take part of a name too, as the docs describe for <c>open</c>.</summary>
+        [Test]
+        public void GetInstalledExtension_WithPartOfAName_FindsTheExtension() {
+            Install("pyApex.extension");
+
+            Assert.That(PyRevitExtensions.GetInstalledExtension("apex").Name, Is.EqualTo("pyApex"));
+        }
+
+        /// <summary>
+        /// The CLI goes on to the extensions shipped with a clone when it gets this exception, so a name that is no
+        /// valid pattern has to end in it as well.
+        /// </summary>
+        [TestCase("nothing")]
+        [TestCase("C++ Tools")]
+        public void GetInstalledExtension_WithoutAMatch_SaysThatItIsNotInstalled(string name) {
+            Install("pyApex.extension");
+
+            var error = Assert.Throws<PyRevitException>(() => PyRevitExtensions.GetInstalledExtension(name));
+
+            Assert.That(error.Message, Does.Contain($"\"{name}\" not found"));
+        }
+
+        /// <summary>The extensions shipped with a clone are found by the same rule.</summary>
+        [Test]
+        public void FindExtension_FindsTheOneWithThatName() {
+            Install("AcmeTools.extension");
+            Install("Tools.extension");
+
+            Assert.That(PyRevitExtensions.FindExtension(_searchPath, "Tools").Name, Is.EqualTo("Tools"));
+        }
+
+        /// <summary>Both names are in pyRevit's own list, and neither could be installed by its name.</summary>
+        [TestCase("Revitron")]
+        [TestCase("Revitron UI")]
+        public void FindRegisteredExtension_FindsTheOneWithThatName(string name) {
+            ListExtensions("Revitron", "Revitron UI");
+
+            Assert.That(PyRevitExtensions.FindRegisteredExtension(name)?.Name, Is.EqualTo(name));
+        }
+
+        /// <summary>The url for <c>origin --reset</c> must not come from another extension.</summary>
+        [Test]
+        public void FindRegisteredExtension_WhenOnlyTheExactNameWillDo_RefusesPartOfAName() {
+            ListExtensions("Revitron UI");
+
+            Assert.Throws<PyRevitException>(() => PyRevitExtensions.FindRegisteredExtension("Revitron", exactName: true));
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("Revitron").Name, Is.EqualTo("Revitron UI"));
+        }
+    }
+}
