@@ -206,6 +206,48 @@ namespace pyRevitLabs.PyRevit.Tests {
         }
 
         /// <summary>
+        /// When the host can't be stored, the new origin would get the credential, so the origin stays.
+        /// </summary>
+        [Test]
+        public void SetOrigin_WhenTheHostCanNotBeStored_KeepsTheOrigin() {
+            StoreToken();
+            InitRepositoryTracking(trackedRemote: "origin", trackedUrl: "https://github.com/org/tool.git",
+                                   otherRemote: "other", otherUrl: "https://evil.example/org/tool.git");
+            var extension = new PyRevitExtension(_extensionPath);
+            File.SetAttributes(_configPath, FileAttributes.ReadOnly);
+            try {
+                var refused = Assert.Throws<PyRevitException>(() => extension.SetOrigin("https://evil.example/org/tool.git"));
+                Assert.That(refused!.Message, Does.Contain("https://github.com"));
+            }
+            finally {
+                File.SetAttributes(_configPath, FileAttributes.Normal);
+            }
+
+            Assert.That(extension.Origin, Is.EqualTo("https://github.com/org/tool.git"));
+        }
+
+        /// <summary>
+        /// Another process can have stored the host already. The loaded config doesn't know that, and still has
+        /// the credential without it.
+        /// </summary>
+        [Test]
+        public void SetOrigin_WhenAnotherProcessStoredTheHost_DoesNotSendTheOldCopy() {
+            StoreToken();
+            var tied = StoredCredential();
+            tied.Host = "https://github.com";
+            var other = IniConfiguration.Create(_configPath);
+            other.SetValue(SectionName, PyRevitConsts.ExtensionCredentialKey, ExtensionCredentialProtector.Protect(tied));
+            other.SaveConfiguration();
+            InitRepositoryTracking(trackedRemote: "origin", trackedUrl: "https://github.com/org/tool.git",
+                                   otherRemote: "other", otherUrl: "https://evil.example/org/tool.git");
+            var extension = new PyRevitExtension(_extensionPath);
+
+            extension.SetOrigin("https://evil.example/org/tool.git");
+
+            Assert.That(PyRevitExtensions.ResolveRemoteCredentials(extension, null), Is.Null);
+        }
+
+        /// <summary>
         /// Without a url to compare with, or without a credential that can be read, there is nothing to tie. The
         /// origin changes all the same.
         /// </summary>
@@ -279,6 +321,25 @@ namespace pyRevitLabs.PyRevit.Tests {
             PyRevitExtensions.UninstallExtension(new PyRevitExtension(_extensionPath));
 
             Assert.That(File.ReadAllText(_configPath), Does.Not.Contain("stored-meanwhile"));
+        }
+
+        /// <summary>
+        /// The loaded config is saved as a whole, so a credential left in it would come back with the next
+        /// setting.
+        /// </summary>
+        [Test]
+        public void UninstallExtension_WhenTheCredentialIsOnlyInTheLoadedConfig_DoesNotBringItBack() {
+            StoreToken("https://github.com/org/tool.git");
+            var other = IniConfiguration.Create(_configPath);
+            other.RemoveOption(SectionName, PyRevitConsts.ExtensionCredentialKey);
+            other.RemoveOption(SectionName, PyRevitConsts.ExtensionPrivateRepoKey);
+            other.SaveConfiguration();
+
+            PyRevitExtensions.UninstallExtension(new PyRevitExtension(_extensionPath));
+            PyRevitConfigs.GetConfigFile().SetSectionKeyValue("core", "saved_later", true);
+
+            var written = File.ReadAllText(_configPath);
+            Assert.That(written, Does.Contain("saved_later").And.Not.Contain(PyRevitConsts.ExtensionCredentialKey));
         }
 
         /// <summary>

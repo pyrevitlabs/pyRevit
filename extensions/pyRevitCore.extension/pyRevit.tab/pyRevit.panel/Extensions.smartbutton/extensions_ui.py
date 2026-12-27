@@ -733,7 +733,7 @@ class ExtensionsWindow(forms.WPFWindow):
                 and self.selected_pkg
                 and self.selected_pkg.ext_pkg.is_installed
             ):
-                new_url = self.custom_git_url_tb.Text.strip()
+                new_url = _without_login(self.custom_git_url_tb.Text.strip())
                 token = self.custom_token_pb.Password.strip()
                 pkg = self.selected_pkg.ext_pkg
                 if not new_url:
@@ -807,7 +807,10 @@ class ExtensionsWindow(forms.WPFWindow):
                 return
 
             # Add new extension from Git URL
-            git_url = self.custom_git_url_tb.Text.strip()
+            # Use a clean URL; token is passed via config and used by git_clone
+            # (embedding credentials in the URL can cause "too many redirects or
+            # authentication replays" with libgit2)
+            git_url = _without_login(self.custom_git_url_tb.Text.strip())
             _name_tb = getattr(self, "custom_ext_name_tb", None)
             ext_name = (
                 _name_tb.Text.strip() if _name_tb else ""
@@ -839,11 +842,6 @@ class ExtensionsWindow(forms.WPFWindow):
                 )
                 return
 
-            # Use a clean URL; token is passed via config and used by git_clone
-            # (embedding credentials in the URL can cause "too many redirects or
-            # authentication replays" with libgit2)
-            git_url = _without_login(git_url)
-
             # Get default extension directory
             dest_path = self.custom_ext_install_path_tb.Text
             if not dest_path:
@@ -867,6 +865,14 @@ class ExtensionsWindow(forms.WPFWindow):
             temp_pkg.name = ext_name
             temp_pkg.url = git_url
             temp_pkg.type = exts.ExtensionTypes.UI_EXTENSION
+
+            if temp_pkg.is_installed:
+                forms.alert(
+                    'Extension "{}" is already installed. To change its URL or '
+                    "token, select it in the list.".format(ext_name),
+                    exitscript=False,
+                )
+                return
 
             # Store the token before the clone, because that is what the clone
             # reads. The section name resolves to the same value before and after

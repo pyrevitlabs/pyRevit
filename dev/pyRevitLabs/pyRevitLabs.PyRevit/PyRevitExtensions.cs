@@ -409,16 +409,20 @@ namespace pyRevitLabs.PyRevit {
         private static void RemoveStoredCredential(PyRevitExtension ext) {
             string extSection = CredentialSectionOf(ext);
             var keys = ExtensionCredentialProtector.AllConfigKeyNames.Append(PyRevitConsts.ExtensionPrivateRepoKey);
+            bool Has(IConfiguration config, string key) =>
+                config.HasSection(extSection) && config.HasSectionKey(extSection, key);
+            void RemoveKeys(IConfiguration config) {
+                foreach (string key in keys.Where(key => Has(config, key)))
+                    config.RemoveOption(extSection, key);
+            }
+
             try {
-                var file = IniConfiguration.Create(
-                    PyRevitConfigs.GetConfigFile().Configuration.ConfigurationPath, readOnly: true);
-                if (!keys.Any(key => file.HasSection(extSection) && file.HasSectionKey(extSection, key)))
-                    return;
-                ChangeConfigFile(config => {
-                    foreach (string key in keys)
-                        if (config.HasSection(extSection) && config.HasSectionKey(extSection, key))
-                            config.RemoveOption(extSection, key);
-                });
+                var loaded = PyRevitConfigs.GetConfigFile().Configuration;
+                var file = IniConfiguration.Create(loaded.ConfigurationPath, readOnly: true);
+                if (keys.Any(key => Has(file, key)))
+                    ChangeConfigFile(RemoveKeys);
+                else
+                    RemoveKeys(loaded);
             }
             catch (Exception removeError) {
                 _logger.Warn("Extension \"{0}\" is deleted, but its credential is still in config section \"{1}\" | {2}",
@@ -576,8 +580,10 @@ namespace pyRevitLabs.PyRevit {
         /// Ties a credential that was stored without its host to the host the extension updates from now. For use
         /// before the extension is pointed at another one, which would get the credential otherwise.
         /// </summary>
+        /// <exception cref="PyRevitException">The host could not be stored.</exception>
         internal static void TieCredentialToCurrentHost(PyRevitExtension ext) {
             StoredCredentials stored;
+            TakeOverCredentialFromFile(ext);
             try {
                 stored = ReadStoredCredentials(ext, FetchUrlOf(ext));
             }
@@ -591,9 +597,21 @@ namespace pyRevitLabs.PyRevit {
                 TieToRemoteHost(ext, stored);
             }
             catch (Exception storeError) {
-                _logger.Warn("{0}: the stored credential could not be tied to {1}, so the next update can send it to the "
-                             + "new origin | {2}", ext.Name, stored.RemoteHost, storeError.Message);
+                throw new PyRevitException(
+                    string.Format("Can not change the origin of \"{0}\". Its stored credential is for {1}, but that could not be "
+                                  + "saved, so the new origin would get the credential. | {2}",
+                                  ext.Name, stored.RemoteHost, storeError.Message),
+                    storeError);
             }
+        }
+
+        private static void TakeOverCredentialFromFile(PyRevitExtension ext) {
+            string extSection = CredentialSectionOf(ext);
+            var loaded = PyRevitConfigs.GetConfigFile().Configuration;
+            string sealedCredential = IniConfiguration.Create(loaded.ConfigurationPath, readOnly: true)
+                .GetValueOrDefault<string>(extSection, PyRevitConsts.ExtensionCredentialKey);
+            if (!string.IsNullOrWhiteSpace(sealedCredential))
+                loaded.SetValue(extSection, PyRevitConsts.ExtensionCredentialKey, sealedCredential);
         }
 
         /// <remarks>

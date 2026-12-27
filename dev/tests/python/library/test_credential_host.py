@@ -775,6 +775,61 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
                 self.assertEqual(OTHER_URL, shown)
                 self.assertEqual(OTHER_URL, config.url)
 
+    def test_a_login_in_a_typed_url_is_not_saved(self):
+        """The scheme can be typed in capitals too."""
+        _shown, config, _questions = self.save(
+            url="HTTPS://user:pw@git.example.com/org/tool.git"
+        )
+
+        self.assertEqual(OTHER_URL, config.url)
+
+    def test_adding_an_installed_extension_again_leaves_its_token_alone(self):
+        """The token would be saved for the typed url, and the extension stays as it is."""
+        self.store(url=SAVED_URL)
+        messages = []
+        install = MagicMock()
+        manager = _functions(
+            EXTENSION_MANAGER,
+            ("ExtensionsWindow", "_may_store_token", "_store_token", "_without_login"),
+            {
+                "_ensure_path_registered": MagicMock(),
+                "_repo_name_from_git_url": lambda _url: "MyTool",
+                "call_reload": MagicMock(),
+                "extpkgs": types.SimpleNamespace(install=install),
+                "exts": MagicMock(),
+                "forms": types.SimpleNamespace(
+                    WPFWindow=object,
+                    alert=lambda message, **_options: messages.append(message),
+                ),
+                "logger": MagicMock(),
+            },
+        )
+        extpackages = types.ModuleType("pyrevit.extensions.extpackages")
+        extpackages.ExtensionPackage = lambda _info: types.SimpleNamespace(
+            config_section_name=SECTION, is_installed="C:\\extensions\\MyTool.extension"
+        )
+        window_type = manager["ExtensionsWindow"]
+        window = window_type.__new__(window_type)
+        window._update_mode = False
+        window.extpkgs_lb = types.SimpleNamespace(SelectedItem=None, SelectedItems=[])
+        window.custom_ext_install_path_tb = types.SimpleNamespace(Text="C:\\extensions")
+        window.custom_git_url_tb = types.SimpleNamespace(Text=OTHER_URL)
+        window.custom_token_pb = types.SimpleNamespace(Password="another-token")
+        window._refresh_extension_list = window.Close = MagicMock()
+
+        with patch.dict(
+            sys.modules,
+            {
+                "pyrevit.extensions": types.ModuleType("pyrevit.extensions"),
+                "pyrevit.extensions.extpackages": extpackages,
+            },
+        ):
+            window.install_custom_extension(None, None)
+
+        self.assertEqual("secret-token", self.stored().secret)
+        self.assertFalse(install.called)
+        self.assertIn("already installed", messages[-1])
+
     def test_an_extension_without_a_repository_shows_the_url_it_names(self):
         """A copied folder has no origin to show."""
         shown, _config, _questions = self.save(origin=None)
