@@ -31,6 +31,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\Terminal\*" LogicalName="PyRevitLabs.PyRevit.Runtime.Agent.Terminal.%(Filename)%(Extension)"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentRunGuard.cs" Link="Sources\AgentRunGuard.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentExportFolder.cs" Link="Sources\AgentExportFolder.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentExportCollector.cs" Link="Sources\AgentExportCollector.cs"/>
@@ -73,6 +77,11 @@
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentAtomicFile.cs" Link="Sources\AgentAtomicFile.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTerminalSettings.cs" Link="Sources\AgentTerminalSettings.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTerminalProcess.cs" Link="Sources\AgentTerminalProcess.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\Agent\AgentTerminalView.cs" Link="Sources\AgentTerminalView.cs"/>
+        <Compile Include="..\..\PyRevit.Renderer\IScriptRenderer.cs" Link="Sources\IScriptRenderer.cs"/>
+        <Compile Include="..\..\PyRevit.Renderer\RendererFailure.cs" Link="Sources\RendererFailure.cs"/>
+        <Compile Include="..\..\PyRevit.Renderer\RendererMessageReceivedEventArgs.cs" Link="Sources\RendererMessageReceivedEventArgs.cs"/>
+        <Compile Include="..\..\PyRevit.Renderer\RendererNavigationStartingEventArgs.cs" Link="Sources\RendererNavigationStartingEventArgs.cs"/>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\JournalTail.cs" Link="Sources\JournalTail.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\BoundedLineReader.cs" Link="Sources\BoundedLineReader.cs"/>
         <Compile Include="..\..\pyRevitLabs.Common\JsonText.cs" Link="Sources\JsonText.cs"/>

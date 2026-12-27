@@ -157,13 +157,14 @@ namespace pyRevitLabs.PyRevit {
         /// </summary>
         public const string ConfigsAgentRecklessKey = "reckless";
         public const bool ConfigsAgentRecklessDefault = false;
-        /// <summary>Controls the temporary accent overlay on the document used by an agent run.</summary>
+        /// <summary>Whether the agent panel offers a terminal; on unless explicitly disabled.</summary>
         public const string ConfigsAgentTerminalKey = "terminal";
         public const bool ConfigsAgentTerminalDefault = true;
         public const string ConfigsAgentTerminalCommandsKey = "terminal_commands";
         public const string ConfigsAgentTerminalFolderKey = "terminal_folder";
         public const string ConfigsAgentTerminalFolderName = "workspace";
 
+        /// <summary>Controls the temporary accent overlay on the document used by an agent run.</summary>
         public const string ConfigsAgentTabHighlightKey = "tab_highlight";
         /// <summary>Agent document identification is enabled unless explicitly disabled.</summary>
         public const bool ConfigsAgentTabHighlightDefault = true;

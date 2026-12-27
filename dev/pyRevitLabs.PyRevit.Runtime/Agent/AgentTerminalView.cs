@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -23,6 +24,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// </remarks>
     internal sealed class AgentTerminalView : IAgentTerminal {
         private const string PageResource = "PyRevitLabs.PyRevit.Runtime.Agent.Terminal.";
+        private const string NoView = "The terminal needs the WebView2 view, which could not be loaded.";
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -37,14 +39,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private bool ready;
         private bool disposed;
 
-        public AgentTerminalView(string commandLine, string workingDirectory, bool dark) {
+        public AgentTerminalView(IScriptRenderer renderer, string commandLine, string workingDirectory, bool dark) {
+            this.renderer = renderer;
             this.commandLine = commandLine;
             this.workingDirectory = workingDirectory;
             this.dark = dark;
             dispatcher = Dispatcher.CurrentDispatcher;
-            renderer = ScriptRendererProvider.Create(dispatcher);
             if (renderer.Failure != RendererFailure.None || renderer.Control == null) {
-                ShowMessage("The terminal needs the WebView2 view, which could not be loaded.");
+                ShowMessage(NoView);
                 HasEnded = true;
                 return;
             }
@@ -52,6 +54,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             host.Child = renderer.Control;
             var page = WritePage(dark);
             renderer.EnsureReady(() => new Uri(page).AbsoluteUri);
+            renderer.ReadyTask.ContinueWith(
+                _ => dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(CheckStartup)),
+                TaskScheduler.Default);
         }
 
         public event Action Ended;
@@ -123,6 +128,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 Show($"Could not start {commandLine}: {ex.Message}\r\n");
                 NoteEnded();
             }
+        }
+
+        /// <remarks>
+        /// A missing or broken WebView2 only shows once the view has tried to start, and no page
+        /// then asks for the command.
+        /// </remarks>
+        private void CheckStartup() {
+            if (disposed || renderer.Failure == RendererFailure.None)
+                return;
+            ShowMessage(NoView);
+            NoteEnded();
         }
 
         private void NoteEnded() {

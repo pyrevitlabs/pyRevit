@@ -112,9 +112,8 @@ The terminal itself gives no access to the model. An agent in it reaches Revit t
 [pyRevit MCP server](get-started.md) or `pyrevit agent`, under the same session and policy
 as any other client.
 
-- The command starts in `%APPDATA%\pyRevit\agent\workspace`, or the folder set as
-  [`terminal_folder`](configuration.md), so the agent's project files, such as its
-  instructions, can live there.
+- The command starts in the folder that [`terminal_folder`](configuration.md) names, so the
+  agent's project files, such as its instructions, can live there.
 - While a terminal is open, the activity and changes tabs collapse to the last request and
   the counts of what agents changed. **Activity and changes** opens them.
 - Hiding the panel leaves the command running. It also pauses a session you started, so the

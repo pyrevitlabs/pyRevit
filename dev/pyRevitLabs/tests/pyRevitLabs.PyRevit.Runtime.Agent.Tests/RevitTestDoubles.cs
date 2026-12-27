@@ -369,6 +369,7 @@ namespace pyRevitLabs.NLog {
     internal sealed class Logger {
         public void Error(string message, params object[] args) { }
         public void Warn(string message, params object[] args) { }
+        public void Warn(System.Exception exception, string message, params object[] args) { }
         public void Debug(string message, params object[] args) { }
     }
     internal static class LogManager {

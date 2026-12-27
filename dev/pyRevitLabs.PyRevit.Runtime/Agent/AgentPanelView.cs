@@ -237,7 +237,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
             try {
                 Directory.CreateDirectory(folder);
-                return new AgentTerminalView(AgentTerminalCommandLine.For(command), folder, AgentPanelTheme.RevitIsDark());
+                return new AgentTerminalView(
+                    ScriptRendererProvider.Create(uiDispatcher),
+                    AgentTerminalCommandLine.For(command), folder, AgentPanelTheme.RevitIsDark());
             }
             catch (Exception ex) {
                 logger.Warn(ex, "Could not open the agent terminal in {0}", folder);
