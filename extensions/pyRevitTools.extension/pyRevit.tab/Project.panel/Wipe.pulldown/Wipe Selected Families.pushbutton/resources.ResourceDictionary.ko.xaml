@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_first">먼저 패밀리 인스턴스를 하나 이상 선택하십시오.</sys:String>
+    <sys:String x:Key="no_family_instances">선택 항목에 패밀리 인스턴스가 없습니다.</sys:String>
+    <sys:String x:Key="confirm">{}개의 패밀리를 모든 유형 및 인스턴스와 함께 모델에서 삭제하시겠습니까?</sys:String>
+    <sys:String x:Key="more_families">... 외 {}개</sys:String>
+    <sys:String x:Key="transaction">선택한 패밀리 삭제</sys:String>
+    <sys:String x:Key="rolled_back">Revit에서 변경 내용을 롤백했습니다. 삭제된 패밀리가 없습니다.</sys:String>
+    <sys:String x:Key="report_title">삭제된 패밀리</sys:String>
+    <sys:String x:Key="column_family">패밀리</sys:String>
+    <sys:String x:Key="column_category">카테고리</sys:String>
+    <sys:String x:Key="column_result">결과</sys:String>
+    <sys:String x:Key="column_deleted_count">삭제된 요소</sys:String>
+    <sys:String x:Key="result_deleted">삭제됨</sys:String>
+    <sys:String x:Key="result_failed">삭제되지 않음: {}</sys:String>
+</ResourceDictionary>

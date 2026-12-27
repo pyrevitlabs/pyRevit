@@ -743,6 +743,13 @@ func main() {
 									"--project": complete.PredictNothing,
 								},
 							},
+							"copilot": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
 						},
 						Flags: complete.Flags{
 							"--log":     complete.PredictNothing,
@@ -787,6 +794,13 @@ func main() {
 								},
 							},
 							"opencode": complete.Command{
+								Sub: complete.Commands{},
+								Flags: complete.Flags{
+									"--log":     complete.PredictNothing,
+									"--project": complete.PredictNothing,
+								},
+							},
+							"copilot": complete.Command{
 								Sub: complete.Commands{},
 								Flags: complete.Flags{
 									"--log":     complete.PredictNothing,

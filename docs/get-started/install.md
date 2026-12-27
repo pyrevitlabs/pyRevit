@@ -12,7 +12,7 @@ There are two installers. `pyRevit_<version>_signed.exe` installs for the curren
 
 ## Run the installer
 
-Close Revit, then run the installer and follow the steps:
+Close Revit, then run the installer and follow the steps. For an update, also close AI clients that use pyRevit, see [Update pyRevit](../installers.md#update-pyrevit).
 
 1. Accept the license.
 1. Choose the destination folder. The user installer proposes `%APPDATA%\pyRevit-Master`, the admin installer `Program Files\pyRevit-Master`. An update skips this step and uses the existing folder.

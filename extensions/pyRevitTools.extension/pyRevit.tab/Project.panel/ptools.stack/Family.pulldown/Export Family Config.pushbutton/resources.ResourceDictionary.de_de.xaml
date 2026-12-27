@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_title">Familienkonfigurationsdatei speichern</sys:String>
+    <sys:String x:Key="select_title">Zu exportierende Parameter auswählen</sys:String>
+    <sys:String x:Key="select_button">Exportieren</sys:String>
+    <sys:String x:Key="ask_types">Sollen auch die Familientypen exportiert werden?</sys:String>
+    <sys:String x:Key="ask_defaults">Sollen die aktuellen Parameterwerte als Vorgabewerte exportiert werden? Andernfalls enthalten die Parameter keinen Wert, und Revit weist ihnen beim Import einen Vorgabewert zu.</sys:String>
+    <sys:String x:Key="duplicate_guid">Ein Parameter mit derselben GUID ist bereits vorhanden.</sys:String>
+    <sys:String x:Key="duplicate_guid_detail">Der Parameter {} wird ignoriert.</sys:String>
+    <sys:String x:Key="summary">Exportierte Parameter: **{0}** ({1} gemeinsam genutzt). Werte: {2}. Datei: {3}</sys:String>
+    <sys:String x:Key="summary_types">alle Familientypen ({})</sys:String>
+    <sys:String x:Key="summary_defaults">aktuelle Werte als Vorgabewerte</sys:String>
+    <sys:String x:Key="summary_no_values">keine</sys:String>
+</ResourceDictionary>

@@ -1,63 +1,58 @@
-"""Deletes all extra lines styles created by the faulty Site Designer addin."""
+# -*- coding: utf-8 -*-
+"""Delete the extra line styles the faulty Site Designer add-in created."""
 
-from pyrevit.framework import List
-from pyrevit import revit, DB
+from pyrevit import forms, script
+from pyrevit import revit
+from pyrevit.coreutils import applocales, escape_for_output
+
+logger = script.get_logger()
+output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+SITE_DESIGNER_PREFIX = "SW"
 
 
-outputs = []
-catsToDelete = []
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
-def report(message):
-    outputs.append(message)
+def find_site_designer_styles():
+    styles = [
+        line_style
+        for line_style in revit.query.get_line_categories(doc=revit.doc)
+        if line_style.Name.startswith(SITE_DESIGNER_PREFIX)
+    ]
+    return sorted(styles, key=lambda line_style: line_style.Name)
 
 
-# COLLECT CATS - METHOD 1
-report("Finding Line Styles using Method 1...")
-linesCat = revit.doc.Settings.Categories.get_Item("Lines")
-for cat in linesCat.SubCategories:
-    if "SW" == cat.Name[:2]:
-        catsToDelete.append(cat)
+def delete_style(line_style):
+    try:
+        revit.doc.Delete(line_style.Id)
+    except Exception as error:
+        logger.debug("Could not delete line style %s: %s", line_style.Id, error)
+        return _t("result_failed").format(escape_for_output(str(error)))
+    return _t("result_deleted")
 
-# COLLECT CATS - METHOD 2
-report("Finding Line Styles using Method 2...")
-emcfilter = DB.ElementMulticategoryFilter(
-    List[DB.BuiltInCategory]([DB.BuiltInCategory.OST_Lines])
-)
 
-cllines = list(
-    DB.FilteredElementCollector(revit.doc)
-    .WherePasses(emcfilter)
-    .WhereElementIsNotElementType()
-    .ToElements()
-)
+def main():
+    line_styles = find_site_designer_styles()
+    if not line_styles:
+        forms.alert(_t("none_found"), exitscript=True)
 
-if cllines:
-    styleIds = cllines[0].GetLineStyleIds()
+    rows = []
+    with revit.Transaction(_t("transaction")) as transaction:
+        for line_style in line_styles:
+            name = escape_for_output(line_style.Name)
+            rows.append([name, delete_style(line_style)])
+    if not transaction.committed:
+        forms.alert(_t("rolled_back"), exitscript=True)
 
-    for styleId in styleIds:
-        style = revit.doc.GetElement(styleId)
-        cat = style.GraphicsStyleCategory
-        if "SW" == cat.Name[:2]:
-            catsToDelete.append(cat)
+    output.print_table(
+        rows,
+        title=_t("report_title"),
+        columns=[_t("column_line_style"), _t("column_result")],
+    )
 
-    # DELETE CATS
-    total = len(catsToDelete)
-    report("Deleting {0} Line Styles...".format(total))
-    report("Deleted Line Styles:")
-    step = 1 / 50.0
-    threshold = step
 
-    with revit.Transaction("Delete all SW Lines"):
-        for i, cat in enumerate(catsToDelete):
-            try:
-                report("ID: {0}\tNAME: {1}".format(cat.Id, cat.Name))
-                revit.doc.Delete(cat.Id)
-                if i / float(total) >= threshold:
-                    report("|", end="")
-                    threshold += step
-            except Exception:
-                continue
-
-    report("\n\n")
-    print("\n".join(outputs))
+if __name__ == "__main__":
+    main()

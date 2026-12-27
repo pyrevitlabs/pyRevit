@@ -1,68 +1,112 @@
 # -*- coding: utf-8 -*-
-import os.path as op
+"""Export every raster image of the model and add the file size to its type name."""
+
 import math
+import os.path as op
 import re
 
-from pyrevit.framework import Diagnostics
-from pyrevit import forms
-from pyrevit import revit, DB, UI
-from pyrevit import script
+from pyrevit import forms, script
+from pyrevit import revit, DB
+from pyrevit.coreutils import Timer, applocales, escape_for_output
+
+logger = script.get_logger()
+output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+SIZE_UNITS = ("B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB")
+UMLAUT_REPLACEMENTS = [
+    ("ü", "ue"),
+    ("Ü", "Ue"),
+    ("ö", "oe"),
+    ("Ö", "Oe"),
+    ("ä", "ae"),
+    ("Ä", "Ae"),
+    ("ß", "ss"),
+]
 
 
-def convert_size(size_bytes):
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
+
+
+def format_file_size(size_bytes):
     if size_bytes == 0:
         return "0B"
-    size_unit = ("B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB")
-    i = int(math.floor(math.log(size_bytes, 1024)))
-    p = math.pow(1024, i)
-    size = round(size_bytes / p, 2)
-    return ".{}{}.".format(size, size_unit[i])
+    exponent = int(math.floor(math.log(size_bytes, 1024)))
+    size = round(size_bytes / math.pow(1024, exponent), 2)
+    return "{}{}".format(size, SIZE_UNITS[exponent])
 
 
-def cleanup(cleanup_str):
-    cleanup_str = cleanup_str.replace(r"ü", "ue")
-    cleanup_str = cleanup_str.replace(r"Ü", "Ue")
-    cleanup_str = cleanup_str.replace(r"ö", "oe")
-    cleanup_str = cleanup_str.replace(r"Ö", "Oe")
-    cleanup_str = cleanup_str.replace(r"ä", "ae")
-    cleanup_str = cleanup_str.replace(r"Ä", "Ae")
-    cleanup_str = cleanup_str.replace(r"ß", "ss")
-    cleanup_str = re.sub(r"[^a-zA-Z0-9_\-]", "_", cleanup_str)
-    cleanup_str = re.sub(r"_+", "_", cleanup_str)
-    cleanup_str = re.sub(r"(-_|_-)", "-", cleanup_str)
-    return cleanup_str
+def to_ascii_name(text):
+    for umlaut, replacement in UMLAUT_REPLACEMENTS:
+        text = text.replace(umlaut, replacement)
+    text = re.sub(r"[^a-zA-Z0-9_\-]", "_", text)
+    text = re.sub(r"_+", "_", text)
+    return re.sub(r"(-_|_-)", "-", text)
 
 
-stopwatch = Diagnostics.Stopwatch()
-stopwatch.Start()
+def size_tagged_name(file_name, size_label):
+    stem, extension = file_name.rsplit(".", 1)
+    return "{}.{}.{}".format(to_ascii_name(stem), size_label, extension)
 
-# dest_dir = op.expandvars('%userprofile%\\desktop')
-dest_dir = forms.pick_folder()
-img_types = DB.FilteredElementCollector(revit.doc).OfClass(DB.ImageType).ToElements()
 
-with revit.Transaction("rename_img_types"):
-    for img in img_types:
-        # export images
-        image = img.GetImage()
-        image_name = op.basename(img.Path)
-        image_path = op.join(dest_dir, image_name)
-        image.Save(op.join(dest_dir, image_name))
+def export_image(image_type, folder):
+    """Save the image of an image type and rename the type after the saved file.
 
-        # add info to raster image type name
-        img_size = convert_size(op.getsize(image_path))
-        prefix = cleanup(image_name.rsplit(".", 1)[0])
-        suffix = image_name.rsplit(".", 1)[1]
-        new_img_type_name = prefix + img_size + suffix
-        img.Name = new_img_type_name
+    Returns the file name and the file size label.
+    """
+    file_name = op.basename(image_type.Path)
+    file_path = op.join(folder, file_name)
+    image_type.GetImage().Save(file_path)
+    size_label = format_file_size(op.getsize(file_path))
+    image_type.Name = size_tagged_name(file_name, size_label)
+    return file_name, size_label
 
-        print("EXPORTING {0}: {1}".format(img_size[1:-1].rjust(8), image_name))
 
-print(
-    "pyRevit Export All Raster Images exported {0} images to {1} in: ".format(
-        len(img_types), dest_dir
+def main():
+    image_types = [
+        image_type
+        for image_type in revit.query.get_types_by_class(DB.ImageType, doc=revit.doc)
+        if image_type.Path
+    ]
+    if not image_types:
+        forms.alert(_t("no_images"), exitscript=True)
+
+    folder = forms.pick_folder(title=_t("pick_folder_title"))
+    if not folder:
+        script.exit()
+
+    timer = Timer()
+    rows = []
+    with revit.Transaction(_t("transaction_rename")):
+        for image_type in image_types:
+            try:
+                file_name, size_label = export_image(image_type, folder)
+            except Exception:
+                logger.exception(
+                    "Exporting image type {} failed.".format(image_type.Id)
+                )
+                continue
+            rows.append(
+                [
+                    escape_for_output(file_name),
+                    size_label,
+                    escape_for_output(revit.query.get_name(image_type)),
+                ]
+            )
+
+    if rows:
+        output.print_table(
+            rows,
+            title=_t("table_title"),
+            columns=[_t("column_file"), _t("column_size"), _t("column_type_name")],
+        )
+    output.print_md(
+        _t("summary").format(
+            len(rows), escape_for_output(folder), round(timer.get_time(), 1)
+        )
     )
-)
 
-stopwatch.Stop()
-timespan = stopwatch.Elapsed
-print(timespan)
+
+if __name__ == "__main__":
+    main()

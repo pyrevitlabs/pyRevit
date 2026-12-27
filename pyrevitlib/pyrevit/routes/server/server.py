@@ -100,6 +100,14 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
         return route, route_handler
 
     def _prepare_request(self, route, path, method, query_string=None):
+        """Build the request passed to the route handler.
+
+        Note:
+            A JSON body must be UTF-8, as RFC 8259 requires. It is decoded
+            before parsing because IronPython 3.4's ``json`` rejects bytes, and
+            as ``utf-8-sig`` because CPython's accepts bytes that start with a
+            byte order mark.
+        """
         # process request data
         data = None
         content_length = self.headers.get("content-length")  # type: str
@@ -110,7 +118,7 @@ class HttpRequestHandler(BaseHTTPRequestHandler):
             if content_type_header:
                 content_type = content_type_header.split(";")[0].strip()
                 if content_type == "application/json":
-                    data = json.loads(data)
+                    data = json.loads(data.decode("utf-8-sig"))
 
         # parse query string into a dictionary
         query_params = {}

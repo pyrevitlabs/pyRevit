@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">Select parent folder of families</sys:String>
+    <sys:String x:Key="no_family_files">No family files (.rfa) found in "{}".</sys:String>
+    <sys:String x:Key="select_families_title">Select Families</sys:String>
+    <sys:String x:Key="select_families_button">Load Families</sys:String>
+    <sys:String x:Key="existing_message">{} of {} selected families are already loaded:</sys:String>
+    <sys:String x:Key="option_skip_existing">Skip Them</sys:String>
+    <sys:String x:Key="option_overwrite_existing">Overwrite Them</sys:String>
+    <sys:String x:Key="loading_option_message">Select loading option:</sys:String>
+    <sys:String x:Key="option_load_all">Load All Types Per Family</sys:String>
+    <sys:String x:Key="option_load_selective">Ask Which Types To Load Per Family</sys:String>
+    <sys:String x:Key="progress_title">Loading family {value} of {max_value}</sys:String>
+    <sys:String x:Key="load_types_button">Load type(s)</sys:String>
+    <sys:String x:Key="transaction">Load family {}</sys:String>
+    <sys:String x:Key="heading_overwritten">Families that were overwritten</sys:String>
+    <sys:String x:Key="heading_skipped">Families that were already loaded and skipped</sys:String>
+    <sys:String x:Key="heading_failed">Families that were not loaded</sys:String>
+    <sys:String x:Key="column_family">Family</sys:String>
+    <sys:String x:Key="column_file">File</sys:String>
+</ResourceDictionary>

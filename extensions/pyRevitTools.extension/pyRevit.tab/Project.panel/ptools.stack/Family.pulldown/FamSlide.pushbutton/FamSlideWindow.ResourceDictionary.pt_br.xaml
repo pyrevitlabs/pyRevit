@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Verifica novamente o documento de família ativo em busca de parâmetros novos ou removidos. Também útil após alternar para outra família aberta.</system:String>
     <system:String x:Key="TooltipShuffle">Embaralhar valores de parâmetros. Atribui um valor aleatório a cada parâmetro editável dentro do intervalo atual do controle deslizante. Use com cautela - isso não pode ser desfeito pelo FamSlide.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Excluir todos os parâmetros não utilizados. Remove parâmetros de família que não controlam nenhuma cota, não fazem parte de nenhuma fórmula e não são integrados. Use com cautela.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Mostrar/ocultar parâmetros editáveis. Alterna a visibilidade dos parâmetros cujo controle deslizante ou caixa de seleção pode ser alterado diretamente.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Mostrar apenas os parâmetros editáveis. Oculta os parâmetros determinados por fórmula, bloqueados ou somente leitura; clique novamente para mostrar todos os parâmetros.</system:String>
     <system:String x:Key="TooltipToggleLabels">Mostrar/ocultar rótulos. Alterna as pequenas etiquetas exibidas abaixo do nome de cada parâmetro.</system:String>
     <system:String x:Key="BtnClose">Fechar</system:String>
     <system:String x:Key="TooltipClose">Fechar FamSlide</system:String>
@@ -19,6 +19,7 @@
     <system:String x:Key="TagInstance">instância</system:String>
     <system:String x:Key="TagType">tipo</system:String>
     <system:String x:Key="TagAssociated">associado</system:String>
+    <system:String x:Key="TagLocked">bloqueado</system:String>
     <system:String x:Key="NoFamilyLoaded">(nenhuma família carregada)</system:String>
     <system:String x:Key="NoFamilyDocument">Nenhum documento de família ativo</system:String>
     <system:String x:Key="ValueYes">Sim</system:String>
@@ -48,4 +49,10 @@ Abra uma família para edição e execute esta ferramenta novamente.</system:Str
 
 Isso não pode ser desfeito pelo FamSlide - use o Desfazer do próprio Revit, se necessário.</system:String>
     <system:String x:Key="AlertPresetSaved">Predefinição salva para {} parâmetro(s).</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide: definir {}</system:String>
+    <system:String x:Key="TransactionRename">FamSlide: renomear {}</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide: alternar instância/tipo de {}</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide: restaurar predefinição</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide: embaralhar valores de parâmetros</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide: excluir parâmetros não utilizados</system:String>
 </ResourceDictionary>

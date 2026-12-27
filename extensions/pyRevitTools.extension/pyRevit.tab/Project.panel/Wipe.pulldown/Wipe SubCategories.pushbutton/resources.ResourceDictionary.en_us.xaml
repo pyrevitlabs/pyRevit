@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="warning">This tool is very destructive. It deletes the subcategories you pick next, as listed in Object Styles, including line styles and the subcategories of loaded families. Proceed only if you know what you are doing. Continue?</sys:String>
+    <sys:String x:Key="none_found">The document has no subcategories that can be deleted.</sys:String>
+    <sys:String x:Key="select_title">Select Subcategories to Delete</sys:String>
+    <sys:String x:Key="select_button">Delete</sys:String>
+    <sys:String x:Key="confirm">Subcategories to delete: {}. Continue?</sys:String>
+    <sys:String x:Key="transaction">Delete subcategories</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. No subcategory was deleted.</sys:String>
+    <sys:String x:Key="report_title">Deleted subcategories</sys:String>
+    <sys:String x:Key="column_subcategory">Category --&gt; Subcategory</sys:String>
+    <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="result_deleted">Deleted</sys:String>
+    <sys:String x:Key="result_failed">Not deleted: {}</sys:String>
+</ResourceDictionary>

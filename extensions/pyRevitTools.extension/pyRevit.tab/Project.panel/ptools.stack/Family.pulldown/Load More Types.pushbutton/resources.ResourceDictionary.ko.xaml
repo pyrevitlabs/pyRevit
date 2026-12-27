@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="system_family">로드 가능한 패밀리의 인스턴스나 유형을 선택하십시오. 시스템 패밀리에는 외부 유형 정의가 없습니다.</sys:String>
+    <sys:String x:Key="file_not_found">패밀리를 로드한 원본 패밀리 파일을 찾을 수 없습니다:</sys:String>
+    <sys:String x:Key="all_loaded">이 패밀리의 모든 유형이 이미 로드되어 있습니다.</sys:String>
+    <sys:String x:Key="select_title">로드할 유형 선택</sys:String>
+    <sys:String x:Key="select_button">로드</sys:String>
+    <sys:String x:Key="transaction">패밀리 유형 로드</sys:String>
+</ResourceDictionary>

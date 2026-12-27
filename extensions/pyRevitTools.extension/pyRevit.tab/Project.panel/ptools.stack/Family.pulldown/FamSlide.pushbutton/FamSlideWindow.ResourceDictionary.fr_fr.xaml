@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Réanalyse le document de famille actif pour détecter les paramètres ajoutés ou supprimés. Utile aussi après avoir changé de famille ouverte.</system:String>
     <system:String x:Key="TooltipShuffle">Mélanger les valeurs des paramètres. Attribue une valeur aléatoire à chaque paramètre modifiable dans sa plage de curseur actuelle. À utiliser avec prudence - ceci ne peut pas être annulé depuis FamSlide.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Supprimer tous les paramètres inutilisés. Supprime les paramètres de famille qui ne pilotent aucune cote, ne sont impliqués dans aucune formule et ne sont pas intégrés. À utiliser avec prudence.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Afficher/masquer les paramètres modifiables. Bascule la visibilité des paramètres dont le curseur ou la case à cocher peut être modifié directement.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Afficher uniquement les paramètres modifiables. Masque les paramètres déterminés par une formule, verrouillés ou en lecture seule ; cliquez à nouveau pour afficher tous les paramètres.</system:String>
     <system:String x:Key="TooltipToggleLabels">Afficher/masquer les étiquettes. Bascule les petites étiquettes affichées sous chaque nom de paramètre.</system:String>
     <system:String x:Key="BtnClose">Fermer</system:String>
     <system:String x:Key="TooltipClose">Fermer FamSlide</system:String>
@@ -19,6 +19,7 @@
     <system:String x:Key="TagInstance">instance</system:String>
     <system:String x:Key="TagType">type</system:String>
     <system:String x:Key="TagAssociated">associé</system:String>
+    <system:String x:Key="TagLocked">verrouillé</system:String>
     <system:String x:Key="NoFamilyLoaded">(aucune famille chargée)</system:String>
     <system:String x:Key="NoFamilyDocument">Aucun document de famille actif</system:String>
     <system:String x:Key="ValueYes">Oui</system:String>
@@ -48,4 +49,10 @@ Ouvrez une famille en édition et relancez cet outil.</system:String>
 
 Ceci ne peut pas être annulé depuis FamSlide - utilisez si besoin la fonction Annuler de Revit.</system:String>
     <system:String x:Key="AlertPresetSaved">Préréglage enregistré pour {} paramètre(s).</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide : définir {}</system:String>
+    <system:String x:Key="TransactionRename">FamSlide : renommer {}</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide : basculer instance/type de {}</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide : restaurer le préréglage</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide : mélanger les valeurs des paramètres</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide : supprimer les paramètres inutilisés</system:String>
 </ResourceDictionary>

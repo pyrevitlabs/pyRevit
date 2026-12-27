@@ -8,13 +8,13 @@ title:
   de_de: Lösche nicht verwendete Filter
   pt_br: Remover Filtros Não Utilizados
 tooltip:
-  en_us: Deletes all view parameter filters that has not been listed on any views. This includes sheets as well
-  ko: 뷰에 나열되지 않은 모든 뷰 매개변수 필터를 삭제합니다. 시트도 포함됩니다
-  fr_fr: Supprime tous les filtres de paramètres de vue qui n'ont été répertoriés dans aucune vue. Cela inclut aussi les feuilles
-  ru: Удаляет все фильтры параметров вида которые не были использованы ни в одном из представлений.
-  chinese_s: 删除所有未在任何视图中列出的视图参数过滤器。这同样包括图纸
-  es_es: Elimina todos los filtros de parámetros de vista que no se han listado en ninguna vista. Esto también incluye hojas
-  de_de: Es erscheint ein Auswahldialog, mit dem Ansichtsparameterfilter ausgewählt werden können, die in keiner Ansicht aufgeführt sind. Dies schließt auch Pläne mit ein. Alle im Dialog ausgewählten Ansichtsfilter werden gelöscht.
-  pt_br: Exclui todos os filtros de parâmetros de vista que não foram listados em nenhuma vista. Isso inclui folhas também
+  en_us: Delete the view filters you pick from a list of the filters that no view, sheet or view template uses. A table lists the deleted filters.
+  ko: 어떤 뷰, 시트, 뷰 템플릿에서도 사용하지 않는 필터 목록에서 선택한 뷰 필터를 삭제합니다. 삭제된 필터는 표로 표시됩니다.
+  fr_fr: Supprimer les filtres de vue choisis dans la liste des filtres qu'aucune vue, feuille ou gabarit de vue n'utilise. Un tableau liste les filtres supprimés.
+  ru: Удалить фильтры видов, выбранные в списке фильтров, которые не используются ни одним видом, листом или шаблоном вида. Таблица показывает удалённые фильтры.
+  chinese_s: 删除从列表中选取的视图过滤器。列表包含任何视图、图纸或视图样板都未使用的过滤器。表格列出已删除的过滤器。
+  es_es: Eliminar los filtros de vista elegidos en una lista de los filtros que no usa ninguna vista, plano ni plantilla de vista. Una tabla muestra los filtros eliminados.
+  de_de: Die aus einer Liste gewählten Ansichtsfilter löschen. Die Liste enthält die Filter, die keine Ansicht, kein Plan und keine Ansichtsvorlage verwendet. Eine Tabelle zeigt die gelöschten Filter.
+  pt_br: Excluir os filtros de vista escolhidos em uma lista dos filtros que nenhuma vista, folha ou modelo de vista usa. Uma tabela mostra os filtros excluídos.
 context:
   - doc-project

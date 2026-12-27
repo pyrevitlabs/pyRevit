@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_caches">Aucun cache de modèle cloud n'a été trouvé pour cette version de Revit.</sys:String>
+    <sys:String x:Key="item_label">{} [ Revit : {} ]</sys:String>
+    <sys:String x:Key="linked_suffix">[ Lié ]</sys:String>
+    <sys:String x:Key="picker_title">Sélectionner les modèles cloud en cache à supprimer</sys:String>
+    <sys:String x:Key="picker_button">Supprimer les caches sélectionnés</sys:String>
+    <sys:String x:Key="yes">Oui</sys:String>
+    <sys:String x:Key="result_deleted">Supprimé</sys:String>
+    <sys:String x:Key="result_not_deleted">Non supprimé, les fichiers sont peut-être utilisés</sys:String>
+    <sys:String x:Key="table_title">Cache de collaboration</sys:String>
+    <sys:String x:Key="column_model">Modèle</sys:String>
+    <sys:String x:Key="column_revit">Revit</sys:String>
+    <sys:String x:Key="column_linked">Lié</sys:String>
+    <sys:String x:Key="column_result">Résultat</sys:String>
+</ResourceDictionary>

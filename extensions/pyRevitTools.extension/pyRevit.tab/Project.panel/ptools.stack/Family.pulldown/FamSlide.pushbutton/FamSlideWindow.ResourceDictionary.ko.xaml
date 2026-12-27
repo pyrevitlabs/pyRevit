@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">활성 패밀리 문서를 다시 스캔하여 추가되거나 제거된 매개변수를 확인합니다. 다른 열린 패밀리로 전환한 후에도 유용합니다.</system:String>
     <system:String x:Key="TooltipShuffle">매개변수 값을 섞습니다. 편집 가능한 모든 매개변수를 현재 슬라이더 범위 내에서 무작위 값으로 설정합니다. 주의해서 사용하세요 - FamSlide에서는 취소할 수 없습니다.</system:String>
     <system:String x:Key="TooltipDeleteUnused">사용하지 않는 매개변수를 모두 삭제합니다. 치수를 구동하지 않고 수식에 포함되지 않으며 내장 매개변수가 아닌 패밀리 매개변수를 제거합니다. 주의해서 사용하세요.</system:String>
-    <system:String x:Key="TooltipToggleEditable">편집 가능한 매개변수 표시/숨김. 슬라이더나 체크박스를 직접 변경할 수 있는 매개변수의 표시 여부를 전환합니다.</system:String>
+    <system:String x:Key="TooltipToggleEditable">편집 가능한 매개변수만 표시합니다. 수식으로 결정되거나 잠겨 있거나 읽기 전용인 매개변수를 숨기며, 다시 클릭하면 모든 매개변수가 표시됩니다.</system:String>
     <system:String x:Key="TooltipToggleLabels">레이블 표시/숨김. 각 매개변수 이름 아래에 표시되는 작은 태그를 전환합니다.</system:String>
     <system:String x:Key="BtnClose">닫기</system:String>
     <system:String x:Key="TooltipClose">FamSlide 닫기</system:String>
@@ -19,6 +19,7 @@
     <system:String x:Key="TagInstance">인스턴스</system:String>
     <system:String x:Key="TagType">타입</system:String>
     <system:String x:Key="TagAssociated">연결됨</system:String>
+    <system:String x:Key="TagLocked">잠김</system:String>
     <system:String x:Key="NoFamilyLoaded">(패밀리가 로드되지 않음)</system:String>
     <system:String x:Key="NoFamilyDocument">활성화된 패밀리 문서가 없습니다</system:String>
     <system:String x:Key="ValueYes">예</system:String>
@@ -48,4 +49,10 @@ FamSlide에서는 취소할 수 없습니다 - 필요하면 Revit 자체의 실�
 
 FamSlide에서는 취소할 수 없습니다 - 필요하면 Revit 자체의 실행 취소를 사용하세요.</system:String>
     <system:String x:Key="AlertPresetSaved">매개변수 {}개에 대한 프리셋이 저장되었습니다.</system:String>
+    <system:String x:Key="TransactionSetValue">FamSlide: {} 설정</system:String>
+    <system:String x:Key="TransactionRename">FamSlide: {} 이름 바꾸기</system:String>
+    <system:String x:Key="TransactionToggleInstanceType">FamSlide: {} 인스턴스/유형 전환</system:String>
+    <system:String x:Key="TransactionRestorePreset">FamSlide: 프리셋 복원</system:String>
+    <system:String x:Key="TransactionShuffle">FamSlide: 매개변수 값 섞기</system:String>
+    <system:String x:Key="TransactionDeleteUnused">FamSlide: 사용하지 않는 매개변수 삭제</system:String>
 </ResourceDictionary>

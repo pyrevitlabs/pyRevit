@@ -219,7 +219,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             return sb.ToString();
         }
 
-        private static string SanitizeClassName(string name)
+        internal static string SanitizeClassName(string name)
         {
             var sb = new StringBuilder();
             foreach (char c in name)

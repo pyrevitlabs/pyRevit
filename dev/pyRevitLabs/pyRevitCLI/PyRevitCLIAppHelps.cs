@@ -377,7 +377,7 @@ namespace pyRevitCLI {
                         new List<string>() { "agent setup" },
                         header: "Connect pyRevit to the AI apps on this machine and install the skills for the ones that read skill folders",
                         options: new Dictionary<string, string>() {
-                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode or opencode; skips detection" },
+                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode, opencode or copilot; skips detection" },
                             { "--force",                "Replace a registration that points at a different pyRevit install" },
                             { "--json",                 "Print the result per client as json" },
                         });
@@ -458,6 +458,7 @@ namespace pyRevitCLI {
                             { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
+                            { "copilot",                "GitHub Copilot app and CLI (configured through mcp-config.json)" },
                             { "--project",              "Register for the current directory instead of the user" },
                             { "--all",                  "Remove 'pyrevit mcp' from the user-level config of every MCP client" },
                             { "--owned",                "With --all, keep registrations that point to another pyrevit.exe" },

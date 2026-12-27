@@ -20,6 +20,7 @@ namespace pyRevitCLI {
         Cursor,
         VSCode,
         OpenCode,
+        Copilot,
     }
 
     /// <summary>
@@ -964,7 +965,7 @@ namespace pyRevitCLI {
         /// <remarks>
         /// Registers the path of the <c>pyrevit.exe</c> that runs this command, so run it from
         /// the clone the client should use. Claude Code and Codex are configured through their
-        /// own CLIs; Cursor and VS Code through their <c>mcp.json</c> files, updated in place so
+        /// own CLIs; the other clients through their JSON config files, updated in place so
         /// other servers in those files are kept.
         /// </remarks>
         public static void InstallMcp(McpClientKind client, bool project) {
@@ -1136,7 +1137,17 @@ namespace pyRevitCLI {
         internal static Func<string, bool> ClientToolFound = tool => ResolveClientTool(tool) != null;
 
         private static string ResolveClientTool(string tool) {
-            foreach (var directory in ToolSearchDirectories())
+            return FindTool(tool, ToolSearchDirectories());
+        }
+
+        /// <summary>
+        /// The first <paramref name="tool"/> executable in <paramref name="directories"/>, or null.
+        /// </summary>
+        /// <remarks>
+        /// VS Code puts a <c>copilot</c> launcher on PATH that exists without Copilot CLI, so its folders are skipped.
+        /// </remarks>
+        internal static string FindTool(string tool, IEnumerable<string> directories) {
+            foreach (var directory in directories.Where(directory => !IsVSCodeShimFolder(directory)))
                 foreach (var extension in new[] { ".exe", ".cmd", ".bat" }) {
                     var candidate = Path.Combine(directory, tool + extension);
                     if (File.Exists(candidate))
@@ -1145,13 +1156,23 @@ namespace pyRevitCLI {
             return null;
         }
 
+        private static bool IsVSCodeShimFolder(string directory) {
+            var folder = Path.TrimEndingDirectorySeparator(directory);
+            var name = Path.GetFileName(folder);
+            return string.Equals(name, "copilot-shim", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(name, "copilotCli", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Path.GetFileName(Path.GetDirectoryName(folder)), "github.copilot-chat", StringComparison.OrdinalIgnoreCase));
+        }
+
         private static IEnumerable<string> ToolSearchDirectories() {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var knownInstallFolders = new[] {
                 Path.Combine(home, ".local", "bin"),
                 Path.Combine(appData, "npm"),
                 Path.Combine(home, "scoop", "shims"),
+                Path.Combine(localAppData, "GitHub CLI", "copilot"),
             };
             return FreshPath().Split(Path.PathSeparator)
                 .Concat(knownInstallFolders)

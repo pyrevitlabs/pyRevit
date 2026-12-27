@@ -227,18 +227,17 @@ def filter_curves(elements, view_specific=None, room_sep_only=False):
         if elements
         else []
     )
+    if room_sep_only:
+        return [x for x in filtered_elements if is_room_separator(x)]
     if view_specific is None:
-        if room_sep_only:
-            return [
-                el
-                for el in filtered_elements
-                if el.Category
-                and el.Category.Id == DB.BuiltInCategory.OST_RoomSeparationLines
-            ]
-        else:
-            return filtered_elements
-    else:
-        return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+        return filtered_elements
+    return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+
+
+def is_room_separator(curve_element):
+    room_separation = DB.ElementId(DB.BuiltInCategory.OST_RoomSeparationLines)
+    category = curve_element.Category
+    return category is not None and category.Id == room_separation
 
 
 def is_grouped(curve_element):
