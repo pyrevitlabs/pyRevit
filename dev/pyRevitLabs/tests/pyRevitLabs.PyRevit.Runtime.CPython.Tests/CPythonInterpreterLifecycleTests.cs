@@ -150,6 +150,24 @@ public class CPythonInterpreterLifecycleTests {
     }
 
     /// <summary>
+    /// <c>script.exit()</c> and <c>forms.alert(..., exitscript=True)</c> raise <c>SystemExit</c>,
+    /// which ends the script on purpose and is no failure (pyRevit#4577). Subclasses count, as they
+    /// do for Python itself; other exceptions, also those that only mention the name, don't.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("import sys; sys.exit()", true)]
+    [InlineData("import sys; sys.exit(3)", true)]
+    [InlineData("import sys; sys.exit('No sheet')", true)]
+    [InlineData("raise type('Stop', (SystemExit,), {})()", true)]
+    [InlineData("raise ValueError('SystemExit')", false)]
+    [InlineData("raise KeyboardInterrupt()", false)]
+    [InlineData("pass", null)]
+    public void ScriptsThatExit_AreToldApartFromScriptsThatFail(string script, bool? exits) {
+        Assert.Equal(exits, InterpreterLifecycleProbe.Record.ScriptExits[script]);
+    }
+
+    /// <summary>
     /// When <c>PythonEngine.Initialize</c> is cut short after the runtime is marked initialized,
     /// the <c>clr</c> module never receives <c>_available_namespaces</c> and every CLR namespace
     /// import fails (pyRevit#4110). <c>CPythonEngine</c> repairs it with

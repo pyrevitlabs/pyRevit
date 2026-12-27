@@ -125,6 +125,16 @@ PAPER_SIZE_TOLERANCE_MM = 3.0
 SHEET_OVERSIZE_EPSILON_MM = 0.5
 FULL_SIZE_ZOOM_PERCENT = 100
 
+PRINT_PARAMETER_BY_PDF_OPTION = (
+    ("HideCropBoundaries", "HideCropBoundaries"),
+    ("HideScopeBoxes", "HideScopeBoxes"),
+    ("HideReferencePlane", "HideReforWorkPlanes"),
+    ("HideUnreferencedViewTags", "HideUnreferencedViewTags"),
+    ("MaskCoincidentLines", "MaskCoincidentLines"),
+    ("ViewLinksInBlue", "ViewLinksinBlue"),
+    ("ReplaceHalftoneWithThinLines", "ReplaceHalftoneWithThinLines"),
+)
+
 WARNED_PAPER_SIZES = set()
 
 
@@ -316,11 +326,32 @@ class PrintUtils:
 
     @staticmethod
     def pdf_opts(
-        hcb=True, hsb=True, hrp=True, hvt=True, mcl=True, print_params=None, sheets=None
+        hcb=True,
+        hsb=True,
+        hrp=True,
+        hvt=True,
+        mcl=True,
+        print_params=None,
+        sheets=None,
+        use_sheet_size=False,
     ):
         """Build PDF export options and map compatible print settings.
 
+        Args:
+            hcb (bool): hide crop boundaries, without ``print_params``
+            hsb (bool): hide scope boxes, without ``print_params``
+            hrp (bool): hide reference and work planes, without ``print_params``
+            hvt (bool): hide unreferenced view tags, without ``print_params``
+            mcl (bool): mask coincident lines, without ``print_params``
+            print_params (DB.PrintParameters): settings to follow, which win
+                over the arguments above
+            sheets (list[DB.ViewSheet]): sheets to export with these options
+
         Note:
+            With use_sheet_size, Revit exports at the native sheet extent and
+            ignores paper size, placement offsets and zoom from the print setup.
+            Appearance options still come from the selected print setup.
+
             Revit's Fit to Page leaves a white border inside the PDF page even
             when the paper is exactly the sheet size. When ``sheets`` all have
             the size of the print setting's paper in its page orientation, Fit
@@ -336,6 +367,8 @@ class PrintUtils:
         opts.HideUnreferencedViewTags = hvt
         opts.MaskCoincidentLines = mcl
         opts.PaperFormat = DB.ExportPaperFormat.Default
+        if use_sheet_size:
+            opts.PaperPlacement = DB.PaperPlacementType.Center
         if print_params:
             try:
                 opts.ColorDepth = print_params.ColorDepth
@@ -345,6 +378,11 @@ class PrintUtils:
                 opts.RasterQuality = print_params.RasterQuality
             except Exception as ex:
                 logger.debug("Could not map RasterQuality: %s", ex)
+            for option_name, param_name in PRINT_PARAMETER_BY_PDF_OPTION:
+                try:
+                    setattr(opts, option_name, getattr(print_params, param_name))
+                except Exception as ex:
+                    logger.debug("Could not map %s: %s", param_name, ex)
             try:
                 opts.AlwaysUseRaster = (
                     print_params.HiddenLineViews
@@ -352,6 +390,8 @@ class PrintUtils:
                 )
             except Exception as ex:
                 logger.debug("Could not map HiddenLineViews: %s", ex)
+            if use_sheet_size:
+                return opts
             try:
                 paper_format = PrintUtils.paper_format(print_params.PaperSize)
                 opts.PaperFormat = paper_format
@@ -587,6 +627,8 @@ class ViewSheetListItem(forms.Reactive):
 class PrintSettingListItem(forms.TemplateListItem):
     """Print Setting shown in Print Window"""
 
+    use_sheet_size = False
+
     def __init__(self, print_settings=None):
         super(PrintSettingListItem, self).__init__(print_settings)
         self.is_compatible = isinstance(self.item, DB.InSessionPrintSetting)
@@ -622,6 +664,24 @@ class PrintSettingListItem(forms.TemplateListItem):
     @property
     def is_user_defined(self):
         return not self.name.startswith("<")
+
+
+class SheetSizePrintSettingListItem(PrintSettingListItem):
+    """Use native sheet dimensions while keeping the current print appearance."""
+
+    use_sheet_size = True
+
+    def __init__(self, print_settings):
+        PrintSettingListItem.__init__(self, print_settings)
+        self.is_compatible = True
+
+    @property
+    def name(self):
+        return "Use Sheet Size (100%)"
+
+    @property
+    def is_user_defined(self):
+        return False
 
 
 class VariablePaperPrintSettingListItem(PrintSettingListItem):
@@ -1462,6 +1522,17 @@ class PrintSheetsWindow(forms.WPFWindow):
         psetting_items.extend([PrintSettingListItem(x) for x in psettings])
 
         print_mgr = self._get_printmanager()
+        if (
+            include_varsettings
+            and IS_REVIT_2022_OR_NEWER
+            and self.selected_printer == "Revit Internal Printer"
+        ):
+            psetting_items.insert(
+                0,
+                SheetSizePrintSettingListItem(
+                    clr_implementation(print_mgr.PrintSetup.CurrentPrintSetting)
+                ),
+            )
         compatible_sizes = {x.Name for x in print_mgr.PaperSizes}
         for psetting_item in psetting_items:
             if isinstance(psetting_item, PrintSettingListItem):
@@ -1704,6 +1775,7 @@ class PrintSheetsWindow(forms.WPFWindow):
         optspdf = PrintUtils.pdf_opts(
             print_params=self.selected_print_setting.print_params,
             sheets=[x.revit_sheet for x in target_sheets if x.printable],
+            use_sheet_size=self.selected_print_setting.use_sheet_size,
         )
         try:
             with forms.ProgressBar(
@@ -1746,7 +1818,10 @@ class PrintSheetsWindow(forms.WPFWindow):
 
         with revit.DryTransaction("Set Printer Settings", doc=self.selected_doc):
             try:
-                if not per_sheet_psettings:
+                if (
+                    not per_sheet_psettings
+                    and not self.selected_print_setting.use_sheet_size
+                ):
                     print_mgr.PrintSetup.CurrentPrintSetting = (
                         self.selected_print_setting.print_settings
                     )
@@ -1809,6 +1884,7 @@ class PrintSheetsWindow(forms.WPFWindow):
                                                     optspdf = PrintUtils.pdf_opts(
                                                         print_params=_params,
                                                         sheets=[sheet.revit_sheet],
+                                                        use_sheet_size=self.selected_print_setting.use_sheet_size,
                                                     )
                                                     PrintUtils.export_sheet_pdf(
                                                         dir_path,
@@ -1912,6 +1988,7 @@ class PrintSheetsWindow(forms.WPFWindow):
                                                     optspdf = PrintUtils.pdf_opts(
                                                         print_params=_params,
                                                         sheets=[sheet.revit_sheet],
+                                                        use_sheet_size=self.selected_print_setting.use_sheet_size,
                                                     )
                                                     PrintUtils.export_sheet_pdf(
                                                         dir_path,
@@ -2346,11 +2423,10 @@ class PrintSheetsWindow(forms.WPFWindow):
         self.options_changed(None, None)
 
     def printers_changed(self, sender, args):
-        print_mgr = self._get_printmanager()
-
-        if self.selected_printer == "Revit Internal Printer":
+        if not self.selected_printer:
             return
-        print_mgr.SelectNewPrintDriver(self.selected_printer)
+        if self.selected_printer != "Revit Internal Printer":
+            self._get_printmanager().SelectNewPrintDriver(self.selected_printer)
         self._setup_print_settings()
 
     def options_changed(self, sender, args):

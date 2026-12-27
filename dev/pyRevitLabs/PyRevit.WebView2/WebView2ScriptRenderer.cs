@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -49,7 +50,13 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         private volatile bool _initStarted;
         private volatile bool _everNavigated;
         private volatile bool _lastNavigationCompleted = true;
-        private bool _disposed;
+        private volatile bool _showsErrorPage;
+        private volatile bool _pageIsBeingReplaced;
+        private ulong _replacingNavigationId;
+        private bool _mayStayOnPage;
+        private volatile int _loadedPages;
+        private volatile bool _disposed;
+        private readonly List<Action> _heldMessages = new List<Action>();
         private string _viewLossReason;
         private MessagePumpWatchdog _pumpWatchdog;
 
@@ -169,6 +176,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 _navigationTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _everNavigated = true;
                 _lastNavigationCompleted = false;
+                _mayStayOnPage = url.Contains("#");
                 _control.CoreWebView2.Navigate(url);
             });
         }
@@ -223,12 +231,17 @@ namespace PyRevitLabs.PyRevit.WebView2 {
 
         /// <inheritdoc />
         public bool PostMessage(string json) {
-            if (_disposed || !IsDocumentReady || string.IsNullOrEmpty(json))
+            var page = _loadedPages;
+            if (!CanReceiveMessages || string.IsNullOrEmpty(json))
                 return false;
             if (_dispatcher.CheckAccess())
-                return SendMessage(json);
-            _dispatcher.BeginInvoke(new Action(() => SendMessage(json)));
+                return SendMessageTo(page, json);
+            _dispatcher.BeginInvoke(new Action(() => SendMessageTo(page, json)));
             return true;
+        }
+
+        private bool CanReceiveMessages {
+            get { return !_disposed && IsDocumentReady && !_showsErrorPage; }
         }
 
         /// <inheritdoc />
@@ -241,6 +254,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 InvokeOnUi(() => {
                     if (_pumpWatchdog != null)
                         _pumpWatchdog.Dispose();
+                    _heldMessages.Clear();
                     DetachCoreEvents();
                     _control.Dispose();
                 });
@@ -256,6 +270,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 if (core == null)
                     return;
                 core.NavigationStarting -= OnNavigationStarting;
+                core.ContentLoading -= OnContentLoading;
+                core.HistoryChanged -= OnHistoryChanged;
                 core.NavigationCompleted -= OnNavigationCompleted;
                 core.WebMessageReceived -= OnWebMessageReceived;
                 core.ContextMenuRequested -= OnContextMenuRequested;
@@ -403,6 +419,8 @@ namespace PyRevitLabs.PyRevit.WebView2 {
                 BrowserVersion = environment.BrowserVersionString;
 
                 _control.CoreWebView2.NavigationStarting += OnNavigationStarting;
+                _control.CoreWebView2.ContentLoading += OnContentLoading;
+                _control.CoreWebView2.HistoryChanged += OnHistoryChanged;
                 _control.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
                 _control.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
                 _control.CoreWebView2.ContextMenuRequested += OnContextMenuRequested;
@@ -584,6 +602,35 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             var args = new RendererNavigationStartingEventArgs(e.Uri);
             NavigationStartingRequested?.Invoke(this, args);
             e.Cancel = args.Cancel;
+            _pageIsBeingReplaced = !args.Cancel;
+            _replacingNavigationId = e.NavigationId;
+            _mayStayOnPage = false;
+        }
+
+        /// <summary>
+        /// Settles a jump to a <c>#fragment</c> of the page that is showing. The
+        /// browser raises neither NavigationStarting nor NavigationCompleted for
+        /// it, so the view would wait for its end forever.
+        /// </summary>
+        private void OnHistoryChanged(object sender, object e) {
+            if (!_mayStayOnPage)
+                return;
+            _mayStayOnPage = false;
+            SettleNavigation(succeeded: true);
+        }
+
+        /// <summary>
+        /// The moment the new page takes over from the old one, which makes the
+        /// messages held for the old one pointless. A cancelled or aborted
+        /// navigation never gets here and leaves the old page working, although
+        /// it completes as unsuccessful, just like one that ends on the
+        /// browser's error page.
+        /// </summary>
+        private void OnContentLoading(object sender, CoreWebView2ContentLoadingEventArgs e) {
+            _showsErrorPage = e.IsErrorPage;
+            _loadedPages++;
+            _pageIsBeingReplaced = false;
+            _heldMessages.Clear();
         }
 
         /// <summary>
@@ -603,14 +650,40 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             }
         }
 
+        /// <summary>
+        /// A navigation that a newer one took over from may complete after the
+        /// newer one started. The page is still being replaced then.
+        /// </summary>
         private void OnNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e) {
             ScriptRendererLog.Debug(
                 "navigation completed: success={0} status={1}", e.IsSuccess, e.WebErrorStatus);
+            if (_pageIsBeingReplaced && e.NavigationId != _replacingNavigationId)
+                return;
+            SettleNavigation(e.IsSuccess);
+        }
+
+        private void SettleNavigation(bool succeeded) {
             _lastNavigationCompleted = true;
+            _pageIsBeingReplaced = false;
             var tcs = _navigationTcs;
             _navigationTcs = null;
-            tcs?.TrySetResult(e.IsSuccess);
+            tcs?.TrySetResult(succeeded);
+            ReleaseHeldMessages();
             RaiseDocumentReady();
+        }
+
+        /// <summary>
+        /// Passes on what was sent to and from the page during a navigation that
+        /// did not replace it after all.
+        /// </summary>
+        private void ReleaseHeldMessages() {
+            var held = _heldMessages.ToArray();
+            _heldMessages.Clear();
+            foreach (var passOn in held) {
+                if (_disposed)
+                    return;
+                passOn();
+            }
         }
 
         private void OnProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e) {
@@ -650,8 +723,7 @@ namespace PyRevitLabs.PyRevit.WebView2 {
         }
 
         private void OnWebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
-            var handler = MessageReceived;
-            if (handler == null)
+            if (MessageReceived == null)
                 return;
             string text = null;
             try {
@@ -659,7 +731,22 @@ namespace PyRevitLabs.PyRevit.WebView2 {
             }
             catch (ArgumentException) {
             }
-            handler(this, new RendererMessageReceivedEventArgs(e.WebMessageAsJson, text));
+            var args = new RendererMessageReceivedEventArgs(e.WebMessageAsJson, text);
+            if (_pageIsBeingReplaced)
+                _heldMessages.Add(() => MessageReceived?.Invoke(this, args));
+            else
+                MessageReceived?.Invoke(this, args);
+        }
+
+        private bool SendMessageTo(int page, string json) {
+            if (_disposed || page != _loadedPages) {
+                ScriptRendererLog.Debug("dropped a queued message because its page is gone");
+                return false;
+            }
+            if (IsDocumentReady && !_pageIsBeingReplaced)
+                return SendMessage(json);
+            _heldMessages.Add(() => SendMessage(json));
+            return true;
         }
 
         private bool SendMessage(string json) {

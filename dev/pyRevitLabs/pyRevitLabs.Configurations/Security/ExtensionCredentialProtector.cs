@@ -18,6 +18,10 @@ namespace pyRevitLabs.Configurations.Security;
 /// Base64 never contains <c>'.'</c>, so the split is unambiguous on both sides
 /// without either carrying a serializer dependency.
 /// </para>
+/// <para><b>Host.</b> <see cref="ExtensionCredential.Host"/> is the DPAPI description
+/// of the blob, not a fourth field: pyRevit 7.2 rejects any other number of fields but
+/// ignores the description, so both versions can share a credential. It is readable in
+/// the config file, but DPAPI refuses a blob whose description was edited.</para>
 /// <para><b>Scope.</b> Sealed against the current Windows user only. Survives
 /// pyRevit upgrades and config backups; unreadable after an OS reinstall without a
 /// profile backup, on another machine, or under another account. That is why
@@ -99,8 +103,9 @@ public static class ExtensionCredentialProtector {
             EncodeField(credential.Username),
             EncodeField(credential.Secret));
 
+        string host = ExtensionCredential.HostOf(credential.Host);
         return Convert.ToBase64String(
-            Dpapi.Protect(payload, EntropyBytes, description: null));
+            Dpapi.Protect(payload, EntropyBytes, description: host.Length == 0 ? null : host));
     }
 
     /// <summary>Recovers a credential sealed by <see cref="Protect"/>.</summary>
@@ -118,9 +123,10 @@ public static class ExtensionCredentialProtector {
                 "No stored credential value to decrypt.");
 
         string payload;
+        string? host;
         try {
             byte[] sealedBytes = Convert.FromBase64String(storedValue);
-            payload = Dpapi.Unprotect(sealedBytes, EntropyBytes, out _);
+            payload = Dpapi.Unprotect(sealedBytes, EntropyBytes, out host);
         }
         catch (Exception error) when (error is FormatException or ArgumentException
                                       or Win32Exception) {
@@ -161,7 +167,7 @@ public static class ExtensionCredentialProtector {
                 + "for this extension.");
         }
 
-        return new ExtensionCredential(username, secret, kind);
+        return new ExtensionCredential(username, secret, kind) { Host = ExtensionCredential.HostOf(host) };
     }
 
     /// <summary>Recovers a credential without throwing, for call sites that must degrade.</summary>

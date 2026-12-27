@@ -1,6 +1,6 @@
 # Overkill
 
-**Overkill** deletes lines that other lines cover. It is in the **Modify** panel of the pyRevit tab. Where lines lie on the same line and overlap, one line is extended to span them and the others are deleted.
+**Overkill** deletes lines that other lines cover. It is in the **Modify** panel of the pyRevit tab. Where lines lie on the same line and overlap, one line is extended to span them and the others are deleted. Lines of different kinds, such as detail lines, model lines and room separators, are never merged with each other.
 
 Select the lines first, or select nothing:
 
