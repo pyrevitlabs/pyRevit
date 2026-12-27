@@ -130,7 +130,9 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.Exists(Path.Combine(clonePath, "released.txt")), Is.True);
         }
 
-        /// <summary>A clone with a second remote, such as a fork, switches to a branch that both remotes have.</summary>
+        /// <summary>
+        /// A clone with a second remote, such as a fork, switches to a branch that both remotes have (#4595).
+        /// </summary>
         [Test]
         [Category("Regression")]
         public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsTheFirst() {
