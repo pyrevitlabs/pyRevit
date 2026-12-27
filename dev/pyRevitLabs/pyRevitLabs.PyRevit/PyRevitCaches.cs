@@ -56,7 +56,7 @@ namespace pyRevitLabs.PyRevit {
         /// Nothing is deleted for any year.
         /// </exception>
         public static void ClearAllCaches(bool force = false) {
-            var cacheDirFinder = new Regex(@"^\d{4}$");
+            var cacheDirFinder = new Regex(@"^[0-9]{4}$");
             if (CommonUtils.VerifyPath(PyRevitLabsConsts.PyRevitPath)) {
                 var yearDirNames = Directory.GetDirectories(PyRevitLabsConsts.PyRevitPath)
                     .Select(Path.GetFileName)
