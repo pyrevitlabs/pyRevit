@@ -33,6 +33,7 @@ These are recommendations, not merge requirements, and no CI check enforces them
 - **Scope:** the affected area, e.g. `agent`, `cli`, `loader`, `forms`. Optional.
 - **Closing issues:** `Resolves #<issue>` (from the PR template) closes the issue automatically on merge into `develop`. Use `Refs #<issue>` if it should stay open.
 - **Labels:** maintainers set them; contributors don't need to.
+
 [Repository organization](docs/repo-organization.md) and [Understanding pyRevit Architecture](docs/architecture.md) describe where things are.
 
 Maintainers: see [CI/CD and release flow](docs/ci-cd.md) for the tag-driven release process.
