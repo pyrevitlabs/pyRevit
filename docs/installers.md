@@ -17,7 +17,9 @@ The **pyRevit CLI** installers are for administrators who deploy and configure p
 
 ## Update pyRevit
 
-Close Revit and run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
+Close Revit and every AI client that uses pyRevit's [MCP server](agents/get-started.md), such as Claude Code or Cursor. Such a client keeps `pyrevit.exe` running, and the installer then stops with **DeleteFile failed; code 5**. If that happens, close the client and choose **Try again**.
+
+Then run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
 
 Before it copies the new release, and only when the install folder holds an install made by the same installer, it deletes the folders it ships: `bin`, `pyrevitlib`, `site-packages` and the bundled `pyRevit*.extension` folders under `extensions`. A tool that the new release removed or renamed is gone after the update. Everything else in the install folder stays, such as your own extensions next to the bundled ones in `extensions`. Changes you made inside the folders the installer ships are lost. The [configuration file](teams/configuration-file.md) and the extensions installed with the **Extensions** tool or `pyrevit extend` are outside the install folder by default and stay too.
 
