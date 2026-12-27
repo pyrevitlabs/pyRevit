@@ -11759,7 +11759,7 @@ a project file before you commit it.</p>
 </li>
 </ol>
 <p>To remove the server: <code>pyrevit mcp uninstall &lt;client&gt;</code>, which also says when there was no entry
-to remove. <code>pyrevit mcp uninstall --all</code> removes
+to remove; for Claude Code, the <code>claude</code> tool reports that as an error. <code>pyrevit mcp uninstall --all</code> removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with <code>--owned</code>, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
 running it, never other users' profiles, so on a shared machine each user who registered the
