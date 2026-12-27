@@ -484,15 +484,14 @@ namespace pyRevitLabs.PyRevit {
             }
         }
 
-        private static StoredCredentials StoredCredentialsFor(PyRevitExtension ext, string remoteUrl) {
+        private static StoredCredentials ReadStoredCredentials(PyRevitExtension ext, string remoteUrl) {
             string sealedCredential = PyRevitConfigs.GetConfigFile()
                 .GetSectionKeyValueOrDefault<string>(CredentialSectionOf(ext), PyRevitConsts.ExtensionCredentialKey, null);
             if (string.IsNullOrWhiteSpace(sealedCredential))
                 return null;
 
-            ExtensionCredential stored;
             try {
-                stored = ExtensionCredentialProtector.Unprotect(sealedCredential);
+                return new StoredCredentials(ExtensionCredentialProtector.Unprotect(sealedCredential), sealedCredential, remoteUrl);
             }
             catch (ExtensionCredentialUnavailableException unreadable) {
                 throw new PyRevitException(
@@ -501,15 +500,21 @@ namespace pyRevitLabs.PyRevit {
                                   ext.Name, unreadable.Message),
                     unreadable);
             }
+        }
 
-            var credentials = new StoredCredentials(stored, sealedCredential, remoteUrl);
-            if (stored.Host.Length == 0 || ExtensionCredential.IsHostOf(stored.Host, remoteUrl)) {
+        private static StoredCredentials StoredCredentialsFor(PyRevitExtension ext, string remoteUrl) {
+            var credentials = ReadStoredCredentials(ext, remoteUrl);
+            if (credentials == null)
+                return null;
+
+            string host = credentials.Stored.Host;
+            if (host.Length == 0 || ExtensionCredential.IsHostOf(host, remoteUrl)) {
                 _logger.Debug("Using the stored credential for extension \"{0}\"", ext.Name);
                 return credentials;
             }
             _logger.Warn("{0}: the stored credential is for {1} and was not sent to {2}. "
                          + "Pass --token, or --username and --password, if the repository needs one.",
-                         ext.Name, stored.Host,
+                         ext.Name, host,
                          credentials.RemoteHost.Length > 0 ? credentials.RemoteHost : "a remote without a web url");
             return null;
         }
@@ -550,28 +555,58 @@ namespace pyRevitLabs.PyRevit {
         /// <summary>
         /// Ties a credential that was stored without its host to the host that just accepted it.
         /// </summary>
-        /// <remarks>
-        /// Does nothing when the file holds another credential by now, for example because the user replaced it.
-        /// The file is compared read-only, because opening a broken one for writing moves it aside.
-        /// </remarks>
         private static void RememberHost(PyRevitExtension ext, GitInstallerCredentials used) {
             var sent = used as StoredCredentials;
-            if (sent == null || !sent.WasSent || sent.Stored.Host.Length > 0 || sent.RemoteHost.Length == 0)
+            if (sent == null || !sent.WasSent)
                 return;
-            string extSection = CredentialSectionOf(ext);
             try {
-                var file = IniConfiguration.Create(
-                    PyRevitConfigs.GetConfigFile().Configuration.ConfigurationPath, readOnly: true);
-                if (file.GetValueOrDefault<string>(extSection, PyRevitConsts.ExtensionCredentialKey) != sent.SealedValue)
-                    return;
-                sent.Stored.Host = sent.RemoteHost;
-                string sealedCredential = ExtensionCredentialProtector.Protect(sent.Stored);
-                ChangeConfigFile(config =>
-                    config.SetValue(extSection, PyRevitConsts.ExtensionCredentialKey, sealedCredential));
+                TieToRemoteHost(ext, sent);
             }
             catch (Exception storeError) {
                 _logger.Debug("Can not store the host of the credential for \"{0}\" | {1}", ext.Name, storeError.Message);
             }
+        }
+
+        /// <summary>
+        /// Ties a credential that was stored without its host to the host the extension updates from now. For use
+        /// before the extension is pointed at another one, which would get the credential otherwise.
+        /// </summary>
+        internal static void TieCredentialToCurrentHost(PyRevitExtension ext) {
+            StoredCredentials stored;
+            try {
+                stored = ReadStoredCredentials(ext, FetchUrlOf(ext));
+            }
+            catch (PyRevitException unreadable) {
+                _logger.Debug("The credential for \"{0}\" can not be sent anywhere | {1}", ext.Name, unreadable.Message);
+                return;
+            }
+            if (stored == null)
+                return;
+            try {
+                TieToRemoteHost(ext, stored);
+            }
+            catch (Exception storeError) {
+                _logger.Warn("{0}: the stored credential could not be tied to {1}, so the next update can send it to the "
+                             + "new origin | {2}", ext.Name, stored.RemoteHost, storeError.Message);
+            }
+        }
+
+        /// <remarks>
+        /// Does nothing when the file holds another credential by now, for example because the user replaced it.
+        /// The file is compared read-only, because opening a broken one for writing moves it aside.
+        /// </remarks>
+        private static void TieToRemoteHost(PyRevitExtension ext, StoredCredentials credentials) {
+            if (credentials.Stored.Host.Length > 0 || credentials.RemoteHost.Length == 0)
+                return;
+            string extSection = CredentialSectionOf(ext);
+            var file = IniConfiguration.Create(
+                PyRevitConfigs.GetConfigFile().Configuration.ConfigurationPath, readOnly: true);
+            if (file.GetValueOrDefault<string>(extSection, PyRevitConsts.ExtensionCredentialKey) != credentials.SealedValue)
+                return;
+            credentials.Stored.Host = credentials.RemoteHost;
+            string sealedCredential = ExtensionCredentialProtector.Protect(credentials.Stored);
+            ChangeConfigFile(config =>
+                config.SetValue(extSection, PyRevitConsts.ExtensionCredentialKey, sealedCredential));
         }
 
         /// <summary>

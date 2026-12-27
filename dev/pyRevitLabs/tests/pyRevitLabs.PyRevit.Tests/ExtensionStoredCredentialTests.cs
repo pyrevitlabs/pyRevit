@@ -188,6 +188,45 @@ namespace pyRevitLabs.PyRevit.Tests {
         }
 
         /// <summary>
+        /// A credential that pyRevit 7.2 stored has no host yet. It was used for the old origin, so it stays there
+        /// and the new one never sees it (#4466).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void SetOrigin_WithACredentialThatHasNoHost_KeepsItForTheOldOrigin() {
+            StoreToken();
+            InitRepositoryTracking(trackedRemote: "origin", trackedUrl: "https://github.com/org/tool.git",
+                                   otherRemote: "other", otherUrl: "https://evil.example/org/tool.git");
+            var extension = new PyRevitExtension(_extensionPath);
+
+            extension.SetOrigin("https://evil.example/org/tool.git");
+
+            Assert.That(StoredCredential().Host, Is.EqualTo("https://github.com"));
+            Assert.That(PyRevitExtensions.ResolveRemoteCredentials(extension, null), Is.Null);
+        }
+
+        /// <summary>
+        /// Without a url to compare with, or without a credential that can be read, there is nothing to tie. The
+        /// origin changes all the same.
+        /// </summary>
+        [TestCase("D:/repos/tool", true)]
+        [TestCase("https://github.com/org/tool.git", false)]
+        public void SetOrigin_WithNothingToTie_ChangesOnlyTheOrigin(string oldOrigin, bool readable) {
+            StoreToken();
+            if (!readable)
+                PyRevitConfigs.GetConfigFile().SetSectionKeyValue(SectionName, PyRevitConsts.ExtensionCredentialKey, "altered");
+            var before = File.ReadAllText(_configPath);
+            InitRepositoryTracking(trackedRemote: "origin", trackedUrl: oldOrigin,
+                                   otherRemote: "other", otherUrl: "https://github.com/org/tool.git");
+            var extension = new PyRevitExtension(_extensionPath);
+
+            extension.SetOrigin("https://git.example.com/org/tool.git");
+
+            Assert.That(extension.Origin, Is.EqualTo("https://git.example.com/org/tool.git"));
+            Assert.That(File.ReadAllText(_configPath), Is.EqualTo(before));
+        }
+
+        /// <summary>
         /// Deleting an extension drops its credential, so the next extension with that folder name doesn't get
         /// it (#4466). Other settings of the extension stay, as before.
         /// </summary>

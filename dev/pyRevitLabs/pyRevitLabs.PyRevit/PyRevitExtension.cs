@@ -152,7 +152,16 @@ namespace pyRevitLabs.PyRevit {
 
         // repo origin
         public string Origin => GetOrigin(InstallPath);
-        public void SetOrigin(string originUrl) => SetOrigin(InstallPath, originUrl);
+
+        /// <summary>
+        /// Points the extension at another repository. A stored credential that has no host yet stays with the
+        /// one it was used for until now, and is not sent to the new one.
+        /// </summary>
+        public void SetOrigin(string originUrl) {
+            if (originUrl != null)
+                PyRevitExtensions.TieCredentialToCurrentHost(this);
+            SetOrigin(InstallPath, originUrl);
+        }
 
         // find a run command
         public List<PyRevitRunnerCommand> GetCommands() => GetCommands(InstallPath);

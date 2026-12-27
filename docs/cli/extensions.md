@@ -101,7 +101,7 @@ $ pyrevit extensions update pyApex      # update pyApex extension
 
 For a private repository, pass `--token`, or `--username` and `--password`. Without them, the command uses the credential stored for the extension, which `pyrevit extend --persist-credentials` and the extension manager in Revit write. The stored credential is encrypted with Windows DPAPI, so only the Windows user who stored it can use it. When it cannot be decrypted, the update or check of that extension fails with a message that asks for `--token`.
 
-A stored credential is only sent to the git host it was saved for. If the extension's origin points at another host, the command says so and goes on without the credential. A credential that was stored without its host is tied to the first host that accepts it.
+A stored credential is only sent to the git host it was saved for. If the extension's origin points at another host, the command says so and goes on without the credential. A credential that was stored without its host is tied to the first host that accepts it. If you change the origin before that, it stays with the host of the old origin.
 
 To see whether an extension is behind its repository without changing it, add `--check`:
 
