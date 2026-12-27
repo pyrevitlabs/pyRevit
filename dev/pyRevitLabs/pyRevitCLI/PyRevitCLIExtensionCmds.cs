@@ -93,7 +93,7 @@ namespace pyRevitCLI {
                     logger.Warn("No credentials provided. Skipping saving credentials to config file.");
                 else {
                     try {
-                        PyRevitExtensions.SaveExtensionCredentials(extName, extType, credentials);
+                        PyRevitExtensions.SaveExtensionCredentials(extName, extType, credentials, repoUrl);
                         logger.Debug("Credentials for \"{0}\" are sealed with Windows DPAPI and stored in the "
                                      + "pyRevit config file. They are readable only by this Windows user, and "
                                      + "are lost if the user profile is rebuilt without a backup.", extName);
