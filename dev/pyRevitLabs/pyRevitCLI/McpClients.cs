@@ -1220,7 +1220,7 @@ namespace pyRevitCLI {
 
         private static bool ListsServer(JObject config) {
             var server = PyRevitCLIAgentCmds.McpServerName;
-            return config?["mcpServers"]?[server] != null || config?[server] != null;
+            return (config?["mcpServers"] as JObject)?[server] != null || config?[server] != null;
         }
 
         /// <summary>

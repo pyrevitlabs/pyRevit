@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using pyRevitCLI;
 using pyRevitLabs.Common;
 using pyRevitLabs.Json.Linq;
@@ -287,19 +288,8 @@ public class McpProjectConfigTests : IDisposable {
         }
     }
 
-    private static bool TryCreateHardLink(string link, string target, out string error) {
-        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /H \"{link}\" \"{target}\"") {
-            CreateNoWindow = true,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        using (var process = System.Diagnostics.Process.Start(start)) {
-            error = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-            return process.ExitCode == 0;
-        }
-    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
 
     [Fact]
     public void VsCodeGetsAStdioEntryUnderServers() {
@@ -478,7 +468,7 @@ public class McpProjectConfigTests : IDisposable {
         Write(original, ".cursor", "mcp.json");
         var config = Path.Combine(project, ".cursor", "mcp.json");
         var oldFile = Path.Combine(project, ".cursor", "old.json");
-        Assert.True(TryCreateHardLink(oldFile, config, out var error), "mklink /H failed: " + error);
+        Assert.True(CreateHardLink(oldFile, config, IntPtr.Zero), "CreateHardLink failed: " + Marshal.GetLastPInvokeError());
 
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Cursor, project: true);
 
@@ -549,6 +539,8 @@ public class McpProjectConfigTests : IDisposable {
     [InlineData("{\"mcpServers\":{\"pyrevit\":{\"command\":\"x\"}}}", true)]
     [InlineData("{\"pyrevit\":{\"command\":\"x\"}}", true)]
     [InlineData("{\"mcpServers\":{\"other\":{}}}", false)]
+    [InlineData("{\"mcpServers\":null}", false)]
+    [InlineData("{\"mcpServers\":[]}", false)]
     public void AClaudeProjectInstallWarnsWhenItTakesOverACopilotEntry(string copilotConfig, bool warns) {
         Write(copilotConfig, ".github", "mcp.json");
 
