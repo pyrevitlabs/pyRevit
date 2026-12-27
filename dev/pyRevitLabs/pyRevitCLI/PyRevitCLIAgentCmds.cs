@@ -942,9 +942,7 @@ namespace pyRevitCLI {
                 .Where(action => action.State != SkillState.Installed && action.State != SkillState.Updated && action.State != SkillState.Current)
                 .Select(action => $"{action.Skill} ({action.State.Label()})")
                 .ToList();
-            var warnings = report.Warnings
-                .Select(warning => System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim())
-                .ToList();
+            var warnings = report.Warnings.Select(WithoutForceHint).ToList();
             var replaceCommand = $"To replace edited skills run 'pyrevit agent skills install --scope=user --target={PyRevitAgentSetup.SkillsTarget(kind)} --force'.";
             var shadowing = kind == McpClientKind.Copilot ? RefreshCopilotSkillCopies(home, shippedSkillsDir) : null;
             if (notWritten.Count > 0 && written == 0)
@@ -966,7 +964,10 @@ namespace pyRevitCLI {
         /// Refreshes the skills pyRevit earlier installed with <c>--target=copilot</c>, which GitHub Copilot
         /// loads instead of the same-named ones in <c>~/.agents/skills</c>.
         /// </summary>
-        /// <returns>A note about the copies that could not be refreshed, or null. No skill is added there.</returns>
+        /// <returns>
+        /// The warnings of the refresh and the copies that could not be refreshed, or null when there are neither.
+        /// No skill is added there.
+        /// </returns>
         private static string RefreshCopilotSkillCopies(string home, string shippedSkillsDir) {
             var context = SkillContext.Create(
                 SkillTargets.CopilotTarget, "user", null, Environment.CurrentDirectory, home, shippedSkillsDir, CopilotMcpClient.CopilotHomeOverride());
@@ -978,11 +979,15 @@ namespace pyRevitCLI {
                 .Where(action => action.State == SkillState.Edited || action.State == SkillState.Failed)
                 .Select(action => $"{action.Skill} ({action.State.Label()})")
                 .ToList();
-            if (kept.Count == 0)
-                return null;
-            return $"GitHub Copilot reads {destination.SkillsDir} before ~/.agents/skills, and these copies there were not refreshed: {string.Join(", ", kept)}. "
-                + $"To replace edited ones run 'pyrevit agent skills install --scope=user --target={SkillTargets.CopilotTarget} --force'.";
+            var notes = report.Warnings.Select(WithoutForceHint).ToList();
+            if (kept.Count > 0)
+                notes.Add($"GitHub Copilot reads {destination.SkillsDir} before ~/.agents/skills, and these copies there were not refreshed: {string.Join(", ", kept)}. "
+                    + $"To replace edited ones run 'pyrevit agent skills install --scope=user --target={SkillTargets.CopilotTarget} --force'.");
+            return notes.Count == 0 ? null : string.Join(" ", notes);
         }
+
+        private static string WithoutForceHint(string warning) =>
+            System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim();
 
         /// <summary>
         /// Registers <c>pyrevit mcp</c> with an MCP client.

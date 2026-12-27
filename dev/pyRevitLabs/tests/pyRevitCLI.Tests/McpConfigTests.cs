@@ -501,6 +501,26 @@ public class McpProjectConfigTests : IDisposable {
 
     [Fact]
     [Trait("Purpose", "Regression")]
+    public void TheTemporaryConfigIsKeptWhenTheConfigItReplacesIsGone() {
+        Write("{}", ".cursor", "mcp.json.tmp");
+        var config = Path.Combine(project, ".cursor", "mcp.json");
+        var temporary = config + ".tmp";
+
+        McpClient.DeleteLeftover(temporary, config);
+        Assert.True(File.Exists(temporary));
+
+        Write("{}", ".cursor", "mcp.json");
+        using (new FileStream(temporary, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            McpClient.DeleteLeftover(temporary, config);
+        }
+        Assert.True(File.Exists(temporary));
+
+        McpClient.DeleteLeftover(temporary, config);
+        Assert.False(File.Exists(temporary));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
     public void AReplacedConfigKeepsItsOwnAccessRules() {
         Write("{}", ".cursor", "mcp.json");
         var config = new FileInfo(Path.Combine(project, ".cursor", "mcp.json"));

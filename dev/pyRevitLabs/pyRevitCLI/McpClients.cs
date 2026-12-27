@@ -206,8 +206,29 @@ namespace pyRevitCLI {
                 }
             }
             finally {
-                if (File.Exists(temporary))
-                    File.Delete(temporary);
+                DeleteLeftover(temporary, target);
+            }
+        }
+
+        /// <summary>
+        /// Deletes what a failed <see cref="ReplaceFile"/> left at <paramref name="temporary"/>.
+        /// </summary>
+        /// <remarks>
+        /// <b>Important:</b> the file is kept when <paramref name="target"/> is missing, since Windows can fail a
+        /// replacement after removing the replaced file. Never throws, so the replacement's own error is reported.
+        /// </remarks>
+        internal static void DeleteLeftover(string temporary, string target) {
+            if (!File.Exists(temporary))
+                return;
+            if (!File.Exists(target)) {
+                Console.WriteLine($"\"{target}\" was not written. Its new content is in \"{temporary}\".");
+                return;
+            }
+            try {
+                File.Delete(temporary);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                Console.WriteLine($"Could not delete \"{temporary}\": {ex.Message}");
             }
         }
 
