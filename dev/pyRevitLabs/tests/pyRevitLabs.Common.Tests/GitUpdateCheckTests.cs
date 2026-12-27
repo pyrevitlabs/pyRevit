@@ -153,6 +153,23 @@ namespace pyRevitLabs.Common.Tests {
             }
         }
 
+        /// <summary>A remote that can't be read doesn't matter while origin has the branch (#4595).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_WhenAnotherRemoteCanNotBeRead_FollowsOrigin() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+            using (var clone = new Repository(clonePath)) {
+                clone.Config.Set("remote.second.url", upstreamPath);
+                clone.Config.Set("remote.second.fetch", "refs/heads/*:refs/remotes/second");
+            }
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
+        }
+
         [Test]
         public void CheckForUpdates_WithLocalCommits_CountsThemAsAhead() {
             using (var clone = new Repository(clonePath))

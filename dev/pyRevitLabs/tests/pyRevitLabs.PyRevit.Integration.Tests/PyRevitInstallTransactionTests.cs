@@ -942,7 +942,7 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(ex.Message, Does.Contain("already registered as clone"));
             Assert.That(ex.Message, Does.Contain("clones update refuses it"));
-            Assert.That(ex.Message, Does.Contain("clones delete"));
+            Assert.That(ex.Message, Does.Contain("if it holds nothing you need, delete it with: pyrevit clones delete"));
         }
 
         /// <summary>A registered clone whose git config can't be read is still reported as an existing clone.</summary>

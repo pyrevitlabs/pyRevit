@@ -927,7 +927,8 @@ namespace pyRevitLabs.PyRevit {
                     if (UpdateRefuses(path))
                         return string.Format(
                             "pyrevit clones update refuses it, because it is not on a branch that tracks a remote " +
-                            "branch. Choose another --dest, or delete it with: pyrevit clones delete \"{0}\".",
+                            "branch. Choose another --dest, or if it holds nothing you need, delete it with: " +
+                            "pyrevit clones delete \"{0}\".",
                             decision.RegisteredName);
                     return string.Format(
                         "To refresh it run: pyrevit clones update \"{0}\", or choose another --dest.",
