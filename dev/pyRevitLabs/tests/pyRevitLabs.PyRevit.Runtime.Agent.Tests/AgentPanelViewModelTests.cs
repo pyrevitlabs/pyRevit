@@ -46,6 +46,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Recording.On"] = "recording since {0} for {1} min",
             ["AgentPanel.RecordingRequest.WithScreenshots"] = "{0} min with screenshots",
             ["AgentPanel.RecordingRequest.WithoutScreenshots"] = "{0} min without screenshots",
+            ["AgentPanel.Header.Since"] = "{0}, since {1}",
+            ["AgentPanel.Header.Documents"] = "{0} documents",
+            ["AgentPanel.Terminal.PowerShell"] = "PowerShell",
+            ["AgentPanel.Drawer.NoRequests"] = "no requests",
+            ["AgentPanel.Drawer.Changes"] = "{0} added, {1} modified, {2} deleted",
         };
 
         private readonly FakeBackend backend = new FakeBackend();
@@ -117,6 +122,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.True(panel.CanStart);
             Assert.Equal("Start on Tower.rvt", panel.StartLabel);
             Assert.Equal("ready", panel.DocumentLine);
+            Assert.True(panel.ShowsDocumentLine);
             Assert.False(panel.CanPause || panel.CanResume || panel.CanEnd || panel.HasChooseHint);
         }
 
@@ -679,7 +685,176 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal("The image is no longer on disk.", panel.ErrorText);
         }
 
+        private void OfferTerminal(params (string Name, string Command)[] commands) {
+            backend.Terminal = new AgentTerminalSettings(
+                true, commands.ToDictionary(entry => entry.Name, entry => entry.Command), "C:\\work");
+        }
+
+        private static void Click(AgentPanelViewModel panel, string launcher) {
+            panel.Launchers.Single(button => button.Name == launcher).LaunchCommand.Execute(null);
+        }
+
+        [Fact]
+        public void ATerminalStartsOnlyFromItsButtons() {
+            OfferTerminal(("Claude", "claude"), ("Blank", " "));
+
+            var panel = Panel();
+            panel.Refresh();
+
+            Assert.True(panel.CanLaunch);
+            Assert.Equal(new[] { "PowerShell", "Claude" }, panel.Launchers.Select(button => button.Name));
+            Assert.Empty(backend.Terminals);
+            Assert.Equal("log", panel.Layout);
+        }
+
+        [Fact]
+        public void AStartedTerminalCollapsesTheLogToASummary() {
+            OfferTerminal(("Claude", "claude"));
+            var panel = Panel();
+            panel.ShowsDetails = true;
+
+            Click(panel, "Claude");
+
+            var terminal = Assert.Single(backend.Terminals);
+            Assert.Equal(("claude", "C:\\work"), (terminal.Command, terminal.Folder));
+            Assert.Equal("Claude", panel.TerminalName);
+            Assert.Equal("terminal", panel.Layout);
+            Assert.False(panel.ShowsDrawer);
+            Assert.True(panel.IsChangesShown);
+            Assert.False(panel.CanLaunch);
+            Assert.Equal("no requests", panel.DrawerSummary);
+
+            panel.IsDrawerExpanded = true;
+
+            Assert.Equal("split", panel.Layout);
+            Assert.True(panel.ShowsDrawer);
+        }
+
+        [Fact]
+        public void AnEndedTerminalStaysUntilAnotherStartsOrItIsClosed() {
+            OfferTerminal();
+            var panel = Panel();
+            Click(panel, "PowerShell");
+
+            backend.Terminals[0].End();
+
+            Assert.True(panel.CanLaunch);
+            Assert.True(panel.HasTerminal);
+
+            Click(panel, "PowerShell");
+
+            Assert.True(backend.Terminals[0].IsDisposed);
+            Assert.False(backend.Terminals[1].IsDisposed);
+
+            panel.CloseTerminalCommand.Execute(null);
+
+            Assert.True(backend.Terminals[1].IsDisposed);
+            Assert.False(panel.HasTerminal);
+            Assert.Equal("log", panel.Layout);
+        }
+
+        [Fact]
+        public void TurningTheTerminalOffClosesTheOpenOne() {
+            OfferTerminal();
+            var panel = Panel();
+            Click(panel, "PowerShell");
+
+            backend.Terminal = AgentTerminalSettings.Off;
+            panel.Refresh();
+
+            Assert.True(backend.Terminals[0].IsDisposed);
+            Assert.False(panel.CanLaunch);
+            Assert.Empty(panel.Launchers);
+        }
+
+        [Fact]
+        public void ATerminalThatCannotOpenShowsWhy() {
+            OfferTerminal();
+            backend.TerminalFailure = "no such folder";
+            var panel = Panel();
+
+            Click(panel, "PowerShell");
+
+            Assert.Equal("no such folder", panel.ErrorText);
+            Assert.False(panel.HasTerminal);
+        }
+
+        [Fact]
+        public void TheCollapsedSummaryCountsWhatTheAgentChanged() {
+            OfferTerminal();
+            backend.ChangedDocuments.Add(new AgentDocumentChanges(
+                "doc-a", "Tower.rvt", AgentBaselineCause.Joined, Started,
+                new[] {
+                    Changed(1, AgentChangeStatus.Added, AgentChangeSource.Agent),
+                    Changed(2, AgentChangeStatus.Modified, AgentChangeSource.Agent | AgentChangeSource.User),
+                    Changed(3, AgentChangeStatus.Deleted, AgentChangeSource.User),
+                    Changed(4, AgentChangeStatus.Modified, AgentChangeSource.Agent, sideEffect: true),
+                }));
+            var panel = Panel();
+
+            Click(panel, "PowerShell");
+
+            Assert.Equal("1 added, 1 modified, 0 deleted", panel.ChangeSummary);
+        }
+
+        [Fact]
+        public void TheHeaderNamesTheSessionsDocuments() {
+            backend.Session = Session("active", documents: new[] { "Tower.rvt", "Annex.rvt" });
+
+            var panel = Panel();
+
+            Assert.Equal($"2 documents, since {Local(Started)}", panel.HeaderLine);
+            Assert.False(panel.ShowsDocumentLine);
+        }
+
+        private static AgentChangedElement Changed(
+            long id, AgentChangeStatus status, AgentChangeSource source, bool sideEffect = false) {
+            return new AgentChangedElement(
+                id, status, source, sideEffect, new AgentElementInfo(AgentElementKind.Element, "Walls", "Basic Wall"));
+        }
+
+        private sealed class FakeTerminal : IAgentTerminal {
+            public FakeTerminal(string command, string folder) {
+                Command = command;
+                Folder = folder;
+            }
+
+            public string Command { get; }
+            public string Folder { get; }
+            public object View => this;
+            public bool HasEnded { get; private set; }
+            public bool IsDisposed { get; private set; }
+
+            public event Action Ended;
+
+            public void End() {
+                HasEnded = true;
+                Ended?.Invoke();
+            }
+
+            public void ApplyTheme(bool dark) {
+            }
+
+            public void Dispose() {
+                IsDisposed = true;
+            }
+        }
+
         private sealed class FakeBackend : IAgentPanelBackend {
+            public AgentTerminalSettings Terminal { get; set; } = AgentTerminalSettings.Off;
+            public List<FakeTerminal> Terminals { get; } = new List<FakeTerminal>();
+            public string TerminalFailure { get; set; }
+
+            public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
+                if (TerminalFailure != null) {
+                    onError(TerminalFailure);
+                    return null;
+                }
+                var terminal = new FakeTerminal(command, folder);
+                Terminals.Add(terminal);
+                return terminal;
+            }
+
             private Action<string> startFailure;
 
             public bool HostRunning { get; set; } = true;

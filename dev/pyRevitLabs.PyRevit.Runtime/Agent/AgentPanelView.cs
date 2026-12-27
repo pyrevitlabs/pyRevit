@@ -62,6 +62,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             appliedDark = dark;
             AgentPanelTheme.Apply(this, dark);
+            viewModel?.Terminal?.ApplyTheme(dark);
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e) {
@@ -215,6 +216,34 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         : $"Element {string.Join(", ", missing.Values<long>())} no longer exists in '{document}'.";
                 }
             });
+        }
+
+        /// <remarks>Reads as off when the host is disabled or the config can't be read.</remarks>
+        public AgentTerminalSettings Terminal {
+            get {
+                try {
+                    if (!PyRevitConfigs.GetAgentEnabled() || !PyRevitConfigs.GetAgentTerminalEnabled() || !AgentTerminalProcess.IsSupported)
+                        return AgentTerminalSettings.Off;
+                    return new AgentTerminalSettings(
+                        true, PyRevitConfigs.GetAgentTerminalCommands(), PyRevitConfigs.GetAgentTerminalFolder());
+                }
+                catch (Exception ex) {
+                    logger.Debug("Could not read the agent terminal settings: {0}", ex.Message);
+                    return AgentTerminalSettings.Off;
+                }
+            }
+        }
+
+        public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
+            try {
+                Directory.CreateDirectory(folder);
+                return new AgentTerminalView(AgentTerminalCommandLine.For(command), folder, AgentPanelTheme.RevitIsDark());
+            }
+            catch (Exception ex) {
+                logger.Warn(ex, "Could not open the agent terminal in {0}", folder);
+                onError($"Could not open a terminal in {folder}: {ex.Message}");
+                return null;
+            }
         }
 
         public IList<AgentDocumentChanges> Changes => AgentChangeWatch.Ledger.Snapshot();

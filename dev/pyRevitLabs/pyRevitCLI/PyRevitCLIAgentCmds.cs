@@ -440,6 +440,7 @@ namespace pyRevitCLI {
             PyRevitConsts.ConfigsAgentRecklessKey,
             PyRevitConsts.ConfigsAgentSessionStartKey,
             PyRevitConsts.ConfigsAgentRecordingStartKey,
+            PyRevitConsts.ConfigsAgentTerminalKey,
         };
 
         /// <summary>
@@ -455,6 +456,7 @@ namespace pyRevitCLI {
                 : arguments["reckless"].IsTrue ? PyRevitConsts.ConfigsAgentRecklessKey
                 : arguments["sessionstart"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartKey
                 : arguments["recordingstart"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartKey
+                : arguments["terminal"].IsTrue ? PyRevitConsts.ConfigsAgentTerminalKey
                 : null;
             var value =
                 arguments["true"].IsTrue ? "true"
@@ -652,6 +654,23 @@ namespace pyRevitCLI {
                 Console.WriteLine("Reckless agent runs are {0}{1}",
                     PyRevitConfigs.GetAgentReckless() ? "Enabled" : "Disabled",
                     ManagedNote(PyRevitConsts.ConfigsAgentRecklessKey));
+        }
+
+        /// <summary>
+        /// <c>pyrevit configs agent terminal</c>: turns the agent panel's terminal on or off, or
+        /// prints the setting when <paramref name="enable"/> is null.
+        /// </summary>
+        public static void ConfigureTerminal(bool? enable) {
+            if (enable.HasValue) {
+                PyRevitConfigs.SetAgentTerminalEnabled(enable.Value);
+                Console.WriteLine(enable.Value
+                    ? "The agent panel offers a terminal."
+                    : "The agent panel offers no terminal. A running Revit closes an open one within seconds.");
+            }
+            else
+                Console.WriteLine("The agent panel terminal is {0}{1}",
+                    PyRevitConfigs.GetAgentTerminalEnabled() ? "Enabled" : "Disabled",
+                    ManagedNote(PyRevitConsts.ConfigsAgentTerminalKey));
         }
 
         /// <summary>

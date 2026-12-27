@@ -34,8 +34,9 @@ public class AgentAdminPolicyTests : IDisposable {
     public void Load_AdminSection_ReturnsEveryPinnedKey() {
         var policy = AgentAdminPolicy.Load(WriteConfig(
             "[agent.admin]\r\nenabled = false\r\npolicy = readonly\r\nengine = cpython\r\nuser_skills = false\r\nreckless = false\r\n"
-            + "session_start = auto\r\nrecording_start = user\r\n"));
+            + "session_start = auto\r\nrecording_start = user\r\nterminal = false\r\n"));
 
+        Assert.Equal("false", policy.Terminal);
         Assert.Equal("auto", policy.SessionStart);
         Assert.Equal("user", policy.RecordingStart);
         Assert.Equal("false", policy.Enabled);
@@ -369,6 +370,17 @@ public class AgentAdminPolicyTests : IDisposable {
         Assert.Equal("false", policy.UserSkills);
         Assert.Equal("readonly", policy.Policy);
         Assert.Equal("user", policy.SessionStart);
+    }
+
+    [Theory]
+    [InlineData("false", "false")]
+    [InlineData("true", null)]
+    public void Current_AFileNotOwnedByAnAdministratorCanOnlyTurnTheTerminalOff(string pinned, string? expected) {
+        File.WriteAllText(Path.Combine(tempRoot, "pyrevit_x.ini"), $"[agent.admin]\r\nterminal = {pinned}\r\n");
+        AgentAdminPolicy.OverrideMachineConfigDirectory(tempRoot);
+        AgentAdminPolicy.OverrideFileTrust(_ => false);
+
+        Assert.Equal(expected, AgentAdminPolicy.Current.Terminal);
     }
 
     [Fact]

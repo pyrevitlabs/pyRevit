@@ -470,7 +470,7 @@ namespace pyRevitCLI {
                         header: "Manage pyRevit configurations",
                         mgmtCommands: new Dictionary<string, string>() {
                             { "routes",                 "Routes configurations" },
-                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, session and recording start, reckless runs, admin lock)" },
+                            { "agent",                  "Agent host configurations (enable, policy, default engine, user skills, session and recording start, reckless runs, panel terminal, admin lock)" },
                             { "telemetry",              "Script Telemetry configurations" },
                             { "apptelemetry",           "Application Telemetry configurations" },
                         },
@@ -540,6 +540,7 @@ namespace pyRevitCLI {
                             { "sessionstart",           "How agent sessions start: user (default), in Revit's agent panel, or auto, with an agent's first request" },
                             { "recordingstart",         "How recordings start: user (default), with your click in Revit's agent panel, or auto, when the CLI or an agent asks" },
                             { "reckless",               "Run scripts without a timeout and transaction tracking; needs confirmation in Revit" },
+                            { "terminal",               "Offer a terminal in Revit's agent panel (enabled by default)" },
                         },
                         options: new Dictionary<string, string>() {
                             { "enable | disable",       "Start the host on the next pyRevit load, or turn the option off" },

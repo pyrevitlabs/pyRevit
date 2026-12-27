@@ -953,6 +953,10 @@ namespace pyRevitCLI {
                         PyRevitCLIAgentCmds.ConfigureReckless(
                             any("enable", "disable") ? arguments["enable"].IsTrue : null);
 
+                    else if (all("terminal"))
+                        PyRevitCLIAgentCmds.ConfigureTerminal(
+                            any("enable", "disable") ? arguments["enable"].IsTrue : null);
+
                     else if (all("policy"))
                         PyRevitCLIAgentCmds.ConfigurePolicy(
                             arguments["readonly"].IsTrue ? PyRevitConsts.ConfigsAgentPolicyReadOnly

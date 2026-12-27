@@ -12,7 +12,7 @@
     <system:String x:Key="AgentPanel.Document.Ready">pyRevit refuses agents' requests to read or change the model until you start a session.</system:String>
     <system:String x:Key="AgentPanel.Document.Auto">Sessions start automatically: an agent's first request starts one on every open document.</system:String>
     <system:String x:Key="AgentPanel.Document.Since">Since {0}</system:String>
-    <system:String x:Key="AgentPanel.Document.NotInSession">{0} isn't part of the session, so pyRevit refuses agents' requests for it. Add it below to let them work in it.</system:String>
+    <system:String x:Key="AgentPanel.Document.NotInSession">{0} isn't part of the session, so pyRevit refuses agents' requests for it. Add it under Details to let them work in it.</system:String>
 
     <system:String x:Key="AgentPanel.Documents.Choose">Documents agents may work in</system:String>
     <system:String x:Key="AgentPanel.Documents.ChooseHint">Tick at least one document to start a session.</system:String>
@@ -49,7 +49,6 @@
 
     <system:String x:Key="AgentPanel.Label.Policy">Changes</system:String>
     <system:String x:Key="AgentPanel.Label.Client">Client</system:String>
-    <system:String x:Key="AgentPanel.Label.Waiting">Waiting</system:String>
     <system:String x:Key="AgentPanel.Label.Last">Last request</system:String>
 
     <system:String x:Key="AgentPanel.Policy.Ask">Ask before every change</system:String>
@@ -112,7 +111,17 @@
     <system:String x:Key="AgentPanel.Log.Engine">Engine: {0}</system:String>
     <system:String x:Key="AgentPanel.Log.RunFolder">Run record: {0}</system:String>
 
-    <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started.</system:String>
+    <system:String x:Key="AgentPanel.Footer">pyRevit accepts agents' requests only for the session's documents, and only while the session is active. A session is your consent, not a sandbox: a script an agent runs can still read other open documents, and pyRevit undoes changes it makes to them. Documents an agent opens close without saving when the session ends. Closing this panel pauses a session you started. A terminal keeps running while the panel is hidden, and ends with Revit.</system:String>
+
+    <system:String x:Key="AgentPanel.Details">Details</system:String>
+    <system:String x:Key="AgentPanel.Header.Since">{0} · since {1}</system:String>
+    <system:String x:Key="AgentPanel.Header.Documents">{0} documents</system:String>
+    <system:String x:Key="AgentPanel.Terminal.Title">Terminal</system:String>
+    <system:String x:Key="AgentPanel.Terminal.PowerShell">PowerShell</system:String>
+    <system:String x:Key="AgentPanel.Terminal.Close">Close terminal</system:String>
+    <system:String x:Key="AgentPanel.Drawer.Title">Activity and changes</system:String>
+    <system:String x:Key="AgentPanel.Drawer.NoRequests">No agent requests yet.</system:String>
+    <system:String x:Key="AgentPanel.Drawer.Changes">Agent: {0} added, {1} modified, {2} deleted</system:String>
 
     <system:String x:Key="AgentPanel.Changes.Title">Changes</system:String>
     <system:String x:Key="AgentPanel.Changes.Filter.All">All</system:String>

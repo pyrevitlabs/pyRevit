@@ -421,6 +421,10 @@
     <system:String x:Key="Agent.Engine">Standard-Skript-Engine</system:String>
     <system:String x:Key="Agent.Engine.IronPython">IronPython (angehängte Engine)</system:String>
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
+    <system:String x:Key="Agent.Terminal">Terminal im Agent-Fenster</system:String>
+    <system:String x:Key="Agent.Terminal.Check">Ein Terminal anbieten, um die CLI eines Coding-Agenten in Revit auszuführen</system:String>
+    <system:String x:Key="Agent.Terminal.Commands">Befehle zusätzlich zu PowerShell, je Zeile als Name = Befehl</system:String>
+    <system:String x:Key="Agent.Terminal.Folder">Startordner des Terminals (leer für den Standardordner)</system:String>
     <system:String x:Key="Agent.Connect">Agent verbinden</system:String>
     <system:String x:Key="Agent.Connect.Description">Registriert den pyRevit-MCP-Server beim ausgewählten Client und aktiviert den Agent-Host. Starten Sie den Client danach neu.</system:String>
     <system:String x:Key="Agent.Running">Agent-Host lauscht auf Pipe {}</system:String>

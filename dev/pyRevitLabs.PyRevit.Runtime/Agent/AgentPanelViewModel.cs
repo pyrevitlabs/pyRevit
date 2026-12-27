@@ -104,6 +104,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         void DeclineRecording();
 
+        /// <summary>The terminal's settings in force.</summary>
+        AgentTerminalSettings Terminal { get; }
+
+        /// <summary>
+        /// Starts a terminal running <paramref name="command"/>, or a plain shell when it is
+        /// empty, in <paramref name="folder"/>. Returns null after reporting a failure through
+        /// <paramref name="onError"/>.
+        /// </summary>
+        IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError);
+
         /// <summary>The changes of every tracked document.</summary>
         IList<AgentDocumentChanges> Changes { get; }
 
@@ -211,6 +221,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
     }
 
+    /// <summary>A button that starts the panel's terminal.</summary>
+    internal sealed class AgentTerminalLaunchViewModel {
+        public AgentTerminalLaunchViewModel(string name, string command, ICommand launchCommand) {
+            Name = name;
+            Command = command;
+            LaunchCommand = launchCommand;
+        }
+
+        public string Name { get; }
+
+        /// <summary>What the shell runs, or null for a plain shell.</summary>
+        public string Command { get; }
+
+        public ICommand LaunchCommand { get; }
+    }
+
     internal sealed class AgentPanelCommand : ICommand {
         private readonly Action execute;
 
@@ -234,8 +260,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
     /// <summary>
     /// The agent panel's state and actions: the session and its documents, the recorder, what
-    /// an agent is waiting for, the last request it made, and the log of everything agents did
-    /// in this Revit session.
+    /// an agent is waiting for, the terminal, and the log and changes of what agents did in
+    /// this Revit session.
     /// </summary>
     /// <remarks>
     /// Must be used on the UI thread. <see cref="Refresh"/> rereads everything from the backend,
@@ -246,6 +272,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// Documents are told apart by key, never by title, since titles aren't unique. Before a
     /// session starts, the active document is ticked until the user ticks another; after that the
     /// user's choice stands until a session starts.
+    /// The terminal starts only from its buttons. While one is open the log and changes collapse
+    /// to a summary, so what the terminal already shows isn't shown twice.
     /// </remarks>
     internal sealed class AgentPanelViewModel : INotifyPropertyChanged {
         private const string TimeFormat = "HH:mm";
@@ -255,6 +283,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private string errorText;
         private HashSet<string> chosenKeys;
         private bool isChangesShown;
+        private bool showsDetails;
+        private bool isDrawerExpanded;
 
         public AgentPanelViewModel(IAgentPanelBackend backend, Func<string, string> text) {
             this.backend = backend;
@@ -276,6 +306,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Log = new AgentLogViewModel(text, ShowElement, new AgentLogImages(backend.LoadThumbnail, OpenImage));
             Changes = new AgentChangesViewModel(
                 text, (documentKey, id) => Post(onError => backend.OpenChangedElement(documentKey, id, onError)));
+            CloseTerminalCommand = new AgentPanelCommand(() => {
+                CloseTerminal();
+                Refresh();
+            });
             Refresh();
         }
 
@@ -392,6 +426,73 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             set => ShowTab(value, changes: true);
         }
 
+        /// <summary>The open terminal, running or ended; null without one.</summary>
+        public IAgentTerminal Terminal { get; private set; }
+
+        public object TerminalView => Terminal?.View;
+        public string TerminalName { get; private set; }
+        public bool HasTerminal => Terminal != null;
+
+        /// <summary>Whether the terminal's start buttons are offered: none runs and one is allowed.</summary>
+        public bool CanLaunch { get; private set; }
+
+        public ObservableCollection<AgentTerminalLaunchViewModel> Launchers { get; } =
+            new ObservableCollection<AgentTerminalLaunchViewModel>();
+
+        public ICommand CloseTerminalCommand { get; }
+
+        /// <summary>
+        /// Whether the panel shows the session's details in place of the terminal, log and changes.
+        /// </summary>
+        public bool ShowsDetails {
+            get => showsDetails;
+            set {
+                if (showsDetails == value)
+                    return;
+                showsDetails = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>Whether the log and changes are open below a terminal.</summary>
+        public bool IsDrawerExpanded {
+            get => isDrawerExpanded;
+            set {
+                if (isDrawerExpanded == value)
+                    return;
+                isDrawerExpanded = value;
+                Refresh();
+            }
+        }
+
+        /// <summary>
+        /// How the panel divides its height: <c>details</c>, <c>log</c> without a terminal,
+        /// <c>terminal</c> with the log and changes collapsed, or <c>split</c>.
+        /// </summary>
+        public string Layout => ShowsDetails ? "details" : !HasTerminal ? "log" : IsDrawerExpanded ? "split" : "terminal";
+
+        public bool ShowsTerminal => HasTerminal && !ShowsDetails;
+        public bool ShowsDrawer => !HasTerminal || IsDrawerExpanded;
+
+        /// <summary>The line under the state: what the session works on, or why there is none.</summary>
+        public string HeaderLine { get; private set; }
+
+        public bool HasHeaderLine => !string.IsNullOrEmpty(HeaderLine);
+
+        /// <summary>Whether the details repeat <see cref="DocumentLine"/>: only while the header has no line.</summary>
+        public bool ShowsDocumentLine => !HasHeaderLine;
+
+        /// <summary>Whether the document ticks show without opening the details.</summary>
+        public bool ShowsChoice => IsChoosing && (ChoiceDocuments.Count > 1 || HasChooseHint || ShowsDetails);
+
+        /// <summary>The last request, shown while the log is collapsed.</summary>
+        public string DrawerSummary { get; private set; }
+
+        /// <summary>What the agent changed, shown while the changes are collapsed; empty when nothing.</summary>
+        public string ChangeSummary { get; private set; }
+
+        public bool HasChangeSummary => !string.IsNullOrEmpty(ChangeSummary);
+
         public void Refresh() {
             var session = backend.Session ?? new JObject();
             var running = backend.HostRunning;
@@ -433,6 +534,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             ClientText = activity?.Client ?? strings.Text("AgentPanel.Client.Unknown");
             DescribeLast(activity?.Last);
             DescribeWaiting(activity);
+            DescribeHeader(visible, inSession);
+            DescribeTerminal(running ? backend.Terminal ?? AgentTerminalSettings.Off : AgentTerminalSettings.Off);
+            DescribeCollapsed();
             Log.Update(activity?.History ?? new AgentRequestRecord[0]);
             if (isChangesShown)
                 Changes.Update(backend.Changes);
@@ -447,6 +551,81 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (changes)
                 Changes.Update(backend.Changes);
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        }
+
+        private void DescribeHeader(List<AgentPanelOpenDocument> visible, List<JObject> inSession) {
+            if (inSession.Count > 0) {
+                var titles = inSession.Count == 1
+                    ? inSession[0].Value<string>("title")
+                    : strings.Format("AgentPanel.Header.Documents", inSession.Count);
+                HeaderLine = strings.Format("AgentPanel.Header.Since", titles, LocalTime(backend.Session.Value<string>("started")));
+                return;
+            }
+            HeaderLine = StateKind == "inactive" && visible.Count > 0 && IsChoosing ? string.Empty : DocumentLine;
+        }
+
+        private void DescribeTerminal(AgentTerminalSettings settings) {
+            if (!settings.Enabled)
+                CloseTerminal();
+            CanLaunch = settings.Enabled && (Terminal == null || Terminal.HasEnded);
+            var shell = strings.Text("AgentPanel.Terminal.PowerShell");
+            var offered = new[] { new KeyValuePair<string, string>(shell, null) }.Concat(settings.Commands).ToList();
+            if (!settings.Enabled)
+                offered.Clear();
+            if (Launchers.Select(launcher => (launcher.Name, launcher.Command))
+                    .SequenceEqual(offered.Select(entry => (entry.Key, entry.Value))))
+                return;
+            Launchers.Clear();
+            foreach (var entry in offered)
+                Launchers.Add(new AgentTerminalLaunchViewModel(
+                    entry.Key, entry.Value, new AgentPanelCommand(() => Launch(entry.Key, entry.Value))));
+        }
+
+        private void Launch(string name, string command) {
+            errorText = null;
+            var settings = backend.Terminal;
+            if (!settings.Enabled) {
+                Refresh();
+                return;
+            }
+            CloseTerminal();
+            var opened = backend.OpenTerminal(command, settings.Folder, message => errorText = message);
+            if (opened != null) {
+                Terminal = opened;
+                Terminal.Ended += Refresh;
+                TerminalName = name;
+                showsDetails = false;
+                isDrawerExpanded = false;
+                isChangesShown = true;
+                Changes.Update(backend.Changes);
+            }
+            Refresh();
+        }
+
+        private void CloseTerminal() {
+            if (Terminal == null)
+                return;
+            Terminal.Ended -= Refresh;
+            Terminal.Dispose();
+            Terminal = null;
+            isDrawerExpanded = false;
+        }
+
+        private void DescribeCollapsed() {
+            DrawerSummary = HasLast ? LastText : strings.Text("AgentPanel.Drawer.NoRequests");
+            ChangeSummary = string.Empty;
+            if (!HasTerminal)
+                return;
+            var changed = (backend.Changes ?? new List<AgentDocumentChanges>())
+                .SelectMany(document => document.Elements)
+                .Where(element => !element.IsSideEffect && (element.Sources & AgentChangeSource.Agent) != 0)
+                .ToList();
+            if (changed.Count > 0)
+                ChangeSummary = strings.Format(
+                    "AgentPanel.Drawer.Changes",
+                    changed.Count(element => element.Status == AgentChangeStatus.Added),
+                    changed.Count(element => element.Status == AgentChangeStatus.Modified),
+                    changed.Count(element => element.Status == AgentChangeStatus.Deleted));
         }
 
         private void StartChosen() {

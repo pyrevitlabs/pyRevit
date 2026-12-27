@@ -41,6 +41,9 @@ public sealed class AgentAdminPolicy {
     /// <summary>Key pinning how recordings start: <c>user</c> or <c>auto</c>.</summary>
     public const string RecordingStartKey = "recording_start";
 
+    /// <summary>Key pinning whether the agent panel offers a terminal.</summary>
+    public const string TerminalKey = "terminal";
+
     private static readonly object CacheLock = new();
     private static AgentAdminPolicy? cached;
     private static string? cachedKey;
@@ -71,10 +74,13 @@ public sealed class AgentAdminPolicy {
     /// <summary>The <c>recording_start</c> pin, or null when not pinned. Empty when the key is present but blank.</summary>
     public string? RecordingStart { get; private set; }
 
+    /// <summary>The <c>terminal</c> pin, or null when not pinned. Empty when the key is present but blank.</summary>
+    public string? Terminal { get; private set; }
+
     /// <summary>True when no key is pinned.</summary>
     public bool IsEmpty =>
         Enabled == null && Policy == null && Engine == null && UserSkills == null && Reckless == null
-        && SessionStart == null && RecordingStart == null;
+        && SessionStart == null && RecordingStart == null && Terminal == null;
 
     /// <summary>
     /// True when a machine config file could not be read, so the pins are the strictest
@@ -140,7 +146,8 @@ public sealed class AgentAdminPolicy {
     /// <remarks>
     /// Important: a file that exists but cannot be read or parsed fails closed, as
     /// <c>enabled = false</c>, <c>policy = readonly</c>, <c>user_skills = false</c>,
-    /// <c>reckless = false</c>, <c>session_start = user</c> and <c>recording_start = user</c>. Treating it as "nothing pinned" would let anyone who can read
+    /// <c>reckless = false</c>, <c>session_start = user</c>, <c>recording_start = user</c> and
+    /// <c>terminal = false</c>. Treating it as "nothing pinned" would let anyone who can read
     /// the file but not write it, which is every standard user, lift the lock by holding the
     /// file open while Revit starts.
     /// A key that is present but blank (<c>enabled =</c>, as an unset template variable leaves it)
@@ -163,6 +170,7 @@ public sealed class AgentAdminPolicy {
             policy.Reckless = Read(data, RecklessKey);
             policy.SessionStart = Read(data, SessionStartKey);
             policy.RecordingStart = Read(data, RecordingStartKey);
+            policy.Terminal = Read(data, TerminalKey);
         }
         catch (Exception ex) {
             ConfigurationDiagnostics.ReportWarning(
@@ -250,6 +258,7 @@ public sealed class AgentAdminPolicy {
             Reckless = Keep(RecklessKey, Reckless),
             SessionStart = Keep(SessionStartKey, SessionStart),
             RecordingStart = Keep(RecordingStartKey, RecordingStart),
+            Terminal = Keep(TerminalKey, Terminal),
         };
 
         if (dropped.Count > 0)
@@ -260,7 +269,7 @@ public sealed class AgentAdminPolicy {
     }
 
     private static readonly string[] LockableKeys = {
-        EnabledKey, PolicyKey, EngineKey, UserSkillsKey, RecklessKey, SessionStartKey, RecordingStartKey,
+        EnabledKey, PolicyKey, EngineKey, UserSkillsKey, RecklessKey, SessionStartKey, RecordingStartKey, TerminalKey,
     };
 
     /// <summary>
@@ -274,6 +283,7 @@ public sealed class AgentAdminPolicy {
             case EnabledKey:
             case UserSkillsKey:
             case RecklessKey:
+            case TerminalKey:
                 return StrictestFlag(new List<string> { value }) == "false";
             case PolicyKey:
                 return NormalizePolicy(value) != "auto";
@@ -322,6 +332,7 @@ public sealed class AgentAdminPolicy {
         Reckless = Combine(policies.Select(policy => policy.Reckless), StrictestFlag),
         SessionStart = Combine(policies.Select(policy => policy.SessionStart), StrictestStart),
         RecordingStart = Combine(policies.Select(policy => policy.RecordingStart), StrictestStart),
+        Terminal = Combine(policies.Select(policy => policy.Terminal), StrictestFlag),
     };
 
     private static string? Combine(IEnumerable<string?> values, Func<List<string>, string> strictest) {
@@ -381,6 +392,7 @@ public sealed class AgentAdminPolicy {
         Reckless = "false",
         SessionStart = "user",
         RecordingStart = "user",
+        Terminal = "false",
         ReadFailed = true,
     };
 
@@ -557,7 +569,7 @@ public sealed class AgentAdminPolicy {
 
     private static void EnsureKnownKey(string key) {
         if (key != EnabledKey && key != PolicyKey && key != EngineKey && key != UserSkillsKey && key != RecklessKey
-            && key != SessionStartKey && key != RecordingStartKey)
+            && key != SessionStartKey && key != RecordingStartKey && key != TerminalKey)
             throw new ArgumentException("Not a lockable agent setting: " + key, nameof(key));
     }
 

@@ -1258,6 +1258,25 @@ func main() {
 									"--log": complete.PredictNothing,
 								},
 							},
+							"terminal": complete.Command{
+								Sub: complete.Commands{
+									"enable": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+									"disable": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
+								},
+								Flags: complete.Flags{
+									"--log": complete.PredictNothing,
+								},
+							},
 							"lock": complete.Command{
 								Sub: complete.Commands{
 									"enabled": complete.Command{
@@ -1399,6 +1418,25 @@ func main() {
 											"--log": complete.PredictNothing,
 										},
 									},
+									"terminal": complete.Command{
+										Sub: complete.Commands{
+											"true": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+											"false": complete.Command{
+												Sub: complete.Commands{},
+												Flags: complete.Flags{
+													"--log": complete.PredictNothing,
+												},
+											},
+										},
+										Flags: complete.Flags{
+											"--log": complete.PredictNothing,
+										},
+									},
 								},
 								Flags: complete.Flags{
 									"--log": complete.PredictNothing,
@@ -1449,6 +1487,13 @@ func main() {
 										},
 									},
 									"recordingstart": complete.Command{
+										Sub: complete.Commands{},
+										Flags: complete.Flags{
+											"--all": complete.PredictNothing,
+											"--log": complete.PredictNothing,
+										},
+									},
+									"terminal": complete.Command{
 										Sub: complete.Commands{},
 										Flags: complete.Flags{
 											"--all": complete.PredictNothing,
