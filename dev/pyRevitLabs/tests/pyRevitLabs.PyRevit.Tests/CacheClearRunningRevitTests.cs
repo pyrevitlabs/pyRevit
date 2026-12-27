@@ -99,6 +99,28 @@ public class CacheClearRunningRevitTests {
         Assert.That(Directory.Exists(cache), Is.False);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ClearCacheWithoutACacheIgnoresARunningRevitOfThatYear(bool force) {
+        Directory.CreateDirectory(_appData);
+        var revit = RunFakeRevit2026();
+
+        Assert.DoesNotThrow(() => PyRevitCaches.ClearCache(2026, force));
+
+        Assert.That(revit.HasExited, Is.False);
+    }
+
+    [Test]
+    public void ClearAllCachesKeepsAFolderThatOnlyContainsAYear() {
+        var cache = MakeCache("2025");
+        var backup = MakeCache("2025-backup");
+
+        PyRevitCaches.ClearAllCaches();
+
+        Assert.That(Directory.Exists(cache), Is.False);
+        Assert.That(Directory.Exists(backup), Is.True);
+    }
+
     [Test]
     public void CloudModelCacheIsKeptWhileARevitOfThatYearRuns() {
         var cache = MakeCache("CollaborationCache");

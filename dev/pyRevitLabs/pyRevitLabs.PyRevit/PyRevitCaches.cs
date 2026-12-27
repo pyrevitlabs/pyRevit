@@ -35,15 +35,16 @@ namespace pyRevitLabs.PyRevit {
         /// </exception>
         public static void ClearCache(int revitYear, bool force = false) {
             // make sure all revit instances are closed
-            if (CommonUtils.VerifyPath(PyRevitLabsConsts.PyRevitPath)) {
+            var cachePath = GetCacheDirectory(revitYear);
+            if (CommonUtils.VerifyPath(cachePath)) {
                 if (force)
                     RevitController.KillRunningRevits(revitYear);
                 else
                     RevitController.EnsureNoRunningRevits(year => year == revitYear);
-                CommonUtils.DeleteDirectory(GetCacheDirectory(revitYear));
+                CommonUtils.DeleteDirectory(cachePath);
             }
             else
-                logger.Debug($"{PyRevitLabsConsts.PyRevitPath} directory not found, nothing to clear.");
+                logger.Debug($"{cachePath} directory not found, nothing to clear.");
         }
 
         // clear all caches
@@ -55,7 +56,7 @@ namespace pyRevitLabs.PyRevit {
         /// Nothing is deleted for any year.
         /// </exception>
         public static void ClearAllCaches(bool force = false) {
-            var cacheDirFinder = new Regex(@"\d\d\d\d");
+            var cacheDirFinder = new Regex(@"^\d{4}$");
             if (CommonUtils.VerifyPath(PyRevitLabsConsts.PyRevitPath)) {
                 var yearDirNames = Directory.GetDirectories(PyRevitLabsConsts.PyRevitPath)
                     .Select(Path.GetFileName)
