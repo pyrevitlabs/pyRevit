@@ -11,7 +11,8 @@ internal static class TestEnvironmentIsolation {
     [ModuleInitializer]
     internal static void ClearCodexHome() {
         CodexMcpClient.CodexHomeOverride = () => null;
-        CodexMcpClient.HomeFolder = () => Path.Combine(Path.GetTempPath(), "pyrevit-tests-no-profile");
+        var absentProfile = Path.Combine(Path.GetTempPath(), "pyrevit-tests-no-profile-" + Guid.NewGuid().ToString("N"));
+        CodexMcpClient.HomeFolder = () => absentProfile;
         ClaudeMcpClient.ConfigDirOverride = () => null;
         CopilotMcpClient.CopilotHomeOverride = () => null;
         CopilotMcpClient.ProgramFilesFolder = () => null;

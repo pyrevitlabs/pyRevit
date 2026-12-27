@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.AccessControl;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -188,23 +189,38 @@ namespace pyRevitCLI {
         /// through a temporary file beside it, so the file is never left half-written.
         /// </summary>
         /// <remarks>
-        /// An existing file keeps its access rules. A file that is a symbolic link stays one; its
-        /// <see cref="LinkTarget"/> is replaced.
+        /// An existing file keeps its access rules, and the temporary file has them before it holds any content.
+        /// A file that is a symbolic link stays one; its <see cref="LinkTarget"/> is replaced.
         /// </remarks>
         protected static void ReplaceFile(string path, string content) {
             var target = File.Exists(path) ? LinkTarget(path) ?? path : path;
             var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try {
-                File.WriteAllText(temporary, content, new UTF8Encoding(false));
-                if (File.Exists(target))
+                if (File.Exists(target)) {
+                    WriteWithAccessRulesOf(target, temporary, content);
                     File.Replace(temporary, target, null);
-                else
+                }
+                else {
+                    File.WriteAllText(temporary, content, new UTF8Encoding(false));
                     File.Move(temporary, target);
+                }
             }
             finally {
                 if (File.Exists(temporary))
                     File.Delete(temporary);
             }
+        }
+
+        /// <summary>
+        /// Creates <paramref name="path"/> with the access rules of <paramref name="source"/> and then writes
+        /// <paramref name="content"/> to it as UTF-8 without a BOM.
+        /// </summary>
+        internal static void WriteWithAccessRulesOf(string source, string path, string content) {
+            var security = new FileInfo(source).GetAccessControl(AccessControlSections.Access);
+            using var stream = new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write, FileShare.None,
+                                                         4096, FileOptions.None, security);
+            using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+            writer.Write(content);
         }
 
         internal static bool IsInsideFolder(string directory, string folder) {

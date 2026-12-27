@@ -481,6 +481,26 @@ public class McpProjectConfigTests : IDisposable {
 
     [Fact]
     [Trait("Purpose", "Regression")]
+    public void TheTemporaryConfigOfAnOwnerOnlyFileIsOwnerOnlyToo() {
+        Write("{}", ".cursor", "mcp.json");
+        var config = new FileInfo(Path.Combine(project, ".cursor", "mcp.json"));
+        var owner = WindowsIdentity.GetCurrent().User!;
+        var ownerOnly = new FileSecurity();
+        ownerOnly.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        ownerOnly.AddAccessRule(new FileSystemAccessRule(owner, FileSystemRights.FullControl, AccessControlType.Allow));
+        config.SetAccessControl(ownerOnly);
+        var temporary = config.FullName + ".tmp";
+
+        McpClient.WriteWithAccessRulesOf(config.FullName, temporary, "{ }");
+
+        var rules = new FileInfo(temporary).GetAccessControl()
+            .GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>();
+        Assert.Equal(owner, Assert.Single(rules).IdentityReference);
+        Assert.Equal("{ }", File.ReadAllText(temporary));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
     public void AReplacedConfigKeepsItsOwnAccessRules() {
         Write("{}", ".cursor", "mcp.json");
         var config = new FileInfo(Path.Combine(project, ".cursor", "mcp.json"));
