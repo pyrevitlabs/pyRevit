@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_views">没有视图包含分析可视化框架（AVF）结果。</sys:String>
+    <sys:String x:Key="picker_title">选择要清除 AVF 结果的视图</sys:String>
+    <sys:String x:Key="picker_button">清除所选视图</sys:String>
+    <sys:String x:Key="transaction">清除 AVF 结果</sys:String>
+    <sys:String x:Key="table_title">已清除的视图</sys:String>
+    <sys:String x:Key="column_view">视图</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="result_purged">已清除</sys:String>
+    <sys:String x:Key="result_failed">失败，请查看上方错误</sys:String>
+    <sys:String x:Key="summary">已清除：{}，失败：{}</sys:String>
+</ResourceDictionary>

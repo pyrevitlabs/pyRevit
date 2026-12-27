@@ -162,6 +162,7 @@ namespace pyRevitLabs.TargetApps.Revit {
                 RevitController.KillRunningRevits(revitYear);
             else
                 RevitController.EnsureNoRunningRevits(year => year == revitYear);
+            CommonUtils.DeleteDirectoryContents(cachePath);
             CommonUtils.DeleteDirectory(cachePath);
         }
 

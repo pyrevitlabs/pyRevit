@@ -19,6 +19,10 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
         /// applied afterwards as display text, so the panel id, and with it every control id inside the
         /// panel, is the same in every UI locale and an existing panel is retitled in place when the
         /// locale changes.
+        ///
+        /// Side effect: a panel it creates is recorded in <see cref="PyRevitPanels"/>, which lets
+        /// <see cref="RibbonScanner"/> hide it later. A panel that was already there is not recorded,
+        /// because it can belong to another add-in.
         /// </remarks>
         /// <param name="component">The panel component to create.</param>
         /// <param name="tabName">The name of the tab containing this panel.</param>

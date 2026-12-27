@@ -1,71 +1,161 @@
-import inspect
-import types
+# -*- coding: utf-8 -*-
+"""Delete the chosen kinds of elements from the model and report each option."""
+
+from collections import OrderedDict
+
+from pyrevit import forms, script
+from pyrevit import revit
+from pyrevit.coreutils import applocales, escape_for_output
+
 import wipeactions
 
-from pyrevit import forms
-from pyrevit import script
-from pyrevit import revit, DB
-from pyrevit import compat
-
-
 logger = script.get_logger()
+output = script.get_output()
+
+RESOURCES = script.get_bundle_file("resources.xaml")
+PROGRESS_STEP = 10
 
 
-class WipeOption:
-    def __init__(self, name, wipe_action=None, wipe_args=None):
-        self.name = name
-        self.wipe_action = wipe_action
-        self.wipe_args = wipe_args
-        self.is_dependent = getattr(self.wipe_action, "is_dependent", False)
-
-    def __repr__(self):
-        return "<WipeOption Name:{} Action:{}>".format(self.name, self.wipe_action)
+def _t(key):
+    return applocales.get_locale_string_from_xaml(RESOURCES, key)
 
 
-# generate wipe options based on functions in
-# wipeactions module
-wipe_options = []
+class WipeOption(object):
+    def __init__(self, action):
+        self.action = action
+        self.name = _t(action.key).format(*action.label_args)
 
-for mem in inspect.getmembers(wipeactions):
-    moduleobject = mem[1]
-    if inspect.isfunction(moduleobject) and hasattr(moduleobject, "is_wipe_action"):
-        if moduleobject.__doc__:
-            wipe_options.append(
-                WipeOption(moduleobject.__doc__, wipe_action=moduleobject)
-            )
 
-for wscleaner_func in wipeactions.get_worksetcleaners():
-    wipe_options.append(
-        WipeOption(
-            wscleaner_func.docstring,
-            wipe_action=wscleaner_func.func,
-            wipe_args=wscleaner_func.args,
-        )
+def delete_elements(transaction_name, elements, prepare=None):
+    """Delete the elements in one transaction.
+
+    Elements already gone when their turn comes (a dependent view removed with
+    its parent) are skipped. What was removed is read back after the commit,
+    so a transaction Revit rolls back reports nothing removed.
+
+    Important:
+        Revit's error dialog must be modal here. With deferred failure handling
+        the commit stays pending after the user cancels the dialog, the document
+        refuses every later change of the command, and the next option inside
+        the transaction group crashed Revit 2026.
+
+    Returns:
+        (tuple): whether Revit kept the transaction, the number of elements
+            removed, and (element id, error) for each element Revit refused.
+    """
+    element_ids = [element.Id for element in elements]
+    total = len(element_ids)
+    failures = []
+    output.reset_progress()
+    with revit.Transaction(transaction_name, show_error_dialog=True) as transaction:
+        if prepare:
+            prepare()
+        for index, element_id in enumerate(element_ids, 1):
+            if index % PROGRESS_STEP == 0 or index == total:
+                output.update_progress(index, total)
+            if revit.doc.GetElement(element_id) is None:
+                continue
+            try:
+                revit.doc.Delete(element_id)
+            except Exception as error:
+                logger.debug("Deleting %s failed: %s", element_id, error)
+                failures.append((element_id, error))
+    removed = sum(
+        1 for element_id in element_ids if revit.doc.GetElement(element_id) is None
+    )
+    return transaction.committed, removed, failures
+
+
+def print_failures(failures):
+    """Print one row per error message, with a link selecting its elements."""
+    ids_by_message = OrderedDict()
+    for element_id, error in failures:
+        message = str(error).replace("\r", "").replace("\n", " ")
+        ids_by_message.setdefault(message, []).append(element_id)
+    rows = [
+        [
+            escape_for_output(message),
+            output.linkify(element_ids, title=str(len(element_ids))),
+        ]
+        for message, element_ids in ids_by_message.items()
+    ]
+    output.print_table(
+        rows,
+        title=_t("failures_title"),
+        columns=[_t("column_error"), _t("column_elements")],
     )
 
 
-# ask user for wipe actions
-return_options = forms.SelectFromList.show(
-    sorted(wipe_options, key=lambda x: x.name),
-    title="Wipe Options",
-    width=500,
-    button_name="Wipe Model",
-    multiselect=True,
-)
+def run_option(option):
+    """Delete what the option collects and print its result under its label."""
+    output.insert_divider()
+    output.print_md("### {}".format(escape_for_output(option.name)))
+    try:
+        elements = option.action.collect()
+    except wipeactions.WipeSkipped as skipped:
+        output.print_md(_t(skipped.message_key))
+        return
+    if not elements:
+        output.print_md(_t("message_nothing_to_remove"))
+        return
+    committed, removed, failures = delete_elements(
+        option.name, elements, option.action.prepare
+    )
+    if committed:
+        output.print_md(_t("message_removed_count").format(removed, len(elements)))
+    else:
+        output.print_md(_t("message_rolled_back"))
+    if failures:
+        print_failures(failures)
 
-if return_options:
-    dependent_actions = [
-        wipe_act for wipe_act in return_options if wipe_act.is_dependent
+
+def run_options(options):
+    """Run the options in one transaction group, so one Undo restores the model.
+
+    Options marked `runs_first` run before the others; within each group the
+    order of `wipeactions.ACTIONS` applies. A failing option is reported and
+    the next one still runs.
+    """
+    ordered = [option for option in options if option.action.runs_first] + [
+        option for option in options if not option.action.runs_first
     ]
+    with revit.TransactionGroup(_t("transaction_wipe")):
+        for option in ordered:
+            try:
+                run_option(option)
+            except Exception:
+                logger.exception("Wipe option %s failed.", option.action.key)
+                output.print_md(_t("message_option_failed"))
+    output.hide_progress()
 
-    not_dependent_actions = [
-        wipe_act for wipe_act in return_options if not wipe_act.is_dependent
+
+def main():
+    options = [WipeOption(action) for action in wipeactions.get_wipe_actions()]
+    picked = forms.SelectFromList.show(
+        sorted(options, key=lambda option: option.name),
+        title=_t("window_title"),
+        width=500,
+        button_name=_t("button_wipe"),
+        multiselect=True,
+    )
+    if not picked:
+        script.exit()
+
+    picked = set(picked)
+    purge = next(
+        option for option in options if option.action is wipeactions.PURGE_UNUSED
+    )
+    wipe_options = [
+        option for option in options if option in picked and option is not purge
     ]
+    if wipe_options:
+        run_options(wipe_options)
+    if purge in picked:
+        output.insert_divider()
+        output.print_md("### {}".format(escape_for_output(purge.name)))
+        output.print_md(_t("message_purge_posted"))
+        wipeactions.post_purge_unused()
 
-    for actions in [dependent_actions, not_dependent_actions]:
-        for wipe_act in actions:
-            logger.debug("Calling: {}".format(wipe_act))
-            if wipe_act.wipe_args:
-                wipe_act.wipe_action(*wipe_act.wipe_args)
-            else:
-                wipe_act.wipe_action()
+
+if __name__ == "__main__":
+    main()

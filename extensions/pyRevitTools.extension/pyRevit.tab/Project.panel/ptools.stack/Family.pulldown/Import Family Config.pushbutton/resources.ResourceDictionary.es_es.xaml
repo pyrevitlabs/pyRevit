@@ -1,0 +1,37 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_title">Seleccionar un archivo de configuración de familia</sys:String>
+    <sys:String x:Key="unreadable_file">No se pudo leer el archivo de configuración de familia.</sys:String>
+    <sys:String x:Key="empty_file">El archivo no contiene parámetros ni tipos de familia para importar.</sys:String>
+    <sys:String x:Key="transaction">Importar configuración de familia</sys:String>
+    <sys:String x:Key="rolled_back">Revit deshizo los cambios. La familia no se modificó.</sys:String>
+    <sys:String x:Key="reference_not_found">Ningún tipo de familia ni clasificación de carga de esta familia coincide con «{}»</sys:String>
+    <sys:String x:Key="step_formula">fórmula definida</sys:String>
+    <sys:String x:Key="step_formula_failed">fórmula no definida: {}</sys:String>
+    <sys:String x:Key="step_formula_failed_param">fórmula no definida: usa un parámetro que no se pudo agregar</sys:String>
+    <sys:String x:Key="step_default">valor por defecto definido</sys:String>
+    <sys:String x:Key="step_default_failed">valor por defecto no definido: {}</sys:String>
+    <sys:String x:Key="step_reporting">convertido en parámetro de informe</sys:String>
+    <sys:String x:Key="step_reporting_failed">no convertido en parámetro de informe: {}</sys:String>
+    <sys:String x:Key="result_created">Agregado</sys:String>
+    <sys:String x:Key="result_existing">Ya está en la familia, se conserva la definición</sys:String>
+    <sys:String x:Key="result_shared_missing">No agregado: el archivo no contiene su definición de parámetro compartido</sys:String>
+    <sys:String x:Key="result_failed">No agregado: {}</sys:String>
+    <sys:String x:Key="result_failed_nested">No agregado. Cargue primero en esta familia una familia anidada de la categoría {}. {}</sys:String>
+    <sys:String x:Key="result_unknown_type">No agregado: tipo o grupo desconocido para esta versión de Revit</sys:String>
+    <sys:String x:Key="type_created">Creado</sys:String>
+    <sys:String x:Key="type_updated">Actualizado</sys:String>
+    <sys:String x:Key="value_missing_param">{}: el parámetro no está en la familia</sys:String>
+    <sys:String x:Key="value_reporting">{}: parámetro de informe, valor no definido</sys:String>
+    <sys:String x:Key="value_failed">{}: {}</sys:String>
+    <sys:String x:Key="params_title">Parámetros</sys:String>
+    <sys:String x:Key="types_title">Tipos de familia</sys:String>
+    <sys:String x:Key="column_parameter">Parámetro</sys:String>
+    <sys:String x:Key="column_result">Resultado</sys:String>
+    <sys:String x:Key="column_value">Fórmula y valor por defecto</sys:String>
+    <sys:String x:Key="column_type">Tipo de familia</sys:String>
+    <sys:String x:Key="column_values_set">Valores definidos</sys:String>
+    <sys:String x:Key="column_values_not_set">Valores no definidos</sys:String>
+</ResourceDictionary>

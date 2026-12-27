@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_first">Stellen Sie sicher, dass Ihre Modelle gespeichert und synchronisiert sind. Klicken Sie auf OK, um fortzufahren.</sys:String>
+    <sys:String x:Key="select_title">Zu löschende Parameter auswählen</sys:String>
+    <sys:String x:Key="select_button">Löschen</sys:String>
+    <sys:String x:Key="transaction">Familienparameter löschen</sys:String>
+    <sys:String x:Key="rolled_back">Revit hat die Änderungen zurückgesetzt. Kein Parameter wurde geändert.</sys:String>
+    <sys:String x:Key="report_title">Gelöschte Familienparameter</sys:String>
+    <sys:String x:Key="column_parameter">Parameter</sys:String>
+    <sys:String x:Key="column_result">Ergebnis</sys:String>
+    <sys:String x:Key="column_details">Im aktuellen Typ zurückgesetzt</sys:String>
+    <sys:String x:Key="result_deleted">Gelöscht</sys:String>
+    <sys:String x:Key="result_builtin">Integriert, kann nicht gelöscht werden</sys:String>
+    <sys:String x:Key="result_not_deleted">Revit hat das Löschen abgelehnt</sys:String>
+    <sys:String x:Key="step_formula_cleared">Formel entfernt</sys:String>
+    <sys:String x:Key="step_value_zero">Wert auf 0 gesetzt</sys:String>
+    <sys:String x:Key="step_value_empty">Wert geleert</sys:String>
+    <sys:String x:Key="step_reset_failed">Zurücksetzen fehlgeschlagen: {}</sys:String>
+</ResourceDictionary>

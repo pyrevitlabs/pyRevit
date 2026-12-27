@@ -11,6 +11,7 @@ from pyrevit import HOST_APP, PyRevitException
 from pyrevit.compat import safe_strtype
 from pyrevit import framework
 from pyrevit.framework import DateTime, DateTimeOffset
+from pyrevit.coreutils import credentials
 from pyrevit.coreutils.logger import get_logger
 
 # pylint: disable=W0703,C0302
@@ -55,6 +56,7 @@ class RepoInfo(object):
         branch (str): current branch name
         username (str): credentials - username
         password (str): credentials - password
+        credentials_sent (bool): whether the server asked for the credentials
     """
 
     def __init__(self, repo):
@@ -65,6 +67,7 @@ class RepoInfo(object):
         self.repo = repo
         self.branch = repo.Head.FriendlyName
         self.username = self.password = None
+        self.credentials_sent = False
 
     def __repr__(self):
         return "<type 'RepoInfo' head '{}' @ {}>".format(
@@ -79,9 +82,35 @@ def _credentials_hndlr(username, password):
     return userpass
 
 
-def _get_credentials_hndlr(username, password):
-    return libgit.Handlers.CredentialsHandler(
-        lambda url, uname, types: _credentials_hndlr(username, password)
+def _get_credentials_hndlr(username, password, remote_url, on_sent):
+    """Answer a login request, but only from the host of the remote.
+
+    A server can redirect a fetch to another host, which then asks for the login.
+    A remote that is not an http or https url is not compared.
+    """
+
+    def send_credentials(url, uname, types):
+        is_web_url = str(remote_url).lower().startswith(("http://", "https://"))
+        if is_web_url and not credentials.is_same_host(remote_url, url):
+            raise PyRevitGitAuthenticationError(
+                "The server asked for a login for {}, which is not the host of the "
+                "remote {}. The credentials were not sent.".format(
+                    credentials.host_of(url) or "another host",
+                    credentials.host_of(remote_url),
+                )
+            )
+        on_sent()
+        return _credentials_hndlr(username, password)
+
+    return libgit.Handlers.CredentialsHandler(send_credentials)
+
+
+def _get_repo_credentials_hndlr(repo_info):
+    def mark_sent():
+        repo_info.credentials_sent = True
+
+    return _get_credentials_hndlr(
+        repo_info.username, repo_info.password, get_fetch_url(repo_info), mark_sent
     )
 
 
@@ -96,8 +125,8 @@ def _make_pull_options(repo_info):
             "will not be logged for privacy purposes.)"
         )
 
-        pull_ops.FetchOptions.CredentialsProvider = _get_credentials_hndlr(
-            repo_info.username, repo_info.password
+        pull_ops.FetchOptions.CredentialsProvider = _get_repo_credentials_hndlr(
+            repo_info
         )
 
     return pull_ops
@@ -113,20 +142,18 @@ def _make_fetch_options(repo_info):
             "will not be logged for privacy purposes.)"
         )
 
-        fetch_ops.CredentialsProvider = _get_credentials_hndlr(
-            repo_info.username, repo_info.password
-        )
+        fetch_ops.CredentialsProvider = _get_repo_credentials_hndlr(repo_info)
 
     return fetch_ops
 
 
-def _make_clone_options(username=None, password=None):
+def _make_clone_options(repo_url, username, password, on_sent):
     mlogger.debug("Making clone options.")
     clone_ops = libgit.CloneOptions()
 
     if username and password:
         mlogger.debug("Making Credentials handler.")
-        creds_handler = _get_credentials_hndlr(username, password)
+        creds_handler = _get_credentials_hndlr(username, password, repo_url, on_sent)
 
         # Only set the CredentialsProvider if it's a valid property
         if hasattr(clone_ops, "CredentialsProvider"):
@@ -164,6 +191,7 @@ def _process_git_error(exception_err):
         "remote authentication required but no callback set",
         "too many redirects or authentication replays",
         "credentials could not be read",
+        "credentials were not sent",
     )
     if any(marker in exception_msg for marker in auth_markers):
         raise PyRevitGitAuthenticationError(exception_msg)
@@ -182,6 +210,21 @@ def get_repo(repo_dir):
     """
     repo = libgit.Repository(repo_dir)
     return RepoInfo(repo)
+
+
+def get_fetch_url(repo_info):
+    """Return the url that :func:`git_fetch` and :func:`git_pull` contact.
+
+    Args:
+        repo_info (RepoInfo): target repo object
+
+    Returns:
+        (str): url of the remote the checked-out branch follows, or None when it
+            follows none
+    """
+    remote_name = repo_info.repo.Head.RemoteName
+    remote = repo_info.repo.Network.Remotes[remote_name] if remote_name else None
+    return remote.Url if remote else None
 
 
 def git_pull(repo_info):
@@ -248,15 +291,22 @@ def git_clone(repo_url, clone_dir, username=None, password=None):
         clone_dir (str): destination path
         username (str): credentials - username
         password (str): credentials - password
+
+    Returns:
+        (bool): whether the server asked for the credentials
     """
+    requests = []
     try:
         libgit.Repository.Clone(
             repo_url,
             clone_dir,
-            _make_clone_options(username=username, password=password),
+            _make_clone_options(
+                repo_url, username, password, lambda: requests.append(repo_url)
+            ),
         )
 
         mlogger.debug("Completed git clone: %s @ %s", repo_url, clone_dir)
+        return bool(requests)
 
     except Exception as clone_err:
         mlogger.debug(

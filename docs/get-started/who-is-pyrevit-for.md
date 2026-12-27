@@ -141,7 +141,7 @@ Next: [Agent user](#agent-user), since the agent runtime has settings an admin m
 
 ## Agent user
 
-You want a coding agent such as Claude Code, Codex, Cursor, VS Code or OpenCode to read or change the open Revit model. The [agent runtime](../agents/index.md) connects the agent to Revit and by default asks you to approve each change.
+You want a coding agent such as Claude Code, Codex, Cursor, VS Code, OpenCode or GitHub Copilot to read or change the open Revit model. The [agent runtime](../agents/index.md) connects the agent to Revit and by default asks you to approve each change.
 
 Typical uses:
 

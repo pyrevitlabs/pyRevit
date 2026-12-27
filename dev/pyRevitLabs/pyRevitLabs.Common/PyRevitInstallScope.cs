@@ -56,6 +56,14 @@ namespace pyRevitLabs.Common {
         /// </summary>
         private const string VersionedConfigIniRegexPattern = @"\.\d+\.ini$";
 
+        /// <summary>
+        /// Matches the data files pyRevit keeps for tools in the per-user folder, named
+        /// pyRevit_{id}.ini (e.g. Filter Legend's pyRevit_filterlegend.ini). A name with
+        /// "config" in it is left to the generic name match, because custom-named configs
+        /// such as pyrevit_admin_config.ini share the prefix.
+        /// </summary>
+        private const string ToolDataIniRegexPattern = @"^pyrevit_(?!.*config)";
+
         private static bool? _isInstallAllUsers;
         private static string _runtimeInstallRoot;
 
@@ -158,7 +166,7 @@ namespace pyRevitLabs.Common {
 
         private static ActiveConfigInfo GetUserConfig(string seedConfig, bool createIfMissing) {
             var userRoot = PyRevitLabsConsts.PyRevitPath;
-            var userConfig = FindConfigIniInDirectory(userRoot)
+            var userConfig = FindUserConfigIni()
                 ?? Path.Combine(userRoot, PyRevitLabsConsts.DefaultConfigsFileName);
 
             if (createIfMissing && !File.Exists(userConfig))
@@ -280,6 +288,20 @@ namespace pyRevitLabs.Common {
         /// is only a fallback for configs carrying a custom name.
         /// </summary>
         public static string FindConfigIniInDirectory(string directory) {
+            return FindConfigIni(directory, skipToolData: false);
+        }
+
+        /// <summary>
+        /// Returns the main config file in the per-user folder, or null when none is present.
+        /// Unlike <see cref="FindConfigIniInDirectory"/>, skips the data files pyRevit keeps for
+        /// tools. Those live only in this folder, so the same name elsewhere, such as a locked
+        /// machine config named pyRevit_office.ini, is still a config.
+        /// </summary>
+        public static string FindUserConfigIni() {
+            return FindConfigIni(PyRevitLabsConsts.PyRevitPath, skipToolData: true);
+        }
+
+        private static string FindConfigIni(string directory, bool skipToolData) {
             if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
                 return null;
 
@@ -290,9 +312,12 @@ namespace pyRevitLabs.Common {
 
                 var configMatcher = new Regex(ConfigIniRegexPattern, RegexOptions.IgnoreCase);
                 var versionedMatcher = new Regex(VersionedConfigIniRegexPattern, RegexOptions.IgnoreCase);
+                var toolDataMatcher = new Regex(ToolDataIniRegexPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 foreach (var fullPath in Directory.GetFiles(directory, "*.ini", SearchOption.TopDirectoryOnly)) {
                     var fileName = Path.GetFileName(fullPath);
-                    if (configMatcher.IsMatch(fileName) && !versionedMatcher.IsMatch(fileName))
+                    if (configMatcher.IsMatch(fileName)
+                        && !versionedMatcher.IsMatch(fileName)
+                        && !(skipToolData && toolDataMatcher.IsMatch(fileName)))
                         return fullPath;
                 }
             }

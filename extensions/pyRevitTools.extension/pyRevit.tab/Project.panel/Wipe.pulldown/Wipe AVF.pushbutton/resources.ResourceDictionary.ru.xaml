@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_views">Ни один вид не содержит результатов Analysis Visualization Framework (AVF).</sys:String>
+    <sys:String x:Key="picker_title">Выберите виды для очистки результатов AVF</sys:String>
+    <sys:String x:Key="picker_button">Очистить выбранные виды</sys:String>
+    <sys:String x:Key="transaction">Очистить результаты AVF</sys:String>
+    <sys:String x:Key="table_title">Очищенные виды</sys:String>
+    <sys:String x:Key="column_view">Вид</sys:String>
+    <sys:String x:Key="column_id">Id</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="result_purged">Очищен</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, см. сообщение выше</sys:String>
+    <sys:String x:Key="summary">Очищено: {}, с ошибкой: {}</sys:String>
+</ResourceDictionary>

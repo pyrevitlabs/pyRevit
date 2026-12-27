@@ -1,0 +1,37 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_title">Выберите файл конфигурации семейства</sys:String>
+    <sys:String x:Key="unreadable_file">Не удалось прочитать файл конфигурации семейства.</sys:String>
+    <sys:String x:Key="empty_file">Файл не содержит параметров или типоразмеров для импорта.</sys:String>
+    <sys:String x:Key="transaction">Импорт конфигурации семейства</sys:String>
+    <sys:String x:Key="rolled_back">Revit отменил изменения. Семейство не изменено.</sys:String>
+    <sys:String x:Key="reference_not_found">Ни один типоразмер и ни одна классификация нагрузки в этом семействе не соответствует «{}»</sys:String>
+    <sys:String x:Key="step_formula">формула задана</sys:String>
+    <sys:String x:Key="step_formula_failed">формула не задана: {}</sys:String>
+    <sys:String x:Key="step_formula_failed_param">формула не задана: в ней используется параметр, который не удалось добавить</sys:String>
+    <sys:String x:Key="step_default">значение по умолчанию задано</sys:String>
+    <sys:String x:Key="step_default_failed">значение по умолчанию не задано: {}</sys:String>
+    <sys:String x:Key="step_reporting">сделан параметром отчета</sys:String>
+    <sys:String x:Key="step_reporting_failed">не сделан параметром отчета: {}</sys:String>
+    <sys:String x:Key="result_created">Добавлен</sys:String>
+    <sys:String x:Key="result_existing">Уже есть в семействе, определение сохранено</sys:String>
+    <sys:String x:Key="result_shared_missing">Не добавлен: в файле нет определения этого общего параметра</sys:String>
+    <sys:String x:Key="result_failed">Не добавлен: {}</sys:String>
+    <sys:String x:Key="result_failed_nested">Не добавлен. Сначала загрузите в это семейство вложенное семейство категории {}. {}</sys:String>
+    <sys:String x:Key="result_unknown_type">Не добавлен: тип или группа неизвестны этой версии Revit</sys:String>
+    <sys:String x:Key="type_created">Создан</sys:String>
+    <sys:String x:Key="type_updated">Обновлен</sys:String>
+    <sys:String x:Key="value_missing_param">{}: такого параметра нет в семействе</sys:String>
+    <sys:String x:Key="value_reporting">{}: параметр отчета, значение не задано</sys:String>
+    <sys:String x:Key="value_failed">{}: {}</sys:String>
+    <sys:String x:Key="params_title">Параметры</sys:String>
+    <sys:String x:Key="types_title">Типоразмеры</sys:String>
+    <sys:String x:Key="column_parameter">Параметр</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="column_value">Формула и значение по умолчанию</sys:String>
+    <sys:String x:Key="column_type">Типоразмер</sys:String>
+    <sys:String x:Key="column_values_set">Задано значений</sys:String>
+    <sys:String x:Key="column_values_not_set">Значения не заданы</sys:String>
+</ResourceDictionary>

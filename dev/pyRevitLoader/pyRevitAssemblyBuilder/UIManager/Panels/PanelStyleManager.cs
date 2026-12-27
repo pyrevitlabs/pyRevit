@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Media;
 using Autodesk.Revit.UI;
@@ -66,6 +67,19 @@ namespace pyRevitAssemblyBuilder.UIManager.Panels
             }
         }
 
+        /// <summary>
+        /// Finds the tab with the id <paramref name="tabName"/>, falling back to its displayed title.
+        /// </summary>
+        /// <remarks>
+        /// Important: a title must never outrank an id. An earlier tab may display the title
+        /// <paramref name="tabName"/>, and a panel found there is not the one pyRevit created.
+        /// </remarks>
+        internal static RibbonTab? FindTab(IEnumerable<RibbonTab> tabs, string tabName)
+        {
+            return tabs.FirstOrDefault(tab => string.Equals(tab.Id, tabName, StringComparison.OrdinalIgnoreCase))
+                ?? tabs.FirstOrDefault(tab => string.Equals(tab.Title, tabName, StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <inheritdoc/>
         public Autodesk.Windows.RibbonPanel? GetAdWindowsPanel(RibbonPanel revitPanel, string tabName)
         {
@@ -78,9 +92,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Panels
                 if (ribbon?.Tabs == null)
                     return null;
 
-                var tab = ribbon.Tabs.FirstOrDefault(t =>
-                    string.Equals(t.Title, tabName, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(t.Id, tabName, StringComparison.OrdinalIgnoreCase));
+                var tab = FindTab(ribbon.Tabs, tabName);
                 if (tab?.Panels == null)
                     return null;
 

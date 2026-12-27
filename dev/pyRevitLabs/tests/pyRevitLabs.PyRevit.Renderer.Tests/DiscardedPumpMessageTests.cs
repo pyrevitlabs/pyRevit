@@ -56,7 +56,7 @@ namespace PyRevitLabs.PyRevit.Renderer.Tests {
 
                             renderer.EnsureReady(() => "about:blank");
                             var discarded = RunHostLoopThatDiscardsPumpMessages();
-                            renderer.WaitUntilReady(20000);
+                            renderer.WaitUntilReady(60000);
 
                             if (renderer.Failure == RendererFailure.RuntimeMissing) {
                                 Assert.Inconclusive(

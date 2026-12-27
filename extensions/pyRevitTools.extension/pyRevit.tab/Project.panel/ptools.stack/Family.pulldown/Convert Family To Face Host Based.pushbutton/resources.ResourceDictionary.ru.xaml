@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_family_instance">Выберите хотя бы один экземпляр загружаемого семейства.</sys:String>
+    <sys:String x:Key="confirm">Все экземпляры этих семейств удаляются перед преобразованием в семейства, размещаемые на грани. Семейство, которое Revit не преобразует, сохраняет свои экземпляры. Продолжить?</sys:String>
+    <sys:String x:Key="transaction">Преобразовать семейства в размещаемые на грани</sys:String>
+    <sys:String x:Key="report_title">Преобразование в семейства, размещаемые на грани</sys:String>
+    <sys:String x:Key="column_family">Семейство</sys:String>
+    <sys:String x:Key="column_category">Категория</sys:String>
+    <sys:String x:Key="column_result">Результат</sys:String>
+    <sys:String x:Key="result_converted">Преобразовано, удалено экземпляров: {}</sys:String>
+    <sys:String x:Key="result_not_supported">Не поддерживается Revit, без изменений</sys:String>
+    <sys:String x:Key="result_unchanged">Не размещается на основе, Revit оставил без изменений</sys:String>
+    <sys:String x:Key="result_failed">Ошибка, без изменений: {}</sys:String>
+    <sys:String x:Key="result_rolled_back">Отменено Revit, без изменений</sys:String>
+</ResourceDictionary>

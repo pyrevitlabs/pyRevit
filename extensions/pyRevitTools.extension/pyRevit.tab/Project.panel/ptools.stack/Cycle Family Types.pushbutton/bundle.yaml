@@ -3,20 +3,19 @@ title:
   ko: 유형 순환
   fr_fr: Parcourir les types
   ru: Круг типов
-  chinese_s: Cycle Types
+  chinese_s: 循环切换类型
   es_es: Ciclar tipos
-  de_de: Familien Typen durchwechseln
+  de_de: Familientypen durchwechseln
   pt_br: Alternar Tipos
 tooltip:
-  en_us: Cycle family types
-  ko: 패밀리 유형 순환
-  fr_fr: Parcourir les types de familles
-  ru: Последовательно переключает типы семейств.
-  chinese_s: 循环切换族类型
-  es_es: Ciclar tipos de familia
-  de_de: >-
-    Mit jedem Ausführen wird der nächste verfügbare Familien Typ ausgewählt.  Das Werkzeug kann nur im Familieneditor betätigt werden! Dies ist bei  der Familienerstellung hilfreich, um die einzelnen Typen schnell  im Ansichtsfenster anzuschauen, ohne dass der Familientypen Dialog  aufgerufen werden muss.
-  pt_br: Alternar tipos de família
+  en_us: Switch the family being edited to its next type, in alphabetical order. After the last type, start again at the first one. The name of the new type shows in the status bar.
+  ko: 편집 중인 패밀리를 알파벳 순서로 다음 유형으로 전환합니다. 마지막 유형 다음에는 첫 번째 유형으로 돌아갑니다. 새 유형의 이름이 상태 표시줄에 표시됩니다.
+  fr_fr: Passer la famille en cours d'édition à son type suivant, dans l'ordre alphabétique. Après le dernier type, reprendre au premier. Le nom du nouveau type s'affiche dans la barre d'état.
+  ru: Переключает редактируемое семейство на следующий тип в алфавитном порядке. После последнего типа снова начинает с первого. Имя нового типа показывается в строке состояния.
+  chinese_s: 按字母顺序将正在编辑的族切换到下一个类型。最后一个类型之后重新从第一个开始。新类型的名称显示在状态栏中。
+  es_es: Cambiar la familia en edición a su siguiente tipo, en orden alfabético. Después del último tipo, volver a empezar por el primero. El nombre del nuevo tipo aparece en la barra de estado.
+  de_de: Die bearbeitete Familie auf ihren nächsten Typ in alphabetischer Reihenfolge umschalten. Nach dem letzten Typ geht es mit dem ersten weiter. Der Name des neuen Typs erscheint in der Statusleiste.
+  pt_br: Muda a família em edição para o próximo tipo, em ordem alfabética. Depois do último tipo, volta ao primeiro. O nome do novo tipo aparece na barra de status.
 context: doc-family
 authors:
   - '{{author}}'

@@ -3240,9 +3240,13 @@ def get_door_rooms(door):
 
     Returns:
         tuple(DB.Architecture.Room, DB.Architecture.Room): from/to rooms
+
+    Note:
+        Read through the `get_` accessors: CPython resolves `door.FromRoom` to
+        the property without a phase, so `door.FromRoom[phase]` fails there.
     """
     door_phase = door.Document.GetElement(door.CreatedPhaseId)
-    return (door.FromRoom[door_phase], door.ToRoom[door_phase])
+    return (door.get_FromRoom(door_phase), door.get_ToRoom(door_phase))
 
 
 def get_doors(elements=None, doc=None, room_id=None):

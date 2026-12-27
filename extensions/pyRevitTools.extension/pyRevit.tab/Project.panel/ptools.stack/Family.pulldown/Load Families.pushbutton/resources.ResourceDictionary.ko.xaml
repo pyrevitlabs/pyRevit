@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="pick_folder_title">패밀리의 상위 폴더 선택</sys:String>
+    <sys:String x:Key="no_family_files">"{}"에서 패밀리 파일(.rfa)을 찾을 수 없습니다.</sys:String>
+    <sys:String x:Key="select_families_title">패밀리 선택</sys:String>
+    <sys:String x:Key="select_families_button">패밀리 로드</sys:String>
+    <sys:String x:Key="existing_message">선택한 패밀리 {1}개 중 {0}개가 이미 로드되어 있습니다:</sys:String>
+    <sys:String x:Key="option_skip_existing">건너뛰기</sys:String>
+    <sys:String x:Key="option_overwrite_existing">덮어쓰기</sys:String>
+    <sys:String x:Key="loading_option_message">로드 옵션 선택:</sys:String>
+    <sys:String x:Key="option_load_all">패밀리별 모든 유형 로드</sys:String>
+    <sys:String x:Key="option_load_selective">패밀리별로 로드할 유형 묻기</sys:String>
+    <sys:String x:Key="progress_title">패밀리 {max_value}개 중 {value}번째 로드 중</sys:String>
+    <sys:String x:Key="load_types_button">유형 로드</sys:String>
+    <sys:String x:Key="transaction">패밀리 {} 로드</sys:String>
+    <sys:String x:Key="heading_overwritten">덮어쓴 패밀리</sys:String>
+    <sys:String x:Key="heading_skipped">이미 로드되어 건너뛴 패밀리</sys:String>
+    <sys:String x:Key="heading_failed">로드되지 않은 패밀리</sys:String>
+    <sys:String x:Key="column_family">패밀리</sys:String>
+    <sys:String x:Key="column_file">파일</sys:String>
+</ResourceDictionary>

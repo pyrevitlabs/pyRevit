@@ -205,7 +205,7 @@ namespace pyRevitCLI {
                             { "<extension_name>",       "Extension name to install" },
                             { "<repo_url>",             "Extension source git repo url" },
                             { "--dest=<dest_path>",     "Extension destination directory" },
-                            { "--branch=<branch_name>", "Branch to clone from" },
+                            { "--branch=<branch_name>", "Branch or tag to clone from" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
@@ -379,7 +379,7 @@ namespace pyRevitCLI {
                         new List<string>() { "agent setup" },
                         header: "Connect pyRevit to the AI apps on this machine and install the skills for the ones that read skill folders",
                         options: new Dictionary<string, string>() {
-                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode or opencode; skips detection" },
+                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode, opencode or copilot; skips detection" },
                             { "--force",                "Replace a registration that points at a different pyRevit install" },
                             { "--json",                 "Print the result per client as json" },
                         });
@@ -460,6 +460,7 @@ namespace pyRevitCLI {
                             { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
+                            { "copilot",                "GitHub Copilot app and CLI (configured through mcp-config.json)" },
                             { "--project",              "Register for the current directory instead of the user" },
                             { "--all",                  "Remove 'pyrevit mcp' from the user-level config of every MCP client" },
                             { "--owned",                "With --all, keep registrations that point to another pyrevit.exe" },
