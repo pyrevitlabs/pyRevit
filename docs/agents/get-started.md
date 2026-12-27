@@ -23,7 +23,9 @@ that is not found is skipped; use `--client` to set one up anyway. An app alread
 different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
 never overwritten, and the line for that app names it and the command that replaces it
 (`pyrevit agent skills install --scope=user --target=<claude|agents> --force`); `--force` on
-`agent setup` only replaces another install's registration. If an administrator locks the agent host
+`agent setup` only replaces another install's registration. For GitHub Copilot, setup also refreshes
+skills pyRevit installed earlier with `--target=copilot`, because Copilot loads those instead of the
+ones in `~/.agents/skills`; it adds none there, and names an edited one. If an administrator locks the agent host
 setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
 alone when run from an elevated terminal, because that can change the machine-wide setting; run
 `pyrevit configs agent enable` on purpose there. `--json` prints no host note, so check it with
@@ -99,6 +101,7 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
     one `pyrevit mcp install claude --project` writes, so the Copilot project install is refused
     there and prints what to add to `.mcp.json` by hand. A `pyrevit` entry in `.mcp.json` also
     wins over the user-level one, and without `timeout` it keeps the 30-second default.
+    `pyrevit mcp install claude --project` warns when `.github/mcp.json` already lists `pyrevit`.
     `pyrevit mcp uninstall copilot --project` removes only the `.github/mcp.json` entry and fails
     while `.mcp.json` lists `pyrevit`, so remove that one by hand.
     `agent setup` counts Copilot as installed when it finds the desktop app or the `copilot`
@@ -133,7 +136,8 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
    isolated in the active view. *Keep* commits them as one undo entry named
    `Agent: <title>`; *Discard* rolls them back.
 
-To remove the server: `pyrevit mcp uninstall <client>`. `pyrevit mcp uninstall --all` removes
+To remove the server: `pyrevit mcp uninstall <client>`, which also says when there was no entry
+to remove. `pyrevit mcp uninstall --all` removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with `--owned`, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
 running it, never other users' profiles, so on a shared machine each user who registered the

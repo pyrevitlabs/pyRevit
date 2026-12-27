@@ -287,6 +287,20 @@ public class McpProjectConfigTests : IDisposable {
         }
     }
 
+    private static bool TryCreateHardLink(string link, string target, out string error) {
+        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /H \"{link}\" \"{target}\"") {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        using (var process = System.Diagnostics.Process.Start(start)) {
+            error = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            return process.ExitCode == 0;
+        }
+    }
+
     [Fact]
     public void VsCodeGetsAStdioEntryUnderServers() {
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.VSCode, project: true);
@@ -441,6 +455,116 @@ public class McpProjectConfigTests : IDisposable {
         var error = Assert.Throws<PyRevitException>(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Cursor, project: true));
 
         Assert.Contains("Could not parse", error.Message);
+    }
+
+    private static string Output(Action command) {
+        var original = System.Console.Out;
+        var captured = new StringWriter();
+        System.Console.SetOut(captured);
+        try {
+            command();
+        }
+        finally {
+            System.Console.SetOut(original);
+        }
+        return captured.ToString();
+    }
+
+    /// <summary>A hard link to the old file keeps the old text only when the config is replaced, not rewritten.</summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void AJsonConfigIsReplacedRatherThanRewrittenInPlace() {
+        const string original = "{\"mcpServers\":{}}";
+        Write(original, ".cursor", "mcp.json");
+        var config = Path.Combine(project, ".cursor", "mcp.json");
+        var oldFile = Path.Combine(project, ".cursor", "old.json");
+        Assert.True(TryCreateHardLink(oldFile, config, out var error), "mklink /H failed: " + error);
+
+        PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Cursor, project: true);
+
+        Assert.Equal(original, File.ReadAllText(oldFile));
+        Assert.NotNull(Read(".cursor", "mcp.json")["mcpServers"]["pyrevit"]);
+        Assert.Equal(new[] { "mcp.json", "old.json" }, Directory.GetFiles(Path.GetDirectoryName(config)).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void ASymbolicLinkedUserConfigStaysALinkAndItsTargetIsReplaced() {
+        Write("{}", ".cursor", "mcp.json");
+        Write("{}", "dotfiles", "mcp.json");
+        var link = Path.Combine(project, ".cursor", "mcp.json");
+        var target = Path.Combine(project, "dotfiles", "mcp.json");
+        var previous = McpClient.LinkTarget;
+        McpClient.LinkTarget = path => string.Equals(path, link, StringComparison.OrdinalIgnoreCase) ? target : previous(path);
+        try {
+            McpClient.For(McpClientKind.Cursor).InstallToUserProfile(Environment.ProcessPath, project, project);
+        }
+        finally {
+            McpClient.LinkTarget = previous;
+        }
+
+        Assert.Equal("{}", File.ReadAllText(link));
+        Assert.NotNull(Read("dotfiles", "mcp.json")["mcpServers"]["pyrevit"]);
+    }
+
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData(nameof(McpClientKind.Cursor), ".cursor/mcp.json", "{\"mcpServers\":{\"other\":{}}}")]
+    [InlineData(nameof(McpClientKind.VSCode), ".vscode/mcp.json", "{\n  // mine\n  \"servers\": {}\n}")]
+    [InlineData(nameof(McpClientKind.OpenCode), "opencode.json", "{}")]
+    [InlineData(nameof(McpClientKind.Copilot), ".github/mcp.json", "{\"mcpServers\":{}}")]
+    public void UninstallingWhatIsNotRegisteredSaysSoAndWritesNothing(string clientName, string file, string content) {
+        var client = Enum.Parse<McpClientKind>(clientName);
+        var parts = file.Split('/');
+        Write(content, parts);
+
+        var output = Output(() => PyRevitCLIAgentCmds.UninstallMcp(client, project: true));
+
+        Assert.Contains($"No MCP server \"pyrevit\" is registered with {client}.", output);
+        Assert.DoesNotContain("Removed", output);
+        Assert.DoesNotContain("Updated", output);
+        Assert.Equal(content, File.ReadAllText(Path.Combine(project, Path.Combine(parts))));
+    }
+
+    [Fact]
+    public void UninstallingARegisteredEntrySaysItWasRemoved() {
+        Write("{\"mcpServers\":{\"pyrevit\":{\"command\":\"y\"}}}", ".cursor", "mcp.json");
+
+        var output = Output(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Cursor, project: true));
+
+        Assert.Contains("Removed MCP server \"pyrevit\" from Cursor.", output);
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CodexUninstallThroughItsToolSaysWhenNothingWasRegistered() {
+        var output = Output(() => PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Codex, project: false));
+
+        Assert.Contains("No MCP server \"pyrevit\" is registered with Codex.", output);
+        Assert.Equal(new[] { "codex mcp remove pyrevit" }, cli.Calls);
+    }
+
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("{\"mcpServers\":{\"pyrevit\":{\"command\":\"x\"}}}", true)]
+    [InlineData("{\"pyrevit\":{\"command\":\"x\"}}", true)]
+    [InlineData("{\"mcpServers\":{\"other\":{}}}", false)]
+    public void AClaudeProjectInstallWarnsWhenItTakesOverACopilotEntry(string copilotConfig, bool warns) {
+        Write(copilotConfig, ".github", "mcp.json");
+
+        var output = Output(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Claude, project: true));
+
+        Assert.Equal(warns, output.Contains("Warning: Copilot now ignores"));
+        Assert.Equal(warns, output.Contains("\"timeout\": 3600000"));
+    }
+
+    [Fact]
+    public void AClaudeUserInstallDoesNotWarnAboutTheProjectFiles() {
+        Write("{\"mcpServers\":{\"pyrevit\":{\"command\":\"x\"}}}", ".github", "mcp.json");
+
+        var output = Output(() => PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Claude, project: false));
+
+        Assert.DoesNotContain("Warning", output);
     }
 
     [Fact]
@@ -721,6 +845,23 @@ public class CodexTomlFallbackTests : IDisposable {
         PyRevitCLIAgentCmds.InstallMcp(McpClientKind.Codex, project: false);
 
         Assert.Equal(first, ReadConfig());
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void UninstallWithoutAnEntrySaysSoAndWritesNothing() {
+        var original = System.Console.Out;
+        var captured = new StringWriter();
+        System.Console.SetOut(captured);
+        try {
+            PyRevitCLIAgentCmds.UninstallMcp(McpClientKind.Codex, project: false);
+        }
+        finally {
+            System.Console.SetOut(original);
+        }
+
+        Assert.Contains("No MCP server \"pyrevit\" is registered with Codex.", captured.ToString());
+        Assert.False(File.Exists(ConfigPath));
     }
 
     [Fact]
