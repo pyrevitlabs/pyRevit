@@ -109,3 +109,25 @@ class CallbackDeliveryTests(unittest.TestCase):
         self.handler.RequestHandler.make_callback(self.url, None)
         ((method, _, body),) = self.listener.received
         self.assertEqual(("POST", b""), (method, body))
+
+    def test_slow_receiver_does_not_hold_the_queue(self):
+        """Execute returns to Revit while a callback is still being delivered."""
+        dispatcher = self.handler.RequestHandler()
+        dispatcher.prepare_handler_kwargs = lambda *args, **kwargs: {}
+        release = threading.Event()
+        self.addCleanup(release.set)
+        delivered = threading.Event()
+
+        def callback(url, response):
+            release.wait(5)
+            delivered.set()
+
+        dispatcher.make_callback = callback
+        request = types.SimpleNamespace(callback_url=self.url)
+        item = self.handler.RequestWorkItem(request, lambda: "result")
+        dispatcher.enqueue(item)
+        dispatcher.Execute(None)
+        self.assertEqual("result", item.response)
+        self.assertFalse(delivered.is_set())
+        release.set()
+        self.assertTrue(delivered.wait(5))

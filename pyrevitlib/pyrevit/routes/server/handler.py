@@ -199,21 +199,12 @@ class RequestHandler(UI.IExternalEventHandler):
             while self._queue:
                 item = self._queue.popleft()
                 item.complete(self.stopped_response(item.request))
-                if item.request.callback_url:
-                    callbacks.append(item)
+                callbacks.append(item)
             if not self._awaiting_idle and not self._raised:
                 external_event = self.external_event
                 self.external_event = None
         self._dispose_external_event(external_event)
-        if callbacks:
-
-            def notify_callbacks():
-                for item in callbacks:
-                    self._notify_callback(item)
-
-            notifier = threading.Thread(target=notify_callbacks)
-            notifier.daemon = True
-            notifier.start()
+        self._notify_callbacks(callbacks)
 
     @staticmethod
     def _dispose_external_event(external_event):
@@ -245,11 +236,24 @@ class RequestHandler(UI.IExternalEventHandler):
                 self.external_event = None
         self._dispose_external_event(external_event)
 
+    def _notify_callbacks(self, items):
+        """Notify callbacks on their own thread; a slow receiver must not hold Revit."""
+        items = [item for item in items if item.request.callback_url]
+        if not items:
+            return
+
+        def notify():
+            for item in items:
+                self._notify_callback(item)
+
+        notifier = threading.Thread(target=notify)
+        notifier.daemon = True
+        notifier.start()
+
     def _notify_callback(self, item):
         """Deliver either a handler result or a queued-request rejection."""
         try:
-            if item.request.callback_url:
-                self.make_callback(item.request.callback_url, item.response)
+            self.make_callback(item.request.callback_url, item.response)
         except Exception:
             mlogger.warning("Routes callback failed | %s", traceback.format_exc())
 
@@ -437,7 +441,7 @@ class RequestHandler(UI.IExternalEventHandler):
                 response = excp.RouteHandlerExecException(message=str(exec_ex))
             finally:
                 item.complete(response)
-                self._notify_callback(item)
+                self._notify_callbacks([item])
 
     def GetName(self):
         """String identification of the event handler."""
