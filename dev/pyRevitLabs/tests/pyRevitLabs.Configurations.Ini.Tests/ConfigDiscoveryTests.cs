@@ -59,6 +59,7 @@ public class ConfigDiscoveryTests : IDisposable {
     [Theory]
     [InlineData("config.ini")]
     [InlineData("pyrevit.ini")]
+    [InlineData("pyRevit_office.ini")]
     public void ConfigNamePattern_MatchesNonCanonicalNames(string fileName) {
         var expected = Write(fileName);
 
