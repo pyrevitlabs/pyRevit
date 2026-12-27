@@ -648,8 +648,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
 
         /// <summary>
-        /// What changed in a file from disk while Revit opened it: an upgrade, an updater or another
-        /// add-in.
+        /// What an updater or another add-in changed in a file from disk while Revit opened it.
         /// </summary>
         /// <remarks>
         /// Invariant: holds only what was recorded before the guard's first <c>DocumentOpened</c>
