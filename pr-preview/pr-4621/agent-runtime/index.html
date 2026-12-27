@@ -11941,7 +11941,7 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 <tbody>
 <tr>
 <td><code>dev/pyRevitLabs.PyRevit.Runtime/Agent/</code></td>
-<td>Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup; sessions, change awareness, and the agent panel with its activity log, its list of changes since the last save (<code>AgentChangeLedger</code>, fed by <code>AgentChangeWatch</code>) and its grant to give agents access (<code>AgentUserGrant</code>). It lives in the runtime so it can call <code>ScriptExecutor</code> directly; every per-year runtime build shares the source. The panel's view is XAML embedded in the runtime and loaded at run time, so the per-year builds need no WPF markup compilation.</td>
+<td>Host, dispatcher, pipe server, run guard, approval and isolate preview, script runner, inspector, API lookup; sessions, change awareness, and the agent panel with its activity log, its list of changes since the last save (<code>AgentChangeLedger</code>, fed by <code>AgentChangeWatch</code>), its grant to give agents access (<code>AgentUserGrant</code>) and its terminal (<code>AgentTerminalView</code>, an xterm.js page from <code>Agent/Terminal/</code>, over the pseudoconsole in <code>AgentTerminalProcess</code>). It lives in the runtime so it can call <code>ScriptExecutor</code> directly; every per-year runtime build shares the source. The panel's view is XAML embedded in the runtime and loaded at run time, so the per-year builds need no WPF markup compilation.</td>
 </tr>
 <tr>
 <td><code>pyRevitCore</code> <code>pyRevit.panel/Agent Panel.smartbutton</code></td>
@@ -11957,7 +11957,7 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 </tr>
 <tr>
 <td><code>pyRevitLabs.PyRevit</code> <code>PyRevitConfigs</code></td>
-<td><code>Get/SetAgentEnabled</code>, <code>Get/SetAgentPolicy</code>, <code>Get/SetAgentEngine</code>, <code>Get/SetAgentSessionStart</code>, <code>Get/SetAgentRecordingStart</code>, <code>Get/SetAgentReckless</code>, <code>Get/SetAgentUserSkillsEnabled</code>, <code>Get/SetAgentTabHighlight</code>, and <code>GetAgentPin</code> for the <a href="../teams/agent-admin-lock/">admin lock</a>.</td>
+<td><code>Get/SetAgentEnabled</code>, <code>Get/SetAgentPolicy</code>, <code>Get/SetAgentEngine</code>, <code>Get/SetAgentSessionStart</code>, <code>Get/SetAgentRecordingStart</code>, <code>Get/SetAgentReckless</code>, <code>Get/SetAgentUserSkillsEnabled</code>, <code>Get/SetAgentTabHighlight</code>, <code>Get/SetAgentTerminalEnabled</code>, <code>Get/SetAgentTerminalCommands</code>, <code>GetAgentTerminalFolder</code>, <code>Get/SetAgentTerminalFolderSetting</code>, and <code>GetAgentPin</code> for the <a href="../teams/agent-admin-lock/">admin lock</a>.</td>
 </tr>
 <tr>
 <td><code>pyRevitCLI</code></td>
@@ -11973,7 +11973,7 @@ Excluded registrations do not appear in <code>ambiguous_revit</code> messages.</
 </tr>
 <tr>
 <td><code>dev/pyRevitLabs/tests/pyRevitLabs.PyRevit.Runtime.Agent.Tests</code></td>
-<td>Unit tests of the run guard against Revit test doubles, and of the parts with no Revit dependency: sessions, the activity log, change awareness, the change list, the panel's view models, and the recording consent, store, reader, limits and throttle; run in CI.</td>
+<td>Unit tests of the run guard against Revit test doubles, and of the parts with no Revit dependency: sessions, the activity log, change awareness, the change list, the panel's view models, the terminal's process and view startup, and the recording consent, store, reader, limits and throttle; run in CI.</td>
 </tr>
 </tbody>
 </table>
