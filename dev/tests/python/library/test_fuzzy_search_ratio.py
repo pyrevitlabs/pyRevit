@@ -1,4 +1,4 @@
-"""Check coreutils.fuzzy_search_ratio exclusion terms without Revit."""
+"""Check coreutils.fuzzy_search_ratio exclusion terms without Revit (PR #4582)."""
 
 import ast
 import re
