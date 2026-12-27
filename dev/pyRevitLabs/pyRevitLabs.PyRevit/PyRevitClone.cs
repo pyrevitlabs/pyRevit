@@ -270,6 +270,18 @@ namespace pyRevitLabs.PyRevit {
             }
         }
 
+        /// <summary>
+        /// The CPython engine that runs <c>#! python3</c> scripts of the clone: the one with the
+        /// <paramref name="configuredVersion"/> when the clone has it, otherwise its newest, as
+        /// <c>user_config.get_active_cpython_engine</c> picks it in a session.
+        /// </summary>
+        /// <returns>Null when the clone has no CPython engine.</returns>
+        public static PyRevitEngine GetActiveCPythonEngine(string clonePath, int configuredVersion) {
+            var engines = GetCPythonEngines(clonePath).ToList();
+            return engines.FirstOrDefault(x => x.Version == configuredVersion)
+                ?? engines.OrderByDescending(x => x.Version.Version).FirstOrDefault();
+        }
+
         public static IEnumerable<PyRevitEngine> GetCPythonEngines(string clonePath) {
             return GetEngines(clonePath).Where(x => !x.Runtime);
         }

@@ -3,7 +3,8 @@ using pyRevitLabs.PyRevit;
 namespace pyRevitLabs.PyRevit.Tests;
 
 /// <summary>
-///     Verifies how a <c>pyrevit run</c> starts Revit and what it keeps of the run. Regression for #4544.
+///     Verifies how a <c>pyrevit run</c> starts Revit, what it keeps of the run and when it reports the run as
+///     failed. Regression for #4544 and for a failed run exiting successfully.
 /// </summary>
 [TestFixture]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
@@ -78,5 +79,46 @@ public class PyRevitRunnerExecEnvTests {
         env.End(new PyRevitRunnerOptions());
 
         Assert.That(env.ExecutionLog, Is.Null);
+    }
+
+    /// <summary>
+    ///     Verifies that a run whose Revit closed before the runner started the script is a failure.
+    /// </summary>
+    [Test]
+    public void ARunWithoutALogFileFails() {
+        var env = BeginRun();
+
+        env.End(new PyRevitRunnerOptions());
+
+        Assert.That(env.Failure, Does.StartWith("The script did not run"));
+    }
+
+    /// <summary>
+    ///     Verifies what each status the runner records means for the run, also when the run is purged.
+    /// </summary>
+    [TestCase(PyRevitRunnerStatus.Succeeded, null)]
+    [TestCase(PyRevitRunnerStatus.Failed, "The script failed. See the execution log.")]
+    [TestCase(PyRevitRunnerStatus.Started, "Revit closed before the script finished.")]
+    public void TheRunnerStatusDecidesWhetherTheRunFailed(PyRevitRunnerStatus status, string? failure) {
+        var env = BeginRun();
+        File.WriteAllText(env.LogFile, string.Empty);
+        PyRevitRunnerStatusFile.Write(env.LogFile, status);
+
+        env.End(new PyRevitRunnerOptions { PurgeTempFiles = true });
+
+        Assert.That(env.Failure, Is.EqualTo(failure));
+    }
+
+    /// <summary>
+    ///     Verifies that a clone whose runner records no status does not fail a run that wrote its log.
+    /// </summary>
+    [Test]
+    public void ARunWithALogFileAndNoStatusDoesNotFail() {
+        var env = BeginRun();
+        File.WriteAllText(env.LogFile, "script output");
+
+        env.End(new PyRevitRunnerOptions());
+
+        Assert.That(env.Failure, Is.Null);
     }
 }
