@@ -340,16 +340,20 @@ namespace pyRevitLabs.Common.Tests {
         /// Regression for #4580: with no remote branch to update from, as after installing a tag, the update is
         /// refused before it discards local edits.
         /// </summary>
-        [TestCase(true)]
-        [TestCase(false)]
+        [TestCase("detached")]
+        [TestCase("no upstream")]
+        [TestCase("local upstream")]
         [Category("Regression")]
-        public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(bool detached) {
+        public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(string head) {
             string editedFile;
             using (var clone = new Repository(clonePath)) {
-                if (detached)
+                var cloned = clone.Head;
+                if (head == "detached")
                     Commands.Checkout(clone, clone.Head.Tip);
                 else
                     Commands.Checkout(clone, clone.CreateBranch("local"));
+                if (head == "local upstream")
+                    clone.Branches.Update(clone.Head, branch => branch.TrackedBranch = cloned.CanonicalName);
                 editedFile = Path.Combine(clonePath, clone.Index.First().Path);
             }
             File.WriteAllText(editedFile, "local edit");

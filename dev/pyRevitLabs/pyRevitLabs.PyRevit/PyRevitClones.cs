@@ -924,6 +924,11 @@ namespace pyRevitLabs.PyRevit {
         private static string AdviceFor(string path, ResumeDecision decision) {
             switch (decision.Kind) {
                 case ResumeDecisionKind.RegisteredClone:
+                    if (GitInstaller.IsValidRepo(path) && !GitInstaller.HasConfiguredUpstream(path))
+                        return string.Format(
+                            "pyrevit clones update refuses it, because it is not on a branch that tracks a remote " +
+                            "branch. Choose another --dest, or delete it with: pyrevit clones delete \"{0}\".",
+                            decision.RegisteredName);
                     return string.Format(
                         "To refresh it run: pyrevit clones update \"{0}\", or choose another --dest.",
                         decision.RegisteredName);
@@ -1036,6 +1041,12 @@ namespace pyRevitLabs.PyRevit {
                 entry.Key);
         }
 
+        private static ResumeAdvice AdviceToKeep(string clonePath) {
+            return GitInstaller.HasConfiguredUpstream(clonePath)
+                ? ResumeAdvice.KeepWork
+                : ResumeAdvice.KeepWorkWithoutUpdate;
+        }
+
         private static ResumeDecision DecideResume(
             string clonePath,
             string repoSourcePath,
@@ -1067,7 +1078,7 @@ namespace pyRevitLabs.PyRevit {
             if (GitInstaller.IsHeadDetached(clonePath))
                 return ResumeDecision.NotResumable(
                     "its HEAD is detached, as after a tag or commit checkout, and those are never resumed",
-                    ResumeAdvice.KeepWorkWithoutUpdate);
+                    AdviceToKeep(clonePath));
             var keptBranch = GitInstaller.GetCheckedoutBranch(clonePath);
             if (keptBranch != effectiveBranch)
                 return ResumeDecision.NotResumable(
@@ -1075,11 +1086,11 @@ namespace pyRevitLabs.PyRevit {
                         "it is checked out at branch \"{0}\", not the requested \"{1}\"",
                         keptBranch,
                         effectiveBranch),
-                    ResumeAdvice.KeepWork);
+                    AdviceToKeep(clonePath));
             if (!GitInstaller.HasTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "its branch does not track an existing remote branch",
-                    ResumeAdvice.KeepWorkWithoutUpdate);
+                    AdviceToKeep(clonePath));
             if (GitInstaller.IsLocalAheadOfTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "it has local commits that are not on its remote branch",
@@ -1225,7 +1236,7 @@ namespace pyRevitLabs.PyRevit {
 
             logger.Warn(
                 "Clone at \"{0}\" does not contain built binaries under bin/*/engines. "
-                + "Run \"dotnet run -- ci\" in the repository root, "
+                + "Run \"dotnet run -- ci\" in its build folder, "
                 + "or install with \"pyrevit clone\" to download pre-built binaries from CI.",
                 clonePath);
         }

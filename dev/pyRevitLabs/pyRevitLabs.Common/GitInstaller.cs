@@ -246,7 +246,7 @@ namespace pyRevitLabs.Common {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
                 using (var repo = new Repository(repoPath)) {
-                    if (!repo.Head.IsTracking)
+                    if (!TryGetUpstreamRemote(repo, out _))
                         throw new PyRevitException(string.Format(
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
                             repoPath));

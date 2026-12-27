@@ -604,6 +604,7 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
                 () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest));
 
             Assert.That(ex.Message, Does.Contain("does not track an existing remote branch"));
+            Assert.That(ex.Message, Does.Contain("discards uncommitted edits"), "the upstream is configured, so an update would run");
             Assert.That(GitInstaller.HasTrackingBranch(keptClone), Is.False);
             Assert.That(GitInstaller.IsLocalAheadOfTrackingBranch(keptClone), Is.False);
             Assert.That(GitInstaller.IsSyncedWithTrackingBranch(keptClone), Is.True);
@@ -923,7 +924,25 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(ex.Message, Does.Contain("other-branch"));
             Assert.That(ex.Message, Does.Contain(PyRevitLabsConsts.TargetBranch));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
+        }
+
+        /// <summary>A registered clone of a tag can not be updated, so the advice for its folder does not say to.</summary>
+        [Test]
+        public void DeployFromRepo_WhenTheFolderIsARegisteredCloneOfATag_DoesNotAdviseAnUpdate() {
+            var source = CreateSourceRepo();
+            var dest = Path.Combine(_tempRoot, "repoDest");
+            PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
+            using (var kept = new Repository(Path.Combine(dest, CloneName)))
+                Commands.Checkout(kept, kept.Head.Tip);
+
+            var ex = Assert.Throws<PyRevitException>(
+                () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
+
+            Assert.That(ex.Message, Does.Contain("already registered as clone"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
+            Assert.That(ex.Message, Does.Contain("clones delete"));
         }
 
         /// <summary>A kept folder is not resumed when its clone name is registered at another path, so that registration is not re-pointed.</summary>
