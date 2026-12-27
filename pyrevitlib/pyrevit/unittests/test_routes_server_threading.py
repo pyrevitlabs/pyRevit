@@ -524,7 +524,9 @@ class ApiRequestQueueTests(unittest.TestCase):
         calls = []
         handler.make_request = lambda **kwargs: calls.append(kwargs)
         try:
-            handler.RequestHandler.make_callback("http://callback/", "response")
+            handler.RequestHandler.make_callback(
+                "http://callback/", handler.RequestHandler.parse_response("response")
+            )
             self.assertEqual(handler.CALLBACK_TIMEOUT, calls[0]["timeout"])
             self.assertGreater(calls[0]["timeout"], 0)
         finally:
@@ -579,7 +581,7 @@ class ApiRequestQueueTests(unittest.TestCase):
             return request.path
 
         def callback(url, response):
-            callbacks.append((url, response))
+            callbacks.append((url, response.data))
             notified.set()
             raise ValueError("callback unavailable")
 
@@ -604,7 +606,7 @@ class ApiRequestQueueTests(unittest.TestCase):
             http_server.external_event.thread.join(5)
             self.assertEqual(["/callback", "/sync"], calls)
             self.assertTrue(notified.wait(5))
-            self.assertEqual([("http://callback/", "/callback")], callbacks)
+            self.assertEqual([("http://callback/", '"/callback"')], callbacks)
             self.assertEqual("/callback", first.response)
             self.assertEqual("/sync", second.response)
         finally:

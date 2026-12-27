@@ -20,6 +20,7 @@ TEST_ENVIRONMENT = "Revit"
 TEST_LEVEL = "Integration"
 
 
+import json
 import sys
 import threading
 import time
@@ -403,7 +404,7 @@ class RoutesServerStopTests(unittest.TestCase):
                 return {"session_id": "reloaded-session"}
 
             def callback(url, response):
-                callbacks.append((url, response))
+                callbacks.append((url, json.loads(response.data)))
                 notified.set()
 
             dispatcher.make_callback = callback

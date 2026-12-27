@@ -44,7 +44,9 @@ def _load_handler():
         "pyrevit.api": _module(
             "pyrevit.api", UI=types.SimpleNamespace(IExternalEventHandler=object)
         ),
-        "pyrevit.coreutils": _module("pyrevit.coreutils", moduleutils=None),
+        "pyrevit.coreutils": _module(
+            "pyrevit.coreutils", moduleutils=None, get_exception_message=str
+        ),
         "pyrevit.coreutils.logger": _module(
             "pyrevit.coreutils.logger", get_logger=logging.getLogger
         ),
@@ -97,16 +99,20 @@ class CallbackDeliveryTests(unittest.TestCase):
         self.addCleanup(self.listener.shutdown)
         self.url = "http://127.0.0.1:{}/".format(self.listener.server_port)
 
+    def _post(self, result):
+        dispatcher = self.handler.RequestHandler
+        dispatcher.make_callback(self.url, dispatcher.parse_response(result))
+
     def test_result_is_posted_as_json(self):
         """The handler result arrives as a JSON POST body."""
-        self.handler.RequestHandler.make_callback(self.url, {"name": "Büro"})
+        self._post({"name": "Büro"})
         ((method, content_type, body),) = self.listener.received
         self.assertEqual(("POST", "application/json"), (method, content_type))
         self.assertEqual({"name": "Büro"}, json.loads(body))
 
     def test_result_without_data_is_still_a_post(self):
         """A handler that returns nothing sends an empty POST."""
-        self.handler.RequestHandler.make_callback(self.url, None)
+        self._post(None)
         ((method, _, body),) = self.listener.received
         self.assertEqual(("POST", b""), (method, body))
 
@@ -131,3 +137,28 @@ class CallbackDeliveryTests(unittest.TestCase):
         self.assertFalse(delivered.is_set())
         release.set()
         self.assertTrue(delivered.wait(5))
+
+    def test_callback_keeps_the_result_of_its_own_request(self):
+        """A handler that reuses its result does not change an earlier callback."""
+        dispatcher = self.handler.RequestHandler()
+        dispatcher.prepare_handler_kwargs = lambda *args, **kwargs: {}
+        deliveries = []
+        received = []
+        dispatcher.make_callback = lambda url, response: received.append(response.data)
+        result = {"count": 0}
+
+        def route():
+            result["count"] += 1
+            return result
+
+        def late_thread(target):
+            return types.SimpleNamespace(start=lambda: deliveries.append(target))
+
+        request = types.SimpleNamespace(callback_url=self.url)
+        for _ in range(2):
+            dispatcher.enqueue(self.handler.RequestWorkItem(request, route))
+        with mock.patch.object(self.handler.threading, "Thread", late_thread):
+            dispatcher.Execute(None)
+        for deliver in deliveries:
+            deliver()
+        self.assertEqual(['{"count": 1}', '{"count": 2}'], received)

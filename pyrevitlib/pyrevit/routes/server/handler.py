@@ -238,22 +238,33 @@ class RequestHandler(UI.IExternalEventHandler):
 
     def _notify_callbacks(self, items):
         """Notify callbacks on their own thread; a slow receiver must not hold Revit."""
-        items = [item for item in items if item.request.callback_url]
-        if not items:
+        callbacks = []
+        for item in items:
+            if item.request.callback_url:
+                try:
+                    # serialize here; handlers may reuse the result they returned
+                    callbacks.append(
+                        (item.request.callback_url, self.parse_response(item.response))
+                    )
+                except Exception:
+                    mlogger.warning(
+                        "Routes callback failed | %s", traceback.format_exc()
+                    )
+        if not callbacks:
             return
 
         def notify():
-            for item in items:
-                self._notify_callback(item)
+            for callback_url, response in callbacks:
+                self._notify_callback(callback_url, response)
 
         notifier = threading.Thread(target=notify)
         notifier.daemon = True
         notifier.start()
 
-    def _notify_callback(self, item):
+    def _notify_callback(self, callback_url, response):
         """Deliver either a handler result or a queued-request rejection."""
         try:
-            self.make_callback(item.request.callback_url, item.response)
+            self.make_callback(callback_url, response)
         except Exception:
             mlogger.warning("Routes callback failed | %s", traceback.format_exc())
 
@@ -291,14 +302,11 @@ class RequestHandler(UI.IExternalEventHandler):
 
     @staticmethod
     def make_callback(callback_url, response):
-        """POST a handler result to the callback url; no data sends an empty body."""
-        # parse response object
-        r = RequestHandler.parse_response(response)
-        # prepare and submit request
+        """POST a parsed response to the callback url; no data sends an empty body."""
         make_request(
             url=callback_url,
-            headers=r.headers,
-            data=r.data or "",
+            headers=response.headers,
+            data=response.data or "",
             timeout=CALLBACK_TIMEOUT,
         )
 
