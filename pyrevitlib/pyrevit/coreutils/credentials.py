@@ -666,7 +666,8 @@ def remember_host(section_name, remote_url, secret):
         Reads the config file again and changes only this value in it. The config
         in memory can be hours old, and saving it would undo what another session
         or the CLI saved in the meantime. When the file has another credential by
-        now, this session takes that one over.
+        now, this session takes that one over. The file is compared before it is
+        opened for writing, because that moves a broken file aside.
 
     Args:
         section_name (str): extension config section name
@@ -684,14 +685,17 @@ def remember_host(section_name, remote_url, secret):
         if credential is None or credential.host or credential.secret != secret:
             return
         section = _get_section(section_name)
+        sealed = _seal(credential.username, credential.secret, credential.kind, host)
         on_disk = _read_from_disk(section_name)
+        if on_disk == stored:
+            config_file = open_config_file(_config_file_path())
+            file_section = config_file.get_section(section_name)
+            on_disk = file_section.get_option(CONFIG_KEY, None)
         if on_disk != stored:
             if on_disk is not None:
                 _restore_stored_value(section, on_disk)
             return
-        sealed = _seal(credential.username, credential.secret, credential.kind, host)
-        config_file = open_config_file(_config_file_path())
-        config_file.get_section(section_name).set_option(CONFIG_KEY, sealed)
+        file_section.set_option(CONFIG_KEY, sealed)
         config_file.save()
         section.set_option(CONFIG_KEY, sealed)
     except Exception as store_err:

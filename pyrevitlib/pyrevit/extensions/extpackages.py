@@ -443,6 +443,8 @@ def _get_stored_credential(extpkg):
 
 
 def _install_extpkg(extpkg, install_dir, install_dependencies=True):
+    from pyrevit.coreutils import credentials
+
     is_installed_path = extpkg.is_installed
     if is_installed_path:
         raise PyRevitPluginAlreadyInstalledException(extpkg)
@@ -461,12 +463,16 @@ def _install_extpkg(extpkg, install_dir, install_dependencies=True):
         )
         stored_credential = _get_stored_credential(extpkg)
         if stored_credential and not url_has_creds:
-            git.git_clone(
+            credential_was_used = git.git_clone(
                 extpkg.url,
                 clone_path,
                 username=stored_credential.username,
                 password=stored_credential.secret,
             )
+            if credential_was_used:
+                credentials.remember_host(
+                    extpkg.config_section_name, extpkg.url, stored_credential.secret
+                )
         else:
             git.git_clone(extpkg.url, clone_path)
         mlogger.info("Extension successfully installed :thumbs_up:")

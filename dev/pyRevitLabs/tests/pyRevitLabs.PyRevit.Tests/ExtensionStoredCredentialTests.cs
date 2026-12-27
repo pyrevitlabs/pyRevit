@@ -267,6 +267,35 @@ namespace pyRevitLabs.PyRevit.Tests {
         }
 
         /// <summary>
+        /// A credential that another session saved after this process loaded the config goes too.
+        /// </summary>
+        [Test]
+        public void UninstallExtension_WhenTheCredentialWasStoredMeanwhile_RemovesIt() {
+            PyRevitConfigs.GetConfigFile();
+            var other = IniConfiguration.Create(_configPath);
+            other.SetValue(SectionName, PyRevitConsts.ExtensionCredentialKey, "stored-meanwhile");
+            other.SaveConfiguration();
+
+            PyRevitExtensions.UninstallExtension(new PyRevitExtension(_extensionPath));
+
+            Assert.That(File.ReadAllText(_configPath), Does.Not.Contain("stored-meanwhile"));
+        }
+
+        /// <summary>
+        /// Opening a broken config file for writing replaces it with an empty one, which would cost the user all
+        /// other settings.
+        /// </summary>
+        [Test]
+        public void UninstallExtension_WhenTheConfigBrokeMeanwhile_LeavesTheFileInPlace() {
+            StoreToken("https://github.com/org/tool.git");
+            File.WriteAllText(_configPath, "[core]\nthis line has no assignment\n");
+
+            PyRevitExtensions.UninstallExtension(new PyRevitExtension(_extensionPath));
+
+            Assert.That(File.ReadAllText(_configPath), Does.Contain("this line has no assignment"));
+        }
+
+        /// <summary>
         /// A read-only config can't be cleaned up. The extension is deleted all the same, and the loaded config
         /// still says what the file says.
         /// </summary>

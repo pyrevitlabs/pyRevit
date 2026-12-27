@@ -410,8 +410,9 @@ namespace pyRevitLabs.PyRevit {
             string extSection = CredentialSectionOf(ext);
             var keys = ExtensionCredentialProtector.AllConfigKeyNames.Append(PyRevitConsts.ExtensionPrivateRepoKey);
             try {
-                var configuration = PyRevitConfigs.GetConfigFile().Configuration;
-                if (!keys.Any(key => configuration.HasSection(extSection) && configuration.HasSectionKey(extSection, key)))
+                var file = IniConfiguration.Create(
+                    PyRevitConfigs.GetConfigFile().Configuration.ConfigurationPath, readOnly: true);
+                if (!keys.Any(key => file.HasSection(extSection) && file.HasSectionKey(extSection, key)))
                     return;
                 ChangeConfigFile(config => {
                     foreach (string key in keys)
@@ -429,6 +430,10 @@ namespace pyRevitLabs.PyRevit {
         /// Applies a change to the config file as it is now, and then to the loaded config. The loaded one can be
         /// older than the file, and saving it would undo what another process saved in the meantime.
         /// </summary>
+        /// <remarks>
+        /// Look for what is to be changed in a read-only <see cref="IniConfiguration"/> first. One that is opened
+        /// for writing moves a broken file aside and starts empty, and reads as empty when it is read-only.
+        /// </remarks>
         /// <exception cref="PyRevitException">The config is read-only.</exception>
         private static void ChangeConfigFile(Action<IConfiguration> change) {
             var loaded = PyRevitConfigs.GetConfigFile();
@@ -593,7 +598,6 @@ namespace pyRevitLabs.PyRevit {
 
         /// <remarks>
         /// Does nothing when the file holds another credential by now, for example because the user replaced it.
-        /// The file is compared read-only, because opening a broken one for writing moves it aside.
         /// </remarks>
         private static void TieToRemoteHost(PyRevitExtension ext, StoredCredentials credentials) {
             if (credentials.Stored.Host.Length > 0 || credentials.RemoteHost.Length == 0)
@@ -605,8 +609,10 @@ namespace pyRevitLabs.PyRevit {
                 return;
             credentials.Stored.Host = credentials.RemoteHost;
             string sealedCredential = ExtensionCredentialProtector.Protect(credentials.Stored);
-            ChangeConfigFile(config =>
-                config.SetValue(extSection, PyRevitConsts.ExtensionCredentialKey, sealedCredential));
+            ChangeConfigFile(config => {
+                if (config.GetValueOrDefault<string>(extSection, PyRevitConsts.ExtensionCredentialKey) == credentials.SealedValue)
+                    config.SetValue(extSection, PyRevitConsts.ExtensionCredentialKey, sealedCredential);
+            });
         }
 
         /// <summary>

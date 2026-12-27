@@ -81,18 +81,19 @@ def _credentials_hndlr(username, password):
     return userpass
 
 
-def _get_credentials_hndlr(username, password):
-    return libgit.Handlers.CredentialsHandler(
-        lambda url, uname, types: _credentials_hndlr(username, password)
-    )
+def _get_credentials_hndlr(username, password, on_sent):
+    def send_credentials(url, uname, types):
+        on_sent()
+        return _credentials_hndlr(username, password)
+
+    return libgit.Handlers.CredentialsHandler(send_credentials)
 
 
 def _get_repo_credentials_hndlr(repo_info):
-    def send_credentials(url, uname, types):
+    def mark_sent():
         repo_info.credentials_sent = True
-        return _credentials_hndlr(repo_info.username, repo_info.password)
 
-    return libgit.Handlers.CredentialsHandler(send_credentials)
+    return _get_credentials_hndlr(repo_info.username, repo_info.password, mark_sent)
 
 
 def _make_pull_options(repo_info):
@@ -128,13 +129,13 @@ def _make_fetch_options(repo_info):
     return fetch_ops
 
 
-def _make_clone_options(username=None, password=None):
+def _make_clone_options(username, password, on_sent):
     mlogger.debug("Making clone options.")
     clone_ops = libgit.CloneOptions()
 
     if username and password:
         mlogger.debug("Making Credentials handler.")
-        creds_handler = _get_credentials_hndlr(username, password)
+        creds_handler = _get_credentials_hndlr(username, password, on_sent)
 
         # Only set the CredentialsProvider if it's a valid property
         if hasattr(clone_ops, "CredentialsProvider"):
@@ -271,15 +272,20 @@ def git_clone(repo_url, clone_dir, username=None, password=None):
         clone_dir (str): destination path
         username (str): credentials - username
         password (str): credentials - password
+
+    Returns:
+        (bool): whether the server asked for the credentials
     """
+    requests = []
     try:
         libgit.Repository.Clone(
             repo_url,
             clone_dir,
-            _make_clone_options(username=username, password=password),
+            _make_clone_options(username, password, lambda: requests.append(repo_url)),
         )
 
         mlogger.debug("Completed git clone: %s @ %s", repo_url, clone_dir)
+        return bool(requests)
 
     except Exception as clone_err:
         mlogger.debug(

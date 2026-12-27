@@ -8,6 +8,7 @@ are stand-ins; the protector itself is covered by its C# tests.
 import ast
 import importlib.util
 import logging
+import os
 from pathlib import Path
 import sys
 import types
@@ -262,6 +263,20 @@ class CredentialHostTests(_StoredTokenTestCase):
                 self.assertEqual(0, self.file_on_disk.saves)
                 self.assertEqual(replaced, self.file_on_disk.sections[SECTION])
 
+    def test_a_token_replaced_at_the_last_moment_is_not_overwritten(self):
+        """The file can change between the check and opening it for writing."""
+        self.store(url=None)
+        checked = self.user_config.sections[SECTION]["credential"]
+        self.credentials._read_from_disk = lambda *_args: checked
+        self.file_on_disk = _UserConfig()
+        section = self.file_on_disk.add_section(SECTION)
+        section["credential"] = "sealed-by-the-cli"
+
+        self.remember(SAVED_URL)
+
+        self.assertEqual("sealed-by-the-cli", section["credential"])
+        self.assertEqual(0, self.file_on_disk.saves)
+
     def test_a_host_that_another_session_remembered_counts_here_too(self):
         """Two open sessions start with the same token without a host."""
         self.store(url=None)
@@ -436,6 +451,37 @@ class InstallCredentialTests(_StoredTokenTestCase):
         self.assertEqual("secret-token", self.credential_for(SAVED_URL).secret)
         self.assertIsNone(self.credential_for(OTHER_URL))
 
+    def test_a_clone_remembers_the_host_that_asked_for_the_token(self):
+        """The url can change before the first update would have noted the host."""
+        for server_asks, host in ((False, ""), (True, "https://github.com")):
+            with self.subTest(server_asks=server_asks):
+                self.store(url=None)
+                installer = _functions(
+                    PYREVIT_ROOT / "extensions" / "extpackages.py",
+                    ("_get_stored_credential", "_install_extpkg"),
+                    {
+                        "git": types.SimpleNamespace(
+                            git_clone=lambda *_args, **_logins: server_asks
+                        ),
+                        "mlogger": logging.getLogger("extpackages"),
+                        "op": os.path,
+                    },
+                )
+
+                installer["_install_extpkg"](
+                    types.SimpleNamespace(
+                        name="MyTool",
+                        config_section_name=SECTION,
+                        dependencies=None,
+                        ext_dirname=SECTION,
+                        is_installed="",
+                        url=SAVED_URL,
+                    ),
+                    "extensions",
+                )
+
+                self.assertEqual(host, self.stored().host)
+
 
 @pytest.mark.regression
 class ExtensionManagerTokenTests(_StoredTokenTestCase):
@@ -476,6 +522,14 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
         self.assertEqual(1, len(questions))
         self.assertIn("https://github.com", questions[0])
         self.assertEqual("https://github.com", self.stored().host)
+
+    def test_a_no_that_can_not_be_kept_is_an_error(self):
+        """Without a host the token would go to the new url in spite of the answer."""
+        self.store(url=None)
+        self.file_on_disk = _UserConfig()
+
+        with self.assertRaises(self.credentials.PyRevitCredentialError):
+            self.save("secret-token", OTHER_URL, answer=False)
 
     def test_the_saved_token_moves_when_the_user_says_yes(self):
         """A git server that was given another name keeps its tokens."""
@@ -624,12 +678,14 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
 
     def test_a_login_in_the_origin_is_not_shown_or_saved(self):
         """The url is written to the config file, which has no place for a secret."""
-        shown, config, _questions = self.save(
-            origin="https://user:p@ss@git.example.com/org/tool.git"
-        )
+        for scheme in ("https", "HTTPS"):
+            with self.subTest(scheme=scheme):
+                shown, config, _questions = self.save(
+                    origin=scheme + "://user:p@ss@git.example.com/org/tool.git"
+                )
 
-        self.assertEqual(OTHER_URL, shown)
-        self.assertEqual(OTHER_URL, config.url)
+                self.assertEqual(OTHER_URL, shown)
+                self.assertEqual(OTHER_URL, config.url)
 
     def test_an_extension_without_a_repository_shows_the_url_it_names(self):
         """A copied folder has no origin to show."""

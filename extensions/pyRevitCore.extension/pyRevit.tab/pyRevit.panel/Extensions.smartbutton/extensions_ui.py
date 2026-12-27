@@ -111,11 +111,11 @@ def _repo_name_from_git_url(git_url):
 
 def _without_login(git_url):
     """Leave out the user name and password that a http or https url can carry."""
-    if not git_url.startswith(("http://", "https://")):
+    if not git_url.lower().startswith(("http://", "https://")):
         return git_url
     protocol, rest = git_url.split("://", 1)
     host, slash, path = rest.partition("/")
-    return protocol + "://" + host.rsplit("@", 1)[-1] + slash + path
+    return protocol.lower() + "://" + host.rsplit("@", 1)[-1] + slash + path
 
 
 def _get_git_url(ext_pkg):
@@ -241,6 +241,12 @@ def _store_token(section_name, token, url, current_url=None):
 
     if not _may_store_token(section_name, token, url, current_url):
         credentials.remember_host(section_name, current_url, token)
+        kept = credentials.get_credential(section_name)
+        if kept is not None and not kept.host:
+            raise credentials.PyRevitCredentialError(
+                "The config file could not be changed, so pyRevit would send the "
+                "saved token to the new URL. The URL was not changed."
+            )
         return True
 
     credentials.set_credential(
@@ -753,17 +759,17 @@ class ExtensionsWindow(forms.WPFWindow):
                 # unchanged until a manual re-clone.
                 # TODO: improve this behaviour, review again
                 current_url = _get_git_url(pkg)
-                pkg.url = new_url
-                try:
-                    pkg.config.url = new_url
-                except Exception as e:
-                    logger.debug("Could not set config.url for pkg: %s", e)
                 # An empty field clears the stored token, matching the intent of
                 # the old `config.token = ""`. Going through the credential store
                 # rather than assigning the key is what keeps the secret out of
                 # the config file, and what makes the clear actually remove the
                 # entry instead of leaving a blank one behind.
                 _store_token(pkg.config_section_name, token, new_url, current_url)
+                pkg.url = new_url
+                try:
+                    pkg.config.url = new_url
+                except Exception as e:
+                    logger.debug("Could not set config.url for pkg: %s", e)
                 # TODO this reimport is necessary, otherwise it crashes
                 # with 'referenced before assignment'. Investigate.
                 from pyrevit.userconfig import user_config
