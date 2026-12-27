@@ -91,25 +91,23 @@ namespace pyRevitLabs.Common {
             return VerifyFile(path) && path.ToLower().EndsWith(".py");
         }
 
-        // helper for deleting directories recursively
-        // @handled @logs
+        /// <summary>
+        /// Deletes a folder with everything in it, including read-only files. Does nothing when it doesn't exist.
+        /// </summary>
+        /// <remarks>
+        /// Important: links and junctions are removed without touching what they point to, whether the folder
+        /// itself is one or they are inside it. Developers link the working folder of an extension into a clone
+        /// or an extensions folder, and deleting those must not delete their work.
+        /// </remarks>
+        /// <exception cref="PyRevitException">A file or folder could not be deleted; the rest may be gone.</exception>
         public static void DeleteDirectory(string targetDir, bool verbose = true) {
             if (CommonUtils.VerifyPath(targetDir)) {
                 if (verbose)
                     logger.Debug("Recursive deleting directory \"{0}\"", targetDir);
-                string[] files = Directory.GetFiles(targetDir);
-                string[] dirs = Directory.GetDirectories(targetDir);
 
                 try {
-                    foreach (string file in files) {
-                        System.IO.File.SetAttributes(file, FileAttributes.Normal);
-                        System.IO.File.Delete(file);
-                    }
-
-                    foreach (string dir in dirs) {
-                        DeleteDirectory(dir, verbose: false);
-                    }
-
+                    if (!File.GetAttributes(targetDir).HasFlag(FileAttributes.ReparsePoint))
+                        DeleteDirectoryContents(targetDir);
                     Directory.Delete(targetDir, false);
                 }
                 catch (Exception ex) {
@@ -117,6 +115,27 @@ namespace pyRevitLabs.Common {
                                                              targetDir, ex.Message));
                 }
             }
+        }
+
+        /// <summary>
+        /// Deletes everything in a folder and keeps the folder. Does nothing when it doesn't exist.
+        /// </summary>
+        /// <remarks>
+        /// Unlike <see cref="DeleteDirectory"/>, it empties the target when the folder itself is a link, as for a
+        /// cache folder that was redirected to another drive. Links inside the folder are removed without
+        /// touching what they point to.
+        /// </remarks>
+        public static void DeleteDirectoryContents(string targetDir) {
+            if (!VerifyPath(targetDir))
+                return;
+
+            foreach (string file in Directory.GetFiles(targetDir)) {
+                File.SetAttributes(file, FileAttributes.Normal);
+                File.Delete(file);
+            }
+
+            foreach (string dir in Directory.GetDirectories(targetDir))
+                DeleteDirectory(dir, verbose: false);
         }
 
         // helper for copying a directory recursively
