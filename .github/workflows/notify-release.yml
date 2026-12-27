@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Tag of a published release whose linked issues to notify (e.g. v7.2.0.26357+1709). Every run adds a comment to each of them.
+        description: Full tag of a published release whose linked issues to notify, from the first release with this workflow on. Every run adds a comment to each of them.
         type: string
         required: true
 
@@ -39,6 +39,7 @@ jobs:
           Build__Channel: release
         run: |
           $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path ../.github/workflows/notify-release.yml)) { throw "The code of $env:RELEASE_TAG is older than this workflow and would pick the wrong issues." }
           $encodedTag = [uri]::EscapeDataString($env:RELEASE_TAG)
           $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$encodedTag" | ConvertFrom-Json
           if (-not $release.html_url -or $release.prerelease) { throw "No published full release has the tag $env:RELEASE_TAG." }
