@@ -557,11 +557,10 @@ def _refuse_reckless_runs():
     if reckless:
         raise AssertionError(
             "Reckless mode is on in your config, so the timeout tests would never end "
-            "and Revit would hang. Turn it off with 'pyrevit configs agent reckless "
-            "disable', or, when an administrator manages the setting, set "
-            "'reckless = false' under [agent] in your pyRevit_config.ini, and run them "
-            "again. For a 'pyrevit launch --isolated' session, change the config in "
-            "its Config Root."
+            "and Revit would hang. Set 'reckless = false' under [agent] in '{}', the "
+            "config file this session reads, and run them again.".format(
+                PyRevit.PyRevitConfigs.GetLoadedConfigFilePath()
+            )
         )
 
 

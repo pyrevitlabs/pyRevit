@@ -57,6 +57,10 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
         private void WriteAdminConfig(string content) => File.WriteAllText(_adminConfig, content);
 
+        /// <summary>
+        /// Issue #4545: the reckless state reported for a launched session follows the administrator pin,
+        /// not the config file that session is given.
+        /// </summary>
         [Test]
         [Category("Regression")]
         public void RecklessPinWinsOverTheConfigOfALaunchedSession() {
