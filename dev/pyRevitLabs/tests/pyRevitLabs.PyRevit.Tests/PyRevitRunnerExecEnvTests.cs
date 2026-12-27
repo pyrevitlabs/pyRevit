@@ -110,6 +110,20 @@ public class PyRevitRunnerExecEnvTests {
     }
 
     /// <summary>
+    ///     Verifies that a status file left without a status, as by a failed write, is not a success.
+    /// </summary>
+    [Test]
+    public void ARunWithAnEmptyStatusFileFails() {
+        var env = BeginRun();
+        File.WriteAllText(env.LogFile, "script output");
+        File.WriteAllText(PyRevitRunnerStatusFile.PathFor(env.LogFile), string.Empty);
+
+        env.End(new PyRevitRunnerOptions());
+
+        Assert.That(env.Failure, Is.EqualTo("Revit closed before the script finished."));
+    }
+
+    /// <summary>
     ///     Verifies that a clone whose runner records no status does not fail a run that wrote its log.
     /// </summary>
     [Test]

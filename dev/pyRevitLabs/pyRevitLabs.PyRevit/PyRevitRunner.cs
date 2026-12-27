@@ -60,21 +60,24 @@ namespace pyRevitLabs.PyRevit {
         public static void Write(string logFile, PyRevitRunnerStatus status) =>
             File.WriteAllText(PathFor(logFile), status.ToString());
 
-        /// <summary>The recorded status, or null when there is no readable status file.</summary>
+        /// <summary>
+        /// The recorded status, or null when there is no status file. A status file that holds no readable
+        /// status reads as <see cref="PyRevitRunnerStatus.Started"/>, since no end was recorded in it.
+        /// </summary>
         public static PyRevitRunnerStatus? Read(string logFile) {
             var statusFile = PathFor(logFile);
             if (!File.Exists(statusFile))
                 return null;
 
             try {
-                return Enum.TryParse(File.ReadAllText(statusFile), out PyRevitRunnerStatus status)
-                    ? status
-                    : (PyRevitRunnerStatus?)null;
+                if (Enum.TryParse(File.ReadAllText(statusFile), out PyRevitRunnerStatus status))
+                    return status;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
                 logger.Warn("Could not read the run status \"{0}\": {1}", statusFile, ex.Message);
-                return null;
             }
+
+            return PyRevitRunnerStatus.Started;
         }
     }
 

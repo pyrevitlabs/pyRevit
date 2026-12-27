@@ -54,8 +54,8 @@ namespace PyRevitRunner
                     ModuleSearchPaths.Add(scriptDirectory);
                 AddRunnerAssemblyPaths(ModuleSearchPaths);
 
-                EnsureLogFile(LogFile);
                 RecordStatus(LogFile, PyRevitRunnerStatus.Started);
+                EnsureLogFile(LogFile);
                 SeedEnvDictionary(Application);
 
                 // 2
