@@ -41,7 +41,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// A project or family the script opens from disk during the run counts as a document that
     /// was already open: changing it fails the run. It gets no group, so the script can still
     /// close it; its changes are discarded when it is closed without saving, by the script or by
-    /// the host when the run ends. Documents created during a run are also never saved while the
+    /// the host when the run ends. What changes in it while Revit opens it is only described; see
+    /// <see cref="AgentOtherDocument.ChangesOnOpen"/>.
+    /// Documents created during a run are also never saved while the
     /// guard is armed, so an unapproved run cannot persist them to disk.
     /// </remarks>
     internal sealed class AgentRunGuard : IDisposable {
@@ -328,6 +330,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         public JArray DescribeOtherDocuments() {
             return new JArray(others.Where(other => !other.Changes.IsEmpty).Select(other => other.Describe()));
+        }
+
+        /// <summary>
+        /// Explains each file that changed while Revit opened it. Call it after the host closed the
+        /// documents the run left open, because it says when one is still open.
+        /// </summary>
+        public IList<string> DescribeChangesOnOpen() {
+            return others.Where(other => !other.ChangesOnOpen.IsEmpty)
+                .Select(other => $"'{other.Title}' changed while Revit opened it: {other.ChangesOnOpen.DescribeWithTransactions()}. "
+                    + "This was before the script got the document, so it doesn't count as the script's change."
+                    + (other.Document.IsValidObject ? " The document is still open and has these changes." : string.Empty))
+                .ToList();
         }
 
         public bool HasUnrevertedOtherDocumentChanges => others.Any(IsUnreverted);
@@ -631,7 +645,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public Document Document { get; }
         public bool OpenedDuringRun { get; private set; }
         public string Title { get; }
-        public AgentChangeSet Changes { get; } = new AgentChangeSet();
+        public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
+
+        /// <summary>
+        /// What an updater or another add-in changed in a file from disk while Revit opened it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: holds only what was recorded before the guard's first <c>DocumentOpened</c>
+        /// handler for the document ran. The script gets the document after that, so its own
+        /// transactions are never in here; only an updater it registered before can add to them.
+        /// The guard subscribes when the run starts, so an add-in that subscribed when Revit
+        /// started is called before it.
+        /// </remarks>
+        public AgentChangeSet ChangesOnOpen { get; private set; } = new AgentChangeSet();
 
         /// <summary>Whether the agent session holds the document, so the run may keep its changes.</summary>
         public bool InSession { get; set; }
@@ -648,9 +674,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public bool ChangesReverted => rolledBack || (openedFromDisk && !Document.IsValidObject);
 
+        /// <summary>
+        /// Counts a document the guard didn't know before as opened from a file, and moves its
+        /// changes so far to <see cref="ChangesOnOpen"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: does nothing for a document that was open at the start or was marked before,
+        /// so another <c>DocumentOpened</c> can't excuse what the script changed in it.
+        /// </remarks>
         public void MarkOpenedFromDisk() {
+            if (!OpenedDuringRun)
+                return;
             openedFromDisk = true;
             OpenedDuringRun = false;
+            ChangesOnOpen = Changes;
+            Changes = new AgentChangeSet();
         }
 
         /// <summary>
@@ -880,6 +918,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["summary"] = DescribeInOneLine(null),
                 ["transactions"] = new JArray(transactions.Distinct()),
             };
+        }
+
+        /// <summary>
+        /// The counts and the names of the first transactions behind them, in one line.
+        /// </summary>
+        public string DescribeWithTransactions() {
+            var names = transactions.Where(name => !string.IsNullOrEmpty(name)).Distinct().ToList();
+            var summary = DescribeInOneLine(null);
+            return names.Count > 0 ? summary + " (" + ListNames(names) + ")" : summary;
         }
 
         private JObject CountByCategory(Document doc) {

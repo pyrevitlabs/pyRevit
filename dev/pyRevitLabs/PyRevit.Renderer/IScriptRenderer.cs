@@ -32,7 +32,11 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// <summary>True when the renderer could not be brought up; it will never render.</summary>
         bool InitializationFailed { get; }
 
-        /// <summary>True when the document is readable and can accept content.</summary>
+        /// <summary>
+        /// True when the document is readable and can accept content. That
+        /// includes the browser's error page after a failed navigation, so that
+        /// later output still shows; <see cref="PostMessage"/> refuses that page.
+        /// </summary>
         bool IsDocumentReady { get; }
 
         /// <summary>True once the browser core is up; the document may still be navigating.</summary>
@@ -80,7 +84,10 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// <returns>
         /// False when the renderer cannot deliver messages, including while the
         /// core is starting or a navigation is pending, since navigation discards
-        /// messages posted to the outgoing page.
+        /// messages posted to the outgoing page, and while the browser shows its
+        /// error page. True means the message is sent or queued. It is queued on
+        /// another thread than the owner's, and while the page itself navigates
+        /// away; if the page is replaced before it is sent, it is dropped.
         /// </returns>
         bool PostMessage(string json);
 
@@ -95,8 +102,9 @@ namespace PyRevitLabs.PyRevit.Renderer {
 
         /// <summary>
         /// Raised on the owner dispatcher for each message the page posts with
-        /// <c>window.chrome.webview.postMessage</c>. Survives navigations; ends
-        /// when the renderer is disposed.
+        /// <c>window.chrome.webview.postMessage</c>. What a page posts while it
+        /// is being replaced is raised only if the navigation leaves it in place
+        /// after all. Survives navigations; ends when the renderer is disposed.
         /// </summary>
         event EventHandler<RendererMessageReceivedEventArgs> MessageReceived;
     }
