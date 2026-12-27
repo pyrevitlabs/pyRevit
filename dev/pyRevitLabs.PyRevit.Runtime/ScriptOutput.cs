@@ -645,7 +645,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <remarks>
         /// Every row has one cell per column of the widest row, empty ones included. A <c>|</c> inside a
         /// header or value, or a Markdown-escaped <c>\|</c>, is written as <c>&amp;#124;</c>, so cell HTML
-        /// such as a <c>linkify</c> link keeps its <c>||</c> and the browser still reads a pipe.
+        /// such as a <c>linkify</c> link keeps its <c>||</c> and the browser still reads a pipe. A line break
+        /// is written as <c>&lt;br /&gt;</c>, because a new line would end the row.
         /// </remarks>
         internal static string TableToMarkdown(List<List<string>> rows, List<string> headers, List<string> formats) {
             var maxCols = 0;
@@ -678,7 +679,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static string EscapeTableCell(string value) {
-            return (value ?? string.Empty).Replace(@"\|", "&#124;").Replace("|", "&#124;");
+            return Regex.Replace(value ?? string.Empty, @"\r\n|\r|\n", "<br />")
+                .Replace(@"\|", "&#124;")
+                .Replace("|", "&#124;");
         }
 
         public void print_html_table(
@@ -865,12 +868,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private static string MarkdownTableToHtml(string[] lines, int startIndex, int endIndex) {
             var rows = new List<string[]>();
             var aligns = new List<string>();
+            var alignmentIndex = AlignmentRowIndex(lines, startIndex, endIndex);
             for (var i = startIndex; i <= endIndex; i++) {
                 var trimmed = lines[i].Trim();
                 if (!(trimmed.StartsWith("|") && trimmed.EndsWith("|")))
                     continue;
                 var cells = SplitTableRow(trimmed);
-                if (IsAlignmentRow(cells)) {
+                if (i == alignmentIndex) {
                     foreach (var spec in cells) {
                         var s = spec.Trim();
                         var left = s.StartsWith(":");
@@ -919,8 +923,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return inner.Split('|');
         }
 
-        private static bool IsAlignmentRow(string[] cells) {
-            return Array.TrueForAll(cells, cell => Regex.IsMatch(cell, @"^\s*:?-+:?\s*$"));
+        private static int AlignmentRowIndex(string[] lines, int startIndex, int endIndex) {
+            var secondIndex = startIndex + 1;
+            if (secondIndex <= endIndex && IsAlignmentRow(lines[secondIndex]))
+                return secondIndex;
+            return IsAlignmentRow(lines[startIndex]) ? startIndex : -1;
+        }
+
+        private static bool IsAlignmentRow(string line) {
+            var row = line.Trim();
+            return row.EndsWith("|")
+                && Array.TrueForAll(SplitTableRow(row), cell => Regex.IsMatch(cell, @"^\s*:?-+:?\s*$"));
         }
 
         private static string AlignAttr(List<string> aligns, int idx) {

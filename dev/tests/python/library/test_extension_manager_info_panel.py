@@ -79,6 +79,7 @@ def _load_window_class():
         "user_config": SimpleNamespace(
             get_thirdparty_ext_root_dirs=lambda **kwargs: ["C:\\extensions"]
         ),
+        "_get_git_url": lambda ext_pkg: GIT_URL,
         "_read_stored_token": lambda section_name: ("", ""),
     }
     exec(compile(tree, str(SCRIPT), "exec"), namespace)

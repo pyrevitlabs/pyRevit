@@ -120,7 +120,7 @@ namespace pyRevitLabs.Common {
 
             // add username and password to clone options, if provided by user
             if (creds is GitInstallerCredentials && creds.IsValid())
-                cloneOps.FetchOptions.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                cloneOps.FetchOptions.CredentialsProvider = CredentialsFor(creds, repoPath);
             try {
                 if (branchName != null && IsRemoteTag(repoPath, branchName, cloneOps.FetchOptions.CredentialsProvider))
                     return CloneTag(repoPath, branchName, destPath, cloneOps);
@@ -220,7 +220,8 @@ namespace pyRevitLabs.Common {
                         if (remoteBranch != null) {
                             // create a local branch, with remote branch as tracking; update; and checkout
                             Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
-                            repo.Branches.Update(localBranch, b => b.Remote = remote.Name);
+                            repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
+                            break;
                         }
                     }
                 }
@@ -638,19 +639,21 @@ namespace pyRevitLabs.Common {
 
         /// <summary>
         /// Tells whether credentials meant for <paramref name="remoteUrl"/> may be sent to <paramref name="requestUrl"/>:
-        /// the same host and port, or the same host upgraded from http to https.
+        /// the same host and port, or the same host upgraded from http to https on the same port or between the
+        /// default ports.
         /// </summary>
         /// <remarks>A remote that is not an absolute url, such as an scp-style address, is not compared.</remarks>
         internal static bool IsSameAuthority(string remoteUrl, string requestUrl) {
-            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote)
-                || !Uri.TryCreate(requestUrl, UriKind.Absolute, out var request))
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote))
                 return true;
 
-            if (!string.Equals(remote.Host, request.Host, StringComparison.OrdinalIgnoreCase))
+            if (!Uri.TryCreate(requestUrl, UriKind.Absolute, out var request)
+                || !string.Equals(remote.IdnHost, request.IdnHost, StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (remote.Scheme == request.Scheme)
-                return remote.Port == request.Port;
-            return remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps;
+            if (remote.Port != request.Port && !(remote.IsDefaultPort && request.IsDefaultPort))
+                return false;
+            return remote.Scheme == request.Scheme
+                || (remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps);
         }
 
         /// <summary>
