@@ -453,8 +453,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         warnings.Add("The script changed an open document outside the session (" + string.Join(", ", changedTitles)
                             + "), so the agent session is paused until the user resumes it in Revit.");
                 }
-                foreach (var change in guard.DescribeChangesOnOpen())
-                    warnings.Add(change);
                 var finalOtherDocuments = guard.DescribeOtherDocuments();
                 foreach (var failure in guard.CleanupFailures)
                     warnings.Add("Guard cleanup failed: " + failure);
@@ -492,6 +490,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         $"The host could not revert changes in {Titles(guard.NotRolledBack)}. "
                         + RecoveryAdvice(guard.NotRolledBack));
                 }
+                foreach (var change in guard.DescribeChangesOnOpen())
+                    warnings.Add(change);
                 response["warnings"] = warnings;
                 timings.Lap("cleanup");
 

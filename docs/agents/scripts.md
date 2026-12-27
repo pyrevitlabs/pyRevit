@@ -108,10 +108,10 @@ Rules the host enforces:
   lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
   the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
-  the file on disk stays unchanged unless the script writes it by other means. What Revit or
-  another add-in changes in it while it opens doesn't fail the run and is listed in `warnings`. A family from `EditFamily` or a new document the script creates has no file yet;
+  the file on disk stays unchanged unless the script writes it by other means. A family from `EditFamily` or a new document the script creates has no file yet;
   it is reported there with a `scope` statement and without a `rolled_back` field, doesn't fail
-  the run, and isn't rolled back; it is discarded when closed.
+  the run, and isn't rolled back; it is discarded when closed. What an upgrade, an updater or another
+  add-in changes in a file while Revit opens it doesn't fail the run either, and is listed in `warnings`.
 - When `blocked` isn't empty, `warnings` gains an `operation_blocked` entry
   naming each cancelled operation, and the target of a cancelled export, because the script
   itself only sees Revit's generic exception.

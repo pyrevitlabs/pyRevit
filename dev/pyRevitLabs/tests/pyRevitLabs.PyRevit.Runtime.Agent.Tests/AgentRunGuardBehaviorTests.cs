@@ -227,6 +227,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
                 app.Application.Change(opened, transaction: "Bind parameters");
                 app.Application.Change(opened, transaction: "Update templates");
+                app.Application.Change(opened, transaction: "");
                 app.Application.Open(opened);
 
                 Assert.False(guard.ChangedOtherOpenDocument);
@@ -234,8 +235,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.Empty(guard.DescribeOtherDocuments());
                 var description = Assert.Single(guard.DescribeChangesOnOpen());
                 Assert.Contains("'Disk'", description);
-                Assert.Contains("added 2 elements", description);
-                Assert.Contains("Bind parameters, Update templates", description);
+                Assert.Contains("added 3 elements (Bind parameters, Update templates).", description);
+                Assert.Contains("still open", description);
+
+                opened.Close(false);
+                Assert.DoesNotContain("still open", Assert.Single(guard.DescribeChangesOnOpen()));
             }
         }
 
@@ -256,6 +260,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 var description = Assert.Single(guard.DescribeOtherDocuments());
                 Assert.Equal(1, description.Value<int>("added_count"));
                 Assert.Equal("Script", Assert.Single(description["transactions"]).Value<string>());
+                Assert.Contains("(Bind parameters)", Assert.Single(guard.DescribeChangesOnOpen()));
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void OpeningADocumentThatIsAlreadyOpenDoesNotExcuseTheScriptsChanges(bool openAtStart) {
+            var app = new UIApplication();
+            var document = new Document { Title = "Disk", PathName = "existing.rvt" };
+            if (openAtStart)
+                app.Application.Documents.Add(document);
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                if (!openAtStart)
+                    app.Application.Open(document);
+                app.Application.Change(document, transaction: "Script");
+                app.Application.Open(document);
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.Empty(guard.DescribeChangesOnOpen());
             }
         }
 
