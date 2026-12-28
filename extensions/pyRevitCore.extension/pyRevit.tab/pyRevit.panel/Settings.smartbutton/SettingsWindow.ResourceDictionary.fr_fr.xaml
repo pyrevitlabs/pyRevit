@@ -416,4 +416,24 @@
     <system:String x:Key="Agent.Changed">Le paramètre de l'hôte d'agents a changé. Le rechargement de pyRevit est nécessaire pour que ce changement prenne effet. Voulez-vous recharger maintenant ?</system:String>
     <system:String x:Key="Agent.InstallDone">Le serveur MCP de pyRevit a été enregistré dans {}. Redémarrez-le pour utiliser les outils pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">Impossible d'enregistrer le serveur MCP de pyRevit dans {}.</system:String>
+
+    <system:String x:Key="Search.Placeholder">Rechercher dans les paramètres</system:String>
+    <system:String x:Key="Search.NoResults">Aucun paramètre ne correspond à la recherche.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade vitesse rapide lent actualiser mise à jour</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows développeur développement expérimental</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json cache vider</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks variables d'environnement</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting journal débogage erreurs messages</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning vérification démarrage disque espace avertissement</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot IA assistant</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection utilisation statistiques confidentialité suivi</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone version installer activer désactiver</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization langue traduction</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex couleur couleurs onglets</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip sortie fenêtre écran</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search extension dossier répertoire chemin module</system:String>
 </ResourceDictionary>
