@@ -292,13 +292,13 @@ For local load/signing smoke checks, launch the intended Revit year and inspect 
 
 ### Forms manual checks
 
-The rollback-only acceptance suite (**Debug > Forms Tests > Test CPython Forms** and **Test IronPython Forms**) does not reach native dialogs, workshared models, modeless windows or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.
+The rollback-only acceptance suite (**Debug > Forms Tests > Test CPython Forms** and **Test IronPython Forms**) does not reach native dialogs, workshared models, a modeless window left open while you work in Revit, or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.
 
 | Check | How to reach it | A pass looks like |
 |---|---|---|
 | Acceptance suite on Revit 2024 (.NET Framework 4.8) | Open a 2024 project, run **Test CPython Forms** and **Test IronPython Forms** | Both report every case passed or skipped, none failed |
-| Acceptance suite on other Revit years | The same buttons on each supported year other than 2024 and 2026 | The same |
-| Workshared model | Open a workshared project with its worksets, then run the acceptance buttons | The same, and no element is left checked out |
+| Acceptance suite on other Revit years | The same buttons on each supported year other than 2024 | The same |
+| Workshared model | Open a workshared project with its worksets, then run the acceptance buttons | The same, and no `Forms parity` sheet, revision, schedule or view template is left in the project |
 | `forms.alert` | The script below, which **Test CPython Forms Manual** does not cover | The native dialog opens over Revit, OK prints `True`, Cancel and Escape print `False` |
 | Modeless window | A CPython script (`#! python3`) that opens a window with `show()` instead of `show_dialog()` | Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler |
 | Clicks in a CPython dockable pane | `register_cpython_panel = true` under `[devtools_examples]` in the pyRevit config and a Revit restart, then **Open CPython Dockable Pane** and click its button | The counter increases on every click and the pane keeps working after a dock, undock and a view change |
