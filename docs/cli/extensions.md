@@ -80,7 +80,7 @@ $ pyrevit extensions disable pyRevitDevTools
 $ pyrevit extensions enable master pyRevitDevTools
 ```
 
-Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Both are searched for the exact name before a part of a name counts. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 
