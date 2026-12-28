@@ -235,11 +235,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// starts sessions.
         /// </remarks>
         internal static List<Document> DocumentsInSession(Application app) {
-            var automatic = Tracker.StartedAutomatically;
-            var held = Tracker.Documents;
-            return app.Documents.Cast<Document>()
-                .Where(open => automatic || held.Any(entry => AgentDocuments.IsSame(entry.Document as Document, open)))
-                .ToList();
+            return Tracker.Contained(AgentDocuments.Snapshot(app), (held, open) => AgentDocuments.IsSame(held as Document, open));
         }
 
         /// <summary>

@@ -416,6 +416,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void TheContainedDocumentsFollowTheSessionFromStartToEnd() {
+            var open = new[] { document, annex, new object() };
+            List<object> Contained() => tracker.Contained(open, ReferenceEquals);
+
+            Assert.Empty(Contained());
+
+            StartOnDocument();
+            Assert.Equal(new[] { document }, Contained());
+
+            tracker.EndInRevit(Now);
+            Assert.Empty(Contained());
+
+            StartAutomatically();
+            Assert.Equal(open, Contained());
+        }
+
+        [Fact]
         public void AnAutomaticSessionCoversEveryOpenDocumentAndPassesAnyOfThem() {
             Assert.True(StartAutomatically());
 

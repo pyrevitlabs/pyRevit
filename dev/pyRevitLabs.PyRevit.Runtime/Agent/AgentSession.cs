@@ -254,8 +254,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </param>
         public bool Contains(Func<object, bool> isDocument) {
             lock (sync)
-                return state != AgentSessionState.Inactive
-                    && (startedAutomatically || documents.Any(entry => isDocument(entry.Document)));
+                return ContainsLocked(isDocument);
+        }
+
+        /// <summary>
+        /// The candidates <see cref="Contains"/> holds true for, all from one state of the session.
+        /// </summary>
+        /// <param name="isDocument">
+        /// Whether a session document is the candidate; called under the tracker's lock.
+        /// </param>
+        public List<T> Contained<T>(IEnumerable<T> candidates, Func<object, T, bool> isDocument) {
+            lock (sync)
+                return candidates.Where(candidate => ContainsLocked(held => isDocument(held, candidate))).ToList();
+        }
+
+        private bool ContainsLocked(Func<object, bool> isDocument) {
+            return state != AgentSessionState.Inactive
+                && (startedAutomatically || documents.Any(entry => isDocument(entry.Document)));
         }
 
         /// <summary>
@@ -707,8 +722,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public void CheckOnDequeue(Func<object, bool> isTarget, string targetTitle) {
             lock (sync) {
                 CheckStateLocked();
-                if (state != AgentSessionState.Active || targetTitle == null || startedAutomatically
-                    || documents.Any(entry => isTarget(entry.Document)))
+                if (state != AgentSessionState.Active || targetTitle == null || ContainsLocked(isTarget))
                     return;
                 throw new AgentException("document_not_in_session",
                     $"The agent session covers {NamesLocked()}, and '{targetTitle}' isn't part of it. Work in the session's "
