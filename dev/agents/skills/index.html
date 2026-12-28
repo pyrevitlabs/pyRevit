@@ -11838,6 +11838,9 @@ without <code>--scope</code> selects the project scope. The user folder comes fr
 </tr>
 </tbody>
 </table>
+<p>With <code>COPILOT_HOME</code> set, the user folder of <code>copilot</code> is the <code>skills</code> folder inside it, because GitHub
+Copilot replaces <code>~/.copilot</code> with that folder. It must be an absolute path inside your profile,
+otherwise <code>copilot</code> reads <code>failed</code> and the other targets still run. For VS Code, use <code>agents</code> then.</p>
 <p>Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
 <code>INSTRUCTIONS.md</code> are never copied. Each copy gets a <code>.pyrevit-skill.json</code> file that records
 that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
