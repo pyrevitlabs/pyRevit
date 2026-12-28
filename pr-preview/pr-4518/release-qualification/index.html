@@ -12628,7 +12628,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Session total, without the time Revit ran before pyRevit started</td>
+<td>Session total, without the time Revit ran before pyRevit started and without <code>ConfigureAgentHost</code></td>
 <td><code>Session loaded in &lt;N&gt;ms</code></td>
 </tr>
 <tr>
@@ -12656,12 +12656,17 @@
 <td><code>[PERF] Revit running before pyRevit startup: &lt;N&gt;ms (not in total)</code></td>
 </tr>
 <tr>
+<td>Agent host start, with the wait for its confirmation prompts</td>
+<td><code>[PERF] ConfigureAgentHost: &lt;N&gt;ms (not in total)</code></td>
+</tr>
+<tr>
 <td>Agent engine warm-up</td>
 <td><code>[PERF] agent engine warm-up: exit code &lt;n&gt; in &lt;N&gt; ms</code></td>
 </tr>
 </tbody>
 </table>
 <p>Child lines of a step are written when they take at least 10 ms; cheaper ones are summed in a <code>[PERF]   &lt;n&gt; under 10ms: &lt;N&gt;ms</code> line. The leading steps that run before runtime logging is configured, <code>LoadAssembliesInFolder</code> among them, are written at the end of the session, just before <code>Unaccounted</code>.</p>
+<p>A build that logs <code>ConfigureAgentHost</code> without <code>(not in total)</code> counts that step in its <code>Session loaded</code> total. Subtract it there before comparing with a build that leaves it out.</p>
 <p>The warm-up line is not written by loading Revit or by enabling the agent host. The host queues the warm-up after the first agent request of a session load that is not a <code>run</code>, such as <code>pyrevit agent status</code> or <code>get_context</code>, and only when the agent is enabled, IronPython is the configured agent engine and that engine is not cached yet. Send the same request to both versions, wait for a warm-up line with <code>exit code 0</code>, and only then copy the log. The tool reports a warm-up with another exit code as its own <code>Agent warm-up failed (exit code &lt;n&gt;)</code> phase, not as a timing.</p>
 <p><code>dev/scripts/compare_perf_logs.py</code> reads the last session of each log, reduces several logs of one side to the median per phase, and prints the phases that differ most, with the percent delta. It needs only Python 3:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>dev/scripts/compare_perf_logs.py<span class="w"> </span>--a<span class="w"> </span>previous-1.log<span class="w"> </span>previous-2.log<span class="w"> </span>--b<span class="w"> </span>candidate-1.log<span class="w"> </span>candidate-2.log<span class="w"> </span>--min-ms<span class="w"> </span><span class="m">50</span>
