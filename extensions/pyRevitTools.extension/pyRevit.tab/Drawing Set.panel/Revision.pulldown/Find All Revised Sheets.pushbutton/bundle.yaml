@@ -7,6 +7,7 @@ title:
   es_es: Encontrar todas las hojas revisadas
   de_de: FInde alle geänderten Pläne
   pt_br: Encontrar Todas as Folhas Revisadas
+  vi: "Tìm tất cả Sheet có Revision"
 tooltip:
   en_us: Lists all sheets revised under any revision
   ko: 모든 수정 사항으로 수정된 시트를 나열합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Lista todas las hojas revisadas bajo cualquier revisión
   de_de: Es werden alle Pläne aufgelistet die mit einer beliebigen Änderung markiert wurden
   pt_br: Lista todas as folhas revisadas sob qualquer revisão
+  vi: "Liệt kê tất cả Sheet có ít nhất một Revision."
 context:
   - doc-project

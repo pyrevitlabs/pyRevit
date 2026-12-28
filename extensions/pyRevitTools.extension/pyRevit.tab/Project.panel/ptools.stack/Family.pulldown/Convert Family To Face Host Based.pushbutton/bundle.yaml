@@ -7,6 +7,7 @@ title:
   es_es: Convertir familia a basada en cara
   de_de: Konvertiere Familien in flächenbasierte Familien
   pt_br: Converter Família para Baseada em Face
+  vi: "Chuyển sang Face-Based Family"
 tooltip:
   en_us: Convert the families of the selected instances to face-hosted families. Every instance of those families is deleted first, after you confirm. Revit only converts hosted families, such as wall- or ceiling-hosted fixtures and devices; any other family keeps its instances. A table lists the result per family.
   ko: 선택한 인스턴스의 패밀리를 면 기반 패밀리로 변환합니다. 확인 후 해당 패밀리의 모든 인스턴스가 먼저 삭제됩니다. Revit은 벽이나 천장 기반 기구 및 장치처럼 호스트 기반 패밀리만 변환하며, 다른 패밀리는 인스턴스가 유지됩니다. 패밀리별 결과가 표로 표시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Convertir las familias de los ejemplares seleccionados en familias basadas en cara. Tras su confirmación, primero se eliminan todos los ejemplares de esas familias. Revit solo convierte familias alojadas, como aparatos y dispositivos basados en muro o techo; cualquier otra familia conserva sus ejemplares. Una tabla muestra el resultado por familia.
   de_de: Die Familien der ausgewählten Exemplare in flächenbasierte Familien konvertieren. Nach Ihrer Bestätigung werden zuerst alle Exemplare dieser Familien gelöscht. Revit konvertiert nur bauteilbasierte Familien, etwa wand- oder deckenbasierte Geräte und Ausstattung; jede andere Familie behält ihre Exemplare. Eine Tabelle zeigt das Ergebnis je Familie.
   pt_br: Converter as famílias das instâncias selecionadas em famílias baseadas em face. Após sua confirmação, todas as instâncias dessas famílias são excluídas primeiro. O Revit só converte famílias hospedadas, como dispositivos e equipamentos baseados em parede ou forro; qualquer outra família mantém suas instâncias. Uma tabela mostra o resultado por família.
+  vi: |-
+    Chuyển các Family của instance được chọn sang Family host theo Face. Mọi instance của các Family đó bị xóa trước, sau khi bạn xác nhận. Revit chỉ chuyển được các Family có host, như thiết bị và phụ kiện gắn tường hoặc trần; Family khác giữ nguyên instance. Một bảng liệt kê kết quả theo từng Family.
 context:
   all:
     - doc-project

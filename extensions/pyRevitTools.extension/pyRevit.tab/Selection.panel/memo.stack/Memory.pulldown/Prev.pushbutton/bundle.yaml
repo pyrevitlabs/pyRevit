@@ -8,6 +8,7 @@ title:
   es_es: Anterior ●
   de_de: Vorheriges Element im Speicher wählen ●
   pt_br: Anterior ●
+  vi: "Trước ●"
 tooltip:
   en_us: |-
     Select the previous element in the selection memory, in order of element id. A normal click moves back one element; before the first element it wraps around to the last.
@@ -49,6 +50,11 @@ tooltip:
 
     Shift 키를 누르고 클릭:
     선택 메모리에서 열 요소씩 뒤로 이동합니다.
+  vi: |-
+    Chọn Element trước đó trong bộ nhớ lựa chọn, theo thứ tự Element ID. Nhấn thường sẽ lùi một Element; trước Element đầu sẽ quay vòng về Element cuối.
+
+    Shift-click:
+    Lùi mười Element trong bộ nhớ lựa chọn.
 context:
   any:
     - doc-project

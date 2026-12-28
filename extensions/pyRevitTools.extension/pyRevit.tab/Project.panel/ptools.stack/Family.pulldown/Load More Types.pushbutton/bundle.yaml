@@ -7,6 +7,7 @@ title:
   es_es: Cargar más tipos
   de_de: Weitere Typen Laden
   pt_br: Carregar Mais Tipos
+  vi: "Tải thêm Type"
 tooltip:
   en_us: Load more types of the selected family from the file it was originally loaded from. Select a family instance, or a family type in the Project Browser, then pick the missing types from a list; types already in the model are not offered.
   ko: 선택한 패밀리를 원래 로드했던 파일에서 추가 유형을 로드합니다. 패밀리 인스턴스나 프로젝트 탐색기의 패밀리 유형을 선택한 다음 목록에서 누락된 유형을 고르십시오. 모델에 이미 있는 유형은 표시되지 않습니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Cargar más tipos de la familia seleccionada desde el archivo del que se cargó originalmente. Seleccione un ejemplar de familia, o un tipo de familia en el navegador de proyectos, y elija los tipos que faltan en una lista; los tipos que ya están en el modelo no se ofrecen.
   de_de: Weitere Typen der ausgewählten Familie aus der Datei laden, aus der sie ursprünglich geladen wurde. Ein Familienexemplar oder einen Familientyp im Projektbrowser auswählen und die fehlenden Typen aus einer Liste wählen; bereits im Modell vorhandene Typen werden nicht angeboten.
   pt_br: Carregar mais tipos da família selecionada a partir do arquivo de onde ela foi carregada originalmente. Selecione uma instância de família, ou um tipo de família no Navegador de Projeto, e escolha os tipos que faltam em uma lista; tipos que já estão no modelo não são oferecidos.
+  vi: |-
+    Tải thêm Type của Family được chọn từ tệp mà nó được tải ban đầu. Chọn một Family instance hoặc một Family Type trong Project Browser, rồi chọn các Type còn thiếu từ danh sách; các Type đã có trong mô hình sẽ không được đưa ra.
 help_url: https://docs.pyrevitlabs.io/tools/load-and-save-families/#load-more-types
 context:
   - doc-project

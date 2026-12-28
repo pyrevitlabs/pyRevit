@@ -7,6 +7,7 @@ title:
   es_es: Convertir leyenda a vista de detalle
   de_de: Legendenansicht in Zeichenansicht umwandeln
   pt_br: Converter Legenda em Vista de Desenho
+  vi: "Chuyển Legend thành Drafting View"
 tooltip:
   en_us: Converts selected legend views to detail views
   ko: 선택한 범례 뷰를 상세도 뷰로 변환합니다
@@ -19,5 +20,6 @@ tooltip:
     in Zeichenansichten umgewandelt. Achtung: Legendenkomponenten dürfen nicht
     auf der Legendansicht platziert sein!
   pt_br: Converte vistas de legenda selecionadas em vistas de desenho
+  vi: "Chuyển các Legend View đã chọn thành Detail View"
 context:
   - doc-project

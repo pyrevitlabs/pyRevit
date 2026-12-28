@@ -7,6 +7,7 @@ title:
   es_es: Coincidir pintura
   de_de: Eingefärbtes Material kopieren
   pt_br: Igualar Pintura
+  vi: "Sao chép màu sơn"
 tooltip:
   en_us: Pickup painted surface material and apply to other surfaces
   ko: 페인트된 표면 재료를 선택하여 다른 표면에 적용합니다
@@ -16,3 +17,4 @@ tooltip:
   es_es: Recoger material de superficie pintado y aplicarlo a otras superficies
   de_de: Übernimmt ein eingefärbtes Oberflächen Material und kopiert es auf eine andere Fläche
   pt_br: Capturar material de superfície pintada e aplicar a outras superfícies
+  vi: "Lấy vật liệu bề mặt đã sơn và áp dụng cho các bề mặt khác"

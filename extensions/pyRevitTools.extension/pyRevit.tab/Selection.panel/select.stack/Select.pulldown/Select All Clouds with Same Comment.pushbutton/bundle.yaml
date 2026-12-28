@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar todas las nubes con el mismo comentario
   de_de: Alle Wolken mit identischem Kommentar auswählen
   pt_br: Selecionar Todas as Nuvens com o Mesmo Comentário
+  vi: "Chọn tất cả Cloud có cùng Comment"
 tooltip:
   en_us: Select all revision clouds in the project that have the same comment as the selected revision clouds. Clouds without a comment are ignored.
   ko: 선택한 수정 기호와 주석이 같은 프로젝트의 모든 수정 기호를 선택합니다. 주석이 없는 수정 기호는 무시됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Selecciona todas las nubes de revisión del proyecto con el mismo comentario que las nubes de revisión seleccionadas. Las nubes sin comentario se ignoran.
   de_de: Wählt alle Änderungswolken im Projekt aus, die denselben Kommentar haben wie die ausgewählten Änderungswolken. Änderungswolken ohne Kommentar werden ignoriert.
   pt_br: Seleciona todas as nuvens de revisão do projeto com o mesmo comentário das nuvens de revisão selecionadas. Nuvens sem comentário são ignoradas.
+  vi: |-
+    Chọn tất cả Revision Cloud trong dự án có cùng comment với các Revision Cloud đã chọn. Cloud không có comment sẽ bị bỏ qua.
 context:
   - doc-project
   - OST_RevisionClouds

@@ -28,6 +28,7 @@ title:
     Gerenciar
     
     Identificadores
+  vi: "Quản lý\nTag"
 tooltip:
   en_us: Manage tags in project or selected elements. First you need to create a project parameter 'DOCTAG' and apply it to the project categories
   ko: 프로젝트 또는 선택한 요소의 태그 관리. 먼저 프로젝트 매개변수 'DOCTAG'를 만들고 프로젝트 카테고리에 적용해야 합니다
@@ -37,5 +38,7 @@ tooltip:
   es_es: Gestionar etiquetas en el proyecto o los elementos seleccionados. Primero necesitas crear un parámetro de proyecto 'DOCTAG' y aplicarlo a las categorías del proyecto
   de_de: Alle Tags im Projekt verwalten oder nur von aktuell ausgewählten Elementen. Bevor das Tag Werkzeug verwendet werden kann, muss ein Projektparameter 'DOCTAG' erstellt werden und auf alle Kategorien angewendet werden.
   pt_br: Gerencie identificadores no projeto ou elementos selecionados. Primeiro você precisa criar um parâmetro de projeto 'DOCTAG' e aplicá-lo às categorias do projeto
+  vi: |-
+    Quản lý Tag trong dự án hoặc trên các Element đã chọn. Trước tiên cần tạo Project Parameter 'DOCTAG' và áp dụng cho các Category của dự án
 help_url: '{{docpath}}FYNDSAypWlg'
 author: '{{author}}'

@@ -7,6 +7,7 @@ title:
   es_es: Limpiar etiquetas de elevación vacías
   de_de: Lösche leere Ansichtsbeschriftungen
   pt_br: Remover Identificadores de Elevação Vazios
+  vi: "Xóa Elevation Tag trống"
 tooltip:
   en_us: Delete every elevation tag of the model that no longer has any elevation view, as left behind when all its elevations are deleted. The output window lists the deleted tags.
   ko: 모든 입면도가 삭제되어 남은 것처럼, 더 이상 입면도가 없는 모델의 모든 입면 태그를 삭제합니다. 출력 창에 삭제된 태그가 표시됩니다.
@@ -16,5 +17,7 @@ tooltip:
   es_es: Elimina todas las etiquetas de alzado del modelo que ya no tienen ninguna vista de alzado, como las que quedan al eliminar todos sus alzados. La ventana de salida muestra las etiquetas eliminadas.
   de_de: Löscht alle Ansichtsbeschriftungen des Modells, die keine Ansicht mehr haben, wie sie zurückbleiben, wenn alle ihre Ansichten gelöscht wurden. Das Ausgabefenster listet die gelöschten Beschriftungen.
   pt_br: Exclui todos os identificadores de elevação do modelo que não têm mais nenhuma vista de elevação, como os que sobram quando todas as suas elevações são excluídas. A janela de saída lista os identificadores excluídos.
+  vi: |-
+    Xóa mọi Elevation Tag trong mô hình không còn Elevation View nào, như các Tag bị bỏ lại khi toàn bộ Elevation của nó đã bị xóa. Cửa sổ kết quả liệt kê các Tag đã xóa.
 context:
   - doc-project

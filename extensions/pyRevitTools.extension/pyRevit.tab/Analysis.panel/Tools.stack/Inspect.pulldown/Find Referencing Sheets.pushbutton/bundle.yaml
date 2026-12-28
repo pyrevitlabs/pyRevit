@@ -7,6 +7,7 @@ title:
   es_es: Encontrar hojas que referencian
   de_de: Suche alle referenzierten Pläne
   pt_br: Encontrar Folhas de Referência
+  vi: "Tìm Sheet tham chiếu"
 tooltip:
   en_us: >-
     Find all sheets referencing the current view.
@@ -34,6 +35,9 @@ tooltip:
     Encontra todas as folhas que referenciam a vista atual
     
     Especialmente útil para encontrar legendas
+  vi: |-
+    Tìm tất cả Sheet tham chiếu đến View hiện tại.
+    Đặc biệt hữu ích khi tìm Legend.
 author: '{{author}}'
 context:
   all:

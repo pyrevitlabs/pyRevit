@@ -7,6 +7,7 @@ title:
   es_es: Contador de líneas por vista ●
   de_de: Anzahl der Linien je Ansicht ●
   pt_br: Contador de Linhas por Vista ●
+  vi: "Đếm đường theo View ●"
 tooltip:
   en_us: |-
     List detail-line counts for each view in the current document, sorted by count.
@@ -48,6 +49,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Incluir também as linhas de detalhe dos modelos Revit vinculados.
+  vi: |-
+    Liệt kê số Detail Line trong từng View của tài liệu hiện tại, sắp xếp theo số lượng.
+
+    Shift-click:
+    Tính cả Detail Line trong các mô hình Revit được liên kết.
 author: 'Original by Frederic Beaupere; Improvements by Jean-Marc Couffin'
 contact: 'https://github.com/frederic-beaupere'
 context: doc-project

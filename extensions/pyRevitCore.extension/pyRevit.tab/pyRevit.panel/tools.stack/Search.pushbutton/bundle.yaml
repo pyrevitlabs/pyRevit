@@ -7,6 +7,7 @@ tooltip:
   es_es: Lo mejor que hay!
   de_de: Öffnet das Eingabefeld für die Suche!
   pt_br: A melhor interface de todas!
+  vi: "Giao diện tuyệt vời nhất từ trước đến nay!"
 title:
   en_us: 'Search'
   ko: 검색
@@ -16,4 +17,5 @@ title:
   es_es: "Buscar"
   de_de: 'Suche'
   pt_br: Pesquisar
+  vi: "Tìm kiếm"
 context: zero-doc

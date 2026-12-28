@@ -7,6 +7,7 @@ title:
   es_es: Mantener elementos pintados
   de_de: Nur Elemente mit gefärbten Flächen in aktueller Auswahl belassen
   pt_br: Manter Elementos Pintados
+  vi: "Giữ Element đã sơn"
 tooltip:
   en_us: |-
     Keep only the elements in the current selection that have painted faces. With nothing selected, draw a rectangle to select the painted elements inside it.
@@ -24,6 +25,8 @@ tooltip:
     In der aktuellen Auswahl nur Elemente mit eingefärbten Flächen behalten. Ist nichts ausgewählt, ein Rechteck aufziehen, um die Elemente mit eingefärbten Flächen darin auszuwählen.
   pt_br: |-
     Mantenha na seleção atual apenas os elementos com faces pintadas. Se nada estiver selecionado, desenhe um retângulo para selecionar os elementos pintados dentro dele.
+  vi: |-
+    Chỉ giữ các Element trong lựa chọn hiện tại có bề mặt được sơn. Khi chưa chọn gì, vẽ hình chữ nhật để chọn các Element đã sơn bên trong.
 context:
   any:
     - selection

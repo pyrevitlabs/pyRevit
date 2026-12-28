@@ -19,6 +19,7 @@ title:
   pt_br: |-
     Imprimir
     Folhas ●
+  vi: "In\nSheet ●"
 tooltip:
   en_us: |-
     Print sheets in drawing-index order using the configured print settings.
@@ -139,3 +140,12 @@ tooltip:
     os caracteres não imprimíveis dos números das folhas,
     caso um erro na ferramenta faça com que esses caracteres
     permaneçam.
+  vi: |-
+    In Sheet theo thứ tự trong danh mục bản vẽ với thiết lập in đã cấu hình.
+
+    Chọn <All Models> trong danh sách Model để in cùng lúc các Sheet từ mô hình chính và mọi mô hình liên kết. Mỗi Sheet dùng thiết lập in hiện tại của mô hình tương ứng và không thể gộp thành một tệp.
+
+    Trong Revit 2022 trở về trước, khi gộp bản in thành một tệp, công cụ thêm ký tự ẩn vào số Sheet để giữ thứ tự in. Hãy lưu ý các ký tự này khi lọc số Sheet. Thêm Parameter có tên 'Naming Format' vào Project Information để đặt định dạng tên mặc định cho bản in của dự án. Nhấp chuột phải vào danh sách Naming Format để sao chép tên vào clipboard.
+
+    Shift-click:
+    Xóa các ký tự không in được còn sót trong số Sheet.

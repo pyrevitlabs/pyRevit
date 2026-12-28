@@ -7,6 +7,7 @@ title:
   es_es: Obtener familias en contexto
   de_de: Alle Projektfamilien zählen u. in 3D anzeigen
   pt_br: Obter Famílias No Local
+  vi: "Tìm In-Place Family"
 tooltip:
   en_us: Count the in-place families in the project, list their categories and families, and isolate them in a 3D view named InPlace Families.
   ko: 현재 문서의 인플레이스 패밀리 총 수 및 유형을 가져오고 격리된 'InPlace Families'라는 새 3D 뷰를 생성합니다
@@ -16,6 +17,8 @@ tooltip:
   es_es: Obtiene un total y tipos de familias en contexto en el documento actual y crea una nueva vista 3D llamada Familias en contexto para aislarlas
   de_de: Es wird die Gesamtanzahl und die Arten von Projektfamilien im aktuellen Projekt in der Konsole ausgegeben. Zudem wird eine 3D Ansicht "InPlace Families" erstellt, die alle Projektfamilien isoliert darstellt.
   pt_br: Obtém uma contagem total e tipos de Família no Local no documento atual e cria uma nova vista 3D chamada 'InPlace Families' isolando-as
+  vi: |-
+    Đếm các In-Place Family trong dự án, liệt kê Category và Family tương ứng rồi cô lập chúng trong View 3D có tên InPlace Families.
 author: 'Jean-Marc Couffin'
 contact: 'https://github.com/jmcouffin'
 context:

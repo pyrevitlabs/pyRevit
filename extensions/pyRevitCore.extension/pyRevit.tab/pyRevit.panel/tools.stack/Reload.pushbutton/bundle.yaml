@@ -7,6 +7,7 @@ tooltip:
   es_es: 'Busca las carpetas de código y crea botones para los nuevos códigos o nuevas extensiones instaladas'
   de_de: Durchsucht die Skript Verzeichnisse und erstellt Buttons für neue Skripte oder neu installierte Erweiterungen
   pt_br: Pesquisa nas pastas de scripts e cria botões para os novos scripts ou extensões recém-instaladas
+  vi: "Quét các thư mục script và tạo nút cho script mới hoặc extension vừa cài đặt."
 engine:
   clean: true
 title:
@@ -18,4 +19,5 @@ title:
   es_es: 'Recargar'
   de_de: 'Neu laden'
   pt_br: Recarregar
+  vi: "Tải lại"
 context: zero-doc

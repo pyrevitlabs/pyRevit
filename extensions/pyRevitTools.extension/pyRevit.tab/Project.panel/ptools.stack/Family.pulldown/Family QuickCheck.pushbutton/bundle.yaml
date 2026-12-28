@@ -7,6 +7,7 @@ title:
   es_es: Verificación rápida de familia ●
   de_de: Familien Schnell-Check ●
   pt_br: Verificação Rápida de Família ●
+  vi: "Family QuickCheck ●"
 tooltip:
   en_us: |-
     Open every editable family of the model in the background and list each one in the output window as fine, opened with warnings, or failed to open. Warnings and failures may point to a corrupt family.
@@ -48,6 +49,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher em uma lista as famílias a verificar.
+  vi: |-
+    Mở mọi Family có thể chỉnh sửa của mô hình ở chế độ nền và liệt kê từng Family trong cửa sổ kết quả theo trạng thái bình thường, mở kèm cảnh báo hoặc không mở được. Cảnh báo và lỗi có thể chỉ ra Family bị hỏng.
+
+    Shift-click:
+    Chọn các Family cần kiểm tra từ danh sách.
 author:
 - Frederic Beaupere
 - '{{author}}'

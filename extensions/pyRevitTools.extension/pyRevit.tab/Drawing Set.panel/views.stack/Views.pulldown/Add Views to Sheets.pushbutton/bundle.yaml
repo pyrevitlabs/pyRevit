@@ -7,6 +7,7 @@ title:
   es_es: Agregar vistas a hojas
   de_de: Füge Ansichten Plänen hinzu
   pt_br: Adicionar Vistas Às Folhas
+  vi: "Thêm View vào Sheet"
 tooltip:
   en_us: >-
     Adds the selected views (callouts, sections, elevations) to the selected sheets. Model views will only be added to the first selected sheet since they can not exist on multiple sheets. The command defaults to active view if no views are selected
@@ -48,6 +49,10 @@ tooltip:
     Shift+Clique:
     
     Escolher vistas de origem da lista em vez da seleção ou vista ativa
+  vi: |-
+    Thêm các View đã chọn (callout, section, elevation) vào các Sheet đã chọn. Model View chỉ được thêm vào Sheet đầu tiên được chọn vì chúng không thể tồn tại trên nhiều Sheet. Lệnh mặc định dùng View hiện tại nếu không có View nào được chọn
+    Shift+Click:
+    Chọn View nguồn từ danh sách thay vì vùng chọn hoặc View hiện tại
 author: 'Dan Mapes'
 context:
   - doc-project

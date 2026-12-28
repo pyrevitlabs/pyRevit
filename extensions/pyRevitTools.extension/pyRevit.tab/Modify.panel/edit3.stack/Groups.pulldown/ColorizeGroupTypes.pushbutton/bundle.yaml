@@ -7,6 +7,7 @@ title:
   es_es: Colorear tipos de grupos
   de_de: Gruppentypen einfärben
   pt_br: Colorir Tipos de Grupo
+  vi: "Tô màu Group Type"
 tooltip:
   en_us: |-
     Overrides graphics of groups instances on selected views or
@@ -59,5 +60,13 @@ tooltip:
     
     Nota:
     Grupos com apenas 1 instância nas vistas serão coloridos em cinza
+  vi: |-
+    Ghi đè đồ họa của các Group instance trên View được chọn hoặc
+    View hiện tại sao cho tất cả instance của cùng một Group Type
+    được đánh dấu cùng một màu. Bạn có thể chọn nhiều View trước khi
+    chạy công cụ để tô màu các Group Type trong tất cả View cùng lúc
+
+    Lưu ý:
+    Group chỉ có 1 instance trên View sẽ được tô màu xám
 context:
   - doc-project

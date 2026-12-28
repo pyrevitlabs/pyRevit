@@ -12,6 +12,7 @@ title:
     Offene Tabs schliessen
   pt_br: |-
     Fechar Abas
+  vi: "Đóng Tab"
 tooltip:
   en_us: |-
     Close everything but the selected views.
@@ -28,6 +29,7 @@ tooltip:
     vom aktiven Projekt auflistet. Alle im Dialog markierten Ansichten bleiben  geöffnet und alle anderen Tabs werden geschlossen.
   pt_br: |-
     Fechar tudo, exceto as vistas selecionadas.
+  vi: "Đóng mọi thứ trừ các View đã chọn."
 authors:
   - thumDer
   - Johannes Domeier

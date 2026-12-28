@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar elementos del grupo y subgrupos
   de_de: Alle Elemente der gewählten Gruppen inkl. verschachtelten Gruppen auswählen
   pt_br: Selecionar Elementos de Grupo e Subgrupo
+  vi: "Chọn Element của Group và Subgroup"
 tooltip:
   en_us: Replace the selection with the elements inside the selected groups and all their subgroups. The groups and subgroups themselves are not selected, and selected elements that are not groups are dropped.
   ko: 현재 선택 항목을 선택한 그룹과 모든 하위 그룹 안의 요소로 대체합니다. 그룹과 하위 그룹 자체는 선택되지 않으며, 그룹이 아닌 선택 요소는 선택에서 제외됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Reemplaza la selección por los elementos contenidos en los grupos seleccionados y en todos sus subgrupos. Los grupos y subgrupos en sí no se seleccionan, y los elementos seleccionados que no son grupos se quitan de la selección.
   de_de: Ersetzt die Auswahl durch die Elemente innerhalb der ausgewählten Gruppen und aller ihrer Untergruppen. Die Gruppen und Untergruppen selbst werden nicht ausgewählt, und ausgewählte Elemente, die keine Gruppen sind, werden aus der Auswahl entfernt.
   pt_br: Substitui a seleção pelos elementos dentro dos grupos selecionados e de todos os seus subgrupos. Os próprios grupos e subgrupos não são selecionados, e os elementos selecionados que não são grupos são removidos da seleção.
+  vi: |-
+    Thay thế lựa chọn bằng các Element bên trong các Group đã chọn và mọi Subgroup của chúng. Bản thân Group và Subgroup không được chọn, các Element đã chọn không phải Group bị loại.
 context:
   any:
     - OST_IOSModelGroups

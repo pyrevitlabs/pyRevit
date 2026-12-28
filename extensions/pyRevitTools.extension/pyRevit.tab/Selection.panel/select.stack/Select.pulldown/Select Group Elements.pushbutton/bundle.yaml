@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar elementos del grupo
   de_de: Alle Elemente der gewählten Gruppe(n) auswählen
   pt_br: Selecionar Elementos de Grupo
+  vi: "Chọn Element trong Group"
 tooltip:
   en_us: Replace the selection with the elements inside the selected groups. Selected elements that are not groups are dropped, and a nested group stays selected as a group.
   ko: 현재 선택 항목을 선택한 그룹 안의 요소로 대체합니다. 그룹이 아닌 선택 요소는 선택에서 제외되고, 중첩된 그룹은 그룹으로 선택된 상태로 유지됩니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Reemplaza la selección por los elementos contenidos en los grupos seleccionados. Los elementos seleccionados que no son grupos se quitan de la selección, y un grupo anidado permanece seleccionado como grupo.
   de_de: Ersetzt die Auswahl durch die Elemente innerhalb der ausgewählten Gruppen. Ausgewählte Elemente, die keine Gruppen sind, werden aus der Auswahl entfernt, und eine verschachtelte Gruppe bleibt als Gruppe ausgewählt.
   pt_br: Substitui a seleção pelos elementos dentro dos grupos selecionados. Os elementos selecionados que não são grupos são removidos da seleção, e um grupo aninhado permanece selecionado como grupo.
+  vi: |-
+    Thay thế lựa chọn bằng các Element bên trong các Group đã chọn. Element đã chọn không phải Group bị loại, và Subgroup lồng nhau vẫn được chọn như một Group.
 context:
   any:
     - OST_IOSModelGroups

@@ -7,6 +7,7 @@ title:
   es_es: Minify Revit UI
   de_de: Revit UI minimieren
   pt_br: Mini Revit UI
+  vi: "Thu gọn giao diện Revit"
 tooltip:
   en_us: |-
     Toggle the minimized Revit tab layout.
@@ -48,4 +49,9 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Personalizar quais abas devem ser ocultadas no modo minimizado
+  vi: |-
+    Bật/tắt bố cục tab Revit thu gọn.
+
+    Shift-click:
+    Chọn các tab bị ẩn khi giao diện thu gọn.
 context: zero-doc

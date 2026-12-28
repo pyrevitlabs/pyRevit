@@ -7,6 +7,7 @@ title:
   es_es: Wiki
   de_de: Wiki
   pt_br: Wiki
+  vi: "Wiki"
 tooltip:
   en_us: Opens the wiki page
   ko: 위키 페이지를 엽니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: 'Abre la página de wiki.'
   de_de: Öffnet die Wiki Seite von pyRevit
   pt_br: Abre a página da wiki
+  vi: "Mở trang wiki."
 context: zero-doc

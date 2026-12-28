@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar elementos por valor de parámetro ●
   de_de: Elemente nach Parameterwert auswählen ●
   pt_br: Selecionar Elementos por Valor de Parâmetro ●
+  vi: "Chọn Element theo giá trị Parameter ●"
 
 tooltip:
   en_us: |-
@@ -50,6 +51,11 @@ tooltip:
     Clique mantendo a tecla Shift pressionada:
     Selecionar apenas elementos com o mesmo valor em todos os parâmetros escolhidos.
 
+  vi: |-
+    Dùng Element đã chọn hoặc chọn một Element, rồi chọn Parameter cần khớp. Vẽ hình chữ nhật để chọn các Element bên trong có cùng giá trị với bất kỳ Parameter nào đã chọn.
+
+    Shift-click:
+    Chỉ chọn các Element có cùng giá trị cho mọi Parameter đã chọn.
 author: wurschdhaud
 context:
   not_any:

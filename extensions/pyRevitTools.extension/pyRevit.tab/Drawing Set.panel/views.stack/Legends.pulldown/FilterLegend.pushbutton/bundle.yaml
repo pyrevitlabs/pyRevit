@@ -7,6 +7,7 @@ titles:
   es_es: "Leyenda de\nfiltros"
   de_de: "Filter-\nlegende"
   pt_br: "Legenda de\nfiltros"
+  vi: "Legend\ncho Filter"
 
 tooltip:
   en_us: |-
@@ -68,6 +69,11 @@ tooltip:
     Clique mantendo a tecla Shift pressionada:
     Configurar o tipo de texto, o tamanho das linhas e colunas, a ordenação e se as legendas criadas serão abertas.
 
+  vi: |-
+    Tạo một Legend View cho mỗi View hoặc View Template đã chọn, liệt kê các Filter đồ họa và quy tắc Parameter của chúng.
+
+    Shift-click:
+    Cấu hình loại chữ Legend, kích thước hàng và cột, sắp xếp và có mở các Legend đã tạo hay không.
 context: doc-project
 author: wurschdhaud
 min_revit_version: 2022

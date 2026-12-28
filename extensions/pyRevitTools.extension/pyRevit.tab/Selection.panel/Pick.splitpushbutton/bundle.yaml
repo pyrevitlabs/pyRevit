@@ -7,6 +7,7 @@ title:
   es_es: Elegir
   de_de: Auswahl
   pt_br: Selecionar
+  vi: "Chọn"
 layout:
   - Pick
   - Pick Detail Elements

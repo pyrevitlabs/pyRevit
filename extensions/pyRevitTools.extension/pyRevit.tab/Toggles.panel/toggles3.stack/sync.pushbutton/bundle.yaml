@@ -7,6 +7,7 @@ title:
   es_es: Sincronizar
   de_de: Synchronisieren
   pt_br: Sincronizar
+  vi: "Đồng bộ"
 tooltip:
   en_us: |-
     Synchronize the current model with the central model using the pyRevit workflow.
@@ -48,6 +49,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher se as vistas abertas permanecem abertas, são fechadas e reabertas ou fechadas com mudança para a vista inicial.
+  vi: |-
+    Đồng bộ mô hình hiện tại với Central Model theo quy trình pyRevit.
+
+    Shift-click:
+    Chọn cách xử lý các View đang mở khi đồng bộ: giữ mở, đóng rồi mở lại, hoặc đóng và chuyển sang View khởi đầu.
 author: Aniket Dikshit, Jean-Marc Couffin
 context:
   - doc-workshared

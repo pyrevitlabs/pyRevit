@@ -7,6 +7,7 @@ title:
   es_es: Listar leyendas en hojas
   de_de: Liste alle Legenden auf Plänen auf
   pt_br: Listar Legendas em Folhas
+  vi: "Liệt kê Legend trên Sheet"
 tooltip:
   en_us: List Legends on Sheets
   ko: 시트의 범례 목록
@@ -18,6 +19,7 @@ tooltip:
     Es öffnet sich ein Konsolenfenster, in dem alle Legenden aufgelistet sind,  die auf einem Plan platziert wurden. Der dazugehörige Plan wird ebenfalls
     angezeigt. Mit einem Klick auf die ID wird die Legende bzw Plan geöffnet.
   pt_br: Listar legendas em folhas
+  vi: "Liệt kê Legend trên Sheet"
 author: Jean-Marc Couffin
 context:
   - doc-project

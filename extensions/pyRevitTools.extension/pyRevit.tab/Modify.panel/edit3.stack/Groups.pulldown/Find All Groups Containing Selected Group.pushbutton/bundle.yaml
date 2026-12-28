@@ -7,6 +7,7 @@ title:
   es_es: Encontrar todos los grupos que contienen el grupo seleccionado
   de_de: Finde alle Gruppen, die die ausgewählte Gruppe enthalten
   pt_br: Encontrar Todos os Grupos Contendo o Grupo Selecionado
+  vi: "Tìm tất cả Group chứa Group được chọn"
 tooltip:
   en_us: List all groups that includethe selected group element as a nested group
   ko: 선택한 그룹 요소를 중첩 그룹으로 포함하는 모든 그룹을 나열합니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Lista todos los grupos que incluyen el elemento del grupo seleccionado como un grupo anidado
   de_de: Es werden alle Gruppen aufgelistet, die die aktuell ausgewählte Gruppe als verschachtelte Gruppe beinhalten
   pt_br: Lista todos os grupos que incluem o elemento de grupo selecionado como um grupo aninhado
+  vi: "Liệt kê tất cả Group chứa Element Group được chọn như một Group lồng nhau"
 context: selection

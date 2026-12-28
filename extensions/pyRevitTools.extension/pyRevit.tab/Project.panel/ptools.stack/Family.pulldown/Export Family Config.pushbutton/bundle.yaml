@@ -7,6 +7,7 @@ title:
   es_es: Exportar configuración de familia
   de_de: Familien Konfiguration exportieren
   pt_br: Exportar Config. da Família
+  vi: "Xuất cấu hình Family"
 tooltip:
   en_us: Write the parameters you pick in the open family to a YAML file, with their type, group, formula and, for shared parameters, their definition. Choose whether the file also gets the values of every family type, or only the current values as defaults. Import Family Config reads the file into another family.
   ko: 열린 패밀리에서 고른 매개변수를 유형, 그룹, 수식 및 공유 매개변수의 정의와 함께 YAML 파일에 기록합니다. 파일에 모든 패밀리 유형의 값을 넣을지, 현재 값만 기본값으로 넣을지 선택합니다. “패밀리 구성 가져오기”로 이 파일을 다른 패밀리에 읽어 들입니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Escribir los parámetros elegidos de la familia abierta en un archivo YAML, con su tipo, grupo, fórmula y, para los parámetros compartidos, su definición. Elegir si el archivo recibe también los valores de todos los tipos de familia o solo los valores actuales como valores por defecto. Importar configuración de familia lee el archivo en otra familia.
   de_de: Die in der geöffneten Familie ausgewählten Parameter in eine YAML-Datei schreiben, mit Typ, Gruppe, Formel und bei gemeinsam genutzten Parametern ihrer Definition. Wählen, ob die Datei auch die Werte aller Familientypen oder nur die aktuellen Werte als Vorgabewerte erhält. Familien Konfiguration importieren liest die Datei in eine andere Familie ein.
   pt_br: Gravar os parâmetros escolhidos da família aberta em um arquivo YAML, com tipo, grupo, fórmula e, para parâmetros compartilhados, sua definição. Escolher se o arquivo também recebe os valores de todos os tipos de família ou apenas os valores atuais como padrão. Importar Config. da Família lê o arquivo em outra família.
+  vi: |-
+    Ghi các Parameter bạn chọn trong Family đang mở ra tệp YAML, kèm kiểu dữ liệu, nhóm, công thức và với Shared Parameter là định nghĩa của nó. Chọn xem tệp có chứa thêm giá trị của mọi Family Type hay chỉ giá trị hiện tại làm mặc định. Import Family Config đọc tệp vào một Family khác.
 author: '{{author}}'
 help_url: https://docs.pyrevitlabs.io/tools/family-config/#export-family-config
 context: doc-family

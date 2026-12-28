@@ -7,6 +7,7 @@ title:
   es_es: Copiar revisiones a documentos abiertos
   de_de: Kopiere alle Änderungen in geöffnete Projekte
   pt_br: Copiar Revisões para Documentos Abertos
+  vi: "Sao chép Revision sang tài liệu đang mở"
 tooltip:
   en_us: Copy selected revisions from current model to selected open models
   ko: 현재 모델에서 선택한 열린 모델로 수정 사항을 복사합니다.
@@ -16,5 +17,6 @@ tooltip:
   es_es: Copiar las revisiones seleccionadas del modelo actual a los modelos abiertos seleccionados
   de_de: Es werden alle ausgewählten Änderungen vom aktiven Modell in andere ausgewählte offene Modelle kopiert
   pt_br: Copia revisões selecionadas do modelo atual para modelos abertos selecionados
+  vi: "Sao chép các Revision đã chọn từ mô hình hiện tại sang các mô hình đang mở mà bạn chọn."
 context:
   - doc-project

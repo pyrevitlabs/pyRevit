@@ -7,6 +7,7 @@ title:
   es_es: Elegir
   de_de: El.n.Kat.ausw.
   pt_br: Selecionar
+  vi: "Chọn"
 tooltip:
   en_us: |-
     Choose one of your favorite categories, then draw a rectangle to select only the elements of that category inside it. The result replaces the current selection.
@@ -48,6 +49,11 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher as categorias favoritas entre todas as categorias do projeto. O botão Isolar usa a mesma lista.
+  vi: |-
+    Chọn một Category yêu thích, rồi vẽ hình chữ nhật để chỉ chọn các Element thuộc Category đó bên trong. Kết quả thay thế lựa chọn hiện tại.
+
+    Shift-click:
+    Chọn Category yêu thích từ tất cả Category của dự án. Nút Chọn dùng cùng danh sách.
 context:
   not_any:
     - active-schedule

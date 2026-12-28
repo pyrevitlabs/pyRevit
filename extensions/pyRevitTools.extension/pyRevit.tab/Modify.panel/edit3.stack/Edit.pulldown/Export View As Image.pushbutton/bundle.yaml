@@ -7,6 +7,7 @@ title:
   es_es: Exportar vista como imagen
   de_de: Exportiere aktive Ansicht als Bild
   pt_br: Exportar Vista Como Imagem
+  vi: "Xuất View thành ảnh"
 tooltip:
   en_us: Exports the current view to a 600DPI PNG image
   ko: 현재 뷰를 600DPI PNG 이미지로 내보냅니다
@@ -17,3 +18,4 @@ tooltip:
   de_de: >-
     Dieses Werkzeug exportiert die aktive Ansicht in ein PNG Bild mit 600 DPI.  Es wird dabei der auf dem Bildschirm sichtbare Bereich des Ansichtsfensters  ausgegeben.
   pt_br: Exporta a vista atual para uma imagem PNG de 600 DPI
+  vi: "Xuất View hiện tại thành ảnh PNG 600DPI"

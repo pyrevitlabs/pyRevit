@@ -7,6 +7,7 @@ title:
   es_es: Reordenar ventana gráfica seleccionada
   de_de: Ansichtsfenster auf Plan neu anordnen
   pt_br: Reordenar Viewport Selecionada
+  vi: "Sắp xếp lại Viewport đã chọn"
 tooltip:
   en_us: Reorders the selected viewport on current sheet
   ko: 현재 시트에서 선택한 뷰포트의 순서를 변경합니다
@@ -20,5 +21,6 @@ tooltip:
     nach vorne oder nach hinten verschoben werden soll. Achtung: Anpassungen von Ansichtsfenster
     Beschriftungen werden dadurch eventuell zurückgesetzt.
   pt_br: Reordena a viewport selecionada na folha atual
+  vi: "Sắp xếp lại Viewport đã chọn trên Sheet hiện tại"
 context:
   - doc-project

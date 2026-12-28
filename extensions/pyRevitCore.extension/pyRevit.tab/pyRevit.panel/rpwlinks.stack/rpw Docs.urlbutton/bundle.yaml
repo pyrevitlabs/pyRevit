@@ -7,6 +7,7 @@ title:
   es_es: rpw
   de_de: rpw
   pt_br: Rpw
+  vi: "rpw"
 tooltip:
   en_us: Opens the documentation page for RevitPythonWrapper
   ko: RevitPythonWrapper 문서 페이지를 엽니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Abre la pagina de documentacion para RevitPythonWrapper
   de_de: Öffnet die Dokumentationsseite vom RevitPythonWrapper.
   pt_br: Abre a página de documentação do RevitPythonWrapper
+  vi: "Mở tài liệu RevitPythonWrapper."
 hyperlink: "http://revitpythonwrapper.readthedocs.io/en/latest/"
 context: zero-doc

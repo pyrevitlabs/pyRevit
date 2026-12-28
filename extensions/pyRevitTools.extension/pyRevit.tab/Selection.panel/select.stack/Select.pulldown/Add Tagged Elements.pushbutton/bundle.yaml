@@ -7,6 +7,7 @@ title:
   es_es: Agregar elementos etiquetados
   de_de: Elemente von Beschriftungen der Auswahl hinzufügen
   pt_br: Adicionar Elementos Identificados
+  vi: "Thêm Element được gắn Tag"
 tooltip:
   en_us: Add the elements that the selected tags refer to (element, room, space and area tags) to the selection. The tags and all other selected elements stay selected, so elements can be isolated together with their tags. Tags of elements in linked models are ignored.
   ko: 선택한 태그가 참조하는 요소(요소, 룸, 스페이스, 면적 태그)를 선택 항목에 추가합니다. 태그와 다른 선택 요소는 그대로 선택된 상태로 유지되므로 요소를 태그와 함께 분리할 수 있습니다. 링크된 모델의 요소를 참조하는 태그는 무시됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Agrega a la selección los elementos a los que hacen referencia las etiquetas seleccionadas (etiquetas de elemento, de habitación, de espacio y de área). Las etiquetas y el resto de elementos seleccionados permanecen seleccionados, de modo que se pueden aislar los elementos junto con sus etiquetas. Se ignoran las etiquetas de elementos de modelos vinculados.
   de_de: Fügt der Auswahl die Elemente hinzu, auf die sich die ausgewählten Beschriftungen beziehen (Element-, Raum-, MEP-Raum- und Flächenbeschriftungen). Die Beschriftungen und alle anderen ausgewählten Elemente bleiben ausgewählt, sodass Elemente zusammen mit ihren Beschriftungen isoliert werden können. Beschriftungen von Elementen in verknüpften Modellen werden ignoriert.
   pt_br: Adiciona à seleção os elementos aos quais as etiquetas selecionadas se referem (identificadores de elemento, ambiente, espaço e área). Os identificadores e todos os outros elementos selecionados continuam selecionados, o que permite isolar elementos junto com seus identificadores. Identificadores de elementos em modelos vinculados são ignorados.
+  vi: |-
+    Thêm các Element mà các Tag đã chọn tham chiếu tới (element, room, space và area Tag) vào lựa chọn. Các Tag và mọi Element đã chọn khác vẫn được chọn, để có thể cô lập Element cùng với Tag của chúng. Tag của Element trong mô hình liên kết bị bỏ qua.
 context: selection

@@ -7,6 +7,7 @@ title:
   es_es: Crear conjunto de impresión desde vistas seleccionadas
   de_de: Erstellt einen Drucksatz mit ausgewählten Ansichten
   pt_br: Criar Conjunto de Impressão a Partir de Vistas Selecionadas
+  vi: "Tạo Print Set từ các View đã chọn"
 tooltip:
   en_us: Creates print set from selected views
   ko: 선택 뷰 인쇄 세트 생성
@@ -18,5 +19,6 @@ tooltip:
     Es öffnet sich ein Auswahldialog, in dem die Ansichten für
     den neuen Drucksatz ausgewählt werden müssen. Im nächsten  Dialog kann der Name des Drucksatzes eingegeben werden.  Im Drucken Dialog von Revit kann dieser neu erstellte  Drucksatz ausgewählt werden.
   pt_br: Cria conjunto de impressão a partir de vistas selecionadas
+  vi: "Tạo Print Set từ các View đã chọn"
 context:
   - doc-project

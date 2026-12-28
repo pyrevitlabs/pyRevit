@@ -8,6 +8,7 @@ title:
   es_es: Copiar hojas a documentos abiertos
   de_de: Kopiere Pläne in andere geöffnete Projekte
   pt_br: Copiar Folhas para Documentos Abertos
+  vi: "Sao chép Sheet sang tài liệu đang mở"
 tooltip:
   en_us: >-
     Copies selected or current sheet(s) to other projects currently open in
@@ -45,5 +46,7 @@ tooltip:
     de Legenda (a API do Revit não fornece um método para criar vistas de Legenda, 
     portanto, este script precisa duplicar uma existente para criar uma nova Legenda) 
     a ferramenta não copia vistas de modelo (plantas de piso, elevações, cortes, ...)
+  vi: |-
+    Sao chép (các) Sheet đã chọn hoặc hiện tại sang các dự án khác đang mở trong Revit. Đảm bảo tài liệu đích có ít nhất một Legend View (Revit API không cung cấp phương thức tạo Legend View nên script này cần nhân bản một Legend hiện có để tạo Legend mới). Công cụ không sao chép mô hình view (floorplan, elevation, section, ...)
 context:
   - doc-project

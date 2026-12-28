@@ -7,6 +7,7 @@ title:
   es_es: Eliminar líneas superpuestas
   de_de: Linien Aufräumen
   pt_br: Overkill
+  vi: "Overkill"
 tooltip:
   en_us: Deletes the lines overlapped by other lines (similar to AutoCAD Overkill)
   ko: 다른 선과 겹치는 선을 삭제합니다(AutoCAD Overkill과 유사)
@@ -16,6 +17,7 @@ tooltip:
   es_es: Elimina las líneas superpuestas por otras líneas (similar a AutoCAD Overkill)
   de_de: Löscht die Linien die von anderen Linien überlagert werden (ähnlich wie der AutoCAD Befehl -AufRäum)
   pt_br: Exclui as linhas sobrepostas por outras linhas (semelhante ao AutoCAD Overkill)
+  vi: "Xóa các đường bị đường khác chồng lên (tương tự Overkill trong AutoCAD)"
 author: >-
   tylerk
 

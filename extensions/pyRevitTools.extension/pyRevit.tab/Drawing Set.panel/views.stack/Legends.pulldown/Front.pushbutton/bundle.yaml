@@ -7,6 +7,7 @@ title:
   es_es: Establecer componente de leyenda a orientación frontal
   de_de: Legendenbauteile auf Ansichtsrichtung "Vorne" umstellen
   pt_br: Definir Componente de Legenda para Orientação Frontal
+  vi: "Đặt Legend Component theo hướng Front"
 tooltip:
   en_us: Legend Component Front view !!! Not all legend components support any type of view orientation !!!
   ko: 범례 구성요소 앞 뷰 (모든 뷰 방향을 지원하지 않을 수 있음)
@@ -18,6 +19,7 @@ tooltip:
     Im Register Beschriften > Befehlsgruppe Detail > Legendendenbauteil können  in einer Legende Legendenbauteile von Familien platziert werden. Je nachdem  ob die auf der Legende platzierten Legendenbauteile eine Ansichtsrichtung "Vorne" unterstützen  oder nicht, kann dieses Skript angewendet werden. Die ausgewählten Legendenbauteile  werden in auf die Ansichtsrichtung "Vorne" umgestellt. Nicht alle Legendenbauteile
     unterstützen jede Art von Ansichtsrichtung !!!
   pt_br: Vista frontal do componente de legenda !!! Nem todos os componentes de legenda suportam qualquer tipo de orientação de vista !!!
+  vi: "Đặt hướng Front cho Legend Component. Một số Legend Component không hỗ trợ hướng này."
 author: Jean-Marc Couffin
 context:
   - doc-project

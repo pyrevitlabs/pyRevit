@@ -7,6 +7,7 @@ title:
   es_es: Mover ventanas gráficas (modelo, detalle) a otras hojas
   de_de: Verschiebe platzierte Ansichten auf andere Pläne
   pt_br: Mover Viewports (Modelo, Detalhe) para Outras Folhas
+  vi: "Di chuyển Viewport (Model, Detail) sang Sheet khác"
 tooltip:
   en_us: >-
     Open the source sheet. Run this script and select destination sheet. Select
@@ -33,5 +34,7 @@ tooltip:
     Abra a folha de origem. Execute este script e selecione a folha de destino. 
     Selecione as Viewports e pressione o botão Concluir na barra de propriedades. 
     As vistas selecionadas serão MOVIDAS para a folha de destino
+  vi: |-
+    Mở Sheet nguồn. Chạy script này và chọn Sheet đích. Chọn Viewport và nhấn nút Finish trên thanh thuộc tính. Các View đã chọn sẽ được DI CHUYỂN sang Sheet đích
 context:
   - doc-project

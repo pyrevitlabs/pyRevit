@@ -7,6 +7,7 @@ title:
   es_es: Crear conjunto de hojas revisadas
   de_de: Erstelle ein Planänderungssatz
   pt_br: Criar Conjunto de Folhas Revisadas
+  vi: "Tạo bộ Sheet theo Revision"
 tooltip:
   en_us: Select a revision from the list of revisions and this script will create a print sheet set for the revised sheets under the selected revision, and will assign the new sheet set as the default print set
   ko: 수정 목록에서 수정 사항을 선택하면 선택한 수정 사항의 수정된 시트에 대한 인쇄 시트 세트를 생성하고 새 시트 세트를 기본 인쇄 세트로 지정합니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Seleccione una revisión de la lista de revisiones y este script creará un conjunto de hojas de impresión para las hojas revisadas bajo la revisión seleccionada, y asignará el nuevo conjunto de hojas como el conjunto de impresión predeterminado
   de_de: Wählen Sie eine Änderung aus der Liste der Planänderungen aus, und dieses Script erstellt einen Drucksatz für die überarbeiteten Pläne unter der ausgewählten Änderung und weist den neuen Plansatz als Standarddrucksatz zu
   pt_br: Selecione uma revisão da lista de revisões e este script criará um conjunto de folhas de impressão para as folhas revisadas sob a revisão selecionada, e atribuirá o novo conjunto de folhas como o conjunto de impressão padrão
+  vi: "Chọn một Revision để tạo bộ in gồm các Sheet thuộc Revision đó và đặt bộ in này làm mặc định."
 context:
   - doc-project

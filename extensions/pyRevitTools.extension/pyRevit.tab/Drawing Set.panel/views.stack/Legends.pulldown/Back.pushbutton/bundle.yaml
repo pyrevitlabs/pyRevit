@@ -7,6 +7,7 @@ title:
   es_es: Establecer componente de leyenda a orientación posterior
   de_de: Legendenbauteile auf Ansichtsrichtung "Hinten" umstellen
   pt_br: Definir Componente de Legenda para Orientação Posterior
+  vi: "Đặt Legend Component theo hướng Back"
 tooltip:
   en_us: Legend Component Back view !!! Not all legend components support any type of view orientation !!!
   ko: 범례 구성요소 뒤 뷰 (모든 뷰 방향을 지원하지 않을 수 있음)
@@ -20,6 +21,7 @@ tooltip:
   pt_br: >-
     Vista posterior do componente de legenda !!! 
     Nem todos os componentes de legenda suportam qualquer tipo de orientação de vista !!!
+  vi: "Đặt hướng Back cho Legend Component. Một số Legend Component không hỗ trợ hướng này."
 author: Jean-Marc Couffin
 context:
   - doc-project

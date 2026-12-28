@@ -7,6 +7,7 @@ title:
   es_es: Crear área de trabajo para elemento vinculado
   de_de: Erstelle Bearbeitungsbereich für verlinktes Element
   pt_br: Criar Workset para Elemento Vinculado
+  vi: "Tạo Workset cho Link"
 tooltip:
   en_us: |-
     Move each selected Revit link and CAD file to a workset named after its file, with the prefix RVT_ or DWG_. Create the workset if it does not exist, and offer to enable worksharing if the model is not workshared.
@@ -48,5 +49,10 @@ tooltip:
 
     Clique mantendo a tecla Shift pressionada:
     Escolher as opções e executar: definir também o workset dos tipos de vínculo, processar todos os vínculos e arquivos CAD do modelo em vez da seleção e usar prefixos próprios.
+  vi: |-
+    Chuyển từng Revit Link và tệp CAD được chọn vào Workset đặt tên theo tệp của nó, với tiền tố RVT_ hoặc DWG_. Tạo Workset nếu chưa tồn tại và đề nghị bật worksharing nếu mô hình chưa bật worksharing.
+
+    Shift-click:
+    Chọn các tùy chọn rồi chạy: đặt luôn Workset cho các link type, lấy mọi link và tệp CAD trong mô hình thay vì chỉ mục đang chọn, và dùng tiền tố riêng của bạn.
 context:
   - doc-project

@@ -7,6 +7,7 @@ title:
   es_es: Etiquetar en todas las vistas
   de_de: Beschrifte (MEP-)Räume in allen Ansichten
   pt_br: Identificar em Todas as Vistas
+  vi: "Gắn Tag trong tất cả View"
 tooltip:
   en_us: Tag all chosen element types in all views
   ko: 모든 뷰에서 선택한 모든 요소 유형에 태그를 답니다
@@ -16,5 +17,6 @@ tooltip:
   es_es: Etiquetar todos los tipos de elementos elegidos en todas las vistas
   de_de: Es werden alle Räume oder MEP-Räume in allen Ansichten beschriftet
   pt_br: Identificar todos os tipos de elementos escolhidos em todas as vistas
+  vi: "Gắn Tag cho tất cả Element Type được chọn trong mọi View"
 context:
   - doc-project

@@ -7,6 +7,7 @@ title:
   es_es: Borrar etiquetas
   de_de: Tags löschen
   pt_br: Limpar Identificadores
+  vi: "Xóa Tag"
 tooltip:
   en_us: Clear tag information from selected elements. First you need to create a project parameter 'DOCTAG' and apply it to the project categories
   ko: 선택한 요소의 태그 정보 지우기. 먼저 프로젝트 매개변수 'DOCTAG'를 만들고 프로젝트 카테고리에 적용해야 합니다
@@ -16,4 +17,6 @@ tooltip:
   es_es: Borrar información de etiquetas de los elementos seleccionados. Primero necesitas crear un parámetro de proyecto 'DOCTAG' y aplicarlo a las categorías del proyecto
   de_de: Tag Informationen von aktuell ausgewählten Elementen löschen. Bevor das Tag Werkzeug verwendet werden kann, muss ein Projektparameter 'DOCTAG' erstellt werden und auf alle Kategorien angewendet werden.
   pt_br: Limpe as informações do identificador dos elementos selecionados. Primeiro você precisa criar um parâmetro de projeto 'DOCTAG' e aplicá-lo às categorias do projeto
+  vi: |-
+    Xóa thông tin Tag khỏi các Element đã chọn. Trước tiên cần tạo Project Parameter 'DOCTAG' và áp dụng cho các Category của dự án
 author: '{{author}}'

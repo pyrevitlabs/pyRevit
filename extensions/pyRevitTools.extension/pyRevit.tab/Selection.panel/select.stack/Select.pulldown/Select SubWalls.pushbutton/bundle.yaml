@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar sub-muros de muros apilados
   de_de: Alle Unterwände von gestapelten Wänden auswählen
   pt_br: Selecionar Subparedes de Paredes Empilhadas
+  vi: "Chọn SubWall của Stacked Wall"
 tooltip:
   en_us: Replace the selection with the member walls of the selected stacked walls. Selected walls that are not stacked stay selected, and everything else is dropped from the selection.
   ko: 현재 선택 항목을 선택한 중첩 벽의 구성 벽으로 대체합니다. 중첩 벽이 아닌 선택된 벽은 그대로 선택된 상태로 유지되며, 나머지는 모두 선택에서 제외됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Reemplaza la selección por los muros que componen los muros apilados seleccionados. Los muros seleccionados que no están apilados permanecen seleccionados, y todo lo demás se quita de la selección.
   de_de: Ersetzt die Auswahl durch die Teilwände der ausgewählten gestapelten Wände. Ausgewählte Wände, die nicht gestapelt sind, bleiben ausgewählt, alle anderen Elemente werden aus der Auswahl entfernt.
   pt_br: Substitui a seleção pelas paredes que compõem as paredes empilhadas selecionadas. As paredes selecionadas que não são empilhadas continuam selecionadas, e todo o resto é removido da seleção.
+  vi: |-
+    Thay thế lựa chọn bằng các tường thành phần của các stacked wall đã chọn. Tường đã chọn không phải stacked vẫn được chọn, mọi thứ khác bị loại khỏi lựa chọn.
 context: OST_StackedWalls

@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar todas las notas de texto
   de_de: Alle Text Elemente im Projekt auswählen
   pt_br: Selecionar Todas as Notas de Texto
+  vi: "Chọn tất cả Text Note"
 tooltip:
   en_us: Select all text notes in the model, including those on other views and sheets, and replace the current selection. This is helpful for spell checking.
   ko: 다른 뷰와 시트에 있는 것을 포함하여 모델의 모든 텍스트 메모를 선택하고 현재 선택 항목을 대체합니다. 맞춤법 검사에 유용합니다.
@@ -16,3 +17,5 @@ tooltip:
   es_es: Selecciona todas las notas de texto del modelo, incluidas las de otras vistas y planos, y reemplaza la selección actual. Esto es útil para la verificación ortográfica.
   de_de: Wählt alle Textnotizen im Modell aus, auch die in anderen Ansichten und auf Plänen, und ersetzt die aktuelle Auswahl. Dies ist besonders nützlich für die Rechtschreibprüfung.
   pt_br: Seleciona todas as notas de texto do modelo, inclusive as de outras vistas e folhas, e substitui a seleção atual. Isso é útil para verificação ortográfica.
+  vi: |-
+    Chọn tất cả Text Note trong mô hình, kể cả trên các View và Sheet khác, và thay thế lựa chọn hiện tại. Hữu ích để kiểm tra chính tả.

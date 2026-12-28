@@ -7,6 +7,7 @@ title:
   es_es: Lista todos los tamaños de familias
   de_de: Liste alle Familien Dateigrößen auf
   pt_br: Listar Tamanho das Famílias
+  vi: "Liệt kê dung lượng Family"
 tooltip:
   en_us: List all families and their sizes.
   ko: 모든 패밀리와 크기를 나열합니다
@@ -16,6 +17,7 @@ tooltip:
   es_es: Se listan todas las familias y sus tamaños.
   de_de: Es werden von alle Familien im Projekt die Dateigröße ermittelt. In der Kopfzeile von Revit erscheint eine Fortschrittsanzeige. Achtung, je nach Anzahl der Familien im Projekt kann dieser Vorgang einige Minuten dauern!
   pt_br: Lista todas as famílias e seus tamanhos
+  vi: "Liệt kê tất cả Family và dung lượng tương ứng."
 author: 'Frederic Beaupere, Alex Melnikov, Jean-Marc Couffin'
 contact: 'https://github.com/frederic-beaupere'
 

@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar de mi propiedad en la vista actual
   de_de: Wähle Elemente in aktueller Ansicht die mir gehören
   pt_br: Selecionar Sob Minha Posse na Vista Atual
+  vi: "Chọn Element do tôi sở hữu trong View hiện tại"
 tooltip:
   en_us: Select the elements in the active view that you own, which are the ones you borrowed and have not relinquished yet. On a sheet, the views placed on it are searched too.
   ko: 활성 뷰에서 내가 소유한 요소, 즉 내가 빌려 와서 아직 반납하지 않은 요소를 선택합니다. 시트에서는 시트에 배치된 뷰도 검색합니다.
@@ -16,6 +17,8 @@ tooltip:
   es_es: Seleccionar los elementos de la vista activa que son de su propiedad, es decir, los que ha tomado prestados y aún no ha liberado. En una hoja, también se buscan las vistas colocadas en ella.
   de_de: Die Elemente der aktiven Ansicht auswählen, die Ihnen gehören, also die Sie ausgeliehen und noch nicht freigegeben haben. Auf einem Plan werden auch die darauf platzierten Ansichten durchsucht.
   pt_br: Seleciona os elementos da vista ativa que estão sob sua posse, ou seja, os que você pegou emprestado e ainda não liberou. Em uma folha, as vistas colocadas nela também são pesquisadas.
+  vi: |-
+    Chọn các Element trong View hiện tại do bạn sở hữu, tức những Element bạn đã mượn và chưa nhả quyền. Khi ở trên Sheet, các View được đặt trên đó cũng được tìm kiếm.
 context:
   all:
     - doc-workshared

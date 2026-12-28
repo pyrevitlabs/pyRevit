@@ -7,6 +7,7 @@ title:
   es_es: Listar elementos
   de_de: Elementliste anzeigen
   pt_br: Listar Elementos
+  vi: "Liệt kê Element"
 tooltip:
   en_us: Lists specific elements from the model database
   ko: 모델 데이터베이스에서 특정 요소를 나열합니다
@@ -16,3 +17,4 @@ tooltip:
   es_es: Lista elementos específicos de la base de datos del modelo
   de_de: Erstellt eine Liste mit allen vorhandenen Elementen in der Modelldatenbank und zeigt die gefundenen Elemente in der Konsole zuammen mit zusätzliche Informationen an. Der gewünschte Elementtyp wird im Dialog ausgewählt.
   pt_br: Lista elementos específicos do banco de dados do modelo
+  vi: "Liệt kê các Element cụ thể trong cơ sở dữ liệu của mô hình."

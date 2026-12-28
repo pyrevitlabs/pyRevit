@@ -7,6 +7,7 @@ title:
   es_es: Exportar todas las imágenes raster
   de_de: Exportiere alle Rasterbilder
   pt_br: Exportar Todas as Imagens Raster
+  vi: "Xuất toàn bộ ảnh raster"
 tooltip:
   en_us: Save every raster image of the model that was loaded from a file to a folder you pick, and add the file size to the name of each image type, for example "Logo.21.5KB.png". List the exported images in the output window. Saved renderings are skipped.
   ko: '파일에서 불러온 모델의 모든 래스터 이미지를 선택한 폴더에 저장하고 각 이미지 유형 이름에 파일 크기를 추가합니다(예: "Logo.21.5KB.png"). 내보낸 이미지는 출력 창에 표시됩니다. 저장된 렌더링은 건너뜁니다.'
@@ -16,6 +17,8 @@ tooltip:
   es_es: Guarda en una carpeta elegida todas las imágenes raster del modelo cargadas desde un archivo y añade el tamaño del archivo al nombre de cada tipo de imagen, por ejemplo "Logo.21.5KB.png". Muestra las imágenes exportadas en la ventana de salida. Las renderizaciones guardadas se omiten.
   de_de: Speichert alle aus einer Datei geladenen Rasterbilder des Modells in einem gewählten Ordner und hängt die Dateigröße an den Namen jedes Bildtyps an, zum Beispiel "Logo.21.5KB.png". Die exportierten Bilder werden im Ausgabefenster aufgelistet. Gespeicherte Renderings werden übersprungen.
   pt_br: Salva em uma pasta escolhida todas as imagens raster do modelo carregadas de um arquivo e adiciona o tamanho do arquivo ao nome de cada tipo de imagem, por exemplo "Logo.21.5KB.png". Lista as imagens exportadas na janela de saída. Renderizações salvas são ignoradas.
+  vi: |-
+    Lưu mọi ảnh raster của mô hình được tải từ tệp vào thư mục bạn chọn, và thêm dung lượng tệp vào tên của từng loại ảnh, ví dụ "Logo.21.5KB.png". Liệt kê các ảnh đã xuất trong cửa sổ kết quả. Các rendering đã lưu được bỏ qua.
 context:
   any:
     - doc-project

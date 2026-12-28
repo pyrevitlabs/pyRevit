@@ -7,6 +7,7 @@ title:
   es_es: Reportar Errores
   de_de: Bugs auf GitHub melden
   pt_br: Relatar Erros
+  vi: "Báo lỗi"
 tooltip:
   en_us: Opens the issue tracker on github to report bugs and issues
   ko: 버그 및 문제를 보고하기 위해 github 이슈 트래커를 엽니다
@@ -16,4 +17,5 @@ tooltip:
   es_es: Abre el seguimiento de incidencias en github para reportar problemas y errores
   de_de: Öffnet den Issue Tracker auf GitHub, um Fehler, Bugs und Probleme zu melden. Auf "New issue" klicken, um ein Bericht zu erstellen.
   pt_br: Abre o rastreador de problemas no GitHub para relatar erros e problemas
+  vi: "Mở trang Issues trên GitHub để báo lỗi và các sự cố khác."
 context: zero-doc

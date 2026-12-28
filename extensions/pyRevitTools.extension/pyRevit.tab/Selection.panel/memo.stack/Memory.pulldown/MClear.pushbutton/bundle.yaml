@@ -8,6 +8,7 @@ title:
   es_es: MLimpiar
   de_de: Auswahl im Speicher löschen
   pt_br: MClear
+  vi: "MClear"
 tooltip:
   en_us: |-
     Empty the selection memory of the active document, like MC on a calculator.
@@ -41,6 +42,10 @@ tooltip:
     활성 문서의 선택 메모리를 비웁니다. 계산기의 MC 버튼과 같습니다.
 
     각 문서에는 자체 메모리가 있으며 %appdata%\pyRevit 폴더에 .pym 파일로 저장됩니다.
+  vi: |-
+    Xóa bộ nhớ lựa chọn của tài liệu đang mở, như nhấn MC trên máy tính.
+
+    Mỗi tài liệu có bộ nhớ riêng, được lưu thành tệp .pym trong %appdata%\pyRevit.
 context:
   any:
     - doc-project

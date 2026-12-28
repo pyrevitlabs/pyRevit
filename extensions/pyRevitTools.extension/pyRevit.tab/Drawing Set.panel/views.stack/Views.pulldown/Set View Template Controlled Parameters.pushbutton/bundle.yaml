@@ -7,6 +7,7 @@ title:
   es_es: Include or exclude template parameters
   de_de: Ansichtsvorlagenparameter aktivieren o. deaktivieren
   pt_br: Incluir Ou Excluir Parâmetros de Modelo
+  vi: "Bao gồm hoặc loại trừ Parameter của Template"
 tooltip:
   en_us: Include or exclude template parameters, not functional for 3D view templates
   ko: 템플릿 매개변수 포함 또는 제외(3D 뷰 템플릿에는 적용되지 않음)
@@ -21,4 +22,5 @@ tooltip:
     Hinweis: Diese Skript kann nicht auf 3D Ansichtsvorlagen angewendet werden, obwohl diese
     im Auswahldialog angezeigt werden!
   pt_br: Incluir ou excluir parâmetros de modelo, não funcional para modelos de vista 3D
+  vi: "Bao gồm hoặc loại trừ Parameter của Template, không hoạt động với 3D View Template"
 author: Jean-Marc Couffin

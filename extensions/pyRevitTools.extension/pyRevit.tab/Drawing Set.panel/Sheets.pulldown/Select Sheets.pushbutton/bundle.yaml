@@ -7,6 +7,7 @@ title:
   es_es: Seleccionar hojas
   de_de: Pläne auswählen
   pt_br: Selecionar Folhas
+  vi: "Chọn Sheet"
 tooltip:
   en_us: Select multiple sheets from a list
   ko: 목록에서 여러 시트를 선택합니다
@@ -17,5 +18,6 @@ tooltip:
   de_de: >-
     Es öffnet sich ein Dialog, in dem man Pläne auswählen kann.  Diese Funktion ist vergleichbar, mit der Auswahl von Plänen im Projektbrowser.
   pt_br: Selecione várias folhas de uma lista
+  vi: "Chọn nhiều Sheet từ danh sách"
 context:
   - doc-project

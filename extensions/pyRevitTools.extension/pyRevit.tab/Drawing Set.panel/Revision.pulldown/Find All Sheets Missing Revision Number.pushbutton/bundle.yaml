@@ -7,6 +7,7 @@ title:
   es_es: Encontrar todas las hojas con número de revisión faltante
   de_de: Finde alle Pläne mit fehlender Änderungsnummer
   pt_br: Encontrar Todas as Folhas sem Número de Revisão
+  vi: "Tìm Sheet thiếu số Revision"
 tooltip:
   en_us: Sometimes when a revision cloud is placed inside a view (instead of a sheet) and the view is placed on a sheet, the revision schedule on the sheet does not get updated with the revision number of the cloud inside the sheeted view. This script verifies that the sheet revision schedule is actually listing all the revisions shown inside the views of that sheet
   ko: 수정 기호가 시트 대신 뷰 안에 배치되고 그 뷰가 시트에 배치될 경우, 시트의 수정 일람표가 시트 뷰 안의 수정 기호 번호로 업데이트되지 않을 수 있습니다. 이 스크립트는 시트 수정 일람표가 해당 시트의 뷰 안에 표시된 모든 수정 사항을 실제로 나열하는지 검증합니다
@@ -16,5 +17,7 @@ tooltip:
   es_es: A veces, cuando una nube de revisión se coloca dentro de una vista (en lugar de una hoja) y la vista se coloca en una hoja, el programa de revisiones en la hoja no se actualiza con el número de revisión de la nube dentro de la vista en la hoja. Este script verifica que el programa de revisiones de la hoja realmente esté listando todas las revisiones mostradas dentro de las vistas de esa hoja
   de_de: Wenn eine Änderungswolke in einer Ansicht (statt in einem Plan) platziert wird und die Ansicht auf einem Plan platziert wird, wird die Änderungsliste auf dem Plan manchmal nicht mit der Änderungsnummer der Wolke in der Planansicht aktualisiert. Dieses Skript prüft, ob die Änderungsliste des Plans tatsächlich alle Änderungen auflistet, die in den Ansichten auf dem Plan angezeigt werden
   pt_br: Às vezes, quando uma nuvem de revisão é colocada dentro de uma vista (em vez de uma folha) e a vista é colocada em uma folha, a tabela de revisão na folha não é atualizada com o número da revisão da nuvem dentro da vista na folha. Este script verifica se a tabela de revisão da folha está realmente listando todas as revisões mostradas dentro das vistas dessa folha
+  vi: |-
+    Khi một View chứa Revision Cloud được đặt lên Sheet, Revision Schedule trên Sheet đôi khi không cập nhật số Revision tương ứng. Công cụ kiểm tra xem Revision Schedule đã liệt kê đủ các Revision xuất hiện trong các View trên Sheet hay chưa.
 context:
   - doc-project

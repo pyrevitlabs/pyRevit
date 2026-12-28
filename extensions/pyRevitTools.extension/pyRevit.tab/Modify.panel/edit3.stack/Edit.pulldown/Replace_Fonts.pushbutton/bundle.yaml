@@ -7,6 +7,7 @@ title:
   es_es: Reemplazo de fuente
   de_de: Schriftart ersetzen
   pt_br: Substituição de Fonte
+  vi: "Thay thế Font"
 tooltip:
   en_us: Font Replacement for Dimensions, Text Notes Types and inside Families (All optional)
   ko: 치수, 텍스트 메모 유형 및 패밀리 내부의 글꼴 교체(모두 선택 사항)
@@ -16,3 +17,4 @@ tooltip:
   es_es: Reemplazo de fuente para dimensiones, tipos de notas de texto y dentro de familias (todos opcionales)
   de_de: Schriftart ersetzen für Dimensionen, Textnotiztypen und innerhalb von Familien (alle optional)
   pt_br: Substituição de fonte para Cotas, Tipos de Notas de Texto e dentro de Famílias (Todos opcionais)
+  vi: "Thay thế Font cho Dimension, Text Note Type và bên trong Family (tất cả đều tùy chọn)"

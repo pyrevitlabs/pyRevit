@@ -7,6 +7,7 @@ title:
   es_es: Limpiar parámetros de familia
   de_de: Familien Parameter löschen
   pt_br: Remover Parâmetros de Família
+  vi: "Xóa Parameter Family"
 tooltip:
   en_us: Delete the parameters you pick from a list in the open family. Parameters Revit cannot delete, the built-in ones included, get their formula cleared instead. In the current type, their number and Yes/No values are set to 0 and their text is emptied, while other values are kept. A table lists the result per parameter.
   ko: 열린 패밀리에서 목록으로 고른 매개변수를 삭제합니다. 기본 제공 매개변수를 포함해 Revit에서 삭제할 수 없는 매개변수는 대신 수식이 지워집니다. 현재 유형에서 숫자 및 예/아니요 값은 0이 되고 문자는 비워지며, 그 밖의 값은 그대로 유지됩니다. 매개변수별 결과가 표로 표시됩니다.
@@ -16,4 +17,6 @@ tooltip:
   es_es: Eliminar los parámetros elegidos en una lista en la familia abierta. Los parámetros que Revit no puede eliminar, incluidos los integrados, pierden su fórmula. En el tipo actual, sus valores numéricos y Sí/No pasan a 0 y su texto queda vacío, mientras que los demás valores se conservan. Una tabla muestra el resultado por parámetro.
   de_de: Die aus einer Liste gewählten Parameter der geöffneten Familie löschen. Parameter, die Revit nicht löschen kann, auch die integrierten, verlieren stattdessen ihre Formel. Im aktuellen Typ werden ihre Zahlen- und Ja/Nein-Werte auf 0 gesetzt und ihr Text geleert, andere Werte bleiben erhalten. Eine Tabelle zeigt das Ergebnis je Parameter.
   pt_br: Remover os parâmetros escolhidos em uma lista na família aberta. Parâmetros que o Revit não pode remover, incluindo os internos, têm a fórmula apagada. No tipo atual, os valores numéricos e Sim/Não são definidos como 0 e o texto é esvaziado, enquanto os demais valores são mantidos. Uma tabela mostra o resultado por parâmetro.
+  vi: |-
+    Xóa các Parameter bạn chọn từ danh sách trong Family đang mở. Những Parameter mà Revit không thể xóa, kể cả các Parameter tích hợp, sẽ được xóa công thức thay thế. Trong Type hiện tại, giá trị số và Yes/No của chúng được đặt về 0, văn bản bị làm trống, còn các giá trị khác được giữ nguyên. Một bảng liệt kê kết quả theo từng Parameter.
 context: doc-family

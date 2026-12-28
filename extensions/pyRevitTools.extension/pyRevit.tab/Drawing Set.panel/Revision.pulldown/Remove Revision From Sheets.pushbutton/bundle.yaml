@@ -7,6 +7,7 @@ title:
   es_es: Eliminar revisión de hojas
   de_de: Entferne Änderung von Plänen
   pt_br: Remover Revisão das Folhas
+  vi: "Gỡ Revision khỏi Sheet"
 tooltip:
   en_us: >-
     Select a revision from the list of revisions and this script will remove
@@ -26,5 +27,6 @@ tooltip:
   de_de: >-
     Wählen Sie eine Änderung aus der Liste der Änderungen aus und dieses Skript  entfernt diese Änderung von allen Plänen, wenn sie nicht auf dem Plan „eingewolkt“ wurde
   pt_br: Selecione uma revisão da lista de revisões e este script removerá essa revisão de todas as folhas se ela não tiver "nuvem" na folha
+  vi: "Chọn một Revision để gỡ khỏi tất cả Sheet không có Revision Cloud tương ứng."
 context:
   - doc-project

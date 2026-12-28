@@ -7,6 +7,7 @@ title:
   es_es: Recargar enlaces
   de_de: Verknüpfungen neu laden
   pt_br: Recarregar Vínculos
+  vi: "Tải lại Link"
 tooltip:
   en_us: Reload the Revit links or CAD links you choose. In a workshared model, choose whether to reload the Revit links locally, without taking ownership and without affecting other users.
   ko: 선택한 Revit 링크 또는 CAD 링크를 다시 로드합니다. 작업 공유 모델에서는 소유권을 가져오지 않고 다른 사용자에게 영향을 주지 않도록 Revit 링크를 로컬로 다시 로드할지 선택합니다.
@@ -16,5 +17,7 @@ tooltip:
   es_es: Recarga los vínculos de Revit o CAD elegidos. En un modelo compartido, permite recargar los vínculos de Revit localmente, sin tomar la propiedad y sin afectar a otros usuarios.
   de_de: Lädt die gewählten Revit- oder CAD-Verknüpfungen neu. In einem Modell mit Bearbeitungsbereichen können die Revit-Verknüpfungen lokal neu geladen werden, ohne Elemente auszuleihen und ohne andere Benutzer zu beeinflussen.
   pt_br: Recarrega os vínculos do Revit ou CAD escolhidos. Em um modelo compartilhado, permite recarregar os vínculos do Revit localmente, sem assumir a propriedade e sem afetar outros usuários.
+  vi: |-
+    Tải lại các Revit Link hoặc CAD Link bạn chọn. Trong mô hình có worksharing, chọn xem có tải lại Revit Link cục bộ hay không, không nhận quyền sở hữu và không ảnh hưởng đến người dùng khác.
 context:
   - doc-project

@@ -8,6 +8,7 @@ title:
   es_es: Generador de hojas por lotes
   de_de: Plangenerator
   pt_br: Criador de Folhas em Lote
+  vi: "Tạo Sheet hàng loạt"
 tooltip:
   en_us: >-
     Enter sheet names and numbers in the text box and this tool will create all
@@ -27,5 +28,6 @@ tooltip:
   pt_br: >-
     Insira nomes e números de folhas na caixa de texto e esta ferramenta criará 
     todos de uma vez
+  vi: "Nhập tên và số Sheet vào ô văn bản, công cụ này sẽ tạo tất cả cùng lúc"
 context:
   - doc-project

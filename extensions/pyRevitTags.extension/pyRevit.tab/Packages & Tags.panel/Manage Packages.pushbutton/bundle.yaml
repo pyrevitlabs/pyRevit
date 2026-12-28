@@ -31,6 +31,7 @@ title:
     Gerenciar
     
     Pacotes
+  vi: "Quản lý\nGói"
 tooltip:
   en_us: Manage sheet packages
   ko: 시트 패키지 관리
@@ -40,5 +41,6 @@ tooltip:
   es_es: Gestionar paquetes de planos
   de_de: Plan Pakete verwalten.
   pt_br: Gerenciar pacotes de folhas
+  vi: "Quản lý gói Sheet"
 help_url: '{{docpath}}po0lCldSGmk'
 author: '{{author}}'

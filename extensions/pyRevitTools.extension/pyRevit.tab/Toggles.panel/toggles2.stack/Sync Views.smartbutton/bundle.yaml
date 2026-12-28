@@ -7,6 +7,7 @@ title:
   es_es: Sincronizar vistas
   de_de: Ansichten synchr.
   pt_br: Sincronizar Vistas
+  vi: "Đồng bộ View"
 tooltip:
   en_us: >-
     Keep views synchronized. This means that as you pan and zoom and
@@ -47,5 +48,7 @@ tooltip:
     vistas de Planta e Planta de Forro, esta ferramenta manterá as vistas na mesma área de zoom para 
     que você possa continuar trabalhando na mesma área sem a necessidade de fazer zoom e pan novamente. 
     Esta ferramenta funciona melhor quando as vistas estão maximizadas
+  vi: |-
+    Giữ các View đồng bộ với nhau. Nghĩa là khi bạn pan, zoom và chuyển giữa View Plan và RCP, công cụ này sẽ giữ các View trong cùng vùng zoom để bạn tiếp tục làm việc trong cùng khu vực mà không phải zoom và pan lại. Công cụ hoạt động tốt nhất khi các View được mở tối đa.
 context:
   - doc-project

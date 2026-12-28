@@ -7,6 +7,7 @@ title:
   es_es: Sobrescribir V/G
   de_de: Element grafisch überschreiben
   pt_br: Substituir V/G
+  vi: "Ghi đè V/G"
 tooltip:
   en_us: Provides options for overriding Visibility/Graphics on selected elements
   ko: 선택한 요소의 표시/그래픽 재지정 옵션을 제공합니다
@@ -26,6 +27,7 @@ tooltip:
     8) Solid-Blue Selected = Mit Farbe blau und Muster Flächenfüllung überschreiben
     9) Dashed-Line Selected = Mit Linienmuster gestrichelt überschreiben
   pt_br: Fornece opções para substituir Visibilidade/Gráficos nos elementos selecionados
+  vi: "Cung cấp tùy chọn ghi đè Visibility/Graphics cho các Element được chọn"
 context:
   all:
     - selection

@@ -7,6 +7,7 @@ title:
   es_es: Convertir vista de detalle a leyenda
   de_de: Zeichenansicht in Legende umwandeln
   pt_br: Converter Vista de Desenho em Legenda
+  vi: "Chuyển Drafting View thành Legend"
 tooltip:
   en_us: Converts selected drafting views to legend views
   ko: 선택한 제도 뷰를 범례 뷰로 변환합니다
@@ -19,5 +20,6 @@ tooltip:
     in Legenden Ansichten umgewandelt. Referenzebenen werden nicht in die Legendenansicht
     übertragen.
   pt_br: Converte vistas de desenho selecionadas em vistas de legenda
+  vi: "Chuyển các Drafting View đã chọn thành Legend."
 context:
   - doc-project

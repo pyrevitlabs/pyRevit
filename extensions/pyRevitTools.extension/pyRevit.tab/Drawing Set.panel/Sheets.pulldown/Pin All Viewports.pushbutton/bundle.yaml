@@ -7,6 +7,7 @@ title:
   es_es: Fijar todas las ventanas gráficas ●
   de_de: Ansichtsfenster auf Plänen pinnen ●
   pt_br: Fixar Todas as Viewports ●
+  vi: "Ghim tất cả Viewport ●"
 tooltip:
   en_us: |-
     Pin all viewports on the selected sheets.
@@ -51,5 +52,10 @@ tooltip:
     
     Clique mantendo a tecla Shift pressionada:
     Fixar todas as viewports na folha ativa
+  vi: |-
+    Ghim tất cả Viewport trên các Sheet đã chọn.
+
+    Shift-click:
+    Ghim tất cả Viewport trên Sheet hiện tại.
 context:
   - doc-project

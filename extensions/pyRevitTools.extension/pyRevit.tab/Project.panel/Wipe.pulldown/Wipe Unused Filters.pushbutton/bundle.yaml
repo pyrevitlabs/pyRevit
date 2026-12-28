@@ -7,6 +7,7 @@ title:
   es_es: Limpiar filtros no utilizados
   de_de: Lösche nicht verwendete Filter
   pt_br: Remover Filtros Não Utilizados
+  vi: "Xóa Filter không sử dụng"
 tooltip:
   en_us: Delete the view filters you pick from a list of the filters that no view, sheet or view template uses. A table lists the deleted filters.
   ko: 어떤 뷰, 시트, 뷰 템플릿에서도 사용하지 않는 필터 목록에서 선택한 뷰 필터를 삭제합니다. 삭제된 필터는 표로 표시됩니다.
@@ -16,5 +17,7 @@ tooltip:
   es_es: Eliminar los filtros de vista elegidos en una lista de los filtros que no usa ninguna vista, plano ni plantilla de vista. Una tabla muestra los filtros eliminados.
   de_de: Die aus einer Liste gewählten Ansichtsfilter löschen. Die Liste enthält die Filter, die keine Ansicht, kein Plan und keine Ansichtsvorlage verwendet. Eine Tabelle zeigt die gelöschten Filter.
   pt_br: Excluir os filtros de vista escolhidos em uma lista dos filtros que nenhuma vista, folha ou modelo de vista usa. Uma tabela mostra os filtros excluídos.
+  vi: |-
+    Xóa các View Filter bạn chọn từ danh sách các Filter không được View, Sheet hay View Template nào sử dụng. Một bảng liệt kê các Filter đã xóa.
 context:
   - doc-project

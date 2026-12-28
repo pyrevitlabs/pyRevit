@@ -7,6 +7,7 @@ title:
   es_es: Selector de valores (Igualar)
   de_de: Wert übernehmen (Picker)
   pt_br: Seletor de valor (Correspondência)
+  vi: "Lấy giá trị mẫu"
 
 tooltip:
   en_us: >-
@@ -44,5 +45,7 @@ tooltip:
     Funciona como um conta-gotas para valores de parâmetros.
     Requer um filtro "igual a" ativo na vista atual. Sem isso, nada acontecerá.
 
+  vi: |-
+    Chọn một giá trị từ Element và áp dụng cho các Element khác. Hoạt động như ống nhỏ giọt cho giá trị Parameter. Yêu cầu Filter "equals" đang bật trong View hiện tại. Nếu không có, sẽ không có gì xảy ra.
 author: wurschdhaud
 context: doc-project

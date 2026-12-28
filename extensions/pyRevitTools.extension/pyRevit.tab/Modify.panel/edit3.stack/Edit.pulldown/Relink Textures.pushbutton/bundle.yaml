@@ -7,6 +7,7 @@ title:
   es_es: Volver a vincular texturas
   de_de: Texturen erneut verknüpfen
   pt_br: Revincular Texturas
+  vi: "Liên kết lại Texture"
 tooltip:
   en_us: >-
     Step 1: Click to select texture folders. If the location of missing textures is unknown, select the entire drive (e.g. C:).
@@ -26,4 +27,6 @@ tooltip:
     Schritt 2: Klicken Sie erneut auf die Schaltfläche, um die Texturen erneut zu verknüpfen. Der Vorgang kann mehrere Minuten dauern.
   pt_br: >-
     Passo 1: Clique para selecionar pastas de texturas. Se a localização das texturas ausentes for desconhecida, selecione a unidade inteira (ex: C:). Passo 2: Clique no botão novamente para revincular as texturas. O processo pode levar vários minutos.
+  vi: |-
+    Bước 1: Nhấp để chọn thư mục texture. Nếu không rõ vị trí của texture bị thiếu, hãy chọn toàn bộ ổ đĩa (ví dụ C:). Bước 2: Nhấp lại nút để liên kết lại texture. Quá trình này có thể mất vài phút.
 author: Roi Hason @ Swich Design

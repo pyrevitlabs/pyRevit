@@ -10,6 +10,7 @@ title:
   es_es: Encontrar vistas referenciadas por la etiqueta de elevación seleccionada
   de_de: Suche referenzierte Ansichten der ausgewählten Ansichtsbeschriftung
   pt_br: Encontrar Vistas Referenciadas pelo Identificador de Elevação Selecionado
+  vi: "Tìm View theo Elevation Tag"
 tooltip:
   en_us: List all views referenced by the selected elevation tag.
   ko: 선택한 입면 태그가 참조하는 모든 뷰를 나열합니다
@@ -19,3 +20,4 @@ tooltip:
   es_es: Lista todas las vistas referenciadas por la etiqueta de elevación seleccionada
   de_de: Es werden alle Ansichten aufgelistet, die von der ausgewählten Ansichtsbeschriftung referenziert werden
   pt_br: Lista todas as vistas referenciadas pelo identificador de elevação selecionado
+  vi: "Liệt kê các View mà Elevation Tag đã chọn tham chiếu đến."

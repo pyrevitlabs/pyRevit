@@ -14,6 +14,7 @@ title:
   pt_br: |-
     Mover Título da Viewport
 
+  vi: "Di chuyển nhãn Viewport"
 tooltip:
   en_us: |-
     Move a viewport label to a precise location on the sheet.
@@ -48,6 +49,10 @@ tooltip:
     Primeiro selecione o ponto onde deseja posicionar o título e depois selecione a viewport.
     A viewport permanece no lugar; somente o título é movido.
 
+  vi: |-
+    Di chuyển nhãn Viewport đến vị trí chính xác trên Sheet.
+    Trước tiên chọn một điểm nơi bạn muốn đặt nhãn, sau đó chọn Viewport.
+    Nhãn được di chuyển đến điểm đó trong khi Viewport vẫn giữ nguyên vị trí.
 authors:
   - Tim Hevel
   - Jean-Marc Couffin (C# to python and refactor)
