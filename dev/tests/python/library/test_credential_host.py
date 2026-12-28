@@ -586,7 +586,7 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
 
         manager = _functions(
             EXTENSION_MANAGER,
-            ("_may_store_token", "_store_token"),
+            ("_may_store_token", "_read_stored_token", "_store_token"),
             {"forms": types.SimpleNamespace(alert=alert)},
         )
         manager["_store_token"](SECTION, token, url, current_url)
@@ -638,6 +638,16 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
         self.assertEqual([], same_host + new_token)
         self.assertEqual("another-token", self.stored().secret)
         self.assertEqual("https://git.example.com", self.stored().host)
+
+    def test_a_new_token_for_an_unchanged_folder_is_refused(self):
+        """The user typed it to have it used, and it never would be (#4631)."""
+        folder = "D:/repos/tool"
+        self.store()
+
+        with self.assertRaises(self.credentials.PyRevitCredentialError):
+            self.save("another-token", folder, current_url=folder)
+
+        self.assertEqual("secret-token", self.stored().secret)
 
     def test_an_empty_token_field_clears_the_token(self):
         """Clearing asks nothing, whatever the url."""
@@ -839,6 +849,21 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
                 self.save(origin=origin, token="")
 
                 self.assertIsNone(self.stored())
+
+    def test_saving_an_unchanged_origin_leaves_its_token_alone(self):
+        """A token can't be saved for a folder or an SSH url, but it can stay (#4631)."""
+        for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
+            for stored_for in (SAVED_URL, None):
+                with self.subTest(origin=origin, stored_for=stored_for):
+                    self.store(url=stored_for)
+                    before = self.stored()
+
+                    _shown, _config, questions = self.save(origin=origin)
+
+                    self.assertEqual([], questions)
+                    self.assertIn("settings saved", self.saved_message)
+                    self.assertEqual(before.secret, self.stored().secret)
+                    self.assertEqual(before.host, self.stored().host)
 
     def test_an_at_sign_after_the_host_is_not_a_login(self):
         """Cutting there would save the token for another host."""
