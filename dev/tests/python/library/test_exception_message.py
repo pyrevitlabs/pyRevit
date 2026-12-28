@@ -23,6 +23,7 @@ _HELPER_NAMES = (
     "_exception_text",
     "_inner_messages",
     "_with_inner_messages",
+    "_inner_is_python_context",
     "get_exception_message",
 )
 _HELPER_CONSTANTS = (
@@ -53,12 +54,19 @@ def _load_get_exception_message(safe_strtype=str):
 
 
 class _DotNetType:
-    def __init__(self, name):
+    def __init__(self, name, namespace="System"):
         self.Name = name
+        self.FullName = "{}.{}".format(namespace, name)
+
+
+class _Data:
+    def __init__(self, *keys):
+        self.Keys = keys
 
 
 class _DotNetException(Exception):
     Message = "Printer not found"
+    Data = _Data()
 
     def GetType(self):
         return _DotNetType(type(self).__name__)
@@ -214,6 +222,43 @@ class GetExceptionMessageTests(unittest.TestCase):
         self.assertEqual(
             self.get_exception_message(_PythonWithClr(clr_exception, "wrapper text")),
             "wrapper text | Inner: inn" + chr(233) + "r",
+        )
+
+    def test_python_context_is_not_reported_as_an_inner_message(self):
+        class _IronPythonRuntimeError(_DotNetException):
+            def GetType(self):
+                return _DotNetType("RuntimeException", "IronPython.Runtime.Exceptions")
+
+        caught_in_python = _DotNetException()
+        caught_in_python.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
+        )
+        for inner in (caught_in_python, _IronPythonRuntimeError()):
+            clr_exception = _DotNetException()
+            clr_exception.InnerException = inner
+            ex = _PythonWithClr(clr_exception, "Pick a level first")
+            ex.__context__ = KeyError("L1")
+            self.assertEqual(self.get_exception_message(ex), "Pick a level first")
+
+    def test_dotnet_inner_message_is_kept_when_there_is_a_python_context(self):
+        clr_exception = _chain("Failed", "Printer not found")
+        ex = _PythonWithClr(clr_exception, "Failed")
+        ex.__context__ = KeyError("L1")
+        self.assertEqual(
+            self.get_exception_message(ex), "Failed | Inner: Printer not found"
+        )
+
+    def test_python_message_inside_a_dotnet_wrapper_is_kept(self):
+        inner = _DotNetException()
+        inner.Message = "Pick a level first"
+        inner.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
+        )
+        clr_exception = _DotNetException()
+        clr_exception.InnerException = inner
+        self.assertEqual(
+            self.get_exception_message(_PythonWithClr(clr_exception, "Wrapper")),
+            "Wrapper | Inner: Pick a level first",
         )
 
     def test_integer_key_error_keeps_the_key(self):

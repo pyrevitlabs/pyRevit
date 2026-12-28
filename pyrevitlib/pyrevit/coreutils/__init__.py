@@ -327,6 +327,17 @@ def _with_inner_messages(message, dotnet_exception):
     return message
 
 
+def _inner_is_python_context(ex, clr_exception):
+    try:
+        if ex.__context__ is None:
+            return False
+        inner = clr_exception.InnerException
+        names = [inner.GetType().FullName] + [str(key) for key in inner.Data.Keys]
+        return any(name.startswith("IronPython.") for name in names)
+    except Exception:
+        return False
+
+
 def get_exception_message(ex):
     """Return an exception's message without its .NET stack trace.
 
@@ -354,6 +365,13 @@ def get_exception_message(ex):
     them: a frame indented by exactly three spaces (``   at Foo.Bar(...)``) or
     an ``--- End of ... stack trace ---`` marker, so other text that mentions
     a call or a marker is kept.
+
+    Note:
+        IronPython 3 also stores the exception that was being handled
+        (``__context__`` or ``__cause__``) as ``InnerException``. It is left
+        out, as on the other engines, also when it is a .NET exception. It can
+        still show for a Python exception that is caught as
+        ``System.Exception`` or that a .NET exception wraps.
     """
     if _is_dotnet_exception(ex):
         message = _dotnet_message(ex)
@@ -368,6 +386,8 @@ def get_exception_message(ex):
         return message
     if not message and text:
         message = _dotnet_message(clr_exception)
+    if _inner_is_python_context(ex, clr_exception):
+        return message
     return _with_inner_messages(message, clr_exception)
 
 
