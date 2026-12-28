@@ -11996,6 +11996,7 @@
 <p>Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and <code>self.get_locale_string</code> returns the key itself unless you pass a <code>default</code>. Keep the same keys in every language file.</p>
 </div>
 <p>To merge a dictionary into something other than the window, such as an item template, get its path with <code>applocales.find_locale_file(script.get_bundle_file("template.xaml"))</code>. It follows the same language order and returns <code>None</code> when no file exists.</p>
+<p>The <code>*.Keywords</code> strings of the Settings window are not shown. Its search box finds a section by them, so keep the English words and add the ones a user of your language would type.</p>
 <h2 id="messages-in-scripts">Messages in scripts</h2>
 <p>Text that a script shows outside a WPF window, such as <code>forms.alert</code> messages, <code>output</code> tables and prompts, is translated with <code>pyrevit.coreutils.applocales</code>. pyRevitTools scripts usually wrap the lookup in a small helper at the top of the script.</p>
 <h3 id="a-few-strings-a-dictionary-in-the-script">A few strings: a dictionary in the script</h3>
