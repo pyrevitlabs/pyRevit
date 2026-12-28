@@ -476,9 +476,8 @@ namespace pyRevitLabs.Common.Tests {
                 CommitFile(upstream, "shared", "after");
             var editedFile = EditTrackedFileOfTheClone();
 
-            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.Conflicts));
 
-            Assert.That(error!.Message, Does.Contain("conflict"));
             Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
             using (var clone = new Repository(clonePath))
@@ -501,9 +500,8 @@ namespace pyRevitLabs.Common.Tests {
                 CommitFile(upstream, "shared", "after");
             File.WriteAllText(attributes, "*.txt merge=union");
 
-            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.Conflicts));
 
-            Assert.That(error!.Message, Does.Contain("conflict"));
             Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
         }
 

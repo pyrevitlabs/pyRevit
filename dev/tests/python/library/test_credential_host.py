@@ -348,13 +348,22 @@ class CredentialHostTests(_StoredTokenTestCase):
 class UpdaterCredentialTests(_StoredTokenTestCase):
     """The update check asks for the credential of the url it fetches from."""
 
-    def fetch(self, url, server_asks, repo_info=None, update=False):
+    def fetch(self, url, server_asks, repo_info=None, update=False, conflict=False):
         """Fetch or update once and return the username and secret git was given."""
         repo_info = repo_info or self.repo_info()
 
         def git_fetch(info):
             if server_asks and info.username:
                 info.credentials_sent = True
+            return info
+
+        class ConflictError(Exception):
+            msg = "conflict"
+
+        def git_pull(info):
+            git_fetch(info)
+            if conflict:
+                raise ConflictError()
             return info
 
         updater = _functions(
@@ -370,15 +379,19 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
                 "credentials": self.credentials,
                 "libgit": types.SimpleNamespace(
                     git_fetch=git_fetch,
-                    git_pull=git_fetch,
+                    git_pull=git_pull,
                     get_fetch_url=lambda info: url,
                     PyRevitGitAuthenticationError=PermissionError,
+                    PyRevitGitConflictError=ConflictError,
                 ),
                 "logger": logging.getLogger("updater"),
                 "safe_strtype": str,
             },
         )
-        if update:
+        if conflict:
+            with self.assertRaises(ConflictError):
+                updater["update_repo"](repo_info)
+        elif update:
             updater["update_repo"](repo_info)
         else:
             updater["_fetch_remote"](types.SimpleNamespace(Name="origin"), repo_info)
@@ -446,6 +459,14 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
         self.store(url=None)
 
         self.fetch(SAVED_URL, server_asks=True)
+
+        self.assertEqual("https://github.com", self.stored().host)
+
+    def test_the_host_is_remembered_when_the_commits_conflict(self):
+        """The server let the token in, whatever becomes of the merge (#4639)."""
+        self.store(url=None)
+
+        self.fetch(SAVED_URL, server_asks=True, update=True, conflict=True)
 
         self.assertEqual("https://github.com", self.stored().host)
 

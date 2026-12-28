@@ -795,7 +795,9 @@ namespace pyRevitLabs.PyRevit {
             var used = ResolveRemoteCredentials(ext, credentials);
             var res = GitInstaller.ForcedUpdate(ext.InstallPath, used);
             RememberHost(ext, used);
-            if (res <= UpdateStatus.Conflicts)
+            if (res == UpdateStatus.Conflicts)
+                throw GitInstaller.ConflictingCommits(ext.InstallPath);
+            if (res == UpdateStatus.Error)
                 throw new PyRevitException(
                     string.Format("Error updating extension \"{0}\" installed at \"{1}\"", ext.Name, ext.InstallPath)
                     );

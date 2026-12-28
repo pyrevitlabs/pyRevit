@@ -211,7 +211,8 @@ def update_repo(repo_info):
 
     except libgit.PyRevitGitConflictError as conflict_err:
         logger.warning("%s", conflict_err.msg)
-        raise
+        _remember_credential_host(repo_info, fetch_url)
+        raise conflict_err
 
     except Exception as update_err:
         logger.debug("Failed updating repo: %s | %s", repo_info, update_err)

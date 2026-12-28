@@ -843,7 +843,9 @@ namespace pyRevitLabs.PyRevit {
             if (clone.IsRepoDeploy) {
 
                 var res = GitInstaller.ForcedUpdate(clone.ClonePath, credentials);
-                if (res <= UpdateStatus.Conflicts)
+                if (res == UpdateStatus.Conflicts)
+                    throw GitInstaller.ConflictingCommits(clone.ClonePath);
+                if (res == UpdateStatus.Error)
                     throw new PyRevitException(string.Format("Error updating clone \"{0}\"", clone.Name));
 
                 if (!skipBin)

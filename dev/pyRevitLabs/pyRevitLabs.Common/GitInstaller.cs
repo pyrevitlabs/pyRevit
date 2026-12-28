@@ -249,13 +249,15 @@ namespace pyRevitLabs.Common {
         /// </summary>
         /// <remarks>
         /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
-        /// remote no longer has the branch. A merge that conflicts changes no file, so conflict markers never get
-        /// into them. Commits can also conflict without any of the user's own, after the branch was rewritten.
+        /// remote no longer has the branch. Commits that conflict are not merged, so conflict markers never get into
+        /// the files. That can also happen without commits of the user's own, after the branch was rewritten. The
+        /// edits are kept then too, unless one of them is to a .gitattributes file and hides the conflict from the
+        /// check before the merge.
         /// </remarks>
+        /// <returns><see cref="UpdateStatus.Conflicts"/> when the commits conflict, so nothing was merged.</returns>
         /// <exception cref="PyRevitException">
-        /// HEAD is detached, its branch tracks no remote branch, the fetch failed, the remote no longer has the
-        /// branch or the commits conflict, in which case the checked-out files are not changed, or the update
-        /// failed after that.
+        /// HEAD is detached, its branch tracks no remote branch, the fetch failed or the remote no longer has the
+        /// branch, in which case the checked-out files are not changed, or the update failed after that.
         /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
@@ -275,7 +277,7 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
                     if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
-                        throw ConflictingCommits(repoPath);
+                        return UpdateStatus.Conflicts;
 
                     // before updating, let's first
                     // forced checkout to overwrite possible local changes
@@ -300,7 +302,7 @@ namespace pyRevitLabs.Common {
                     }
                     else if (res.Status == MergeStatus.Conflicts) {
                         logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                        throw ConflictingCommits(repoPath);
+                        return UpdateStatus.Conflicts;
                     }
 
                     logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
@@ -651,7 +653,11 @@ namespace pyRevitLabs.Common {
             return entry is null ? null : repo.Lookup<Commit>(entry.Substring(0, entry.IndexOf('\t')));
         }
 
-        private static PyRevitException ConflictingCommits(string repoPath) =>
+        /// <summary>
+        /// The error for a repository that <see cref="ForcedUpdate"/> left alone because of
+        /// <see cref="UpdateStatus.Conflicts"/>. Says what the user can do.
+        /// </summary>
+        public static PyRevitException ConflictingCommits(string repoPath) =>
             new PyRevitException(string.Format(
                 "\"{0}\" was not updated: its commits and those of its remote branch conflict. "
                 + "Merge them with git, or install it again.",
