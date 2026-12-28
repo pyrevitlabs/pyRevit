@@ -21,6 +21,8 @@ A C# test project that must pass on several IronPython engines declares them in 
 
 `revit/run_dynamo.py` is a journal entry point that validates Dynamo execution in a disposable Revit process; run it with `pyrevit run <absolute-script-path> --revit=<year> --purge`, never in an open user session. Results go to `.test-results/dynamo/`.
 
+`revit/run_references.py` checks that `clr.AddReference` finds pyRevit assemblies by name in a `pyrevit run` Revit; its execution log ends with `PASSED` or `FAILED`. Run it the same way.
+
 `pipenv run test` is the single entry point and the CI equivalent. `pipenv run python -m pytest <file>` is fine for a focused debug run, but it skips strict skips, metadata validation and coverage, so a local green there does not guarantee a CI green.
 
 ## Coverage and reporting policy
