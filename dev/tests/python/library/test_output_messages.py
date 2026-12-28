@@ -455,7 +455,10 @@ class PageMessageDispatchTests(unittest.TestCase):
             gc.collect()
             self.assertIsNone(alive())
 
+    @pytest.mark.regression
     def test_a_handler_with_and_without_a_channel_runs_once(self):
+        """Two registrations of one handler ran it twice for one message (#4522)."""
+
         def refresh(message):
             pass
 
