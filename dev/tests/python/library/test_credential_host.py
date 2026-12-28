@@ -793,7 +793,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         self.assertEqual(OTHER_URL, config.url)
 
     def test_a_changed_url_says_how_to_change_the_origin(self):
-        """Saving the url does not touch the repository, which updates come from.
+        """Saving the url does not touch the repository updates come from (#4624).
 
         A name or url in the command could mean something else to a shell, and the
         name can match another extension too.
@@ -811,7 +811,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         self.assertNotIn("pyrevit extensions origin", self.saved_message)
 
     def test_the_origin_command_is_not_named_for_another_remote(self):
-        """It would change a remote that the updates don't come from."""
+        """It would change a remote that the updates don't come from (#4624)."""
         self.store(url=OTHER_URL)
 
         self.save(url=SAVED_URL, answer=True, remote="upstream")
@@ -821,7 +821,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         self.assertNotIn("pyrevit extensions origin", self.saved_message)
 
     def test_a_url_that_was_not_read_from_the_repository_is_not_named(self):
-        """The url in extension.json need not be the one the updates come from."""
+        """The url in extension.json can be another one than updates use (#4624)."""
         self.store(url=SAVED_URL)
 
         self.save(origin=None, url=OTHER_URL, answer=True)
@@ -831,7 +831,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         self.assertNotIn("pyrevit extensions origin", self.saved_message)
 
     def test_a_token_can_be_cleared_whatever_the_origin_is(self):
-        """The url field shows the origin, which can be a folder or an SSH url."""
+        """The url field shows the origin, a folder or an SSH url too (#4624)."""
         for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
             with self.subTest(origin=origin):
                 self.store()
