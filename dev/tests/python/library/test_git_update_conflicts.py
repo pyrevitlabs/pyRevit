@@ -17,7 +17,16 @@ PYREVIT_ROOT = Path(__file__).resolve().parents[4] / "pyrevitlib/pyrevit"
 
 
 class PyRevitException(Exception):
-    """Stand-in for the base class of the errors in ``coreutils.git``."""
+    """Stand-in for the base class, whose text ends with a traceback in pyRevit too."""
+
+    @property
+    def msg(self):
+        """The message alone."""
+        return self.args[0]
+
+    def __str__(self):
+        """The message and the traceback."""
+        return self.msg + " Traceback: ..."
 
 
 def _load(path, names, namespace):
@@ -123,7 +132,7 @@ class UpdateRepoTests(unittest.TestCase):
         with self.assertRaises(conflict):
             updater.update_repo(mock.MagicMock())
 
-        logger.warning.assert_called_once()
+        logger.warning.assert_called_once_with("%s", "not updated")
 
 
 if __name__ == "__main__":

@@ -200,7 +200,7 @@ def update_repo(repo_info):
         raise auth_err
 
     except libgit.PyRevitGitConflictError as conflict_err:
-        logger.warning("%s", conflict_err)
+        logger.warning("%s", conflict_err.msg)
         raise
 
     except Exception as update_err:
