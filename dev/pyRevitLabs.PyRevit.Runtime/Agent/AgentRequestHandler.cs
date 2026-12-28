@@ -288,8 +288,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// Runs a <c>run</c> request on the main thread behind the session gate. A request the host
-        /// refused before running any of it, such as <c>revit_busy</c>, is marked <c>not_run</c>
-        /// and leaves a <c>not_run</c> record so the caller can confirm that later.
+        /// refused after it arrived and before running any of it, such as <c>revit_busy</c> or
+        /// <c>engine_locked</c>, is marked <c>not_run</c> and leaves a <c>not_run</c> record so the
+        /// caller can confirm that later.
         /// </summary>
         private static JToken InvokeRunOnMainThread(AgentRunRequest request, JObject parameters) {
             try {
@@ -301,9 +302,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         AgentPermissions.CheckRun(request.Mode, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                         AgentScripting.EnsureAvailable(request.Engine, AgentHost.RevitVersion);
                         RefuseNestedCPython(request);
+                        request.Queued = true;
                     });
             }
-            catch (AgentException ex) when (ex.Details.Value<string>("outcome") == "not_run") {
+            catch (AgentException ex) when (request.MarkIfNotRun(ex)) {
                 AgentRunService.RecordNotRun(request, ex);
                 throw;
             }

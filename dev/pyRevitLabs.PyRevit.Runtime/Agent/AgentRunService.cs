@@ -283,13 +283,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static void RequireCaller(CancellationToken callerGone) {
             if (callerGone.IsCancellationRequested)
-                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+                throw AgentException.NotRun("The caller disconnected before the run started.");
         }
 
         /// <summary>
         /// Repeats the checks a request passed before Revit asked the user something, since the config,
-        /// an administrator pin, the session and the caller can all change during a prompt. Main
-        /// thread only.
+        /// an administrator pin, the session and the caller can all change during a prompt. It is
+        /// also a run's first gate, then with no caller to check. Main thread only.
         /// </summary>
         /// <returns>The policy in force.</returns>
         /// <exception cref="AgentException">
@@ -340,6 +340,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     RequireCaller(request.CallerGone);
                     return AgentApproval.ConfirmReckless(app.MainWindowHandle);
                 });
+            request.Admitted = true;
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);

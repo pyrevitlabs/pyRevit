@@ -137,10 +137,11 @@ use `req-` and twelve hex digits as the JSON-RPC `id`), and a failure says what 
 | `outcome` | Meaning | What to do |
 |---|---|---|
 | `not_sent` | The request never reached the host: nobody was listening, another client held the pipe, or the pipe belongs to another process. | Send it again. |
-| `not_run` | The host refused the request before running any of it and discarded it. It is removed from the queue and never runs later. | Send it again once Revit is idle. |
+| `not_run` | The host refused the request before running any of it and discarded it. It is removed from the queue and never runs later. | Send it again once Revit is idle, or, for an error type other than `revit_busy`, once what the message names has changed. |
 | `unknown` | The request was sent and the answer was lost (the connection broke or closed, or the client stopped waiting), or the host stopped waiting for a run stuck past its time limit (`run_hung`). It may have run, may still be running or waiting to run, or may never run. | Look it up by request id before sending it again. |
 
-Every `revit_busy` the host raises is a `not_run`. For a `run` request the host also leaves a
+Every `revit_busy` the host raises is a `not_run`, and so is every refusal of a `run` that was
+queued, such as `engine_locked` or `session_inactive` when Revit picks it up. For such a `run` the host also leaves a
 run folder with `status` and `decision` `not_run`, and returns its `run_id` and `run_dir` in the
 error's `data`. Without it a refused request would leave no trace. A run that did start records
 the request id in `request.json` and `response.json` (`request_id`), so a request can be found
@@ -166,7 +167,8 @@ the property's schema lists `null`, which only `revit` does. An `invalid_params`
 
 A missing record does not prove that resending is safe. A request waits to start for
 `start_timeout_s` (30 seconds by default, up to an hour for a client that sets it on the pipe) and
-leaves no record until it starts or is refused, so it may still run. Look the request up again
+leaves no record until it starts or is refused, so it may still run. A `run` refused for its session,
+policy or engine as soon as it arrives is answered at once and leaves no record. Look the request up again
 after that wait has passed, and send it again only if there is still no record.
 
 ## <span id="reference"></span>Where the other topics are

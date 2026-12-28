@@ -18,6 +18,28 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             return parameters;
         }
 
+        /// <summary>Regression for #4517: a run refused while queued left no record for a caller that was gone.</summary>
+        [Theory]
+        [Trait("Purpose", "Regression")]
+        [InlineData(false, false, null, null)]
+        [InlineData(true, false, null, "not_run")]
+        [InlineData(true, false, "unknown", "unknown")]
+        [InlineData(true, true, null, null)]
+        [InlineData(false, false, "not_run", "not_run")]
+        public void ARefusalSaysNotRunOnlyBetweenArrivalAndTheStart(bool queued, bool admitted, string outcome, string expected) {
+            var request = AgentRunRequest.FromJson(Run());
+            request.Queued = queued;
+            request.Admitted = admitted;
+            var refusal = new AgentException("engine_locked", "Locked.");
+            if (outcome != null)
+                refusal.Details["outcome"] = outcome;
+
+            Assert.Equal(expected == "not_run", request.MarkIfNotRun(refusal));
+
+            Assert.Equal(expected, refusal.Details.Value<string>("outcome"));
+            Assert.Equal("engine_locked", refusal.Code);
+        }
+
         [Fact]
         public void AnEnginePinnedAfterTheRequestArrivedRefusesTheOtherEngine() {
             var pinned = AgentRunRequest.FromJson(Run());
