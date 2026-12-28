@@ -264,14 +264,15 @@ namespace pyRevitLabs.Common {
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
                             repoPath));
 
-                    var fetchOpts = new FetchOptions { Prune = true };
+                    var fetchOpts = new FetchOptions();
 
                     // add username and password to clone options, if provided by user
                     if (creds is GitInstallerCredentials && creds.IsValid())
                         fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
-                    RequireTrackedTip(repo.Head, repoPath);
+                    if (!HasFetchedUpstream(repo))
+                        throw MissingRemoteBranch(repo.Head, repoPath);
 
                     // before updating, let's first
                     // forced checkout to overwrite possible local changes
@@ -343,7 +344,7 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
 
                     var branch = repo.Branches[head.FriendlyName];
-                    var trackedTip = RequireTrackedTip(branch, repoPath);
+                    var trackedTip = branch.TrackedBranch?.Tip ?? throw MissingRemoteBranch(head, repoPath);
                     var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
                     return new UpdateCheckResult(
                         branch.FriendlyName,
@@ -624,9 +625,18 @@ namespace pyRevitLabs.Common {
             return remote != null;
         }
 
-        private static Commit RequireTrackedTip(Branch branch, string repoPath) =>
-            branch.TrackedBranch?.Tip
-            ?? throw new PyRevitException(string.Format(
+        /// <summary>
+        /// Whether the last fetch found the remote branch that HEAD tracks. Reads FETCH_HEAD, which is also where
+        /// <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from.
+        /// </summary>
+        private static bool HasFetchedUpstream(Repository repo) {
+            var fetchHead = Path.Combine(repo.Info.Path, "FETCH_HEAD");
+            return File.Exists(fetchHead)
+                   && File.ReadLines(fetchHead).Any(line => !line.Contains("\tnot-for-merge\t"));
+        }
+
+        private static PyRevitException MissingRemoteBranch(Branch branch, string repoPath) =>
+            new PyRevitException(string.Format(
                 "The remote branch \"{0}\" of \"{1}\" no longer exists.",
                 branch.UpstreamBranchCanonicalName, repoPath));
 

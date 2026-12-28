@@ -423,6 +423,23 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
         }
 
+        /// <summary>
+        /// An update keeps a tag that exists only in the clone, also when the clone fetches the tags of the remote.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_KeepsALocalTag() {
+            using (var clone = new Repository(clonePath)) {
+                clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs.Add("+refs/tags/*:refs/tags/*"));
+                clone.ApplyTag("mine");
+            }
+            CommitToUpstream("second");
+
+            GitInstaller.ForcedUpdate(clonePath, null);
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Tags["mine"], Is.Not.Null);
+        }
+
         /// <summary>An update that reaches the remote discards local edits, also when there is nothing new.</summary>
         [TestCase(true)]
         [TestCase(false)]
