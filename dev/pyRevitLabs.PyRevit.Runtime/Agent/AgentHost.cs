@@ -297,7 +297,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Revit session too, takes effect only once the user confirms it in a prompt this call shows.
         /// Important: the prompts come after the pipe starts and the instance file is written, so
         /// clients can find a Revit that waits for an answer; <c>user</c> is in force meanwhile. The
-        /// administrator's pins are applied again afterwards, since one may arrive during a prompt.
+        /// config is read again after each, so a stricter value set during a prompt still counts.
         /// An administrator pin of <c>user</c> also applies between loads, on the next agent
         /// request (see <see cref="ApplyAdminStartPins"/>).
         /// The agent panel is registered here on the first load, even when the host is disabled:
@@ -362,8 +362,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (started)
                 logger.Info("pyRevit agent host listening on pipe '{0}'", PipeName);
             AgentSessions.Configure(uiApp, ReadSessionStart());
-            AgentRecorder.Configure(ReadRecordingStart());
-            ApplyAdminStartPins();
+            RefreshConfigIfChanged();
+            if (IsEnabled())
+                AgentRecorder.Configure(ReadRecordingStart());
+            RefreshConfigIfChanged();
+            if (!IsEnabled()) {
+                Stop();
+                return;
+            }
+            if (ReadSessionStart() == AgentSessions.StartUser)
+                AgentSessions.Tracker.TightenStartModeToUser(DateTime.UtcNow);
+            if (ReadRecordingStart() == AgentRecorder.StartUser)
+                AgentRecorder.Consent.TightenStartModeToUser();
             StateChanged?.Invoke();
         }
 

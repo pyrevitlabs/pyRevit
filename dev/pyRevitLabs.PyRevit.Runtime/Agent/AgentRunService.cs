@@ -281,6 +281,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static bool runInProgress;
 
+        private static void RequireCaller(AgentRunRequest request) {
+            if (request.CallerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+        }
+
+        /// <summary>
+        /// Repeats the checks a run passed before Revit asked the user to confirm a setting, since the
+        /// config, an administrator pin, the session and the caller can all change during the prompt.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: both settings are read, so a stricter value is recorded, before any check can
+        /// throw; see <see cref="AgentSettingInForce{T}"/>.
+        /// </remarks>
+        private static void RequireStillAllowed(AgentRunRequest request) {
+            AgentHost.RefreshConfigIfChanged();
+            var policy = policyInForce.Tighten(ReadPolicy());
+            RecklessInForce();
+            RequireCaller(request);
+            AgentRequestHandler.RequireEnabled();
+            AgentHost.ApplyAdminStartPins();
+            AgentSessions.CheckOnArrival();
+            AgentRunRequest.RequireEngineAllowed(request.Engine);
+            AgentPermissions.CheckRun(request.Mode, policy, ReadOnlySetByAdministrator());
+        }
+
         private static JToken ExecuteRun(UIApplication app, Document doc, AgentRunRequest request) {
             var timings = new AgentRunTimings((Stopwatch.GetTimestamp() - request.ReceivedTimestamp) * 1000.0 / Stopwatch.Frequency);
             var uidoc = AgentDocuments.ActiveUIDocumentFor(app, doc);
@@ -293,30 +318,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             AgentHost.RefreshConfigIfChanged();
             var askedToLoosen = false;
-            var policyAtStart = request.Mode == AgentRunMode.Modify
-                ? policyInForce.Start(ReadPolicy(),
-                    (inForce, configured) => {
-                        askedToLoosen = true;
-                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
-                    })
-                : policyInForce.Tighten(ReadPolicy());
-            AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
-            var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
-                (inForce, configured) => {
-                    askedToLoosen = true;
-                    return AgentApproval.ConfirmReckless(app.MainWindowHandle);
-                });
-            if (askedToLoosen) {
-                if (request.CallerGone.IsCancellationRequested)
-                    throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
-                AgentHost.RefreshConfigIfChanged();
-                policyAtStart = policyInForce.Tighten(ReadPolicy());
-                reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
-                AgentRequestHandler.RequireEnabled();
-                AgentSessions.CheckOnArrival();
-                AgentRunRequest.RequireEngineAllowed(request.Engine);
-                AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
+            bool Ask(Func<bool> confirm) {
+                RequireCaller(request);
+                askedToLoosen = true;
+                return confirm();
             }
+            if (request.Mode == AgentRunMode.Modify)
+                policyInForce.Start(ReadPolicy(),
+                    (inForce, configured) => Ask(() => AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured)));
+            if (askedToLoosen)
+                RequireStillAllowed(request);
+            AgentPermissions.CheckRun(request.Mode, policyInForce.Tighten(ReadPolicy()), ReadOnlySetByAdministrator());
+            askedToLoosen = false;
+            recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
+                (inForce, configured) => Ask(() => AgentApproval.ConfirmReckless(app.MainWindowHandle)));
+            if (askedToLoosen)
+                RequireStillAllowed(request);
+            var policyAtStart = policyInForce.Tighten(ReadPolicy());
+            var reckless = RecklessInForce();
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
