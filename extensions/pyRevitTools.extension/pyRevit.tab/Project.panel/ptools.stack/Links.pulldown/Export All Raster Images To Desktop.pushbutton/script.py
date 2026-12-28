@@ -52,8 +52,8 @@ def size_tagged_name(file_name, size_label):
     return "{}.{}.{}".format(to_ascii_name(stem), size_label, extension)
 
 
-def unique_png_name(image_type, used_names):
-    """Return a PNG file name no other image type of this run has taken.
+def unique_png_name(image_type, folder, used_names):
+    """Return a PNG file name that neither the folder nor this run has taken.
 
     Pages of one PDF share their source file name, so they carry the page number.
     """
@@ -62,7 +62,7 @@ def unique_png_name(image_type, used_names):
         stem = "{}_p{}".format(stem, image_type.PageNumber)
     name = stem + ".png"
     counter = 2
-    while name.lower() in used_names:
+    while name.lower() in used_names or op.exists(op.join(folder, name)):
         name = "{}_{}.png".format(stem, counter)
         counter += 1
     used_names.add(name.lower())
@@ -74,7 +74,7 @@ def export_image(image_type, folder, used_names):
 
     Returns the file name and the file size label.
     """
-    file_name = unique_png_name(image_type, used_names)
+    file_name = unique_png_name(image_type, folder, used_names)
     file_path = op.join(folder, file_name)
     image_type.GetImage().Save(file_path, ImageFormat.Png)
     size_label = format_file_size(op.getsize(file_path))

@@ -57,14 +57,12 @@ The slider range is a guess from the current value, from zero to three times the
 
 ## Toolbar
 
-The buttons at the bottom of the panel, from left to right:
+The buttons at the bottom of the panel, from left to right. The two show/hide buttons have a border while their option is on.
 
-- **Shuffle parameter values** sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. Use it to check that the family holds together over a range of values.
+- **Shuffle parameter values** sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. It leaves locked parameters as they are. Use it to check that the family holds together over a range of values.
 - **Delete all unused parameters** removes, after you confirm, every parameter of the family that does not label a dimension, is not in a formula, is not driven by one, is not associated with another parameter and is not built-in. FamSlide cannot see every use of a parameter, so check the list of parameters before you save the family.
 - **Show only editable parameters** hides the rows that cannot be changed directly. Click it again to show all rows.
 - **Show/hide labels** hides or shows the labels under the names.
-
-The two show/hide buttons have a border while their option is on.
 - **Save preset** stores the current values of the parameters that can be changed directly, for this family, while the panel is open.
 - **Restore preset** sets those parameters back to the stored values, after you confirm. FamSlide stores a preset for each family when it first shows that family, so **Restore preset** also takes you back to the values the family had then.
 

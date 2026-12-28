@@ -54,9 +54,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _runtime = new WeakReference<ScriptRuntime>(runtime);
             _uiApp = runtime.UIApp;
             _debugMode = runtime.ScriptRuntimeConfigs?.DebugMode ?? false;
-            _title = runtime.ScriptData?.CommandName;
+            _title = TitleOf(runtime);
             _outputId = runtime.ScriptData?.CommandUniqueId;
         }
+
+        private static string TitleOf(ScriptRuntime runtime) =>
+            ScriptOutputUi.MayCreateOutputUi && runtime.ScriptData != null
+                ? runtime.CommandTitle
+                : runtime.ScriptData?.CommandName;
 
         /// <summary>Get the shared session output, creating it on first use.</summary>
         public static ScriptOutput GetDefault(UIApplication uiApp = null, bool debugMode = false) {
@@ -161,7 +166,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var isStartupRuntime = IsStartupRuntime(runtime);
             output.Configure(
                 runtime.UIApp,
-                isStartupRuntime ? null : runtime.ScriptData?.CommandName,
+                isStartupRuntime ? null : TitleOf(runtime),
                 runtime.ScriptData?.CommandUniqueId,
                 string.Format(
                     "{0}:{1}:{2}",
