@@ -23,7 +23,7 @@ _HELPER_NAMES = (
     "_exception_text",
     "_inner_messages",
     "_with_inner_messages",
-    "_inner_is_python_context",
+    "_is_raised_by_python",
     "get_exception_message",
 )
 _HELPER_CONSTANTS = (
@@ -78,9 +78,34 @@ class _DotNetException(Exception):
 
 
 class _PythonWithClr(Exception):
+    """The built-in exception IronPython hands out for a .NET one."""
+
+    __module__ = "builtins"
+
     def __init__(self, clr_exception, text):
         Exception.__init__(self, text)
         self.clsException = clr_exception
+
+
+class _ScriptError(Exception):
+    """An exception class defined in a script."""
+
+
+class _IronPythonException(_DotNetException):
+    def GetType(self):
+        return _DotNetType("ValueErrorException", "IronPython.Runtime.Exceptions")
+
+
+def _raised_while_handling(context, ex, clr_exception):
+    clr_exception.InnerException = context.clsException
+    ex.clsException = clr_exception
+    ex.__context__ = context
+    return ex
+
+
+def _raised_again(ex):
+    ex.__context__ = ex
+    return ex
 
 
 def _chain(*messages):
@@ -224,29 +249,50 @@ class GetExceptionMessageTests(unittest.TestCase):
             "wrapper text | Inner: inn" + chr(233) + "r",
         )
 
-    def test_python_context_is_not_reported_as_an_inner_message(self):
-        class _IronPythonRuntimeError(_DotNetException):
-            def GetType(self):
-                return _DotNetType("RuntimeException", "IronPython.Runtime.Exceptions")
-
-        caught_in_python = _DotNetException()
-        caught_in_python.Data = _Data(
+    def _handled_key_error(self):
+        context = KeyError("L1")
+        context.clsException = _DotNetException()
+        context.clsException.Message = "L1"
+        context.clsException.Data = _Data(
             "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
         )
-        for inner in (caught_in_python, _IronPythonRuntimeError()):
-            clr_exception = _DotNetException()
-            clr_exception.InnerException = inner
-            ex = _PythonWithClr(clr_exception, "Pick a level first")
-            ex.__context__ = KeyError("L1")
-            self.assertEqual(self.get_exception_message(ex), "Pick a level first")
+        return context
 
-    def test_dotnet_inner_message_is_kept_when_there_is_a_python_context(self):
-        clr_exception = _chain("Failed", "Printer not found")
-        ex = _PythonWithClr(clr_exception, "Failed")
-        ex.__context__ = KeyError("L1")
-        self.assertEqual(
-            self.get_exception_message(ex), "Failed | Inner: Printer not found"
+    def test_python_context_is_not_reported_as_an_inner_message(self):
+        for ex, clr_exception in (
+            (_ScriptError("Pick a level first"), _DotNetException()),
+            (ValueError("Pick a level first"), _IronPythonException()),
+            (NotImplementedError("Pick a level first"), _DotNetException()),
+        ):
+            with self.subTest(ex=ex):
+                _raised_while_handling(self._handled_key_error(), ex, clr_exception)
+                self.assertEqual(self.get_exception_message(ex), "Pick a level first")
+
+    def test_python_context_is_not_reported_when_raised_again(self):
+        for ex, clr_exception in (
+            (_ScriptError("Pick a level first"), _DotNetException()),
+            (ValueError("Pick a level first"), _IronPythonException()),
+        ):
+            with self.subTest(ex=ex):
+                _raised_while_handling(self._handled_key_error(), ex, clr_exception)
+                self.assertEqual(
+                    self.get_exception_message(_raised_again(ex)), "Pick a level first"
+                )
+
+    def test_inner_message_is_kept_when_a_dotnet_exception_is_raised_again(self):
+        caught_before = _DotNetException()
+        caught_before.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
         )
+        for inner in (_DotNetException(), caught_before, _IronPythonException()):
+            with self.subTest(inner=inner):
+                clr_exception = _DotNetException()
+                clr_exception.InnerException = inner
+                ex = _raised_again(_PythonWithClr(clr_exception, "Could not load"))
+                self.assertEqual(
+                    self.get_exception_message(ex),
+                    "Could not load | Inner: Printer not found",
+                )
 
     def test_python_message_inside_a_dotnet_wrapper_is_kept(self):
         inner = _DotNetException()
@@ -259,6 +305,18 @@ class GetExceptionMessageTests(unittest.TestCase):
         self.assertEqual(
             self.get_exception_message(_PythonWithClr(clr_exception, "Wrapper")),
             "Wrapper | Inner: Pick a level first",
+        )
+
+    def test_dotnet_inner_message_is_kept_on_ironpython_2(self):
+        class IronPython2Error(_PythonWithClr):
+            __module__ = "exceptions"
+
+        ex = IronPython2Error(
+            _chain("Could not load", "Printer not found"), "Could not load"
+        )
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Could not load | Inner: Printer not found",
         )
 
     def test_integer_key_error_keeps_the_key(self):
@@ -493,6 +551,7 @@ class GetExceptionMessageTests(unittest.TestCase):
 
     def test_python_exception_with_gettype_and_no_message_returns_str(self):
         class IronPythonStyle(Exception):
+            __module__ = "builtins"
             clsException = None
 
             def GetType(self):

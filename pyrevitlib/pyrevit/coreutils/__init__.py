@@ -327,13 +327,13 @@ def _with_inner_messages(message, dotnet_exception):
     return message
 
 
-def _inner_is_python_context(ex, clr_exception):
+def _is_raised_by_python(ex, clr_exception):
     try:
-        if ex.__context__ is None:
-            return False
-        inner = clr_exception.InnerException
-        names = [inner.GetType().FullName] + [str(key) for key in inner.Data.Keys]
-        return any(name.startswith("IronPython.") for name in names)
+        return (
+            type(ex).__module__ not in ("builtins", "exceptions")
+            or clr_exception.GetType().FullName.startswith("IronPython.")
+            or clr_exception.InnerException is ex.__context__.clsException
+        )
     except Exception:
         return False
 
@@ -367,11 +367,13 @@ def get_exception_message(ex):
     a call or a marker is kept.
 
     Note:
-        IronPython 3 also stores the exception that was being handled
-        (``__context__`` or ``__cause__``) as ``InnerException``. It is left
-        out, as on the other engines, also when it is a .NET exception. It can
-        still show for a Python exception that is caught as
-        ``System.Exception`` or that a .NET exception wraps.
+        IronPython 3 also stores the exception that was being handled as
+        ``InnerException`` of a Python exception raised by a script. As on the
+        other engines, that text is left out, also when it comes from .NET.
+        It can still show when the Python exception is caught as
+        ``System.Exception``, when a .NET exception wraps it, or when it is a
+        built-in with a plain .NET type, such as ``KeyError``, that was raised
+        again or raised ``from`` another exception.
     """
     if _is_dotnet_exception(ex):
         message = _dotnet_message(ex)
@@ -386,7 +388,7 @@ def get_exception_message(ex):
         return message
     if not message and text:
         message = _dotnet_message(clr_exception)
-    if _inner_is_python_context(ex, clr_exception):
+    if _is_raised_by_python(ex, clr_exception):
         return message
     return _with_inner_messages(message, clr_exception)
 
