@@ -542,6 +542,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private void OnDocumentClosing(object sender, DocumentClosingEventArgs e) {
+            others.FirstOrDefault(other => AgentDocuments.IsSame(other.Document, e.Document))?.RememberTitle();
             if (WasOpenAtStart(e.Document))
                 Block(e, e.Document, "close");
         }
@@ -622,6 +623,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly bool modifiableAtStart;
         private bool openedFromDisk;
         private bool rolledBack;
+        private string lastTitle;
         private TransactionGroup group;
         private AgentRollbackMarker marker;
 
@@ -638,13 +640,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Document = document;
             OpenedDuringRun = openedDuringRun;
             this.openedFromDisk = openedFromDisk;
-            Title = document.Title;
+            lastTitle = document.Title;
             modifiableAtStart = document.IsModifiable;
         }
 
         public Document Document { get; }
         public bool OpenedDuringRun { get; private set; }
-        public string Title { get; }
+
+        /// <summary>
+        /// The title of the document, or for a closed one the title <see cref="RememberTitle"/> kept.
+        /// </summary>
+        /// <remarks>
+        /// Read only when it is needed, because Revit renames a detached model after its
+        /// <c>DocumentOpened</c> event.
+        /// </remarks>
+        public string Title => Document.IsValidObject ? Document.Title : lastTitle;
+
         public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
 
         /// <summary>
@@ -675,8 +686,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public bool ChangesReverted => rolledBack || (openedFromDisk && !Document.IsValidObject);
 
         /// <summary>
-        /// Counts a document the guard didn't know before as opened from a file, and moves its
-        /// changes so far to <see cref="ChangesOnOpen"/>.
+        /// Counts the document as opened from a file, and moves what changed in it until now to
+        /// <see cref="ChangesOnOpen"/>.
         /// </summary>
         /// <remarks>
         /// Invariant: does nothing for a document that was open at the start or was marked before,
@@ -690,6 +701,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             ChangesOnOpen = Changes;
             Changes = new AgentChangeSet();
         }
+
+        /// <summary>
+        /// Keeps the title for the time after the document is closed.
+        /// </summary>
+        public void RememberTitle() => lastTitle = Title;
 
         /// <summary>
         /// Opens a group when the document can take one; a read-only document or one with a
@@ -788,6 +804,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public void Dispose() {
             try {
+                RememberTitle();
                 RollBack();
             }
             catch (Exception) {
