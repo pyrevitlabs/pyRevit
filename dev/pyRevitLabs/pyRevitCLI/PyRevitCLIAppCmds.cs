@@ -56,20 +56,20 @@ namespace pyRevitCLI {
             PyRevitCloneLocation.IsInside(GetProcessPath(), clone.ClonePath);
 
         internal static void
-        ClearCaches(bool allCaches, string revitYear, TargetCacheType cachetype) {
+        ClearCaches(bool allCaches, string revitYear, TargetCacheType cachetype, bool force) {
             switch (cachetype) {
                 case TargetCacheType.PyRevitCache:
                     if (allCaches)
-                        PyRevitCaches.ClearAllCaches();
+                        PyRevitCaches.ClearAllCaches(force);
                     else
-                        PyRevitCaches.ClearCache(PyRevitCLIArguments.RevitYear(revitYear));
+                        PyRevitCaches.ClearCache(PyRevitCLIArguments.RevitYear(revitYear), force);
                     break;
 
                 case TargetCacheType.BIM360Cache:
                     if (allCaches)
-                        RevitCaches.ClearAllCaches(RevitCacheType.BIM360Cache);
+                        RevitCaches.ClearAllCaches(RevitCacheType.BIM360Cache, force);
                     else
-                        RevitCaches.ClearCache(PyRevitCLIArguments.RevitYear(revitYear), RevitCacheType.BIM360Cache);
+                        RevitCaches.ClearCache(PyRevitCLIArguments.RevitYear(revitYear), RevitCacheType.BIM360Cache, force);
                     break;
             }
         }

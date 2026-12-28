@@ -744,14 +744,16 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.BIM360Cache
+                        cachetype: TargetCacheType.BIM360Cache,
+                        force: arguments["--force"].IsTrue
                         );
 
                 else if (all("clear"))
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.PyRevitCache
+                        cachetype: TargetCacheType.PyRevitCache,
+                        force: arguments["--force"].IsTrue
                         );
             }
 

@@ -353,7 +353,8 @@ namespace pyRevitCLI {
                 case PyRevitCLICommandType.Caches:
                     return BuildHelp(
                         new List<string>() { "caches" },
-                        header: "Manage pyRevit caches",
+                        header: "Manage pyRevit caches\n"
+                                + "Clearing refuses while Revit is running for an affected year, unless --force is given.",
                         commands: new Dictionary<string, string>() {
                             { "clear",                  "Clear existing pyRevit caches" },
                         },
@@ -361,6 +362,7 @@ namespace pyRevitCLI {
                             { "bim360",                 "Clear the BIM360 caches instead of the pyRevit caches" },
                             { "--all",                  "All Revit version caches" },
                             { "<revit_year>",           "Caches for specific Revit version year e.g. " + RevitProductData.MinimumSupportedProductYear },
+                            { "--force",                "End the running Revit processes of the affected years without saving, then clear" },
                         });
 
                 case PyRevitCLICommandType.Config:
