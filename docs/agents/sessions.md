@@ -7,11 +7,19 @@ Open it with **pyRevit → Agent Panel**. The button is hidden while the agent h
 disabled. Revit shows the panel only while a document is open, so the button is unavailable until you
 open one.
 
+The top of the panel shows the session state, the buttons that act on the session, and what
+needs you: a request for a session or a recording, why a session is paused, what a waiting
+request is held up by (the approval prompt or a Revit dialog), and **Stop recording** while a
+recording runs. **Details** shows the session's documents, **Record**, the policy, the MCP
+client that called last, the last request and what a session allows. Below are the
+[terminal](#terminal) buttons and the activity and changes tabs.
+
 - **Start** starts a session on the documents ticked under *Documents agents may work in*.
-  The active document is ticked until you tick another. Documents with no window, such as a
+  The list shows while more than one document is open, and under **Details**. The active
+  document is ticked until you tick another. Documents with no window, such as a
   family an agent opened, aren't offered. Only a click in the panel starts or resumes a session.
   Agents and the CLI can only ask for one, pause it, or end it.
-- *In the session* lists the session's documents. **Remove** takes one out while another
+- *In the session*, under **Details**, lists the session's documents. **Remove** takes one out while another
   remains; documents an agent opened are marked and have **Close** instead, which closes the
   document without saving. *Other open documents* lists the rest, each with **Add**. The
   session keeps its id and state, and the agent's next response reports a document that joined
@@ -60,13 +68,12 @@ names an active document outside the session without its view, selection or leve
 documents by their keys; only `show_elements` and `capture_view` need the
 document to be active, and get `wrong_document` until the user switches to it.
 
-**Record** starts a [recording](records.md#recorder) and **Stop recording** ends it, with or without a
+**Record**, under **Details**, starts a [recording](records.md#recorder) and **Stop recording** ends it, with or without a
 session. A start the CLI or an agent asked for shows as a request with its reason and limits,
 to record or decline. A recording carries on when the panel is closed, and stops by itself at
 its time limit.
 
-The panel also shows the policy, the MCP client that called last, the last request, and what a
-waiting request is held up by (the approval prompt or a Revit dialog). Its activity log lists
+The activity log lists
 the latest 200 requests of this Revit session, grouped by session: title and reason, outcome,
 changes by category, elements to click and select, for runs the script, output, exported
 files, errors and engine, and for captures a thumbnail of the image, which opens in the
@@ -92,6 +99,42 @@ A document stays listed after it leaves the session, until it is closed. Dry run
 runs that were rolled back, and changes that reloading the latest central model brings in,
 aren't listed. The list
 lives in memory and is lost when Revit closes.
+
+## Terminal
+
+The panel can run a command-line agent beside the model. **PowerShell** starts Windows
+PowerShell in the panel. Each entry of [`terminal_commands`](configuration.md) adds a button
+that starts PowerShell and runs that command, such as your coding agent's CLI. Nothing starts
+until you click a button. Install the CLI and sign in to it as in any terminal: pyRevit stores
+no credentials, and the command gets Revit's environment, including its `PATH`.
+
+The terminal itself gives no access to the model. An agent in it reaches Revit through the
+[pyRevit MCP server](get-started.md) or `pyrevit agent`, under the same session and policy
+as any other client.
+
+- The command starts in the folder that [`terminal_folder`](configuration.md) names, so the
+  agent's project files, such as its instructions, can live there.
+- To keep instructions, scripts and notes apart for each kind of work, such as a project, a client
+  or a family category, name more folders in [`terminal_folders`](configuration.md). The panel then
+  shows them under **Start in**, after **Default**. Your choice applies to every button and stands
+  until Revit closes. pyRevit doesn't pick a folder from the active document.
+- These folders apply only to this terminal. An agent you run outside Revit uses the folder you
+  start it in.
+- A folder you configured that doesn't exist is reported, not created, so an agent doesn't start
+  in an empty folder without its instructions.
+- While a terminal is open, the activity and changes tabs collapse to the last request and
+  the counts of what agents changed. **Activity and changes** opens them.
+- Hiding the panel leaves the command running. It also pauses a session you started, so the
+  agent's requests are refused until you resume it.
+- **Close terminal** ends the command and everything it started, and so does closing Revit.
+- Keys reach the terminal while it has the focus. Ctrl+C copies a selection and otherwise
+  interrupts, and Ctrl+V pastes.
+- It needs Windows 10 version 1809 or later and the WebView2 runtime.
+
+[`terminal`](configuration.md) turns it off, and an administrator can
+[pin](../teams/agent-admin-lock.md) it.
+
+## Requests without a session
 
 Model requests are refused with these error types. `ping`, `lookup_revit_api` and the
 session requests always pass.

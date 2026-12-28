@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Principal;
 using System.Security.AccessControl;
 using pyRevitLabs.Common;
@@ -367,6 +368,7 @@ namespace pyRevitLabs.PyRevit {
                 case PyRevitConsts.ConfigsAgentRecklessKey: return admin.Reckless;
                 case PyRevitConsts.ConfigsAgentSessionStartKey: return admin.SessionStart;
                 case PyRevitConsts.ConfigsAgentRecordingStartKey: return admin.RecordingStart;
+                case PyRevitConsts.ConfigsAgentTerminalKey: return admin.Terminal;
                 default: return null;
             }
         }
@@ -561,7 +563,8 @@ namespace pyRevitLabs.PyRevit {
                 && key != PyRevitConsts.ConfigsAgentUserSkillsEnabledKey
                 && key != PyRevitConsts.ConfigsAgentRecklessKey
                 && key != PyRevitConsts.ConfigsAgentSessionStartKey
-                && key != PyRevitConsts.ConfigsAgentRecordingStartKey)
+                && key != PyRevitConsts.ConfigsAgentRecordingStartKey
+                && key != PyRevitConsts.ConfigsAgentTerminalKey)
                 throw new PyRevitException($"\"{key}\" is not a lockable agent setting");
         }
 
@@ -641,6 +644,112 @@ namespace pyRevitLabs.PyRevit {
 
             IConfigurationService cfg = GetConfigFile();
             cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentEnabledKey, state);
+        }
+
+        /// <summary>
+        /// Whether the agent panel offers a terminal, enabled by default.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: a value pinned by an administrator wins over the user config. A malformed
+        /// pin reads as <c>false</c>.
+        /// </remarks>
+        public static bool GetAgentTerminalEnabled() {
+            var admin = AgentAdminPolicy.Current.Terminal;
+            if (admin != null)
+                return ParseAdminFlag(admin);
+
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.GetSectionKeyValueOrDefault(
+                PyRevitConsts.ConfigsAgentSection,
+                PyRevitConsts.ConfigsAgentTerminalKey,
+                PyRevitConsts.ConfigsAgentTerminalDefault);
+        }
+
+        /// <exception cref="PyRevitSettingManagedException">An administrator pinned <c>terminal</c>.</exception>
+        public static void SetAgentTerminalEnabled(bool state) {
+            if (IsAgentKeyManaged(PyRevitConsts.ConfigsAgentTerminalKey))
+                throw new PyRevitSettingManagedException(PyRevitConsts.ConfigsAgentTerminalKey);
+
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentTerminalKey, state);
+        }
+
+        /// <summary>
+        /// The commands the agent panel's terminal offers besides a plain shell, as label and
+        /// command. An unreadable value reads as none.
+        /// </summary>
+        public static Dictionary<string, string> GetAgentTerminalCommands() {
+            return GetAgentTerminalEntries(PyRevitConsts.ConfigsAgentTerminalCommandsKey);
+        }
+
+        /// <summary>Persists the commands the agent panel's terminal offers.</summary>
+        public static void SetAgentTerminalCommands(IDictionary<string, string> commands) {
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(
+                PyRevitConsts.ConfigsAgentSection,
+                PyRevitConsts.ConfigsAgentTerminalCommandsKey,
+                new Dictionary<string, string>(commands));
+        }
+
+        /// <summary>
+        /// The folder the agent panel's terminal starts in: the configured one with environment
+        /// variables expanded, or <c>terminal</c> in <see cref="PyRevitLabsConsts.AgentPath"/>.
+        /// </summary>
+        public static string GetAgentTerminalFolder() {
+            var configured = GetAgentTerminalFolderSetting();
+            return string.IsNullOrWhiteSpace(configured)
+                ? Path.Combine(PyRevitLabsConsts.AgentPath, PyRevitConsts.ConfigsAgentTerminalFolderName)
+                : Environment.ExpandEnvironmentVariables(configured.Trim());
+        }
+
+        /// <summary>The terminal folder as the user wrote it, empty for the default one.</summary>
+        public static string GetAgentTerminalFolderSetting() {
+            IConfigurationService cfg = GetConfigFile();
+            return cfg.GetSectionKeyValueOrDefault(
+                PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentTerminalFolderKey, string.Empty);
+        }
+
+        /// <summary>Persists the terminal folder; an empty value selects the default one.</summary>
+        public static void SetAgentTerminalFolder(string folder) {
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(
+                PyRevitConsts.ConfigsAgentSection, PyRevitConsts.ConfigsAgentTerminalFolderKey, folder ?? string.Empty);
+        }
+
+        /// <summary>
+        /// The other folders the agent panel's terminal can start in, as name and path with
+        /// environment variables expanded. An unreadable value reads as none.
+        /// </summary>
+        public static Dictionary<string, string> GetAgentTerminalFolders() {
+            return GetAgentTerminalFoldersSetting().ToDictionary(
+                entry => entry.Key,
+                entry => Environment.ExpandEnvironmentVariables((entry.Value ?? string.Empty).Trim()));
+        }
+
+        /// <summary>The other terminal folders as the user wrote them.</summary>
+        public static Dictionary<string, string> GetAgentTerminalFoldersSetting() {
+            return GetAgentTerminalEntries(PyRevitConsts.ConfigsAgentTerminalFoldersKey);
+        }
+
+        /// <summary>Persists the other folders the terminal can start in, as name and path.</summary>
+        public static void SetAgentTerminalFolders(IDictionary<string, string> folders) {
+            IConfigurationService cfg = GetConfigFile();
+            cfg.SetSectionKeyValue(
+                PyRevitConsts.ConfigsAgentSection,
+                PyRevitConsts.ConfigsAgentTerminalFoldersKey,
+                new Dictionary<string, string>(folders));
+        }
+
+        private static Dictionary<string, string> GetAgentTerminalEntries(string key) {
+            IConfigurationService cfg = GetConfigFile();
+            try {
+                return cfg.GetSectionKeyValueOrDefault<Dictionary<string, string>>(PyRevitConsts.ConfigsAgentSection, key)
+                    ?? new Dictionary<string, string>();
+            }
+            catch (Exception ex) {
+                _logger.Warn("Could not read the agent setting {Key}: {@Error}", key, ex.Message);
+                return new Dictionary<string, string>();
+            }
         }
 
         /// <summary>Reads the agent document tab overlay setting, enabled by default.</summary>

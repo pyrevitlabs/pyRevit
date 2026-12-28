@@ -55,6 +55,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("active, with every kind of log row")]
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
+        [InlineData("details")]
+        [InlineData("terminal running")]
+        [InlineData("terminal offered in several folders")]
         public void NoTextIsCutOffAtTheDockedWidth(string state) {
             RenderState(state, view => {
                 var cut = Descendants(view)
@@ -80,6 +83,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("active, with every kind of log row")]
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
+        [InlineData("terminal offered in several folders")]
         public void EachStateShowsTheControlsItChecks(string state) {
             RenderState(state, view => {
                 var shown = Descendants(view)
@@ -134,6 +138,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["recording"] = new[] {
                 "AgentPanel.Recording.Stop",
             },
+            ["terminal offered in several folders"] = new[] {
+                "AgentPanel.Terminal.Folder.Default",
+                "AgentPanel.Terminal.Folder.Families for the Snowdon Towers project",
+                "AgentPanel.Terminal.Start.PowerShell",
+            },
         };
 
         private static bool Matches(string shownId, string expectedId) {
@@ -146,6 +155,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             RunOnStaThread(() => {
                 var strings = (ResourceDictionary)LoadXaml("AgentPanel.Strings_en_us.xaml");
                 var panel = new AgentPanelViewModel(Backend(state), key => strings[key] as string);
+                if (state == "details")
+                    panel.ShowsDetails = true;
+                if (state == "terminal running") {
+                    panel.Launchers[0].LaunchCommand.Execute(null);
+                    panel.IsDrawerExpanded = true;
+                }
                 panel.Log.ShowLookups = true;
                 foreach (var entry in panel.Log.Groups.SelectMany(group => group.Entries))
                     entry.IsExpanded = true;
@@ -201,11 +216,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                         ["options"] = new JObject { ["screenshots"] = true, ["max_duration_s"] = 1800 },
                     };
                     break;
+                case "details":
+                    backend.Documents.Add(new AgentPanelOpenDocument("doc-other", OtherTitle, false, false));
+                    backend.Session = Session("active", null);
+                    break;
+                case "terminal running":
+                    backend.Session = Session("active", null);
+                    backend.Terminal = new AgentTerminalSettings(
+                        true, new Dictionary<string, string> { ["An agent command line with a long label"] = "agent" },
+                        new AgentTerminalFolder(null, @"C:\work"), SeveralFolders);
+                    LogAChange(backend.Activity);
+                    break;
+                case "terminal offered in several folders":
+                    backend.Session = Session("active", null);
+                    backend.Terminal = new AgentTerminalSettings(
+                        true, new Dictionary<string, string>(), new AgentTerminalFolder(null, @"C:\work"), SeveralFolders);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown panel state '{state}'.", nameof(state));
             }
             return backend;
         }
+
+        private static readonly Dictionary<string, string> SeveralFolders = new Dictionary<string, string> {
+            ["Families for the Snowdon Towers project"] = @"C:\families",
+        };
 
         private static JObject Session(string state, JObject request) {
             var open = state != "inactive";
@@ -305,6 +340,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             return true;
         }
 
+        private sealed class StillTerminal : IAgentTerminal {
+            public object View { get; } = new Border();
+            public bool HasEnded => false;
+
+            public event Action Ended {
+                add { }
+                remove { }
+            }
+
+            public void ApplyTheme(bool dark) {
+            }
+
+            public void Dispose() {
+            }
+        }
+
         private sealed class StateBackend : IAgentPanelBackend {
             public bool HostRunning { get; set; } = true;
             public string Policy => "ask";
@@ -366,6 +417,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             public IList<AgentDocumentChanges> Changes { get; } = new List<AgentDocumentChanges>();
 
             public void OpenChangedElement(string documentKey, long id, Action<string> onError) {
+            }
+
+            public AgentTerminalSettings Terminal { get; set; } = AgentTerminalSettings.Off;
+
+            public IAgentTerminal OpenTerminal(string command, AgentTerminalFolder folder, Action<string> onError) {
+                return new StillTerminal();
             }
         }
     }

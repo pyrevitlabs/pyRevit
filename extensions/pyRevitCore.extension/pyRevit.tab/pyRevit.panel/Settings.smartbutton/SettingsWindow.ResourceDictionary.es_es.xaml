@@ -421,6 +421,12 @@
     <system:String x:Key="Agent.Engine">Motor de scripts predeterminado</system:String>
     <system:String x:Key="Agent.Engine.IronPython">IronPython (motor vinculado)</system:String>
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
+    <system:String x:Key="Agent.Terminal">Terminal en el panel de agentes</system:String>
+    <system:String x:Key="Agent.Terminal.Check">Ofrecer un terminal para ejecutar la CLI de un agente de programación dentro de Revit</system:String>
+    <system:String x:Key="Agent.Terminal.Scope">Solo se aplica al terminal del panel de agentes. Los agentes fuera de Revit usan la carpeta en la que se inician.</system:String>
+    <system:String x:Key="Agent.Terminal.Commands">Comandos además de PowerShell, uno por línea como nombre = comando</system:String>
+    <system:String x:Key="Agent.Terminal.Folder">Carpeta en la que se inicia el terminal (vacío para la predeterminada)</system:String>
+    <system:String x:Key="Agent.Terminal.Folders">Otras carpetas para elegir en el panel, una por línea como nombre = carpeta</system:String>
     <system:String x:Key="Agent.Connect">Conectar un agente</system:String>
     <system:String x:Key="Agent.Connect.Description">Registra el servidor MCP de pyRevit en el cliente seleccionado y activa el host de agentes. Reinicia el cliente después.</system:String>
     <system:String x:Key="Agent.Running">El host de agentes escucha en la canalización {}</system:String>

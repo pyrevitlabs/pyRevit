@@ -116,9 +116,10 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
 
 3. **Start Revit** (or reload pyRevit), and open a model.
 4. **Start an agent session.** Open **pyRevit → Agent Panel** (next to Python Shell) and
-   tick the documents agents may work in (the active one is ticked), then click **Start**.
-   Agents can read or change models only while a session is active, and only in its documents;
-   **Add** next to another open document adds it later. When an agent asks for a session first,
+   click **Start**. While more than one document is open, first tick the ones agents may work
+   in (the active one is ticked). Agents can read or change models only while a session is
+   active, and only in its documents; to add one later, click **Add** next to it under
+   **Details**. When an agent asks for a session first,
    the panel opens with the agent's reason; click **Start** or **Decline**. See [Sessions and the agent panel](sessions.md#sessions-and-the-agent-panel).
    On a dedicated agent machine, set `[agent] session_start` to `auto` so the first model request starts a session (see [Configuration](configuration.md)).
 5. **Check the connection:**

@@ -8,6 +8,7 @@ import re
 from pyrevit import HOST_APP, EXEC_PARAMS, HOME_DIR
 from pyrevit.compat import NETCORE
 from pyrevit.framework import System, Windows, Controls, Documents
+from System.Collections.Generic import Dictionary
 from pyrevit.runtime.types import EventType, EventUtils
 from pyrevit.loader import hooks
 from pyrevit import coreutils
@@ -117,6 +118,27 @@ def plan_addinfile_calls(running_year, checkboxes):
 
 
 _AGENT_POLICY_RANK = {"readonly": 0, "ask": 1, "auto": 2}
+
+
+def _format_named_lines(entries):
+    return "\n".join(
+        entry.Value
+        if entry.Key == entry.Value
+        else "{} = {}".format(entry.Key, entry.Value)
+        for entry in entries
+    )
+
+
+def _parse_named_lines(text):
+    entries = Dictionary[str, str]()
+    for line in text.splitlines():
+        name, separator, value = line.partition(" = ")
+        if not separator:
+            name = value = line
+        name, value = name.strip(), value.strip()
+        if name and value:
+            entries[name] = value
+    return entries
 
 
 def _get_agent_pipe_name():
@@ -506,6 +528,21 @@ class SettingsWindow(forms.WPFWindow):
         self.agent_tab_highlight_cb.IsChecked = (
             PyRevit.PyRevitConfigs.GetAgentTabHighlight()
         )
+        self.agent_terminal_cb.IsChecked = (
+            PyRevit.PyRevitConfigs.GetAgentTerminalEnabled()
+        )
+        self._agent_terminal_commands_at_open = _format_named_lines(
+            PyRevit.PyRevitConfigs.GetAgentTerminalCommands()
+        )
+        self.agent_terminal_commands_tb.Text = self._agent_terminal_commands_at_open
+        self._agent_terminal_folder_at_open = (
+            PyRevit.PyRevitConfigs.GetAgentTerminalFolderSetting()
+        )
+        self.agent_terminal_folder_tb.Text = self._agent_terminal_folder_at_open
+        self._agent_terminal_folders_at_open = _format_named_lines(
+            PyRevit.PyRevitConfigs.GetAgentTerminalFoldersSetting()
+        )
+        self.agent_terminal_folders_tb.Text = self._agent_terminal_folders_at_open
         policy = PyRevit.PyRevitConfigs.GetAgentPolicy()
         self.agent_policy_readonly_rb.IsChecked = policy == "readonly"
         self.agent_policy_auto_rb.IsChecked = policy == "auto"
@@ -547,6 +584,7 @@ class SettingsWindow(forms.WPFWindow):
         recording_managed = configs.IsAgentKeyManaged(
             consts.ConfigsAgentRecordingStartKey
         )
+        terminal_managed = configs.IsAgentKeyManaged(consts.ConfigsAgentTerminalKey)
         ceiling = configs.GetAgentPolicyCeiling()
         self._agent_policy_at_open = policy
 
@@ -560,6 +598,7 @@ class SettingsWindow(forms.WPFWindow):
         self.agent_session_auto_rb.IsEnabled = not session_managed
         self.agent_recording_user_rb.IsEnabled = not recording_managed
         self.agent_recording_auto_rb.IsEnabled = not recording_managed
+        self.agent_terminal_cb.IsEnabled = not terminal_managed
         if ceiling in ("readonly", "ask"):
             self.agent_policy_auto_rb.IsEnabled = False
         if ceiling == "readonly":
@@ -570,6 +609,7 @@ class SettingsWindow(forms.WPFWindow):
             or engine_managed
             or session_managed
             or recording_managed
+            or terminal_managed
             or ceiling is not None
         ):
             self.show_element(self.agent_managed_note)
@@ -1211,6 +1251,7 @@ class SettingsWindow(forms.WPFWindow):
         if not recording_managed:
             configs.SetAgentRecordingStart(recording_start)
         configs.SetAgentTabHighlight(bool(self.agent_tab_highlight_cb.IsChecked))
+        self._save_agent_terminal()
 
         if self.agent_policy_readonly_rb.IsChecked:
             policy = "readonly"
@@ -1230,6 +1271,20 @@ class SettingsWindow(forms.WPFWindow):
                 "cpython" if self.agent_engine_cpython_rb.IsChecked else "ironpython"
             )
         return request_reload
+
+    def _save_agent_terminal(self):
+        configs = PyRevit.PyRevitConfigs
+        if not configs.IsAgentKeyManaged(PyRevit.PyRevitConsts.ConfigsAgentTerminalKey):
+            configs.SetAgentTerminalEnabled(bool(self.agent_terminal_cb.IsChecked))
+        commands = self.agent_terminal_commands_tb.Text
+        if commands != self._agent_terminal_commands_at_open:
+            configs.SetAgentTerminalCommands(_parse_named_lines(commands))
+        folder = self.agent_terminal_folder_tb.Text
+        if folder != self._agent_terminal_folder_at_open:
+            configs.SetAgentTerminalFolder(folder.strip())
+        folders = self.agent_terminal_folders_tb.Text
+        if folders != self._agent_terminal_folders_at_open:
+            configs.SetAgentTerminalFolders(_parse_named_lines(folders))
 
     def _save_telemetry(self):
         # set telemetry configs

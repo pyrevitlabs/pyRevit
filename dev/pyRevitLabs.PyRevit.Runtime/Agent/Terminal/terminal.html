@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>/*XTERM_CSS*/</style>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#terminal { position: absolute; top: 4px; right: 0; bottom: 0; left: 6px; }
+</style>
+</head>
+<body>
+<div id="terminal"></div>
+<script>/*XTERM_JS*/</script>
+<script>/*FIT_JS*/</script>
+<script>
+(function () {
+    const theme = /*THEME*/;
+    document.body.style.background = theme.background;
+    const host = document.getElementById('terminal');
+    const send = message => window.chrome.webview.postMessage(JSON.stringify(message));
+    const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: '"Cascadia Mono", Consolas, monospace',
+        fontSize: 12,
+        scrollback: 5000,
+        theme: theme
+    });
+    const fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(host);
+    fit.fit();
+    term.onData(data => send({ type: 'input', data: data }));
+    term.onResize(size => send({ type: 'resize', columns: size.cols, rows: size.rows }));
+    term.attachCustomKeyEventHandler(event => {
+        if (event.type !== 'keydown' || !event.ctrlKey || event.altKey) {
+            return true;
+        }
+        if (event.code === 'KeyC' && term.hasSelection()) {
+            navigator.clipboard.writeText(term.getSelection());
+            term.clearSelection();
+            return false;
+        }
+        return event.code !== 'KeyV';
+    });
+    window.chrome.webview.addEventListener('message', event => {
+        if (event.data.type === 'output') {
+            term.write(event.data.data);
+        } else if (event.data.type === 'theme') {
+            term.options.theme = event.data.theme;
+            document.body.style.background = event.data.theme.background;
+        }
+    });
+    new ResizeObserver(() => {
+        if (host.clientWidth > 0 && host.clientHeight > 0) {
+            fit.fit();
+        }
+    }).observe(host);
+    send({ type: 'ready', columns: term.cols, rows: term.rows });
+    term.focus();
+})();
+</script>
+</body>
+</html>

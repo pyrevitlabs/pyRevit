@@ -24,6 +24,7 @@ A pin has the name of its `[agent]` key. The `lock` and `unlock` argument drops 
 | `reckless` | Fixed. `false` keeps every run under the runner's in-script checks, and a run already in reckless mode returns to them at the next run. `true` turns [reckless mode](../agents/approval.md#reckless-mode) on for every user, who still has to confirm it in Revit before it applies. |
 | `session_start` | Fixed. `user` keeps sessions starting in the agent panel and applies on the next agent request, without a reload. `auto` follows the rules of the user setting in [Configuration](../agents/configuration.md). |
 | `recording_start` | Fixed. `user` keeps recordings starting with the user's click in the agent panel and applies on the next agent request, without a reload. `auto` follows the rules of the user setting in [Configuration](../agents/configuration.md). |
+| `terminal` | Fixed. `false` removes the [terminal](../agents/sessions.md#terminal) from the agent panel and closes an open one. It doesn't stop a command-line agent running outside Revit. |
 
 `tab_highlight` is cosmetic and can't be pinned. The pins are read from the machine config only, and
 the `[agent.admin]` section is not copied when that config seeds a new user's profile.
@@ -45,14 +46,14 @@ What users see:
   pin that caps at `readonly` refuses modify runs with `policy_readonly`, naming the administrator.
   `get_context` reports `agent.policy_managed`.
 
-Pins fail closed: an `enabled`, `user_skills` or `reckless` value that is not `true` or `false`
+Pins fail closed: an `enabled`, `user_skills`, `reckless` or `terminal` value that is not `true` or `false`
 reads as `false`, a `policy` that isn't one of the three values reads as `readonly`, an unknown
 `engine` reads as `ironpython`, and a `session_start` or `recording_start` that isn't `user` or
 `auto` reads as `user`. A key that is present but blank, such as `enabled =` left by an
 unset template variable in a hand-deployed file, counts as a pin with an invalid value, not as
 no pin. A machine config that exists but can't be read or parsed, for example because another
 process holds it open exclusively, locks everything in the same way (host off, policy `readonly`,
-no user skills, no reckless runs, sessions and recordings start in the agent panel) until it can be read again; a missing file pins nothing.
+no user skills, no reckless runs, no terminal, sessions and recordings start in the agent panel) until it can be read again; a missing file pins nothing.
 
 Every config-named `.ini` in `%ProgramData%\pyRevit` is read, not only the one pyRevit would load,
 and the strictest value per key wins: `false` over `true`, the lower policy, `user` over `auto`, and

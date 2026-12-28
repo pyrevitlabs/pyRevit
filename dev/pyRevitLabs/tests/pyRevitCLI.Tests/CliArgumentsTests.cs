@@ -82,6 +82,7 @@ public class CliArgumentsTests {
     [InlineData("recordingstart", "auto", "recording_start", "auto")]
     [InlineData("policy", "auto", "policy", "auto")]
     [InlineData("skills", "false", "user_skills", "false")]
+    [InlineData("terminal", "false", "terminal", "false")]
     public void AgentLockResolvesTheKeyAndValue(string token, string value, string key, string expected) {
         var (resolvedKey, resolvedValue) =
             PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "lock", token, value));
@@ -93,6 +94,7 @@ public class CliArgumentsTests {
     [Theory]
     [InlineData("sessionstart", "session_start")]
     [InlineData("recordingstart", "recording_start")]
+    [InlineData("terminal", "terminal")]
     public void AgentUnlockResolvesTheKey(string token, string key) {
         Assert.Equal(key, PyRevitCLIAgentCmds.ResolveLockArguments(Parse("configs", "agent", "unlock", token)).Key);
     }

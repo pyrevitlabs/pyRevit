@@ -373,6 +373,18 @@
                                     <RadioButton x:Name="agent_engine_cpython_rb" GroupName="agent_engine" Margin="0,5,0,0" Content="{DynamicResource Agent.Engine.CPython}"/>
                                 </StackPanel>
                             </GroupBox>
+                            <GroupBox Header="{DynamicResource Agent.Terminal}" Padding="10" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <CheckBox x:Name="agent_terminal_cb" IsChecked="True" Content="{DynamicResource Agent.Terminal.Check}"/>
+                                    <TextBlock TextWrapping="WrapWithOverflow" Margin="0,8,0,0" Text="{DynamicResource Agent.Terminal.Scope}"/>
+                                    <TextBlock TextWrapping="WrapWithOverflow" Margin="0,8,0,3" Text="{DynamicResource Agent.Terminal.Commands}"/>
+                                    <TextBox x:Name="agent_terminal_commands_tb" AcceptsReturn="True" MinLines="3" MaxLines="8" VerticalScrollBarVisibility="Auto"/>
+                                    <TextBlock TextWrapping="WrapWithOverflow" Margin="0,8,0,3" Text="{DynamicResource Agent.Terminal.Folder}"/>
+                                    <TextBox x:Name="agent_terminal_folder_tb"/>
+                                    <TextBlock TextWrapping="WrapWithOverflow" Margin="0,8,0,3" Text="{DynamicResource Agent.Terminal.Folders}"/>
+                                    <TextBox x:Name="agent_terminal_folders_tb" AcceptsReturn="True" MinLines="3" MaxLines="8" VerticalScrollBarVisibility="Auto"/>
+                                </StackPanel>
+                            </GroupBox>
                             <GroupBox x:Name="agent_connect_gb" Header="{DynamicResource Agent.Connect}" Padding="10" Margin="0,10,0,0">
                                 <StackPanel>
                                     <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource Agent.Connect.Description}"/>
