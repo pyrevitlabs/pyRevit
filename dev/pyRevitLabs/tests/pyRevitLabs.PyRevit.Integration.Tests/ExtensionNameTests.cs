@@ -198,11 +198,30 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
         }
 
         /// <summary>
+        /// Regression for a finding in #4634: spaces and other special characters in a part of a name stand for
+        /// themselves, also when the text is no valid pattern.
+        /// </summary>
+        [TestCase("tron UI", "Revitron UI")]
+        [TestCase("#Tools", "Z#Tools")]
+        [TestCase("C++", "C++ Tools")]
+        [Category("Regression")]
+        public void GetInstalledExtension_WithSpecialCharactersInPartOfAName_FindsTheExtension(string part, string name) {
+            Install("Revitron.extension");
+            Install("Revitron UI.extension");
+            Install("Z#Tools.extension");
+            Install("C++ Tools.extension");
+
+            Assert.That(PyRevitExtensions.GetInstalledExtension(part).Name, Is.EqualTo(name));
+        }
+
+        /// <summary>
         /// The CLI goes on to the extensions shipped with a clone when it gets this exception, so a name that is no
         /// valid pattern has to end in it as well.
         /// </summary>
         [TestCase("nothing")]
         [TestCase("C++ Tools")]
+        [TestCase("Apex#Tools")]
+        [TestCase("")]
         public void GetInstalledExtension_WithoutAMatch_SaysThatItIsNotInstalled(string name) {
             Install("pyApex.extension");
 
@@ -272,8 +291,6 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Install("Broken.extension", brokenMetadata);
             Install("Revitron.lib");
 
-            Assert.That(PyRevitExtensions.IsInstalledName("Revitron"), Is.True);
-            Assert.That(PyRevitExtensions.IsInstalledName("pyRevitTools"), Is.False);
             Assert.That(PyRevitExtensions.FindInstalledExtensions("tron").Single().Name, Is.EqualTo("Revitron"));
         }
 
@@ -327,15 +344,6 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", Clones(), out var clone), Is.True);
             Assert.That(clone.Name, Is.EqualTo("first"));
-        }
-
-        /// <summary><c>info</c> and <c>help</c> show the installed extension for its exact name only.</summary>
-        [TestCase("Revitron", true)]
-        [TestCase("tron", false)]
-        public void IsInstalledName_NeedsTheExactName(string name, bool expected) {
-            Install("Revitron.lib");
-
-            Assert.That(PyRevitExtensions.IsInstalledName(name), Is.EqualTo(expected));
         }
 
         /// <summary>Both names are in pyRevit's own list, and neither could be installed by its name.</summary>
