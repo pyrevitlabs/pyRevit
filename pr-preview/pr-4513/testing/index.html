@@ -12826,7 +12826,7 @@
 <p><a href="../ci-cd/#revit-integration-tests"><code>revit-integration.yml</code></a> signs <code>bin/</code> with a throwaway certificate, launches Revit 2022–2027 by default on a self-hosted runner, and fails if any session shows the unsigned add-in dialog. Its accepted year range excludes supported Revit 2021. It answers whether Revit loads the build cleanly; it does not run the Python unit tests.</p>
 <p><strong>Remaining coverage gaps:</strong> assemblies outside the instrumented scope need dedicated tests; no general performance budget has been established. Suite READMEs should record fixture-specific gaps as they are found.</p>
 <h3 id="forms-manual-checks">Forms manual checks</h3>
-<p>The rollback-only acceptance suite (<strong>Debug &gt; Forms Tests &gt; Test CPython Forms</strong> and <strong>Test IronPython Forms</strong>) does not reach native dialogs, workshared models, modeless windows or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.</p>
+<p>The rollback-only acceptance suite (<strong>Debug &gt; Forms Tests &gt; Test CPython Forms</strong> and <strong>Test IronPython Forms</strong>) does not reach native dialogs, workshared models, a modeless window left open while you work in Revit, or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.</p>
 <table>
 <thead>
 <tr>
@@ -12843,13 +12843,13 @@
 </tr>
 <tr>
 <td>Acceptance suite on other Revit years</td>
-<td>The same buttons on each supported year other than 2024 and 2026</td>
+<td>The same buttons on each supported year other than 2024</td>
 <td>The same</td>
 </tr>
 <tr>
 <td>Workshared model</td>
 <td>Open a workshared project with its worksets, then run the acceptance buttons</td>
-<td>The same, and no element is left checked out</td>
+<td>The same, and no <code>Forms parity</code> sheet, revision, schedule or view template is left in the project</td>
 </tr>
 <tr>
 <td><code>forms.alert</code></td>
