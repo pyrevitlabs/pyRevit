@@ -36,7 +36,7 @@ class _LazyModule(object):
     def __getattr__(self, attr):
         module = self.__dict__["_module"]
         if module is None:
-            module = __import__(self.__dict__["_module_name"], fromlist=["_"])
+            module = __import__(self.__dict__["_module_name"])
             self.__dict__["_module"] = module
         return getattr(module, attr)
 

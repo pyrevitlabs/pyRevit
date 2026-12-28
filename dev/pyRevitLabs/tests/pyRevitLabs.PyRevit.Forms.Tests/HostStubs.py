@@ -6,7 +6,6 @@ production forms modules are imported intact afterwards.
 """
 
 import datetime
-import importlib
 from io import open
 import os
 import sys
@@ -164,7 +163,6 @@ module(
     IRONPY=bool(globals().get("ironpython_probe")),
     safe_strtype=str,
     get_elementid_value_func=lambda: lambda value: value.Value,
-    _LazyModule=importlib.import_module,
 )
 framework = module(
     "pyrevit.framework",
