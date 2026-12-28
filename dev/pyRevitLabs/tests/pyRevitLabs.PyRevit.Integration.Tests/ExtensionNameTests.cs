@@ -83,12 +83,15 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             return path;
         }
 
-        private void ListExtensions(params string[] names) {
-            var path = Path.Combine(_tempRoot, "extensions.json");
+        private void ListExtensions(params string[] names) =>
+            PyRevitConsts.ExtensionsDefinitionFileUri = WriteList("extensions.json", names);
+
+        private string WriteList(string fileName, params string[] names) {
+            var path = Path.Combine(_tempRoot, fileName);
             var extensions = string.Join(",", Array.ConvertAll(names, name =>
                 $@"{{ ""name"": ""{name}"", ""type"": ""extension"", ""url"": ""https://example.com/{name}.git"" }}"));
             File.WriteAllText(path, $@"{{ ""extensions"": [{extensions}] }}");
-            PyRevitConsts.ExtensionsDefinitionFileUri = path;
+            return path;
         }
 
         /// <summary>Only the extension that has the name is deleted, whatever the order they are found in.</summary>
@@ -223,6 +226,30 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             ListExtensions("Revitron", "Revitron UI");
 
             Assert.That(PyRevitExtensions.FindRegisteredExtension(name)?.Name, Is.EqualTo(name));
+        }
+
+        /// <summary>
+        /// A company can add its own list. A similar name in pyRevit's list, which is read first, must not hide the
+        /// name in it.
+        /// </summary>
+        [Test]
+        public void FindRegisteredExtension_LooksForTheNameInEverySource() {
+            ListExtensions("Revitron UI");
+            PyRevitExtensions.RegisterExtensionLookupSource(WriteList("company.json", "Revitron"));
+
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("Revitron").Name, Is.EqualTo("Revitron"));
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("Revitron", exactName: true).Name, Is.EqualTo("Revitron"));
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("tron").Name, Is.EqualTo("Revitron UI"));
+        }
+
+        /// <summary>A source that can't be read doesn't keep the others from being searched.</summary>
+        [Test]
+        public void FindRegisteredExtension_WhenASourceCanNotBeRead_GoesOn() {
+            PyRevitConsts.ExtensionsDefinitionFileUri = Path.Combine(_tempRoot, "missing.json");
+            PyRevitExtensions.RegisterExtensionLookupSource(WriteList("company.json", "Revitron"));
+
+            Assert.That(PyRevitExtensions.FindRegisteredExtension("Revitron").Name, Is.EqualTo("Revitron"));
+            Assert.That(PyRevitExtensions.LookupRegisteredExtensions().Single().Name, Is.EqualTo("Revitron"));
         }
 
         /// <summary>The url for <c>origin --reset</c> must not come from another extension.</summary>

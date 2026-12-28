@@ -108,9 +108,11 @@ namespace pyRevitCLI {
         internal static void
         ProcessExtensionInfoCommands(string extName, bool info, bool help) {
             if (extName != null) {
+                bool isInstalledName = PyRevitExtensions.FindInstalledExtensions(extName)
+                    .Any(ext => string.Equals(ext.Name, extName, StringComparison.OrdinalIgnoreCase));
                 PyRevitExtensionDefinition extDef;
                 try {
-                    extDef = PyRevitExtensions.FindRegisteredExtension(extName);
+                    extDef = PyRevitExtensions.FindRegisteredExtension(extName, exactName: isInstalledName);
                 }
                 catch (PyRevitException notRegistered) {
                     var installed = PyRevitExtensions.FindInstalledExtensions(extName);

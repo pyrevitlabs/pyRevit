@@ -83,50 +83,38 @@ namespace pyRevitLabs.PyRevit {
             ExactNameOrMatches(FindExtensions(searchPath), searchPattern).FirstOrDefault()
             ?? throw new PyRevitException(string.Format("Can not find extension matching \"{0}\"", searchPattern));
 
-        // list registered extensions based on search pattern if provided, if not list all
+        /// <summary>
+        /// Lists the extensions of the first source that has any whose name matches the pattern: pyRevit's own list,
+        /// then the registered sources. Without a pattern, the first source that lists any extension.
+        /// </summary>
         // @handled @logs
-        public static List<PyRevitExtensionDefinition> LookupRegisteredExtensions(string searchPattern = null) {
-            var matchedExtensions = new List<PyRevitExtensionDefinition>();
+        public static List<PyRevitExtensionDefinition> LookupRegisteredExtensions(string searchPattern = null) =>
+            FirstMatches(GetExtensionLookupSources().Select(ReadExtensionLookupSource), searchPattern);
 
-            // attemp to find the extension in default ext file
+        private static IEnumerable<string> GetExtensionLookupSources() =>
+            new[] { GetDefaultExtensionLookupSource() }.Concat(GetRegisteredExtensionLookupSources());
+
+        private static List<PyRevitExtensionDefinition> ReadExtensionLookupSource(string source) {
             try {
-                matchedExtensions =
-                    LookupExtensionInDefinitionFile(GetDefaultExtensionLookupSource(),
-                                                    searchPattern);
+                return LookupExtensionInDefinitionFile(source);
             }
             catch (Exception ex) {
-                _logger.Error(
-                    string.Format(
-                        "Error looking up extension with pattern \"{0}\" in default extension source."
-                        + " | {1}", searchPattern, ex.Message)
-                        );
+                _logger.Error("Error looking up extensions in source \"{0}\" | {1}", source, ex.Message);
+                return new List<PyRevitExtensionDefinition>();
             }
-
-            // if not found in downloaded file or downlod failed, try the additional sources
-            if (matchedExtensions.Count == 0)
-                foreach (var extLookupSrc in GetRegisteredExtensionLookupSources()) {
-                    try {
-                        // attemp to find the extension in ext lookup source
-                        matchedExtensions = LookupExtensionInDefinitionFile(extLookupSrc, searchPattern);
-                        if (matchedExtensions.Count > 0)
-                            return matchedExtensions;
-                    }
-                    catch (Exception ex) {
-                        _logger.Error(
-                            string.Format(
-                                "Error looking up extension with pattern \"{0}\" in extension lookup source \"{1}\""
-                                + " | {2}", searchPattern, extLookupSrc, ex.Message)
-                                );
-                    }
-                }
-
-            // return empty results since nothing has been found and no exception has occured
-            return matchedExtensions;
         }
 
+        private static List<PyRevitExtensionDefinition> FirstMatches(
+                IEnumerable<List<PyRevitExtensionDefinition>> sources, string searchPattern) =>
+            sources.Select(listed => searchPattern is null
+                               ? listed
+                               : WithMatchingName(listed, ext => ext.Name, searchPattern))
+                   .FirstOrDefault(matches => matches.Count > 0)
+            ?? new List<PyRevitExtensionDefinition>();
+
         /// <summary>
-        /// Finds an extension in the extension sources: the one with exactly this name, or else the only one whose
-        /// name matches it as a pattern.
+        /// Finds an extension in the extension sources: the one with exactly this name in any of them, or else the
+        /// only one whose name matches it as a pattern in the first source that has a match.
         /// </summary>
         /// <returns>
         /// Null when several names match, with <see cref="ErrorCodes.MoreThanOneItemMatched"/> as the latest error.
@@ -137,14 +125,20 @@ namespace pyRevitLabs.PyRevit {
             FindRegisteredExtension(extensionName, exactName: false);
 
         /// <inheritdoc cref="FindRegisteredExtension(string)"/>
-        /// <param name="exactName">Accepts no other name, for a caller that changes something with the result.</param>
-        // @handled @logs
+        /// <param name="exactName">Accepts no other name.</param>
         public static PyRevitExtensionDefinition FindRegisteredExtension(string extensionName, bool exactName) {
             _logger.Debug("Looking up registered extension \"{0}\"...", extensionName);
-            var matchingExts = LookupRegisteredExtensions(extensionName);
-            var namedExts = WithExactName(matchingExts, ext => ext.Name, extensionName);
-            if (exactName || namedExts.Count > 0)
-                matchingExts = namedExts;
+            var sources = new List<List<PyRevitExtensionDefinition>>();
+            var matchingExts = new List<PyRevitExtensionDefinition>();
+            foreach (var source in GetExtensionLookupSources()) {
+                var listed = ReadExtensionLookupSource(source);
+                sources.Add(listed);
+                matchingExts = WithExactName(listed, ext => ext.Name, extensionName);
+                if (matchingExts.Count > 0)
+                    break;
+            }
+            if (matchingExts.Count == 0 && !exactName)
+                matchingExts = FirstMatches(sources, extensionName);
             if (matchingExts.Count == 0) {
                 throw new PyRevitException(string.Format("Can not find extension \"{0}\"", extensionName));
             }
@@ -951,11 +945,9 @@ namespace pyRevitLabs.PyRevit {
         }
 
         // other private helprs  =====================================================================================
-        // find extension with search patten in extension lookup resource (file or url to a remote file)
+        // read the extensions in an extension lookup resource (file or url to a remote file)
         // @handled @logs
-        private static List<PyRevitExtensionDefinition> LookupExtensionInDefinitionFile(
-                string fileOrUri,
-                string searchPattern = null) {
+        private static List<PyRevitExtensionDefinition> LookupExtensionInDefinitionFile(string fileOrUri) {
 
             var pyrevtExts = new List<PyRevitExtensionDefinition>();
             string filePath = null;
@@ -1016,9 +1008,6 @@ namespace pyRevitLabs.PyRevit {
                             _logger.Debug("Registered extension \"{0}\"", extDef.Name);
                             pyrevtExts.Add(extDef);
                         }
-
-                        if (searchPattern != null)
-                            pyrevtExts = WithMatchingName(pyrevtExts, ext => ext.Name, searchPattern);
                     }
                 }
                 else
