@@ -17,6 +17,9 @@ namespace pyRevitExtensionParserTest
     /// <remarks>
     /// Regression tests for #4422. Runs the AdWindows.dll of an installed Revit, so it is tagged Revit
     /// and CI never selects it; see <see cref="RibbonNamingAdWindowsTests"/>.
+    /// Important: a field of an AdWindows type must have no initializer. It makes the constructor load
+    /// AdWindows before <see cref="LoadInstalledAdWindows"/> can say where it is, which fails in a debug
+    /// build.
     /// </remarks>
     [TestFixture]
     [Category("Revit")]
@@ -26,9 +29,12 @@ namespace pyRevitExtensionParserTest
     [NonParallelizable]
     public class SharedTabAdWindowsTests
     {
+        private const string TabName = "Shared";
+
         private string? _adWindowsPath;
         private RibbonControl? _previousRibbon;
-        private RibbonTab _tab = null!;
+
+        private static RibbonTab SharedTab => ComponentManager.Ribbon.Tabs.Single();
 
         [OneTimeSetUp]
         public void LoadInstalledAdWindows()
@@ -49,9 +55,8 @@ namespace pyRevitExtensionParserTest
         {
             TestContext.Out.WriteLine($"AdWindows: {_adWindowsPath} on {RuntimeInformation.FrameworkDescription}");
             _previousRibbon = ComponentManager.Ribbon;
-            _tab = new RibbonTab { Id = "Modify", Title = "Modify", Tag = UIManagerConstants.PyRevitTabIdentifier };
             var ribbon = new RibbonControl();
-            ribbon.Tabs.Add(_tab);
+            ribbon.Tabs.Add(new RibbonTab { Id = TabName, Title = TabName, Tag = UIManagerConstants.PyRevitTabIdentifier });
             ShowRibbon(ribbon);
         }
 
@@ -71,13 +76,13 @@ namespace pyRevitExtensionParserTest
         public void Reload_LeavesPanelsAlone_ThatPyRevitDidNotCreate()
         {
             var native = AddPanel("select_shr", "Select", "ID_BUTTON_SELECT");
-            var vendor = AddPanel("CustomCtrl_%Modify%Vendor", "Vendor", "CustomCtrl_%CustomCtrl_%Modify%Vendor%Run");
+            var vendor = AddPanel($"CustomCtrl_%{TabName}%Vendor", "Vendor", $"CustomCtrl_%CustomCtrl_%{TabName}%Vendor%Run");
             var own = AddOwnPanel("Tools", "Align");
 
             Reload(scanner =>
             {
-                scanner.MarkElementTouched("tab", "Modify");
-                scanner.MarkElementTouched("panel", "Tools", "Modify");
+                scanner.MarkElementTouched("tab", TabName);
+                scanner.MarkElementTouched("panel", "Tools", TabName);
                 scanner.MarkElementTouched("button", "Align", "Tools");
             });
 
@@ -92,7 +97,7 @@ namespace pyRevitExtensionParserTest
 
             Reload(scanner => { });
 
-            Assert.That(_tab.IsVisible && _tab.IsEnabled, Is.True);
+            Assert.That(SharedTab.IsVisible && SharedTab.IsEnabled, Is.True);
             Assert.That(IsShown(native), Is.True);
             Assert.That(own.IsVisible, Is.False);
         }
@@ -107,8 +112,8 @@ namespace pyRevitExtensionParserTest
             Reload(scanner =>
             {
                 own.IsVisible = own.IsEnabled = true;
-                scanner.MarkElementTouched("tab", "Modify");
-                scanner.MarkElementTouched("panel", "Tools", "Modify");
+                scanner.MarkElementTouched("tab", TabName);
+                scanner.MarkElementTouched("panel", "Tools", TabName);
                 scanner.MarkElementTouched("button", "Align", "Tools");
             });
 
@@ -122,7 +127,7 @@ namespace pyRevitExtensionParserTest
 
             Reload(scanner => { });
 
-            Assert.That(_tab.IsVisible, Is.False);
+            Assert.That(SharedTab.IsVisible, Is.False);
         }
 
         [Test]
@@ -133,8 +138,8 @@ namespace pyRevitExtensionParserTest
 
             Reload(scanner =>
             {
-                scanner.MarkElementTouched("tab", "Modify");
-                scanner.MarkElementTouched("panel", "Tools", "Modify");
+                scanner.MarkElementTouched("tab", TabName);
+                scanner.MarkElementTouched("panel", "Tools", TabName);
                 scanner.MarkElementTouched("button", "Align", "Tools");
             });
 
@@ -146,7 +151,7 @@ namespace pyRevitExtensionParserTest
         [Test]
         public void Reload_ClearsTheColors_OfItsOwnPanelsOnly()
         {
-            var vendor = AddPanel("CustomCtrl_%Modify%Vendor", "Vendor");
+            var vendor = AddPanel($"CustomCtrl_%{TabName}%Vendor", "Vendor");
             var own = AddOwnPanel("Tools");
             vendor.CustomPanelBackground = own.CustomPanelBackground = Brushes.Red;
 
@@ -159,10 +164,10 @@ namespace pyRevitExtensionParserTest
         [Test]
         public void FindTab_PrefersTheId_OverAnEarlierTabWithThatTitle()
         {
-            var titled = new RibbonTab { Id = "Vendor", Title = "Modify" };
+            var titled = new RibbonTab { Id = "Vendor", Title = TabName };
 
-            Assert.That(PanelStyleManager.FindTab(new[] { titled, _tab }, "Modify"), Is.SameAs(_tab));
-            Assert.That(PanelStyleManager.FindTab(new[] { titled }, "modify"), Is.SameAs(titled));
+            Assert.That(PanelStyleManager.FindTab(new[] { titled, SharedTab }, TabName), Is.SameAs(SharedTab));
+            Assert.That(PanelStyleManager.FindTab(new[] { titled }, TabName.ToLowerInvariant()), Is.SameAs(titled));
         }
 
         private static void Reload(System.Action<RibbonScanner> build)
@@ -175,9 +180,9 @@ namespace pyRevitExtensionParserTest
 
         private RibbonPanel AddOwnPanel(string name, params string[] buttons)
         {
-            var id = "CustomCtrl_%Modify%" + name;
+            var id = $"CustomCtrl_%{TabName}%{name}";
             PyRevitPanels.Add(id);
-            return AddPanel(id, name, buttons.Select(button => $"CustomCtrl_%CustomCtrl_%Modify%{name}%{button}").ToArray());
+            return AddPanel(id, name, buttons.Select(button => $"CustomCtrl_%CustomCtrl_%{TabName}%{name}%{button}").ToArray());
         }
 
         private RibbonPanel AddPanel(string id, string title, params string[] buttonIds)
@@ -185,7 +190,7 @@ namespace pyRevitExtensionParserTest
             var panel = new RibbonPanel { Source = new RibbonPanelSource { Id = id, Title = title } };
             foreach (var buttonId in buttonIds)
                 panel.Source.Items.Add(new RibbonButton { Id = buttonId });
-            _tab.Panels.Add(panel);
+            SharedTab.Panels.Add(panel);
             return panel;
         }
 
