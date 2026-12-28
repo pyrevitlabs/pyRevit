@@ -403,24 +403,31 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// When the remote no longer has the branch, as after merging and deleting it, the update fails before it
-        /// discards local edits.
+        /// discards local edits, and does not merge another branch instead.
         /// </summary>
-        [Test]
+        [TestCase(false)]
+        [TestCase(true)]
         [Category("Regression")]
-        public void ForcedUpdate_WhenTheRemoteBranchWasDeleted_KeepsLocalEdits() {
+        public void ForcedUpdate_WhenTheRemoteBranchWasDeleted_KeepsLocalEdits(bool fetchesListedBranches) {
             CreateUpstreamBranch("merged");
             FetchIntoClone();
             GitInstaller.CheckoutBranch(clonePath, "merged");
+            if (fetchesListedBranches)
+                using (var clone = new Repository(clonePath))
+                    clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs = new[] { branchName, "merged" }
+                        .Select(name => $"+refs/heads/{name}:refs/remotes/origin/{name}").ToArray());
             using (var upstream = new Repository(upstreamPath)) {
                 Commands.Checkout(upstream, upstream.Branches[branchName]);
                 upstream.Branches.Remove("merged");
             }
+            CommitToUpstream("second");
             var editedFile = EditTrackedFileOfTheClone();
 
             var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
 
             Assert.That(error!.Message, Does.Contain("no longer exists"));
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.False);
         }
 
         /// <summary>

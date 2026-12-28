@@ -626,13 +626,22 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
-        /// Whether the last fetch found the remote branch that HEAD tracks. Reads FETCH_HEAD, which is also where
-        /// <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from.
+        /// Whether the last fetch found the remote branch that HEAD tracks and marked it for merging. Reads
+        /// FETCH_HEAD, which is also where <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from.
         /// </summary>
+        /// <remarks>
+        /// The entry has to name the branch: when the remote is configured to fetch listed branches, all of them are
+        /// marked for merging.
+        /// </remarks>
         private static bool HasFetchedUpstream(Repository repo) {
+            const string branchPrefix = "refs/heads/";
+            var upstream = repo.Head.UpstreamBranchCanonicalName;
+            var description = upstream.StartsWith(branchPrefix, StringComparison.Ordinal)
+                ? $"branch '{upstream.Substring(branchPrefix.Length)}' of "
+                : $"'{upstream}' of ";
             var fetchHead = Path.Combine(repo.Info.Path, "FETCH_HEAD");
             return File.Exists(fetchHead)
-                   && File.ReadLines(fetchHead).Any(line => !line.Contains("\tnot-for-merge\t"));
+                   && File.ReadLines(fetchHead).Any(line => line.Contains("\t\t" + description));
         }
 
         private static PyRevitException MissingRemoteBranch(Branch branch, string repoPath) =>
