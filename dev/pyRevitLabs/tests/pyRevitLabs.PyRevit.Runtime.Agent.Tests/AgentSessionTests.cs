@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
 
@@ -335,6 +336,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
             Assert.Equal(AgentSessionStart.Auto, confirmed.StartMode);
             Assert.Equal(2, asked);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARequestDuringTheAutomaticStartPromptIsToldThatItWaits(bool answer) {
+            const string prompt = "Revit is asking the user";
+            AgentSessionTracker asking = null;
+            string refusal = null;
+            asking = new AgentSessionTracker(null, () => {
+                var pipeThread = new Thread(() => refusal = Record.Exception(asking.CheckOnArrival)?.Message) { IsBackground = true };
+                pipeThread.Start();
+                Assert.True(pipeThread.Join(TimeSpan.FromSeconds(10)), "The prompt holds the tracker's lock.");
+                return answer;
+            });
+            Assert.DoesNotContain(prompt, MessageOf(asking.CheckOnArrival));
+
+            asking.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Contains(prompt, refusal);
+            if (answer)
+                asking.CheckOnArrival();
+            else
+                Assert.DoesNotContain(prompt, MessageOf(asking.CheckOnArrival));
         }
 
         [Fact]

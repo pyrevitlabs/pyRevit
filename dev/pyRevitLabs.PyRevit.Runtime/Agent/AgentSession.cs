@@ -144,6 +144,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private List<AgentSessionDocument> releasedByEnd;
         private AgentSessionState state = AgentSessionState.Inactive;
         private AgentSessionStart startMode = AgentSessionStart.User;
+        private volatile bool confirmingAutomaticStart;
         private bool startedAutomatically;
         private int runsExecuting;
         private string sessionId;
@@ -266,7 +267,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         /// <remarks>
         /// Important: call it from one thread only, Revit's main thread in the host. The
-        /// confirmation may show a prompt, so it runs outside the tracker's lock.
+        /// confirmation may show a prompt, so it runs outside the tracker's lock. Requests refused
+        /// meanwhile say that the prompt is waiting.
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>session_locked</c> when making sessions start automatically while an agent run
@@ -277,7 +279,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (configured == AgentSessionStart.Auto && startMode != AgentSessionStart.Auto)
                     RefuseWhileRunExecutes("Agent sessions can't be made to start automatically while an agent run executes.");
             }
-            var mode = startInForce.Start(configured, (inForce, wanted) => confirmAutomaticStart == null || confirmAutomaticStart());
+            var mode = startInForce.Start(configured, (inForce, wanted) => ConfirmAutomaticStart());
             lock (sync) {
                 if (startMode == mode)
                     return;
@@ -753,6 +755,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return sessionId;
         }
 
+        private bool ConfirmAutomaticStart() {
+            if (confirmAutomaticStart == null)
+                return true;
+            confirmingAutomaticStart = true;
+            try {
+                return confirmAutomaticStart();
+            }
+            finally {
+                confirmingAutomaticStart = false;
+            }
+        }
+
         private void CheckStateLocked() {
             if (state == AgentSessionState.Paused && pausedCause == AgentSessionPauseCauses.Agent)
                 throw new AgentException("paused_by_agent",
@@ -766,6 +780,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     "The user paused the agent session in Revit. Tell the user you are waiting, and try again after they resume it.");
             if (state != AgentSessionState.Inactive || startMode == AgentSessionStart.Auto)
                 return;
+            if (confirmingAutomaticStart)
+                throw new AgentException("session_inactive",
+                    "Revit is asking the user whether agent sessions may start automatically. Ask them to answer the prompt "
+                    + "in Revit, then try again.");
             if (lastDeclined != null)
                 throw new AgentException("session_inactive",
                     "The user declined your request for an agent session in Revit. Ask them in the conversation "
