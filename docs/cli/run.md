@@ -34,6 +34,10 @@ If it is not attached to that Revit version, the command prints an error and exi
 
 All the pyrevit modules are accessible inside the script.
 
+!!! warning "Unattended runs and the agent host"
+
+    With the [agent host](../agents/configuration.md) enabled and `session_start` or `recording_start` set to `auto`, pyRevit asks you to confirm `auto` each time Revit starts. The runner journal can't answer that prompt, so the run waits until someone does. Before unattended runs, set both to `user` with `pyrevit configs agent sessionstart user` and `pyrevit configs agent recordingstart user`, or turn the host off with `pyrevit configs agent disable`.
+
 Instead of a script path, you can give the name of a run command, a `<name>_command.py` script that an extension provides in its `commands` folder. `pyrevit run commands` lists them per clone:
 
 ```powershell

@@ -14,3 +14,5 @@ This page is for users and administrators who set how agents may work. An admini
 | `[agent] reckless` | `reckless` | Default `false`. `true` runs scripts without the runner's in-script checks. See [Reckless mode](approval.md#reckless-mode) for what it skips, the risks and the confirmation it needs. |
 
 For `policy`, `engine`, `sessionstart` and `recordingstart`, the command is `pyrevit configs agent <command word>` followed by the value; without a value it prints the current setting. For `skills` and `reckless` the value is `enable` or `disable`. `pyrevit configs agent enable` and `pyrevit configs agent disable` turn the host on or off, and `pyrevit configs agent` alone prints whether it is enabled. The usage is in the [command reference](../cli/reference.md#configs).
+
+`pyrevit run` and other Revit starts driven by a journal can't answer the prompts that `session_start = auto` and `recording_start = auto` show when pyRevit loads, so Revit waits there. Before unattended runs, set both to `user` or disable the host.
