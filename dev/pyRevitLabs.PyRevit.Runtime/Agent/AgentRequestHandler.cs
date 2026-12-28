@@ -159,15 +159,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case "create_project":
                     var newProject = ParseParameters(() => AgentNewDocument.ParseProject(parameters));
                     return InvokeDocumentRequest(
-                        app => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project", callerGone);
+                        app => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project", newProject.Path, callerGone);
                 case "create_family":
                     var newFamily = ParseParameters(() => AgentNewDocument.ParseFamily(parameters));
                     return InvokeDocumentRequest(
-                        app => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family", callerGone);
+                        app => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family", newFamily.Path, callerGone);
                 case "open_document":
                     var openDocument = ParseParameters(() => AgentOpenDocument.Parse(parameters));
                     return InvokeDocumentRequest(
-                        app => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document", callerGone);
+                        app => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document", openDocument.Path, callerGone);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
                     var recordingReason = AgentRequestText.Reason(parameters);
@@ -307,9 +307,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static JToken InvokeDocumentRequest(
-            Func<Autodesk.Revit.UI.UIApplication, JToken> work, JObject parameters, string kind, CancellationToken callerGone) {
+            Func<Autodesk.Revit.UI.UIApplication, JToken> work, JObject parameters, string kind, string path,
+            CancellationToken callerGone) {
             return InvokeCapturingDialogs((app, _, __) => work(app), parameters, kind, AgentRequestText.Title(parameters),
-                failFastOnModalDialog: true, confirmPolicy: app => AgentDocumentCreator.ConfirmPolicy(app, callerGone));
+                describe: _ => AgentLogDetails.FromDocument(path), failFastOnModalDialog: true, confirmPolicy: app => AgentDocumentCreator.ConfirmPolicy(app, callerGone));
         }
 
         /// <summary>
@@ -348,7 +349,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The mode of a <c>run</c> request, whose permission is checked again when Revit picks it
         /// up, because the policy may have changed while it was queued.
         /// </param>
-        /// <param name="describe">Builds the log's summary of a successful result, for runs and captures.</param>
+        /// <param name="describe">Builds the log's summary of a successful result.</param>
         /// <param name="refuseEarly">
         /// Checks that refuse the request before it waits for Revit, such as the policy; their
         /// refusals are logged like the session gate's. They run after the session gate, so an
