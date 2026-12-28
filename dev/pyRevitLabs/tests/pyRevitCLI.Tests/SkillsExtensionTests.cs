@@ -247,6 +247,67 @@ public class SkillsExtensionTests : IDisposable {
         Assert.Equal(string.Empty, console.Out);
     }
 
+    [Theory]
+    [InlineData("Thumbs.db")]
+    [InlineData("desktop.ini")]
+    public void AShellMetadataFileSkipsItsSkill(string metadata) {
+        using var skills = new TempSkills();
+        skills.Plant("cluttered", TempSkills.Skill("cluttered"), (metadata, new byte[] { 1, 2, 3 }));
+        skills.Plant("clean", TempSkills.Skill("clean"));
+        using var console = new ConsoleCapture();
+
+        var names = Names(new SkillsExtension(skills.Root));
+
+        Assert.Equal(new[] { "clean" }, names);
+        Assert.Contains("cluttered", console.Error);
+        Assert.Equal(string.Empty, console.Out);
+    }
+
+    [LinkFact]
+    public void ASkillFolderThatIsALinkIsNotServed() {
+        using var skills = new TempSkills();
+        using var elsewhere = new TempSkills();
+        elsewhere.Plant("target", TempSkills.Skill("linked"));
+        skills.Plant("plain", TempSkills.Skill("plain"));
+        var link = Path.Combine(skills.Root, "linked");
+        Assert.True(LinkSupport.MakeJunction(link, Path.Combine(elsewhere.Root, "target")));
+        using var console = new ConsoleCapture();
+        List<string> names;
+        try {
+            names = Names(new SkillsExtension(skills.Root));
+        }
+        finally {
+            Directory.Delete(link);
+        }
+
+        Assert.Equal(new[] { "plain" }, names);
+        Assert.Contains("linked", console.Error);
+        Assert.Equal(string.Empty, console.Out);
+    }
+
+    [LinkFact]
+    public void ASkillHoldingALinkedFolderIsNotServed() {
+        using var skills = new TempSkills();
+        using var elsewhere = new TempSkills();
+        Directory.CreateDirectory(Path.Combine(elsewhere.Root, "target"));
+        skills.Plant("outer", TempSkills.Skill("outer"));
+        skills.Plant("plain", TempSkills.Skill("plain"));
+        var link = Path.Combine(skills.Root, "outer", "linked");
+        Assert.True(LinkSupport.MakeJunction(link, Path.Combine(elsewhere.Root, "target")));
+        using var console = new ConsoleCapture();
+        List<string> names;
+        try {
+            names = Names(new SkillsExtension(skills.Root));
+        }
+        finally {
+            Directory.Delete(link);
+        }
+
+        Assert.Equal(new[] { "plain" }, names);
+        Assert.Contains("outer", console.Error);
+        Assert.Equal(string.Empty, console.Out);
+    }
+
     [Fact]
     public void ASkillOverTheFileCountOrSizeLimitIsSkippedWithAStderrLine() {
         using var skills = new TempSkills();

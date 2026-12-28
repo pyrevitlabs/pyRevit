@@ -33,7 +33,9 @@ Now let’s create the final development clone. This is a full git repo.
 $ pyrevit clone dev --dest="C:\pyRevit\dev" --branch=develop
 ```
 
-- `--branch=`: Specify a specific branch to be cloned
+- `--branch=`: The branch or release tag to check out, such as `develop` or `v7.1.0.26319+1907`
+
+A clone of a release tag stays at that version. A full git clone of a tag is on no branch, so `pyrevit clones update` can not update it. `--all` skips it, like every git clone on a branch that tracks no remote branch. A clone from a ZIP archive is installed again by an update, which replaces its folder.
 
 #### Retrying an interrupted clone
 
@@ -42,14 +44,16 @@ When the git clone succeeds but the pre-built binaries for the branch are not av
 Resuming only happens when the kept folder is an unregistered git clone with a complete checkout (a clone interrupted while checking out files is not resumed) whose `origin` is the requested source. The branch the kept folder has checked out must also be the branch being cloned (a folder checked out at a tag or commit, with a detached HEAD, is never resumed, so clones of a tag do not resume): the one given with `--branch`, or the default branch (`master`) when it is omitted. The checked-out branch must track a remote branch that still exists and the folder must not have local commits that are missing from it, and the clone name must not already be registered at another path as a clone that still opens, which includes a registration that only opens through a parent clone (a fresh clone, unlike a resume, replaces a registration of the same name). Remotes are compared ignoring credentials, scheme and a trailing `.git`, but the path case matters: `github.com/Org/Repo` and `github.com/org/repo` are different sources, and the error names both. A folder created from a `--image` archive is never resumed. If the existing folder does not qualify, the command stops with an error that names the reason and what to do:
 
 - Not a git repository or not a valid pyRevit clone, no `origin`, another `origin`, or an incomplete checkout (no index, or tracked files missing from disk, which includes a tracked file you deleted by hand): move the folder aside, or delete it if it holds nothing you need, or choose another `--dest`. Do not register or update it.
-- Local commits, another branch, no upstream branch, or a detached HEAD: commit or stash your work first, then register the folder, or choose another `--dest`:
+- Local commits, or another branch that tracks a remote branch: commit or stash your work first, then register the folder, or choose another `--dest`:
 
 ```powershell
 $ pyrevit clones add <clone_name> "<path_to_kept_folder>"
 ```
 
   `clones add` only registers the folder and changes nothing in it. `clones update <clone_name>` discards uncommitted edits to tracked files and merges the remote branch into your local commits; add `--skip-bin` to keep the folder's `bin`.
-- The folder is already registered as a clone that still opens: refresh it with `pyrevit clones update <clone_name>`, or choose another `--dest`.
+
+- A branch that tracks no remote branch, or a detached HEAD, such as a clone of a release tag that has no binaries: delete the folder if it holds nothing you need, or choose another `--dest`. To keep it, register it with `clones add` and [build the binaries](../dev-guide.md) there if they are missing. `clones update` refuses it.
+- The folder is already registered as a clone that still opens: refresh it with `pyrevit clones update <clone_name>`, or choose another `--dest`. A git clone of a release tag can't be refreshed: choose another `--dest`, or delete the clone with `pyrevit clones delete <clone_name>`. That deletes its folder without asking, so save the work you need first.
 - The folder is registered but no longer a valid clone: move it aside, or delete it if it holds nothing you need, which drops its stale registration, or choose another `--dest`.
 - The clone name is registered at another path: choose another name or `--dest`, or run `pyrevit clones forget <clone_name>` first. A registration that `pyrevit clones info` cannot find, because it only opens through its parent clone, cannot be forgotten by name: choose another name, or replace it with `pyrevit clones add "<clone_name>" "<path_to_kept_folder>" --force`.
 
@@ -75,9 +79,9 @@ You can see a list of registered clones using. Notice the full clones and the no
 $ pyrevit clones
 
 ==> Registered Clones (full git repos)
-dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
-main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
+main | Deploy: "base" | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 Get info on a clone or open the path in file explorer:
@@ -108,6 +112,8 @@ $ pyrevit clones delete base        # delete clone `base`
 $ pyrevit clones delete --all       # delete all clones
 $ pyrevit clones delete --all --clearconfigs    # delete all clones and the whole user configuration file
 ```
+
+Deleting a clone removes the links and junctions in its folder and keeps the folders they point to. If the clone folder is itself a link, only the link is removed.
 
 `--clearconfigs` deletes the active `pyRevit_config.ini`, including settings unrelated to the clones, so it only applies together with `--all`. With an all-users install, an elevated terminal deletes the machine-wide file in `%PROGRAMDATA%\pyRevit` and a standard terminal deletes the user's file in `%APPDATA%\pyRevit`; see the [configuration file](../teams/configuration-file.md). A machine-wide file with the Windows read-only attribute is the active file for every terminal and cannot be deleted. Unregistering the first clone already has to save that file, so the command fails there, stops and removes nothing. Deleting a single clone always keeps the configuration and only removes that clone's registration; `--clearconfigs` is ignored there with a warning on stderr.
 

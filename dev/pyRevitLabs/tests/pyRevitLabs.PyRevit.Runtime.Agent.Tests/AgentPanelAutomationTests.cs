@@ -36,7 +36,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static readonly Dictionary<string, string> NamesOtherThanTheVisibleText = new Dictionary<string, string> {
             ["AgentPanel.Documents.Choose"] = "joins the document title and note, which the checkbox shows as two runs of one TextBlock",
-            ["AgentPanel.Log.Entry"] = "adds the row's expanded or collapsed state to its title",
+            ["AgentPanel.Log.Entry"] = "adds the expanded or collapsed state to the title of a row that can be expanded",
         };
 
         private static readonly Regex MarkupName = new Regex(@"^\{(DynamicResource|Binding)\s+[^\s{}]+\s*\}$");

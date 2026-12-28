@@ -15,8 +15,8 @@ Examples:
     ```python
     from pyrevit.coreutils import credentials
 
-    credentials.set_credential("MyTool.extension", "oauth2", token)
-    cred = credentials.get_credential("MyTool.extension")
+    credentials.set_credential("MyTool.extension", "oauth2", token, remote_url=url)
+    cred = credentials.get_credential("MyTool.extension", remote_url=url)
     git.git_clone(url, dest, username=cred.username, password=cred.secret)
     ```
 
@@ -37,6 +37,14 @@ against the current Windows user under a fixed entropy. That is what lets the
 out-of-Revit CLI store a credential the in-Revit extension manager can read, and
 the reverse. Changing the format on one side alone orphans every stored
 credential, so the two must change together.
+
+**A credential belongs to one git host.** The section name says which extension it
+is for, but an extension can be pointed at another url, or replaced by another one
+with the same folder name. The host is therefore sealed in with the credential, as
+the DPAPI description of the blob, which older versions ignore. Pass the url to
+:func:`get_credential` before sending a credential anywhere. One stored by pyRevit
+7.2 or older has no host, and gets the first one that accepts it through
+:func:`remember_host`.
 
 **Scope is the current Windows user.** The blob survives pyRevit upgrades and
 config backups, and is unreadable after an OS reinstall without a profile
@@ -68,8 +76,11 @@ __all__ = [
     "delete_credential",
     "get_credential",
     "has_credential",
+    "host_of",
     "is_available",
+    "is_same_host",
     "migrate_legacy_credentials",
+    "remember_host",
     "set_credential",
 ]
 
@@ -131,21 +142,25 @@ class ExtensionCredential(object):
         username (str): account name to send with the secret
         secret (str): personal access token or password
         kind (str): ``"token"`` or ``"password"``, as stored
+        host (str): scheme, host and port it was saved for, such as
+            ``https://github.com``, or an empty string when that is not known
     """
 
-    __slots__ = ("username", "secret", "kind")
+    __slots__ = ("username", "secret", "kind", "host")
 
-    def __init__(self, username, secret, kind="token"):
+    def __init__(self, username, secret, kind="token", host=""):
         """Build a credential.
 
         Args:
             username (str): account name
             secret (str): token or password
             kind (str): ``"token"`` or ``"password"``
+            host (str): scheme, host and port of the git host, if known
         """
         self.username = username
         self.secret = secret
         self.kind = kind
+        self.host = host
 
     def __repr__(self):
         # The secret is never rendered: this object ends up in tracebacks and log
@@ -221,6 +236,13 @@ def _resolve_protector():
         )
         return None
 
+    if not hasattr(NetCredential, "HostOf"):
+        mlogger.warning(
+            "credentials: the pyRevit DLLs are older than its scripts, so saved "
+            "tokens can not be used. Close Revit and run: pyrevit clones update"
+        )
+        return None
+
     return ExtensionCredentialProtector, NetCredential, ExtensionCredentialKind
 
 
@@ -238,7 +260,40 @@ def is_available():
     return not _is_readonly()
 
 
-def _seal(username, secret, kind):
+def host_of(remote_url):
+    """Scheme, host and port of a repository url.
+
+    Args:
+        remote_url (str): the url, which may carry a login; that is left out
+
+    Returns:
+        (str): for example ``https://github.com``, or an empty string when it is
+            not an http or https url
+    """
+    handles = _load_crypto()
+    if handles is None or not remote_url:
+        return ""
+    return handles[1].HostOf(str(remote_url))
+
+
+def is_same_host(remote_url, requested_url):
+    """Whether credentials for one url may be sent to another.
+
+    Args:
+        remote_url (str): url the credentials are for
+        requested_url (str): url that asks for them
+
+    Returns:
+        (bool): True for the same scheme, host and port, and for the same host
+            after a move from http to https
+    """
+    handles = _load_crypto()
+    return handles is not None and handles[1].IsHostOf(
+        str(remote_url), str(requested_url)
+    )
+
+
+def _seal(username, secret, kind, host=""):
     """Seal a credential into a config value.
 
     Everything here stays in .NET types on purpose: ``str`` to ``byte[]`` goes
@@ -250,6 +305,7 @@ def _seal(username, secret, kind):
         username (str): account name
         secret (str): token or password
         kind (str): ``"token"`` or ``"password"``
+        host (str): the git host it is for, as :func:`host_of` returns it
 
     Returns:
         str: base64 config value
@@ -291,7 +347,9 @@ def _seal(username, secret, kind):
     )
 
     try:
-        return protector.Protect(net_credential(str(username), str(secret), kind_enum))
+        credential = net_credential(str(username), str(secret), kind_enum)
+        credential.Host = host
+        return protector.Protect(credential)
     except Exception as seal_err:
         raise PyRevitCredentialError(
             "Could not encrypt the credential: {}".format(
@@ -344,6 +402,7 @@ def _unseal(stored_value):
         recovered.Username,
         recovered.Secret,
         "password" if recovered.Kind == kind_type.Password else "token",
+        recovered.Host,
     )
 
 
@@ -487,7 +546,7 @@ def _remove_key(section, key):
         return False
 
 
-def _is_stored_credential(stored_value, username, secret, kind):
+def _is_stored_credential(stored_value, username, secret, kind, host):
     """Whether a raw config value decrypts to exactly this credential.
 
     Compares the recovered fields rather than the stored text: the INI backend is
@@ -499,6 +558,7 @@ def _is_stored_credential(stored_value, username, secret, kind):
         username (str): account name that was written
         secret (str): token or password that was written
         kind (str): ``"token"`` or ``"password"``
+        host (str): the git host it was written for
 
     Returns:
         bool: whether the file holds this credential
@@ -513,6 +573,7 @@ def _is_stored_credential(stored_value, username, secret, kind):
         recovered.username == username
         and recovered.secret == secret
         and recovered.kind == kind
+        and recovered.host == host
     )
 
 
@@ -560,17 +621,25 @@ def has_credential(section_name):
     return _read_raw(section_name) is not None
 
 
-def get_credential(section_name):
+def get_credential(section_name, remote_url=None):
     """Recover the stored credential for an extension.
+
+    Important:
+        Pass ``remote_url`` whenever the credential is going to be sent. Without
+        it, nothing stops a token from reaching another host than its own.
 
     Args:
         section_name (str): extension config section name, e.g.
             ``extpkg.config_section_name`` or ``repo_info.name``. For an
             installed extension both are the extension folder name including its
             ``.extension`` / ``.lib`` postfix.
+        remote_url (str): url of the repository it is needed for
 
     Returns:
-        (ExtensionCredential): the credential, or None when none is stored
+        (ExtensionCredential): the credential, or None when none is stored, or
+            when the stored one was saved for another host than that of
+            ``remote_url``. That is logged as a warning, and the fetch can go on
+            without a credential, since the new repository can be a public one.
 
     Raises:
         PyRevitCredentialUnavailable: one is stored but cannot be decrypted. This
@@ -579,10 +648,73 @@ def get_credential(section_name):
     stored = _read_raw(section_name)
     if stored is None:
         return None
-    return _unseal(stored)
+    credential = _unseal(stored)
+    if (
+        remote_url is None
+        or not credential.host
+        or is_same_host(credential.host, remote_url)
+    ):
+        return credential
+    mlogger.warning(
+        "The saved token for %s is for %s and was not sent to %s. If the "
+        "repository needs one, enter it in the extension manager.",
+        section_name,
+        credential.host,
+        host_of(remote_url) or "a url that is not http or https",
+    )
+    return None
 
 
-def set_credential(section_name, username, secret, kind="token"):
+def remember_host(section_name, remote_url, secret):
+    """Tie a credential that was stored without its host to the host it is for.
+
+    Does nothing when the credential has a host already, or has been replaced. A
+    failure is only logged: the credential keeps working, and the next fetch
+    tries again.
+
+    Note:
+        Reads the config file again and changes only this value in it. The config
+        in memory can be hours old, and saving it would undo what another session
+        or the CLI saved in the meantime. When the file has another credential by
+        now, this session takes that one over. The file is compared before it is
+        opened for writing, because that moves a broken file aside.
+
+    Args:
+        section_name (str): extension config section name
+        remote_url (str): url of the repository the credential is for
+        secret (str): the token or password this is about
+    """
+    from pyrevit.coreutils.configparser import open_config_file
+
+    host = host_of(remote_url)
+    if not host or _is_readonly():
+        return
+    try:
+        stored = _read_raw(section_name)
+        credential = _unseal(stored) if stored is not None else None
+        if credential is None or credential.host or credential.secret != secret:
+            return
+        section = _get_section(section_name)
+        sealed = _seal(credential.username, credential.secret, credential.kind, host)
+        on_disk = _read_from_disk(section_name)
+        if on_disk == stored:
+            config_file = open_config_file(_config_file_path())
+            file_section = config_file.get_section(section_name)
+            on_disk = file_section.get_option(CONFIG_KEY, None)
+        if on_disk != stored:
+            if on_disk is not None:
+                _restore_stored_value(section, on_disk)
+            return
+        file_section.set_option(CONFIG_KEY, sealed)
+        config_file.save()
+        section.set_option(CONFIG_KEY, sealed)
+    except Exception as store_err:
+        mlogger.debug(
+            "credentials: can not store the host for [%s]: %s", section_name, store_err
+        )
+
+
+def set_credential(section_name, username, secret, kind="token", remote_url=None):
     """Seal a credential and store it in the extension's config section.
 
     The new value is read back from the config file and matched against what was
@@ -603,11 +735,16 @@ def set_credential(section_name, username, secret, kind="token"):
             GitHub token; the value is stored inside the sealed blob.
         secret (str): token or password
         kind (str): ``"token"`` or ``"password"``
+        remote_url (str): url of the repository the credential is for. It is sent
+            to no other host. Without it, the credential is tied to the first
+            host that accepts it.
 
     Raises:
         PyRevitCredentialStoreReadOnly: the config is admin-locked, so the value
             would have been dropped silently
-        PyRevitCredentialError: the credential is empty, or DPAPI is unavailable
+        PyRevitCredentialError: the credential is empty, DPAPI is unavailable, or
+            ``remote_url`` is not an http or https url, which is the only kind a
+            credential is used for
         PyRevitCredentialUnavailable: the value could not be verified after being
             written
     """
@@ -618,7 +755,12 @@ def set_credential(section_name, username, secret, kind="token"):
             "command line.".format(section_name)
         )
 
-    sealed = _seal(username, secret, kind)
+    host = host_of(remote_url)
+    sealed = _seal(username, secret, kind, host)
+    if remote_url and not host:
+        raise PyRevitCredentialError(
+            "A token can only be saved for a repository with an http or https url."
+        )
 
     section = _get_section(section_name, create=True)
     if section is None:
@@ -654,7 +796,7 @@ def set_credential(section_name, username, secret, kind="token"):
         _restore_stored_value(section, None)
         raise
 
-    if not _is_stored_credential(stored, username, secret, kind):
+    if not _is_stored_credential(stored, username, secret, kind, host):
         _restore_stored_value(section, stored)
         raise PyRevitCredentialUnavailable(
             "The credential for [{}] was not stored: the config file does not "
