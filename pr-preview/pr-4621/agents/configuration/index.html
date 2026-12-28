@@ -11690,7 +11690,12 @@
 <tr>
 <td><code>[agent] terminal_folder</code></td>
 <td>none</td>
-<td>The folder the terminal starts in, set under Settings &gt; Agent Runtime (MCP). Environment variables are expanded. Default <code>%APPDATA%\pyRevit\agent\workspace</code>.</td>
+<td>The folder the terminal starts in, set under Settings &gt; Agent Runtime (MCP). Environment variables are expanded. Default <code>%APPDATA%\pyRevit\agent\terminal</code>, which pyRevit creates; a folder you set has to exist.</td>
+</tr>
+<tr>
+<td><code>[agent] terminal_folders</code></td>
+<td>none</td>
+<td>Other folders to pick from in the panel before starting the terminal, set under Settings &gt; Agent Runtime (MCP), one per line as <code>name = folder</code>, with spaces around <code>=</code>. A line without a name is both. Environment variables are expanded, and the folders have to exist. Empty by default.</td>
 </tr>
 <tr>
 <td><code>[agent] reckless</code></td>
