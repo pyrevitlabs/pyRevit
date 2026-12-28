@@ -407,7 +407,7 @@ def alert_db_error(ex, fallback=None, operation=None):
             title=title,
         )
     else:
-        forms.alert(fallback or getattr(ex, "Message", None) or str(ex))
+        forms.alert(fallback or coreutils.get_exception_message(ex))
 
 
 def adc_lock_message(owner):
