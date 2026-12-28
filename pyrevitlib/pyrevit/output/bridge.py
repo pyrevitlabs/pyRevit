@@ -88,7 +88,7 @@ class PageBridge(object):
 
     def start(self):
         """Subscribe to the output window; return False when it cannot receive."""
-        return self.output.on_message(self._on_page_message)
+        return self.output.on_message(self._on_page_message, self.channel)
 
     def stop(self):
         """Stop receiving page messages."""
