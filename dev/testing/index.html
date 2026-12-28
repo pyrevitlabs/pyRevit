@@ -11316,6 +11316,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#forms-manual-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms manual checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamo-execution-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12118,6 +12129,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#forms-manual-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms manual checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamo-execution-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12805,10 +12827,60 @@
 <p>For local load/signing smoke checks, launch the intended Revit year and inspect its journal and dialogs. Loading successfully does not prove functional correctness or contribute to CI coverage. Never publish locally test-signed binaries.</p>
 <p><a href="../ci-cd/#revit-integration-tests"><code>revit-integration.yml</code></a> signs <code>bin/</code> with a throwaway certificate, launches Revit 2022–2027 by default on a self-hosted runner, and fails if any session shows the unsigned add-in dialog. Its accepted year range excludes supported Revit 2021. It answers whether Revit loads the build cleanly; it does not run the Python unit tests.</p>
 <p><strong>Remaining coverage gaps:</strong> assemblies outside the instrumented scope need dedicated tests; no general performance budget has been established. Suite READMEs should record fixture-specific gaps as they are found.</p>
+<h3 id="forms-manual-checks">Forms manual checks</h3>
+<p>The rollback-only acceptance suite (<strong>Debug &gt; Forms Tests &gt; Test CPython Forms</strong> and <strong>Test IronPython Forms</strong>) does not reach native dialogs, workshared models, a modeless window left open while you work in Revit, or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How to reach it</th>
+<th>A pass looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance suite on Revit 2024 (.NET Framework 4.8)</td>
+<td>Open a 2024 project, run <strong>Test CPython Forms</strong> and <strong>Test IronPython Forms</strong></td>
+<td>Both report every case passed or skipped, none failed</td>
+</tr>
+<tr>
+<td>Acceptance suite on other Revit years</td>
+<td>The same buttons on each supported year other than 2024</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>Workshared model</td>
+<td>Open a workshared project with its worksets, then run the acceptance buttons</td>
+<td>The same, and no <code>Forms parity</code> sheet, revision, schedule or view template is left in the project</td>
+</tr>
+<tr>
+<td><code>forms.alert</code></td>
+<td>The script below, which <strong>Test CPython Forms Manual</strong> does not cover</td>
+<td>The native dialog opens over Revit, OK prints <code>True</code>, Cancel and Escape print <code>False</code></td>
+</tr>
+<tr>
+<td>Modeless window</td>
+<td>A CPython script (<code>python3</code>) that opens a window with <code>show()</code> instead of <code>show_dialog()</code></td>
+<td>Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler</td>
+</tr>
+<tr>
+<td>Clicks in a CPython dockable pane</td>
+<td><code>register_cpython_panel = true</code> under <code>[devtools_examples]</code> in the pyRevit config and a Revit restart, then <strong>Open CPython Dockable Pane</strong> and click its button</td>
+<td>The counter increases on every click and the pane keeps working after a dock, undock and a view change</td>
+</tr>
+</tbody>
+</table>
+<p>Run this in a CPython script to check the alert buttons. The pane row is off by default: without the config option the button shows a warning instead of opening the pane.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="ch">#! python3</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="s2">"Alert check"</span><span class="p">,</span> <span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cancel</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span></code></pre></div>
+<p>Open <strong>Debug &gt; Forms Tests &gt; Test CPython Forms Manual</strong> for the picker, ownership and theme checks, and keep the known defects <a href="https://github.com/pyrevitlabs/pyRevit/issues/4154">#4154</a> and <a href="https://github.com/pyrevitlabs/pyRevit/issues/4155">#4155</a> in mind when an IronPython 3.4.2 run misbehaves.</p>
 <h3 id="dynamo-execution-check">Dynamo execution check</h3>
 <p>Use <strong>DevTools &gt; Debug &gt; Unit Tests &gt; Dynamo Module Tests</strong> in a disposable project. The test starts Dynamo headlessly and requires a newly generated DesignScript token from the engine's evaluated output. A successful command return is insufficient. The graph has no Python nodes, external packages, or model geometry, and the test rolls back Dynamo's startup preview materials. An existing user Dynamo workspace is never replaced.</p>
 <p>For a reproducible local matrix, use an absolute script path:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
 </span></code></pre></div>
 <p>Without <code>--clone</code> the run uses the clone attached to that Revit year. Add <code>--clone=&lt;clone name or path&gt;</code> to run a candidate that is not attached: Revit then loads that clone's loader and runner instead of the attached clone, as described in <a href="../cli/run/"><code>pyrevit run</code></a>.</p>
 <p>The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to <code>.test-results/dynamo/&lt;year&gt;/&lt;run-id&gt;/result.json</code>, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; <code>--purge</code> deletes that directory after Revit exits and releases file locks. Omit <code>--purge</code> only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.</p>
@@ -12831,10 +12903,10 @@ wrong:</p>
    A build started while either runs fails with "The process cannot access the file ... because it
    is being used by another process", for example on <code>pyRevitLabs.Language.dll</code> (Revit) or
    <code>Colorful.Console.dll</code> (a server). Servers of other client sessions count too.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
 </span></code></pre></div>
 <p><code>--trust-cert</code> is needed once per Windows user and again after the certificate is renewed (about
 a year after it was created, within 30 days of expiry): <code>local</code> refuses to start until the developer
