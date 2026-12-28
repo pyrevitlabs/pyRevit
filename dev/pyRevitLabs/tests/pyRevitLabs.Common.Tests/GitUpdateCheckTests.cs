@@ -486,9 +486,10 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// A conflict that shows only in the merge itself, because discarding the edits changes how files are merged,
-        /// leaves no conflict markers either.
+        /// leaves no conflict markers either (#4639).
         /// </summary>
         [Test]
+        [Category("Regression")]
         public void ForcedUpdate_WhenDiscardedEditsHidTheConflict_WritesNoConflictMarkers() {
             var attributes = Path.Combine(clonePath, ".gitattributes");
             using (var clone = new Repository(clonePath)) {
