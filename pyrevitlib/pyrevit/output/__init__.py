@@ -586,9 +586,10 @@ class PyRevitOutputWindow(object):
         and runs in Revit API context through
         :func:`pyrevit.revit.events.execute_in_revit_context`, one call per
         message in arrival order. Return values are ignored; answer with
-        :func:`post_message`. Handlers belong to the window: registering one
-        again, also through another wrapper, has no effect, and they are
-        released when the window closes.
+        :func:`post_message`. Handlers belong to the window and are released
+        when it closes. Registering one again for the same ``channel``, also
+        through another wrapper, has no effect. For another channel it adds that
+        one, and each message still calls the handler once.
 
         Warning:
             A message is untrusted input to a handler that can modify the
@@ -640,7 +641,7 @@ class PyRevitOutputWindow(object):
         return True
 
     def off_message(self, handler):
-        """Unregister a handler added with :func:`on_message` on any wrapper."""
+        """Unregister a handler, for every channel and on any wrapper."""
         if not self._runtime_output().IsWindowReady:
             return
         messages = _PageMessages.of(self._runtime_output().window)
