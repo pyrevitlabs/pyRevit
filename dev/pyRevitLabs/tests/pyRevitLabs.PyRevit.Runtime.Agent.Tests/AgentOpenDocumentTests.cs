@@ -52,6 +52,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void APathTooLongForThePromptIsRefused() {
+            Assert.StartsWith("'path' is longer than", Refusal("C:\\" + new string('a', AgentNewDocument.MaxPathLength) + ".rvt"));
+        }
+
+        [Fact]
         public void DotsInsideNamesAreAccepted() {
             const string path = @"C:\Work\v1..2\.drafts\house.v2.rvt";
 

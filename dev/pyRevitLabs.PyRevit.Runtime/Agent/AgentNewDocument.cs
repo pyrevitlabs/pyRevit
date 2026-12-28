@@ -13,6 +13,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// template validation, and finding the default family template in a folder.
     /// </remarks>
     internal sealed class AgentNewDocument {
+        /// <summary>
+        /// Longest <c>path</c> or <c>template</c> accepted: well past the 260 characters of a classic Windows path,
+        /// and short enough that two of them and a title leave the approval prompt's buttons on the screen.
+        /// </summary>
+        public const int MaxPathLength = 400;
+
         public string Path { get; }
         public string Title { get; }
         public string Template { get; }
@@ -132,13 +138,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// Refuses a path that the approval prompt would show differently from the file Windows opens: one with
-        /// line breaks or other control or format characters, or with a <c>.</c> or <c>..</c> folder.
+        /// line breaks or other control or format characters, or with a <c>.</c> or <c>..</c> folder. Also refuses one
+        /// too long to show, see <see cref="MaxPathLength"/>.
         /// </summary>
         /// <remarks>
         /// Works on the text alone: <c>Path.GetFullPath</c> can read the disk, which must wait until the request is allowed.
         /// </remarks>
         /// <exception cref="AgentException"><c>invalid_params</c> naming the parameter.</exception>
         internal static void RequireReadable(string path, string name) {
+            if (path.Length > MaxPathLength)
+                throw new AgentException("invalid_params", $"'{name}' is longer than {MaxPathLength} characters. Use a shorter path.");
             if (AgentRequestText.NeedsCleaning(path))
                 throw new AgentException("invalid_params", $"'{name}' contains a line break or another control or format character. Use a path without them.");
             if (path.Split('\\', '/').Select(folder => folder.TrimEnd(' ')).Any(folder => folder == "." || folder == ".."))

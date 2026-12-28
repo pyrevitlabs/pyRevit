@@ -173,6 +173,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void APathOrTemplateTooLongForThePromptIsRefused() {
+            string Named(int length, string extension) => "C:\\" + new string(' ', length - 3 - extension.Length) + extension;
+            var longest = Named(AgentNewDocument.MaxPathLength, ".rvt");
+            var tooLong = AgentNewDocument.MaxPathLength + 1;
+
+            Assert.Equal(longest, AgentNewDocument.ParseProject(new JObject { ["path"] = longest }).Path);
+            Assert.StartsWith("'path' is longer than", Refusal(new JObject { ["path"] = Named(tooLong, ".rvt") }));
+            Assert.StartsWith("'template' is longer than", Refusal(new JObject { ["path"] = longest, ["template"] = Named(tooLong, ".rte") }));
+        }
+
+        [Fact]
         public void ParsingNeverTouchesTheNamedFiles() {
             var missing = Path.Combine(folder, "nope", "a.rvt");
 
