@@ -10,6 +10,7 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
@@ -69,6 +70,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
         private Dispatcher dispatcher;
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private readonly AgentExportFolder exportFolder;
 
         /// <param name="inSession">
@@ -101,8 +103,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public List<string> CleanupFailures { get; } = new List<string>();
 
         /// <summary>
-        /// Messages of the exceptions the guard kept from going unhandled on the main thread while
-        /// armed, each listed once.
+        /// Type and message of the exceptions the guard kept from going unhandled on the main thread
+        /// while armed, each listed once. One fails a modify or dry run, since the script didn't
+        /// see it and may have left work half done.
         /// </summary>
         public List<string> HandlerErrors { get; } = new List<string>();
 
@@ -418,7 +421,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (e.Handled)
                 return;
             e.Handled = true;
-            var message = e.Exception.Message;
+            logger.Warn(e.Exception, "An event handler failed during an agent run");
+            var message = e.Exception.GetType().Name + ": " + e.Exception.Message;
             if (HandlerErrors.Count < MaxRecordedEntries && !HandlerErrors.Contains(message))
                 HandlerErrors.Add(message);
         }

@@ -1431,7 +1431,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Raise("The agent run guard refused the call.");
                 Raise("The agent run guard refused the call.");
 
-                Assert.Equal("The agent run guard refused the call.", Assert.Single(guard.HandlerErrors));
+                Assert.Equal(
+                    "InvalidOperationException: The agent run guard refused the call.", Assert.Single(guard.HandlerErrors));
             }
         }
 

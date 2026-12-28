@@ -356,6 +356,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                                 + $"{guard.FirstErrorDescription} See 'failures' for every message. Fix the cause "
                                 + "(for example an opening wider than its host wall) and run again.",
                                 null);
+                        if (request.Mode != AgentRunMode.Query && guard.HandlerErrors.Count > 0)
+                            SetErrorIfMissing(context, "handler_error",
+                                "An event handler failed during the run, so the run was rolled back: " + guard.HandlerErrors[0]);
                         var changes = doc != null ? guard.Changes.Describe(doc, MaxChangeSamples) : guard.Changes.Summarize();
                         var otherDocuments = guard.DescribeOtherDocuments();
                         if (otherDocuments.Count > 0)
