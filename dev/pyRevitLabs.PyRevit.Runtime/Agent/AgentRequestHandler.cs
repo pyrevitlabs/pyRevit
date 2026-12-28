@@ -365,7 +365,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </param>
         /// <remarks>
         /// Whether a document-opening request needs a session depends on the policy in force, which
-        /// only the main thread may read, so on arrival only a pause stops one.
+        /// only the main thread may read, so on arrival only a pause stops one. One whose session ended while its
+        /// prompt was up gets no <c>since_last_call</c>, which names the session's documents.
         /// </remarks>
         private static JToken InvokeOnMainThread(
             Func<Autodesk.Revit.UI.UIApplication, Document, JToken> work, JObject parameters, string kind, string title, string reason,
@@ -400,7 +401,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     }
                     if (!keepChanges)
                         AgentAwarenessWatch.Reset(app);
-                    if (sinceLastCall != null && done is JObject response)
+                    var sessionEnded = AgentPermissions.OpensDocuments(kind) && AgentSessions.Tracker.State == AgentSessionState.Inactive;
+                    if (sinceLastCall != null && !sessionEnded && done is JObject response)
                         response["since_last_call"] = sinceLastCall;
                     return done;
                 }
