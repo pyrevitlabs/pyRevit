@@ -7,8 +7,11 @@ project before the modules run. Every test here restores that session when it en
 TEST_ENVIRONMENT = "Revit"
 TEST_LEVEL = "Integration"
 
+import os.path as op
+
 import agent_harness as harness
 from agent_harness import AgentRequestError, TestCase
+from pyrevit import DB, revit
 
 SELF_GRANT_SCRIPT = (
     "from System import Array, Object\n"
@@ -123,6 +126,30 @@ class SessionTests(TestCase):
         self.assertIn("path", inside)
         self.assertFalse(outside["in_session"])
         self.assertNotIn("path", outside)
+
+    def test_get_context_gives_the_path_of_a_model_linked_into_the_session(self):
+        """A linked model is outside the session, but its host in the session shows its path."""
+        scratch = harness.session()
+        path = scratch.create_extra("agent-test-linked.rvt")
+        with revit.Transaction("Agent test link", doc=scratch.project):
+            link_type_id = DB.RevitLinkType.Create(
+                scratch.project,
+                DB.ModelPathUtils.ConvertUserVisiblePathToModelPath(path),
+                DB.RevitLinkOptions(False),
+            ).ElementId
+            DB.RevitLinkInstance.Create(scratch.project, link_type_id)
+        try:
+            [linked] = [
+                document
+                for document in harness.request("get_context")["open_documents"]
+                if document["title"] == "agent-test-linked"
+            ]
+        finally:
+            with revit.Transaction("Agent test cleanup", doc=scratch.project):
+                scratch.project.Delete(link_type_id)
+        self.assertTrue(linked["linked"])
+        self.assertFalse(linked["in_session"])
+        self.assertEqual(op.normcase(path), op.normcase(linked["path"]))
 
     def test_a_request_for_another_document_is_refused(self):
         """A run named for, or defaulting to, a document outside the session is refused."""
