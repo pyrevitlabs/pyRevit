@@ -164,3 +164,5 @@ The update command automatically updates full git clones using git pull and no-g
 $ pyrevit clones update --all       # update all clones
 $ pyrevit clones update dev         # update `dev` clone only
 ```
+
+Updating a git clone discards uncommitted edits to its tracked files. The edits are kept when the update can't reach the remote, or the remote no longer has the branch.

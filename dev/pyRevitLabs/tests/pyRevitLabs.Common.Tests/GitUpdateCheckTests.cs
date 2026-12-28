@@ -385,6 +385,67 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
         }
 
+        /// <summary>
+        /// When the remote can't be reached, as without a network, the update fails before it discards local edits.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheRemoteCannotBeReached_KeepsLocalEdits() {
+            var editedFile = EditTrackedFileOfTheClone();
+            var headBefore = GitInstaller.GetHeadCommit(clonePath);
+            Directory.Move(upstreamPath, upstreamPath + "-moved");
+
+            Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            Assert.That(GitInstaller.GetHeadCommit(clonePath), Is.EqualTo(headBefore));
+        }
+
+        /// <summary>
+        /// When the remote no longer has the branch, as after merging and deleting it, the update fails before it
+        /// discards local edits.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheRemoteBranchWasDeleted_KeepsLocalEdits() {
+            CreateUpstreamBranch("merged");
+            FetchIntoClone();
+            GitInstaller.CheckoutBranch(clonePath, "merged");
+            using (var upstream = new Repository(upstreamPath)) {
+                Commands.Checkout(upstream, upstream.Branches[branchName]);
+                upstream.Branches.Remove("merged");
+            }
+            var editedFile = EditTrackedFileOfTheClone();
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("no longer exists"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
+        /// <summary>An update that reaches the remote discards local edits, also when there is nothing new.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ForcedUpdate_DiscardsLocalEdits(bool newCommit) {
+            var editedFile = EditTrackedFileOfTheClone();
+            if (newCommit)
+                CommitToUpstream("second");
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(newCommit ? UpdateStatus.FastForward : UpdateStatus.UpToDate));
+            Assert.That(File.ReadAllText(editedFile), Is.Not.EqualTo("local edit"));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.EqualTo(newCommit));
+        }
+
+        private string EditTrackedFileOfTheClone() {
+            using (var clone = new Repository(clonePath)) {
+                var editedFile = Path.Combine(clonePath, clone.Index.First().Path);
+                File.WriteAllText(editedFile, "local edit");
+                return editedFile;
+            }
+        }
+
         /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>
         [TestCase("project401")]
         [TestCase("authentication required")]

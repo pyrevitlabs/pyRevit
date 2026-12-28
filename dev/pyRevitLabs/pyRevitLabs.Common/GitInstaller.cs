@@ -245,29 +245,33 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
-        /// Pulls the checked-out branch from its remote, after discarding uncommitted edits to tracked files.
+        /// Brings the checked-out branch up to date with its remote and discards uncommitted edits to tracked files.
         /// </summary>
+        /// <remarks>
+        /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
+        /// remote no longer has the branch.
+        /// </remarks>
         /// <exception cref="PyRevitException">
-        /// HEAD is detached or its branch tracks no remote branch, in which case nothing is changed, or the
-        /// update failed.
+        /// HEAD is detached, its branch tracks no remote branch, the fetch failed or the remote no longer has the
+        /// branch, in which case the checked-out files are not changed, or the update failed after that.
         /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
                 using (var repo = new Repository(repoPath)) {
-                    if (!TryGetUpstreamRemote(repo, out _))
+                    if (!TryGetUpstreamRemote(repo, out var remote))
                         throw new PyRevitException(string.Format(
                             "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
                             repoPath));
 
-                    var options = new PullOptions();
-                    var fetchOpts = new FetchOptions();
+                    var fetchOpts = new FetchOptions { Prune = true };
 
                     // add username and password to clone options, if provided by user
                     if (creds is GitInstallerCredentials && creds.IsValid())
                         fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
 
-                    options.FetchOptions = fetchOpts;
+                    Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
+                    RequireTrackedTip(repo.Head, repoPath);
 
                     // before updating, let's first
                     // forced checkout to overwrite possible local changes
@@ -276,12 +280,10 @@ namespace pyRevitLabs.Common {
                     checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
                     Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                    // now let's pull from the tracked remote
-                    var res = Commands.Pull(repo,
-                                            new Signature("GitInstaller",
-                                                          commiterEmail,
-                                                          new DateTimeOffset(DateTime.Now)),
-                                            options);
+                    var res = repo.MergeFetchedRefs(new Signature("GitInstaller",
+                                                                  commiterEmail,
+                                                                  new DateTimeOffset(DateTime.Now)),
+                                                    new MergeOptions());
 
                     // process the results and let user know
                     if (res.Status == MergeStatus.FastForward) {
@@ -341,12 +343,7 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
 
                     var branch = repo.Branches[head.FriendlyName];
-                    var trackedTip = branch.TrackedBranch?.Tip;
-                    if (trackedTip is null)
-                        throw new PyRevitException(string.Format(
-                            "The remote branch \"{0}\" of \"{1}\" no longer exists.",
-                            head.UpstreamBranchCanonicalName, repoPath));
-
+                    var trackedTip = RequireTrackedTip(branch, repoPath);
                     var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
                     return new UpdateCheckResult(
                         branch.FriendlyName,
@@ -626,6 +623,12 @@ namespace pyRevitLabs.Common {
             remote = repo.Network.Remotes[head.RemoteName];
             return remote != null;
         }
+
+        private static Commit RequireTrackedTip(Branch branch, string repoPath) =>
+            branch.TrackedBranch?.Tip
+            ?? throw new PyRevitException(string.Format(
+                "The remote branch \"{0}\" of \"{1}\" no longer exists.",
+                branch.UpstreamBranchCanonicalName, repoPath));
 
         private static string GetFetchRemoteUrl(Repository repo) {
             string remoteName = repo.Head?.RemoteName;
