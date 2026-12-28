@@ -11911,16 +11911,15 @@
 <p>Each change is one transaction named <strong>FamSlide: Set</strong> and the parameter name, so <strong>Undo</strong> in Revit takes it back.</p>
 <p>The slider range is a guess from the current value, from zero to three times the value, from 0 to 100 for an integer and a full turn for an angle. A value typed in the box can lie outside the range; the slider range then grows with it.</p>
 <h2 id="toolbar">Toolbar</h2>
-<p>The buttons at the bottom of the panel, from left to right:</p>
+<p>The buttons at the bottom of the panel, from left to right. The two show/hide buttons have a border while their option is on.</p>
 <ul>
-<li><strong>Shuffle parameter values</strong> sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. Use it to check that the family holds together over a range of values.</li>
+<li><strong>Shuffle parameter values</strong> sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. It leaves locked parameters as they are. Use it to check that the family holds together over a range of values.</li>
 <li><strong>Delete all unused parameters</strong> removes, after you confirm, every parameter of the family that does not label a dimension, is not in a formula, is not driven by one, is not associated with another parameter and is not built-in. FamSlide cannot see every use of a parameter, so check the list of parameters before you save the family.</li>
 <li><strong>Show only editable parameters</strong> hides the rows that cannot be changed directly. Click it again to show all rows.</li>
 <li><strong>Show/hide labels</strong> hides or shows the labels under the names.</li>
+<li><strong>Save preset</strong> stores the current values of the parameters that can be changed directly, for this family, while the panel is open.</li>
+<li><strong>Restore preset</strong> sets those parameters back to the stored values, after you confirm. FamSlide stores a preset for each family when it first shows that family, so <strong>Restore preset</strong> also takes you back to the values the family had then.</li>
 </ul>
-<p>The two show/hide buttons have a border while their option is on.
-- <strong>Save preset</strong> stores the current values of the parameters that can be changed directly, for this family, while the panel is open.
-- <strong>Restore preset</strong> sets those parameters back to the stored values, after you confirm. FamSlide stores a preset for each family when it first shows that family, so <strong>Restore preset</strong> also takes you back to the values the family had then.</p>
 <p><strong>Refresh Document</strong> reads the parameters of the active family again, for example after you added one in the Family Types dialog. <strong>Close</strong> closes the panel. Clicking the FamSlide button while the panel is open brings it to the front.</p>
 <p>Shuffle, Delete all unused parameters and Restore preset are one transaction each, so one <strong>Undo</strong> in Revit takes the whole action back.</p>
 <h2 id="renaming-parameters-and-switching-instance-and-type">Renaming parameters and switching instance and type</h2>
