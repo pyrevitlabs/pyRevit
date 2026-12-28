@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -262,17 +263,35 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
         }
 
         /// <summary>
-        /// One installed extension with broken metadata must not keep <c>info</c>, <c>enable</c> and <c>disable</c>
-        /// from finding another one that is listed or shipped.
+        /// One installed extension with broken metadata must not keep the commands from finding another one that is
+        /// installed, listed or shipped.
         /// </summary>
         [Test]
-        public void IsInstalledName_WithBrokenMetadataNextToIt_IsFalse() {
+        public void AnExtensionWithBrokenMetadata_IsSkipped() {
             Install("Broken.extension", "{ not valid json");
+            Install("Revitron.lib");
             var clones = new[] { CreateClone("only", "pyRevitTools.extension") };
 
+            Assert.That(PyRevitExtensions.IsInstalledName("Revitron"), Is.True);
+            Assert.That(PyRevitExtensions.GetInstalledExtension("tron").Name, Is.EqualTo("Revitron"));
             Assert.That(PyRevitExtensions.IsInstalledName("pyRevitTools"), Is.False);
-            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", clones, out var clone), Is.True);
+            Assert.That(PyRevitExtensions.TryFindShippingClone("RevitTools", clones, out var clone), Is.True);
             Assert.That(clone.Name, Is.EqualTo("only"));
+        }
+
+        /// <summary>
+        /// Reading the clones reads the manifests of every Revit year, and a later one that can't be read must not
+        /// discard an exact match.
+        /// </summary>
+        [Test]
+        public void TryFindShippingClone_StopsAtTheExactName() {
+            IEnumerable<PyRevitClone> Clones() {
+                yield return CreateClone("first", "pyRevitTools.extension");
+                throw new UnauthorizedAccessException();
+            }
+
+            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", Clones(), out var clone), Is.True);
+            Assert.That(clone.Name, Is.EqualTo("first"));
         }
 
         /// <summary><c>info</c> and <c>help</c> show the installed extension for its exact name only.</summary>
