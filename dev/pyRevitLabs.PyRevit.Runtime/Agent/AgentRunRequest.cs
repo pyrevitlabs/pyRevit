@@ -211,14 +211,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (name != "ironpython" && name != "cpython")
                 throw new AgentException("invalid_params", "'engine' must be ironpython or cpython.");
 
+            var parsed = name == "cpython" ? AgentEngine.CPython : AgentEngine.IronPython;
+            RequireEngineAllowed(parsed);
+            return parsed;
+        }
+
+        /// <exception cref="AgentException">
+        /// <c>engine_locked</c> when an administrator pinned the other engine.
+        /// </exception>
+        internal static void RequireEngineAllowed(AgentEngine engine) {
+            var name = engine == AgentEngine.CPython ? "cpython" : "ironpython";
             if (PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEngineKey)
                 && name != PyRevitConfigs.GetAgentEngine())
                 throw new AgentException(
                     "engine_locked",
                     "The pyRevit agent engine is locked to '" + PyRevitConfigs.GetAgentEngine()
                     + "' by your administrator.");
-
-            return name == "cpython" ? AgentEngine.CPython : AgentEngine.IronPython;
         }
     }
 
