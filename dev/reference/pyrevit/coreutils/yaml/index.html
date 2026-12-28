@@ -12170,6 +12170,7 @@
     <div class="doc doc-contents ">
 
         <p>Save YamlDotNet object to Yaml file.</p>
+<p>Mappings are written in the key order of the dict.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -12232,18 +12233,20 @@
 <span class="normal"><a href="#__codelineno-0-102">102</a></span>
 <span class="normal"><a href="#__codelineno-0-103">103</a></span>
 <span class="normal"><a href="#__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#__codelineno-0-105">105</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump_dict</span><span class="p">(</span><span class="n">dict_object</span><span class="p">,</span> <span class="n">yaml_file</span><span class="p">):</span>
+<span class="normal"><a href="#__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#__codelineno-0-106">106</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-94"><a id="__codelineno-0-94" name="__codelineno-0-94"></a><span class="k">def</span><span class="w"> </span><span class="nf">dump_dict</span><span class="p">(</span><span class="n">dict_object</span><span class="p">,</span> <span class="n">yaml_file</span><span class="p">):</span>
 </span><span id="__span-0-95"><a id="__codelineno-0-95" name="__codelineno-0-95"></a><span class="w">    </span><span class="sd">"""Save YamlDotNet object to Yaml file.</span>
 </span><span id="__span-0-96"><a id="__codelineno-0-96" name="__codelineno-0-96"></a>
-</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    Args:</span>
-</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a><span class="sd">        dict_object (dict): dict object to be serialized into yaml</span>
-</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
-</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">    """</span>
-</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a>    <span class="n">ybuilder</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">Serialization</span><span class="o">.</span><span class="n">SerializerBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">Build</span><span class="p">()</span>
-</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a>    <span class="n">graph</span> <span class="o">=</span> <span class="n">dict_object</span> <span class="k">if</span> <span class="n">IRONPY</span> <span class="k">else</span> <span class="n">_convert_to_dotnet</span><span class="p">(</span><span class="n">dict_object</span><span class="p">)</span>
-</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>    <span class="n">serialized_yaml</span> <span class="o">=</span> <span class="n">ybuilder</span><span class="o">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span>
-</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
-</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a>        <span class="n">yamlfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">serialized_yaml</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
+</span><span id="__span-0-97"><a id="__codelineno-0-97" name="__codelineno-0-97"></a><span class="sd">    Mappings are written in the key order of the dict.</span>
+</span><span id="__span-0-98"><a id="__codelineno-0-98" name="__codelineno-0-98"></a>
+</span><span id="__span-0-99"><a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">    Args:</span>
+</span><span id="__span-0-100"><a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">        dict_object (dict): dict object to be serialized into yaml</span>
+</span><span id="__span-0-101"><a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">        yaml_file (str): file path to yaml file</span>
+</span><span id="__span-0-102"><a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">    """</span>
+</span><span id="__span-0-103"><a id="__codelineno-0-103" name="__codelineno-0-103"></a>    <span class="n">ybuilder</span> <span class="o">=</span> <span class="n">libyaml</span><span class="o">.</span><span class="n">Serialization</span><span class="o">.</span><span class="n">SerializerBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">Build</span><span class="p">()</span>
+</span><span id="__span-0-104"><a id="__codelineno-0-104" name="__codelineno-0-104"></a>    <span class="n">serialized_yaml</span> <span class="o">=</span> <span class="n">ybuilder</span><span class="o">.</span><span class="n">Serialize</span><span class="p">(</span><span class="n">_convert_to_dotnet</span><span class="p">(</span><span class="n">dict_object</span><span class="p">))</span>
+</span><span id="__span-0-105"><a id="__codelineno-0-105" name="__codelineno-0-105"></a>    <span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">yaml_file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">yamlfile</span><span class="p">:</span>
+</span><span id="__span-0-106"><a id="__codelineno-0-106" name="__codelineno-0-106"></a>        <span class="n">yamlfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">serialized_yaml</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
 </span></code></pre></div></td></tr></table></div>
             </details>
     </div>
