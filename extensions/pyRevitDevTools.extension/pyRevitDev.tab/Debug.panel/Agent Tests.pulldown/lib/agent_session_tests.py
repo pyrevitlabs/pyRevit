@@ -256,9 +256,9 @@ class SessionTests(TestCase):
         with self.assertRaises(AgentRequestError) as before_automatic_start:
             harness.run("result = 1", document=path)
         self.assertEqual("unknown_document", outside.exception.code)
-        self.assertNotIn("has the key", outside.exception.message)
+        self.assertNotIn("isn't a document key", outside.exception.message)
         self.assertEqual("unknown_document", before_automatic_start.exception.code)
-        self.assertIn("has the key", before_automatic_start.exception.message)
+        self.assertIn("isn't a document key", before_automatic_start.exception.message)
 
     def test_while_sessions_start_automatically_nothing_can_end_the_session(self):
         """Ending it would only let the next request start another, so pause is the stop."""
