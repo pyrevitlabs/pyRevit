@@ -280,7 +280,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// reported, so a dialog Revit opens mid-request can't hang the call.
         /// </summary>
         /// <remarks>
-        /// Dismissed dialogs are added to an object result as <c>dialogs</c>. <c>run</c> doesn't
+        /// Dismissed dialogs are added as <c>dialogs</c> to an object result, or to the
+        /// <see cref="AgentException.Details"/> of a request that fails. <c>run</c> doesn't
         /// use this: its guard captures dialogs itself. <paramref name="failFastOnModalDialog"/>
         /// is for requests that tell the agent what Revit is doing or that open a
         /// document: they answer <c>revit_busy</c> naming the dialog as soon as a modal dialog blocks
@@ -293,10 +294,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             bool failFastOnModalDialog = false) {
             return InvokeOnMainThread((app, target) => {
                 using (var dialogs = new AgentDialogCapture(app)) {
-                    var result = work(app, target, dialogs);
-                    if (dialogs.Dialogs.Count > 0 && result is JObject response)
-                        response["dialogs"] = dialogs.Dialogs;
-                    return result;
+                    try {
+                        var result = work(app, target, dialogs);
+                        if (dialogs.Dialogs.Count > 0 && result is JObject response)
+                            response["dialogs"] = dialogs.Dialogs;
+                        return result;
+                    }
+                    catch (AgentException ex) when (dialogs.Dialogs.Count > 0) {
+                        ex.Details["dialogs"] = dialogs.Dialogs;
+                        throw;
+                    }
                 }
             }, parameters, kind, title, AgentRequestText.Reason(parameters), describe: describe, keepChanges: keepChanges,
                 failFastOnModalDialog: failFastOnModalDialog);
