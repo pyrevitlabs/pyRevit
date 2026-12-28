@@ -386,7 +386,8 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
-        /// When the remote can't be reached, as without a network, the update fails before it discards local edits.
+        /// When the remote can't be reached, as without a network, the update fails before it discards local edits
+        /// (found with #4639).
         /// </summary>
         [Test]
         [Category("Regression")]
@@ -403,7 +404,7 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// When the remote no longer has the branch, as after merging and deleting it, the update fails before it
-        /// discards local edits, and does not merge another branch instead.
+        /// discards local edits, and does not merge another branch instead (found with #4639).
         /// </summary>
         [TestCase(false)]
         [TestCase(true)]
@@ -449,7 +450,7 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// When the commits of the clone conflict with those of its remote branch, the update fails before it changes
-        /// the files, instead of leaving conflict markers in them.
+        /// the files, instead of leaving conflict markers in them (#4639).
         /// </summary>
         [TestCase("own commit")]
         [TestCase("rewritten remote branch")]

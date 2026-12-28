@@ -1,4 +1,7 @@
-"""An update inside Revit never leaves conflict markers in the files of an extension."""
+"""An update inside Revit never leaves conflict markers in the files of an extension.
+
+Regression for #4639.
+"""
 
 import ast
 import logging
