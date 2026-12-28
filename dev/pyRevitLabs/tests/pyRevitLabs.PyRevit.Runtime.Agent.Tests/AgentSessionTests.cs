@@ -943,6 +943,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentRequestWhosePolicyPromptWasAnsweredNeedsNoSession() {
+            foreach (var policy in new[] { AgentPolicy.ReadOnly, AgentPolicy.Ask, AgentPolicy.Auto })
+                Assert.True(AgentPermissions.NeedsNoSession("open_document", policy, policyPromptAnswered: true));
+            Assert.False(AgentPermissions.NeedsNoSession("run", AgentPolicy.Auto, policyPromptAnswered: true));
+        }
+
+        [Fact]
+        public void AutoAsksAboutADocumentThatNoSessionCovers() {
+            Assert.Equal(AgentPolicy.Ask, AgentPermissions.ForDocumentRequest(AgentPolicy.Auto, sessionIsOpen: false));
+            Assert.Equal(AgentPolicy.Auto, AgentPermissions.ForDocumentRequest(AgentPolicy.Auto, sessionIsOpen: true));
+            Assert.Equal(AgentPolicy.Ask, AgentPermissions.ForDocumentRequest(AgentPolicy.Ask, sessionIsOpen: true));
+            Assert.Equal(AgentPolicy.ReadOnly, AgentPermissions.ForDocumentRequest(AgentPolicy.ReadOnly, sessionIsOpen: false));
+        }
+
+        [Fact]
         public void CreatingAProjectIsOnlyRefusedUnderReadOnly() {
             AgentPermissions.CheckDocumentOperation(AgentPolicy.Ask, "creating a project");
             AgentPermissions.CheckDocumentOperation(AgentPolicy.Auto, "creating a project");

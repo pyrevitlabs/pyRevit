@@ -936,8 +936,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// a document-opening request under <c>ask</c>, where the user's approval prompt is the
         /// consent. A paused session still stops it.
         /// </summary>
-        public static bool NeedsNoSession(string kind, AgentPolicy policy) {
-            return OpensDocuments(kind) && policy == AgentPolicy.Ask;
+        /// <param name="policyPromptAnswered">
+        /// True when the user just answered the looser policy prompt for this request, which then isn't refused
+        /// for the lack of a session; see <see cref="ForDocumentRequest"/>.
+        /// </param>
+        public static bool NeedsNoSession(string kind, AgentPolicy policy, bool policyPromptAnswered = false) {
+            return OpensDocuments(kind) && (policy == AgentPolicy.Ask || policyPromptAnswered);
+        }
+
+        /// <summary>
+        /// The policy a document-opening request runs under: <c>auto</c> covers a session's work, so a request
+        /// that passed without a session is asked about like under <c>ask</c>.
+        /// </summary>
+        public static AgentPolicy ForDocumentRequest(AgentPolicy policy, bool sessionIsOpen) {
+            return policy == AgentPolicy.Auto && !sessionIsOpen ? AgentPolicy.Ask : policy;
         }
 
         private static string ReadOnlyRefusal(bool readOnlySetByAdministrator) {

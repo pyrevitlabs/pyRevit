@@ -112,6 +112,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return policyInForce.Tighten(ReadPolicy());
         }
 
+        /// <summary>
+        /// Asks the user to confirm a configured policy looser than the one in force, as a modify run does,
+        /// unless they already declined it. Main thread only.
+        /// </summary>
+        /// <returns>Whether the user was asked, whatever they answered.</returns>
+        /// <exception cref="AgentException">The not-run refusal when the caller disconnected meanwhile.</exception>
+        internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
+            AgentHost.RefreshConfigIfChanged();
+            var asked = false;
+            policyInForce.Start(ReadPolicy(), (inForce, configured) => {
+                asked = true;
+                return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+            });
+            if (asked && callerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm the policy.");
+            return asked;
+        }
+
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
 
         /// <summary>

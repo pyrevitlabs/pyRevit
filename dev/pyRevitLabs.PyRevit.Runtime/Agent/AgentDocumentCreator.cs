@@ -28,7 +28,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// check that it exists, before the policy and the user allow it, because a network path makes
         /// Windows sign in to that server. Revit's own default template is looked up after the policy check, because
         /// the prompt names it. Under <c>ask</c> it needs no open session, since
-        /// the prompt is the user's consent; the opened project joins the session when there is one,
+        /// the prompt is the user's consent, and so it is when the user has just confirmed a looser policy for this
+        /// request with no session open (<see cref="ConfirmPolicy"/>); the opened project joins the session when there is one,
         /// and stays open when that session ends.
         /// Main thread only.
         /// </remarks>
@@ -112,6 +113,26 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return Describe(app, opened.Document);
         }
 
+        /// <summary>
+        /// Asks the user to confirm a looser configured policy before the session gate decides whether a
+        /// document request may pass. Main thread only.
+        /// </summary>
+        /// <returns>Whether the user was asked.</returns>
+        /// <exception cref="AgentException">
+        /// Without asking, <c>nested_run</c> from inside an agent run or the refusal of a paused session; the
+        /// not-run refusal when the caller disconnected while the prompt was up.
+        /// </exception>
+        public static bool ConfirmPolicy(UIApplication app, CancellationToken callerGone) {
+            RefuseInsideRun();
+            AgentSessions.CheckOnArrival(sessionNotNeeded: true);
+            return AgentRunService.ConfirmLooserPolicy(app, callerGone);
+        }
+
+        private static void RefuseInsideRun() {
+            if (AgentSessions.Tracker.IsRunExecuting)
+                throw new AgentException("nested_run", "A document can't be created or opened from inside an agent run.");
+        }
+
         private static bool SessionIsOpen => AgentSessions.Tracker.State != AgentSessionState.Inactive;
 
         /// <remarks>
@@ -132,13 +153,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             };
         }
 
-        /// <returns>The policy in force.</returns>
+        /// <returns>The policy the request runs under; see <see cref="AgentPermissions.ForDocumentRequest"/>.</returns>
         /// <exception cref="AgentException"><c>nested_run</c> or <c>policy_readonly</c>.</exception>
         private static AgentPolicy CheckAllowed(string operation) {
-            if (AgentSessions.Tracker.IsRunExecuting)
-                throw new AgentException("nested_run", "A document can't be created or opened from inside an agent run.");
+            RefuseInsideRun();
             AgentHost.RefreshConfigIfChanged();
-            var policy = AgentRunService.PolicyInForce();
+            var policy = AgentPermissions.ForDocumentRequest(AgentRunService.PolicyInForce(), SessionIsOpen);
             AgentPermissions.CheckDocumentOperation(policy, operation, AgentRunService.ReadOnlySetByAdministrator());
             return policy;
         }

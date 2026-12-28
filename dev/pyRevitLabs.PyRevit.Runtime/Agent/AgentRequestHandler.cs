@@ -158,19 +158,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         describe: result => AgentLogDetails.FromCapture(result as JObject ?? new JObject(), AgentPaths.CapturesDir));
                 case "create_project":
                     var newProject = ParseParameters(() => AgentNewDocument.ParseProject(parameters));
-                    return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project",
-                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                    return InvokeDocumentRequest(
+                        app => AgentDocumentCreator.CreateProject(app, newProject, callerGone), parameters, "create_project", callerGone);
                 case "create_family":
                     var newFamily = ParseParameters(() => AgentNewDocument.ParseFamily(parameters));
-                    return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family",
-                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                    return InvokeDocumentRequest(
+                        app => AgentDocumentCreator.CreateFamily(app, newFamily, callerGone), parameters, "create_family", callerGone);
                 case "open_document":
                     var openDocument = ParseParameters(() => AgentOpenDocument.Parse(parameters));
-                    return InvokeCapturingDialogs(
-                        (app, _, __) => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document",
-                        AgentRequestText.Title(parameters), failFastOnModalDialog: true);
+                    return InvokeDocumentRequest(
+                        app => AgentDocumentCreator.Open(app, openDocument, callerGone), parameters, "open_document", callerGone);
                 case "recording_start":
                     var recordingOptions = ParseParameters(() => AgentRecordingOptions.FromJson(parameters));
                     var recordingReason = AgentRequestText.Reason(parameters);
@@ -291,7 +288,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static JToken InvokeCapturingDialogs(
             Func<Autodesk.Revit.UI.UIApplication, Document, AgentDialogCapture, JToken> work, JObject parameters, string kind,
             string title, bool keepChanges = false, Func<JToken, JObject> describe = null,
-            bool failFastOnModalDialog = false) {
+            bool failFastOnModalDialog = false, Func<Autodesk.Revit.UI.UIApplication, bool> confirmPolicy = null) {
             return InvokeOnMainThread((app, target) => {
                 using (var dialogs = new AgentDialogCapture(app)) {
                     try {
@@ -306,7 +303,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     }
                 }
             }, parameters, kind, title, AgentRequestText.Reason(parameters), describe: describe, keepChanges: keepChanges,
-                failFastOnModalDialog: failFastOnModalDialog);
+                failFastOnModalDialog: failFastOnModalDialog, confirmPolicy: confirmPolicy);
+        }
+
+        private static JToken InvokeDocumentRequest(
+            Func<Autodesk.Revit.UI.UIApplication, JToken> work, JObject parameters, string kind, CancellationToken callerGone) {
+            return InvokeCapturingDialogs((app, _, __) => work(app), parameters, kind, AgentRequestText.Title(parameters),
+                failFastOnModalDialog: true, confirmPolicy: app => AgentDocumentCreator.ConfirmPolicy(app, callerGone));
         }
 
         /// <summary>
@@ -355,6 +358,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <param name="keepChanges">
         /// Reports <c>since_last_call</c> without clearing it, so the next request reports it too.
         /// </param>
+        /// <param name="confirmPolicy">
+        /// Asks the user about a looser policy before the session gate decides, and returns whether it asked;
+        /// null for requests that never ask here.
+        /// </param>
         /// <remarks>
         /// Whether a document-opening request needs a session depends on the policy in force, which
         /// only the main thread may read, so on arrival only a pause stops one.
@@ -362,7 +369,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static JToken InvokeOnMainThread(
             Func<Autodesk.Revit.UI.UIApplication, Document, JToken> work, JObject parameters, string kind, string title, string reason,
             AgentRunMode? runMode = null, Func<JToken, JObject> describe = null, Action refuseEarly = null,
-            bool keepChanges = false, bool failFastOnModalDialog = false) {
+            bool keepChanges = false, bool failFastOnModalDialog = false, Func<Autodesk.Revit.UI.UIApplication, bool> confirmPolicy = null) {
             var startTimeout = StartTimeout(parameters);
             var documentKey = DocumentKey(parameters);
             var record = AgentHost.Activity.Arrive(kind, title, reason, AgentSessions.Tracker.CurrentSession, DateTime.UtcNow);
@@ -373,7 +380,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 JToken GatedWork(Autodesk.Revit.UI.UIApplication app) {
                     AgentHost.Activity.Start(record, DateTime.UtcNow);
                     var target = namesDocument ? ResolveDocument(app, documentKey, runMode) : null;
-                    AgentSessions.CheckOnDequeue(app, target, AgentPermissions.NeedsNoSession(kind, AgentRunService.PolicyInForce()));
+                    var policyPromptAnswered = confirmPolicy != null && confirmPolicy(app);
+                    AgentSessions.CheckOnDequeue(
+                        app, target, AgentPermissions.NeedsNoSession(kind, AgentRunService.PolicyInForce(), policyPromptAnswered));
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
                         AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
