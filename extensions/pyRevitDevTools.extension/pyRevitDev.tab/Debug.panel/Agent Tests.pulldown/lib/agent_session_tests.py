@@ -7,6 +7,9 @@ project before the modules run. Every test here restores that session when it en
 TEST_ENVIRONMENT = "Revit"
 TEST_LEVEL = "Integration"
 
+import json
+import os.path as op
+
 import agent_harness as harness
 from agent_harness import AgentRequestError, TestCase
 
@@ -231,6 +234,18 @@ class SessionTests(TestCase):
             harness.run("result = 1", document="doc-0")
         self.assertEqual("unknown_document", raised.exception.code)
         self.assertIn("get_context", raised.exception.message)
+
+    def test_a_run_refused_after_it_arrived_leaves_a_not_run_record(self):
+        """A run refused when Revit picks it up says it never ran and is recorded."""
+        answer = harness.exchange("run", script="result = 1", document="doc-0")
+        data = answer["error"]["data"]
+        self.assertEqual("unknown_document", data["type"])
+        self.assertEqual("not_run", data["outcome"])
+        with open(op.join(data["run_dir"], "response.json")) as handle:
+            record = json.load(handle)
+        self.assertEqual("not_run", record["status"])
+        self.assertEqual(data["run_id"], record["run_id"])
+        self.assertEqual("unknown_document", record["error"]["type"])
 
     def test_while_sessions_start_automatically_nothing_can_end_the_session(self):
         """Ending it would only let the next request start another, so pause is the stop."""
