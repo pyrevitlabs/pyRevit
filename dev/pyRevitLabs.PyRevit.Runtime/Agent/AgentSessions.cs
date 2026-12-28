@@ -64,6 +64,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         public static bool StartsAutomatically => Tracker.StartMode == AgentSessionStart.Auto;
 
+        private static bool StartsWithNextRequest => StartsAutomatically && Tracker.State == AgentSessionState.Inactive;
+
         /// <summary>
         /// Starts a session on the documents the user chose in the panel, by their keys.
         /// </summary>
@@ -245,7 +247,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         /// <remarks>Must run on the Revit main thread, because it compares documents.</remarks>
         internal static bool CoversOnceStarted(Document doc) {
-            return IsInSession(doc) || (StartsAutomatically && Tracker.State == AgentSessionState.Inactive && !doc.IsLinked);
+            return IsInSession(doc) || StartsWithNextRequest;
         }
 
         /// <summary>
@@ -316,7 +318,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>document_not_in_session</c>.
         /// </exception>
         internal static void CheckOnDequeue(UIApplication app, Document target) {
-            if (Tracker.StartMode == AgentSessionStart.Auto && Tracker.State == AgentSessionState.Inactive) {
+            if (StartsWithNextRequest) {
                 WatchDocuments(app.Application);
                 AgentAwarenessWatch.Attach(app);
                 if (Tracker.StartAutomatically(OpenDocuments(app.Application), DateTime.UtcNow))
