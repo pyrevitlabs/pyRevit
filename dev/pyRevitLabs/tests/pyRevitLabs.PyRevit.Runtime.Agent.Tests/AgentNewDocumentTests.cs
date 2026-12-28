@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
@@ -191,6 +193,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             Assert.Equal(missing, project.Path);
             Assert.Equal(project.Template, project.ResolveTemplate(null));
+        }
+
+        [Fact]
+        public void AnUnreadableFamilyTemplateFolderAsksForATemplate() {
+            var root = new DirectoryInfo(FamilyTemplateFolder("Generic Model.rft"));
+            var denied = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.ListDirectory, AccessControlType.Deny);
+            var security = root.GetAccessControl();
+            security.AddAccessRule(denied);
+            root.SetAccessControl(security);
+            try {
+                var refusal = Assert.Throws<AgentException>(() => AgentNewDocument.FindDefaultFamilyTemplate(root.FullName));
+
+                Assert.Equal("invalid_params", refusal.Code);
+                Assert.Contains("Pass 'template'", refusal.Message);
+            }
+            finally {
+                security.RemoveAccessRule(denied);
+                root.SetAccessControl(security);
+            }
         }
 
         [Fact]

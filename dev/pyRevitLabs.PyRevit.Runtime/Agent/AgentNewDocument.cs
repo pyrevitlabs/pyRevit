@@ -115,14 +115,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// file names; the metric one is used only when no folder has the other.
         /// </summary>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> naming the folders searched and asking for an explicit template.
+        /// <c>invalid_params</c> asking for an explicit template, and naming the folders searched or the one that can't be read.
         /// </exception>
         public static string FindDefaultFamilyTemplate(string familyTemplatePath) {
             if (string.IsNullOrWhiteSpace(familyTemplatePath) || !Directory.Exists(familyTemplatePath))
                 throw new AgentException("invalid_params",
                     $"Revit has no family template folder ('{familyTemplatePath}'). Pass 'template': the path of a .rft file.");
+            string[] languageFolders;
+            try {
+                languageFolders = Directory.GetDirectories(familyTemplatePath);
+            }
+            catch (System.Exception ex) when (ex is IOException || ex is System.UnauthorizedAccessException) {
+                throw new AgentException("invalid_params",
+                    $"Revit's family template folder '{familyTemplatePath}' could not be read: {ex.Message} Pass 'template': the path of a .rft file.");
+            }
             var searched = new[] { familyTemplatePath }
-                .Concat(Directory.GetDirectories(familyTemplatePath).OrderBy(folder => folder, System.StringComparer.OrdinalIgnoreCase))
+                .Concat(languageFolders.OrderBy(folder => folder, System.StringComparer.OrdinalIgnoreCase))
                 .ToList();
             var found = DefaultFamilyTemplateNames
                 .SelectMany(name => searched.Select(folder => System.IO.Path.Combine(folder, name)))
