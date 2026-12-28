@@ -25,7 +25,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>Parses a <c>create_project</c> request.</summary>
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> path, or when
+        /// <see cref="RequireReadable"/> refuses it or the template.
         /// </exception>
         public static AgentNewDocument ParseProject(JObject parameters) {
             return Parse(parameters, ".rvt", null);
@@ -34,7 +35,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>Parses a <c>create_family</c> request.</summary>
         /// <exception cref="AgentException">
         /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rfa</c> path, or when a template is
-        /// named that isn't a <c>.rft</c> file.
+        /// named that isn't a <c>.rft</c> file, or when <see cref="RequireReadable"/> refuses either.
         /// </exception>
         public static AgentNewDocument ParseFamily(JObject parameters) {
             return Parse(parameters, ".rfa", ".rft");
@@ -44,13 +45,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var path = AgentParams.Get<string>(parameters, "path");
             if (string.IsNullOrWhiteSpace(path))
                 throw new AgentException("invalid_params", $"'path' is required: the {extension} file to create.");
+            RequireReadable(path, "path");
             if (!IsFullyQualified(path) || !path.EndsWith(extension, System.StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", $"'path' must be an absolute path ending in {extension}, with a drive or network share.");
 
             var template = AgentParams.Get<string>(parameters, "template");
             if (string.IsNullOrWhiteSpace(template))
                 template = null;
-            else if (templateExtension != null && !template.EndsWith(templateExtension, System.StringComparison.OrdinalIgnoreCase))
+            else
+                RequireReadable(template, "template");
+            if (template != null && templateExtension != null && !template.EndsWith(templateExtension, System.StringComparison.OrdinalIgnoreCase))
                 throw new AgentException("invalid_params", $"The template must be a {templateExtension} file, not '{template}'.");
             return new AgentNewDocument(path, template, AgentRequestText.Title(parameters));
         }
@@ -125,6 +129,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private static readonly string[] DefaultFamilyTemplateNames = { "Generic Model.rft", "Metric Generic Model.rft" };
+
+        /// <summary>
+        /// Refuses a path that the approval prompt would show differently from the file Windows opens: one with
+        /// line breaks or other control or format characters, or with a <c>.</c> or <c>..</c> folder.
+        /// </summary>
+        /// <remarks>
+        /// Works on the text alone: <c>Path.GetFullPath</c> can read the disk, which must wait until the request is allowed.
+        /// </remarks>
+        /// <exception cref="AgentException"><c>invalid_params</c> naming the parameter.</exception>
+        internal static void RequireReadable(string path, string name) {
+            if (AgentRequestText.NeedsCleaning(path))
+                throw new AgentException("invalid_params", $"'{name}' contains a line break or another control or format character. Use a path without them.");
+            if (path.Split('\\', '/').Select(folder => folder.TrimEnd(' ')).Any(folder => folder == "." || folder == ".."))
+                throw new AgentException("invalid_params", $"'{name}' contains a '.' or '..' folder. Pass the resolved path.");
+        }
 
         /// <exception cref="AgentException"><c>invalid_params</c> when .NET Framework refuses the path's length.</exception>
         internal static bool IsFullyQualified(string path) {

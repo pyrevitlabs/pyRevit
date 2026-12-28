@@ -35,6 +35,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains("does not exist", Refusal(Path.Combine(folder, "missing.rvt")));
         }
 
+        [Theory]
+        [InlineData("C:\\Work\\house.rvt\n\n\\other.rvt")]
+        [InlineData("C:\\Work\\a\u202Etvr.rvt")]
+        [InlineData("C:\\Work\\a\u2028b.rvt")]
+        public void APathThatWouldNotReadAsWrittenIsRefused(string path) {
+            Assert.Contains("'path' contains a line break", Refusal(path));
+        }
+
+        [Theory]
+        [InlineData(@"C:\Work\..\Private\other.rvt")]
+        [InlineData("C:/Work/./other.rvt")]
+        [InlineData(@"C:\Work\.. \other.rvt")]
+        public void APathWithADotSegmentIsRefused(string path) {
+            Assert.Contains("'path' contains a '.' or '..' folder", Refusal(path));
+        }
+
+        [Fact]
+        public void DotsInsideNamesAreAccepted() {
+            const string path = @"C:\Work\v1..2\.drafts\house.v2.rvt";
+
+            Assert.Equal(path, AgentOpenDocument.Parse(new JObject { ["path"] = path }).Path);
+        }
+
         [Fact]
         public void ParsingNeverTouchesTheFile() {
             var missing = Path.Combine(folder, "missing.rvt");

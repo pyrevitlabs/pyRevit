@@ -21,12 +21,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <exception cref="AgentException">
-        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> or <c>.rfa</c> path.
+        /// <c>invalid_params</c> when the path isn't a fully qualified <c>.rvt</c> or <c>.rfa</c> path, or
+        /// <see cref="AgentNewDocument.RequireReadable"/> refuses it.
         /// </exception>
         public static AgentOpenDocument Parse(JObject parameters) {
             var path = AgentParams.Get<string>(parameters, "path");
             if (string.IsNullOrWhiteSpace(path))
                 throw new AgentException("invalid_params", "'path' is required: the .rvt or .rfa file to open.");
+            AgentNewDocument.RequireReadable(path, "path");
             if (!AgentNewDocument.IsFullyQualified(path))
                 throw new AgentException("invalid_params", "'path' must be an absolute path with a drive or network share.");
             if (!path.EndsWith(".rvt", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase))

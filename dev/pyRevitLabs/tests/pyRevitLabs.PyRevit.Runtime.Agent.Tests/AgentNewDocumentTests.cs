@@ -153,6 +153,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Null(AgentNewDocument.ParseProject(parameters).Title);
         }
 
+        [Theory]
+        [InlineData("x\n\n", "line break")]
+        [InlineData("x\u202E", "line break")]
+        [InlineData("..", "'.' or '..' folder")]
+        [InlineData(".", "'.' or '..' folder")]
+        public void APathOrTemplateThatWouldNotReadAsWrittenIsRefused(string segment, string reason) {
+            string Named(string extension) => folder + "\\" + segment + "\\a" + extension;
+            var project = new JObject { ["path"] = Path.Combine(folder, "a.rvt") };
+            var family = new JObject { ["path"] = Path.Combine(folder, "a.rfa") };
+
+            Assert.Contains(reason, Refusal(new JObject { ["path"] = Named(".rvt") }));
+            Assert.Contains(reason, FamilyRefusal(new JObject { ["path"] = Named(".rfa") }));
+            project["template"] = Named(".rte");
+            family["template"] = Named(".rft");
+            Assert.StartsWith("'template'", Refusal(project));
+            Assert.Contains(reason, Refusal(project));
+            Assert.Contains(reason, FamilyRefusal(family));
+        }
+
         [Fact]
         public void ParsingNeverTouchesTheNamedFiles() {
             var missing = Path.Combine(folder, "nope", "a.rvt");
