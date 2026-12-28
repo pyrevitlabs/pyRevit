@@ -43,6 +43,8 @@ END_SCRIPT = (
     "    result = 'refused'\n"
 )
 
+APPROVAL_PROMPT = "pyRevit Agent"
+
 
 class SessionTests(TestCase):
     """Starting, pausing and ending a session, and what each state lets through."""
@@ -94,6 +96,46 @@ class SessionTests(TestCase):
             with self.assertRaises(AgentRequestError) as raised:
                 harness.run("result = 1", mode="modify")
         self.assertEqual("session_inactive", raised.exception.code)
+
+    def test_without_a_session_an_approved_document_opens_outside_one(self):
+        """Under ask the prompt is the consent, and the answer names no other open document."""
+        scratch = harness.session()
+        harness.end_session()
+        approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
+        with harness.policy("ask"), approve as pressed:
+            opened = harness.request("open_document", path=scratch.other_path)
+        self.assertTrue(pressed)
+        self.assertEqual(scratch.other.Title, opened["document"]["title"])
+        self.assertFalse(opened["document"]["in_session"])
+        self.assertNotIn("open_documents", opened)
+        self.assertEqual("inactive", opened["session"]["state"])
+
+    def test_without_a_session_confirming_auto_still_asks_about_the_document(self):
+        """The request that asks about the looser policy passes, and shows its own prompt too."""
+        scratch = harness.session()
+        with harness.policy("ask"):
+            harness.run("result = None", mode="modify")
+        harness.end_session()
+        policy_presses = len(scratch.policy_presses)
+        approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
+        with harness.policy("auto"), approve as pressed:
+            opened = harness.request("open_document", path=scratch.other_path)
+        self.assertGreater(len(scratch.policy_presses), policy_presses)
+        self.assertTrue(pressed)
+        self.assertEqual(scratch.other.Title, opened["document"]["title"])
+        self.assertFalse(opened["document"]["in_session"])
+
+    def test_a_read_only_policy_refuses_a_document_without_asking(self):
+        """With a session, open_document under readonly is refused and shows no prompt."""
+        scratch = harness.session()
+        policy_presses = len(scratch.policy_presses)
+        approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
+        with harness.policy("readonly"), approve as pressed:
+            with self.assertRaises(AgentRequestError) as raised:
+                harness.request("open_document", path=scratch.other_path)
+        self.assertEqual("policy_readonly", raised.exception.code)
+        self.assertEqual([], pressed)
+        self.assertEqual(policy_presses, len(scratch.policy_presses))
 
     def test_when_sessions_start_automatically_a_request_starts_one_on_every_document(
         self,
