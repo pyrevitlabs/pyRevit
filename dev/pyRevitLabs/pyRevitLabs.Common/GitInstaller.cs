@@ -286,10 +286,11 @@ namespace pyRevitLabs.Common {
                     checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
                     Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                    var res = repo.MergeFetchedRefs(new Signature("GitInstaller",
-                                                                  commiterEmail,
-                                                                  new DateTimeOffset(DateTime.Now)),
-                                                    new MergeOptions { FailOnConflict = true });
+                    var res = repo.Merge(upstreamTip,
+                                         new Signature("GitInstaller",
+                                                       commiterEmail,
+                                                       new DateTimeOffset(DateTime.Now)),
+                                         new MergeOptions { FailOnConflict = true });
 
                     // process the results and let user know
                     if (res.Status == MergeStatus.FastForward) {
@@ -632,9 +633,8 @@ namespace pyRevitLabs.Common {
 
         /// <summary>
         /// The commit of the remote branch that HEAD tracks, or null when the last fetch did not find the branch or
-        /// did not mark it for merging. Reads FETCH_HEAD, which is also where
-        /// <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from; the remote-tracking branch can
-        /// be older when the remote was rewritten.
+        /// did not mark it for merging. Reads FETCH_HEAD, since the remote-tracking branch can be older when the
+        /// remote was rewritten.
         /// </summary>
         /// <remarks>
         /// The entry has to name the branch: when the remote is configured to fetch listed branches, all of them are

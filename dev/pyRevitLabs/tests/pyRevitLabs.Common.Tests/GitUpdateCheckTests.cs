@@ -506,6 +506,29 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
         }
 
+        /// <summary>
+        /// A clone that fetches a list of branches gets the commits of the branch it is on, and only those. Git marks
+        /// every branch of such a list for merging (found with #4639).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheCloneFetchesListedBranches_MergesOnlyItsOwn() {
+            CreateUpstreamBranch("other");
+            CommitToUpstream("of the other branch");
+            using (var upstream = new Repository(upstreamPath))
+                Commands.Checkout(upstream, upstream.Branches[branchName]);
+            CommitToUpstream("second");
+            using (var clone = new Repository(clonePath))
+                clone.Network.Remotes.Update("origin", remote => remote.FetchRefSpecs = new[] { "other", branchName }
+                    .Select(name => $"+refs/heads/{name}:refs/remotes/origin/{name}").ToArray());
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(UpdateStatus.FastForward));
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(clonePath, "of the other branch.txt")), Is.False);
+        }
+
         /// <summary>An update merges the remote branch into commits of the clone that don't conflict with it.</summary>
         [Test]
         public void ForcedUpdate_MergesIntoOwnCommits() {
