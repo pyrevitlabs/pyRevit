@@ -115,6 +115,69 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     }
 
     /// <summary>
+    /// The order of the checks and prompts a run passes before its script starts. Pure logic with no
+    /// Revit dependency; <see cref="AgentRunService"/> supplies the config, the checks and the prompts.
+    /// </summary>
+    internal static class AgentRunStart {
+        /// <summary>
+        /// Records what the config says now, then runs <paramref name="check"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: both settings are recorded before the check can throw, so a stricter value set
+        /// during a prompt still counts when the run is refused; see <see cref="AgentSettingInForce{T}"/>.
+        /// </remarks>
+        /// <returns>The policy in force.</returns>
+        public static AgentPolicy Recheck(
+            AgentPolicyInForce policy, AgentRecklessInForce reckless, Func<AgentPolicy> readPolicy, Func<bool> readReckless, Action check) {
+            var inForce = policy.Tighten(readPolicy());
+            reckless.Tighten(readReckless());
+            check();
+            return inForce;
+        }
+
+        /// <summary>
+        /// Settles the policy and reckless mode a run starts under, asking the user to confirm a
+        /// looser value of either. Only a modify run asks about the policy.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: the gate is passed first and again after each prompt, before the next one.
+        /// The first pass doesn't refuse a <c>readonly</c> policy in force, because the user may be
+        /// about to loosen it.
+        /// </remarks>
+        /// <param name="gate">
+        /// Refreshes the config, throws when the run may not start, and returns the policy in force
+        /// through <see cref="Recheck"/>; given whether a prompt came just before.
+        /// </param>
+        public static (AgentPolicy Policy, bool Reckless) Settle(
+            AgentRunMode mode, AgentPolicyInForce policy, AgentRecklessInForce reckless,
+            Func<AgentPolicy> readPolicy, Func<bool> readReckless, Func<bool> readOnlySetByAdministrator,
+            Func<bool, AgentPolicy> gate, Func<AgentPolicy, AgentPolicy, bool> confirmPolicy, Func<bool> confirmReckless) {
+            var policyAtStart = gate(false);
+            var asked = false;
+            if (mode == AgentRunMode.Modify)
+                policyAtStart = policy.Start(readPolicy(), (inForce, configured) => {
+                    asked = true;
+                    return confirmPolicy(inForce, configured);
+                });
+            if (asked)
+                policyAtStart = gate(true);
+            AgentPermissions.CheckRun(mode, policyAtStart, readOnlySetByAdministrator());
+
+            asked = false;
+            var recklessAtStart = reckless.Start(readReckless(), (inForce, configured) => {
+                asked = true;
+                return confirmReckless();
+            });
+            if (asked) {
+                policyAtStart = gate(true);
+                AgentPermissions.CheckRun(mode, policyAtStart, readOnlySetByAdministrator());
+                recklessAtStart = reckless.Tighten(readReckless());
+            }
+            return (policyAtStart, recklessAtStart);
+        }
+    }
+
+    /// <summary>
     /// Decides what happens to a finished agent run: roll back, commit, or ask the user.
     /// Pure logic with no Revit dependency; <see cref="AgentRunService"/> carries out the verdict.
     /// </summary>

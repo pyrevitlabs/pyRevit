@@ -52,7 +52,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <param name="line">One JSON-RPC request line.</param>
         /// <param name="callerGone">Cancelled when the client disconnects before the answer is sent.
-        /// Only a <c>run</c> request uses it, to discard a change set that waits for approval.</param>
+        /// Only a <c>run</c> request uses it, to discard a change set that waits for approval, and to refuse a run
+        /// that needs the user to confirm a setting before it starts.</param>
         public static string Handle(string line, CancellationToken callerGone = default) {
             JToken id = null;
             string method = null;
@@ -400,6 +401,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return dispatcher.Invoke(app => {
                 AgentHost.RefreshConfigIfChanged();
                 RequireEnabled();
+                AgentHost.ApplyAdminStartPins();
                 return work(app);
             }, startTimeout, failFastOnModalDialog);
         }

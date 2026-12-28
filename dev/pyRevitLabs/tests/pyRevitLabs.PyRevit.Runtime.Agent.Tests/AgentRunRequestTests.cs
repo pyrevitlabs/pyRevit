@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.PyRevit;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
     [Trait("Environment", "HostFree")]
@@ -15,6 +16,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             if (workspace != null)
                 parameters["workspace"] = workspace;
             return parameters;
+        }
+
+        [Fact]
+        public void AnEnginePinnedAfterTheRequestArrivedRefusesTheOtherEngine() {
+            var pinned = AgentRunRequest.FromJson(Run());
+            var parameters = Run();
+            parameters["engine"] = "cpython";
+            var other = AgentRunRequest.FromJson(parameters);
+
+            PyRevitConfigs.ManagedKey = PyRevitConsts.ConfigsAgentEngineKey;
+            try {
+                AgentRunRequest.RequireEngineAllowed(pinned.Engine);
+                var refused = Assert.Throws<AgentException>(() => AgentRunRequest.RequireEngineAllowed(other.Engine));
+
+                Assert.Equal("engine_locked", refused.Code);
+            }
+            finally {
+                PyRevitConfigs.ManagedKey = null;
+            }
         }
 
         [Theory]

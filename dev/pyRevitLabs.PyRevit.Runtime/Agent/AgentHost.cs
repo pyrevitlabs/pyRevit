@@ -227,8 +227,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// here; it applies on the next pyRevit load through <see cref="Configure"/>.
         /// </summary>
         /// <remarks>
-        /// Invariant: called on every request before dispatch, so a pin of <c>user</c> applies
-        /// before a model request can start a session automatically or a <c>recording_start</c>
+        /// Invariant: called on every request before dispatch, and again when Revit picks it up, so a pin
+        /// of <c>user</c> applies before a model request can start a session automatically or a <c>recording_start</c>
         /// can begin recording.
         /// Fails closed: when the pins can't be read, both start modes are tightened.
         /// </remarks>
