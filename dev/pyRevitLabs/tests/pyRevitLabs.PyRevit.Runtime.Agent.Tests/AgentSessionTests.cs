@@ -362,6 +362,46 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 Assert.DoesNotContain(prompt, MessageOf(asking.CheckOnArrival));
         }
 
+        /// <summary>Regression for #4517: the request stayed in the agent panel with nothing to click.</summary>
+        [Theory]
+        [Trait("Purpose", "Regression")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARequestMadeDuringTheAutomaticStartPromptIsForgottenOnlyByAYes(bool answer) {
+            AgentSessionTracker asking = null;
+            asking = new AgentSessionTracker(null, () => {
+                Assert.True(asking.Request("Check the doors", Now));
+                return answer;
+            });
+
+            asking.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Equal(answer ? JTokenType.Null : JTokenType.Object, asking.Describe()["pending_request"].Type);
+        }
+
+        [Fact]
+        public void AnEarlierDeclineIsForgottenWhenSessionsStartAutomatically() {
+            tracker.Request("Check the doors", Now);
+            tracker.Decline(Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Equal(JTokenType.Null, tracker.Describe()["declined_request"].Type);
+        }
+
+        [Fact]
+        public void ARequestToResumeAPausedSessionOutlivesTheSwitchToAutoButNotTheSession() {
+            tracker.Start(new[] { Tower }, Now);
+            tracker.Pause();
+            tracker.Request("Carry on", Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            Assert.Equal(JTokenType.Object, tracker.Describe()["pending_request"].Type);
+
+            tracker.End(AgentSessionEndReasons.DocumentClosed, Now);
+            Assert.Equal(JTokenType.Null, tracker.Describe()["pending_request"].Type);
+        }
+
         [Fact]
         public void ARunIsRefusedBeforeTheUserIsAskedToLetSessionsStartAutomatically() {
             var asked = 0;

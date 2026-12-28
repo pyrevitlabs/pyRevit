@@ -286,6 +286,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 startMode = mode;
                 if (mode == AgentSessionStart.User && startedAutomatically)
                     EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
+                ForgetAnsweredRequestLocked();
             }
             OnChanged();
         }
@@ -833,7 +834,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             documents.Clear();
             pausedCause = null;
             pausedReason = null;
+            ForgetAnsweredRequestLocked();
             return true;
+        }
+
+        /// <remarks>
+        /// With no session open and sessions starting automatically, the next model request starts
+        /// one: a pending request has nothing left to ask, and an earlier No no longer holds.
+        /// </remarks>
+        private void ForgetAnsweredRequestLocked() {
+            if (state != AgentSessionState.Inactive || startMode != AgentSessionStart.Auto)
+                return;
+            pendingRequest = null;
+            lastDeclined = null;
         }
 
         private string TitlesLocked() {
