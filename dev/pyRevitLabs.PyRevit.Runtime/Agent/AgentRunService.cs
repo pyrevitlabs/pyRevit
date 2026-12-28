@@ -494,6 +494,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         $"The host could not revert changes in {Titles(guard.NotRolledBack)}. "
                         + RecoveryAdvice(guard.NotRolledBack));
                 }
+                foreach (var change in guard.DescribeChangesOnOpen())
+                    warnings.Add(change);
                 response["warnings"] = warnings;
                 timings.Lap("cleanup");
 

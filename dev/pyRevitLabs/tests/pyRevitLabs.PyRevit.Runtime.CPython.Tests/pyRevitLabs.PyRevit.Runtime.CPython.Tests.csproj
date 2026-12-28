@@ -53,6 +53,8 @@
     <ItemGroup>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\CrtLocale.cs"
                  Link="Sources\CrtLocale.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\CPythonExit.cs"
+                 Link="Sources\CPythonExit.cs"/>
     </ItemGroup>
 
     <!-- The tracked CPython engine pyRevit deploys, staged so the tests need no local Python
