@@ -421,7 +421,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (e.Handled)
                 return;
             e.Handled = true;
-            logger.Warn(e.Exception, "An event handler failed during an agent run");
+            logger.Warn("An event handler failed during an agent run: {0}", e.Exception);
             var message = e.Exception.GetType().Name + ": " + e.Exception.Message;
             if (HandlerErrors.Count < MaxRecordedEntries && !HandlerErrors.Contains(message))
                 HandlerErrors.Add(message);
