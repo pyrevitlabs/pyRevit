@@ -70,6 +70,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// A workshared project is refused once the user has allowed the request. A document opened here joins
         /// the current session; one that was already open isn't added, so the user adds it in the agent panel.
         /// Either stays open when the session ends, also when an agent's run had opened it. Main thread only.
+        /// Invariant: no document reference is kept across the consent step, because its checks can end an automatic
+        /// session, which closes the documents an agent's run had opened.
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>nested_run</c> from inside an agent run, <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
@@ -79,15 +81,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
             const string operation = "opening a document";
             var policy = CheckAllowed(operation, AgentRunService.PolicyInForce());
-            var openBefore = AgentDocuments.Snapshot(app.Application);
-            var alreadyOpen = openBefore.FirstOrDefault(open => !open.IsLinked && request.MatchesWithoutDisk(open.PathName));
+            var shownAsOpen = AgentDocuments.Snapshot(app.Application)
+                .Any(open => !open.IsLinked && request.MatchesWithoutDisk(open.PathName));
             RequireConsent(
                 policy, operation, () => AgentApproval.ConfirmOpenDocument(
-                    app.MainWindowHandle, request.Title, request.Path, alreadyOpen == null && SessionIsOpen, request.MayHoldShortName, callerGone),
+                    app.MainWindowHandle, request.Title, request.Path, !shownAsOpen && SessionIsOpen, request.MayHoldShortName, callerGone),
                 callerGone,
                 "The user declined to open the document. Nothing was opened.");
-            alreadyOpen = alreadyOpen
-                ?? openBefore.FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
+            var openBefore = AgentDocuments.Snapshot(app.Application);
+            var alreadyOpen = openBefore.FirstOrDefault(open => !open.IsLinked && AgentOpenDocument.IsSamePath(open.PathName, request.Path));
             if (alreadyOpen == null) {
                 request.RequireFile();
                 RefuseWorkshared(request.Path);
