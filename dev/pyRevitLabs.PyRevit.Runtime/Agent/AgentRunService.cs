@@ -88,6 +88,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// The configured policy, for a refusal on the main thread. A stricter one is also recorded as
+        /// in force, so loosening it later needs the user's confirmation.
+        /// </summary>
+        /// <remarks>
+        /// Returns the configured policy, not the one in force: a run whose config is looser than
+        /// that must pass, to reach the prompt that loosens it.
+        /// </remarks>
+        internal static AgentPolicy RecordConfiguredPolicy() {
+            var configured = ReadPolicy();
+            policyInForce.Tighten(configured);
+            return configured;
+        }
+
+        /// <summary>
         /// Whether an administrator capped the policy at <c>readonly</c>, so a refusal can say so.
         /// </summary>
         internal static bool ReadOnlySetByAdministrator() {

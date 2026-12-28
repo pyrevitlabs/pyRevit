@@ -351,7 +351,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     AgentSessions.CheckOnDequeue(app, target);
                     if (runMode.HasValue) {
                         AgentHost.RefreshConfigIfChanged();
-                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.ReadPolicy(), AgentRunService.ReadOnlySetByAdministrator());
+                        AgentPermissions.CheckRun(runMode.Value, AgentRunService.RecordConfiguredPolicy(), AgentRunService.ReadOnlySetByAdministrator());
                     }
                     var sinceLastCall = AgentAwarenessWatch.SinceLastCall(app);
                     JToken done;
