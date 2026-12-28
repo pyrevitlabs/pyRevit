@@ -219,6 +219,71 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(PyRevitExtensions.FindExtension(_searchPath, "Tools").Name, Is.EqualTo("Tools"));
         }
 
+        private PyRevitClone CreateClone(string name, params string[] extensionFolders) {
+            var path = Path.Combine(_tempRoot, name);
+            Directory.CreateDirectory(Path.Combine(path, PyRevitConsts.LibDirName, "pyrevit"));
+            foreach (var folder in extensionFolders)
+                Directory.CreateDirectory(Path.Combine(path, PyRevitConsts.ExtensionsDirName, folder));
+            return new PyRevitClone(path, name);
+        }
+
+        /// <summary>
+        /// <c>enable</c> and <c>disable</c> without a clone name: the exact name comes first, in the installed
+        /// extensions and then in the clones, and then a part of a name in the same order. No clone stands for an
+        /// installed extension.
+        /// </summary>
+        [TestCase("pyRevitTools", "second")]
+        [TestCase("pyRevitToolsPlus", "first")]
+        [TestCase("MypyRevitTools", null)]
+        [TestCase("RevitTools", null)]
+        [TestCase("DevTools", "second")]
+        public void TryFindShippingClone_PrefersTheExactName(string name, string expectedClone) {
+            Install("MypyRevitTools.extension");
+            var clones = new[] {
+                CreateClone("first", "pyRevitToolsPlus.extension"),
+                CreateClone("second", "pyRevitDevTools.extension", "pyRevitTools.extension"),
+            };
+
+            Assert.That(PyRevitExtensions.TryFindShippingClone(name, clones, out var clone), Is.True);
+
+            Assert.That(clone?.Name, Is.EqualTo(expectedClone));
+        }
+
+        /// <summary>A name that nothing has is not found, and a clone that can't be read is skipped.</summary>
+        [Test]
+        public void TryFindShippingClone_SkipsACloneThatCanNotBeRead() {
+            var gone = CreateClone("gone", "pyRevitTools.extension");
+            Directory.Delete(gone.ClonePath, recursive: true);
+            var clones = new[] { null, gone, CreateClone("second", "pyRevitTools.extension") };
+
+            Assert.That(PyRevitExtensions.TryFindShippingClone("nothing", clones, out _), Is.False);
+            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", clones, out var clone), Is.True);
+            Assert.That(clone.Name, Is.EqualTo("second"));
+        }
+
+        /// <summary>
+        /// One installed extension with broken metadata must not keep <c>info</c>, <c>enable</c> and <c>disable</c>
+        /// from finding another one that is listed or shipped.
+        /// </summary>
+        [Test]
+        public void IsInstalledName_WithBrokenMetadataNextToIt_IsFalse() {
+            Install("Broken.extension", "{ not valid json");
+            var clones = new[] { CreateClone("only", "pyRevitTools.extension") };
+
+            Assert.That(PyRevitExtensions.IsInstalledName("pyRevitTools"), Is.False);
+            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", clones, out var clone), Is.True);
+            Assert.That(clone.Name, Is.EqualTo("only"));
+        }
+
+        /// <summary><c>info</c> and <c>help</c> show the installed extension for its exact name only.</summary>
+        [TestCase("Revitron", true)]
+        [TestCase("tron", false)]
+        public void IsInstalledName_NeedsTheExactName(string name, bool expected) {
+            Install("Revitron.lib");
+
+            Assert.That(PyRevitExtensions.IsInstalledName(name), Is.EqualTo(expected));
+        }
+
         /// <summary>Both names are in pyRevit's own list, and neither could be installed by its name.</summary>
         [TestCase("Revitron")]
         [TestCase("Revitron UI")]

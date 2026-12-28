@@ -189,6 +189,52 @@ namespace pyRevitLabs.PyRevit {
         public static List<PyRevitExtension> FindInstalledExtensions(string searchPattern) =>
             ExactNameOrMatches(GetInstalledExtensions(), searchPattern);
 
+        /// <summary>
+        /// Tells whether an installed extension has exactly this name, ignoring case. False as well when an installed
+        /// extension can't be read, so that a broken one doesn't end a lookup that has other places to go on with.
+        /// </summary>
+        public static bool IsInstalledName(string extensionName) {
+            try {
+                return FindInstalledExtensions(extensionName).Any(ext => IsSameName(ext.Name, extensionName));
+            }
+            catch (Exception ex) {
+                _logger.Debug("Can not read every installed extension | {0}", ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Finds the clone that ships the extension a name stands for. The exact name comes first, in the installed
+        /// extensions and then in the clones, and then a match of the name as a pattern in the same order.
+        /// </summary>
+        /// <param name="clones">Clones to search. One that is null or can't be read is skipped.</param>
+        /// <param name="clone">Null when the name stands for an installed extension.</param>
+        /// <returns>False when neither the installed extensions nor the clones have a match.</returns>
+        public static bool TryFindShippingClone(
+                string extensionName, IEnumerable<PyRevitClone> clones, out PyRevitClone clone) {
+            clone = null;
+            if (IsInstalledName(extensionName))
+                return true;
+            var shipped = clones.Select(candidate => (Clone: candidate, Extension: FindShippedExtension(candidate, extensionName)))
+                                .Where(match => match.Extension != null)
+                                .ToList();
+            clone = shipped.FirstOrDefault(match => IsSameName(match.Extension.Name, extensionName)).Clone;
+            if (clone != null || FindInstalledExtensions(extensionName).Count > 0)
+                return true;
+            clone = shipped.FirstOrDefault().Clone;
+            return clone != null;
+        }
+
+        private static PyRevitExtension FindShippedExtension(PyRevitClone clone, string extensionName) {
+            try {
+                return clone?.GetExtension(extensionName);
+            }
+            catch (Exception ex) {
+                _logger.Debug("Clone \"{0}\" does not ship \"{1}\" | {2}", clone.Name, extensionName, ex.Message);
+                return null;
+            }
+        }
+
         // return a list of installed extensions found under registered search paths
         // @handled @logs
         public static List<PyRevitExtension> GetShippedExtensions(PyRevitClone clone) => clone.GetExtensions();

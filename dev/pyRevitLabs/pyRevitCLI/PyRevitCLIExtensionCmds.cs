@@ -110,7 +110,7 @@ namespace pyRevitCLI {
             if (extName != null) {
                 PyRevitExtensionDefinition extDef;
                 try {
-                    extDef = PyRevitExtensions.FindRegisteredExtension(extName, exactName: IsInstalledName(extName));
+                    extDef = PyRevitExtensions.FindRegisteredExtension(extName, exactName: PyRevitExtensions.IsInstalledName(extName));
                 }
                 catch (PyRevitException notRegistered) {
                     var installed = PyRevitExtensions.FindInstalledExtensions(extName);
@@ -221,16 +221,13 @@ namespace pyRevitCLI {
                 PyRevitClone clone = null;
                 if (cloneName != null)
                     clone = TryResolveShippedClone(cloneName);
-                else if (!IsInstalledName(extName)) {
-                    clone = FindAttachedCloneShipping(extName, exactName: true);
-                    if (clone == null && !IsInstalledExtension(extName))
-                        clone = FindAttachedCloneShipping(extName, exactName: false)
-                                ?? throw new PyRevitException(string.Format(
-                                    "Extension \"{0}\" is neither installed nor shipped with an attached clone. " +
-                                    "To {1} an extension shipped with another clone, name the clone: " +
-                                    "pyrevit extensions {1} <clone_name> {0}",
-                                    extName, enable ? "enable" : "disable"));
-                }
+                else if (!PyRevitExtensions.TryFindShippingClone(
+                             extName, PyRevitAttachments.GetAttachments().Select(attachment => attachment.Clone), out clone))
+                    throw new PyRevitException(string.Format(
+                        "Extension \"{0}\" is neither installed nor shipped with an attached clone. " +
+                        "To {1} an extension shipped with another clone, name the clone: " +
+                        "pyrevit extensions {1} <clone_name> {0}",
+                        extName, enable ? "enable" : "disable"));
 
                 if (enable) {
                     if (clone != null)
@@ -245,46 +242,6 @@ namespace pyRevitCLI {
                         PyRevitExtensions.DisableInstalledExtension(extName);
                 }
             }
-        }
-
-        private static bool HasName(PyRevitExtension ext, string extName) =>
-            string.Equals(ext.Name, extName, StringComparison.OrdinalIgnoreCase);
-
-        private static bool IsInstalledName(string extName) {
-            try {
-                return PyRevitExtensions.FindInstalledExtensions(extName).Any(ext => HasName(ext, extName));
-            }
-            catch (Exception unreadable) {
-                logger.Debug("Can not read the name of every installed extension | {0}", unreadable.Message);
-                return false;
-            }
-        }
-
-        private static bool IsInstalledExtension(string extName) {
-            try {
-                PyRevitExtensions.GetInstalledExtension(extName);
-                return true;
-            }
-            catch (PyRevitException) {
-                return false;
-            }
-        }
-
-        private static PyRevitClone FindAttachedCloneShipping(string extName, bool exactName) {
-            foreach (var attachment in PyRevitAttachments.GetAttachments()) {
-                var clone = attachment.Clone;
-                if (clone is null)
-                    continue;
-                try {
-                    if (HasName(clone.GetExtension(extName), extName) || !exactName)
-                        return clone;
-                }
-                catch (Exception exception) {
-                    logger.Debug("Clone \"{0}\" attached to Revit {1} does not ship \"{2}\" | {3}",
-                                 clone.Name, attachment.Product.ProductYear, extName, exception.Message);
-                }
-            }
-            return null;
         }
 
         private static PyRevitClone TryResolveShippedClone(string cloneName) {
