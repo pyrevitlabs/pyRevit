@@ -375,8 +375,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 request.Mode, policyInForce, recklessInForce, ReadPolicy, PyRevitConfigs.GetAgentReckless, ReadOnlySetByAdministrator,
                 afterPrompt => PassGate(request, afterPrompt),
                 (inForce, configured) => {
-                    RequireCaller(request.CallerGone);
-                    return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+                    using (AgentHost.Activity.BeginApproval())
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, request.CallerGone);
                 },
                 () => {
                     RequireCaller(request.CallerGone);
@@ -775,7 +775,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// that is up then closes.
         /// </exception>
         public static bool ConfirmLoosening(
-            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone = default) {
+            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone) {
             var text = string.Format(
                 "The pyRevit agent policy is set to '{1}', looser than '{0}'.{2}{2}"
                 + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts or the setting changes again.",
