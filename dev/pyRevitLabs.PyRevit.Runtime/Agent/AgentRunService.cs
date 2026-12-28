@@ -126,7 +126,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             var asked = false;
             policyInForce.Start(ReadPolicy(), (inForce, configured) => {
                 asked = true;
-                return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
+                using (AgentHost.Activity.BeginApproval())
+                    return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
             });
             if (asked && callerGone.IsCancellationRequested)
                 throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm the policy.");
