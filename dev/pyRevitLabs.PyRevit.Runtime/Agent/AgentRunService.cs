@@ -345,13 +345,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw AgentException.NotRun($"Another transaction is open in '{doc.Title}'.");
 
             AgentHost.RefreshConfigIfChanged();
+            var askedToLoosen = false;
             var policyAtStart = request.Mode == AgentRunMode.Modify
                 ? policyInForce.Start(ReadPolicy(),
-                    (inForce, configured) => AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured))
+                    (inForce, configured) => {
+                        askedToLoosen = true;
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+                    })
                 : policyInForce.Tighten(ReadPolicy());
             AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
             var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
-                (inForce, configured) => AgentApproval.ConfirmReckless(app.MainWindowHandle));
+                (inForce, configured) => {
+                    askedToLoosen = true;
+                    return AgentApproval.ConfirmReckless(app.MainWindowHandle);
+                });
+            if (askedToLoosen) {
+                if (request.CallerGone.IsCancellationRequested)
+                    throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+                AgentHost.RefreshConfigIfChanged();
+                AgentRequestHandler.RequireEnabled();
+                policyAtStart = policyInForce.Tighten(ReadPolicy());
+                AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
+                reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
+            }
 
             request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
@@ -740,8 +756,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static bool ConfirmLoosening(
             IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone = default) {
             var text = string.Format(
-                "The pyRevit agent policy changed from '{0}' to '{1}'.{2}{2}"
-                + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts.",
+                "The pyRevit agent policy is set to '{1}', looser than '{0}'.{2}{2}"
+                + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts or the setting changes again.",
                 Name(inForce), Name(configured), Environment.NewLine);
             var answer = AskUnlessCallerGone(owner, text, callerGone, PolicyPromptCaption);
             if (answer == AgentApprovalAnswer.CallerGone)
@@ -802,7 +818,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         public static bool ConfirmReckless(IntPtr owner) {
-            var text = "pyRevit agent reckless mode was turned on." + Environment.NewLine + Environment.NewLine
+            var text = "pyRevit agent reckless mode is turned on." + Environment.NewLine + Environment.NewLine
                 + "Reckless runs have no timeout and no in-script transaction checks. "
                 + "Allow agents to run reckless? No keeps it off until Revit restarts or the setting changes again.";
             return MessageBox(owner, text, "pyRevit Agent reckless mode", YesNoQuestionDefaultNo) == Yes;

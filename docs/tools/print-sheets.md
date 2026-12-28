@@ -36,7 +36,7 @@ The print tools provides a few options to adjust the printing output
 
 ![Sheet Printing options](../assets/tools/print-sheets/print-sheets-printing-options.png)
 
-- **Printer**: in Revit 2022 and later the list starts with **Revit Internal Printer**, which exports the PDF files with Revit itself instead of a PDF printer driver.
+- **Printer**: in Revit 2022 and later the list starts with **Revit Internal Printer**, which exports the PDF files with Revit itself instead of a PDF printer driver. The PDF follows the checkboxes of the print setup, such as **Hide unreferenced view tags** and **Region edges mask coincident lines**.
 - **Export DWG** also exports each sheet to DWG. It is not available when combining into one PDF, for linked models, or for **&lt;All Models&gt;**.
 - **Output Folder** is where the PDF and DWG files are saved. Leave it empty to use `Desktop\pyRevit Print Folder`. An external PDF printer may use its own save location.
 - **Subfolder** saves the files in a subfolder of the output folder. Use `\` for nested folders.

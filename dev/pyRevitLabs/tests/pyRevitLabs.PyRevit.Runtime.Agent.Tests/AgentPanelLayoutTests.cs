@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Xml.Linq;
 
 using pyRevitLabs.Json.Linq;
 
@@ -71,7 +74,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         /// <summary>
         /// Each state shows the controls whose text <see cref="NoTextIsCutOffAtTheDockedWidth"/>
-        /// checks, so a control that stops rendering can't pass that test by being absent.
+        /// checks, each with a label beside its icon, so a control or a label that stops rendering
+        /// can't pass that test by being absent.
         /// </summary>
         [Theory]
         [InlineData("host off")]
@@ -84,15 +88,55 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             RenderState(state, view => {
                 var shown = Descendants(view)
                     .OfType<ButtonBase>()
-                    .Where(control => IsShown(control, view))
+                    .Where(control => IsShown(control, view) && HasShownLabel(control))
                     .Select(control => AutomationProperties.GetAutomationId(control) ?? string.Empty)
                     .ToList();
                 var missing = ControlsShown[state]
                     .Where(id => !shown.Any(shownId => Matches(shownId, id)))
                     .ToList();
 
-                Assert.True(missing.Count == 0, $"Not shown ({state}): {string.Join(", ", missing)}\nShown: {string.Join(", ", shown)}");
+                Assert.True(missing.Count == 0, $"Not shown with a label ({state}): {string.Join(", ", missing)}\nShown: {string.Join(", ", shown)}");
             });
+        }
+
+        /// <summary>
+        /// Every button and checkbox of the panel has to be listed for a state, so a new one is
+        /// checked too.
+        /// </summary>
+        [Fact]
+        public void EveryControlOfThePanelIsCheckedInSomeState() {
+            var view = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Sources", "AgentPanel.View.xaml"));
+            var listed = ControlsShown.Values.SelectMany(ids => ids).ToList();
+            var notListed = view.Descendants()
+                .Where(element => element.Name.LocalName == "Button" || element.Name.LocalName == "CheckBox")
+                .Select(AutomationIdOf)
+                .Where(id => !listed.Any(listedId => listedId.StartsWith(id, StringComparison.Ordinal) && (id.EndsWith(".", StringComparison.Ordinal) || listedId == id)))
+                .ToList();
+
+            Assert.True(notListed.Count == 0, "Add to ControlsShown: " + string.Join(", ", notListed));
+        }
+
+        /// <summary>The automation id of a control in the view's XAML, up to where a binding fills it in.</summary>
+        private static string AutomationIdOf(XElement control) {
+            var id = control.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "AutomationProperties.AutomationId")?.Value
+                ?? control.Elements().FirstOrDefault(element => element.Name.LocalName == "AutomationProperties.AutomationId")?.ToString()
+                ?? string.Empty;
+            var name = Regex.Match(id, @"AgentPanel(\.[A-Za-z]+)+\.?");
+            Assert.True(name.Success, "A control has no automation id: " + control);
+            return name.Value;
+        }
+
+        /// <summary>
+        /// A label is a text that is part of the control's accessible name. An icon isn't, and neither
+        /// are the summary and flags of a log entry, so they don't stand in for a missing title.
+        /// </summary>
+        private static bool HasShownLabel(DependencyObject control) {
+            var name = AutomationProperties.GetName(control) ?? string.Empty;
+            return Descendants(control)
+                .OfType<TextBlock>()
+                .Any(text => !string.IsNullOrWhiteSpace(Content(text))
+                    && name.Contains(Content(text).Trim())
+                    && IsShown(text, control));
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
 
@@ -192,7 +193,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AnAdminPinEndsAnAutomaticSessionWithoutAsking() {
-            var pinned = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+            var answers = new Queue<bool>(new[] { true });
+            var pinned = new AgentSessionTracker(null, () => answers.Dequeue());
             pinned.SetStartMode(AgentSessionStart.Auto, Now);
             pinned.StartAutomatically(new[] { Tower }, Now);
 
@@ -226,17 +228,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AfterAnAdminPinAutoNeedsTheConfirmationAgain() {
+            var answers = new Queue<bool>(new[] { true, false });
             var asked = 0;
             var confirmed = new AgentSessionTracker(null, () => {
                 asked++;
-                return false;
+                return answers.Dequeue();
             });
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
             confirmed.TightenStartModeToUser(Now);
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(1, asked);
+            Assert.Equal(2, asked);
             Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
         }
 
@@ -298,13 +301,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(1, resumed);
         }
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstStartModeIsTakenWithoutAsking() {
-            var first = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+        [Trait("Purpose", "Regression")]
+        public void AnAutomaticStartModeOnTheFirstReadNeedsTheConfirmation() {
+            var asked = 0;
+            var first = new AgentSessionTracker(null, () => {
+                asked++;
+                return false;
+            });
 
             first.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(AgentSessionStart.Auto, first.StartMode);
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentSessionStart.User, first.StartMode);
         }
 
         [Fact]
@@ -326,6 +336,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
             Assert.Equal(AgentSessionStart.Auto, confirmed.StartMode);
             Assert.Equal(2, asked);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARequestDuringTheAutomaticStartPromptIsToldThatItWaits(bool answer) {
+            const string prompt = "Revit is asking the user";
+            AgentSessionTracker asking = null;
+            string refusal = null;
+            asking = new AgentSessionTracker(null, () => {
+                var pipeThread = new Thread(() => refusal = Record.Exception(() => asking.CheckOnArrival())?.Message) { IsBackground = true };
+                pipeThread.Start();
+                Assert.True(pipeThread.Join(TimeSpan.FromSeconds(10)), "The prompt holds the tracker's lock.");
+                return answer;
+            });
+            Assert.DoesNotContain(prompt, MessageOf(() => asking.CheckOnArrival()));
+
+            asking.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Contains(prompt, refusal);
+            if (answer)
+                asking.CheckOnArrival();
+            else
+                Assert.DoesNotContain(prompt, MessageOf(() => asking.CheckOnArrival()));
         }
 
         [Fact]

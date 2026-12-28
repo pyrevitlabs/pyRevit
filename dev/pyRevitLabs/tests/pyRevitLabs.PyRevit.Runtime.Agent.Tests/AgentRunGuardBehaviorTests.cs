@@ -284,6 +284,40 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             }
         }
 
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4362: Revit renames a detached model only after its
+        /// <c>DocumentOpened</c> event, so the title it has until then is an old one. The report is
+        /// written after the document may have been closed, by the script or by the host after the run.
+        /// </summary>
+        [Theory]
+        [InlineData("left open")]
+        [InlineData("closed by the script")]
+        [InlineData("closed after the run")]
+        [Trait("Purpose", "Regression")]
+        public void AFileIsDescribedByTheTitleItGetsAfterItOpened(string end) {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Tower", PathName = "central.rvt" };
+                app.Application.Change(opened);
+                app.Application.Open(opened);
+                opened.Title = "Tower_detached";
+                app.Application.Change(opened);
+
+                if (end == "closed by the script")
+                    app.Application.CloseDocument(opened);
+                if (end == "closed after the run")
+                    guard.Dispose();
+                if (end != "left open") {
+                    opened.Close(false);
+                    opened.Title = "read after closing";
+                }
+
+                Assert.StartsWith("'Tower_detached' changed", Assert.Single(guard.DescribeChangesOnOpen()));
+                Assert.Equal("Tower_detached", Assert.Single(guard.DescribeOtherDocuments()).Value<string>("document"));
+            }
+        }
+
         [Fact]
         public void AFileThatNothingChangedWhileItOpenedIsNotDescribed() {
             var app = new UIApplication();
