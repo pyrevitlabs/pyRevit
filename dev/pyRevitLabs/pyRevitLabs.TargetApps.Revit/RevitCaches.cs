@@ -144,7 +144,7 @@ namespace pyRevitLabs.TargetApps.Revit {
         /// Nothing is deleted for any year.
         /// </exception>
         public static void ClearAllCaches(RevitCacheType cacheType, bool force = false) {
-            var installedYears = RevitProduct.ListInstalledProducts().Select(product => product.ProductYear).ToList();
+            var installedYears = RevitProduct.ListInstalledProducts().Select(product => product.ProductYear).Distinct().ToList();
             bool HasCache(int year) => CommonUtils.VerifyPath(GetActiveBIM360CacheDirectory(year));
             if (!force && installedYears.Any(HasCache))
                 RevitController.EnsureNoRunningRevits(year => installedYears.Contains(year) && HasCache(year));
