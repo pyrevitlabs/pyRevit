@@ -366,14 +366,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (IsEnabled())
                 AgentRecorder.Configure(ReadRecordingStart());
             RefreshConfigIfChanged();
-            if (!IsEnabled()) {
-                Stop();
-                return;
-            }
             if (ReadSessionStart() == AgentSessions.StartUser)
                 AgentSessions.Tracker.TightenStartModeToUser(DateTime.UtcNow);
             if (ReadRecordingStart() == AgentRecorder.StartUser)
                 AgentRecorder.Consent.TightenStartModeToUser();
+            if (!IsEnabled()) {
+                Stop();
+                return;
+            }
             StateChanged?.Invoke();
         }
 
