@@ -11744,7 +11744,7 @@ a project file before you commit it.</p>
    Agents can read or change models only while a session is active, and only in its documents;
    <strong>Add</strong> next to another open document adds it later. When an agent asks for a session first,
    the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="../sessions/#sessions-and-the-agent-panel">Sessions and the agent panel</a>.
-   On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session (see <a href="../configuration/">Configuration</a>).</li>
+   On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session. Revit asks you to confirm it once after each launch, when pyRevit loads, so answer that before leaving the machine (see <a href="../configuration/">Configuration</a>).</li>
 <li>
 <p><strong>Check the connection:</strong></p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
