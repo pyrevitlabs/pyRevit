@@ -215,6 +215,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Null(details["image_base64"]);
         }
 
+        [Fact]
+        public void ADocumentRequestIsSummarizedWithItsFile() {
+            Assert.Equal("C:\\models\\house.rvt", AgentLogDetails.FromDocument("C:\\models\\house.rvt").Value<string>("file"));
+        }
+
         [Theory]
         [InlineData("C:\\agent\\captures-old\\a.png")]
         [InlineData("C:\\agent\\captures\\..\\runs\\a.png")]

@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Delete the picked view templates that no view uses.
+"""Delete the picked view templates that no view and no view type uses.
 
-Templates with "master" in their name are never offered.
+A view type uses a template as its default for new views. Templates with
+"master" in their name are never offered.
 """
 
 from pyrevit import forms, script
-from pyrevit import revit
+from pyrevit import revit, DB
 from pyrevit.compat import get_elementid_value_func
 from pyrevit.coreutils import applocales, escape_for_output
 
@@ -32,10 +33,17 @@ def is_protected(view_template):
     return PROTECTED_NAME_PART in revit.query.get_name(view_template).lower()
 
 
+def default_template_ids():
+    view_types = revit.query.get_types_by_class(DB.ViewFamilyType, doc=revit.doc)
+    return {
+        get_elementid_value(view_type.DefaultTemplateId) for view_type in view_types
+    }
+
+
 def find_unused_templates():
     views = revit.query.get_all_views(doc=revit.doc, include_nongraphical=True)
     templates = []
-    used_ids = set()
+    used_ids = default_template_ids()
     for view in views:
         if view.IsTemplate and not is_protected(view):
             templates.append(view)

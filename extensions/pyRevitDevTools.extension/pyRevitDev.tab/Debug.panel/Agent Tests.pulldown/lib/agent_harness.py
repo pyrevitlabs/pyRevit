@@ -593,7 +593,8 @@ def run_suites(modules):
         set_session_start("user")
         start_session()
         in_force_before = _policy_in_force()
-        with admin_pins(), answer_prompts(POLICY_PROMPT, YES):
+        policy_answers = answer_prompts(POLICY_PROMPT, YES)
+        with admin_pins(), policy_answers as _session.policy_presses:
             try:
                 with policy("auto"):
                     for module in modules:
@@ -636,6 +637,7 @@ class ScratchSession(object):
         self.wall_ids = []
         self.level_id = None
         self.extra_paths = []
+        self.policy_presses = []
 
     @property
     def project_title(self):

@@ -119,6 +119,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.True(missing.Count == 0, "Automation names use undefined strings: " + string.Join(", ", missing));
         }
 
+        [Theory]
+        [InlineData("create_project")]
+        [InlineData("create_family")]
+        [InlineData("open_document")]
+        public void ADocumentRequestHasANameInThePanel(string kind) {
+            var keys = Load("AgentPanel.Strings_en_us.xaml").Root.Elements()
+                .Select(element => (string)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")));
+
+            Assert.Contains("AgentPanel.Kind." + kind, keys);
+        }
+
         [Fact]
         public void RenderedRowsResolveTheirNamesAndIdsFromTheirOwnItem() {
             AgentPanelRendering.RunOnStaThread(() => {

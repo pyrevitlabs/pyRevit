@@ -206,29 +206,29 @@ namespace pyRevitLabs.Common {
         // @handled @logs
         public static void CheckoutBranch(string repoPath, string branchName) {
             try {
-                var repo = new Repository(repoPath);
-
-                // get local branch, or make one (and fetch from remote) if doesn't exist
-                Branch targetBranch = repo.Branches[branchName];
-                if (targetBranch is null) {
-                    logger.Debug(string.Format("Branch \"{0}\" does not exist in local clone. " +
-                                               "Attemping to checkout from remotes...", branchName));
-                    // lookup remotes for the branch otherwise
-                    foreach (Remote remote in OriginFirst(repo.Network.Remotes)) {
-                        string remoteBranchPath = remote.Name + "/" + branchName;
-                        Branch remoteBranch = repo.Branches[remoteBranchPath];
-                        if (remoteBranch != null) {
-                            // create a local branch, with remote branch as tracking; update; and checkout
-                            Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
-                            repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
-                            break;
+                using (var repo = new Repository(repoPath)) {
+                    // get local branch, or make one (and fetch from remote) if doesn't exist
+                    Branch targetBranch = repo.Branches[branchName];
+                    if (targetBranch is null) {
+                        logger.Debug(string.Format("Branch \"{0}\" does not exist in local clone. " +
+                                                   "Attemping to checkout from remotes...", branchName));
+                        // lookup remotes for the branch otherwise
+                        foreach (Remote remote in OriginFirst(repo.Network.Remotes)) {
+                            string remoteBranchPath = remote.Name + "/" + branchName;
+                            Branch remoteBranch = repo.Branches[remoteBranchPath];
+                            if (remoteBranch != null) {
+                                // create a local branch, with remote branch as tracking; update; and checkout
+                                Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
+                                repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
+                                break;
+                            }
                         }
                     }
-                }
 
-                // now checkout the branch
-                logger.Debug("Checkign out branch \"{0}\"...", branchName);
-                Commands.Checkout(repo, branchName);
+                    // now checkout the branch
+                    logger.Debug("Checkign out branch \"{0}\"...", branchName);
+                    Commands.Checkout(repo, branchName);
+                }
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -447,10 +447,10 @@ namespace pyRevitLabs.Common {
         // @handled @logs
         public static void SetRemoteUrl(string repoPath, string remoteName, string remoteUrl) {
             try {
-                var repo = new Repository(repoPath);
-
-                logger.Debug("Setting origin to \"{0}\"...", remoteUrl);
-                repo.Network.Remotes.Update(remoteName, r => r.Url = remoteUrl); ;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Setting origin to \"{0}\"...", remoteUrl);
+                    repo.Network.Remotes.Update(remoteName, r => r.Url = remoteUrl);
+                }
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);

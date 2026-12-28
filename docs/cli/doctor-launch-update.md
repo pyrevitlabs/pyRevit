@@ -31,6 +31,8 @@ When pyRevit is broken or not installed, download `pyrevit-doctor.exe` from the 
 
 `pyrevit launch` starts Revit on a pyRevit clone and engine without changing the attachment. The command stays running while Revit runs and removes its temporary files when Revit exits.
 
+A launched session loads the clone's loader and the add-ins that ship with Revit, not the add-ins installed in the `Addins` folders under `%APPDATA%` and `%PROGRAMDATA%`, as with [a `run` session](run.md#add-ins-in-a-run-session).
+
 ```powershell
 $ pyrevit launch dev default 2026                    # the dev clone on the default engine
 $ pyrevit launch dev default 2026 --isolated         # the default engine, with its own config folder

@@ -6,6 +6,8 @@
     <sys:String x:Key="select_button">Comprobar</sys:String>
     <sys:String x:Key="no_families">Este modelo no tiene familias editables que comprobar.</sys:String>
     <sys:String x:Key="window_title">Verificación rápida de familia ({} errores, {} advertencias)</sys:String>
+    <sys:String x:Key="progress_title">Comprobando familias: {value} de {max_value}</sys:String>
+    <sys:String x:Key="summary_stopped">Detenido antes del final. Familias sin comprobar: {}</sys:String>
     <sys:String x:Key="summary_checked">Se comprobaron {} familias.</sys:String>
     <sys:String x:Key="summary_errors">{} familias no se pudieron abrir y pueden estar dañadas.</sys:String>
     <sys:String x:Key="summary_warnings">{} familias generaron {} advertencias en total.</sys:String>

@@ -29,6 +29,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private WeakReference<ScriptRuntime> _runtime;
         private ScriptConsole _window;
+        private bool _replacedClosedWindow;
         private readonly ElementIdRegistry _elementIds = new ElementIdRegistry();
         private ScriptIO _outputStream;
         private UIApplication _uiApp;
@@ -53,9 +54,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _runtime = new WeakReference<ScriptRuntime>(runtime);
             _uiApp = runtime.UIApp;
             _debugMode = runtime.ScriptRuntimeConfigs?.DebugMode ?? false;
-            _title = runtime.ScriptData?.CommandName;
+            _title = TitleOf(runtime);
             _outputId = runtime.ScriptData?.CommandUniqueId;
         }
+
+        private static string TitleOf(ScriptRuntime runtime) =>
+            ScriptOutputUi.MayCreateOutputUi && runtime.ScriptData != null
+                ? runtime.CommandTitle
+                : runtime.ScriptData?.CommandName;
 
         /// <summary>Get the shared session output, creating it on first use.</summary>
         public static ScriptOutput GetDefault(UIApplication uiApp = null, bool debugMode = false) {
@@ -160,7 +166,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var isStartupRuntime = IsStartupRuntime(runtime);
             output.Configure(
                 runtime.UIApp,
-                isStartupRuntime ? null : runtime.ScriptData?.CommandName,
+                isStartupRuntime ? null : TitleOf(runtime),
                 runtime.ScriptData?.CommandUniqueId,
                 string.Format(
                     "{0}:{1}:{2}",
@@ -223,6 +229,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 }
 
                 if (_window == null || _window.ClosedByUser) {
+                    RememberClosedWindow();
                     _heldRecords.Close();
                     _window = new ScriptConsole(_debugMode, _uiApp);
                     _window.ElementIds = _elementIds;
@@ -243,8 +250,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
         internal void TrackRuntimeWindow(ScriptConsole window) {
             if (window == null)
                 return;
+            if (window != _window)
+                RememberClosedWindow();
             _window = window;
             _window.ElementIds = _elementIds;
+        }
+
+        private void RememberClosedWindow() {
+            if (IsWindowClosed)
+                _replacedClosedWindow = true;
         }
 
         internal Dispatcher WindowDispatcher => _window?.Dispatcher;
@@ -281,7 +295,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         public string output_id => window.OutputId;
         public string output_uniqueid => window.OutputUniqueId;
-        public bool is_closed_by_user => window.ClosedByUser;
+        /// <summary>
+        /// True once a window of this output has been closed, and stays true after a later write
+        /// opens a replacement. Reading it never creates a window.
+        /// </summary>
+        public bool is_closed_by_user => _replacedClosedWindow || IsWindowClosed;
         public string last_line => window.GetLastLine();
         public bool has_errors => _hasErrors;
 

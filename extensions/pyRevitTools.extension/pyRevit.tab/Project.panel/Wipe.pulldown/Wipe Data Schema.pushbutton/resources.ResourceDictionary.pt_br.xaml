@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">Nenhum esquema de dados está carregado.</sys:String>
     <sys:String x:Key="picker_title">Selecione os esquemas de dados a apagar</sys:String>
     <sys:String x:Key="picker_button">Apagar Esquemas Selecionados</sys:String>
+    <sys:String x:Key="mark_in_model">com dados neste modelo</sys:String>
+    <sys:String x:Key="mark_no_write_access">sem acesso de gravação</sys:String>
     <sys:String x:Key="transaction">Apagar esquemas de dados</sys:String>
     <sys:String x:Key="result_erased">Apagado</sys:String>
     <sys:String x:Key="result_failed">Falhou: {}</sys:String>

@@ -83,6 +83,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// adopted only when <paramref name="confirmLoosening"/>, called with the value in force
         /// and the configured one, returns true.
         /// </summary>
+        /// <remarks>
+        /// Invariant: when <paramref name="confirmLoosening"/> throws because the user gave no answer, the value in
+        /// force stays and nothing is recorded as declined, so the next start asks again.
+        /// </remarks>
         public T Start(T configured, Func<T, T, bool> confirmLoosening) {
             var current = Tighten(configured);
             if (Same(current, configured) || (declined.HasValue && Same(declined.Value, configured)))

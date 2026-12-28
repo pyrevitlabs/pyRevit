@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Threading;
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
@@ -9,6 +10,7 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
@@ -26,6 +28,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// have errors, in every non-linked document, so a failure in a family or a new document
     /// fails the run with Revit's message instead of raising a dialog;</item>
     /// <item>closes Revit dialogs instead of letting them block the main thread;</item>
+    /// <item>handles and records exceptions that reach the main thread's WPF dispatcher unhandled,
+    /// such as one from a window's <c>Closed</c> handler, which would otherwise end the Revit
+    /// process;</item>
     /// <item>cancels synchronize, save, save-as, file-export, view-export and print operations while
     /// armed when Revit marks their event cancellable. A file export whose target lies inside the
     /// run's export folder is let through; see <see cref="AgentExportFolder"/>. It cancels
@@ -66,6 +71,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private bool assimilationRequested;
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
+        private Dispatcher dispatcher;
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private readonly AgentExportFolder exportFolder;
 
         /// <param name="inSession">
@@ -96,6 +103,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public JArray Blocked => blocked;
 
         public List<string> CleanupFailures { get; } = new List<string>();
+
+        /// <summary>
+        /// Type and message of the exceptions the guard kept from going unhandled on the main thread
+        /// while armed, each listed once. One fails a modify or dry run, since the script didn't
+        /// see it and may have left work half done.
+        /// </summary>
+        public List<string> HandlerErrors { get; } = new List<string>();
 
         /// <summary>
         /// Titles of the documents attached to a central model whose rollback the host could not
@@ -217,6 +231,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             documentEventsArmed = true;
 
             dialogCapture = new AgentDialogCapture(uiApp);
+            dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.UnhandledException += OnUnhandledException;
 
             foreach (var other in openAtStart) {
                 if (other.IsLinked || IsWatchedDocument(other))
@@ -385,6 +401,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 foreach (var other in others)
                     TryCleanup(other.Dispose);
                 TryCleanup(DisarmDialogCapture);
+                if (dispatcher != null) {
+                    dispatcher.UnhandledException -= OnUnhandledException;
+                    dispatcher = null;
+                }
                 if (documentEventsArmed) {
                     app.DocumentChanged -= OnDocumentChanged;
                     app.FailuresProcessing -= OnFailuresProcessing;
@@ -409,6 +429,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) {
                 CleanupFailures.Add(ex.Message);
             }
+        }
+
+        private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e) {
+            if (e.Handled)
+                return;
+            e.Handled = true;
+            logger.Warn("An event handler failed during an agent run: {0}", e.Exception);
+            var message = e.Exception.GetType().Name + ": " + e.Exception.Message;
+            if (HandlerErrors.Count < MaxRecordedEntries && !HandlerErrors.Contains(message))
+                HandlerErrors.Add(message);
         }
 
         private void OnDocumentChanged(object sender, DocumentChangedEventArgs e) {

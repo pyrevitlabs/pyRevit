@@ -5,6 +5,7 @@ import os.path as op
 import re
 
 from pyrevit import forms, script
+from pyrevit import HOST_APP
 from pyrevit import revit, DB
 from pyrevit.coreutils import applocales
 
@@ -64,8 +65,23 @@ def to_sortable_types(symbols):
     return {SmartSortableFamilyType(revit.query.get_name(symbol)) for symbol in symbols}
 
 
+def read_family_path(family):
+    """Return the path of the file the family was loaded from.
+
+    Important:
+        Revit returns the already open document of a family being edited, so
+        only a document this function opened may be closed.
+    """
+    open_documents = list(HOST_APP.app.Documents)
+    family_doc = revit.doc.EditFamily(family)
+    family_path = family_doc.PathName
+    if not any(family_doc.Equals(document) for document in open_documents):
+        family_doc.Close(False)
+    return family_path
+
+
 def get_family_path(family):
-    family_path = revit.doc.EditFamily(family).PathName
+    family_path = read_family_path(family)
     if not op.exists(family_path):
         logger.debug("Could not find original family file at {}".format(family_path))
         forms.alert(_t("file_not_found"), sub_msg=family_path, exitscript=True)
