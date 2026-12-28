@@ -11873,6 +11873,9 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
   "A managed exception was thrown".</li>
 <li>When Revit rolls back one of the script's transactions because of an error-level
   failure, the run fails with <code>revit_failure</code>, even if the script itself didn't raise.</li>
+<li>When an exception reaches the main thread's WPF dispatcher unhandled, for example from a
+  window's event handler or <code>Dispatcher.Invoke</code> with a priority, a modify or dry run fails
+  with <code>handler_error</code>, even if the script itself didn't raise.</li>
 <li>A transaction left open fails the run with <code>transaction_left_open</code>, and the host rolls
   back the run's group right away. If Revit refuses that rollback, for example while an
   inner transaction is still open or pending, the error keeps its type, its message gains
