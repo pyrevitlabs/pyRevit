@@ -110,10 +110,10 @@ namespace pyRevitCLI {
             if (extName != null) {
                 PyRevitExtensionDefinition extDef;
                 try {
-                    extDef = PyRevitExtensions.FindRegisteredExtension(extName);
+                    extDef = PyRevitExtensions.FindRegisteredExtension(extName, exactName: PyRevitExtensions.IsInstalledName(extName));
                 }
                 catch (PyRevitException notRegistered) {
-                    var installed = FindInstalledExtensions(extName);
+                    var installed = PyRevitExtensions.FindInstalledExtensions(extName);
                     if (installed.Count == 0)
                         throw new PyRevitException(string.Format(
                             "{0} in the extension sources, and no installed extension matches it", notRegistered.Message));
@@ -138,23 +138,6 @@ namespace pyRevitCLI {
                     }
                 }
             }
-        }
-
-        private static List<PyRevitExtension> FindInstalledExtensions(string extName) {
-            List<PyRevitExtension> matches;
-            try {
-                var matcher = new System.Text.RegularExpressions.Regex(
-                    extName,
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                    | System.Text.RegularExpressions.RegexOptions.IgnorePatternWhitespace);
-                matches = PyRevitExtensions.GetInstalledExtensions().Where(ext => matcher.IsMatch(ext.Name)).ToList();
-            }
-            catch (ArgumentException) {
-                return new List<PyRevitExtension>();
-            }
-
-            var exact = matches.Where(ext => string.Equals(ext.Name, extName, StringComparison.OrdinalIgnoreCase)).ToList();
-            return exact.Count == 1 ? exact : matches;
         }
 
         private static void PrintOrOpenInstalledExtension(PyRevitExtension installed, bool info, bool help) {
@@ -197,7 +180,7 @@ namespace pyRevitCLI {
                 var extension = PyRevitExtensions.GetInstalledExtension(extName);
                 if (extension != null) {
                     if (reset) {
-                        var ext = PyRevitExtensions.FindRegisteredExtension(extension.Name);
+                        var ext = PyRevitExtensions.FindRegisteredExtension(extension.Name, exactName: true);
                         if (ext != null)
                             extension.SetOrigin(ext.Url);
                         else
@@ -238,13 +221,13 @@ namespace pyRevitCLI {
                 PyRevitClone clone = null;
                 if (cloneName != null)
                     clone = TryResolveShippedClone(cloneName);
-                else if (!IsInstalledExtension(extName))
-                    clone = FindAttachedCloneShipping(extName)
-                            ?? throw new PyRevitException(string.Format(
-                                "Extension \"{0}\" is neither installed nor shipped with an attached clone. " +
-                                "To {1} an extension shipped with another clone, name the clone: " +
-                                "pyrevit extensions {1} <clone_name> {0}",
-                                extName, enable ? "enable" : "disable"));
+                else if (!PyRevitExtensions.TryFindShippingClone(
+                             extName, PyRevitAttachments.GetAttachments().Select(attachment => attachment.Clone), out clone))
+                    throw new PyRevitException(string.Format(
+                        "Extension \"{0}\" is neither installed nor shipped with an attached clone. " +
+                        "To {1} an extension shipped with another clone, name the clone: " +
+                        "pyrevit extensions {1} <clone_name> {0}",
+                        extName, enable ? "enable" : "disable"));
 
                 if (enable) {
                     if (clone != null)
@@ -259,33 +242,6 @@ namespace pyRevitCLI {
                         PyRevitExtensions.DisableInstalledExtension(extName);
                 }
             }
-        }
-
-        private static bool IsInstalledExtension(string extName) {
-            try {
-                PyRevitExtensions.GetInstalledExtension(extName);
-                return true;
-            }
-            catch (PyRevitException) {
-                return false;
-            }
-        }
-
-        private static PyRevitClone FindAttachedCloneShipping(string extName) {
-            foreach (var attachment in PyRevitAttachments.GetAttachments()) {
-                var clone = attachment.Clone;
-                if (clone is null)
-                    continue;
-                try {
-                    clone.GetExtension(extName);
-                    return clone;
-                }
-                catch (Exception exception) {
-                    logger.Debug("Clone \"{0}\" attached to Revit {1} does not ship \"{2}\" | {3}",
-                                 clone.Name, attachment.Product.ProductYear, extName, exception.Message);
-                }
-            }
-            return null;
         }
 
         private static PyRevitClone TryResolveShippedClone(string cloneName) {

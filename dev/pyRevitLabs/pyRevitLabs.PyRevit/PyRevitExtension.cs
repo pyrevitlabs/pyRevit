@@ -175,7 +175,8 @@ namespace pyRevitLabs.PyRevit {
         private static string GetExtensionNameFromInstall(string extPath) {
             string extName = Path.GetFileName(extPath);
             foreach (string extPostFix in GetAllExtentionDirExts())
-                extName = extName.Replace(extPostFix, "");
+                if (extPostFix != null && extName.EndsWith(extPostFix, StringComparison.Ordinal))
+                    return extName.Substring(0, extName.Length - extPostFix.Length);
             return extName;
         }
 
