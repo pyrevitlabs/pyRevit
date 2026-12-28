@@ -62,6 +62,13 @@ def config_minifyui_options(config):
         set_state_remembered(not remember, config)
 
 
+def hides_every_native_tab(tabs, hidden_titles, hidden_by_minify):
+    shown = [
+        t for t in tabs if t.is_native() and (t.visible or t.name in hidden_by_minify)
+    ]
+    return bool(shown) and all(t.name in hidden_titles for t in shown)
+
+
 def config_minifyui(config):
     from pyrevit import forms
 
@@ -76,10 +83,11 @@ def config_minifyui(config):
 
     this_ext_name = script.get_extension_name()
     hidden_tabs = get_minifyui_config(config)
+    current_tabs = list(ribbon.get_current_ui())
     tabs = forms.SelectFromList.show(
         [
             TabOption(x, hidden_tabs)
-            for x in ribbon.get_current_ui()
+            for x in current_tabs
             if x.name not in this_ext_name
         ],
         title="Minify UI Config",
@@ -88,7 +96,12 @@ def config_minifyui(config):
     )
 
     if tabs:
-        set_minifyui_config([x.name for x in tabs if x], config)
+        selected = [x.name for x in tabs if x]
+        hidden_by_minify = hidden_tabs if script.get_envvar(MINIFYUI_ENV_VAR) else []
+        if hides_every_native_tab(current_tabs, selected, hidden_by_minify):
+            forms.alert("Keep at least one Revit tab visible.")
+            return
+        set_minifyui_config(selected, config)
 
 
 def update_ui(config):

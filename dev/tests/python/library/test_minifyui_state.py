@@ -99,3 +99,22 @@ def test_remembering_saves_the_current_state_and_every_toggle(session):
     session.minifyui.toggle_minifyui(config)
     assert config.minifyui_active is False
     assert len(session.saves) == 2
+
+
+def _tab(name, native=True, visible=True):
+    return SimpleNamespace(name=name, visible=visible, is_native=lambda: native)
+
+
+def test_hiding_every_shown_revit_tab_is_detected(session):
+    tabs = [_tab("Modify"), _tab("Analyze", visible=False), _tab("Addin", False)]
+    hides_all = session.minifyui.hides_every_native_tab
+
+    assert hides_all(tabs, ["Modify"], []) is True
+    assert hides_all(tabs, ["Addin"], []) is False
+
+
+def test_tabs_hidden_by_minify_count_as_shown(session):
+    tabs = [_tab("Modify"), _tab("Insert", visible=False)]
+    hides_all = session.minifyui.hides_every_native_tab
+
+    assert hides_all(tabs, ["Modify"], ["Insert"]) is False
