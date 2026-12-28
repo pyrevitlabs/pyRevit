@@ -72,7 +72,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </remarks>
         /// <exception cref="AgentException">
         /// <c>nested_run</c> from inside an agent run, <c>policy_readonly</c>, <c>invalid_params</c> for a missing file or a workshared project, <c>declined</c> when the
-        /// user answers No, or <c>open_failed</c> when Revit can't read or open the file.
+        /// user answers No, or <c>open_failed</c> when Revit can't read or open the file,
+        /// for example because it is loaded as a link in an open model.
         /// </exception>
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
             var policy = CheckAllowed("opening a document");
@@ -100,6 +101,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsOpenFailure(ex)) {
                 throw new AgentException("open_failed", $"Revit could not open '{request.Path}': {ex.Message}");
             }
+            if (opened == null)
+                throw new AgentException("open_failed",
+                    $"Revit returned no document for '{request.Path}', for example because it is loaded as a link in an open model.");
             if (openBefore.Any(before => AgentDocuments.IsSame(before, opened.Document)))
                 AgentSessions.KeepShownDocument(opened.Document);
             else
@@ -191,6 +195,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) when (IsRevitOrFileFailure(ex)) {
                 throw new AgentException("create_failed", $"Revit saved '{path}' but could not open it: {ex.Message}");
             }
+            if (opened == null)
+                throw new AgentException("create_failed", $"Revit saved '{path}' but returned no document when opening it.");
             AgentSessions.KeepOpenedFile(opened.Document);
             return Describe(app, opened.Document);
         }
