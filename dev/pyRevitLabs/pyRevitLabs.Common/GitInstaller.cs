@@ -249,8 +249,8 @@ namespace pyRevitLabs.Common {
         /// </summary>
         /// <remarks>
         /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
-        /// remote no longer has the branch. The merge is tried in memory first, so conflict markers never get into
-        /// the files. The commits can also conflict without any of the user's own, after the branch was rewritten.
+        /// remote no longer has the branch. A merge that conflicts changes no file, so conflict markers never get
+        /// into them. Commits can also conflict without any of the user's own, after the branch was rewritten.
         /// </remarks>
         /// <exception cref="PyRevitException">
         /// HEAD is detached, its branch tracks no remote branch, the fetch failed, the remote no longer has the
@@ -273,13 +273,9 @@ namespace pyRevitLabs.Common {
                         fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
 
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
-                    if (!HasFetchedUpstream(repo))
-                        throw MissingRemoteBranch(repo.Head, repoPath);
-                    if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, repo.Head.TrackedBranch.Tip))
-                        throw new PyRevitException(string.Format(
-                            "\"{0}\" was not updated: its commits and those of the remote branch \"{1}\" change the same lines. "
-                            + "Merge them with git, or install it again.",
-                            repoPath, repo.Head.TrackedBranch.FriendlyName));
+                    var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
+                    if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
+                        throw ConflictingCommits(repoPath);
 
                     // before updating, let's first
                     // forced checkout to overwrite possible local changes
@@ -291,7 +287,7 @@ namespace pyRevitLabs.Common {
                     var res = repo.MergeFetchedRefs(new Signature("GitInstaller",
                                                                   commiterEmail,
                                                                   new DateTimeOffset(DateTime.Now)),
-                                                    new MergeOptions());
+                                                    new MergeOptions { FailOnConflict = true });
 
                     // process the results and let user know
                     if (res.Status == MergeStatus.FastForward) {
@@ -304,7 +300,7 @@ namespace pyRevitLabs.Common {
                     }
                     else if (res.Status == MergeStatus.Conflicts) {
                         logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                        return UpdateStatus.Conflicts;
+                        throw ConflictingCommits(repoPath);
                     }
 
                     logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
@@ -633,23 +629,33 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
-        /// Whether the last fetch found the remote branch that HEAD tracks and marked it for merging. Reads
-        /// FETCH_HEAD, which is also where <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from.
+        /// The commit of the remote branch that HEAD tracks, or null when the last fetch did not find the branch or
+        /// did not mark it for merging. Reads FETCH_HEAD, which is also where
+        /// <see cref="Repository.MergeFetchedRefs"/> takes the commits to merge from; the remote-tracking branch can
+        /// be older when the remote was rewritten.
         /// </summary>
         /// <remarks>
         /// The entry has to name the branch: when the remote is configured to fetch listed branches, all of them are
         /// marked for merging.
         /// </remarks>
-        private static bool HasFetchedUpstream(Repository repo) {
+        private static Commit FindFetchedUpstream(Repository repo) {
             const string branchPrefix = "refs/heads/";
             var upstream = repo.Head.UpstreamBranchCanonicalName;
             var description = upstream.StartsWith(branchPrefix, StringComparison.Ordinal)
                 ? $"branch '{upstream.Substring(branchPrefix.Length)}' of "
                 : $"'{upstream}' of ";
             var fetchHead = Path.Combine(repo.Info.Path, "FETCH_HEAD");
-            return File.Exists(fetchHead)
-                   && File.ReadLines(fetchHead).Any(line => line.Contains("\t\t" + description));
+            if (!File.Exists(fetchHead))
+                return null;
+            var entry = File.ReadLines(fetchHead).FirstOrDefault(line => line.Contains("\t\t" + description));
+            return entry is null ? null : repo.Lookup<Commit>(entry.Substring(0, entry.IndexOf('\t')));
         }
+
+        private static PyRevitException ConflictingCommits(string repoPath) =>
+            new PyRevitException(string.Format(
+                "\"{0}\" was not updated: its commits and those of its remote branch conflict. "
+                + "Merge them with git, or install it again.",
+                repoPath));
 
         private static PyRevitException MissingRemoteBranch(Branch branch, string repoPath) =>
             new PyRevitException(string.Format(

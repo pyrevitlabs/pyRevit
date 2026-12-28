@@ -448,25 +448,62 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
-        /// When the clone and its remote branch changed the same lines, as after the branch was rewritten, the update
-        /// fails before it changes the files, instead of leaving conflict markers in them.
+        /// When the commits of the clone conflict with those of its remote branch, the update fails before it changes
+        /// the files, instead of leaving conflict markers in them.
         /// </summary>
-        [Test]
+        [TestCase("own commit")]
+        [TestCase("rewritten remote branch")]
+        [TestCase("rewritten remote branch, kept remote-tracking branch")]
         [Category("Regression")]
-        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone() {
-            var editedFile = EditTrackedFileOfTheClone();
-            using (var clone = new Repository(clonePath))
-                CommitFile(clone, "shared", "of the clone");
+        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone(string cause) {
+            if (cause == "own commit") {
+                using (var clone = new Repository(clonePath))
+                    CommitFile(clone, "shared", "before");
+            }
+            else {
+                using (var upstream = new Repository(upstreamPath))
+                    CommitFile(upstream, "shared", "before");
+                GitInstaller.ForcedUpdate(clonePath, null);
+                using (var upstream = new Repository(upstreamPath))
+                    upstream.Reset(ResetMode.Hard, upstream.Head.Tip.Parents.Single());
+            }
+            if (cause == "rewritten remote branch, kept remote-tracking branch")
+                using (var clone = new Repository(clonePath))
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "refs/heads/*:refs/remotes/origin/*" });
             using (var upstream = new Repository(upstreamPath))
-                CommitFile(upstream, "shared", "of the remote");
+                CommitFile(upstream, "shared", "after");
+            var editedFile = EditTrackedFileOfTheClone();
 
             var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
 
-            Assert.That(error!.Message, Does.Contain("same lines"));
-            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("of the clone"));
+            Assert.That(error!.Message, Does.Contain("conflict"));
+            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
             using (var clone = new Repository(clonePath))
                 Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.None));
+        }
+
+        /// <summary>
+        /// A conflict that shows only in the merge itself, because discarding the edits changes how files are merged,
+        /// leaves no conflict markers either.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_WhenDiscardedEditsHidTheConflict_WritesNoConflictMarkers() {
+            var attributes = Path.Combine(clonePath, ".gitattributes");
+            using (var clone = new Repository(clonePath)) {
+                File.WriteAllText(attributes, "*.txt merge=text");
+                Commands.Stage(clone, ".gitattributes");
+                CommitFile(clone, "shared", "before");
+            }
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "after");
+            File.WriteAllText(attributes, "*.txt merge=union");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("conflict"));
+            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("before"));
         }
 
         /// <summary>An update merges the remote branch into commits of the clone that don't conflict with it.</summary>

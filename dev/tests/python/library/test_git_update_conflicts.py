@@ -28,63 +28,69 @@ def _load(path, names, namespace):
     return types.SimpleNamespace(**namespace)
 
 
-def _git(calls, mergeable, merge_error=None):
-    git = _load(
-        PYREVIT_ROOT / "coreutils" / "git.py",
-        ("git_pull", "PyRevitGitConflictError"),
-        {
-            "PyRevitException": PyRevitException,
-            "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
-            "git_fetch": lambda repo_info: calls.append("fetch"),
-            "libgit": mock.MagicMock(),
-            "mlogger": logging.getLogger("git"),
-            "safe_strtype": str,
-            "_make_pull_signature": lambda: "signature",
-            "_process_git_error": mock.MagicMock(side_effect=PyRevitException),
-        },
-    )
-    repo = mock.MagicMock()
-    repo.Head.TrackedBranch.FriendlyName = "origin/main"
-    repo.Head.Tip.Message = "tip"
-    repo.ObjectDatabase.CanMergeWithoutConflict.side_effect = lambda *_: (
-        calls.append("try the merge") or mergeable
-    )
-    repo.MergeFetchedRefs.side_effect = lambda *_: calls.append("merge")
-    if merge_error:
-        repo.MergeFetchedRefs.side_effect = merge_error
-    return git, types.SimpleNamespace(repo=repo, name="Tool.extension", directory="")
-
-
 @pytest.mark.regression
 class GitPullTests(unittest.TestCase):
-    """The merge is tried in memory before it changes a file."""
+    """LibGit2Sharp reports a conflict in the result of the pull, not as an error."""
 
-    def test_the_remote_branch_is_merged_when_nothing_conflicts(self):
-        calls = []
-        git, repo_info = _git(calls, mergeable=True)
+    def pull(self, status=None, error=None):
+        """Pull once with a stand-in for LibGit2Sharp that ends the merge like this."""
+        self.libgit = mock.MagicMock()
+        self.libgit.MergeOptions.return_value = types.SimpleNamespace(
+            FailOnConflict=False
+        )
+        self.libgit.Commands.Pull.side_effect = error
+        self.libgit.Commands.Pull.return_value.Status = getattr(
+            self.libgit.MergeStatus, status or "FastForward"
+        )
+        self.git = _load(
+            PYREVIT_ROOT / "coreutils" / "git.py",
+            ("git_pull", "_make_pull_options", "PyRevitGitConflictError"),
+            {
+                "PyRevitException": PyRevitException,
+                "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
+                "libgit": self.libgit,
+                "mlogger": logging.getLogger("git"),
+                "safe_strtype": str,
+                "_make_pull_signature": lambda: "signature",
+                "_process_git_error": mock.MagicMock(side_effect=PyRevitException),
+            },
+        )
+        repo = mock.MagicMock()
+        repo.Head.Tip.Message = "tip"
+        repo_info = types.SimpleNamespace(
+            repo=repo, name="Tool.extension", directory="", username=None, password=None
+        )
+        return repo, self.git.git_pull(repo_info)
 
-        self.assertIs(repo_info.repo, git.git_pull(repo_info).repo)
+    def test_a_merge_without_conflicts_returns_the_repo(self):
+        """Every other result of the merge is a successful update."""
+        for status in ("UpToDate", "FastForward", "NonFastForward"):
+            with self.subTest(status=status):
+                repo, updated = self.pull(status)
 
-        self.assertEqual(["fetch", "try the merge", "merge"], calls)
+                self.assertIs(repo, updated.repo)
 
-    def test_a_conflict_stops_before_the_merge(self):
-        calls = []
-        git, repo_info = _git(calls, mergeable=False)
+    def test_a_conflict_is_an_error(self):
+        """The message names the extension, since an update covers all of them."""
+        with self.assertRaises(PyRevitException) as raised:
+            self.pull("Conflicts")
 
-        with self.assertRaises(git.PyRevitGitConflictError) as raised:
-            git.git_pull(repo_info)
-
-        self.assertEqual(["fetch", "try the merge"], calls)
+        self.assertIsInstance(raised.exception, self.git.PyRevitGitConflictError)
         self.assertIn("Tool.extension", str(raised.exception))
-        self.assertIn("origin/main", str(raised.exception))
+
+    def test_a_conflict_writes_no_files(self):
+        """LibGit2Sharp writes conflict markers unless it is told to stop."""
+        self.pull()
+
+        options = self.libgit.Commands.Pull.call_args.args[2]
+        self.assertTrue(options.MergeOptions.FailOnConflict)
 
     def test_another_error_is_reported_as_before(self):
-        git, repo_info = _git([], mergeable=True, merge_error=ValueError("locked"))
-
+        """A file that is in use, for example, is not a conflict."""
         with self.assertRaises(PyRevitException) as raised:
-            git.git_pull(repo_info)
+            self.pull(error=ValueError("in use"))
 
-        self.assertNotIsInstance(raised.exception, git.PyRevitGitConflictError)
+        self.assertNotIsInstance(raised.exception, self.git.PyRevitGitConflictError)
 
 
 @pytest.mark.regression
@@ -92,6 +98,7 @@ class UpdateRepoTests(unittest.TestCase):
     """Only the user can resolve a conflict, so it is not just a debug message."""
 
     def test_a_conflict_is_a_warning(self):
+        """The caller logs every other failure as information only."""
         conflict = type("PyRevitGitConflictError", (PyRevitException,), {})
         logger = mock.MagicMock()
         updater = _load(

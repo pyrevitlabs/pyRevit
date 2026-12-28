@@ -45,7 +45,7 @@ class PyRevitGitAuthenticationError(PyRevitException):
 
 
 class PyRevitGitConflictError(PyRevitException):
-    """The commits of a repo and of its remote branch change the same lines."""
+    """The commits of a repo and of its remote branch conflict."""
 
     pass
 
@@ -118,6 +118,26 @@ def _get_repo_credentials_hndlr(repo_info):
     return _get_credentials_hndlr(
         repo_info.username, repo_info.password, get_fetch_url(repo_info), mark_sent
     )
+
+
+def _make_pull_options(repo_info):
+    mlogger.debug("Making pull options: %s", repo_info)
+    pull_ops = libgit.PullOptions()
+    pull_ops.FetchOptions = libgit.FetchOptions()
+    pull_ops.MergeOptions = libgit.MergeOptions()
+    pull_ops.MergeOptions.FailOnConflict = True
+    if repo_info.username and repo_info.password:
+        mlogger.debug(
+            "Making Credentials handler. "
+            "(Username and password are available but"
+            "will not be logged for privacy purposes.)"
+        )
+
+        pull_ops.FetchOptions.CredentialsProvider = _get_repo_credentials_hndlr(
+            repo_info
+        )
+
+    return pull_ops
 
 
 def _make_fetch_options(repo_info):
@@ -219,8 +239,8 @@ def git_pull(repo_info):
     """Pull the current head of given repo.
 
     Important:
-        The merge is tried in memory first, so conflict markers never get into
-        the files. Commits can also conflict without any of the user's own,
+        A merge that conflicts changes no file, so conflict markers never get
+        into them. Commits can also conflict without any of the user's own,
         after the remote branch was rewritten.
 
     Args:
@@ -230,19 +250,20 @@ def git_pull(repo_info):
         (RepoInfo): repo object with updated head
 
     Raises:
-        PyRevitGitConflictError: the commits conflict, so no file was changed
+        PyRevitGitConflictError: the commits conflict, so nothing was merged
     """
-    git_fetch(repo_info)
     repo = repo_info.repo
     try:
-        tracked = repo.Head.TrackedBranch
-        if not repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, tracked.Tip):
+        merge_result = libgit.Commands.Pull(
+            repo, _make_pull_signature(), _make_pull_options(repo_info)
+        )
+        if merge_result.Status == libgit.MergeStatus.Conflicts:
             raise PyRevitGitConflictError(
-                '"{}" was not updated: its commits and those of the remote branch '
-                '"{}" change the same lines. Merge them with git, or install it '
-                "again.".format(repo_info.name, tracked.FriendlyName)
+                '"{}" was not updated: its commits and those of its remote branch '
+                "conflict. Merge them with git, or install it again.".format(
+                    repo_info.name
+                )
             )
-        repo.MergeFetchedRefs(_make_pull_signature(), libgit.MergeOptions())
 
         mlogger.debug("Successfully pulled repo: %s", repo_info.directory)
         head_msg = safe_strtype(repo.Head.Tip.Message).replace("\n", "")
