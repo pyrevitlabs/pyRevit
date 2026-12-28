@@ -124,6 +124,9 @@ Rules the host enforces:
   "A managed exception was thrown".
 - When Revit rolls back one of the script's transactions because of an error-level
   failure, the run fails with `revit_failure`, even if the script itself didn't raise.
+- When an exception reaches the main thread's WPF dispatcher unhandled, for example from a
+  window's event handler or `Dispatcher.Invoke` with a priority, a modify or dry run fails
+  with `handler_error`, even if the script itself didn't raise.
 - A transaction left open fails the run with `transaction_left_open`, and the host rolls
   back the run's group right away. If Revit refuses that rollback, for example while an
   inner transaction is still open or pending, the error keeps its type, its message gains

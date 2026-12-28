@@ -425,6 +425,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                                 + $"{guard.FirstErrorDescription} See 'failures' for every message. Fix the cause "
                                 + "(for example an opening wider than its host wall) and run again.",
                                 null);
+                        if (request.Mode != AgentRunMode.Query && guard.HandlerErrors.Count > 0)
+                            SetErrorIfMissing(context, "handler_error",
+                                "An event handler failed during the run, so the run was rolled back: " + guard.HandlerErrors[0]);
                         var changes = doc != null ? guard.Changes.Describe(doc, MaxChangeSamples) : guard.Changes.Summarize();
                         var otherDocuments = guard.DescribeOtherDocuments();
                         if (otherDocuments.Count > 0)
@@ -525,6 +528,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var finalOtherDocuments = guard.DescribeOtherDocuments();
                 foreach (var failure in guard.CleanupFailures)
                     warnings.Add("Guard cleanup failed: " + failure);
+                foreach (var error in guard.HandlerErrors)
+                    warnings.Add("An event handler failed during the run; the host caught the error so Revit stays open: " + error);
                 if (guard.RollbackUnverifiedTitles.Count > 0)
                     warnings.Add("Revit refused the host's rollback check in " + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
                         + ", so a rollback of a modification there is not verified. Check the model before relying on it.");
