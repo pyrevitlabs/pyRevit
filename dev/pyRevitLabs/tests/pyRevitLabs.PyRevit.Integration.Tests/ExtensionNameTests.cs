@@ -264,19 +264,55 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
         /// <summary>
         /// One installed extension with broken metadata must not keep the commands from finding another one that is
-        /// installed, listed or shipped.
+        /// installed, listed or shipped and has exactly the name.
         /// </summary>
-        [Test]
-        public void AnExtensionWithBrokenMetadata_IsSkipped() {
-            Install("Broken.extension", "{ not valid json");
+        [TestCase("{ not valid json")]
+        [TestCase(@"{ ""name"": {} }")]
+        public void AnExtensionWithBrokenMetadata_IsSkippedForAnExactName(string brokenMetadata) {
+            Install("Broken.extension", brokenMetadata);
             Install("Revitron.lib");
             var clones = new[] { CreateClone("only", "pyRevitTools.extension") };
 
             Assert.That(PyRevitExtensions.IsInstalledName("Revitron"), Is.True);
-            Assert.That(PyRevitExtensions.GetInstalledExtension("tron").Name, Is.EqualTo("Revitron"));
+            Assert.That(PyRevitExtensions.GetInstalledExtension("Revitron").Name, Is.EqualTo("Revitron"));
+            Assert.That(PyRevitExtensions.FindInstalledExtensions("tron").Single().Name, Is.EqualTo("Revitron"));
             Assert.That(PyRevitExtensions.IsInstalledName("pyRevitTools"), Is.False);
-            Assert.That(PyRevitExtensions.TryFindShippingClone("RevitTools", clones, out var clone), Is.True);
+            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", clones, out var clone), Is.True);
             Assert.That(clone.Name, Is.EqualTo("only"));
+        }
+
+        /// <summary>
+        /// The extension that can't be read may be the one that is meant. <c>update</c> would discard the edits in
+        /// the other one, so no command that changes something goes on with a part of its name.
+        /// </summary>
+        [TestCase("{ not valid json")]
+        [TestCase(@"{ ""name"": {} }")]
+        public void AnExtensionWithBrokenMetadata_IsNotReplacedByASimilarName(string brokenMetadata) {
+            Install("MyTool.extension", brokenMetadata);
+            Install("MyToolExtra.extension");
+            var clones = new[] { CreateClone("only", "MyToolShipped.extension") };
+
+            foreach (var command in new TestDelegate[] {
+                () => PyRevitExtensions.GetInstalledExtension("MyTool"),
+                () => PyRevitExtensions.UninstallExtension("MyTool"),
+                () => PyRevitExtensions.TryFindShippingClone("MyTool", clones, out _),
+            })
+                Assert.That(Assert.Throws<PyRevitException>(command).Message, Does.Contain("MyTool.extension"));
+        }
+
+        /// <summary>Broken metadata next to a shipped extension doesn't hide it behind a similar name in another clone.</summary>
+        [Test]
+        public void TryFindShippingClone_WithBrokenMetadataInTheClone_FindsTheExactName() {
+            var clones = new[] {
+                CreateClone("first", "Broken.extension", "pyRevitTools.extension"),
+                CreateClone("second", "pyRevitToolsPlus.extension"),
+            };
+            File.WriteAllText(
+                Path.Combine(clones[0].ExtensionsPath, "Broken.extension", PyRevitConsts.ExtensionDefFileName),
+                "{ not valid json");
+
+            Assert.That(PyRevitExtensions.TryFindShippingClone("pyRevitTools", clones, out var clone), Is.True);
+            Assert.That(clone.Name, Is.EqualTo("first"));
         }
 
         /// <summary>
