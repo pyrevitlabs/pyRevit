@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9416,6 +9528,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -11715,9 +11855,10 @@ character ever written, so <code>truncate(0)</code> or <code>seek</code> does no
   lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
   the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
-  the file on disk stays unchanged unless the script writes it by other means. A family from <code>EditFamily</code> or a new document the script creates has no file yet;
+  the file on disk stays unchanged unless the script writes it by other means or an add-in saves it while Revit opens it. A family from <code>EditFamily</code> or a new document the script creates has no file yet;
   it is reported there with a <code>scope</code> statement and without a <code>rolled_back</code> field, doesn't fail
-  the run, and isn't rolled back; it is discarded when closed.</li>
+  the run, and isn't rolled back; it is discarded when closed. What an add-in or
+  updater from before the run changes in a file while Revit opens it doesn't fail the run either, and is listed in <code>warnings</code>.</li>
 <li>When <code>blocked</code> isn't empty, <code>warnings</code> gains an <code>operation_blocked</code> entry
   naming each cancelled operation, and the target of a cancelled export, because the script
   itself only sees Revit's generic exception.</li>
