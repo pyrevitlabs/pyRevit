@@ -125,12 +125,12 @@ namespace pyRevitCLI {
         /// </summary>
         public static string InstructionsForThisProcess(List<AgentSkill> skills) {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Instructions(skills, SuggestInstall(Environment.CurrentDirectory, home));
+            return Instructions(skills, SuggestInstall(Environment.CurrentDirectory, home, CopilotMcpClient.CopilotHomeOverride()));
         }
 
-        internal static bool SuggestInstall(string projectFolder, string home) {
+        internal static bool SuggestInstall(string projectFolder, string home, string copilotHome = null) {
             try {
-                return !HasInstalledCopy(projectFolder, home);
+                return !HasInstalledCopy(projectFolder, home, copilotHome);
             }
             catch (Exception ex) {
                 logger.Debug("Skipping the skills install hint: {0}", ex.Message);
@@ -177,11 +177,11 @@ namespace pyRevitCLI {
         /// <c>%APPDATA%\pyRevit</c>.
         /// </remarks>
         /// <exception cref="PyRevitException">A skills folder is or sits behind a link.</exception>
-        internal static bool HasInstalledCopy(string projectFolder, string home) {
+        internal static bool HasInstalledCopy(string projectFolder, string home, string copilotHome = null) {
             foreach (var (scope, baseRoot) in new[] { (SkillScope.Project, projectFolder), (SkillScope.User, home) }) {
                 var root = Path.GetFullPath(baseRoot);
-                foreach (var destination in SkillTargets.Destinations(SkillTargets.TargetNames, scope, root))
-                    if (SkillFiles.HasOwnedCopy(root, destination.SkillsDir))
+                foreach (var destination in SkillTargets.Destinations(SkillTargets.TargetNames, scope, root, copilotHome))
+                    if (destination.Problem == null && SkillFiles.HasOwnedCopy(root, destination.SkillsDir))
                         return true;
             }
             return false;

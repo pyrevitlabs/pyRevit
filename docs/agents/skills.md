@@ -61,6 +61,10 @@ without `--scope` selects the project scope. The user folder comes from the Wind
 | `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
 
+With `COPILOT_HOME` set, the user folder of `copilot` is the `skills` folder inside it, because GitHub
+Copilot replaces `~/.copilot` with that folder. It must be an absolute path inside your profile,
+otherwise `copilot` reads `failed` and the other targets still run. For VS Code, use `agents` then.
+
 Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
 `INSTRUCTIONS.md` are never copied. Each copy gets a `.pyrevit-skill.json` file that records
 that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
