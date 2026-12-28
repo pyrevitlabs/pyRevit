@@ -367,7 +367,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Trait("Purpose", "Regression")]
         [InlineData(true)]
         [InlineData(false)]
-        public void ARequestMadeDuringTheAutomaticStartPromptIsForgottenOnlyByAYes(bool answer) {
+        public void ARequestMadeDuringTheAutomaticStartPromptIsForgottenOnceAYesIsSettled(bool answer) {
             AgentSessionTracker asking = null;
             asking = new AgentSessionTracker(null, () => {
                 Assert.True(asking.Request("Check the doors", Now));
@@ -375,8 +375,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             });
 
             asking.SetStartMode(AgentSessionStart.Auto, Now);
+            asking.ForgetAnsweredRequest();
 
             Assert.Equal(answer ? JTokenType.Null : JTokenType.Object, asking.Describe()["pending_request"].Type);
+        }
+
+        [Fact]
+        public void ARequestOutlivesAYesThatTheConfigTookBackDuringThePrompt() {
+            tracker.Request("Check the doors", Now);
+
+            tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.TightenStartModeToUser(Now);
+            tracker.ForgetAnsweredRequest();
+
+            Assert.Equal("Check the doors", tracker.Describe()["pending_request"].Value<string>("reason"));
         }
 
         [Fact]
@@ -385,6 +397,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             tracker.Decline(Now);
 
             tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.ForgetAnsweredRequest();
 
             Assert.Equal(JTokenType.Null, tracker.Describe()["declined_request"].Type);
         }
@@ -396,6 +409,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             tracker.Request("Carry on", Now);
 
             tracker.SetStartMode(AgentSessionStart.Auto, Now);
+            tracker.ForgetAnsweredRequest();
             Assert.Equal(JTokenType.Object, tracker.Describe()["pending_request"].Type);
 
             tracker.End(AgentSessionEndReasons.DocumentClosed, Now);

@@ -374,6 +374,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 Stop();
                 return;
             }
+            AgentSessions.Tracker.ForgetAnsweredRequest();
             StateChanged?.Invoke();
         }
 

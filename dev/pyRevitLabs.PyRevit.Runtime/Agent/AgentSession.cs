@@ -286,7 +286,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 startMode = mode;
                 if (mode == AgentSessionStart.User && startedAutomatically)
                     EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
-                ForgetAnsweredRequestLocked();
             }
             OnChanged();
         }
@@ -313,6 +312,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (startedAutomatically)
                     EndLocked(AgentSessionEndReasons.StartChanged, nowUtc);
             }
+            OnChanged();
+        }
+
+        /// <summary>
+        /// Forgets the pending request and the last decline when no session is open and sessions start
+        /// automatically: the next model request starts one, so neither has anything left to say.
+        /// </summary>
+        /// <remarks>
+        /// Important: call it only once the start mode is settled. The host may tighten the mode again
+        /// right after <see cref="SetStartMode"/>, and the request must then still wait for the user.
+        /// </remarks>
+        public void ForgetAnsweredRequest() {
+            lock (sync)
+                ForgetAnsweredRequestLocked();
             OnChanged();
         }
 
@@ -838,10 +851,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return true;
         }
 
-        /// <remarks>
-        /// With no session open and sessions starting automatically, the next model request starts
-        /// one: a pending request has nothing left to ask, and an earlier No no longer holds.
-        /// </remarks>
         private void ForgetAnsweredRequestLocked() {
             if (state != AgentSessionState.Inactive || startMode != AgentSessionStart.Auto)
                 return;
