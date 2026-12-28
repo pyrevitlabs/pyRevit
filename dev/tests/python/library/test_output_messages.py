@@ -1,20 +1,24 @@
-"""Host-free tests for page message dispatch in ``pyrevit.output`` (#4521).
+"""Host-free tests for page message dispatch in ``pyrevit.output`` (#4521, #4522).
 
 Loads ``pyrevitlib/pyrevit/output/__init__.py`` with stubbed ``pyrevit``
 modules for each engine flag and checks that page messages reach their handlers
 only through ``events.execute_in_revit_context``, that one handler's scheduling
-failure is logged without affecting the others, and that logging it never shows
-a hidden window.
+failure is logged without affecting the others, that logging it never shows a
+hidden window, and that all wrappers on a window share one subscription, which
+ends with the window.
 """
 
 import contextlib
 import functools
+import gc
 import importlib.util
 import json
 import pathlib
 import sys
 import types
 import unittest
+import uuid
+import weakref
 from unittest import mock
 
 import pytest
@@ -84,14 +88,48 @@ class RecordingLogger:
         self.records.append(("error", message % args))
 
 
+class FakeEvent:
+    """A .NET event: ``+=`` and ``-=`` on the attribute, and a call to raise it.
+
+    Only the very object that was added can be removed, as with pythonnet, where
+    a bound method that is read again is another object.
+    """
+
+    def __init__(self):
+        self.subscribers = []
+
+    def __iadd__(self, subscriber):
+        self.subscribers.append(subscriber)
+        return self
+
+    def __isub__(self, subscriber):
+        self.subscribers = [
+            known for known in self.subscribers if known is not subscriber
+        ]
+        return self
+
+    def __call__(self, args=None):
+        for subscriber in list(self.subscribers):
+            subscriber(None, args)
+
+
 class FakeOutput:
     """The ``ScriptOutput`` members the message code reads."""
 
     def __init__(self, ready=True, visible=True, supports_messages=True):
+        self.posted = []
+        self.open_window(visible, supports_messages)
         self.IsWindowReady = ready
         self.IsWindowClosed = not ready
-        self.posted = []
+
+    def open_window(self, visible=True, supports_messages=True):
+        """Put a new window in place, as after the user closed the last one."""
+        self.IsWindowReady = True
+        self.IsWindowClosed = False
         self._window = types.SimpleNamespace(
+            OutputUniqueId=str(uuid.uuid4()),
+            WebMessageReceived=FakeEvent(),
+            Closed=FakeEvent(),
             IsVisible=visible,
             SupportsWebMessages=supports_messages,
             PostWebMessage=self._post,
@@ -106,6 +144,18 @@ class FakeOutput:
     def _post(self, text):
         self.posted.append(text)
         return True
+
+    def close_window(self):
+        """Close in the order of ``ScriptConsole``, which clears its event first."""
+        window = self._window
+        window.WebMessageReceived = None
+        self.IsWindowReady = False
+        self.IsWindowClosed = True
+        window.Closed()
+
+    def page_posts(self, text):
+        """Raise the window event for one message of the page."""
+        self._window.WebMessageReceived(types.SimpleNamespace(Json=text))
 
 
 def stub_modules(ironpython, api_context, logger, output):
@@ -168,6 +218,12 @@ class PageMessageDispatchTests(unittest.TestCase):
 
     @contextlib.contextmanager
     def wrapper(self, ironpython=False, api_context=None):
+        with self.wrappers(ironpython, api_context) as new_wrapper:
+            yield new_wrapper()
+
+    @contextlib.contextmanager
+    def wrappers(self, ironpython=False, api_context=None):
+        """A function that wraps the window anew, as every ``get_output()`` does."""
         modules = stub_modules(
             ironpython, api_context or ApiContext(), self.logger, self.output
         )
@@ -175,15 +231,20 @@ class PageMessageDispatchTests(unittest.TestCase):
             spec = importlib.util.spec_from_file_location("output_under_test", OUTPUT)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
-            wrapper = module.PyRevitOutputWindow.__new__(module.PyRevitOutputWindow)
-            wrapper._rt_out = self.output
-            yield wrapper
+
+            def new_wrapper():
+                wrapper = module.PyRevitOutputWindow.__new__(module.PyRevitOutputWindow)
+                wrapper._rt_out = self.output
+                return wrapper
+
+            yield new_wrapper
 
     def dispatch(self, ironpython, text, handlers, outcomes=None):
         api_context = ApiContext(outcomes)
         with self.wrapper(ironpython, api_context) as wrapper:
-            wrapper._message_handlers = list(handlers)
-            wrapper._dispatch_message(None, types.SimpleNamespace(Json=text))
+            for handler in handlers:
+                self.assertTrue(wrapper.on_message(handler))
+            self.output.page_posts(text)
         return api_context
 
     def test_handlers_wait_for_the_api_context_on_both_engines(self):
@@ -286,6 +347,173 @@ class PageMessageDispatchTests(unittest.TestCase):
                 with self.wrapper() as wrapper:
                     self.assertIs(wrapper.on_message(print), False)
                 self.assertEqual([level for level, _ in self.logger.records], ["debug"])
+
+    @pytest.mark.regression
+    def test_a_handler_registered_through_two_wrappers_runs_once(self):
+        calls = []
+
+        def refresh(message):
+            calls.append(message)
+
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            new_wrapper().on_message(refresh)
+            new_wrapper().on_message(refresh)
+            self.output.page_posts('"go"')
+        api_context.run_scheduled()
+        self.assertEqual(calls, ["go"])
+
+    @pytest.mark.regression
+    def test_each_handler_gets_its_own_message(self):
+        """One that edits its message must not change what the next one sees (#4522)."""
+        seen = []
+
+        def editing(message):
+            message["ids"].append(2)
+            message["channel"] = "other"
+
+        def reading(message):
+            seen.append(message)
+
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            new_wrapper().on_message(editing)
+            new_wrapper().on_message(reading, "grid-1")
+            self.output.page_posts('{"channel": "grid-1", "ids": [1]}')
+        api_context.run_scheduled()
+        self.assertEqual(seen, [{"channel": "grid-1", "ids": [1]}])
+
+    @pytest.mark.regression
+    def test_a_handler_can_be_removed_through_another_wrapper(self):
+        """The window has no subscriber left once the last handler is gone."""
+
+        def first(message):
+            pass
+
+        def second(message):
+            pass
+
+        window = self.output.window
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            new_wrapper().on_message(first)
+            new_wrapper().on_message(second)
+            new_wrapper().off_message(first)
+            self.output.page_posts('"go"')
+            self.assertEqual([func for func, _ in api_context.scheduled], [second])
+            new_wrapper().off_message(second)
+            self.assertEqual(window.WebMessageReceived.subscribers, [])
+            self.assertEqual(window.Closed.subscribers, [])
+
+            new_wrapper().on_message(first)
+            self.output.page_posts('"again"')
+        self.assertEqual(api_context.scheduled[1:], [(first, ("again",))])
+
+    @pytest.mark.regression
+    def test_closing_the_window_lets_go_of_the_handlers(self):
+        """A handler often holds a document or a form, which must not outlive it."""
+
+        class Tool:
+            def refresh(self, message):
+                pass
+
+        tool = Tool()
+        alive = weakref.ref(tool)
+        with self.wrappers() as new_wrapper:
+            wrapper = new_wrapper()
+            wrapper.on_message(tool.refresh)
+            self.output.close_window()
+            wrapper.off_message(print)
+            del tool
+            gc.collect()
+            self.assertIsNone(alive())
+
+    @pytest.mark.regression
+    def test_a_closed_window_holds_no_part_of_the_module(self):
+        """Its runtime keeps it, and the module would keep the script engine (#4522)."""
+        window = self.output.window
+        with self.wrappers() as new_wrapper:
+            new_wrapper().on_message(print)
+            self.output.close_window()
+        self.assertEqual(window.Closed.subscribers, [])
+
+    def test_a_window_that_never_closes_is_let_go_with_its_handlers(self):
+        """A window that was never shown raises no Closed event."""
+
+        class Tool:
+            def refresh(self, message):
+                pass
+
+        tool = Tool()
+        alive = weakref.ref(tool)
+        with self.wrappers() as new_wrapper:
+            new_wrapper().on_message(tool.refresh)
+            del tool
+            gc.collect()
+            self.assertIsNotNone(alive())
+            self.output.open_window()
+            gc.collect()
+            self.assertIsNone(alive())
+
+    @pytest.mark.regression
+    def test_a_handler_with_and_without_a_channel_runs_once(self):
+        """Two registrations of one handler ran it twice for one message (#4522)."""
+
+        def refresh(message):
+            pass
+
+        api_context = ApiContext()
+        with self.wrapper(api_context=api_context) as wrapper:
+            wrapper.on_message(refresh)
+            wrapper.on_message(refresh, channel="grid-1")
+            self.output.page_posts('{"channel": "grid-1"}')
+        self.assertEqual(len(api_context.scheduled), 1)
+
+    @pytest.mark.regression
+    def test_a_wrapper_can_register_again_on_the_next_window(self):
+        def refresh(message):
+            pass
+
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            wrapper = new_wrapper()
+            wrapper.on_message(refresh)
+            self.output.close_window()
+            self.output.open_window()
+            self.output.page_posts('"before"')
+            wrapper.on_message(refresh)
+            self.output.page_posts('"after"')
+        self.assertEqual(api_context.scheduled, [(refresh, ("after",))])
+
+    def test_removing_a_handler_never_reopens_a_closed_window(self):
+        self.output = FakeOutput(ready=False)
+        with self.wrapper() as wrapper:
+            wrapper.off_message(print)
+
+    @pytest.mark.regression
+    def test_a_message_is_only_scheduled_for_its_own_channel(self):
+        """Handlers without a channel still see every message."""
+
+        def grid(message):
+            pass
+
+        def report(message):
+            pass
+
+        def everything(message):
+            pass
+
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            new_wrapper().on_message(grid, channel="grid-1")
+            new_wrapper().on_message(report, channel="report-1")
+            new_wrapper().on_message(everything)
+            self.output.page_posts('{"channel": "report-1"}')
+            self.output.page_posts('["no channel"]')
+        self.assertEqual(
+            [func for func, _ in api_context.scheduled],
+            [report, everything, everything],
+        )
 
     @pytest.mark.regression
     def test_encoded_json_is_posted_verbatim_and_only_to_an_open_window(self):
