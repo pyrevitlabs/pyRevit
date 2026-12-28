@@ -408,6 +408,15 @@ class PageMessageDispatchTests(unittest.TestCase):
             gc.collect()
             self.assertIsNone(alive())
 
+    @pytest.mark.regression
+    def test_a_closed_window_holds_no_part_of_the_module(self):
+        """Its runtime keeps it, and the module would keep the script engine (#4522)."""
+        window = self.output.window
+        with self.wrappers() as new_wrapper:
+            new_wrapper().on_message(print)
+            self.output.close_window()
+        self.assertEqual(window.Closed.subscribers, [])
+
     def test_a_window_that_never_closes_is_let_go_with_its_handlers(self):
         """A window that was never shown raises no Closed event."""
 
