@@ -117,8 +117,32 @@ def _without_login(git_url):
     return "{}://{}".format(web_url.group(1).lower(), web_url.group(2))
 
 
+def _get_update_remote(ext_pkg):
+    """Return the remote an installed extension is updated from.
+
+    Args:
+        ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
+
+    Returns:
+        tuple: the name of the remote and its url without a login, or
+        ``(None, None)`` when the folder is not a repository or its branch follows
+        no remote
+    """
+    try:
+        repo_info = git.get_repo(ext_pkg.installed_dir)
+        try:
+            remote_name = repo_info.repo.Head.RemoteName
+            fetch_url = git.get_fetch_url(repo_info)
+        finally:
+            repo_info.repo.Dispose()
+    except Exception as repo_err:
+        logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
+        return None, None
+    return (remote_name, _without_login(fetch_url)) if fetch_url else (None, None)
+
+
 def _get_git_url(ext_pkg):
-    """Return the url an installed extension gets its updates from.
+    """Return the url to show and to save the token for.
 
     Important:
         The token is saved for the host of the url in the window, and is sent to
@@ -129,19 +153,39 @@ def _get_git_url(ext_pkg):
         ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
 
     Returns:
-        str: the url without a login, or the one in ``extension.json`` when the
-        folder is not a repository or its branch follows no remote
+        str: the url the updates come from, or the one in ``extension.json`` when
+        that can't be read
     """
-    fetch_url = None
-    try:
-        repo_info = git.get_repo(ext_pkg.installed_dir)
-        try:
-            fetch_url = git.get_fetch_url(repo_info)
-        finally:
-            repo_info.repo.Dispose()
-    except Exception as repo_err:
-        logger.debug("Can not read the origin of %s: %s", ext_pkg.name, repo_err)
-    return _without_login(fetch_url or ext_pkg.url or "")
+    _remote_name, update_url = _get_update_remote(ext_pkg)
+    return update_url or _without_login(ext_pkg.url or "")
+
+
+def _origin_note(ext_pkg):
+    """Say that saving a url does not change where the updates come from.
+
+    Important:
+        The command has placeholders on purpose. A shell could run part of a name or
+        url, and the CLI takes the first extension whose name contains the given one.
+
+    Args:
+        ext_pkg (pyrevit.extensions.extpackages.ExtensionPackage): the extension
+
+    Returns:
+        str: text for the user
+    """
+    remote_name, update_url = _get_update_remote(ext_pkg)
+    if not update_url:
+        return (
+            "pyRevit could not read which repository the extension gets its updates "
+            "from. The saved URL does not change it.\n\n"
+        )
+    note = (
+        'The extension still gets its updates from {}, the remote "{}" of the '
+        "repository in {}. To change that, set the url of that remote"
+    ).format(update_url, remote_name, ext_pkg.installed_dir)
+    if remote_name != "origin":
+        return note + ".\n\n"
+    return note + " with:\n\npyrevit extensions origin <name> <url>\n\n"
 
 
 def _read_stored_token(section_name):
@@ -735,13 +779,12 @@ class ExtensionsWindow(forms.WPFWindow):
                 new_url = _without_login(self.custom_git_url_tb.Text.strip())
                 token = self.custom_token_pb.Password.strip()
                 pkg = self.selected_pkg.ext_pkg
+                current_url = _get_git_url(pkg)
                 if not new_url:
                     forms.alert("Please enter a Git URL.", exitscript=False)
                     return
-                if not (
-                    new_url.startswith("http://")
-                    or new_url.startswith("https://")
-                    or new_url.startswith("git@")
+                if new_url != current_url and not new_url.startswith(
+                    ("http://", "https://", "git@")
                 ):
                     forms.alert(
                         "Git URL must start with https://, http://, or git@",
@@ -757,7 +800,6 @@ class ExtensionsWindow(forms.WPFWindow):
                 # operations (e.g. auto-update), but the working copy itself is
                 # unchanged until a manual re-clone.
                 # TODO: improve this behaviour, review again
-                current_url = _get_git_url(pkg)
                 # An empty field clears the stored token, matching the intent of
                 # the old `config.token = ""`. Going through the credential store
                 # rather than assigning the key is what keeps the secret out of
@@ -774,12 +816,11 @@ class ExtensionsWindow(forms.WPFWindow):
                 from pyrevit.userconfig import user_config
 
                 user_config.save_changes()
+                url_changed = new_url != current_url
                 forms.alert(
                     "Extension settings saved.\n\n"
-                    "Note: the installed repository's git remote has not been updated. "
-                    "If you changed the URL, run 'git remote set-url origin <new_url>' "
-                    "in the extension folder to retarget the working copy.\n\n"
-                    "Revit will reload to apply the config changes.",
+                    + (_origin_note(pkg) if url_changed else "")
+                    + "Revit will reload to apply the config changes.",
                     exitscript=False,
                 )
                 self.Close()

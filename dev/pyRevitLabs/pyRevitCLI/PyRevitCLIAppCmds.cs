@@ -90,7 +90,7 @@ namespace pyRevitCLI {
             // create json data object
             var jsonData = new Dictionary<string, object>() {
                         { "meta", new Dictionary<string, object>() {
-                                { "version", "0.1.0"}
+                                { "version", "0.2.0"}
                             }
                         },
                         { "clones", PyRevitClones.GetRegisteredClones() },
@@ -108,9 +108,10 @@ namespace pyRevitCLI {
                                 { "activeUser", UserEnv.GetLoggedInUserName() },
                                 { "isAdmin", UserEnv.IsRunAsAdmin() },
                                 { "userAppdata", Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) },
-                                { "latestFramework", UserEnv.GetInstalledDotNetVersion() },
+                                { "latestFramework", UserEnv.GetInstalledDotNetFrameworkVersion() },
+                                { "latestRuntime", UserEnv.GetInstalledDotNetRuntimeVersion() },
                                 { "targetPacks", UserEnv.GetInstalledDotnetTargetPacks() },
-                                { "targetPacksCore", UserEnv.GetInstalledDotnetCoreTargetPacks() },
+                                { "dotnetSdks", UserEnv.GetInstalledDotnetSdks() },
                                 { "cliVersion", PyRevitCLI.CLIInfoVersion },
                                 { "userPathEntries", SystemPath.GetPathEntries(EnvironmentVariableTarget.User) },
                                 { "userPathDuplicates", SystemPath.GetDuplicatePathEntries(EnvironmentVariableTarget.User) },
@@ -241,7 +242,9 @@ namespace pyRevitCLI {
             Console.WriteLine(string.Format("%APPDATA%: \"{0}\"",
                                             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
             Console.WriteLine(string.Format("Latest Installed .Net Framework: {0}",
-                                            UserEnv.GetInstalledDotNetVersion()));
+                                            UserEnv.GetInstalledDotNetFrameworkVersion()));
+            Console.WriteLine(string.Format("Latest Installed .Net Runtime: {0}",
+                                            (object)UserEnv.GetInstalledDotNetRuntimeVersion() ?? "Not found"));
             try {
                 string targetPacks = "";
                 foreach (string targetPackagePath in UserEnv.GetInstalledDotnetTargetPacks())
@@ -253,13 +256,13 @@ namespace pyRevitCLI {
             }
 
             try {
-                string targetPacks = "";
-                foreach (string targetPackagePath in UserEnv.GetInstalledDotnetCoreTargetPacks())
-                    targetPacks += string.Format("v{0} ", Path.GetFileName(targetPackagePath));
-                Console.WriteLine(string.Format("Installed .Net-Core Target Packs: {0}", targetPacks));
+                string sdks = "";
+                foreach (string sdkPath in UserEnv.GetInstalledDotnetSdks())
+                    sdks += string.Format("v{0} ", Path.GetFileName(sdkPath));
+                Console.WriteLine(string.Format("Installed .Net SDKs: {0}", sdks));
             }
             catch {
-                Console.WriteLine("No .Net-Core Target Packs are installed.");
+                Console.WriteLine("No .Net SDKs are installed.");
             }
 
             Console.WriteLine(string.Format("Active CPython Engine Version: {0}",

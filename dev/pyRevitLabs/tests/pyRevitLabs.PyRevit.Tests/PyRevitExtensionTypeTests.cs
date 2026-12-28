@@ -3,7 +3,7 @@ using System.IO;
 
 namespace pyRevitLabs.PyRevit.Tests {
     /// <summary>
-    /// Covers the type of an installed extension, which decides the config section its settings are written to (#4547).
+    /// Covers the type of an installed extension, which decides whether its commands are found (#4547).
     /// </summary>
     [TestFixture]
     [Category("HostFree")]

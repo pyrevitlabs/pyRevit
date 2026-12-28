@@ -232,7 +232,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// before the agent was disabled never runs. The pin is read from the machine config on
         /// every request, so a lock applied while Revit is open needs no reload.
         /// </remarks>
-        private static void RequireEnabled() {
+        internal static void RequireEnabled() {
             if (AgentHost.IsEnabled())
                 return;
             var disabled = IsKnownToBeDisabledByAdmin()

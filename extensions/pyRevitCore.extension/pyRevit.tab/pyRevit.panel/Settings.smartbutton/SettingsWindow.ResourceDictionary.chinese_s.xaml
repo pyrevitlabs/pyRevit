@@ -427,4 +427,24 @@
     <system:String x:Key="Agent.Changed">智能体主机设置已更改。需要重新加载 pyRevit 才能使更改生效。是否立即重新加载？</system:String>
     <system:String x:Key="Agent.InstallDone">已在 {} 中注册 pyRevit MCP 服务器。请重新启动它以开始使用 pyRevit 工具。</system:String>
     <system:String x:Key="Agent.InstallFailed">无法在 {} 中注册 pyRevit MCP 服务器。</system:String>
+
+    <system:String x:Key="Search.Placeholder">搜索设置</system:String>
+    <system:String x:Key="Search.NoResults">没有匹配的设置。</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade 速度 性能 加速 缓慢 更新 升级</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows 开发者 开发 实验</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json 缓存 清除 重置</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks 环境变量</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting 日志 调试 错误 消息</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning 启动检查 磁盘 空间 警告</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot AI 智能体 助手</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection 使用情况 统计 隐私 跟踪</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone 版本 安装 启用 禁用</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization 语言 翻译 中文</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex 颜色 标签页</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip 输出 窗口 显示器 屏幕</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search 扩展 插件 文件夹 目录 路径</system:String>
 </ResourceDictionary>

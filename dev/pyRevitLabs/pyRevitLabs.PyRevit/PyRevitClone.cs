@@ -64,7 +64,8 @@ namespace pyRevitLabs.PyRevit {
         public string ExtensionsPath => GetExtensionsPath(ClonePath);
 
         public override string ToString() {
-            var deploy = IsRepoDeploy ? "" : $"| Deploy: \"{Deployment?.Name}\" ";
+            var deployName = IsRepoDeploy ? null : Deployment?.Name;
+            var deploy = string.IsNullOrEmpty(deployName) ? "" : $"| Deploy: \"{deployName}\" ";
             return $"{Name} {deploy}| Branch: \"{Branch}\" | Version: \"{ModuleVersion}\" | Path: \"{ClonePath}\"";
         }
 

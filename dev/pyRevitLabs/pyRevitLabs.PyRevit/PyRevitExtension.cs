@@ -126,7 +126,7 @@ namespace pyRevitLabs.PyRevit {
         public string Name => Definition != null ? Definition.Name : GetExtensionNameFromInstall(InstallPath);
         /// <summary>
         /// The type <c>extension.json</c> names, else the one the folder postfix of <see cref="InstallPath"/>
-        /// stands for. It is part of <see cref="ConfigName"/>, the section the loader reads by folder name.
+        /// stands for.
         /// </summary>
         public PyRevitExtensionTypes Type {
             get {
@@ -157,7 +157,12 @@ namespace pyRevitLabs.PyRevit {
         public dynamic Templates => Definition != null ? Definition.Templates : null;
         public dynamic Dependencies => Definition != null ? Definition.Dependencies : null;
 
-        public string ConfigName => MakeConfigName(Name, Type);
+        /// <summary>
+        /// Section of this extension in the config: the name of its folder. The loader and the Extension Manager look
+        /// for that one, and the metadata can be missing or have another name.
+        /// </summary>
+        public string ConfigName =>
+            Path.GetFileName(InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         // repo origin
         public string Origin => GetOrigin(InstallPath);
@@ -184,7 +189,8 @@ namespace pyRevitLabs.PyRevit {
         private static string GetExtensionNameFromInstall(string extPath) {
             string extName = Path.GetFileName(extPath);
             foreach (string extPostFix in GetAllExtentionDirExts())
-                extName = extName.Replace(extPostFix, "");
+                if (extPostFix != null && extName.EndsWith(extPostFix, StringComparison.Ordinal))
+                    return extName.Substring(0, extName.Length - extPostFix.Length);
             return extName;
         }
 

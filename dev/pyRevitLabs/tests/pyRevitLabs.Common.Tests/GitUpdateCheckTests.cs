@@ -148,15 +148,17 @@ namespace pyRevitLabs.Common.Tests {
 
         /// <summary>
         /// A clone with a second remote, such as a fork, switches to a branch that both remotes have (#4595).
+        /// It follows origin, although Git lists the remotes by name.
         /// </summary>
-        [Test]
+        [TestCase("fork")]
+        [TestCase("second")]
         [Category("Regression")]
-        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsTheFirst() {
+        public void CheckoutBranch_WhenTwoRemotesHaveTheBranch_FollowsOrigin(string otherRemote) {
             CreateUpstreamBranch("release");
             FetchIntoClone();
             using (var clone = new Repository(clonePath)) {
-                clone.Network.Remotes.Add("second", upstreamPath);
-                Commands.Fetch(clone, "second", Array.Empty<string>(), null, null);
+                clone.Network.Remotes.Add(otherRemote, upstreamPath);
+                Commands.Fetch(clone, otherRemote, Array.Empty<string>(), null, null);
             }
 
             GitInstaller.CheckoutBranch(clonePath, "release");
@@ -165,6 +167,23 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(clone.Head.FriendlyName, Is.EqualTo("release"));
                 Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
             }
+        }
+
+        /// <summary>A remote that can't be read doesn't matter while origin has the branch (#4595).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_WhenAnotherRemoteCanNotBeRead_FollowsOrigin() {
+            CreateUpstreamBranch("release");
+            FetchIntoClone();
+            using (var clone = new Repository(clonePath)) {
+                clone.Config.Set("remote.second.url", upstreamPath);
+                clone.Config.Set("remote.second.fetch", "refs/heads/*:refs/remotes/second");
+            }
+
+            GitInstaller.CheckoutBranch(clonePath, "release");
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.TrackedBranch.FriendlyName, Is.EqualTo("origin/release"));
         }
 
         [Test]
@@ -348,6 +367,38 @@ namespace pyRevitLabs.Common.Tests {
                 context.Response.AddHeader("WWW-Authenticate", "Basic realm=\"tool\"");
             });
             return redirectingPort;
+        }
+
+        /// <summary>
+        /// Regression for #4580: with no remote branch to update from, as after installing a tag, the update is
+        /// refused before it discards local edits.
+        /// </summary>
+        [TestCase("detached")]
+        [TestCase("no upstream")]
+        [TestCase("local upstream")]
+        [TestCase("upstream left out of the fetch refspec")]
+        [Category("Regression")]
+        public void ForcedUpdate_WithoutATrackedBranch_RefusesAndKeepsLocalEdits(string head) {
+            string editedFile;
+            using (var clone = new Repository(clonePath)) {
+                var cloned = clone.Head;
+                if (head == "detached")
+                    Commands.Checkout(clone, clone.Head.Tip);
+                else if (head == "upstream left out of the fetch refspec")
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "+refs/heads/other:refs/remotes/origin/other" });
+                else
+                    Commands.Checkout(clone, clone.CreateBranch("local"));
+                if (head == "local upstream")
+                    clone.Branches.Update(clone.Head, branch => branch.TrackedBranch = cloned.CanonicalName);
+                editedFile = Path.Combine(clonePath, clone.Index.First().Path);
+            }
+            File.WriteAllText(editedFile, "local edit");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("not on a branch that tracks a remote branch"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
         }
 
         /// <summary>The folder name does not turn the clone error into "access denied" (#4555).</summary>

@@ -313,9 +313,9 @@ namespace pyRevitCLI {
                 }
 
                 // print log file contents if exists
-                if (File.Exists(execEnv.LogFile)) {
+                if (execEnv.ExecutionLog != null) {
                     PyRevitCLIAppCmds.PrintHeader("Execution Log");
-                    Console.WriteLine(File.ReadAllText(execEnv.LogFile));
+                    Console.WriteLine(execEnv.ExecutionLog);
                 }
             }
 

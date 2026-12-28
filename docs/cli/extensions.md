@@ -18,7 +18,7 @@ $ pyrevit extend pyApex --dest="C:\pyRevit\Extensions"     # install pyApex exte
 ```
 
 - `--dest`: This is optional. If not provided, pyRevit attempts to install extension at the default third-party extension folder (usually `%appdata%/pyRevit/Extensions`). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.
-- `--branch`: Optional. Specific branch of the extension repo to be installed. Without it, the default branch of the repository is installed.
+- `--branch`: Optional. Branch or tag of the extension repo to install. Without it, the default branch of the repository is installed. An extension installed from a tag stays at that version: `pyrevit extensions update` can not update it, and `--all` skips it.
 
 To install your own extensions, you’ll need to specify what type of extension you’re installing (ui or lib) and provide the url:
 
@@ -45,13 +45,15 @@ $ pyrevit extensions
 pyApex | Type: UIExtension | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
 ```
 
+The commands below use the extension that has exactly the given name, ignoring case. If there is none, they accept a part of a name, so `apex` leads to `pyApex`. When several names contain it, `info` and `help` say so, and the other commands use the first one. Put a name that contains spaces in quotes.
+
 Delete an extension completely using:
 
 ```powershell
 $ pyrevit extensions delete pyApex
 ```
 
-This also removes the credential stored for the extension, if there is one. Its other settings stay in the config.
+`delete` needs the full name and does not accept a part of it. When two installed extensions have the same name, it deletes neither and shows their folders. Deleting also removes the credential stored for the extension, if there is one. Its other settings stay in the config. When the extension is a link or junction to another folder, only the link is deleted.
 
 Set origin url on an extension using:
 
@@ -78,7 +80,7 @@ $ pyrevit extensions disable pyRevitDevTools
 $ pyrevit extensions enable master pyRevitDevTools
 ```
 
-Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Both are searched for the exact name before a part of a name counts. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 

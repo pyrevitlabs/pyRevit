@@ -151,16 +151,19 @@ With `[core] filelogging = true`, each Revit process writes `%APPDATA%\pyRevit\<
 
 | Phase | Line, after the timestamp, level and logger |
 |---|---|
-| Session total, without the time Revit ran before pyRevit started | `Session loaded in <N>ms` |
+| Session total, without the time Revit ran before pyRevit started and without `ConfigureAgentHost` | `Session loaded in <N>ms` |
 | Preload | `[PERF] Preload: <N>ms (<engine> <N>ms, execute <N>ms)` |
 | Parsing all extensions | `[PERF] ParseAllExtensions: <N>ms (<n> ui, <n> lib)`, then `[PERF]   parse '<ext>': <N>ms` |
 | Compiling and loading the extension assemblies | `[PERF] BuildAndLoadAllAssemblies: <N>ms` and `[PERF] <ext> - Build: <N>ms, Load: <N>ms` |
 | Startup script, for extensions that have one | `[PERF] <ext> - StartupScript: <N>ms (...)` |
 | Ribbon of one extension | `[PERF] <ext> - BuildUI: <N>ms (...)`, then `[PERF]   <ext>/SmartButton '<name>': <N>ms` |
 | Time Revit ran before pyRevit started | `[PERF] Revit running before pyRevit startup: <N>ms (not in total)` |
+| Agent host start, with the wait for its confirmation prompts | `[PERF] ConfigureAgentHost: <N>ms (not in total)` |
 | Agent engine warm-up | `[PERF] agent engine warm-up: exit code <n> in <N> ms` |
 
 Child lines of a step are written when they take at least 10 ms; cheaper ones are summed in a `[PERF]   <n> under 10ms: <N>ms` line. The leading steps that run before runtime logging is configured, `LoadAssembliesInFolder` among them, are written at the end of the session, just before `Unaccounted`.
+
+A build that logs `ConfigureAgentHost` without `(not in total)` counts that step in its `Session loaded` total. Subtract it there before comparing with a build that leaves it out.
 
 The warm-up line is not written by loading Revit or by enabling the agent host. The host queues the warm-up after the first agent request of a session load that is not a `run`, such as `pyrevit agent status` or `get_context`, and only when the agent is enabled, IronPython is the configured agent engine and that engine is not cached yet. Send the same request to both versions, wait for a warm-up line with `exit code 0`, and only then copy the log. The tool reports a warm-up with another exit code as its own `Agent warm-up failed (exit code <n>)` phase, not as a timing.
 
