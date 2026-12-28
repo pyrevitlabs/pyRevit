@@ -92,7 +92,7 @@ class GitPullTests(unittest.TestCase):
         self.pull()
 
         options = self.libgit.Commands.Pull.call_args.args[2]
-        self.assertTrue(options.MergeOptions.FailOnConflict)
+        self.assertIs(True, options.MergeOptions.FailOnConflict)
 
     def test_another_error_is_reported_as_before(self):
         """A file that is in use, for example, is not a conflict."""
