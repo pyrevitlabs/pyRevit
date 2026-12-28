@@ -11645,7 +11645,7 @@ open one.</p>
   family an agent opened, aren't offered. Only a click in the panel starts or resumes a session.
   Agents and the CLI can only ask for one, pause it, or end it.</li>
 <li><em>In the session</em> lists the session's documents. <strong>Remove</strong> takes one out while another
-  remains; documents an agent opened are marked and have <strong>Close</strong> instead, which closes the
+  remains; documents an agent's run opened are marked and have <strong>Close</strong> instead, which closes the
   document without saving. <em>Other open documents</em> lists the rest, each with <strong>Add</strong>. The
   session keeps its id and state, and the agent's next response reports a document that joined
   or left in <code>since_last_call</code>.</li>
@@ -11716,7 +11716,7 @@ session requests always pass.</p>
 <tr>
 <td><code>session_inactive</code></td>
 <td>No session is active, and sessions start in the panel</td>
-<td>Call <code>request_session</code>, tell the user, and wait. When the message says Revit is asking whether sessions may start automatically, ask the user to answer that prompt and try again</td>
+<td>Call <code>request_session</code>, tell the user, and wait. With no document open the user can't start one: call <code>create_project</code>, <code>create_family</code> or <code>open_document</code>, which need no session under policy <code>ask</code>. When the message says Revit is asking whether sessions may start automatically, ask the user to answer that prompt and try again</td>
 </tr>
 <tr>
 <td><code>paused_by_user</code></td>
