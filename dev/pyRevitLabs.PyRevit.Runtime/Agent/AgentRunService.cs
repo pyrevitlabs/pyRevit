@@ -117,13 +117,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// unless they already declined it. Main thread only.
         /// </summary>
         /// <returns>Whether the user was asked, whatever they answered.</returns>
-        /// <exception cref="AgentException">The not-run refusal when the caller disconnected meanwhile.</exception>
+        /// <exception cref="AgentException">
+        /// The not-run refusal when the caller disconnected, before or while the prompt was up. A prompt closed
+        /// for that reason isn't recorded as a No.
+        /// </exception>
         internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
             var asked = false;
             policyInForce.Start(ReadPolicy(), (inForce, configured) => {
                 asked = true;
-                return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+                return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
             });
             if (asked && callerGone.IsCancellationRequested)
                 throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm the policy.");
@@ -667,6 +670,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private const string PromptCaption = "pyRevit Agent";
+        private const string PolicyPromptCaption = "pyRevit Agent policy";
         private const string BorrowedQuestion =
             "Keep these changes? Workshared model: if the run borrowed elements from the central model, "
             + "Revit can't undo it. No then leaves the changes in the model and the elements borrowed, and "
@@ -701,12 +705,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
 
-        public static bool ConfirmLoosening(IntPtr owner, AgentPolicy inForce, AgentPolicy configured) {
+        /// <exception cref="AgentException">
+        /// The not-run refusal when <paramref name="callerGone"/> is cancelled before the user answers; a prompt
+        /// that is up then closes.
+        /// </exception>
+        public static bool ConfirmLoosening(
+            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone = default) {
             var text = string.Format(
                 "The pyRevit agent policy changed from '{0}' to '{1}'.{2}{2}"
                 + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts.",
                 Name(inForce), Name(configured), Environment.NewLine);
-            return MessageBox(owner, text, "pyRevit Agent policy", YesNoQuestionDefaultNo) == Yes;
+            var answer = AskUnlessCallerGone(owner, text, callerGone, PolicyPromptCaption);
+            if (answer == AgentApprovalAnswer.CallerGone)
+                throw AgentException.NotRun("The caller disconnected before the user confirmed the policy.");
+            return answer == AgentApprovalAnswer.Approved;
         }
 
         /// <summary>
@@ -829,13 +841,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <summary>
         /// Shows the approval message box, and closes it as unanswered when the caller goes away.
         /// </summary>
-        private static AgentApprovalAnswer AskUnlessCallerGone(IntPtr owner, string text, CancellationToken callerGone) {
+        private static AgentApprovalAnswer AskUnlessCallerGone(
+            IntPtr owner, string text, CancellationToken callerGone, string caption = PromptCaption) {
             if (callerGone.IsCancellationRequested)
                 return AgentApprovalAnswer.CallerGone;
-            var dismissal = new PromptDismissal(GetCurrentThreadId());
+            var dismissal = new PromptDismissal(GetCurrentThreadId(), caption);
             bool approved;
             using (callerGone.Register(() => Task.Run(dismissal.Run))) {
-                approved = ShowPrompt(owner, text);
+                approved = ShowPrompt(owner, text, caption);
                 dismissal.PromptClosed();
             }
             if (approved)
@@ -848,10 +861,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// open the Revit taskbar button flashes until Revit is foregrounded, and the flash is
         /// stopped before this returns, even when the message box throws.
         /// </summary>
-        private static bool ShowPrompt(IntPtr window, string text) {
+        private static bool ShowPrompt(IntPtr window, string text, string caption) {
             FlashTaskbar(window, false);
             try {
-                return MessageBox(window, text, PromptCaption, YesNoQuestionDefaultNo) == Yes;
+                return MessageBox(window, text, caption, YesNoQuestionDefaultNo) == Yes;
             }
             finally {
                 FlashTaskbar(window, true);
@@ -882,11 +895,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             private const uint WmCommand = 0x0111;
             private const int IdNo = 7;
             private readonly uint threadId;
+            private readonly string promptCaption;
             private volatile bool closed;
             private volatile bool sent;
 
-            public PromptDismissal(uint threadId) {
+            public PromptDismissal(uint threadId, string promptCaption) {
                 this.threadId = threadId;
+                this.promptCaption = promptCaption;
             }
 
             public bool Sent => sent;
@@ -912,10 +927,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             private IntPtr FindPrompt() {
                 var found = IntPtr.Zero;
-                var caption = new StringBuilder(PromptCaption.Length + 2);
+                var caption = new StringBuilder(promptCaption.Length + 2);
                 EnumThreadWindows(threadId, (window, _) => {
                     caption.Clear();
-                    if (GetWindowText(window, caption, caption.Capacity) > 0 && caption.ToString() == PromptCaption
+                    if (GetWindowText(window, caption, caption.Capacity) > 0 && caption.ToString() == promptCaption
                         && IsWindowVisible(window) && AgentWindows.IsDialog(window)) {
                         found = window;
                         return false;
