@@ -76,11 +76,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// for example because it is loaded as a link in an open model.
         /// </exception>
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
-            var policy = CheckAllowed("opening a document");
+            const string operation = "opening a document";
+            var policy = CheckAllowed(operation);
             var openBefore = AgentDocuments.Snapshot(app.Application);
             var alreadyOpen = openBefore.FirstOrDefault(open => !open.IsLinked && request.MatchesWithoutDisk(open.PathName));
             RequireConsent(
-                policy, () => AgentApproval.ConfirmOpenDocument(
+                policy, operation, () => AgentApproval.ConfirmOpenDocument(
                     app.MainWindowHandle, request.Title, request.Path, alreadyOpen == null && SessionIsOpen, request.MayHoldShortName, callerGone),
                 callerGone,
                 "The user declined to open the document. Nothing was opened.");
@@ -136,6 +137,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static AgentPolicy CheckAllowed(string operation) {
             if (AgentSessions.Tracker.IsRunExecuting)
                 throw new AgentException("nested_run", "A document can't be created or opened from inside an agent run.");
+            AgentHost.RefreshConfigIfChanged();
             var policy = AgentRunService.PolicyInForce();
             AgentPermissions.CheckDocumentOperation(policy, operation, AgentRunService.ReadOnlySetByAdministrator());
             return policy;
@@ -143,11 +145,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <exception cref="AgentException">
         /// <c>declined</c> when the user answers No, the not-run refusal when the caller is gone, or
-        /// <c>paused_by_user</c>, <c>paused_by_host</c> or <c>paused_by_agent</c> when the session was paused
-        /// while the prompt was up.
+        /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c> or <c>policy_readonly</c> when the
+        /// session was paused or the policy became <c>readonly</c> while the prompt was up.
         /// </exception>
         private static void RequireConsent(
-            AgentPolicy policy, Func<AgentApprovalAnswer> ask, CancellationToken callerGone, string declined) {
+            AgentPolicy policy, string operation, Func<AgentApprovalAnswer> ask, CancellationToken callerGone, string declined) {
             var answer = AgentApprovalAnswer.Approved;
             if (policy == AgentPolicy.Ask)
                 using (AgentHost.Activity.BeginApproval())
@@ -157,6 +159,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (answer == AgentApprovalAnswer.CallerGone || callerGone.IsCancellationRequested)
                 throw AgentException.NotRun("The caller disconnected before the request started.");
             AgentSessions.CheckOnArrival(sessionNotNeeded: true);
+            CheckAllowed(operation);
         }
 
         private static void RefuseWorkshared(string path) {
@@ -174,11 +177,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private static JToken Create(
             UIApplication app, string noun, Func<string> resolveTemplate, AgentNewDocument request, CancellationToken callerGone,
             Func<Autodesk.Revit.ApplicationServices.Application, string, Document> make) {
-            var policy = CheckAllowed($"creating a {noun}");
+            var operation = $"creating a {noun}";
+            var policy = CheckAllowed(operation);
             var template = resolveTemplate();
             var path = request.Path;
             RequireConsent(
-                policy, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, request.Title, template, path, SessionIsOpen, callerGone),
+                policy, operation, () => AgentApproval.ConfirmNewDocument(app.MainWindowHandle, noun, request.Title, template, path, SessionIsOpen, callerGone),
                 callerGone,
                 $"The user declined to create the {noun}. Nothing was created.");
             request.RequireFiles();
