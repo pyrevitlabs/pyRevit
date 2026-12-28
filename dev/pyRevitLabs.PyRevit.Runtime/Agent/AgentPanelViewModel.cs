@@ -112,7 +112,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// empty, in <paramref name="folder"/>. Returns null after reporting a failure through
         /// <paramref name="onError"/>.
         /// </summary>
-        IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError);
+        IAgentTerminal OpenTerminal(string command, AgentTerminalFolder folder, Action<string> onError);
 
         /// <summary>The changes of every tracked document.</summary>
         IList<AgentDocumentChanges> Changes { get; }
@@ -237,6 +237,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public ICommand LaunchCommand { get; }
     }
 
+    /// <summary>A folder the user can pick for the panel's terminal to start in.</summary>
+    internal sealed class AgentTerminalFolderViewModel {
+        private readonly Func<bool> isChosen;
+        private readonly Action choose;
+
+        public AgentTerminalFolderViewModel(string name, string path, Func<bool> isChosen, Action choose) {
+            Name = name;
+            Path = path;
+            this.isChosen = isChosen;
+            this.choose = choose;
+        }
+
+        public string Name { get; }
+        public string Path { get; }
+
+        /// <summary>Whether the next terminal starts here. Picking another folder clears it, setting false does nothing.</summary>
+        public bool IsChosen {
+            get => isChosen();
+            set {
+                if (value)
+                    choose();
+            }
+        }
+    }
+
     internal sealed class AgentPanelCommand : ICommand {
         private readonly Action execute;
 
@@ -273,7 +298,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// session starts, the active document is ticked until the user ticks another; after that the
     /// user's choice stands until a session starts.
     /// The terminal starts only from its buttons. While one is open the log and changes collapse
-    /// to a summary, so what the terminal already shows isn't shown twice.
+    /// to a summary, so what the terminal already shows isn't shown twice. It starts in the
+    /// folder the user picked, which stands until Revit closes or the folder leaves the settings.
     /// </remarks>
     internal sealed class AgentPanelViewModel : INotifyPropertyChanged {
         private const string TimeFormat = "HH:mm";
@@ -285,6 +311,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private bool isChangesShown;
         private bool showsDetails;
         private bool isDrawerExpanded;
+        private string chosenFolder;
 
         public AgentPanelViewModel(IAgentPanelBackend backend, Func<string, string> text) {
             this.backend = backend;
@@ -439,6 +466,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public ObservableCollection<AgentTerminalLaunchViewModel> Launchers { get; } =
             new ObservableCollection<AgentTerminalLaunchViewModel>();
 
+        /// <summary>The folders to pick from, the default one first; empty when there is only that one.</summary>
+        public ObservableCollection<AgentTerminalFolderViewModel> TerminalFolders { get; } =
+            new ObservableCollection<AgentTerminalFolderViewModel>();
+
+        public bool HasTerminalFolders => TerminalFolders.Count > 0;
+
         public ICommand CloseTerminalCommand { get; }
 
         /// <summary>
@@ -568,6 +601,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (!settings.Enabled)
                 CloseTerminal();
             CanLaunch = settings.Enabled && (Terminal == null || Terminal.HasEnded);
+            DescribeFolders(settings);
             var shell = strings.Text("AgentPanel.Terminal.PowerShell");
             var offered = new[] { new KeyValuePair<string, string>(shell, null) }.Concat(settings.Commands).ToList();
             if (!settings.Enabled)
@@ -581,6 +615,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     entry.Key, entry.Value, new AgentPanelCommand(() => Launch(entry.Key, entry.Value))));
         }
 
+        private void DescribeFolders(AgentTerminalSettings settings) {
+            if (settings.Enabled && ChosenFolder(settings) == settings.DefaultFolder)
+                chosenFolder = null;
+            var offered = settings.Enabled && settings.NamedFolders.Count > 0
+                ? new[] { settings.DefaultFolder }.Concat(settings.NamedFolders).ToList()
+                : new List<AgentTerminalFolder>();
+            if (TerminalFolders.Select(folder => (folder.Name, folder.Path))
+                    .SequenceEqual(offered.Select(folder => (FolderName(folder), folder.Path))))
+                return;
+            TerminalFolders.Clear();
+            foreach (var folder in offered)
+                TerminalFolders.Add(new AgentTerminalFolderViewModel(
+                    FolderName(folder), folder.Path, () => chosenFolder == folder.Name, () => chosenFolder = folder.Name));
+        }
+
+        private AgentTerminalFolder ChosenFolder(AgentTerminalSettings settings) {
+            return settings.NamedFolders.FirstOrDefault(folder => folder.Name == chosenFolder) ?? settings.DefaultFolder;
+        }
+
+        private string FolderName(AgentTerminalFolder folder) {
+            return folder.Name ?? strings.Text("AgentPanel.Terminal.Folder.Default");
+        }
+
         private void Launch(string name, string command) {
             errorText = null;
             var settings = backend.Terminal;
@@ -589,11 +646,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 return;
             }
             CloseTerminal();
-            var opened = backend.OpenTerminal(command, settings.Folder, message => errorText = message);
+            var folder = ChosenFolder(settings);
+            var opened = backend.OpenTerminal(command, folder, message => errorText = message);
             if (opened != null) {
                 Terminal = opened;
                 Terminal.Ended += Refresh;
-                TerminalName = name;
+                TerminalName = settings.NamedFolders.Count == 0
+                    ? name
+                    : strings.Format("AgentPanel.Terminal.InFolder", name, FolderName(folder));
                 showsDetails = false;
                 isDrawerExpanded = false;
                 isChangesShown = true;

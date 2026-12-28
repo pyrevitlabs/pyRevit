@@ -425,8 +425,10 @@
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
     <system:String x:Key="Agent.Terminal">Терминал в панели агента</system:String>
     <system:String x:Key="Agent.Terminal.Check">Предлагать терминал для запуска CLI ИИ-агента внутри Revit</system:String>
+    <system:String x:Key="Agent.Terminal.Scope">Действует только для терминала в панели агента. Агенты вне Revit используют папку, в которой они запущены.</system:String>
     <system:String x:Key="Agent.Terminal.Commands">Команды помимо PowerShell, по одной в строке в виде имя = команда</system:String>
     <system:String x:Key="Agent.Terminal.Folder">Папка запуска терминала (пусто — папка по умолчанию)</system:String>
+    <system:String x:Key="Agent.Terminal.Folders">Другие папки для выбора в панели, по одной в строке в виде имя = папка</system:String>
     <system:String x:Key="Agent.Connect">Подключить агента</system:String>
     <system:String x:Key="Agent.Connect.Description">Регистрирует MCP-сервер pyRevit в выбранном клиенте и включает хост агентов. Затем перезапустите клиент.</system:String>
     <system:String x:Key="Agent.Running">Хост агентов слушает канал {}</system:String>

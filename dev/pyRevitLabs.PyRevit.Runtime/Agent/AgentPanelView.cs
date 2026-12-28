@@ -225,7 +225,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     if (!PyRevitConfigs.GetAgentEnabled() || !PyRevitConfigs.GetAgentTerminalEnabled() || !AgentTerminalProcess.IsSupported)
                         return AgentTerminalSettings.Off;
                     return new AgentTerminalSettings(
-                        true, PyRevitConfigs.GetAgentTerminalCommands(), PyRevitConfigs.GetAgentTerminalFolder());
+                        true,
+                        PyRevitConfigs.GetAgentTerminalCommands(),
+                        new AgentTerminalFolder(
+                            null,
+                            PyRevitConfigs.GetAgentTerminalFolder(),
+                            isOwned: string.IsNullOrWhiteSpace(PyRevitConfigs.GetAgentTerminalFolderSetting())),
+                        PyRevitConfigs.GetAgentTerminalFolders());
                 }
                 catch (Exception ex) {
                     logger.Debug("Could not read the agent terminal settings: {0}", ex.Message);
@@ -234,16 +240,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
-        public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
+        public IAgentTerminal OpenTerminal(string command, AgentTerminalFolder folder, Action<string> onError) {
             try {
-                Directory.CreateDirectory(folder);
+                folder.Prepare();
                 return new AgentTerminalView(
                     ScriptRendererProvider.Create(uiDispatcher),
-                    AgentTerminalCommandLine.For(command), folder, AgentPanelTheme.RevitIsDark());
+                    AgentTerminalCommandLine.For(command), folder.Path, AgentPanelTheme.RevitIsDark());
             }
             catch (Exception ex) {
-                logger.Warn(ex, "Could not open the agent terminal in {0}", folder);
-                onError($"Could not open a terminal in {folder}: {ex.Message}");
+                logger.Warn(ex, "Could not open the agent terminal in {0}", folder.Path);
+                onError($"Could not open a terminal in {folder.Path}: {ex.Message}");
                 return null;
             }
         }

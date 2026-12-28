@@ -114,6 +114,14 @@ as any other client.
 
 - The command starts in the folder that [`terminal_folder`](configuration.md) names, so the
   agent's project files, such as its instructions, can live there.
+- To keep instructions, scripts and notes apart for each kind of work, such as a project, a client
+  or a family category, name more folders in [`terminal_folders`](configuration.md). The panel then
+  shows them under **Start in**, after **Default**. Your choice applies to every button and stands
+  until Revit closes. pyRevit doesn't pick a folder from the active document.
+- These folders apply only to this terminal. An agent you run outside Revit uses the folder you
+  start it in.
+- A folder you configured that doesn't exist is reported, not created, so an agent doesn't start
+  in an empty folder without its instructions.
 - While a terminal is open, the activity and changes tabs collapse to the last request and
   the counts of what agents changed. **Activity and changes** opens them.
 - Hiding the panel leaves the command running. It also pauses a session you started, so the

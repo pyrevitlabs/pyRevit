@@ -120,25 +120,25 @@ def plan_addinfile_calls(running_year, checkboxes):
 _AGENT_POLICY_RANK = {"readonly": 0, "ask": 1, "auto": 2}
 
 
-def _format_terminal_commands(commands):
+def _format_named_lines(entries):
     return "\n".join(
         entry.Value
         if entry.Key == entry.Value
         else "{} = {}".format(entry.Key, entry.Value)
-        for entry in commands
+        for entry in entries
     )
 
 
-def _parse_terminal_commands(text):
-    commands = Dictionary[str, str]()
+def _parse_named_lines(text):
+    entries = Dictionary[str, str]()
     for line in text.splitlines():
-        name, separator, command = line.partition(" = ")
+        name, separator, value = line.partition(" = ")
         if not separator:
-            name = command = line
-        name, command = name.strip(), command.strip()
-        if name and command:
-            commands[name] = command
-    return commands
+            name = value = line
+        name, value = name.strip(), value.strip()
+        if name and value:
+            entries[name] = value
+    return entries
 
 
 def _get_agent_pipe_name():
@@ -531,7 +531,7 @@ class SettingsWindow(forms.WPFWindow):
         self.agent_terminal_cb.IsChecked = (
             PyRevit.PyRevitConfigs.GetAgentTerminalEnabled()
         )
-        self._agent_terminal_commands_at_open = _format_terminal_commands(
+        self._agent_terminal_commands_at_open = _format_named_lines(
             PyRevit.PyRevitConfigs.GetAgentTerminalCommands()
         )
         self.agent_terminal_commands_tb.Text = self._agent_terminal_commands_at_open
@@ -539,6 +539,10 @@ class SettingsWindow(forms.WPFWindow):
             PyRevit.PyRevitConfigs.GetAgentTerminalFolderSetting()
         )
         self.agent_terminal_folder_tb.Text = self._agent_terminal_folder_at_open
+        self._agent_terminal_folders_at_open = _format_named_lines(
+            PyRevit.PyRevitConfigs.GetAgentTerminalFoldersSetting()
+        )
+        self.agent_terminal_folders_tb.Text = self._agent_terminal_folders_at_open
         policy = PyRevit.PyRevitConfigs.GetAgentPolicy()
         self.agent_policy_readonly_rb.IsChecked = policy == "readonly"
         self.agent_policy_auto_rb.IsChecked = policy == "auto"
@@ -1274,10 +1278,13 @@ class SettingsWindow(forms.WPFWindow):
             configs.SetAgentTerminalEnabled(bool(self.agent_terminal_cb.IsChecked))
         commands = self.agent_terminal_commands_tb.Text
         if commands != self._agent_terminal_commands_at_open:
-            configs.SetAgentTerminalCommands(_parse_terminal_commands(commands))
+            configs.SetAgentTerminalCommands(_parse_named_lines(commands))
         folder = self.agent_terminal_folder_tb.Text
         if folder != self._agent_terminal_folder_at_open:
             configs.SetAgentTerminalFolder(folder.strip())
+        folders = self.agent_terminal_folders_tb.Text
+        if folders != self._agent_terminal_folders_at_open:
+            configs.SetAgentTerminalFolders(_parse_named_lines(folders))
 
     def _save_telemetry(self):
         # set telemetry configs

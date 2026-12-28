@@ -422,8 +422,10 @@
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
     <system:String x:Key="Agent.Terminal">Terminal in the Agent Panel</system:String>
     <system:String x:Key="Agent.Terminal.Check">Offer a terminal, to run a coding agent's CLI inside Revit</system:String>
+    <system:String x:Key="Agent.Terminal.Scope">Applies only to the terminal in the agent panel. Agents outside Revit use the folder you start them in.</system:String>
     <system:String x:Key="Agent.Terminal.Commands">Commands to offer besides PowerShell, one per line as name = command</system:String>
     <system:String x:Key="Agent.Terminal.Folder">Folder the terminal starts in (empty for the default)</system:String>
+    <system:String x:Key="Agent.Terminal.Folders">Other folders to pick from in the panel, one per line as name = folder</system:String>
     <system:String x:Key="Agent.Connect">Connect an Agent</system:String>
     <system:String x:Key="Agent.Connect.Description">Registers the pyRevit MCP server with the selected client and enables the agent host. Restart the client afterwards.</system:String>
     <system:String x:Key="Agent.Running">Agent host is listening on pipe {}</system:String>

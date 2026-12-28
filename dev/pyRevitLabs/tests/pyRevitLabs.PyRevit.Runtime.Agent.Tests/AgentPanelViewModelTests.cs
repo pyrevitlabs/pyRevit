@@ -49,6 +49,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Header.Since"] = "{0}, since {1}",
             ["AgentPanel.Header.Documents"] = "{0} documents",
             ["AgentPanel.Terminal.PowerShell"] = "PowerShell",
+            ["AgentPanel.Terminal.Folder.Default"] = "Default",
+            ["AgentPanel.Terminal.InFolder"] = "{0} in {1}",
             ["AgentPanel.Drawer.NoRequests"] = "no requests",
             ["AgentPanel.Drawer.Changes"] = "{0} added, {1} modified, {2} deleted",
         };
@@ -687,7 +689,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private void OfferTerminal(params (string Name, string Command)[] commands) {
             backend.Terminal = new AgentTerminalSettings(
-                true, commands.ToDictionary(entry => entry.Name, entry => entry.Command), "C:\\work");
+                true, commands.ToDictionary(entry => entry.Name, entry => entry.Command),
+                new AgentTerminalFolder(null, "C:\\work"));
+        }
+
+        private void OfferFolders(params (string Name, string Path)[] folders) {
+            backend.Terminal = new AgentTerminalSettings(
+                true, new Dictionary<string, string> { ["Claude"] = "claude" }, new AgentTerminalFolder(null, "C:\\work"),
+                folders.ToDictionary(entry => entry.Name, entry => entry.Path));
+        }
+
+        private static void Pick(AgentPanelViewModel panel, string folder) {
+            panel.TerminalFolders.Single(choice => choice.Name == folder).IsChosen = true;
+        }
+
+        private static IEnumerable<string> Picked(AgentPanelViewModel panel) {
+            return panel.TerminalFolders.Where(choice => choice.IsChosen).Select(choice => choice.Name);
         }
 
         private static void Click(AgentPanelViewModel panel, string launcher) {
@@ -728,6 +745,74 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             Assert.Equal("split", panel.Layout);
             Assert.True(panel.ShowsDrawer);
+        }
+
+        [Fact]
+        public void WithoutNamedFoldersThereIsNothingToPick() {
+            OfferFolders(("Blank", " "));
+
+            var panel = Panel();
+            Click(panel, "Claude");
+
+            Assert.False(panel.HasTerminalFolders);
+            Assert.Equal("C:\\work", Assert.Single(backend.Terminals).Folder);
+            Assert.Equal("Claude", panel.TerminalName);
+        }
+
+        [Fact]
+        public void EveryTerminalStartsInThePickedFolder() {
+            OfferFolders(("Families", "C:\\families"), ("Project", "C:\\project"));
+            var panel = Panel();
+
+            Assert.Equal(new[] { "Default", "Families", "Project" }, panel.TerminalFolders.Select(choice => choice.Name));
+            Assert.Equal(new[] { "Default" }, Picked(panel));
+
+            Pick(panel, "Families");
+            Click(panel, "Claude");
+
+            Assert.Equal(new[] { "Families" }, Picked(panel));
+            Assert.Equal("Claude in Families", panel.TerminalName);
+
+            panel.CloseTerminalCommand.Execute(null);
+            Click(panel, "PowerShell");
+            panel.CloseTerminalCommand.Execute(null);
+            Pick(panel, "Default");
+            Click(panel, "PowerShell");
+
+            Assert.Equal(new[] { "C:\\families", "C:\\families", "C:\\work" }, backend.Terminals.Select(terminal => terminal.Folder));
+            Assert.Equal("PowerShell in Default", panel.TerminalName);
+        }
+
+        [Fact]
+        public void APickedFolderTakenOutOfTheSettingsFallsBackToTheDefault() {
+            OfferFolders(("Families", "C:\\families"), ("Project", "C:\\project"));
+            var panel = Panel();
+            Pick(panel, "Families");
+
+            OfferFolders(("Project", "C:\\project"));
+            panel.Refresh();
+
+            Assert.Equal(new[] { "Default" }, Picked(panel));
+
+            OfferFolders(("Families", "C:\\families"));
+            Click(panel, "Claude");
+
+            Assert.Equal("C:\\work", Assert.Single(backend.Terminals).Folder);
+        }
+
+        [Fact]
+        public void ThePickedFolderSurvivesTheHostBeingOff() {
+            OfferFolders(("Families", "C:\\families"));
+            var panel = Panel();
+            Pick(panel, "Families");
+
+            backend.HostRunning = false;
+            panel.Refresh();
+            Assert.False(panel.HasTerminalFolders);
+
+            backend.HostRunning = true;
+            panel.Refresh();
+            Assert.Equal(new[] { "Families" }, Picked(panel));
         }
 
         [Fact]
@@ -845,12 +930,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             public List<FakeTerminal> Terminals { get; } = new List<FakeTerminal>();
             public string TerminalFailure { get; set; }
 
-            public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
+            public IAgentTerminal OpenTerminal(string command, AgentTerminalFolder folder, Action<string> onError) {
                 if (TerminalFailure != null) {
                     onError(TerminalFailure);
                     return null;
                 }
-                var terminal = new FakeTerminal(command, folder);
+                var terminal = new FakeTerminal(command, folder.Path);
                 Terminals.Add(terminal);
                 return terminal;
             }

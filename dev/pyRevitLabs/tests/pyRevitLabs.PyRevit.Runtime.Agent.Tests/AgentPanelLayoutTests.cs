@@ -57,6 +57,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("recording")]
         [InlineData("details")]
         [InlineData("terminal running")]
+        [InlineData("terminal offered in several folders")]
         public void NoTextIsCutOffAtTheDockedWidth(string state) {
             RenderState(state, view => {
                 var cut = Descendants(view)
@@ -82,6 +83,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("active, with every kind of log row")]
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
+        [InlineData("terminal offered in several folders")]
         public void EachStateShowsTheControlsItChecks(string state) {
             RenderState(state, view => {
                 var shown = Descendants(view)
@@ -135,6 +137,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             },
             ["recording"] = new[] {
                 "AgentPanel.Recording.Stop",
+            },
+            ["terminal offered in several folders"] = new[] {
+                "AgentPanel.Terminal.Folder.Default",
+                "AgentPanel.Terminal.Folder.Families for the Snowdon Towers project",
+                "AgentPanel.Terminal.Start.PowerShell",
             },
         };
 
@@ -216,14 +223,24 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 case "terminal running":
                     backend.Session = Session("active", null);
                     backend.Terminal = new AgentTerminalSettings(
-                        true, new Dictionary<string, string> { ["An agent command line with a long label"] = "agent" }, @"C:\work");
+                        true, new Dictionary<string, string> { ["An agent command line with a long label"] = "agent" },
+                        new AgentTerminalFolder(null, @"C:\work"), SeveralFolders);
                     LogAChange(backend.Activity);
+                    break;
+                case "terminal offered in several folders":
+                    backend.Session = Session("active", null);
+                    backend.Terminal = new AgentTerminalSettings(
+                        true, new Dictionary<string, string>(), new AgentTerminalFolder(null, @"C:\work"), SeveralFolders);
                     break;
                 default:
                     throw new ArgumentException($"Unknown panel state '{state}'.", nameof(state));
             }
             return backend;
         }
+
+        private static readonly Dictionary<string, string> SeveralFolders = new Dictionary<string, string> {
+            ["Families for the Snowdon Towers project"] = @"C:\families",
+        };
 
         private static JObject Session(string state, JObject request) {
             var open = state != "inactive";
@@ -404,7 +421,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             public AgentTerminalSettings Terminal { get; set; } = AgentTerminalSettings.Off;
 
-            public IAgentTerminal OpenTerminal(string command, string folder, Action<string> onError) {
+            public IAgentTerminal OpenTerminal(string command, AgentTerminalFolder folder, Action<string> onError) {
                 return new StillTerminal();
             }
         }

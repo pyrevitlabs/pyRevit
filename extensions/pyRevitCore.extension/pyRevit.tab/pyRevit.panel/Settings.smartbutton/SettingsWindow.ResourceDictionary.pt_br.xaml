@@ -423,8 +423,10 @@
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
     <system:String x:Key="Agent.Terminal">Terminal no painel do agente</system:String>
     <system:String x:Key="Agent.Terminal.Check">Oferecer um terminal para executar a CLI de um agente de código dentro do Revit</system:String>
+    <system:String x:Key="Agent.Terminal.Scope">Aplica-se apenas ao terminal do painel do agente. Agentes fora do Revit usam a pasta em que são iniciados.</system:String>
     <system:String x:Key="Agent.Terminal.Commands">Comandos além do PowerShell, um por linha no formato nome = comando</system:String>
     <system:String x:Key="Agent.Terminal.Folder">Pasta em que o terminal inicia (vazio para a padrão)</system:String>
+    <system:String x:Key="Agent.Terminal.Folders">Outras pastas para escolher no painel, uma por linha no formato nome = pasta</system:String>
     <system:String x:Key="Agent.Connect">Conectar um agente</system:String>
     <system:String x:Key="Agent.Connect.Description">Registra o servidor MCP do pyRevit no cliente selecionado e ativa o host de agentes. Reinicie o cliente depois.</system:String>
     <system:String x:Key="Agent.Running">O host de agentes está escutando no pipe {}</system:String>

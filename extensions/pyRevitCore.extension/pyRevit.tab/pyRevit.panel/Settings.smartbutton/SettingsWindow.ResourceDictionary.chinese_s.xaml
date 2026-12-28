@@ -421,8 +421,10 @@
     <system:String x:Key="Agent.Engine.CPython">CPython</system:String>
     <system:String x:Key="Agent.Terminal">代理面板中的终端</system:String>
     <system:String x:Key="Agent.Terminal.Check">提供终端，以便在 Revit 内运行编码代理的 CLI</system:String>
+    <system:String x:Key="Agent.Terminal.Scope">仅适用于代理面板中的终端。Revit 之外的代理使用其启动时所在的文件夹。</system:String>
     <system:String x:Key="Agent.Terminal.Commands">除 PowerShell 外提供的命令，每行一个，格式为 名称 = 命令</system:String>
     <system:String x:Key="Agent.Terminal.Folder">终端的启动文件夹（留空则使用默认文件夹）</system:String>
+    <system:String x:Key="Agent.Terminal.Folders">可在面板中选择的其他文件夹，每行一个，格式为 名称 = 文件夹</system:String>
     <system:String x:Key="Agent.Connect">连接智能体</system:String>
     <system:String x:Key="Agent.Connect.Description">在所选客户端中注册 pyRevit MCP 服务器并启用智能体主机。之后请重新启动客户端。</system:String>
     <system:String x:Key="Agent.Running">智能体主机正在管道 {} 上监听</system:String>

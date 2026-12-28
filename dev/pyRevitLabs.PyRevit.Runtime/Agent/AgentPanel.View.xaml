@@ -570,6 +570,27 @@
 
             <StackPanel Margin="0,0,0,2" Visibility="{Binding CanLaunch, Converter={StaticResource Shown}}">
                 <TextBlock Text="{DynamicResource AgentPanel.Terminal.Title}" Style="{StaticResource Heading}" Margin="0,0,0,6" />
+                <StackPanel Visibility="{Binding HasTerminalFolders, Converter={StaticResource Shown}}">
+                    <TextBlock Text="{DynamicResource AgentPanel.Terminal.Folder}" Style="{StaticResource Muted}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding TerminalFolders}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Style="{StaticResource FilterChip}" GroupName="AgentPanel.Terminal.Folder"
+                                             IsChecked="{Binding IsChosen, Mode=TwoWay}"
+                                             ToolTip="{Binding Path}"
+                                             AutomationProperties.Name="{Binding Name}"
+                                             AutomationProperties.AutomationId="{Binding Name, StringFormat='AgentPanel.Terminal.Folder.{0}'}">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <ItemsControl ItemsSource="{Binding Launchers}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

@@ -162,7 +162,8 @@ namespace pyRevitLabs.PyRevit {
         public const bool ConfigsAgentTerminalDefault = true;
         public const string ConfigsAgentTerminalCommandsKey = "terminal_commands";
         public const string ConfigsAgentTerminalFolderKey = "terminal_folder";
-        public const string ConfigsAgentTerminalFolderName = "workspace";
+        public const string ConfigsAgentTerminalFolderName = "terminal";
+        public const string ConfigsAgentTerminalFoldersKey = "terminal_folders";
 
         /// <summary>Controls the temporary accent overlay on the document used by an agent run.</summary>
         public const string ConfigsAgentTabHighlightKey = "tab_highlight";

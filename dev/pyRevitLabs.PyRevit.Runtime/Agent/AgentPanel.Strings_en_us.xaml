@@ -118,6 +118,9 @@
     <system:String x:Key="AgentPanel.Header.Documents">{0} documents</system:String>
     <system:String x:Key="AgentPanel.Terminal.Title">Terminal</system:String>
     <system:String x:Key="AgentPanel.Terminal.PowerShell">PowerShell</system:String>
+    <system:String x:Key="AgentPanel.Terminal.Folder">Start in</system:String>
+    <system:String x:Key="AgentPanel.Terminal.Folder.Default">Default</system:String>
+    <system:String x:Key="AgentPanel.Terminal.InFolder">{0} · {1}</system:String>
     <system:String x:Key="AgentPanel.Terminal.Close">Close terminal</system:String>
     <system:String x:Key="AgentPanel.Drawer.Title">Activity and changes</system:String>
     <system:String x:Key="AgentPanel.Drawer.NoRequests">No agent requests yet.</system:String>
