@@ -310,6 +310,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (request.CallerGone.IsCancellationRequested)
                     throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
                 AgentHost.RefreshConfigIfChanged();
+                AgentRequestHandler.RequireEnabled();
                 policyAtStart = policyInForce.Tighten(ReadPolicy());
                 AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
                 reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
