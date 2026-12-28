@@ -11799,6 +11799,11 @@
   An add-in can still save a file in its own <code>DocumentOpened</code> handler, which runs before the guard's.
   After the guard is disposed, a committed or unchanged modify run's documents join the session; after any other run, the host closes the ones still open in the background without saving, and documents with an open view are left open.</li>
 <li><code>DialogBoxShowing</code> is captured and dismissed.</li>
+<li>An exception that reaches the main thread's WPF dispatcher unhandled is handled and reported in
+  <code>warnings</code>. A modify or dry run then fails with <code>handler_error</code> and is rolled back, unless
+  it already failed for another reason. A window's <code>Closed</code> handler that calls a refused library function raises one when
+  the script closes the window, and unhandled it would end the Revit process. The rest of that
+  handler doesn't run.</li>
 <li><code>FailuresProcessing</code> warnings are recorded and deleted, and errors roll back the
   failing transaction, in every non-linked document. A failure in a family or a new
   document fails the run with <code>revit_failure</code> instead of raising a dialog.</li>
@@ -11854,7 +11859,9 @@ approves inside Revit, and no agent tool can approve a run.</p>
   and then gets <code>revit_busy</code> (<code>not_run</code>), which says how long an earlier request has run. A call
   whose client cancelled it or stopped waiting keeps running too, except a modify run waiting at the approval prompt whose client disconnected, which the host makes a
   best-effort attempt to discard; if the prompt is not found it stays open and the run can still commit
-  and block other requests. Four connections can be open at once; a fifth client waits for one to
+  and block other requests. A modify run whose client disconnects while Revit asks to confirm a looser policy is
+  refused as <code>not_run</code>, and a request to create or open a document is dropped too when its client
+  disconnects before the user approves it. Four connections can be open at once; a fifth client waits for one to
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.</li>
 <li>ExternalEvents only fire while Revit is idle, so a busy Revit returns <code>revit_busy</code>
   after 30 seconds. The error names Revit's open windows and whether an earlier agent
