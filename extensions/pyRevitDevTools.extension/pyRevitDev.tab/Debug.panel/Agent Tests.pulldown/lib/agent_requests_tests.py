@@ -170,6 +170,19 @@ class ShowTests(TestCase):
         self.assertEqual("wrong_document", refusals[0][0])
         self.assertEqual(refusals[0], refusals[1])
 
+    def test_show_refuses_a_link_that_does_not_match_its_document(self):
+        """A link whose path isn't the active document's is refused as stale."""
+        scratch = harness.session()
+        with self.assertRaises(AgentRequestError) as raised:
+            request(
+                "show",
+                action="select",
+                ids=scratch.wall_ids[:1],
+                document=harness.key_of(scratch.project_path),
+                link_document={"path": scratch.project_path + ".wrong"},
+            )
+        self.assertEqual("stale_link", raised.exception.code)
+
 
 class CaptureTests(TestCase):
     """The capture request."""
