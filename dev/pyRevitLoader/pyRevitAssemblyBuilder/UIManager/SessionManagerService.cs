@@ -302,9 +302,9 @@ namespace pyRevitAssemblyBuilder.SessionManager
             ExecuteEntryScript(Constants.POSTLOAD_SCRIPT, "pyRevit Postload", firstLoad);
             LogStep(step, DescribeEngineSpans(step));
 
-            step = timeline.StartSpan("ConfigureAgentHost");
+            var agentHostStep = timeline.StartSpan("ConfigureAgentHost");
             ConfigureAgentHost();
-            LogStep(step);
+            LogStep(agentHostStep, "not in total");
 
             if (ReadAndClearSessionReplacedFlag())
             {
@@ -313,7 +313,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             }
 
             LogTimelineSummary(timeline, firstLoad ? stepsBeforeLogging : stepsBeforeSession);
-            _logger.Info($"Session loaded in {timeline.ElapsedMilliseconds:0}ms");
+            _logger.Info($"Session loaded in {timeline.ElapsedMilliseconds - agentHostStep.ElapsedMilliseconds:0}ms");
         }
 
         /// <summary>
@@ -737,7 +737,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// </summary>
         /// <remarks>
         /// Important: runs after Postload. It may show a modal confirmation, and hooks and the
-        /// routes server must not wait for the user's answer. It also runs when Postload triggered
+        /// routes server must not wait for the user's answer. The session total leaves this step out,
+        /// because it would count that wait. It also runs when Postload triggered
         /// a nested reload: that reload may have failed, and Revit accepts the agent panel only
         /// during startup.
         /// </remarks>
