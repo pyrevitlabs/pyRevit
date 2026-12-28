@@ -63,6 +63,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void APromptClosedWithoutAnAnswerLeavesThePolicyAndIsAskedAgain() {
+            var policy = new AgentPolicyInForce();
+            policy.Start(AgentPolicy.Ask, Refuse);
+
+            Assert.Throws<AgentException>(() => policy.Start(AgentPolicy.Auto, (_, __) => throw AgentException.NotRun("The caller left.")));
+
+            Assert.Equal(AgentPolicy.Ask, policy.Tighten(AgentPolicy.Auto));
+            Assert.Equal(AgentPolicy.Auto, policy.Start(AgentPolicy.Auto, Accept));
+        }
+
+        [Fact]
         public void AStricterPolicySeenOutsideAStartStillNeedsConfirmingToLoosen() {
             var policy = new AgentPolicyInForce();
             policy.Start(AgentPolicy.Auto, Accept);

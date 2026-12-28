@@ -42,7 +42,7 @@ What users see:
   to `false` the host answers `ping`, with `disabled_by_admin: true` so `pyrevit agent status` and
   the MCP `list_revit_instances` tool show it up front, and refuses everything else with
   `disabled_by_admin`; it stops listening on the next pyRevit reload or Revit restart. A `policy`
-  pin that caps at `readonly` refuses modify runs with `policy_readonly`, naming the administrator.
+  pin that caps at `readonly` refuses modify runs, and creating or opening documents, with `policy_readonly`, naming the administrator.
   `get_context` reports `agent.policy_managed`.
 
 Pins fail closed: an `enabled`, `user_skills` or `reckless` value that is not `true` or `false`

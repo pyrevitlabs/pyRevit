@@ -693,6 +693,14 @@
                                                              TextWrapping="Wrap"
                                                              Margin="0,2,0,4"
                                                              Visibility="{Binding HasRunFolder, Converter={StaticResource Shown}}" />
+                                                    <TextBox Text="{Binding File, Mode=OneWay}"
+                                                             IsReadOnly="True"
+                                                             BorderThickness="0"
+                                                             Background="Transparent"
+                                                             Foreground="{DynamicResource AgentPanel.Muted}"
+                                                             TextWrapping="Wrap"
+                                                             Margin="0,2,0,4"
+                                                             Visibility="{Binding HasFile, Converter={StaticResource Shown}}" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

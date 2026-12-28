@@ -1,6 +1,6 @@
 # Approval and policy
 
-This page is for users who decide what agents may change. The `policy` setting in [Configuration](configuration.md) chooses between `readonly`, `ask` and `auto`; under `ask` each modify run is kept or discarded in Revit.
+This page is for users who decide what agents may change. The `policy` setting in [Configuration](configuration.md) chooses between `readonly`, `ask` and `auto`; under `ask` each modify run is kept or discarded in Revit, and Revit asks before an agent [creates or opens a document](tools.md#creating-and-opening-documents). Such a request asks you to confirm a looser policy first, as a modify run does.
 
 ## While a modify run waits for approval
 
@@ -17,8 +17,8 @@ This page is for users who decide what agents may change. The `policy` setting i
     also stop earlier when Revit comes to the front. The prompt holds Revit's main thread, so other
     ExternalEvent add-ins such as Routes wait until it is answered, and other agent requests wait
     or get `revit_busy`. For unattended automation, set `policy = auto`.
-    Revit asks you to confirm `auto` on the first modify run after each launch, and again
-    after any switch from `ask` to `auto`, so answer that before leaving Revit unattended.
+    Revit asks you to confirm `auto` on the first modify run, or request to create or open a
+    document, after each launch, and again after any switch from `ask` to `auto`, so answer that before leaving Revit unattended.
     Unattended agents also need a session: start one before you leave, or set
     `[agent] session_start` to `auto` and answer its prompt when pyRevit loads.
 
