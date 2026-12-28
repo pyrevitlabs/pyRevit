@@ -355,7 +355,7 @@
 </system:String>
     <system:String x:Key="Events.CommandExecuted.BuiltinCommands" xml:space="preserve">  Comandos Integrados (por ejemplo, ID_OBJECTS_WALL)
 </system:String>
-    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">  Comandos de Terceros (por ejemplo, CustomCtrl_%CustomCtrl_%Site Designer%Modify%Sidewalk)
+    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">  Comandos de Terceros (por ejemplo, CustomCtrl_%CustomCtrl_%My Add-in%My Panel%My Button)
 </system:String>
     <system:String x:Key="Events.CommandExecuted.pyRevitCommands" xml:space="preserve">  Comandos de pyRevit (por ejemplo, CustomCtrl_%CustomCtrl_%pyRevit%pyRevit%Settings)
 </system:String>

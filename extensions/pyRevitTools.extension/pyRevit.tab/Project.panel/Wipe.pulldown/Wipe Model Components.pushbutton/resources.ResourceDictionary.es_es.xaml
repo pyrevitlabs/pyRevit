@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Opciones de limpieza</sys:String>
     <sys:String x:Key="button_wipe">Limpiar modelo</sys:String>
+    <sys:String x:Key="button_delete_checked">Eliminar marcados</sys:String>
     <sys:String x:Key="transaction_wipe">Limpiar componentes del modelo</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Nada que eliminar.</sys:String>
+    <sys:String x:Key="message_skipped">Omitido, no se eliminó nada.</sys:String>
     <sys:String x:Key="message_removed_count">Se eliminaron {0} de {1} elementos.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit revirtió esta opción, no se eliminó nada.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">Los vínculos externos se leen del archivo del modelo guardado. Guarde el modelo y vuelva a ejecutar esta opción.</sys:String>
     <sys:String x:Key="message_option_failed">Esta opción falló, vea el error anterior. Las demás opciones no se ven afectadas.</sys:String>
     <sys:String x:Key="message_purge_posted">Revit abre "Limpiar no utilizados" cuando termina la limpieza.</sys:String>
     <sys:String x:Key="failures_title">Elementos que Revit no pudo eliminar</sys:String>

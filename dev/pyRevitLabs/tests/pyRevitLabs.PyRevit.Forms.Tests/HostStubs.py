@@ -148,7 +148,9 @@ host = module(
         uiapp=_UiApplication(),
     ),
     EXEC_PARAMS=types.SimpleNamespace(
-        command_path=fixture_root, command_name="Forms probe"
+        command_path=fixture_root,
+        command_name="Forms probe",
+        command_title="Forms probe",
     ),
     BIN_DIR=fixture_root,
     ROOT_BIN_DIR=fixture_root,

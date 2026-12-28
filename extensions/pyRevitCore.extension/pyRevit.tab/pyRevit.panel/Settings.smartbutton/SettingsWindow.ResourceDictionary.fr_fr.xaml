@@ -346,7 +346,7 @@
     <system:String x:Key="Events.CommandExecuted.EventType" xml:space="preserve">Type d'événement : journal-command-exec</system:String>
     <system:String x:Key="Events.CommandExecuted.TracksExecution" xml:space="preserve">Suit l'exécution des commandes à partir du fichier journal actif. Comprend :</system:String>
     <system:String x:Key="Events.CommandExecuted.BuiltinCommands" xml:space="preserve">Commandes intégrées (par exemple, ID_OBJECTS_WALL)</system:String>
-    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">Commandes tierces (par exemple, CustomCtrl_%CustomCtrl_%Site Designer%Modify%Sidewalk)</system:String>
+    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">Commandes tierces (par exemple, CustomCtrl_%CustomCtrl_%My Add-in%My Panel%My Button)</system:String>
     <system:String x:Key="Events.CommandExecuted.pyRevitCommands" xml:space="preserve">Commandes pyRevit (par exemple, CustomCtrl_%CustomCtrl_%pyRevit%pyRevit%Settings)</system:String>
     <system:String x:Key="RevitAttachment.Current">&lt;actuel&gt;</system:String>
     <system:String x:Key="RevitAttachment.AllUsers">&lt;tous les utilisateurs&gt;</system:String>

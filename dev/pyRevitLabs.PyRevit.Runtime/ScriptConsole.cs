@@ -1785,9 +1785,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        internal static string ToFileName(string title) =>
+            string.Join("_", (title ?? string.Empty).Split(Path.GetInvalidFileNameChars()));
+
         private string SaveContentsToTemp() {
-            string fileName = string.Join("_", OutputTitle.Split(Path.GetInvalidFileNameChars()));
-            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", fileName));
+            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", ToFileName(OutputTitle)));
             var f = File.CreateText(tempHtml);
             f.Write(GetFullHtml());
             f.Close();
