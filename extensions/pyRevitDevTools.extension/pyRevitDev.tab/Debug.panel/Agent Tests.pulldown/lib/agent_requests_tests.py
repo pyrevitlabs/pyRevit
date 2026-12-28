@@ -81,10 +81,14 @@ class ContextTests(TestCase):
     def test_create_project_refuses_an_existing_file(self):
         """create_project never overwrites: an existing path is invalid_params."""
         scratch = harness.session()
+        template = scratch.app.DefaultProjectTemplate
+        if not (template and op.exists(template)):
+            self.skipTest("this Revit has no default project template")
         approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
-        with harness.policy("ask"), approve:
+        with harness.policy("ask"), approve as pressed:
             with self.assertRaises(AgentRequestError) as refused:
                 request("create_project", path=scratch.other_path)
+        self.assertTrue(pressed)
         self.assertEqual("invalid_params", refused.exception.code)
         self.assertEqual(
             scratch.project_title, request("get_context")["document"]["title"]
