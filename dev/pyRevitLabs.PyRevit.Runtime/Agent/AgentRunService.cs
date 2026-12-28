@@ -35,7 +35,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// that rewrites the policy can't loosen it for its own run.</item>
     /// <item>A looser policy than the one in force applies only after the user confirms it in
     /// Revit, so a script that rewrites the policy can't loosen it for later runs either. Only
-    /// a modify run asks; a query or dry run never waits on the prompt.</item>
+    /// a modify run and a request to create or open a document ask; a query or dry run never waits on
+    /// the prompt.</item>
     /// <item>A script error always rolls back.</item>
     /// <item><c>[agent] reckless</c> is read once before the script starts and only turns off
     /// the Python runner's in-script checks (timeout, per-line transaction tracking). Every

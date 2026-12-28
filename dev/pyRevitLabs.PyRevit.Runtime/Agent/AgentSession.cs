@@ -108,7 +108,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// one that covers every open document, including ones opened later.
     /// Invariants:
     /// <list type="bullet">
-    /// <item>No model request passes without an active session.</item>
+    /// <item>No model request passes without an active session, except one that creates or opens a
+    /// document and that the user approves in its own prompt.</item>
     /// <item>A paused session refuses model requests, and an active one refuses requests that name
     /// a document outside it with <c>document_not_in_session</c>. A request names its document by
     /// key, and element ids are always read in that document, so ids from one document never
