@@ -112,6 +112,22 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
         }
 
+        /// <summary>A checkout leaves no file of the clone open, so the clone can be deleted right away (#4547).</summary>
+        [Test]
+        [Category("Regression")]
+        public void CheckoutBranch_ReleasesTheFilesOfTheClone() {
+            using (var upstream = new Repository(upstreamPath)) {
+                Commands.Checkout(upstream, upstream.CreateBranch("feature"));
+                CommitFile(upstream, "second");
+            }
+            using (var clone = new Repository(clonePath))
+                Commands.Fetch(clone, "origin", Array.Empty<string>(), null, null);
+
+            GitInstaller.CheckoutBranch(clonePath, "feature");
+
+            Assert.That(() => DeleteDirectoryWithoutFinalizing(clonePath), Throws.Nothing);
+        }
+
         /// <summary>
         /// A branch the clone did not have yet follows the remote branch it was made from, so the clone can still be
         /// updated after switching to it (#4595).
