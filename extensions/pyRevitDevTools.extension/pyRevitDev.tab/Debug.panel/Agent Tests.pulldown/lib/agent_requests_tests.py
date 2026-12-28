@@ -5,6 +5,7 @@ TEST_LEVEL = "Integration"
 
 
 import os.path as op
+import shutil
 from unittest import skipUnless
 
 import agent_harness as harness
@@ -88,6 +89,43 @@ class ContextTests(TestCase):
         self.assertEqual(
             scratch.project_title, request("get_context")["document"]["title"]
         )
+
+    def test_open_document_shows_an_open_file_without_adding_it(self):
+        """open_document activates a file that is already open and leaves it out of the session."""
+        scratch = harness.session()
+        try:
+            approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
+            with harness.policy("ask"), approve as pressed:
+                context = request("open_document", path=scratch.other_path)
+            self.assertTrue(pressed)
+            self.assertEqual(scratch.other.Title, context["document"]["title"])
+            self.assertFalse(context["document"]["in_session"])
+            self.assertEqual([scratch.project.Title], harness.session_titles())
+        finally:
+            scratch.activate(scratch.project_path)
+
+    def test_open_document_declined_opens_nothing(self):
+        """No on the open_document prompt is declined, and the file stays closed."""
+        scratch = harness.session()
+        path = op.join(scratch.folder, "agent-test-declined.rvt")
+        shutil.copyfile(scratch.other_path, path)
+        scratch.extra_paths.append(path)
+        try:
+            decline = harness.answer_prompts(APPROVAL_PROMPT, harness.NO)
+            with harness.policy("ask"), decline as pressed:
+                with self.assertRaises(AgentRequestError) as refused:
+                    request("open_document", path=path)
+            self.assertTrue(pressed)
+            self.assertEqual("declined", refused.exception.code)
+            open_paths = [
+                op.normcase(str(doc.PathName)) for doc in scratch.app.Documents
+            ]
+            self.assertNotIn(op.normcase(path), open_paths)
+        finally:
+            scratch.activate(scratch.project_path)
+            for document in list(scratch.app.Documents):
+                if op.normcase(str(document.PathName)) == op.normcase(path):
+                    document.Close(False)
 
     def test_context_reports_both_engines(self):
         """get_context reports IronPython and CPython as available."""
