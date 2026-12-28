@@ -148,7 +148,12 @@ namespace pyRevitLabs.PyRevit {
         public dynamic Templates => Definition != null ? Definition.Templates : null;
         public dynamic Dependencies => Definition != null ? Definition.Dependencies : null;
 
-        public string ConfigName => MakeConfigName(Name, Type);
+        /// <summary>
+        /// Section of this extension in the config: the name of its folder. The loader and the Extension Manager look
+        /// for that one, and the metadata can be missing or have another name.
+        /// </summary>
+        public string ConfigName =>
+            Path.GetFileName(InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         // repo origin
         public string Origin => GetOrigin(InstallPath);

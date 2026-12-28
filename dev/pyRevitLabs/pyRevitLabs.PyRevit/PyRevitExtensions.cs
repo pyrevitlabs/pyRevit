@@ -580,8 +580,7 @@ namespace pyRevitLabs.PyRevit {
             change(loaded.Configuration);
         }
 
-        private static string CredentialSectionOf(PyRevitExtension ext) =>
-            Path.GetFileName(ext.InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        private static string CredentialSectionOf(PyRevitExtension ext) => ext.ConfigName;
 
         /// <summary>
         /// Reads the credential stored for an installed extension, as written by
