@@ -1027,7 +1027,6 @@ namespace pyRevitLabs.PyRevit {
         }
 
         // other private helprs  =====================================================================================
-        // read the extensions in an extension lookup resource (file or url to a remote file)
         // @handled @logs
         private static List<PyRevitExtensionDefinition> LookupExtensionInDefinitionFile(string fileOrUri) {
 
