@@ -73,8 +73,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Invariant: the active view, selection and levels come only from a document in the
         /// session. When the active document is outside it, <c>document</c> still names it, with
         /// <c>in_session</c> false, so the agent can ask the user to add it, and the rest stays
-        /// null: the user hasn't let agents read that model. That includes its path, and the
-        /// path of every other document outside the session. Must run on the Revit main thread.
+        /// null: the user hasn't let agents read that model. That includes its path.
+        /// <see cref="DocumentsWithPath"/> says which open documents get one. Must run on the Revit
+        /// main thread.
         /// </remarks>
         public static JToken Describe(UIApplication app) {
             var env = new EnvDictionary();

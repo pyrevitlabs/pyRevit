@@ -117,10 +117,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// Lists every open document, linked models included, for <c>get_context</c>.
         /// </summary>
         /// <remarks>
-        /// Invariant: a document outside the session is listed by key and title only, with
-        /// <c>in_session</c> false. Its file path stays out, so the user's consent to a session
-        /// doesn't also hand over where other models live. <paramref name="inSession"/> has the
-        /// documents the session holds; <paramref name="withPath"/> has those that may carry a path.
+        /// Invariant: only a document in <paramref name="withPath"/> gets a <c>path</c>: those in
+        /// the session and the models linked into them, which have <c>in_session</c> false unless
+        /// <paramref name="inSession"/> holds them too. Any other document is listed without its
+        /// path, so the user's consent to a session doesn't also hand over where other models live.
         /// </remarks>
         public static JArray Describe(UIApplication uiApp, IReadOnlyCollection<Document> inSession, IReadOnlyCollection<Document> withPath) {
             var active = uiApp.ActiveUIDocument?.Document;
