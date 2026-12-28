@@ -11659,7 +11659,7 @@ open one.</p>
 <li>Closing the panel pauses a session the user started. Reopening the panel shows why, and only
   the user resumes it.</li>
 </ul>
-<p>With <code>[agent] session_start</code> set to <code>auto</code>, the session starts with the first model request and
+<p>With <code>[agent] session_start</code> set to <code>auto</code>, and confirmed in the prompt Revit shows once after each launch, the session starts with the first model request and
 each document opened or created after that joins it. The panel shows the
 activity as usual, without <strong>Start</strong>, <strong>Add</strong> or <strong>End</strong>: <strong>Pause</strong> is how to stop agents, and
 closing the panel doesn't pause. Agents and the CLI can't end the session either. It ends when
@@ -11716,7 +11716,7 @@ session requests always pass.</p>
 <tr>
 <td><code>session_inactive</code></td>
 <td>No session is active, and sessions start in the panel</td>
-<td>Call <code>request_session</code>, tell the user, and wait</td>
+<td>Call <code>request_session</code>, tell the user, and wait. When the message says Revit is asking whether sessions may start automatically, ask the user to answer that prompt and try again</td>
 </tr>
 <tr>
 <td><code>paused_by_user</code></td>

@@ -11652,7 +11652,7 @@
 <tr>
 <td><code>[agent] policy</code></td>
 <td><code>policy</code></td>
-<td><code>readonly</code>: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run needs approval in Revit. <code>auto</code>: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts.</td>
+<td><code>readonly</code>: queries and dry runs only; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run needs approval in Revit. <code>auto</code>: modify runs are committed without the prompt; each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one, <code>auto</code> included, applies only after you confirm it in a Revit prompt before the next modify run, on the first run after Revit starts too; No keeps the policy in force (<code>ask</code> when Revit starts) until the setting changes or Revit restarts.</td>
 </tr>
 <tr>
 <td><code>[agent] engine</code></td>
@@ -11662,7 +11662,7 @@
 <tr>
 <td><code>[agent] session_start</code></td>
 <td><code>sessionstart</code></td>
-<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. Revit's first load takes the setting as it is; after that, <code>auto</code> applies only once you confirm it in a Revit prompt on reload, like a looser policy, and No keeps <code>user</code> until Revit restarts or the setting changes again. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically (<code>session_start_changed</code>), and the next request needs a session started in the panel. Also in pyRevit Settings. An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
+<td><code>user</code> (default): model requests need a session the user starts in the agent panel. <code>auto</code>: the first model request starts a session on every open document, and documents opened later join it; nothing but the user's <strong>Pause</strong> stops agents. Read only when pyRevit loads. <code>auto</code> applies only once you confirm it in a Revit prompt, like a looser policy, including on the first load after Revit starts; No keeps <code>user</code> until the setting changes or Revit restarts. A reload from inside an agent run neither asks nor applies <code>auto</code>. Going back to <code>user</code> ends a session that started automatically (<code>session_start_changed</code>), and the next request needs a session started in the panel. Also in pyRevit Settings. An administrator can pin it (see <a href="../../teams/agent-admin-lock/">Admin lock</a>).</td>
 </tr>
 <tr>
 <td><code>[agent] recording_start</code></td>
@@ -11687,6 +11687,7 @@
 </tbody>
 </table>
 <p>For <code>policy</code>, <code>engine</code>, <code>sessionstart</code> and <code>recordingstart</code>, the command is <code>pyrevit configs agent &lt;command word&gt;</code> followed by the value; without a value it prints the current setting. For <code>skills</code> and <code>reckless</code> the value is <code>enable</code> or <code>disable</code>. <code>pyrevit configs agent enable</code> and <code>pyrevit configs agent disable</code> turn the host on or off, and <code>pyrevit configs agent</code> alone prints whether it is enabled. The usage is in the <a href="../../cli/reference/#configs">command reference</a>.</p>
+<p><code>pyrevit run</code> and other Revit starts driven by a journal can't answer the prompts that <code>session_start = auto</code> and <code>recording_start = auto</code> show when pyRevit loads, so Revit waits there. Before unattended runs, set both to <code>user</code> or disable the host.</p>
 
 
 

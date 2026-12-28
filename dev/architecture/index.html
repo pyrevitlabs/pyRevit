@@ -12019,6 +12019,7 @@
 <li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
 <li>Registers and activates hooks, which enable features like event-driven scripts.</li>
 <li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).</li>
+<li>Configures the <a href="../agent-runtime/">agent host</a> last, because it may wait for the user to confirm an <code>auto</code> start setting.</li>
 </ul>
 <p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">
