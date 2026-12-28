@@ -55,7 +55,10 @@ namespace pyRevitLabs.PyRevit {
             return named.Count > 0 ? named : WithMatchingName(extensions, ext => ext.Name, searchPattern);
         }
 
-        // find all extensions under a given directory
+        /// <summary>
+        /// Reads the UI extensions directly under a directory, and then the library extensions. One whose metadata
+        /// can't be read ends the search with its error.
+        /// </summary>
         public static List<PyRevitExtension> FindExtensions(string searchPath) =>
             FindExtensionFolders(searchPath).Select(folder => new PyRevitExtension(folder)).ToList();
 
