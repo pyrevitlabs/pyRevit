@@ -364,6 +364,26 @@ class PageMessageDispatchTests(unittest.TestCase):
         self.assertEqual(calls, ["go"])
 
     @pytest.mark.regression
+    def test_each_handler_gets_its_own_message(self):
+        """One that edits its message must not change what the next one sees (#4522)."""
+        seen = []
+
+        def editing(message):
+            message["ids"].append(2)
+            message["channel"] = "other"
+
+        def reading(message):
+            seen.append(message)
+
+        api_context = ApiContext()
+        with self.wrappers(api_context=api_context) as new_wrapper:
+            new_wrapper().on_message(editing)
+            new_wrapper().on_message(reading, "grid-1")
+            self.output.page_posts('{"channel": "grid-1", "ids": [1]}')
+        api_context.run_scheduled()
+        self.assertEqual(seen, [{"channel": "grid-1", "ids": [1]}])
+
+    @pytest.mark.regression
     def test_a_handler_can_be_removed_through_another_wrapper(self):
         """The window has no subscriber left once the last handler is gone."""
 

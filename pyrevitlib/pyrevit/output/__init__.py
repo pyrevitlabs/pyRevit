@@ -171,8 +171,9 @@ class _PageMessages(object):
     def _dispatch(self, sender, args):
         """Decode one page message and schedule its handlers in API context.
 
-        A handler that cannot be scheduled is logged and does not keep the
-        others from being scheduled.
+        Each handler gets its own copy, since one may edit its message. A handler
+        that cannot be scheduled is logged and does not keep the others from
+        being scheduled.
 
         Note:
             ``execute_in_revit_context`` reports a rejected callback as an
@@ -181,8 +182,9 @@ class _PageMessages(object):
         """
         from pyrevit.revit import events
 
+        text = args.Json
         try:
-            message = json.loads(args.Json)
+            message = json.loads(text)
         except ValueError:
             mlogger.debug("Ignoring output page message that is not valid JSON")
             return
@@ -194,7 +196,7 @@ class _PageMessages(object):
         for handler in wanted:
             name = getattr(handler, "__name__", handler)
             try:
-                scheduled = events.execute_in_revit_context(handler, message)
+                scheduled = events.execute_in_revit_context(handler, json.loads(text))
             except Exception as ex:
                 _log_without_reopening(
                     mlogger.error,
