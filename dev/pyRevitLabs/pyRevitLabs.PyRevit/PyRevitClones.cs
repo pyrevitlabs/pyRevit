@@ -924,11 +924,12 @@ namespace pyRevitLabs.PyRevit {
         private static string AdviceFor(string path, ResumeDecision decision) {
             switch (decision.Kind) {
                 case ResumeDecisionKind.RegisteredClone:
-                    if (UpdateRefuses(path))
+                    var refusal = WhyUpdateRefuses(path);
+                    if (refusal != null)
                         return string.Format(
-                            "pyrevit clones update refuses it, because it is not on a branch that tracks a remote " +
-                            "branch. Choose another --dest, or if it holds nothing you need, delete it with: " +
-                            "pyrevit clones delete \"{0}\".",
+                            "pyrevit clones update refuses it, because {0}. Choose another --dest, or if it holds " +
+                            "nothing you need, delete it with: pyrevit clones delete \"{1}\".",
+                            refusal,
                             decision.RegisteredName);
                     return string.Format(
                         "To refresh it run: pyrevit clones update \"{0}\", or choose another --dest.",
@@ -952,9 +953,9 @@ namespace pyRevitLabs.PyRevit {
                 return string.Format(
                     "Delete it if it holds nothing you need, or choose another --dest. To keep it, register it with: " +
                     "pyrevit clones add <name> \"{0}\". That does not change the folder and installs no binaries, so " +
-                    "build them there if they are missing. pyrevit clones update refuses it, because it is not on a " +
-                    "branch that tracks a remote branch.",
-                    path);
+                    "build them there if they are missing. pyrevit clones update refuses it, because {1}.",
+                    path,
+                    WhyUpdateRefuses(path));
             return string.Format(
                 "If it holds work you want to keep, commit or stash it first, then register the folder with: " +
                 "pyrevit clones add <name> \"{0}\" (this does not change the folder), or choose another --dest. " +
@@ -1043,16 +1044,17 @@ namespace pyRevitLabs.PyRevit {
         }
 
         private static ResumeAdvice AdviceToKeep(string clonePath) {
-            return UpdateRefuses(clonePath) ? ResumeAdvice.KeepWorkWithoutUpdate : ResumeAdvice.KeepWork;
+            return WhyUpdateRefuses(clonePath) is null ? ResumeAdvice.KeepWork : ResumeAdvice.KeepWorkWithoutUpdate;
         }
 
-        private static bool UpdateRefuses(string clonePath) {
+        private static string WhyUpdateRefuses(string clonePath) {
             try {
-                return GitInstaller.IsValidRepo(clonePath) && !GitInstaller.HasConfiguredUpstream(clonePath);
+                return !GitInstaller.IsValidRepo(clonePath) || GitInstaller.HasConfiguredUpstream(clonePath)
+                    ? null
+                    : "it is not on a branch that tracks a remote branch";
             }
             catch (Exception ex) {
-                logger.Debug("Can not read the upstream of \"{0}\" | {1}", clonePath, ex.Message);
-                return false;
+                return string.Format("its git data can not be read ({0})", ex.Message);
             }
         }
 

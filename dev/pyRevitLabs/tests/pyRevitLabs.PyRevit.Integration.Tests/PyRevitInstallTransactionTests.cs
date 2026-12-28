@@ -950,10 +950,10 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
         /// <summary>
         /// Regression for #4580: a registered clone whose git config can't be read is still reported as an existing
-        /// clone.
+        /// clone, without the advice to update it, which would fail on the same config.
         /// </summary>
         [Test]
-        public void DeployFromRepo_WhenTheRegisteredCloneCannotBeRead_StillReportsTheExistingClone() {
+        public void DeployFromRepo_WhenTheRegisteredCloneCannotBeRead_DoesNotAdviseAnUpdate() {
             var source = CreateSourceRepo();
             var dest = Path.Combine(_tempRoot, "repoDest");
             PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
@@ -965,6 +965,8 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
                 () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
 
             Assert.That(ex.Message, Does.Contain("already registered as clone"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it, because its git data can not be read"));
+            Assert.That(ex.Message, Does.Not.Contain("To refresh it run"));
         }
 
         /// <summary>A kept folder is not resumed when its clone name is registered at another path, so that registration is not re-pointed.</summary>
