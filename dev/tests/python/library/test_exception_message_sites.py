@@ -12,7 +12,6 @@ loading and cannot import ``pyrevit.coreutils`` yet.
 import ast
 import io
 import ntpath
-import re
 import sys
 import traceback
 from pathlib import Path
@@ -20,6 +19,8 @@ from types import SimpleNamespace
 import unittest
 
 import pytest
+
+from test_exception_message import _load_get_exception_message
 
 
 TEST_ENVIRONMENT = "HostFree"
@@ -30,7 +31,6 @@ TOOLS = REPO / "extensions/pyRevitTools.extension/pyRevit.tab"
 DEV = REPO / "extensions/pyRevitDevTools.extension/pyRevitDev.tab"
 CORE = REPO / "extensions/pyRevitCore.extension/pyRevit.tab/pyRevit.panel"
 LIB = REPO / "pyrevitlib/pyrevit"
-COREUTILS = LIB / "coreutils/__init__.py"
 
 CONVERTED_FILES = (
     CORE / "Extensions.smartbutton/extensions_ui.py",
@@ -105,11 +105,8 @@ PYTHON_ONLY_TYPES = (
     "KeyError",
     "TypeError",
     "AttributeError",
-    "IndexError",
     "ImportError",
     "SkipTest",
-    "re.error",
-    "error",
 )
 LOG_METHODS = ("debug", "info", "warning", "warn", "error", "exception", "critical")
 STRINGIFIERS = ("str", "unicode", "repr", "safe_strtype")
@@ -335,39 +332,6 @@ class _DotNetException(Exception):
 
 
 TRACE = "at Foo.Bar"
-
-
-def _load_get_exception_message():
-    helper_names = (
-        "_is_dotnet_exception",
-        "_dotnet_message",
-        "_strip_stack_trace",
-        "_exception_text",
-        "_inner_messages",
-        "_with_inner_messages",
-        "get_exception_message",
-    )
-    constants = (
-        "_STACK_TRACE_LINE",
-        "_STACK_TRACE_END",
-        "_INNER_DEPTH_LIMIT",
-        "_INNER_MESSAGES_SHOWN",
-    )
-    tree = ast.parse(COREUTILS.read_text(encoding="utf-8"))
-    nodes = [
-        n
-        for n in tree.body
-        if (isinstance(n, ast.FunctionDef) and n.name in helper_names)
-        or (
-            isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in constants
-        )
-    ]
-    namespace = {"safe_strtype": str, "re": re}
-    exec(
-        compile(ast.Module(body=nodes, type_ignores=[]), str(COREUTILS), "exec"),
-        namespace,
-    )
-    return namespace["get_exception_message"]
 
 
 def _extract(path, function_name, namespace):
