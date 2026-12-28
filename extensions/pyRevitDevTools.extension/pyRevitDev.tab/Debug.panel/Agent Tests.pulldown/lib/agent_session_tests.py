@@ -100,11 +100,15 @@ class SessionTests(TestCase):
     def test_without_a_session_an_approved_document_opens_outside_one(self):
         """Under ask the prompt is the consent, and the answer names no other open document."""
         scratch = harness.session()
+        with harness.policy("ask"):
+            harness.run("result = None", mode="modify")
+        policy_presses = len(scratch.policy_presses)
         harness.end_session()
         approve = harness.answer_prompts(APPROVAL_PROMPT, harness.YES)
         with harness.policy("ask"), approve as pressed:
             opened = harness.request("open_document", path=scratch.other_path)
         self.assertTrue(pressed)
+        self.assertEqual(policy_presses, len(scratch.policy_presses))
         self.assertEqual(scratch.other.Title, opened["document"]["title"])
         self.assertFalse(opened["document"]["in_session"])
         self.assertNotIn("open_documents", opened)
