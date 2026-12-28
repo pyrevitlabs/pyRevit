@@ -887,6 +887,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             StartOnDocument();
 
             using (tracker.BeginRun())
+            using (tracker.BeginScript())
                 tracker.Pause();
 
             var refused = Assert.Throws<AgentException>(Arrive);
@@ -894,6 +895,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains("code in an agent run", refused.Message);
             tracker.Resume();
             tracker.Pause();
+            Assert.Equal("paused_by_user", CodeOf(Arrive));
+        }
+
+        /// <summary>Regression for #4643: a pause during a run's prompt was reported as the agent's.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void APauseDuringARunsPromptIsTheUsersAndTheRunStillLocksTheSession() {
+            StartOnDocument();
+
+            using (tracker.BeginRun()) {
+                tracker.BeginScript().Dispose();
+                tracker.Pause();
+                Assert.Equal("session_locked", CodeOf(() => tracker.Resume()));
+            }
+
             Assert.Equal("paused_by_user", CodeOf(Arrive));
         }
 

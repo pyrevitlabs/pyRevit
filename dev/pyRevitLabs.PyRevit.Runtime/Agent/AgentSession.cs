@@ -147,6 +147,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private volatile bool confirmingAutomaticStart;
         private bool startedAutomatically;
         private int runsExecuting;
+        private int scriptsExecuting;
         private string sessionId;
         private DateTime startedUtc;
         private JObject pendingRequest;
@@ -512,14 +513,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// Pauses an active session for code running in Revit: the user's pause, or, while an
-        /// agent run executes, a pause by its code, which the next refusal reports as the agent's.
+        /// agent run's script executes, a pause by its code, which the next refusal reports as the agent's.
         /// Pausing a paused one changes nothing, so a pause keeps whose it was.
         /// </summary>
         /// <exception cref="AgentException"><c>session_inactive</c> when there is no session.</exception>
         public void Pause() {
             bool paused;
             lock (sync)
-                paused = runsExecuting > 0
+                paused = scriptsExecuting > 0
                     ? PauseLocked(AgentSessionPauseCauses.Agent, "code in an agent run paused it.")
                     : PauseLocked(null, null);
             if (paused)
@@ -678,12 +679,28 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Marks an agent run as executing until the returned scope is disposed.
+        /// Marks an agent run as executing until the returned scope is disposed, its prompts included.
         /// </summary>
         public IDisposable BeginRun() {
             lock (sync)
                 runsExecuting++;
-            return new RunScope(this);
+            return new Scope(() => {
+                lock (sync)
+                    runsExecuting--;
+            });
+        }
+
+        /// <summary>
+        /// Marks an agent run's script as executing until the returned scope is disposed, so
+        /// <see cref="Pause"/> counts as the agent's. A pause during the run's prompts is the user's.
+        /// </summary>
+        public IDisposable BeginScript() {
+            lock (sync)
+                scriptsExecuting++;
+            return new Scope(() => {
+                lock (sync)
+                    scriptsExecuting--;
+            });
         }
 
         /// <summary>
@@ -878,11 +895,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     + "start another. Pause it to stop agents.");
         }
 
-        private void EndRun() {
-            lock (sync)
-                runsExecuting--;
-        }
-
         private void OnChanged() {
             List<AgentSessionDocument> released;
             lock (sync) {
@@ -902,16 +914,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
-        private sealed class RunScope : IDisposable {
-            private AgentSessionTracker tracker;
+        private sealed class Scope : IDisposable {
+            private Action end;
 
-            public RunScope(AgentSessionTracker tracker) {
-                this.tracker = tracker;
+            public Scope(Action end) {
+                this.end = end;
             }
 
             public void Dispose() {
-                tracker?.EndRun();
-                tracker = null;
+                end?.Invoke();
+                end = null;
             }
         }
     }
