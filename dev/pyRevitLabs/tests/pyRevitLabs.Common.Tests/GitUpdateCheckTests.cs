@@ -447,6 +447,42 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(clone.Tags["mine"], Is.Not.Null);
         }
 
+        /// <summary>
+        /// When the clone and its remote branch changed the same lines, as after the branch was rewritten, the update
+        /// fails before it changes the files, instead of leaving conflict markers in them.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone() {
+            var editedFile = EditTrackedFileOfTheClone();
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "shared", "of the clone");
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "of the remote");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("same lines"));
+            Assert.That(File.ReadAllText(Path.Combine(clonePath, "shared.txt")), Is.EqualTo("of the clone"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.None));
+        }
+
+        /// <summary>An update merges the remote branch into commits of the clone that don't conflict with it.</summary>
+        [Test]
+        public void ForcedUpdate_MergesIntoOwnCommits() {
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "own");
+            CommitToUpstream("second");
+
+            var status = GitInstaller.ForcedUpdate(clonePath, null);
+
+            Assert.That(status, Is.EqualTo(UpdateStatus.NonFastForward));
+            Assert.That(File.Exists(Path.Combine(clonePath, "own.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.True);
+        }
+
         /// <summary>An update that reaches the remote discards local edits, also when there is nothing new.</summary>
         [TestCase(true)]
         [TestCase(false)]
@@ -558,8 +594,8 @@ namespace pyRevitLabs.Common.Tests {
                 CommitFile(upstream, name);
         }
 
-        private static Commit CommitFile(Repository repo, string name) {
-            File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, name + ".txt"), name);
+        private static Commit CommitFile(Repository repo, string name, string? content = null) {
+            File.WriteAllText(Path.Combine(repo.Info.WorkingDirectory, name + ".txt"), content ?? name);
             Commands.Stage(repo, name + ".txt");
             var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
             return repo.Commit(name, author, author);

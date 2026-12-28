@@ -249,11 +249,13 @@ namespace pyRevitLabs.Common {
         /// </summary>
         /// <remarks>
         /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
-        /// remote no longer has the branch.
+        /// remote no longer has the branch. The merge is tried in memory first, so conflict markers never get into
+        /// the files. The commits can also conflict without any of the user's own, after the branch was rewritten.
         /// </remarks>
         /// <exception cref="PyRevitException">
-        /// HEAD is detached, its branch tracks no remote branch, the fetch failed or the remote no longer has the
-        /// branch, in which case the checked-out files are not changed, or the update failed after that.
+        /// HEAD is detached, its branch tracks no remote branch, the fetch failed, the remote no longer has the
+        /// branch or the commits conflict, in which case the checked-out files are not changed, or the update
+        /// failed after that.
         /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
@@ -273,6 +275,11 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     if (!HasFetchedUpstream(repo))
                         throw MissingRemoteBranch(repo.Head, repoPath);
+                    if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, repo.Head.TrackedBranch.Tip))
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" was not updated: its commits and those of the remote branch \"{1}\" change the same lines. "
+                            + "Merge them with git, or install it again.",
+                            repoPath, repo.Head.TrackedBranch.FriendlyName));
 
                     // before updating, let's first
                     // forced checkout to overwrite possible local changes
