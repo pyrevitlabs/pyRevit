@@ -11650,7 +11650,7 @@
 <tr>
 <td><code>[agent] policy</code></td>
 <td><code>policy</code></td>
-<td><code>readonly</code>: queries and dry runs only, and agents can't create or open documents with the <a href="../tools/#creating-and-opening-documents">document tools</a>; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run, and each document those tools create or open, needs approval in Revit. <code>auto</code>: neither prompts; modify runs are committed, and each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run; No keeps the stricter one until Revit restarts.</td>
+<td><code>readonly</code>: queries and dry runs only, and agents can't create or open documents with the <a href="../tools/#creating-and-opening-documents">document tools</a>; it does not sandbox Python or prevent file, network, or process side effects. <code>ask</code> (default): each modify run, and each document those tools create or open, needs approval in Revit. <code>auto</code>: neither prompts; modify runs are committed, and each is still one undo entry, guarded and recorded. A stricter policy applies at the next request. A looser one applies only after you confirm it in a Revit prompt before the next modify run or request to create or open a document; No keeps the stricter one until Revit restarts.</td>
 </tr>
 <tr>
 <td><code>[agent] engine</code></td>
