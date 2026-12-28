@@ -78,7 +78,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </exception>
         public static JToken Open(UIApplication app, AgentOpenDocument request, CancellationToken callerGone) {
             const string operation = "opening a document";
-            var policy = CheckAllowed(operation);
+            var policy = CheckAllowed(operation, AgentRunService.PolicyInForce());
             var openBefore = AgentDocuments.Snapshot(app.Application);
             var alreadyOpen = openBefore.FirstOrDefault(open => !open.IsLinked && request.MatchesWithoutDisk(open.PathName));
             RequireConsent(
@@ -119,8 +119,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         /// <returns>Whether the user was asked.</returns>
         /// <exception cref="AgentException">
-        /// Without asking, <c>nested_run</c> from inside an agent run or the refusal of a paused session; the
-        /// not-run refusal when the caller disconnected while the prompt was up.
+        /// Without asking, <c>nested_run</c> from inside an agent run or the refusal of a paused session;
+        /// otherwise what <see cref="AgentRunService.ConfirmLooserPolicy"/> refuses.
         /// </exception>
         public static bool ConfirmPolicy(UIApplication app, CancellationToken callerGone) {
             RefuseInsideRun();
@@ -155,19 +155,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <returns>The policy the request runs under; see <see cref="AgentPermissions.ForDocumentRequest"/>.</returns>
         /// <exception cref="AgentException"><c>nested_run</c> or <c>policy_readonly</c>.</exception>
-        private static AgentPolicy CheckAllowed(string operation) {
+        private static AgentPolicy CheckAllowed(string operation, AgentPolicy inForce) {
             RefuseInsideRun();
-            AgentHost.RefreshConfigIfChanged();
-            var policy = AgentPermissions.ForDocumentRequest(AgentRunService.PolicyInForce(), SessionIsOpen);
+            var policy = AgentPermissions.ForDocumentRequest(inForce, SessionIsOpen);
             AgentPermissions.CheckDocumentOperation(policy, operation, AgentRunService.ReadOnlySetByAdministrator());
             return policy;
         }
 
         /// <exception cref="AgentException">
-        /// <c>declined</c> when the user answers No, the not-run refusal when the caller is gone, or
-        /// <c>paused_by_user</c>, <c>paused_by_host</c>, <c>paused_by_agent</c> or <c>policy_readonly</c> when the
-        /// session was paused or the policy became <c>readonly</c> while the prompt was up. The not-run refusal
-        /// too when the request passed under <c>auto</c> without a prompt and now needs one, because the session
+        /// <c>declined</c> when the user answers No, what <see cref="AgentRunService.RecheckAfterPrompt"/>
+        /// refuses, or <c>policy_readonly</c> when the policy became <c>readonly</c> while the prompt was up. The
+        /// not-run refusal too when the request passed under <c>auto</c> without a prompt and now needs one, because the session
         /// ended or the policy became <c>ask</c> meanwhile.
         /// </exception>
         private static void RequireConsent(
@@ -178,10 +176,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     answer = ask();
             if (answer == AgentApprovalAnswer.Declined)
                 throw new AgentException("declined", declined);
-            if (answer == AgentApprovalAnswer.CallerGone || callerGone.IsCancellationRequested)
-                throw AgentException.NotRun("The caller disconnected before the request started.");
-            AgentSessions.CheckOnArrival(sessionNotNeeded: true);
-            if (CheckAllowed(operation) == AgentPolicy.Ask && policy != AgentPolicy.Ask)
+            var inForce = AgentRunService.RecheckAfterPrompt(callerGone, sessionNotNeeded: true);
+            if (CheckAllowed(operation, inForce) == AgentPolicy.Ask && policy != AgentPolicy.Ask)
                 throw AgentException.NotRun("The agent session ended or the policy changed, so the request now needs the user's approval.");
         }
 
@@ -201,7 +197,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             UIApplication app, string noun, Func<string> resolveTemplate, AgentNewDocument request, CancellationToken callerGone,
             Func<Autodesk.Revit.ApplicationServices.Application, string, Document> make) {
             var operation = $"creating a {noun}";
-            var policy = CheckAllowed(operation);
+            var policy = CheckAllowed(operation, AgentRunService.PolicyInForce());
             var template = resolveTemplate();
             var path = request.Path;
             RequireConsent(

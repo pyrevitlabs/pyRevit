@@ -118,8 +118,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         /// <returns>Whether the user was asked, whatever they answered.</returns>
         /// <exception cref="AgentException">
-        /// The not-run refusal when the caller disconnected, before or while the prompt was up. A prompt closed
-        /// for that reason isn't recorded as a No.
+        /// The not-run refusal when the caller disconnected, before or while the prompt was up; a prompt closed
+        /// for that reason isn't recorded as a No. After a prompt, also what <see cref="RecheckAfterPrompt"/> refuses.
         /// </exception>
         internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
@@ -129,9 +129,35 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 using (AgentHost.Activity.BeginApproval())
                     return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
             });
-            if (asked && callerGone.IsCancellationRequested)
-                throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm the policy.");
+            if (asked)
+                RecheckAfterPrompt(callerGone, sessionNotNeeded: true);
             return asked;
+        }
+
+        /// <summary>
+        /// Repeats the checks a request passed before Revit asked the user something, since the config, an
+        /// administrator pin, the session and the caller can all change while a prompt is up. Main thread only.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: both settings are read, so a stricter value is recorded, before any check can throw; see
+        /// <see cref="AgentSettingInForce{T}"/>.
+        /// </remarks>
+        /// <param name="sessionNotNeeded">See <see cref="AgentSessions.CheckOnArrival"/>.</param>
+        /// <returns>The policy in force.</returns>
+        /// <exception cref="AgentException">
+        /// The not-run refusal when the caller is gone, <c>agent_disabled</c>, <c>disabled_by_admin</c>, or the
+        /// session gate's refusal.
+        /// </exception>
+        internal static AgentPolicy RecheckAfterPrompt(CancellationToken callerGone, bool sessionNotNeeded = false) {
+            AgentHost.RefreshConfigIfChanged();
+            var policy = PolicyInForce();
+            RecklessInForce();
+            if (callerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected before the request started.");
+            AgentRequestHandler.RequireEnabled();
+            AgentHost.ApplyAdminStartPins();
+            AgentSessions.CheckOnArrival(sessionNotNeeded);
+            return policy;
         }
 
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
