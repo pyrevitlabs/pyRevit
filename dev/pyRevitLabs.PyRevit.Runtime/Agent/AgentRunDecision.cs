@@ -140,6 +140,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
+        /// Asks the user to confirm a configured policy looser than the one in force, and rechecks after the prompt.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: the recheck also runs when the prompt throws, as it does when the caller is gone, so a
+        /// stricter value set while it was up is recorded. A prompt that throws doesn't count as a No.
+        /// </remarks>
+        /// <param name="recheck">Refreshes the config and goes through <see cref="Recheck"/>.</param>
+        /// <returns>The policy in force, and whether the user was asked.</returns>
+        public static (AgentPolicy Policy, bool Asked) ConfirmPolicy(
+            AgentPolicyInForce policy, AgentPolicy configured, Func<AgentPolicy, AgentPolicy, bool> confirm, Func<AgentPolicy> recheck) {
+            var asked = false;
+            var inForce = policy.Start(configured, (current, wanted) => {
+                asked = true;
+                try {
+                    return confirm(current, wanted);
+                }
+                catch {
+                    recheck();
+                    throw;
+                }
+            });
+            return (asked ? recheck() : inForce, asked);
+        }
+
+        /// <summary>
         /// Settles the policy and reckless mode a run starts under, asking the user to confirm a
         /// looser value of either. Only a modify run asks about the policy.
         /// </summary>
@@ -157,17 +182,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Func<AgentPolicy> readPolicy, Func<bool> readReckless, Func<bool> readOnlySetByAdministrator,
             Func<bool, AgentPolicy> gate, Func<AgentPolicy, AgentPolicy, bool> confirmPolicy, Func<bool> confirmReckless) {
             var policyAtStart = gate(false);
-            var asked = false;
             if (mode == AgentRunMode.Modify)
-                policyAtStart = policy.Start(readPolicy(), (inForce, configured) => {
-                    asked = true;
-                    return confirmPolicy(inForce, configured);
-                });
-            if (asked)
-                policyAtStart = gate(true);
+                policyAtStart = ConfirmPolicy(policy, readPolicy(), confirmPolicy, () => gate(true)).Policy;
             AgentPermissions.CheckRun(mode, policyAtStart, readOnlySetByAdministrator());
 
-            asked = false;
+            var asked = false;
             var recklessAtStart = reckless.Start(readReckless(), (inForce, configured) => {
                 asked = true;
                 return confirmReckless();

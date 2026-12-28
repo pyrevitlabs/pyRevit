@@ -174,6 +174,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(new[] { "gate", "reckless?", "recheck" }, steps);
         }
 
+        /// <summary>Regression for #4643: a caller that left hid what the config said during the prompt.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void StricterValuesSetDuringAPromptThatThrowsAreRecorded() {
+            reckless.Start(true, (_, __) => true);
+            configuredReckless = true;
+            configuredPolicy = AgentPolicy.Auto;
+            answerPolicy = () => {
+                configuredPolicy = AgentPolicy.ReadOnly;
+                configuredReckless = false;
+                throw AgentException.NotRun("Gone.");
+            };
+
+            Assert.Equal(AgentException.NotRunCode, RefusalOf());
+
+            Assert.Equal(AgentPolicy.ReadOnly, policy.Tighten(AgentPolicy.Auto));
+            Assert.False(reckless.Tighten(true));
+            configuredPolicy = AgentPolicy.Auto;
+            answerPolicy = () => true;
+            Assert.Equal((AgentPolicy.Auto, false), Settle());
+            Assert.Equal(new[] { "gate", "policy?", "recheck" }, steps);
+        }
+
         [Fact]
         public void AModifyRunCanStillLoosenAReadOnlyPolicyInForce() {
             policy.Tighten(AgentPolicy.ReadOnly);

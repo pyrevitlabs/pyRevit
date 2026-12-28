@@ -138,15 +138,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </exception>
         internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
             AgentHost.RefreshConfigIfChanged();
-            var asked = false;
-            policyInForce.Start(ReadPolicy(), (inForce, configured) => {
-                asked = true;
-                using (AgentHost.Activity.BeginApproval())
-                    return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
-            });
-            if (asked)
-                RecheckAfterPrompt(callerGone, sessionNotNeeded: true);
-            return asked;
+            return AgentRunStart.ConfirmPolicy(
+                policyInForce, ReadPolicy(),
+                (inForce, configured) => {
+                    using (AgentHost.Activity.BeginApproval())
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
+                },
+                () => RecheckAfterPrompt(callerGone, sessionNotNeeded: true)).Asked;
         }
 
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
