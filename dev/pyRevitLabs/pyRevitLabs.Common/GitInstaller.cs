@@ -268,7 +268,7 @@ namespace pyRevitLabs.Common {
 
                     // add username and password to clone options, if provided by user
                     if (creds is GitInstallerCredentials && creds.IsValid())
-                        fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
 
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     if (!HasFetchedUpstream(repo))
@@ -639,11 +639,6 @@ namespace pyRevitLabs.Common {
             new PyRevitException(string.Format(
                 "The remote branch \"{0}\" of \"{1}\" no longer exists.",
                 branch.UpstreamBranchCanonicalName, repoPath));
-
-        private static string GetFetchRemoteUrl(Repository repo) {
-            string remoteName = repo.Head?.RemoteName;
-            return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
-        }
 
         /// <summary>
         /// Builds the credentials callback of a fetch, which answers only for the host of the remote.

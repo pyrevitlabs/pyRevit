@@ -833,8 +833,8 @@ namespace pyRevitLabs.PyRevit {
         /// deploys an archive clone again.
         /// </summary>
         /// <exception cref="PyRevitException">
-        /// The git clone is not on a branch that tracks a remote branch, in which case nothing is changed, or
-        /// the update failed.
+        /// The git clone is not on a branch that tracks a remote branch, the remote can't be reached or no longer
+        /// has the branch, in which case the files of the clone are not changed, or the update failed.
         /// </exception>
         public static void Update(PyRevitClone clone, GitInstallerCredentials credentials, bool skipBin = false) {
             // current user config

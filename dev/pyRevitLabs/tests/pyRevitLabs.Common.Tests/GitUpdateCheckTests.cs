@@ -451,7 +451,7 @@ namespace pyRevitLabs.Common.Tests {
             var status = GitInstaller.ForcedUpdate(clonePath, null);
 
             Assert.That(status, Is.EqualTo(newCommit ? UpdateStatus.FastForward : UpdateStatus.UpToDate));
-            Assert.That(File.ReadAllText(editedFile), Is.Not.EqualTo("local edit"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("first"));
             Assert.That(File.Exists(Path.Combine(clonePath, "second.txt")), Is.EqualTo(newCommit));
         }
 
