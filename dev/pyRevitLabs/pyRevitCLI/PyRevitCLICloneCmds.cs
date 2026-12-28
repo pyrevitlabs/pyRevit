@@ -234,9 +234,7 @@ namespace pyRevitCLI {
             // all clones
             if (allClones) {
                 foreach (var clone in PyRevitClones.GetRegisteredClones())
-                    if (clone.IsRepoDeploy && GitInstaller.IsHeadDetached(clone.ClonePath))
-                        Console.WriteLine(string.Format("{0}: skipped, not on a branch", clone.Name));
-                    else if (PyRevitCLIAppCmds.IsRunningInsideClone(clone))
+                    if (PyRevitCLIAppCmds.IsRunningInsideClone(clone))
                         myClone = clone;
                     else
                         targetClones.Add(clone);
@@ -254,16 +252,28 @@ namespace pyRevitCLI {
 
             // update clones that do not include this process
             foreach (var clone in targetClones) {
+                if (allClones && !HasUpstream(clone)) {
+                    PrintSkippedClone(clone);
+                    continue;
+                }
                 logger.Debug("Updating clone \"{0}\"", clone.Name);
                 PyRevitClones.Update(clone, credentials, skipBin: skipBin);
             }
 
             // now update myClone if any, as last step
-            if (myClone != null)
+            if (allClones && myClone != null && !HasUpstream(myClone))
+                PrintSkippedClone(myClone);
+            else if (myClone != null)
                 throw new PyRevitException("Can not update clone that contains this command line utility. "
                                            + "Use installer to update.");
 
         }
+
+        private static bool HasUpstream(PyRevitClone clone) =>
+            !clone.IsRepoDeploy || GitInstaller.HasConfiguredUpstream(clone.ClonePath);
+
+        private static void PrintSkippedClone(PyRevitClone clone) =>
+            Console.WriteLine(string.Format("{0}: skipped, not on a branch that tracks a remote branch", clone.Name));
 
         internal static void
         AttachClone(PyRevitClone clone, string engineId,

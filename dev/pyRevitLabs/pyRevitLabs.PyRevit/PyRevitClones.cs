@@ -877,6 +877,7 @@ namespace pyRevitLabs.PyRevit {
         private enum ResumeAdvice {
             DeleteFolder,
             KeepWork,
+            KeepWorkWithoutUpdate,
         }
 
         private sealed class ResumeDecision {
@@ -923,6 +924,13 @@ namespace pyRevitLabs.PyRevit {
         private static string AdviceFor(string path, ResumeDecision decision) {
             switch (decision.Kind) {
                 case ResumeDecisionKind.RegisteredClone:
+                    var refusal = WhyUpdateRefuses(path);
+                    if (refusal != null)
+                        return string.Format(
+                            "pyrevit clones update refuses it, because {0}. Choose another --dest, or if it holds " +
+                            "nothing you need, delete it with: pyrevit clones delete \"{1}\".",
+                            refusal,
+                            decision.RegisteredName);
                     return string.Format(
                         "To refresh it run: pyrevit clones update \"{0}\", or choose another --dest.",
                         decision.RegisteredName);
@@ -941,6 +949,13 @@ namespace pyRevitLabs.PyRevit {
             }
             if (decision.Advice == ResumeAdvice.DeleteFolder)
                 return "Move the folder aside, or delete it if it holds nothing you need, or choose another --dest.";
+            if (decision.Advice == ResumeAdvice.KeepWorkWithoutUpdate)
+                return string.Format(
+                    "Delete it if it holds nothing you need, or choose another --dest. To keep it, register it with: " +
+                    "pyrevit clones add <name> \"{0}\". That does not change the folder and installs no binaries, so " +
+                    "build them there if they are missing. pyrevit clones update refuses it, because {1}.",
+                    path,
+                    WhyUpdateRefuses(path));
             return string.Format(
                 "If it holds work you want to keep, commit or stash it first, then register the folder with: " +
                 "pyrevit clones add <name> \"{0}\" (this does not change the folder), or choose another --dest. " +
@@ -1028,6 +1043,21 @@ namespace pyRevitLabs.PyRevit {
                 entry.Key);
         }
 
+        private static ResumeAdvice AdviceToKeep(string clonePath) {
+            return WhyUpdateRefuses(clonePath) is null ? ResumeAdvice.KeepWork : ResumeAdvice.KeepWorkWithoutUpdate;
+        }
+
+        private static string WhyUpdateRefuses(string clonePath) {
+            try {
+                return !GitInstaller.IsValidRepo(clonePath) || GitInstaller.HasConfiguredUpstream(clonePath)
+                    ? null
+                    : "it is not on a branch that tracks a remote branch";
+            }
+            catch (Exception ex) {
+                return string.Format("its git data can not be read ({0})", ex.Message);
+            }
+        }
+
         private static ResumeDecision DecideResume(
             string clonePath,
             string repoSourcePath,
@@ -1059,7 +1089,7 @@ namespace pyRevitLabs.PyRevit {
             if (GitInstaller.IsHeadDetached(clonePath))
                 return ResumeDecision.NotResumable(
                     "its HEAD is detached, as after a tag or commit checkout, and those are never resumed",
-                    ResumeAdvice.KeepWork);
+                    AdviceToKeep(clonePath));
             var keptBranch = GitInstaller.GetCheckedoutBranch(clonePath);
             if (keptBranch != effectiveBranch)
                 return ResumeDecision.NotResumable(
@@ -1067,11 +1097,11 @@ namespace pyRevitLabs.PyRevit {
                         "it is checked out at branch \"{0}\", not the requested \"{1}\"",
                         keptBranch,
                         effectiveBranch),
-                    ResumeAdvice.KeepWork);
+                    AdviceToKeep(clonePath));
             if (!GitInstaller.HasTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "its branch does not track an existing remote branch",
-                    ResumeAdvice.KeepWork);
+                    AdviceToKeep(clonePath));
             if (GitInstaller.IsLocalAheadOfTrackingBranch(clonePath))
                 return ResumeDecision.NotResumable(
                     "it has local commits that are not on its remote branch",
@@ -1217,7 +1247,7 @@ namespace pyRevitLabs.PyRevit {
 
             logger.Warn(
                 "Clone at \"{0}\" does not contain built binaries under bin/*/engines. "
-                + "Run \"dotnet run -- ci\" in the repository root, "
+                + "Run \"dotnet run -- ci\" in its build folder, "
                 + "or install with \"pyrevit clone\" to download pre-built binaries from CI.",
                 clonePath);
         }
