@@ -52,6 +52,7 @@ namespace PyRevitRunner
                 var scriptDirectory = Path.GetDirectoryName(ScriptSourceFile);
                 if (!string.IsNullOrEmpty(scriptDirectory))
                     ModuleSearchPaths.Add(scriptDirectory);
+                AddRunnerAssemblyPaths(ModuleSearchPaths);
 
                 EnsureLogFile(LogFile);
                 SeedEnvDictionary(Application);
@@ -150,6 +151,16 @@ namespace PyRevitRunner
                 if (!string.IsNullOrWhiteSpace(searchPath))
                     searchPaths.Add(searchPath);
             }
+        }
+
+        /// <summary>
+        /// Adds the folders the runner loads its assemblies from. .NET Framework does not bind a name to an
+        /// assembly loaded with <c>LoadFrom</c>, so <c>clr.AddReference</c> by name finds it through these.
+        /// </summary>
+        private static void AddRunnerAssemblyPaths(List<string> searchPaths)
+        {
+            searchPaths.Add(PyRevitRunnerApplication.CommonPath);
+            searchPaths.Add(PyRevitRunnerApplication.LoaderPath);
         }
 
         private static ScriptData BuildScriptData(string scriptPath)
@@ -266,17 +277,23 @@ namespace PyRevitRunner
             if (!string.IsNullOrEmpty(revitVersion))
                 int.TryParse(revitVersion, out revitYear);
 
-            PyRevitAttachment attachment = null;
-            if (revitYear != 0)
-                attachment = PyRevitAttachments.GetAttached(revitYear);
+            var runnerPath = typeof(PyRevitRunnerCommand).Assembly.Location;
+            var clone = PyRevitClones.FindContaining(runnerPath);
+            var engine = clone != null ? PyRevitEngines.FindContaining(clone, runnerPath) : null;
+            if (clone == null && revitYear != 0)
+            {
+                var attachment = PyRevitAttachments.GetAttached(revitYear);
+                clone = attachment?.Clone;
+                engine = attachment?.Engine;
+            }
 
-            var cloneName = attachment?.Clone?.Name ?? "Unknown";
-            var pyRevitVersion = attachment?.Clone == null
+            var cloneName = clone?.Name ?? "Unknown";
+            var pyRevitVersion = clone == null
                 ? "Unknown"
                 : PyRevitClone.GetDeployedVersion(
-                    attachment.Clone.ClonePath,
-                    attachment.Engine?.IsNetCore);
-            var ipyVersion = attachment?.Engine != null ? attachment.Engine.Version.Version.ToString() : "0";
+                    clone.ClonePath,
+                    engine?.IsNetCore);
+            var ipyVersion = engine != null ? engine.Version.Version.ToString() : "0";
             var cpyVersion = PyRevitConfigs.GetCpythonEngineVersion().ToString();
 
             if (!envData.Contains(EnvDictionaryKeys.SessionUUID)
@@ -300,7 +317,7 @@ namespace PyRevitRunner
 
             envData[EnvDictionaryKeys.AutoUpdating] = PyRevitConfigs.GetAutoUpdate();
             envData[EnvDictionaryKeys.OutputStyleSheet] =
-                ResolveOutputStyleSheet(PyRevitConfigs.GetOutputStyleSheet(), attachment?.Clone?.ClonePath);
+                ResolveOutputStyleSheet(PyRevitConfigs.GetOutputStyleSheet(), clone?.ClonePath);
 
             if (!envData.Contains(EnvDictionaryKeys.Hooks))
                 envData[EnvDictionaryKeys.Hooks] = new Dictionary<string, Dictionary<string, string>>();

@@ -71,9 +71,7 @@ exceptions = _Exceptions()
 
 
 def _urlencode(params):
-    """
-    IronPython / CPython compatible urlencode helper.
-    """
+    """IronPython / CPython compatible urlencode helper."""
     if not params:
         return ""
 
@@ -112,13 +110,17 @@ def _apply_params(url, params):
 
 
 def _get_exception_message(ex):
-    try:
-        if ex.InnerException:
-            return "{} | Inner: {}".format(ex, ex.InnerException)
-    except Exception:
-        pass
+    """Return ``ex`` without a .NET stack trace.
 
-    return str(ex)
+    Important:
+        ``pyrevit.coreutils`` must be imported here, not at module level.
+        ``pyrevit.compat`` imports this module while ``pyrevit`` is still
+        loading on IronPython, and ``pyrevit.coreutils`` needs ``HOST_APP``
+        from the half-loaded package.
+    """
+    from pyrevit.coreutils import get_exception_message
+
+    return get_exception_message(ex)
 
 
 class Response(object):
@@ -223,8 +225,7 @@ class Response(object):
             raise RequestException("HTTP {} {}".format(self.status_code, self.reason))
 
     def iter_lines(self):
-        """
-        Minimal implementation for requests.Response.iter_lines().
+        """Minimal implementation for requests.Response.iter_lines().
 
         Intended for SSE-style responses:
 
@@ -234,7 +235,6 @@ class Response(object):
         Returns strings in IronPython/.NET rather than bytes.
         Your existing code already handles both.
         """
-
         try:
             if not self._response or not self._response.Content:
                 return
@@ -298,7 +298,7 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating request: {}".format(_get_exception_message(ex))
+            "Failed creating request: %s" % _get_exception_message(ex)
         )
 
     if headers:
@@ -331,10 +331,13 @@ def _create_request(method, url, headers=None, data=None, json_data=None):
 
     except Exception as ex:
         raise RequestException(
-            "Failed creating content: {}".format(_get_exception_message(ex))
+            "Failed creating content: %s" % _get_exception_message(ex)
         )
 
     return request
+
+
+# fmt: off
 
 
 def request(
@@ -348,7 +351,7 @@ def request(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     if verify is False:
@@ -385,7 +388,7 @@ def request(
 
         except Exception as ex:
             raise RequestException(
-                "HTTP request failed: {}".format(_get_exception_message(ex))
+                "HTTP request failed: %s" % _get_exception_message(ex)
             )
 
         finally:
@@ -413,7 +416,7 @@ def request(
         import traceback
 
         raise RequestException(
-            "{}\n\n{}".format(_get_exception_message(ex), traceback.format_exc())
+            "%s\n\n%s" % (_get_exception_message(ex), traceback.format_exc())
         )
 
     finally:
@@ -434,7 +437,7 @@ def get(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -446,7 +449,7 @@ def get(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
 
 
@@ -460,7 +463,7 @@ def post(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -474,7 +477,7 @@ def post(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
 
 
@@ -488,7 +491,7 @@ def put(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -502,7 +505,7 @@ def put(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
 
 
@@ -516,7 +519,7 @@ def patch(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -530,7 +533,7 @@ def patch(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
 
 
@@ -541,7 +544,7 @@ def delete(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -552,7 +555,7 @@ def delete(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
 
 
@@ -563,7 +566,7 @@ def head(
     timeout=None,
     verify=None,
     allow_redirects=True,
-    **kwargs
+    **kwargs  # fmt: skip
 ):
 
     return request(
@@ -574,5 +577,6 @@ def head(
         timeout=timeout,
         verify=verify,
         allow_redirects=allow_redirects,
-        **kwargs
+        **kwargs  # fmt: skip
     )
+# fmt: on

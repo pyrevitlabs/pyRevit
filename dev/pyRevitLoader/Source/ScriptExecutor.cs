@@ -167,6 +167,7 @@ namespace PyRevitLoader
             }
 
             var engine = IronPython.Hosting.Python.CreateEngine(flags);
+            RecursionLimitGuard.Install(engine);
 
             return engine;
         }

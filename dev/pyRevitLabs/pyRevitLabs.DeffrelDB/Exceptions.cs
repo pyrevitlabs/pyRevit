@@ -13,6 +13,33 @@ namespace pyRevitLabs.DeffrelDB {
         public DeffrelDBException(string message, Exception innerException) : base(message, innerException) { }
     }
 
+    /// <summary>
+    /// Thrown when the data file could not be read within the I/O timeout, for example while a sync
+    /// client holds it. The last file error, when there is one, is the inner exception.
+    /// Derives from <see cref="TimeoutException"/> so existing handlers keep working.
+    /// </summary>
+    public class ReadTimeoutException : TimeoutException {
+        public ReadTimeoutException() { }
+
+        public ReadTimeoutException(string message) : base(message) { }
+
+        public ReadTimeoutException(string message, Exception innerException) : base(message, innerException) { }
+    }
+
+    /// <summary>
+    /// Thrown when waiting for another writer's database lock to be released exceeds the I/O timeout.
+    /// Failing to delete the caller's own lock after a write is not this exception: the data
+    /// has already been written, so that failure stays a plain <see cref="TimeoutException"/>.
+    /// Derives from <see cref="TimeoutException"/> so existing handlers keep working.
+    /// </summary>
+    public class LockWaitTimeoutException : TimeoutException {
+        public LockWaitTimeoutException() { }
+
+        public LockWaitTimeoutException(string message) : base(message) { }
+
+        public LockWaitTimeoutException(string message, Exception innerException) : base(message, innerException) { }
+    }
+
     public class AccessRestrictedException : DeffrelDBException {
         public AccessRestrictedException() { }
 

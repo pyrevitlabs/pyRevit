@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_title">패밀리 구성 파일 저장</sys:String>
+    <sys:String x:Key="select_title">내보낼 매개변수 선택</sys:String>
+    <sys:String x:Key="select_button">내보내기</sys:String>
+    <sys:String x:Key="ask_types">패밀리 유형도 함께 내보내시겠습니까?</sys:String>
+    <sys:String x:Key="ask_defaults">현재 매개변수 값을 기본값으로 포함하시겠습니까? 포함하지 않으면 매개변수에 값이 없으며, 가져올 때 Revit이 기본값을 지정합니다.</sys:String>
+    <sys:String x:Key="duplicate_guid">같은 GUID를 가진 매개변수가 이미 있습니다.</sys:String>
+    <sys:String x:Key="duplicate_guid_detail">매개변수 {}은(는) 무시됩니다.</sys:String>
+    <sys:String x:Key="summary">내보낸 매개변수: **{0}**개(공유 {1}개). 값: {2}. 파일: {3}</sys:String>
+    <sys:String x:Key="summary_types">모든 패밀리 유형({}개)</sys:String>
+    <sys:String x:Key="summary_defaults">현재 값을 기본값으로</sys:String>
+    <sys:String x:Key="summary_no_values">없음</sys:String>
+</ResourceDictionary>

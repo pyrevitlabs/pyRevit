@@ -1,9 +1,9 @@
 """Wrapper for YamlDotNet."""
 
 from collections import OrderedDict
-import codecs
+import io
 
-from pyrevit.framework import StringReader, KeyValuePair
+from pyrevit.framework import StringReader, KeyValuePair, List, Dictionary, System
 from pyrevit.labs import libyaml
 from pyrevit.compat import PY3, PY2
 
@@ -30,6 +30,28 @@ def _convert_yamldotnet_to_dict(ynode, level=0):
         return v
     elif isinstance(ynode, libyaml.RepresentationModel.YamlScalarNode):
         return ynode.Value
+
+
+def _convert_to_dotnet(value):
+    """Convert Python dicts, lists and ints into .NET values YamlDotNet can serialize.
+
+    IronPython hands its dicts to .NET without their key order, an `OrderedDict`
+    included. CPython hands over a dict as a Python object, and an int as a reference
+    to one, as a key or as a value.
+    """
+    if isinstance(value, dict):
+        mapping = Dictionary[System.Object, System.Object]()
+        for key, item in value.items():
+            mapping[_convert_to_dotnet(key)] = _convert_to_dotnet(item)
+        return mapping
+    if isinstance(value, (list, tuple)):
+        sequence = List[System.Object]()
+        for item in value:
+            sequence.Add(_convert_to_dotnet(item))
+        return sequence
+    if isinstance(value, int) and not isinstance(value, bool):
+        return System.Int64(value)
+    return value
 
 
 def load(yaml_file):
@@ -72,11 +94,13 @@ def load_as_dict(yaml_file):
 def dump_dict(dict_object, yaml_file):
     """Save YamlDotNet object to Yaml file.
 
+    Mappings are written in the key order of the dict.
+
     Args:
         dict_object (dict): dict object to be serialized into yaml
         yaml_file (str): file path to yaml file
     """
     ybuilder = libyaml.Serialization.SerializerBuilder().Build()
-    serialized_yaml = ybuilder.Serialize(dict_object)
-    with codecs.open(yaml_file, "w", "utf-8") as yamlfile:
+    serialized_yaml = ybuilder.Serialize(_convert_to_dotnet(dict_object))
+    with io.open(yaml_file, "w", encoding="utf-8", newline="") as yamlfile:
         yamlfile.write(serialized_yaml.replace("\r\n", "\n"))

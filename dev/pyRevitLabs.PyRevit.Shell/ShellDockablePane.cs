@@ -85,6 +85,7 @@ namespace PyRevitLabs.PyRevit.Shell {
         readonly DockablePaneId _paneId;
         readonly IList<string> _searchPaths;
         bool _useEditor;
+        bool _built;
         readonly Grid _contentHost;
 
         internal ShellDockablePane(
@@ -113,7 +114,7 @@ namespace PyRevitLabs.PyRevit.Shell {
             if (_useEditor == useEditor)
                 return;
 
-            if (_contentHost.Children.Count != 0)
+            if (_built)
                 throw new InvalidOperationException(
                     "The docked Python Shell is already initialized in "
                     + (_useEditor ? "Docked Editor" : "Docked")
@@ -135,6 +136,7 @@ namespace PyRevitLabs.PyRevit.Shell {
             }
 
             _uiapp.Idling -= BuildOnIdling;
+            _built = true;
             try {
                 var shell = _useEditor
                     ? ShellLauncher.CreateConfiguredEditor(_uiapp, _searchPaths)

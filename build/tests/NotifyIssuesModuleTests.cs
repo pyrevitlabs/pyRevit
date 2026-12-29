@@ -1,6 +1,7 @@
 using Build.Helpers;
 using Build.Modules;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Octokit;
 using System.Net;
 
 namespace Build.Tests;
@@ -10,6 +11,8 @@ namespace Build.Tests;
 [TestCategory("Unit")]
 public sealed class NotifyIssuesModuleTests
 {
+    private static readonly string AnnouncementBody = NotifyIssuesModule.WipCommentPrefix + " for [new](https://example.test)";
+
     [TestMethod]
     public void ParseTickets_extracts_single_issue_from_commit_subject()
     {
@@ -143,5 +146,167 @@ public sealed class NotifyIssuesModuleTests
                 File.Delete(path);
             }
         }
+    }
+
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4115: a deleted WIP comment is replaced by a fresh one.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    public async Task NotifyTicketsAsync_posts_a_fresh_comment_when_the_previous_wip_comment_was_deleted()
+    {
+        var issues = new FakeIssueComments { UpdateFails = HttpStatusCode.NotFound };
+        issues.Existing[7] = WipComment(100, "old body");
+
+        var outcome = await RunAsync(issues, "7");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 1, Updated: 0, Skipped: 0, Failed: 0, StoppedEarly: false), outcome);
+        Assert.AreEqual(1, issues.Updates);
+        CollectionAssert.AreEqual(new[] { 7 }, issues.Created);
+    }
+
+    [TestMethod]
+    public async Task NotifyTicketsAsync_updates_the_previous_wip_comment_in_place()
+    {
+        var issues = new FakeIssueComments();
+        issues.Existing[7] = WipComment(100, "old body");
+
+        var outcome = await RunAsync(issues, "7");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 0, Updated: 1, Skipped: 0, Failed: 0, StoppedEarly: false), outcome);
+        Assert.AreEqual(1, issues.Updates);
+        Assert.AreEqual(0, issues.Created.Count);
+    }
+
+    [TestMethod]
+    [DataRow(HttpStatusCode.NotFound)]
+    [DataRow(HttpStatusCode.Gone)]
+    public async Task NotifyTicketsAsync_skips_an_issue_that_no_longer_exists(HttpStatusCode status)
+    {
+        var issues = new FakeIssueComments { CreateFails = status };
+
+        var outcome = await RunAsync(issues, "7");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 0, Updated: 0, Skipped: 1, Failed: 0, StoppedEarly: false), outcome);
+    }
+
+    [TestMethod]
+    public async Task NotifyTicketsAsync_skips_an_issue_that_is_gone_when_the_update_is_refused_too()
+    {
+        var issues = new FakeIssueComments { UpdateFails = HttpStatusCode.NotFound, CreateFails = HttpStatusCode.NotFound };
+        issues.Existing[7] = WipComment(100, "old body");
+
+        var outcome = await RunAsync(issues, "7");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 0, Updated: 0, Skipped: 1, Failed: 0, StoppedEarly: false), outcome);
+    }
+
+    [TestMethod]
+    public async Task NotifyTicketsAsync_leaves_an_up_to_date_wip_comment_alone()
+    {
+        var issues = new FakeIssueComments();
+        issues.Existing[7] = WipComment(100, AnnouncementBody[(NotifyIssuesModule.WipCommentPrefix.Length + 1)..]);
+
+        var outcome = await RunAsync(issues, "7");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 0, Updated: 1, Skipped: 0, Failed: 0, StoppedEarly: false), outcome);
+        Assert.AreEqual(0, issues.Updates);
+        Assert.AreEqual(0, issues.Created.Count);
+    }
+
+    [TestMethod]
+    public async Task NotifyTicketsAsync_stops_at_the_first_forbidden_response()
+    {
+        var issues = new FakeIssueComments { CreateFails = HttpStatusCode.Forbidden };
+
+        var outcome = await RunAsync(issues, "7", "8");
+
+        Assert.AreEqual(new NotifyIssuesModule.NotifyOutcome(Posted: 0, Updated: 0, Skipped: 0, Failed: 0, StoppedEarly: true), outcome);
+        Assert.AreEqual(0, issues.Created.Count);
+    }
+
+    private static IssueComment WipComment(int id, string body) =>
+        new(
+            id,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            NotifyIssuesModule.WipCommentPrefix + " " + body,
+            DateTimeOffset.UtcNow,
+            null,
+            NotifierUser(),
+            null,
+            AuthorAssociation.None);
+
+    private static User NotifierUser() =>
+        new(
+            string.Empty, string.Empty, string.Empty, 0, string.Empty, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow,
+            0, string.Empty, 0, 0, null, string.Empty, 0, 1, string.Empty, NotifyIssuesModule.NotifierLogin, string.Empty,
+            string.Empty, 0, null, 0, 0, 0, string.Empty, null, false, null, null);
+
+    private static Task<NotifyIssuesModule.NotifyOutcome> RunAsync(FakeIssueComments issues, params string[] tickets) =>
+        NotifyIssuesModule.NotifyTicketsAsync(
+            issues,
+            "owner",
+            "repo",
+            tickets,
+            AnnouncementBody,
+            isRelease: false,
+            TimeSpan.Zero,
+            _ => { },
+            CancellationToken.None);
+
+    private sealed class FakeIssueComments : IIssueCommentsClient
+    {
+        public Dictionary<int, IssueComment> Existing { get; } = new();
+        public HttpStatusCode? UpdateFails { get; init; }
+        public HttpStatusCode? CreateFails { get; init; }
+        public int Updates { get; private set; }
+        public List<int> Created { get; } = new();
+
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(string owner, string name, long number, ApiOptions options) =>
+            Task.FromResult<IReadOnlyList<IssueComment>>(
+                Existing.TryGetValue((int)number, out var comment) ? new[] { comment } : Array.Empty<IssueComment>());
+
+        public Task<IssueComment> Update(string owner, string name, long id, string newText)
+        {
+            Updates++;
+            return UpdateFails is { } status
+                ? Task.FromException<IssueComment>(new ApiException("update failed", status))
+                : Task.FromResult<IssueComment>(null!);
+        }
+
+        public Task<IssueComment> Create(string owner, string name, long number, string newComment)
+        {
+            if (CreateFails is { } status)
+            {
+                return Task.FromException<IssueComment>(new ApiException("create failed", status));
+            }
+
+            Created.Add((int)number);
+            return Task.FromResult<IssueComment>(null!);
+        }
+
+        public Task<IssueComment> Get(string owner, string name, long id) => throw new NotImplementedException();
+        public Task<IssueComment> Get(long repositoryId, long id) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(string owner, string name) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(long repositoryId) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(string owner, string name, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(long repositoryId, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(string owner, string name, IssueCommentRequest request) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(long repositoryId, IssueCommentRequest request) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(string owner, string name, IssueCommentRequest request, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForRepository(long repositoryId, IssueCommentRequest request, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(string owner, string name, long number) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(long repositoryId, long number) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(long repositoryId, long number, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(string owner, string name, long number, IssueCommentRequest request) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(long repositoryId, long number, IssueCommentRequest request) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(string owner, string name, long number, IssueCommentRequest request, ApiOptions options) => throw new NotImplementedException();
+        public Task<IReadOnlyList<IssueComment>> GetAllForIssue(long repositoryId, long number, IssueCommentRequest request, ApiOptions options) => throw new NotImplementedException();
+        public Task<IssueComment> Create(long repositoryId, long number, string newComment) => throw new NotImplementedException();
+        public Task<IssueComment> Update(long repositoryId, long id, string newText) => throw new NotImplementedException();
+        public Task Delete(string owner, string name, long id) => throw new NotImplementedException();
+        public Task Delete(long repositoryId, long id) => throw new NotImplementedException();
     }
 }

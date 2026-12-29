@@ -1,7 +1,33 @@
 """Utility functions to support forms module."""
 
-from pyrevit import framework
-from pyrevit.framework import wpf, Controls, Imaging, Uri, UriKind
+from pyrevit.framework import Controls, Imaging, Uri, UriKind
+from . import _backend
+
+
+def refuse_in_agent_run(action):
+    """Raise when an agent run would open a window that waits for a user.
+
+    Args:
+        action (str): what the script tried, for the error message.
+
+    Raises:
+        AgentGuardError: during an agent run.
+
+    Note:
+        Does nothing when ``pyrevit.agent`` is not installed, as in a test
+        host that stages only ``pyrevit.forms``.
+    """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return
+
+    agent.refuse_during_run(
+        action,
+        "It waits for a user, which an agent run cannot provide. Do not use "
+        "pyrevit.forms in an agent run: take the value from inputs or return "
+        "it in result.",
+    )
 
 
 def bitmap_from_file(bitmap_file):
@@ -36,7 +62,7 @@ def load_component(xaml_file, comp_type):
     Returns:
         (System.Windows.Controls): loaded WPF control
     """
-    return wpf.LoadComponent(comp_type, xaml_file)
+    return _backend.load_component(comp_type, xaml_file)
 
 
 def load_ctrl_template(xaml_file):

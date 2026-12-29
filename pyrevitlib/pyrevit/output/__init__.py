@@ -14,11 +14,13 @@ Examples:
 
 import functools
 import json
+import logging
 import os.path as op
+import weakref
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DB
 from pyrevit import framework
-from pyrevit.compat import IRONPY, PY3, safe_strtype
+from pyrevit.compat import PY3, safe_strtype
 from pyrevit.coreutils import envvars
 from pyrevit.coreutils import charts
 from pyrevit.coreutils.logger import get_logger
@@ -95,6 +97,118 @@ def _command_runtime_output():
     if out is None:
         out = ScriptOutput.GetDefault()
     return out
+
+
+def _log_without_reopening(log, message, *args):
+    """Call ``log`` unless the record would show an output window that is hidden.
+
+    Loggers write to the output of the running command, and writing to a window
+    that is open but hidden shows it. A tool can hide its window when the user
+    closes it, so such a record goes to the runtime log file only, at debug
+    level, and is skipped when debug records are visible as well.
+
+    Args:
+        log (callable): bound logger method, e.g. ``mlogger.warning``.
+        message (str): message with ``%``-style placeholders.
+        *args (object): values for the placeholders.
+    """
+    target = _command_runtime_output()
+    if target.IsWindowReady:
+        window = target.window
+        if window is None or not window.IsVisible:
+            if not mlogger.is_enabled_for(logging.DEBUG):
+                mlogger.debug(message, *args)
+            return
+    log(message, *args)
+
+
+class _PageMessages(object):
+    """The handlers for the page messages of one output window.
+
+    All wrappers on a window share one, so a handler that was registered through
+    two of them runs once per message. It exists from the first handler until the
+    last one is removed or the window closes, and then lets go of the window and
+    the handlers.
+
+    Important:
+        Only the window's events keep it alive. A strong reference here would
+        keep a window that was never shown, since that never raises ``Closed``.
+    """
+
+    _open = weakref.WeakValueDictionary()
+
+    def __init__(self, window):
+        self._window = window
+        self._window_id = window.OutputUniqueId
+        self._handlers = []
+        self._on_message = self._dispatch
+        self._on_closed = self._forget
+        window.WebMessageReceived += self._on_message
+        window.Closed += self._on_closed
+        self._open[self._window_id] = self
+
+    @classmethod
+    def of(cls, window):
+        """Return the messages of a window, or None when it has no handlers."""
+        return cls._open.get(window.OutputUniqueId)
+
+    def add(self, handler, channel):
+        if (handler, channel) not in self._handlers:
+            self._handlers.append((handler, channel))
+
+    def remove(self, handler):
+        self._handlers = [entry for entry in self._handlers if entry[0] != handler]
+        if not self._handlers:
+            self._forget()
+
+    def _forget(self, *_args):
+        self._window.WebMessageReceived -= self._on_message
+        self._window.Closed -= self._on_closed
+        self._open.pop(self._window_id, None)
+        self._handlers = []
+        self._window = None
+
+    def _dispatch(self, sender, args):
+        """Decode one page message and schedule its handlers in API context.
+
+        Each handler gets its own copy, since one may edit its message. A handler
+        that cannot be scheduled is logged and does not keep the others from
+        being scheduled.
+
+        Note:
+            ``execute_in_revit_context`` reports a rejected callback as an
+            error itself, so a False return only adds the handler's name at
+            debug level.
+        """
+        from pyrevit.revit import events
+
+        text = args.Json
+        try:
+            message = json.loads(text)
+        except ValueError:
+            mlogger.debug("Ignoring output page message that is not valid JSON")
+            return
+        message_channel = message.get("channel") if isinstance(message, dict) else None
+        wanted = []
+        for handler, channel in self._handlers:
+            if channel in (None, message_channel) and handler not in wanted:
+                wanted.append(handler)
+        for handler in wanted:
+            name = getattr(handler, "__name__", handler)
+            try:
+                scheduled = events.execute_in_revit_context(handler, json.loads(text))
+            except Exception as ex:
+                _log_without_reopening(
+                    mlogger.error,
+                    "Output message handler '%s' was not scheduled: %s",
+                    name,
+                    coreutils.get_exception_message(ex),
+                )
+                continue
+            if not scheduled:
+                _log_without_reopening(
+                    mlogger.debug, "Output message handler '%s' was not scheduled", name
+                )
 
 
 class PyRevitOutputWindow(object):
@@ -208,7 +322,15 @@ class PyRevitOutputWindow(object):
 
     @property
     def is_closed_by_user(self):
-        """Whether the window has been closed by the user."""
+        """Whether a window of this output has been closed.
+
+        Stays True after a later write opens a new window.
+
+        Note:
+            A script holds Revit's UI thread, so a click on the close button
+            takes effect only while window messages are processed, for example
+            in a `forms.ProgressBar` update.
+        """
         return self._runtime_output().is_closed_by_user
 
     @property
@@ -243,7 +365,7 @@ class PyRevitOutputWindow(object):
         Args:
             element_tag (str): html tag of the element e.g. 'div'
             element_contents (str): html code of the element contents
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -263,7 +385,7 @@ class PyRevitOutputWindow(object):
         Args:
             element_tag (str): html tag of the element e.g. 'div'
             element_contents (str): html code of the element contents
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -280,9 +402,15 @@ class PyRevitOutputWindow(object):
     def inject_script(self, script_code, attribs=None, body=False):
         """Inject script tag into current head (or body) of the output window.
 
+        Note:
+            A script and a :func:`post_message` right after it are not ordered:
+            the page can receive the message before the script has run. Build
+            what the message needs in the page's own message handler, or let the
+            script post a message when it is done and answer that.
+
         Args:
             script_code (str): javascript code
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
             body (bool, optional): injects script into body instead of head
 
         Examples:
@@ -299,7 +427,7 @@ class PyRevitOutputWindow(object):
 
         Args:
             style_code (str): css styling code
-            attribs (:obj:`dict`): dictionary of attribute names and value
+            attribs (dict): dictionary of attribute names and value
 
         Examples:
             ```python
@@ -354,6 +482,31 @@ class PyRevitOutputWindow(object):
         """int: Return current window height."""
         return self._runtime_output().get_height()
 
+    def scroll_to_top(self):
+        """Scroll the output window to its first line.
+
+        By default the window follows the end of the output while a script
+        prints. Call this after the last print to show the beginning of long
+        output instead. Everything printed so far is rendered before the scroll
+        happens.
+
+        Note:
+            Output printed after this call keeps the window at the top, unless
+            the page is short enough that the top is within 50 pixels of the
+            bottom, where the window still follows new prints. Output printed
+            while the window is frozen stays hidden until ``unfreeze()``, so
+            unfreeze before scrolling.
+
+        Examples:
+            ```python
+            output = pyrevit.output.get_output()
+            for line in report_lines:
+                output.print_md(line)
+            output.scroll_to_top()
+            ```
+        """
+        return self._runtime_output().scroll_to_top()
+
     def close(self):
         """Close the window."""
         return self._runtime_output().close()
@@ -383,11 +536,21 @@ class PyRevitOutputWindow(object):
         return self._runtime_output().unlock_size()
 
     def freeze(self):
-        """Freeze output content update."""
+        """Buffer new output until unfreeze while leaving visible content live.
+
+        The progress bar, elements injected into the page, and their listeners
+        stay in place. Printed output is held until :meth:`unfreeze`.
+        """
         return self._runtime_output().freeze()
 
     def unfreeze(self):
-        """Unfreeze output content update."""
+        """Append buffered output while preserving visible content and scroll position.
+
+        Output still sitting in the print stream is flushed into the release, so
+        a fast report is included instead of arriving afterwards and scrolling
+        the window. Content injected during the freeze stays, and it appears
+        before the released output.
+        """
         return self._runtime_output().unfreeze()
 
     def save_contents(self, dest_file):
@@ -431,7 +594,7 @@ class PyRevitOutputWindow(object):
             return False
         return runtime_output.window.SupportsWebMessages
 
-    def on_message(self, handler):
+    def on_message(self, handler, channel=None):
         """Register a handler for messages the output page posts to Python.
 
         The page sends with ``window.chrome.webview.postMessage(value)``. The
@@ -439,17 +602,23 @@ class PyRevitOutputWindow(object):
         and runs in Revit API context through
         :func:`pyrevit.revit.events.execute_in_revit_context`, one call per
         message in arrival order. Return values are ignored; answer with
-        :func:`post_message`. Handlers are released when the window closes.
+        :func:`post_message`. Handlers belong to the window and are released
+        when it closes. Registering one again for the same ``channel``, also
+        through another wrapper, has no effect. For another channel it adds that
+        one, and each message still calls the handler once.
 
         Warning:
-            ``execute_in_revit_context`` is IronPython-only. Under CPython
-            handlers run directly on the UI thread, outside Revit API
-            context, so they can update the page but cannot read or modify
-            the model.
+            A message is untrusted input to a handler that can modify the
+            model. Any script in the output window's document can post one,
+            including script that got there through unescaped text printed by
+            this or an earlier command. Escape model data before printing it
+            as HTML or Markdown, and validate each message before acting on it.
 
         Args:
             handler (function): ``handler(message)``; a plain function or
                 method, as required by ``execute_in_revit_context``
+            channel (str): only call the handler for posted objects whose
+                ``channel`` has this value, instead of for every message
 
         Returns:
             (bool): False when the window cannot receive messages; see
@@ -476,25 +645,24 @@ class PyRevitOutputWindow(object):
             ```
         """
         if not self.supports_messages:
+            _log_without_reopening(
+                mlogger.debug,
+                "Output window cannot receive messages; handler '%s' was not registered",
+                getattr(handler, "__name__", handler),
+            )
             return False
         window = self._runtime_output().window
-        if self.__dict__.get("_message_window") != window:
-            self._message_handlers = []
-            subscription = self.__dict__.setdefault(
-                "_message_subscription", self._dispatch_message
-            )
-            window.WebMessageReceived += subscription
-            self._message_window = window
-        handlers = self._message_handlers
-        if handler not in handlers:
-            handlers.append(handler)
+        messages = _PageMessages.of(window) or _PageMessages(window)
+        messages.add(handler, channel)
         return True
 
     def off_message(self, handler):
-        """Unregister a handler added with :func:`on_message`."""
-        handlers = self.__dict__.get("_message_handlers", [])
-        if handler in handlers:
-            handlers.remove(handler)
+        """Unregister a handler, for every channel and on any wrapper."""
+        if not self._runtime_output().IsWindowReady:
+            return
+        messages = _PageMessages.of(self._runtime_output().window)
+        if messages:
+            messages.remove(handler)
 
     def post_message(self, data):
         """Send a JSON-serializable value to the page.
@@ -509,33 +677,21 @@ class PyRevitOutputWindow(object):
                 Cyrillic and Latin-1 strings.
 
         Returns:
-            (bool): False when the window is closed or cannot deliver messages,
-            including while the page is loading or navigating (e.g. right
-            after :func:`open_page`).
+            (bool): True when the message was accepted for delivery, which does
+            not mean the page received it: off the UI thread it is only queued,
+            and while the page navigates itself it is held, then dropped if
+            another page replaces this one.
+            False when the window is closed or cannot accept messages,
+            including while pyRevit loads a page (e.g. right after
+            :func:`open_page`).
         """
+        return self._post_json(json.dumps(data, ensure_ascii=False))
+
+    def _post_json(self, text):
+        """Send pre-encoded JSON to the page; returns as :func:`post_message`."""
         if not self._runtime_output().IsWindowReady:
             return False
-        return self._runtime_output().window.PostWebMessage(
-            json.dumps(data, ensure_ascii=False)
-        )
-
-    def _dispatch_message(self, sender, args):
-        """Decode one page message and schedule every handler in API context."""
-        from pyrevit.revit import events
-
-        try:
-            message = json.loads(args.Json)
-        except ValueError:
-            mlogger.debug("Ignoring output page message that is not valid JSON")
-            return
-        for handler in list(self.__dict__.get("_message_handlers", [])):
-            if IRONPY:
-                events.execute_in_revit_context(handler, message)
-                continue
-            try:
-                handler(message)
-            except Exception as ex:
-                mlogger.error("Output message handler failed: {}".format(ex))
+        return self._runtime_output().window.PostWebMessage(text)
 
     def update_progress(self, cur_value, max_value):
         """Activate and update the output window progress bar.
@@ -677,7 +833,7 @@ class PyRevitOutputWindow(object):
         title="",
         last_line_style="",
         **kwargs
-    ):
+    ):  # fmt: skip
         """Print provided data in a HTML table in output window.
 
         The same window can output several tables, each with their own
@@ -896,5 +1052,18 @@ def get_output():
 
     Retain the returned wrapper when it will be used by a deferred or modeless
     callback after the current command returns.
+
+    During an agent run it returns ``pyrevit.agent._output.RunOutput``
+    instead: printing writes plain text to ``sys.stdout``, window controls do
+    nothing, and no other attribute reaches the real output window.
     """
+    try:
+        from pyrevit import agent
+    except ImportError:
+        return PyRevitOutputWindow()
+
+    if agent.run_active():
+        from pyrevit.agent._output import RunOutput
+
+        return RunOutput()
     return PyRevitOutputWindow()

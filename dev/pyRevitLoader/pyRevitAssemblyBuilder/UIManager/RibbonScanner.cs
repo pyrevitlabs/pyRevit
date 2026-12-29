@@ -19,6 +19,10 @@ namespace pyRevitAssemblyBuilder.UIManager
     /// 2. During session load, elements are marked as "touched" when created/updated
     /// 3. After loading, untouched elements are deactivated (hidden)
     /// </summary>
+    /// <remarks>
+    /// Invariant: only panels in <see cref="PyRevitPanels"/> are scanned or changed. A pyRevit tab can
+    /// also hold panels of Revit or of another add-in.
+    /// </remarks>
     public class RibbonScanner : IUIRibbonScanner
     {
         private readonly ILogger _logger;
@@ -112,7 +116,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                         foreach (var panelObj in tab.Panels)
                         {
                             var panel = panelObj as RibbonPanel;
-                            if (panel == null) continue;
+                            if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                             var panelName = RibbonPanelNaming.GetStableName(panel);
                             if (string.IsNullOrEmpty(panelName))
@@ -223,31 +227,45 @@ namespace pyRevitAssemblyBuilder.UIManager
             return count;
         }
 
+        private static string GetButtonIdentifier(RibbonItem item)
+        {
+            return GetButtonIdentifier(item.Id, item is RibbonCheckBox, item.AutomationName);
+        }
+
         /// <summary>
         /// Gets the identifier for a ribbon item used for tracking.
         /// Extracts the button's internal name from the Id property.
         /// </summary>
-        private static string GetButtonIdentifier(RibbonItem item)
+        /// <param name="automationName">The item's AutomationName, used when it has no id.</param>
+        /// <remarks>
+        /// Invariant: a checkbox is tracked by its full id, which is what <see cref="UIManagerService"/>
+        /// marks for checkboxes. Revit keeps button names unique within a panel, but a standalone
+        /// checkbox and a stacked one can share a name there, so their last id segments collide.
+        /// Important: keep this overload free of AdWindows types, so it is tested without Revit.
+        /// </remarks>
+        internal static string GetButtonIdentifier(string? id, bool isCheckBox, string? automationName)
         {
             // The Id property contains the control ID in format like:
             // "CustomCtrl_%CustomCtrl_%Add-Ins%TabName%ButtonName" or just "ButtonName"
             // We need to extract the last segment which is the button's DisplayName
             // This matches what UIManagerService.MarkElementTouched() uses (DisplayName from folder basename)
 
-            var id = item.Id;
-            if (!string.IsNullOrEmpty(id))
+            if (id == null || id.Length == 0)
             {
-                // Extract the last segment after the last '%' character
-                var lastPercentIndex = id.LastIndexOf('%');
-                if (lastPercentIndex >= 0 && lastPercentIndex < id.Length - 1)
-                {
-                    return id.Substring(lastPercentIndex + 1);
-                }
-                return id; // Return as-is if no '%' found
+                // Fallback to AutomationName if Id is not available
+                return automationName ?? "";
             }
 
-            // Fallback to AutomationName if Id is not available
-            return item.AutomationName ?? "";
+            if (isCheckBox)
+                return id;
+
+            // Extract the last segment after the last '%' character
+            var lastPercentIndex = id.LastIndexOf('%');
+            if (lastPercentIndex >= 0 && lastPercentIndex < id.Length - 1)
+            {
+                return id.Substring(lastPercentIndex + 1);
+            }
+            return id; // Return as-is if no '%' found
         }
 
         /// <summary>
@@ -333,11 +351,8 @@ namespace pyRevitAssemblyBuilder.UIManager
                     // Only process if this is a registered pyRevit tab that wasn't touched
                     if (untouchedElements.Contains(tabKey))
                     {
-                        // Deactivate: set visible=false, enabled=false (matching Python behavior)
-                        DeactivateTab(tab);
-                        hiddenCount++;
-                        _logger.Debug($"Deactivated orphaned tab: {tab.Title}");
-                        continue; // Skip processing panels if tab is hidden
+                        hiddenCount += RemoveTab(tab);
+                        continue;
                     }
 
                     // Process panels in this tab
@@ -346,7 +361,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                         foreach (var panelObj in tab.Panels.ToList())
                         {
                             var panel = panelObj as RibbonPanel;
-                            if (panel == null) continue;
+                            if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                             var panelName = RibbonPanelNaming.GetStableName(panel);
                             var panelKey = BuildKey("panel", panelName, tab.Id);
@@ -435,13 +450,13 @@ namespace pyRevitAssemblyBuilder.UIManager
                     if (tab?.Panels == null) continue;
 
                     // Only process pyRevit tabs (matching Python behavior)
-                    if (!IsPyRevitTabByTag(tab) && !IsPyRevitTab(tab))
+                    if (!IsPyRevitTabByTag(tab))
                         continue;
 
                     foreach (var panelObj in tab.Panels)
                     {
                         var panel = panelObj as RibbonPanel;
-                        if (panel == null) continue;
+                        if (panel == null || !IsPyRevitPanel(panel)) continue;
 
                         // Reset custom backgrounds
                         try
@@ -476,20 +491,34 @@ namespace pyRevitAssemblyBuilder.UIManager
             return $"{elementType}:{parentId}:{elementId}";
         }
 
-        /// <summary>
-        /// Checks if a tab is a pyRevit tab (not native Revit).
-        /// </summary>
-        private bool IsPyRevitTab(RibbonTab tab)
+        private static bool IsPyRevitPanel(RibbonPanel panel)
         {
-            // Check if this tab is in our registry
-            var tabKey = BuildKey("tab", tab.Title ?? tab.Id, null);
-            if (_elementRegistry.ContainsKey(tabKey))
-                return true;
+            return PyRevitPanels.Contains(panel.Source?.Id);
+        }
 
-            // Also check for tabs created by pyRevit based on naming or other heuristics
-            // In Python, pyRevit tabs are identified by having the pyRevit addin ID
-            // For now, we'll rely on the registry
-            return false;
+        /// <summary>
+        /// Hides a tab that pyRevit no longer builds. A tab that also holds panels of Revit or another
+        /// add-in stays, and loses only pyRevit's panels.
+        /// </summary>
+        /// <remarks>
+        /// Important: the tag stays. If the extension comes back, its old panel is used again, and only
+        /// a tagged tab is scanned for buttons it no longer has.
+        /// </remarks>
+        /// <returns>The number of elements it hid.</returns>
+        private int RemoveTab(RibbonTab tab)
+        {
+            var panels = tab.Panels?.OfType<RibbonPanel>().ToList() ?? new List<RibbonPanel>();
+            if (panels.All(IsPyRevitPanel))
+            {
+                DeactivateTab(tab);
+                _logger.Debug($"Deactivated orphaned tab: {tab.Title}");
+                return 1;
+            }
+
+            var ownPanels = panels.Where(IsPyRevitPanel).ToList();
+            ownPanels.ForEach(DeactivatePanel);
+            _logger.Debug($"Deactivated {ownPanels.Count} orphaned panels in shared tab: {tab.Title}");
+            return ownPanels.Count;
         }
 
         /// <summary>

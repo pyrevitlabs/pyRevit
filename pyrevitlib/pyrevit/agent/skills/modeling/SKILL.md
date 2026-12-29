@@ -1,6 +1,6 @@
 ---
 name: modeling
-description: Building and changing model geometry. Covers levels, walls, floors, ceilings, roofs (gable, hip, shed), doors and windows, columns, rooms, re-runnable build stages, and when DirectShape is acceptable. Use it for "model this house", "add walls", "put windows in" and similar tasks.
+description: Use when building or changing model geometry, levels, walls, floors, ceilings, roofs, doors, windows, columns and rooms, e.g. "model this house", "add walls", "put windows in".
 ---
 
 # Modeling
@@ -32,7 +32,7 @@ from pyrevit.revit import units
   ```
 
   Names differ between templates; use the names this returns, never names from memory.
-- **Keep plan data in the workspace.** Put dimensions, wall lines, openings and rooms in a module such as `house_plan.py` in a folder, pass that folder as `workspace` to `run_query` and `run_modify`, and `import house_plan`. It is re-imported fresh on every run. Don't paste the same data into every script.
+- **Keep plan data in the workspace.** Put dimensions, wall lines, openings and rooms in a module such as `house_plan.py` in a folder, pass that folder as `workspace` to `run_query` and `run_modify`, and `import house_plan`. Give workspace modules unique names, because a name a library module has resolves to the library. It is re-imported fresh on every run. Don't paste the same data into every script.
 - **Coordinates are in feet**, with one origin. The create functions accept drawing strings (`"32'-6\""`, `"900mm"`); for your own arithmetic, convert with `units.parse_length`.
 
 ## Build in stages
@@ -52,19 +52,21 @@ Make each stage re-runnable: tag what it makes in Comments, and delete last run'
 from pyrevit.revit.db import delete
 
 STAGE = "agent:walls"
-with revit.Transaction("Stage 2 - walls"):
-    stale = query.get_elements_by_parameter("Comments", STAGE)
+with revit.Transaction("Stage 2 - walls", doc=doc):
+    stale = query.get_elements_by_parameter("Comments", STAGE, doc=doc)
     if stale:
-        delete.delete_elements(stale)
-    walls = create.create_walls(create.rectangle_points(0, 0, 65, 32), "Generic - 8\"", level="Level 1", height=9)
+        delete.delete_elements(stale, doc=doc)
+    walls = create.create_walls(create.rectangle_points(0, 0, 65, 32), "Generic - 8\"", level="Level 1", height=9, doc=doc)
     for wall in walls:
         wall.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS).Set(STAGE)
 result = {"walls": len(walls)}
 ```
 
+Every library call names `doc=doc`. Without it the library works in Revit's active document, which is not always the document the run names; the same goes for the calls in the sections below, such as `query.find_level("Level 1", doc=doc)`.
+
 A failed or rejected stage leaves the earlier ones intact, and each committed stage is one undo entry.
 
-**Check after each stage** with `capture_view(view="3d")`, or `capture_view(view="3d", elements=[...])` to frame part of the model, plus a plan. Read back a number too: a height, an area, a count.
+**Check after each stage** with `capture_view(document=key, view="3d", title="Check the walls")`, or `capture_view(document=key, view="3d", elements=[...], title="Check the roof")` to frame part of the model, plus a plan. Read back a number too: a height, an area, a count.
 
 ## Levels
 
@@ -144,4 +146,4 @@ A failed or rejected stage leaves the earlier ones intact, and each committed st
 - [ ] Each stage's measured numbers match the plan: wall heights, floor and roof areas, element counts.
 - [ ] `failures` in the last runs hold no unexplained warnings or errors.
 - [ ] Roofs are native roofs, and any DirectShape was explained to the user.
-- [ ] `capture_view(view="3d")` and a plan show the model you meant to build.
+- [ ] `capture_view(document=key, view="3d", title="Check the finished model")` and a plan show the model you meant to build.

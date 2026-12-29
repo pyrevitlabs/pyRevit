@@ -3,8 +3,24 @@ from pyrevit import DB
 from pyrevit.compat import get_elementid_value_func, get_elementid_from_value_func
 from pyrevit.coreutils import math
 
+from sectionbox_viewrange import build_view_range, is_ceiling_plan, plane_elevations
+from sectionbox_viewrange_rules import aligned_elevations
+
 get_elementid_value = get_elementid_value_func()
 get_elementid_from_value = get_elementid_from_value_func()
+
+ALIGNMENT_TOLERANCE = 1e-6
+
+
+def format_amount(value):
+    """Format a length amount with up to three decimals, the same on every engine.
+
+    ``str(round(value, 3))`` prints ``2.2970000000000002`` on IronPython 3.4.
+    The value goes through ``float`` because IronPython 2.7 refuses a ``.3f``
+    precision for an ``int``.
+    """
+    text = "{:.3f}".format(float(value)).rstrip("0")
+    return text + "0" if text.endswith(".") else text
 
 
 def is_2d_view(view, only_plan=False):
@@ -98,79 +114,110 @@ def compute_rotation_angle(section_box, view):
     return angle_box - angle_view
 
 
-def align_crop_by_transform(doc, view, section_box):
+def is_quarter_turn(angle, tolerance=ALIGNMENT_TOLERANCE):
+    """Return True if ``angle`` (radians) is a whole number of quarter turns."""
+    remainder = math.fmod(abs(angle), math.pi / 2)
+    return min(remainder, math.pi / 2 - remainder) < tolerance
+
+
+def crop_bounds_of_footprint(crop_transform, world_corners):
+    """Return the ``(min_x, min_y, max_x, max_y)`` of points in a crop's frame."""
+    to_crop = crop_transform.Inverse
+    local = [to_crop.OfPoint(point) for point in world_corners]
+    xs = [point.X for point in local]
+    ys = [point.Y for point in local]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def remove_crop_shape(view):
+    """Remove a custom crop shape so the crop is a plain rectangle again."""
+    crsm = view.GetCropRegionShapeManager()
+    if crsm is not None and crsm.ShapeSet:
+        crsm.RemoveCropRegionShape()
+
+
+def fit_crop_to_footprint(view, section_box):
+    """Set the view's rectangular crop box to the section box footprint.
+
+    The crop keeps its own orientation and Z range. When the crop is not
+    turned by a whole number of quarter turns against the section box, the
+    crop covers the footprint's bounding rectangle in the crop's frame.
     """
-    Align a plan view to a 3D section box by moving and rotating
-    the view's crop element. This rotates plan, so it no longer faces
-    Project North.
+    crop = view.CropBox
+    min_x, min_y, max_x, max_y = crop_bounds_of_footprint(
+        crop.Transform, get_section_box_footprint(section_box)
+    )
+    crop.Min = DB.XYZ(min_x, min_y, crop.Min.Z)
+    crop.Max = DB.XYZ(max_x, max_y, crop.Max.Z)
+    view.CropBox = crop
+
+
+def align_plain_crop(doc, view, section_box):
+    """Fit a plain rectangular crop to the section box and set the view range.
+
+    Invariant:
+        The crop ends without a custom crop shape, so the navigator's buttons
+        and 3D preview can still resize it.
+    """
+    remove_crop_shape(view)
+    fit_crop_to_footprint(view, section_box)
+    apply_plan_viewrange_from_sectionbox(doc, view, section_box)
+
+
+def align_crop_by_transform(doc, view, section_box):
+    """Align a plan view to a 3D section box by rotating its crop element.
+
+    The view is rotated so it no longer faces Project North, then its crop box
+    is fitted to the section box footprint as a plain rectangle.
 
     Returns:
-        bool: True if the crop element was successfully aligned.
+        bool: True if the crop element was found and aligned.
     """
     with revit.Transaction("Align 2D View to 3D Section Box - Plan"):
         crop_el = get_crop_element(doc, view)
         if not crop_el:
             return False
 
-        # Get the actual four corners of the section box footprint.
-        world_corners = get_section_box_footprint(section_box)
+        remove_crop_shape(view)
 
-        # The center of the section box footprint in world coordinates.
+        world_corners = get_section_box_footprint(section_box)
         sb_centroid = DB.XYZ(
             sum(point.X for point in world_corners) / 4.0,
             sum(point.Y for point in world_corners) / 4.0,
             0,
         )
-
-        # Get the current crop element center.
-        crop_box = crop_el.get_BoundingBox(view)
-        crop_centroid = DB.XYZ(
-            (crop_box.Min.X + crop_box.Max.X) / 2.0,
-            (crop_box.Min.Y + crop_box.Max.Y) / 2.0,
-            0,
-        )
-
-        # Move crop element so its center matches the section box center.
-        translation = sb_centroid - crop_centroid
-
-        DB.ElementTransformUtils.MoveElement(
-            doc,
-            crop_el.Id,
-            translation,
-        )
-
-        # Rotate crop element around the section box center.
-        angle = compute_rotation_angle(
-            section_box,
-            view,
-        )
-
         axis = DB.Line.CreateBound(
-            DB.XYZ(sb_centroid.X, sb_centroid.Y, 0),
+            sb_centroid,
             DB.XYZ(sb_centroid.X, sb_centroid.Y, 1),
         )
-
         DB.ElementTransformUtils.RotateElement(
             doc,
             crop_el.Id,
             axis,
-            angle,
+            compute_rotation_angle(section_box, view),
         )
 
-        align_crop_by_shape(doc, view, section_box)
+        align_plain_crop(doc, view, section_box)
 
     return True
 
 
 def align_crop_by_shape(doc, view, section_box):
-    """
-    Align a plan view to a 3D section box by setting the crop region
-    to the section box's world-space footprint.
+    """Align a plan view to a 3D section box without rotating the view.
+
+    When the section box is turned by a whole number of quarter turns against
+    the view, the rectangular crop box is fitted to its footprint. Otherwise
+    the crop gets a custom shape following the footprint, which the navigator
+    cannot resize until Revit's Reset Crop removes it.
 
     Returns:
-        bool: True if a custom crop shape was successfully applied.
+        bool: True if the crop was aligned.
     """
     with revit.Transaction("Align 2D View to 3D Section Box - Shape"):
+        if is_quarter_turn(compute_rotation_angle(section_box, view)):
+            align_plain_crop(doc, view, section_box)
+            return True
+
         world_corners = get_section_box_footprint(section_box)
 
         crsm = view.GetCropRegionShapeManager()
@@ -235,47 +282,19 @@ def get_section_box_footprint(section_box):
 
 
 def apply_plan_viewrange_from_sectionbox(doc, view, section_box):
-    vr = view.GetViewRange()
-    if not vr:
+    if not view.GetViewRange():
         return
 
-    # ---- 1. Collect all level Z coordinates ----
-    def lvl_z(plane):
-        lvl = doc.GetElement(vr.GetLevelId(plane))
-        return lvl.Elevation if lvl else 0.0
-
-    z_bottom_lvl = lvl_z(DB.PlanViewPlane.BottomClipPlane)
-    z_cut_lvl = lvl_z(DB.PlanViewPlane.CutPlane)
-    z_top_lvl = lvl_z(DB.PlanViewPlane.TopClipPlane)
-    z_depth_lvl = lvl_z(DB.PlanViewPlane.ViewDepthPlane)
-
-    # ---- 2. Transform box coords into world space ----
     tf = section_box.Transform
     world_min = tf.OfPoint(section_box.Min)
     world_max = tf.OfPoint(section_box.Max)
 
-    new_bottom_z = world_min.Z
-    new_top_z = world_max.Z
-
-    # ---- 3. Compute offsets relative to each plane's level ----
-    bottom_offset = new_bottom_z - z_bottom_lvl
-    top_offset = new_top_z - z_top_lvl
-
-    # Safe cut plane: middle of range
-    cut_z = (new_bottom_z + new_top_z) / 2.0
-    cut_offset = cut_z - z_cut_lvl
-
-    # Safe view depth: slightly below bottom
-    depth_z = new_bottom_z - 3.0
-    depth_offset = depth_z - z_depth_lvl
-
-    # ---- 4. Apply all offsets ----
-    vr.SetOffset(DB.PlanViewPlane.BottomClipPlane, bottom_offset)
-    vr.SetOffset(DB.PlanViewPlane.CutPlane, cut_offset)
-    vr.SetOffset(DB.PlanViewPlane.TopClipPlane, top_offset)
-    vr.SetOffset(DB.PlanViewPlane.ViewDepthPlane, depth_offset)
-
-    view.SetViewRange(vr)
+    aligned = aligned_elevations(world_min.Z, world_max.Z, is_ceiling_plan(view))
+    present = plane_elevations(view)
+    changes = dict(
+        (plane, elevation) for plane, elevation in aligned.items() if plane in present
+    )
+    view.SetViewRange(build_view_range(view, changes))
 
 
 def section_box_from_crop(crop_box):

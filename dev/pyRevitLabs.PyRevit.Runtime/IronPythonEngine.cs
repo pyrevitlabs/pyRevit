@@ -14,6 +14,7 @@ using IronPython.Runtime.Operations;
 using pyRevitLabs.Common.Extensions;
 using pyRevitLabs.Json;
 using pyRevitLabs.NLog;
+using PyRevitLoader;
 
 namespace PyRevitLabs.PyRevit.Runtime {
     public class IronPythonEngineConfigs : ScriptEngineConfigs {
@@ -26,6 +27,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         public Microsoft.Scripting.Hosting.ScriptEngine Engine { get; private set; }
+        private RecursionLimitGuard recursionLimitGuard;
         public IronPythonEngineConfigs ExecEngineConfigs = new IronPythonEngineConfigs();
 
         public static Tuple<Stream, System.Text.Encoding> DefaultOutputStreamConfig {
@@ -81,7 +83,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 // Bound recursion so a runaway circular import raises a catchable
                 // RecursionError instead of overflowing the native stack and crashing
                 // Revit. IronPython does not enforce a limit unless one is set.
-                flags["RecursionLimit"] = 1000;
+                flags["RecursionLimit"] = RecursionLimitGuard.MaxRecursionLimit;
                 flags["ConsoleSupportLevel"] = SharedIO.SupportLevel.Basic;
 
                 if (ExecEngineConfigs.full_frame) {
@@ -92,6 +94,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
                 Engine = CreateEngineWithUtf8Streams(flags);
                 IronPythonRuleCaches.Track(Engine);
+                recursionLimitGuard = RecursionLimitGuard.Install(Engine);
 
                 // also, allow access to the PyRevitLoader internals
                 Engine.Runtime.LoadAssembly(typeof(PyRevitLoader.ScriptExecutor).Assembly);
@@ -119,6 +122,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         public override int Execute(ref ScriptRuntime runtime) {
+            recursionLimitGuard?.Reset();
+
             // Setup the command scope in this engine with proper builtin and scope parameters
             var scope = Engine.CreateScope();
             foreach (var variable in ScriptBuiltins.CreateRuntimeVariables(

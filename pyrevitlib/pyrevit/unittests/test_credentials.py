@@ -25,6 +25,10 @@ silent-skip here would hide a real regression.
 Run from Revit via the pyRevit DevTools "Credentials Module Tests" button.
 """
 
+TEST_ENVIRONMENT = "Revit"
+TEST_LEVEL = "Integration"
+
+
 import json
 import os
 import shutil
@@ -484,6 +488,47 @@ class ReadOnlyConfigTests(_CredentialsTestCase):
         self.assertFalse(credentials.is_available())
 
 
+class HostTests(_CredentialsTestCase):
+    """A credential is only handed out for the git host it was saved for."""
+
+    def test_the_host_survives_storage_without_the_login_in_the_url(self):
+        """The host is stored readable, so a login in the url must not be in it."""
+        self._require_crypto()
+        credentials.set_credential(
+            "MyTool.extension",
+            "oauth2",
+            "ghp_abc123",
+            remote_url="https://user:pw@github.com/org/tool.git",
+        )
+
+        stored = credentials.get_credential(
+            "MyTool.extension", remote_url="https://github.com/org/renamed.git"
+        )
+
+        self.assertEqual("https://github.com", stored.host)
+        self.assertEqual("ghp_abc123", stored.secret)
+        self.assertIsNone(
+            credentials.get_credential(
+                "MyTool.extension", remote_url="https://git.example.com/org/tool.git"
+            )
+        )
+
+    def test_a_migrated_credential_gets_the_host_that_accepted_it(self):
+        """Plaintext and pyRevit 7.2 credentials say nothing about their host."""
+        self._require_crypto()
+        self.seed_plaintext("MyTool.extension", token="ghp_abc123")
+        credentials.migrate_legacy_credentials()
+        self.assertEqual("", credentials.get_credential("MyTool.extension").host)
+
+        credentials.remember_host(
+            "MyTool.extension", "https://github.com/org/tool.git", "ghp_abc123"
+        )
+
+        stored = credentials.get_credential("MyTool.extension")
+        self.assertEqual("https://github.com", stored.host)
+        self.assertEqual("ghp_abc123", stored.secret)
+
+
 class MigrationTests(_CredentialsTestCase):
     """One-time sealing of the plaintext credentials older pyRevit wrote."""
 
@@ -585,10 +630,10 @@ class MigrationNoDataLossTests(_CredentialsTestCase):
         self._real_seal = credentials._seal
         self._seal_fails = True
 
-        def failing_seal(username, secret, kind):
+        def failing_seal(username, secret, kind, host=""):
             if self._seal_fails:
                 raise credentials.PyRevitCredentialError("sealing is unavailable")
-            return self._real_seal(username, secret, kind)
+            return self._real_seal(username, secret, kind, host)
 
         credentials._seal = failing_seal
 

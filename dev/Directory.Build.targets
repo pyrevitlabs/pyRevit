@@ -70,4 +70,36 @@
             Include="Xceed.Wpf.AvalonDock"
             HintPath="$(RevitDevDir)\$(RevitVersion)\Xceed.Wpf.AvalonDock.dll"/>
     </ItemGroup>
+
+    <Target Name="_FindWindowsSystemManagementAsset" DependsOnTargets="ResolvePackageAssets"
+            Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+        <ItemGroup>
+            <_WindowsSystemManagementAsset Include="@(RuntimeTargetsCopyLocalItems)"
+                Condition="'%(Filename)%(Extension)' == 'System.Management.dll' and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == 'win'" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="UseWindowsSystemManagementForBuild" AfterTargets="ResolveLockFileCopyLocalFiles"
+            DependsOnTargets="_FindWindowsSystemManagementAsset"
+            Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+        <ItemGroup Condition="'@(_WindowsSystemManagementAsset)' != ''">
+            <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
+                Condition="'%(ReferenceCopyLocalPaths.DestinationSubPath)' == 'System.Management.dll'" />
+            <ReferenceCopyLocalPaths Include="@(_WindowsSystemManagementAsset)"
+                DestinationSubPath="System.Management.dll" DestinationSubDirectory="" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="UseWindowsSystemManagementForPublish" AfterTargets="ComputeResolvedFilesToPublishList"
+            DependsOnTargets="_FindWindowsSystemManagementAsset"
+            Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
+        <ItemGroup Condition="'@(_WindowsSystemManagementAsset)' != ''">
+            <_PlaceholderSystemManagementToPublish Include="@(ResolvedFileToPublish)"
+                Condition="'%(ResolvedFileToPublish.RelativePath)' == 'System.Management.dll'" />
+            <ResolvedFileToPublish Remove="@(_PlaceholderSystemManagementToPublish)" />
+            <ResolvedFileToPublish Include="@(_WindowsSystemManagementAsset)"
+                Condition="'@(_PlaceholderSystemManagementToPublish)' != ''"
+                RelativePath="System.Management.dll" DestinationSubDirectory="" />
+        </ItemGroup>
+    </Target>
 </Project>

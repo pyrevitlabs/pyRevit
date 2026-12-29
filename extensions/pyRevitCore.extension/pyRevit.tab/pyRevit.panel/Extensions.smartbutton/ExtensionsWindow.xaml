@@ -189,7 +189,17 @@
                     <GridViewColumn Header="{DynamicResource ExtensionsList.ColumnRocketMode}" Width="85">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <CheckBox IsEnabled="False" IsChecked="{Binding Path=RocketMode}" Style="{StaticResource DataGridCheckBox}" />
+                                <CheckBox IsEnabled="False" IsChecked="{Binding Path=RocketMode, Mode=OneWay}">
+                                    <CheckBox.Style>
+                                        <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource DataGridCheckBox}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Path=RocketMode}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Hidden" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                </CheckBox>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>

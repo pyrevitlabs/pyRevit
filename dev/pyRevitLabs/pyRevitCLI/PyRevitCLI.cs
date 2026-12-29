@@ -33,39 +33,6 @@ namespace pyRevitCLI {
         Debug,
     }
 
-    internal enum PyRevitCLICommandType {
-        Main,
-        Version,
-        Wiki,
-        Blog,
-        Docs,
-        Source,
-        YouTube,
-        Support,
-        Env,
-        Update,
-        Clone,
-        Clones,
-        Attach,
-        Attached,
-        Switch,
-        Detach,
-        Extend,
-        Extensions,
-        ExtensionsPaths,
-        ExtensionsSources,
-        Releases,
-        Revits,
-        Run,
-        Caches,
-        Config,
-        Configs,
-        Doctor,
-        Agent,
-        Mcp,
-        Launch,
-    }
-
     internal static class PyRevitCLI {
         private static Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -98,6 +65,7 @@ namespace pyRevitCLI {
         /// as a failure, matching pre-refactor CLI behavior.
         /// </summary>
         static void Main(string[] args) {
+            PyRevitCLIConsoleEncoding.Apply();
             AppDomain.CurrentDomain.AssemblyResolve += (sender, args) => {
                 if (args.Name.StartsWith("Newtonsoft.Json,")) {
                     var assemblyPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pyRevitLabs.Json.dll");
@@ -116,22 +84,11 @@ namespace pyRevitCLI {
             // setup logger
             // process arguments for hidden debug mode switch
             PyRevitCLILogLevel logLevel = PyRevitCLILogLevel.InfoMessages;
-            var config = new LoggingConfiguration();
-            var logconsole = new ConsoleTarget("logconsole") { Layout = @"${level}: ${message} ${exception}" };
-            config.AddTarget(logconsole);
-            config.AddRule(LogLevel.Error, LogLevel.Fatal, logconsole);
-
-            if (argsList.Contains("--verbose")) {
-                argsList.Remove("--verbose");
-                logLevel = PyRevitCLILogLevel.InfoMessages;
-                config.AddRule(LogLevel.Info, LogLevel.Info, logconsole);
-            }
-
-            if (argsList.Contains("--debug")) {
-                argsList.Remove("--debug");
+            var verbose = argsList.Remove("--verbose");
+            var debug = argsList.Remove("--debug");
+            if (debug)
                 logLevel = PyRevitCLILogLevel.Debug;
-                config.AddRule(LogLevel.Debug, LogLevel.Debug, logconsole);
-            }
+            var config = PyRevitCLILogging.CreateConsoleConfiguration(verbose, debug);
 
             // config logger
             LogManager.Configuration = config;
@@ -170,6 +127,10 @@ namespace pyRevitCLI {
                     // now call methods based on inputs
                     ProcessArguments();
                 }
+                catch (PyRevitSettingManagedException ex) {
+                    System.Console.Error.WriteLine("Error: {0}", ex.Message);
+                    Environment.ExitCode = -1;
+                }
                 catch (ConfigurationReadOnlyException ex) {
                     System.Console.Error.WriteLine("Error: {0}", ex.Message);
                     Environment.ExitCode = -1;
@@ -195,17 +156,17 @@ namespace pyRevitCLI {
 
             else if (IsVersionMode) PyRevitCLIAppCmds.PrintVersion(checkUpdates: true);
 
-            else if (all("wiki")) CommonUtils.OpenUrl(PyRevitLabsConsts.WikiUrl);
+            else if (all("wiki")) OpenLink(PyRevitLabsConsts.WikiUrl);
 
-            else if (all("blog")) CommonUtils.OpenUrl(PyRevitLabsConsts.BlogsUrl);
+            else if (all("blog")) OpenLink(PyRevitLabsConsts.BlogsUrl);
 
-            else if (all("docs")) CommonUtils.OpenUrl(PyRevitLabsConsts.DocsUrl);
+            else if (all("docs")) OpenLink(PyRevitLabsConsts.DocsUrl);
 
-            else if (all("source")) CommonUtils.OpenUrl(PyRevitLabsConsts.SourceRepoUrl);
+            else if (all("source")) OpenLink(PyRevitLabsConsts.SourceRepoUrl);
 
-            else if (all("youtube")) CommonUtils.OpenUrl(PyRevitLabsConsts.YoutubeUrl);
+            else if (all("youtube")) OpenLink(PyRevitLabsConsts.YoutubeUrl);
 
-            else if (all("support")) CommonUtils.OpenUrl(PyRevitLabsConsts.SupportUrl);
+            else if (all("support")) OpenLink(PyRevitLabsConsts.SupportUrl);
 
             else if (all("env", "path")) {
                 if (IsHelpMode)
@@ -515,6 +476,7 @@ namespace pyRevitCLI {
                     PyRevitCLIExtensionCmds.UpdateExtension(
                             all: arguments["--all"].IsTrue,
                             extName: TryGetValue("<extension_name>"),
+                            check: arguments["--check"].IsTrue,
                             credentials: TryGetCredentials()
                         );
 
@@ -584,14 +546,101 @@ namespace pyRevitCLI {
             }
 
             else if (all("agent") && !all("configs")) {
-                if (IsHelpMode)
-                    PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
+                if (all("skills")) {
+                    var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
+                    var skillPath = TryGetValue("--path");
+                    var skillScope = PyRevitAgentSkillInstaller.ResolveScope(TryGetValue("--scope"), skillPath);
+                    switch (PyRevitCLIAgentCmds.SkillsVerb(IsHelpMode, all("install"), all("status"), all("uninstall"))) {
+                        case "install":
+                            PyRevitCLIAgentCmds.InstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue, arguments["--prefix"].IsTrue);
+                            break;
+                        case "status":
+                            PyRevitCLIAgentCmds.PrintSkillsStatus(skillScope, skillTargets, skillPath, arguments["--json"].IsTrue);
+                            break;
+                        case "uninstall":
+                            PyRevitCLIAgentCmds.UninstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue);
+                            break;
+                        default:
+                            PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.AgentSkills);
+                            break;
+                    }
+                }
+
+                else if (IsHelpMode)
+                    PyRevitCLIAppHelps.PrintHelp(all("setup") ? PyRevitCLICommandType.AgentSetup : PyRevitCLICommandType.Agent);
+
+                else if (all("setup"))
+                    PyRevitCLIAgentCmds.SetupAgent(
+                        client: TryGetValue("--client"),
+                        force: arguments["--force"].IsTrue,
+                        json: arguments["--json"].IsTrue
+                        );
+
+                else if (all("session"))
+                    PyRevitCLIAgentCmds.ControlSession(
+                        action: all("request") ? "request"
+                            : all("pause") ? "pause"
+                            : all("end") ? "end"
+                            : "status",
+                        reason: TryGetValue("--reason"),
+                        revitSelector: TryGetValue("--revit")
+                        );
 
                 else if (all("status"))
                     PyRevitCLIAgentCmds.PrintStatus(json: arguments["--json"].IsTrue);
 
                 else if (all("context"))
                     PyRevitCLIAgentCmds.PrintContext(TryGetValue("--revit"));
+
+                else if (all("capture"))
+                    PyRevitCLIAgentCmds.CaptureView(
+                        view: TryGetValue("<view>"),
+                        viewType: TryGetValue("--view-type"),
+                        mode: TryGetValue("--mode"),
+                        width: TryGetValue("--width"),
+                        outFile: TryGetValue("--out"),
+                        revitSelector: TryGetValue("--revit"),
+                        document: TryGetValue("--document"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("inspect"))
+                    PyRevitCLIAgentCmds.InspectElements(
+                        elementIds: PyRevitCLIArguments.Values(arguments, "<element_id>"),
+                        includeParameters: arguments["--no-parameters"].IsFalse,
+                        revitSelector: TryGetValue("--revit"),
+                        document: TryGetValue("--document"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-project"))
+                    PyRevitCLIAgentCmds.CreateProject(
+                        projectPath: TryGetValue("<project_path>"),
+                        template: TryGetValue("--template"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-family"))
+                    PyRevitCLIAgentCmds.CreateFamily(
+                        familyPath: TryGetValue("<family_path>"),
+                        template: TryGetValue("<family_template>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("open"))
+                    PyRevitCLIAgentCmds.OpenDocument(
+                        documentPath: TryGetValue("<document_path>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("lookup"))
+                    PyRevitCLIAgentCmds.LookupApi(
+                        name: TryGetValue("<api_name>"),
+                        revitSelector: TryGetValue("--revit")
+                        );
 
                 else if (all("run"))
                     PyRevitCLIAgentCmds.RunScript(
@@ -602,7 +651,8 @@ namespace pyRevitCLI {
                         inputsJson: TryGetValue("--inputs"),
                         revitSelector: TryGetValue("--revit"),
                         timeoutSeconds: TryGetValue("--timeout"),
-                        workspace: TryGetValue("--workspace")
+                        workspace: TryGetValue("--workspace"),
+                        document: TryGetValue("--document")
                         );
 
                 else if (all("runs"))
@@ -610,6 +660,21 @@ namespace pyRevitCLI {
 
                 else if (all("show"))
                     PyRevitCLIAgentCmds.ShowRun(TryGetValue("<run_id>"));
+
+                else if (all("record"))
+                    PyRevitCLIAgentCmds.Record(
+                        action: TryGetValue("<action>"),
+                        screenshots: arguments["--no-screenshots"].IsFalse,
+                        screenshotInterval: TryGetValue("--screenshot-interval"),
+                        maxScreenshots: TryGetValue("--max-screenshots"),
+                        maxEvents: TryGetValue("--max-events"),
+                        maxDuration: TryGetValue("--max-duration"),
+                        revitSelector: TryGetValue("--revit"),
+                        reason: TryGetValue("--reason")
+                        );
+
+                else if (all("recordings"))
+                    PyRevitCLIAgentCmds.PrintRecordings(TryGetValue("--limit"));
 
                 else
                     PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
@@ -624,9 +689,10 @@ namespace pyRevitCLI {
 
                 else if (any("install", "uninstall")) {
                     var client = arguments["claude"].IsTrue ? McpClientKind.Claude
-                        : arguments["codex"].IsTrue ? McpClientKind.Codex
+                        : (arguments["codex"].IsTrue || arguments["chatgpt"].IsTrue) ? McpClientKind.Codex
                         : arguments["cursor"].IsTrue ? McpClientKind.Cursor
                         : arguments["opencode"].IsTrue ? McpClientKind.OpenCode
+                        : arguments["copilot"].IsTrue ? McpClientKind.Copilot
                         : McpClientKind.VSCode;
                     if (all("install"))
                         PyRevitCLIAgentCmds.InstallMcp(client, project: arguments["--project"].IsTrue);
@@ -673,7 +739,8 @@ namespace pyRevitCLI {
                                 AllowDialogs = arguments["--allowdialogs"].IsTrue,
                                 InputsJson = inputsJson
                             },
-                            targetIsFileList: true
+                            targetIsFileList: true,
+                            cloneNameOrPath: TryGetValue("--clone")
                         );
                     }
                     else
@@ -686,7 +753,8 @@ namespace pyRevitCLI {
                                 ImportPath = TryGetValue("--import", null),
                                 AllowDialogs = arguments["--allowdialogs"].IsTrue,
                                 InputsJson = inputsJson
-                            }
+                            },
+                            cloneNameOrPath: TryGetValue("--clone")
                         );
                 }
             }
@@ -699,14 +767,16 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.BIM360Cache
+                        cachetype: TargetCacheType.BIM360Cache,
+                        force: arguments["--force"].IsTrue
                         );
 
                 else if (all("clear"))
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.PyRevitCache
+                        cachetype: TargetCacheType.PyRevitCache,
+                        force: arguments["--force"].IsTrue
                         );
             }
 
@@ -721,7 +791,7 @@ namespace pyRevitCLI {
 
             else if (all("configs")) {
                 if (IsHelpMode)
-                    PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Configs);
+                    PyRevitCLIAppHelps.PrintHelp(ConfigsHelpType(arguments));
 
                 else if (all("bincache")) {
                     if (any("enable", "disable"))
@@ -844,7 +914,7 @@ namespace pyRevitCLI {
                     if (any("enable", "disable"))
                         PyRevitConfigs.SetAppendTooltipEx(arguments["enable"].IsTrue);
                     else
-                        Console.WriteLine(string.Format("Doc Colorizer is {0}",
+                        Console.WriteLine(string.Format("Tooltip debug info is {0}",
                                                         PyRevitConfigs.GetAppendTooltipEx() ? "Enabled" : "Disabled"));
                 }
 
@@ -881,10 +951,29 @@ namespace pyRevitCLI {
                 }
 
                 else if (all("agent")) {
-                    if (all("skills"))
+                    var (lockKey, lockValue) = PyRevitCLIAgentCmds.ResolveLockArguments(arguments);
+
+                    if (all("lock"))
+                        PyRevitCLIAgentCmds.ConfigureLock(lockKey, lockValue);
+
+                    else if (all("unlock"))
+                        PyRevitCLIAgentCmds.ConfigureUnlock(lockKey, arguments["--all"].IsTrue);
+
+                    else if (all("skills"))
                         PyRevitCLIAgentCmds.ConfigureUserSkills(
                             any("enable", "disable") ? arguments["enable"].IsTrue : null);
 
+                    else if (all("sessionstart"))
+                        PyRevitCLIAgentCmds.ConfigureSessionStart(
+                            arguments["user"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartUser
+                            : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentSessionStartAuto
+                            : null);
+
+                    else if (all("recordingstart"))
+                        PyRevitCLIAgentCmds.ConfigureRecordingStart(
+                            arguments["user"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartUser
+                            : arguments["auto"].IsTrue ? PyRevitConsts.ConfigsAgentRecordingStartAuto
+                            : null);
                     else if (all("reckless"))
                         PyRevitCLIAgentCmds.ConfigureReckless(
                             any("enable", "disable") ? arguments["enable"].IsTrue : null);
@@ -921,16 +1010,23 @@ namespace pyRevitCLI {
                         var destPath = TryGetValue("<dest_path>");
                         if (destPath is null)
                             Console.WriteLine(string.Format("Telemetry File Path: {0}", PyRevitConfigs.GetTelemetryFilePath()));
-                        else
-                            PyRevitConfigs.EnableTelemetry(telemetryFileDir: destPath);
+                        else {
+                            PyRevitConfigs.EnableTelemetry(
+                                telemetryFileDir: PyRevitCLIArguments.ExistingDirectory(destPath, "telemetry folder"));
+                            Console.WriteLine(string.Format("Telemetry is Enabled. File Path: {0}",
+                                                            PyRevitConfigs.GetTelemetryFilePath()));
+                        }
                     }
 
                     else if (all("server")) {
                         var serverUrl = TryGetValue("<dest_path>");
                         if (serverUrl is null)
                             Console.WriteLine(string.Format("Telemetry Server Url: {0}", PyRevitConfigs.GetTelemetryServerUrl()));
-                        else
+                        else {
                             PyRevitConfigs.EnableTelemetry(telemetryServerUrl: serverUrl);
+                            Console.WriteLine(string.Format("Telemetry is Enabled. Server Url: {0}",
+                                                            PyRevitConfigs.GetTelemetryServerUrl()));
+                        }
 
                     }
 
@@ -994,7 +1090,8 @@ namespace pyRevitCLI {
                         Console.WriteLine(string.Format("Output Style Sheet is set to: {0}",
                                                         PyRevitConfigs.GetOutputStyleSheet()));
                     else
-                        PyRevitConfigs.SetOutputStyleSheet(cssPath);
+                        PyRevitConfigs.SetOutputStyleSheet(
+                            cssPath == string.Empty ? cssPath : PyRevitCLIArguments.ExistingFile(cssPath, "style sheet"));
                 }
 
                 else if (all("seed")) {
@@ -1016,6 +1113,19 @@ namespace pyRevitCLI {
                 else if (all("seedshippeddefaults"))
                     PyRevitConfigs.SeedShippedExtensionDefaults();
 
+                else if (all("reset")) {
+                    bool dryRun = arguments["--dryrun"].IsTrue;
+                    var removed = PyRevitConfigs.ResetConfig(TryGetValue("<section>"), dryRun, out string backupPath);
+                    if (removed.Count == 0)
+                        Console.WriteLine("Nothing to reset.");
+                    else {
+                        if (backupPath != null)
+                            Console.WriteLine(string.Format("Backed up config to \"{0}\"", backupPath));
+                        foreach (var item in removed)
+                            Console.WriteLine(string.Format("{0} {1}", dryRun ? "Would reset" : "Reset", item));
+                    }
+                }
+
                 else if (any("enable", "disable")) {
                     if (arguments["<option_path>"] != null) {
                         // extract section and option names
@@ -1029,7 +1139,7 @@ namespace pyRevitCLI {
                                 configSection, configOption, arguments["enable"].IsTrue);
                         }
                         else
-                            PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Main);
+                            ReportInvalidOptionPath(orignalOptionValue, arguments["enable"].IsTrue ? "enable" : "disable");
                     }
                 }
 
@@ -1056,7 +1166,7 @@ namespace pyRevitCLI {
                             }
                         }
                         else
-                            PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Main);
+                            ReportInvalidOptionPath(orignalOptionValue, TryGetValue("<option_value>"));
                     }
                 }
             }
@@ -1066,7 +1176,7 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.RunDoctor("--wrappedhelp");
 
                 else if (TryGetValue("<doctor_command>") is var doctorCommand && doctorCommand != null)
-                    PyRevitCLIAppCmds.RunDoctor(doctorCommand, dryRun: arguments["--dryrun"].IsTrue);
+                    PyRevitCLIAppCmds.RunDoctor(doctorCommand, dryRun: arguments["--dryrun"].IsTrue, force: arguments["--force"].IsTrue, keepConfig: arguments["--keep-config"].IsTrue, keepExtensions: arguments["--keep-extensions"].IsTrue);
 
                 else if (all("doctor", "--list"))
                     PyRevitCLIAppCmds.RunDoctor("--list");
@@ -1079,6 +1189,21 @@ namespace pyRevitCLI {
         }
 
         // internal helper functions:
+        private static PyRevitCLICommandType ConfigsHelpType(IDictionary<string, ValueObject> parsedArguments) =>
+            PyRevitCLIErrors.ConfigsGroupHelpType(PyRevitCLIArguments.Values(parsedArguments, "<config_words>").FirstOrDefault());
+
+        private static void ReportInvalidOptionPath(string optionPath, string optionValue) {
+            System.Console.Error.WriteLine(PyRevitCLIErrors.InvalidOptionPathMessage(optionPath, optionValue));
+            Environment.ExitCode = -1;
+        }
+
+        private static void OpenLink(string url) {
+            if (IsHelpMode)
+                PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Main);
+            else
+                CommonUtils.OpenUrl(url);
+        }
+
         private static bool all(params string[] keywords) {
             logger.Debug("Checking for all: {0}", string.Join(",", keywords));
             foreach (var keyword in keywords)
@@ -1153,11 +1278,7 @@ namespace pyRevitCLI {
             }
         }
 
-        private static void LogException(Exception ex, PyRevitCLILogLevel logLevel) {
-            if (logLevel == PyRevitCLILogLevel.Debug)
-                logger.Error(string.Format("{0} ({1})\n{2}", ex.Message, ex.GetType().ToString(), ex.StackTrace));
-            else
-                logger.Error(string.Format("{0}\nRun with \"--debug\" option to see debug messages", ex.Message));
-        }
+        private static void LogException(Exception ex, PyRevitCLILogLevel logLevel) =>
+            logger.Error(PyRevitCLIErrors.DescribeException(ex, logLevel == PyRevitCLILogLevel.Debug));
     }
 }

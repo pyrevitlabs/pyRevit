@@ -7,6 +7,7 @@ import collections
 import fnmatch
 
 from pyrevit import HOST_APP, forms, script, revit, EXEC_PARAMS
+from pyrevit.coreutils import get_exception_message
 from pyrevit import DB
 
 doc = HOST_APP.doc
@@ -479,4 +480,7 @@ if __name__ == "__main__":
     except Exception as error:
         logger.error("Script error: {}".format(error))
         logger.error(traceback.format_exc())
-        forms.alert("Script error occurred:\n\n{}".format(str(error)), title="Error")
+        forms.alert(
+            "Script error occurred:\n\n%s" % get_exception_message(error),
+            title="Error",
+        )

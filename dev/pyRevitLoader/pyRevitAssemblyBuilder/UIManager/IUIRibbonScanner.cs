@@ -33,12 +33,14 @@ namespace pyRevitAssemblyBuilder.UIManager
         /// <summary>
         /// Finds and deactivates all pyRevit UI elements that weren't touched.
         /// Called after loading extensions to cleanup orphaned UI elements.
-        /// Only affects elements that were previously registered via MarkElementTouched.
+        /// Only affects elements that were previously registered via MarkElementTouched, and never the
+        /// panels of Revit or another add-in, even in a tab that pyRevit tagged.
         /// </summary>
         void CleanupOrphanedElements();
 
         /// <summary>
-        /// Resets panel backgrounds on all pyRevit panels.
+        /// Resets panel backgrounds on the panels that pyRevit created, in the tabs it tagged. Panels of
+        /// Revit or another add-in in those tabs keep theirs.
         /// Called before loading extensions to clear previous background colors.
         /// </summary>
         void ResetPanelBackgrounds();

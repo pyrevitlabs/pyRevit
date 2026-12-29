@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -39,6 +40,12 @@ namespace pyRevitLabs.Common {
         public const string ConfigScopeAllUsers = "allusers";
         public const string ConfigScopePerUser = "peruser";
 
+        /// <summary>
+        /// INI section of the machine config where an administrator pins agent settings. It is
+        /// never copied into a per-user config.
+        /// </summary>
+        public const string AgentAdminSectionName = "agent.admin";
+
         private const string PyRevitfileName = "pyRevitfile";
         private const string ConfigIniRegexPattern = @".*(pyrevit|config).*\.ini";
 
@@ -48,6 +55,14 @@ namespace pyRevitLabs.Common {
         /// lookup, never by the generic name match below.
         /// </summary>
         private const string VersionedConfigIniRegexPattern = @"\.\d+\.ini$";
+
+        /// <summary>
+        /// Matches the data files pyRevit keeps for tools in the per-user folder, named
+        /// pyRevit_{id}.ini (e.g. Filter Legend's pyRevit_filterlegend.ini). A name with
+        /// "config" in it is left to the generic name match, because custom-named configs
+        /// such as pyrevit_admin_config.ini share the prefix.
+        /// </summary>
+        private const string ToolDataIniRegexPattern = @"^pyrevit_(?!.*config)";
 
         private static bool? _isInstallAllUsers;
         private static string _runtimeInstallRoot;
@@ -144,12 +159,14 @@ namespace pyRevitLabs.Common {
         public static bool IsElevatedProcess() {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 return false;
-            return UserEnv.IsRunAsElevated();
+            return ElevatedProcessDetector();
         }
+
+        internal static Func<bool> ElevatedProcessDetector { get; set; } = UserEnv.IsRunAsElevated;
 
         private static ActiveConfigInfo GetUserConfig(string seedConfig, bool createIfMissing) {
             var userRoot = PyRevitLabsConsts.PyRevitPath;
-            var userConfig = FindConfigIniInDirectory(userRoot)
+            var userConfig = FindUserConfigIni()
                 ?? Path.Combine(userRoot, PyRevitLabsConsts.DefaultConfigsFileName);
 
             if (createIfMissing && !File.Exists(userConfig))
@@ -172,6 +189,7 @@ namespace pyRevitLabs.Common {
             if (seedConfig != null) {
                 try {
                     File.Copy(seedConfig, userConfig, overwrite: false);
+                    RemoveSectionFromFile(userConfig, AgentAdminSectionName);
                     return;
                 }
                 catch {
@@ -183,6 +201,27 @@ namespace pyRevitLabs.Common {
                 return;
 
             TryCreateFile(userConfig);
+        }
+
+        private static void RemoveSectionFromFile(string configPath, string sectionName) {
+            try {
+                var header = "[" + sectionName + "]";
+                var kept = new List<string>();
+                bool inSection = false;
+                bool removed = false;
+                foreach (var line in File.ReadAllLines(configPath)) {
+                    var trimmed = line.Trim();
+                    if (trimmed.StartsWith("[", StringComparison.Ordinal)) {
+                        inSection = trimmed.Equals(header, StringComparison.OrdinalIgnoreCase);
+                        removed |= inSection;
+                    }
+                    if (!inSection)
+                        kept.Add(line);
+                }
+                if (removed)
+                    File.WriteAllLines(configPath, kept);
+            }
+            catch { }
         }
 
         /// <summary>True when the file carries the DOS ReadOnly attribute (deliberate admin lock).</summary>
@@ -249,6 +288,20 @@ namespace pyRevitLabs.Common {
         /// is only a fallback for configs carrying a custom name.
         /// </summary>
         public static string FindConfigIniInDirectory(string directory) {
+            return FindConfigIni(directory, skipToolData: false);
+        }
+
+        /// <summary>
+        /// Returns the main config file in the per-user folder, or null when none is present.
+        /// Unlike <see cref="FindConfigIniInDirectory"/>, skips the data files pyRevit keeps for
+        /// tools. Those live only in this folder, so the same name elsewhere, such as a locked
+        /// machine config named pyRevit_office.ini, is still a config.
+        /// </summary>
+        public static string FindUserConfigIni() {
+            return FindConfigIni(PyRevitLabsConsts.PyRevitPath, skipToolData: true);
+        }
+
+        private static string FindConfigIni(string directory, bool skipToolData) {
             if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
                 return null;
 
@@ -259,9 +312,12 @@ namespace pyRevitLabs.Common {
 
                 var configMatcher = new Regex(ConfigIniRegexPattern, RegexOptions.IgnoreCase);
                 var versionedMatcher = new Regex(VersionedConfigIniRegexPattern, RegexOptions.IgnoreCase);
+                var toolDataMatcher = new Regex(ToolDataIniRegexPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 foreach (var fullPath in Directory.GetFiles(directory, "*.ini", SearchOption.TopDirectoryOnly)) {
                     var fileName = Path.GetFileName(fullPath);
-                    if (configMatcher.IsMatch(fileName) && !versionedMatcher.IsMatch(fileName))
+                    if (configMatcher.IsMatch(fileName)
+                        && !versionedMatcher.IsMatch(fileName)
+                        && !(skipToolData && toolDataMatcher.IsMatch(fileName)))
                         return fullPath;
                 }
             }
@@ -270,6 +326,33 @@ namespace pyRevitLabs.Common {
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Every config-named ini in <paramref name="directory"/>, whichever tier pyRevit would pick.
+        /// Includes the per-Revit-version configs that <see cref="FindConfigIniInDirectory"/> skips.
+        /// </summary>
+        /// <remarks>
+        /// For callers that must not depend on which file wins the lookup, such as a lock that a user
+        /// could otherwise hide by adding a file the lookup prefers. Unlike
+        /// <see cref="FindConfigIniInDirectory"/> it lets a directory-listing failure propagate, so a
+        /// caller that fails closed can tell "no configs" from "could not look".
+        /// </remarks>
+        public static IReadOnlyList<string> FindAllConfigIniInDirectory(string directory) {
+            var found = new List<string>();
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                return found;
+
+            var configMatcher = new Regex(ConfigIniRegexPattern, RegexOptions.IgnoreCase);
+            foreach (var fullPath in Directory.GetFiles(directory, "*.ini", SearchOption.TopDirectoryOnly)) {
+                var fileName = Path.GetFileName(fullPath);
+                bool isIni = string.Equals(Path.GetExtension(fileName), ".ini", StringComparison.OrdinalIgnoreCase);
+                if (isIni && configMatcher.IsMatch(fileName))
+                    found.Add(fullPath);
+            }
+
+            found.Sort(StringComparer.OrdinalIgnoreCase);
+            return found;
         }
 
         /// <summary>Clears cached install-scope detection (for tests and reload).</summary>

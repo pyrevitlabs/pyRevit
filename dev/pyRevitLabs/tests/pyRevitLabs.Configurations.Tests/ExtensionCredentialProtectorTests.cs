@@ -17,6 +17,8 @@ namespace pyRevitLabs.Configurations.Tests;
 /// has no cross-platform path, so a green run here means the Windows-only
 /// assumption still holds.
 /// </remarks>
+[Trait("Environment", "HostFree")]
+[Trait("Level", "Unit")]
 public class ExtensionCredentialProtectorTests {
     private const string Token = "ghp_0123456789abcdefABCDEF0123456789abcdefAB";
     private const string Password = "correct horse battery staple";
@@ -45,6 +47,118 @@ public class ExtensionCredentialProtectorTests {
         Assert.Equal(Password, restored.Secret);
         Assert.Equal(ExtensionCredentialKind.Password, restored.Kind);
     }
+
+    [Fact]
+    public void ProtectThenUnprotect_RestoresTheHost() {
+        var original = new ExtensionCredential(Username, Token, ExtensionCredentialKind.Token) {
+            Host = "https://git.example.com:8443"
+        };
+
+        ExtensionCredential restored = ExtensionCredentialProtector.Unprotect(
+            ExtensionCredentialProtector.Protect(original));
+
+        Assert.Equal(original, restored);
+    }
+
+    /// <summary>
+    /// The value that pyRevit 7.2 stored: three fields and no label. It has to stay readable, and a value with a
+    /// host has to keep that payload, or pyRevit 7.2 can't read it next to a newer version.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://github.com")]
+    [Trait("Purpose", "Regression")]
+    public void Protect_KeepsThePayloadThatOlderVersionsRead(string host) {
+        string Field(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
+
+        string payload = Dpapi.Unprotect(
+            Convert.FromBase64String(ExtensionCredentialProtector.Protect(
+                new ExtensionCredential(Username, Token, ExtensionCredentialKind.Token) { Host = host })),
+            Encoding.UTF8.GetBytes(ExtensionCredentialProtector.Entropy),
+            out _);
+
+        Assert.Equal($"{Field("t")}.{Field(Username)}.{Field(Token)}", payload);
+    }
+
+    [Fact]
+    public void Unprotect_AValueStoredWithoutAHost_ReturnsAnEmptyHost() {
+        ExtensionCredential restored = ExtensionCredentialProtector.Unprotect(
+            ExtensionCredentialProtector.Protect(
+                new ExtensionCredential(Username, Token, ExtensionCredentialKind.Token)));
+
+        Assert.Equal("", restored.Host);
+    }
+
+    /// <summary>
+    /// The host is stored as a readable label, so nothing else of a url may end up in it.
+    /// </summary>
+    [Fact]
+    public void Protect_WithAUrlAsHost_StoresNeitherItsLoginNorItsPath() {
+        string stored = ExtensionCredentialProtector.Protect(
+            new ExtensionCredential(Username, Token, ExtensionCredentialKind.Token) {
+                Host = "https://user:hunter2@git.example.com/org/tool.git"
+            });
+
+        string readable = Encoding.Unicode.GetString(Convert.FromBase64String(stored))
+            + Encoding.Unicode.GetString(Convert.FromBase64String(stored).Skip(1).ToArray());
+        Assert.Contains("https://git.example.com", readable, StringComparison.Ordinal);
+        Assert.DoesNotContain("hunter2", readable, StringComparison.Ordinal);
+        Assert.DoesNotContain("tool.git", readable, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The host can be read in the config file, but an edited one must not make the credential valid for
+    /// another host.
+    /// </summary>
+    [Fact]
+    public void Unprotect_WithAnEditedHost_ThrowsUnavailable() {
+        byte[] bytes = Convert.FromBase64String(ExtensionCredentialProtector.Protect(
+            new ExtensionCredential(Username, Token, ExtensionCredentialKind.Token) {
+                Host = "https://git.example.com"
+            }));
+        byte[] host = Encoding.Unicode.GetBytes("git.example.com");
+        int position = Enumerable.Range(0, bytes.Length - host.Length)
+            .Single(start => bytes.Skip(start).Take(host.Length).SequenceEqual(host));
+        Encoding.Unicode.GetBytes("bad").CopyTo(bytes, position);
+
+        Assert.Throws<ExtensionCredentialUnavailableException>(
+            () => ExtensionCredentialProtector.Unprotect(Convert.ToBase64String(bytes)));
+    }
+
+    [Theory]
+    [InlineData("https://github.com/org/tool.git", "https://github.com")]
+    [InlineData("https://GitHub.com/org/tool.git", "https://github.com")]
+    [InlineData("https://user:token@github.com/org/tool.git", "https://github.com")]
+    [InlineData("https://github.com:443/org/tool.git", "https://github.com")]
+    [InlineData("http://git.example.com:8080/tool.git", "http://git.example.com:8080")]
+    [InlineData("git@github.com:org/tool.git", "")]
+    [InlineData("ssh://git@github.com/org/tool.git", "")]
+    [InlineData(@"D:\repos\tool", "")]
+    [InlineData(@"\\server\repos\tool", "")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void HostOf_ReturnsOnlySchemeHostAndPortOfAWebUrl(string? remoteUrl, string expected) =>
+        Assert.Equal(expected, ExtensionCredential.HostOf(remoteUrl));
+
+    [Theory]
+    [InlineData("https://github.com", "https://github.com/other/tool.git", true)]
+    [InlineData("https://github.com", "https://GITHUB.com/other/tool.git", true)]
+    [InlineData("http://git.example.com", "https://git.example.com/tool.git", true)]
+    [InlineData("https://bücher.example", "https://xn--bcher-kva.example/tool.git", true)]
+    [InlineData("http://git.example.com:3000", "https://git.example.com:3000/tool.git", true)]
+    [InlineData("http://git.example.com:8080", "https://git.example.com:9443/tool.git", false)]
+    [InlineData("http://git.example.com", "https://git.example.com:9443/tool.git", false)]
+    [InlineData("https://git.example.com", "http://git.example.com/tool.git", false)]
+    [InlineData("https://github.com", "https://github.com.evil.example/tool.git", false)]
+    [InlineData("https://github.com", "https://github.com@evil.example/tool.git", false)]
+    [InlineData("https://git.example.com", "https://git.example.com:8443/tool.git", false)]
+    [InlineData("https://github.com", "git@github.com:org/tool.git", false)]
+    [InlineData("https://github.com", @"D:\repos\tool", false)]
+    [InlineData("https://github.com", null, false)]
+    [InlineData("", "https://github.com/org/tool.git", false)]
+    [InlineData("", "", false)]
+    public void IsHostOf_AcceptsOnlyTheSameHostAndNeverAnUnknownOne(string host, string? remoteUrl, bool expected) =>
+        Assert.Equal(expected, ExtensionCredential.IsHostOf(host, remoteUrl));
 
     /// <summary>
     /// The whole point of the format: the secret must not be recoverable by

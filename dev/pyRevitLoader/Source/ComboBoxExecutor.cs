@@ -19,6 +19,13 @@ namespace PyRevitLoader
     /// Executes ComboBox event handler scripts using IronPython directly.
     /// Supports: __cmb_on_change__, __cmb_dropdown_close__, __cmb_dropdown_open__
     /// </summary>
+    /// <remarks>
+    /// Note: all ComboBoxes share one engine, so they share <c>sys.path</c> and <c>sys.modules</c>.
+    /// Each script run and handler call therefore enters its ComboBox's bundle of a
+    /// <see cref="BundleModuleIsolation"/>: it starts from that ComboBox's own search paths and modules
+    /// and hands them back when it ends. Two bundles can therefore ship <c>lib</c> modules with the same
+    /// name, while pyRevit and the standard library are still imported once for all ComboBoxes.
+    /// </remarks>
     public class ComboBoxExecutor
     {
         private readonly UIApplication _revit;
@@ -27,6 +34,7 @@ namespace PyRevitLoader
         private ScriptExecutor _scriptExecutor;
         private string _pyrevitLibPath;
         private HashSet<string> _baseSearchPaths;
+        private BundleModuleIsolation _isolation;
         private object _engineOps;
         private bool _released;
         private bool _sessionSlotClaimed;
@@ -63,6 +71,12 @@ namespace PyRevitLoader
             SessionResourceRegistry.Release(SessionSlotName, onError);
         }
 
+        /// <summary>
+        /// Why the last <see cref="ExecuteEventHandlerSetup"/> call failed; null when it did not.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: read by reflection from <c>ComboBoxScriptInitializer</c>; keep the name.
+        /// </remarks>
         public string Message { get; private set; } = null;
 
         private void Log(string message)
@@ -99,6 +113,7 @@ namespace PyRevitLoader
 
             // Cache base search paths
             _baseSearchPaths = new HashSet<string>(_engine.GetSearchPaths());
+            _isolation = new BundleModuleIsolation(_engine, _logger);
         }
 
         /// <summary>
@@ -107,14 +122,23 @@ namespace PyRevitLoader
         /// <param name="scriptPath">Path to the Python script file.</param>
         /// <param name="context">The ComboBoxContext to pass to event handlers.</param>
         /// <param name="comboBox">The Revit ComboBox to wire event handlers to.</param>
-        /// <param name="additionalSearchPaths">Additional search paths for imports.</param>
+        /// <param name="additionalSearchPaths">The bundle's ancestor <c>lib</c> folders and the installed library
+        /// extensions' paths; they go before <c>pyrevitlib</c> and <c>site-packages</c>.</param>
         /// <returns>True if setup succeeded.</returns>
+        /// <remarks>
+        /// Note: all ComboBoxes share one engine, whose <c>sys.path</c> and <c>sys.modules</c> hold what
+        /// the script or handler that ran last left there. The script and each wired handler therefore
+        /// run as this ComboBox's bundle of a <see cref="BundleModuleIsolation"/>, so imports inside them
+        /// find this bundle's <c>lib</c> folder and its own modules, and the paths and modules one
+        /// handler adds stay for this ComboBox's later calls.
+        /// </remarks>
         public bool ExecuteEventHandlerSetup(
             string scriptPath,
             ComboBoxContext context,
             ComboBox comboBox,
             IEnumerable<string> additionalSearchPaths = null)
         {
+            Message = null;
 
             if (string.IsNullOrEmpty(scriptPath) || !File.Exists(scriptPath))
             {
@@ -140,6 +164,7 @@ namespace PyRevitLoader
                 EnsureEngineInitialized();
 
                 // Create a fresh scope for this script (but reuse engine)
+                RecursionLimitGuard.Reset(_engine);
                 var scope = _scriptExecutor.SetupEnvironment(_engine);
 
                 // Re-apply stdout/stderr redirect after SetupEnvironment
@@ -152,6 +177,7 @@ namespace PyRevitLoader
 
                 // Set __file__ variable
                 scope.SetVariable("__file__", scriptPath);
+                var bundle = _isolation.CreateBundle(context.name);
 
                 // Execute the script file to define event handlers
                 var script = _engine.CreateScriptSourceFromFile(scriptPath, Encoding.UTF8, SourceCodeKind.File);
@@ -172,7 +198,10 @@ namespace PyRevitLoader
 
                 try
                 {
-                    script.Execute(scope);
+                    using (_isolation.Enter(bundle))
+                    {
+                        script.Execute(scope);
+                    }
                 }
                 catch (SystemExitException)
                 {
@@ -207,6 +236,7 @@ namespace PyRevitLoader
                 // by session cleanup, so we restore it before each invocation.
                 var engine = _engine;
                 var outStream = _outputStream;
+                var isolation = _isolation;
 
                 // Wire up __cmb_on_change__ handler
                 if (hasOnChange)
@@ -220,8 +250,12 @@ namespace PyRevitLoader
                             try
                             {
                                 // Restore stdout in case session cleanup set it to None
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
-                                ops.Invoke(handler, sender, args, context);
+                                using (isolation.Enter(bundle))
+                                {
+                                    ops.Invoke(handler, sender, args, context);
+                                }
                             }
                             catch (Exception ex)
                             {
@@ -246,8 +280,12 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
-                                ops.Invoke(handler, sender, args, context);
+                                using (isolation.Enter(bundle))
+                                {
+                                    ops.Invoke(handler, sender, args, context);
+                                }
                             }
                             catch (Exception ex)
                             {
@@ -272,8 +310,12 @@ namespace PyRevitLoader
                         {
                             try
                             {
+                                RecursionLimitGuard.Reset(engine);
                                 engine.Runtime.IO.SetOutput(outStream, Encoding.UTF8);
-                                ops.Invoke(handler, sender, args, context);
+                                using (isolation.Enter(bundle))
+                                {
+                                    ops.Invoke(handler, sender, args, context);
+                                }
                             }
                             catch (Exception ex)
                             {
@@ -364,6 +406,8 @@ namespace PyRevitLoader
             _outputStream = null;
             _scriptExecutor = null;
             _baseSearchPaths = null;
+            _isolation?.Release();
+            _isolation = null;
 
             try
             {
@@ -385,52 +429,54 @@ namespace PyRevitLoader
         }
 
         /// <summary>
-        /// Sets up search paths for a specific component, reusing cached base paths.
+        /// Points the engine's search paths at one ComboBox: the engine's base paths, the bundle folder and its
+        /// <c>lib</c>, <paramref name="additionalSearchPaths"/>, then <c>pyrevitlib</c> and <c>site-packages</c>.
         /// </summary>
+        /// <remarks>
+        /// Invariant: same order as commands and <see cref="CheckBoxExecutor"/>, so modules in the bundle's
+        /// <c>lib</c> folders and in installed library extensions win over same-named ones in <c>pyrevitlib</c>
+        /// and <c>site-packages</c>.
+        /// Invariant: only <c>pyrevitlib</c> and <c>site-packages</c> are added as shared roots of the
+        /// <see cref="BundleModuleIsolation"/>. pyRevit is then imported once for all ComboBoxes, while each
+        /// ComboBox keeps its own copies of the modules it loads from its other paths, library extensions included.
+        /// </remarks>
         private void SetupSearchPathsForComponent(ScriptEngine engine, string componentDirectory, IEnumerable<string> additionalSearchPaths)
         {
-            // Start with cached base paths
             var paths = new List<string>(_baseSearchPaths);
 
-            // Add component directory
+            void AddPath(string path)
+            {
+                if (!string.IsNullOrEmpty(path) && !paths.Contains(path))
+                    paths.Add(path);
+            }
+
             if (!string.IsNullOrEmpty(componentDirectory) && Directory.Exists(componentDirectory))
             {
-                if (!paths.Contains(componentDirectory))
-                    paths.Add(componentDirectory);
-
-                // Add lib subdirectory if exists
+                AddPath(componentDirectory);
                 var libPath = Path.Combine(componentDirectory, "lib");
-                if (Directory.Exists(libPath) && !paths.Contains(libPath))
-                    paths.Add(libPath);
+                if (Directory.Exists(libPath))
+                    AddPath(libPath);
             }
 
-            // Find and add pyrevitlib (cached)
-            if (_pyrevitLibPath == null)
-            {
-                _pyrevitLibPath = FindPyRevitLib(componentDirectory) ?? string.Empty;
-            }
-
-            if (!string.IsNullOrEmpty(_pyrevitLibPath) && !paths.Contains(_pyrevitLibPath))
-            {
-                paths.Add(_pyrevitLibPath);
-
-                // Add site-packages
-                var pyrevitRoot = Path.GetDirectoryName(_pyrevitLibPath);
-                if (!string.IsNullOrEmpty(pyrevitRoot))
-                {
-                    var sitePackages = Path.Combine(pyrevitRoot, "site-packages");
-                    if (Directory.Exists(sitePackages) && !paths.Contains(sitePackages))
-                        paths.Add(sitePackages);
-                }
-            }
-
-            // Add additional search paths
             if (additionalSearchPaths != null)
             {
                 foreach (var path in additionalSearchPaths)
+                    AddPath(path);
+            }
+
+            if (_pyrevitLibPath == null)
+                _pyrevitLibPath = FindPyRevitLib(componentDirectory) ?? string.Empty;
+
+            if (_pyrevitLibPath.Length > 0)
+            {
+                AddPath(_pyrevitLibPath);
+                _isolation.AddSharedRoot(_pyrevitLibPath);
+                var pyrevitRoot = Path.GetDirectoryName(_pyrevitLibPath);
+                var sitePackages = string.IsNullOrEmpty(pyrevitRoot) ? null : Path.Combine(pyrevitRoot, "site-packages");
+                if (sitePackages != null && Directory.Exists(sitePackages))
                 {
-                    if (!string.IsNullOrEmpty(path) && !paths.Contains(path))
-                        paths.Add(path);
+                    AddPath(sitePackages);
+                    _isolation.AddSharedRoot(sitePackages);
                 }
             }
 

@@ -1,0 +1,3 @@
+title: Open CPython Dockable Pane
+tooltip: Open the CPython Page-based dockable pane. Needs register_cpython_panel = true in the [devtools_examples] config section and a Revit restart.
+context: zero-doc

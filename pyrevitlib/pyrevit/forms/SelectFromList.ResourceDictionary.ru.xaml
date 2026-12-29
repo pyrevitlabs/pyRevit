@@ -24,4 +24,13 @@
     <!-- Tooltips -->
     <system:String x:Key="SelectFromList.RegexToggle.Tooltip">Переключить между использованием регулярного выражения и нечеткой фильтрацией</system:String>
     
+    <!-- Parameter Pickers -->
+    <system:String x:Key="SelectFromList.Parameters.GroupSelector">Фильтры параметров:</system:String>
+    <system:String x:Key="SelectFromList.Parameters.All">Все параметры</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Instance">Параметры экземпляра</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Type">Параметры типа</system:String>
+    <system:String x:Key="SelectFromList.Parameters.BuiltIn">Встроенные параметры</system:String>
+    <system:String x:Key="SelectFromList.Parameters.UsedAsLabel">Используются в метках</system:String>
+    <system:String x:Key="SelectFromList.Parameters.Associated">Связаны с другими</system:String>
+
 </ResourceDictionary>

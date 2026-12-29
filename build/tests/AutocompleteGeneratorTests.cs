@@ -6,6 +6,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Build.Tests;
 
 [TestClass]
+[TestCategory("HostFree")]
+[TestCategory("Unit")]
 public sealed class AutocompleteGeneratorTests
 {
     private const string AutocompSourceRepoPath = "dev/pyRevitLabs/pyRevitCLIAutoComplete/pyrevit-autocomplete.go";
@@ -107,6 +109,21 @@ public sealed class AutocompleteGeneratorTests
         var flags = FlagsOf("clone", "pyrevit clone <clone_name> [--skip-bin] [--persist-credentials]");
 
         CollectionAssert.AreEquivalent(new[] { "persist-credentials", "skip-bin" }, flags.ToArray());
+    }
+
+    [TestMethod]
+    public void CollectCommandFlags_hyphenatedCommand_keepsFullName()
+    {
+        var commands = AutocompleteGenerator.CollectCommandFlags(new[]
+        {
+            "pyrevit agent new-project <project_path> [--template=<template_path>]",
+            "pyrevit agent new-family <family_path> [--title=<request_title>]",
+        });
+
+        CollectionAssert.AreEquivalent(
+            new[] { string.Empty, "agent", "agent new-project", "agent new-family" }, commands.Keys.ToArray());
+        CollectionAssert.AreEquivalent(new[] { "template" }, commands["agent new-project"].ToArray());
+        CollectionAssert.AreEquivalent(new[] { "title" }, commands["agent new-family"].ToArray());
     }
 
     [TestMethod]

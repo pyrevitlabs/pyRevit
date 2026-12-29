@@ -134,7 +134,7 @@ Revit versions before 2024 retain the light UI classification described above; t
 The overlay is a temporary style based on the tab's current style.
 Tab Coloring detaches the overlay before rebuilding its styles and reapplies it afterward.
 Restoration preserves bindings and resource expressions, and skips any property whose current value another add-in replaced.
-The [agent runtime reference](agent-runtime.md#run-document-tab) describes its duration and configuration.
+The [agent runtime reference](agents/approval.md#run-document-tab) describes its duration and configuration.
 
 ## Version support
 

@@ -22,7 +22,7 @@ test_py3_compat.FAMILY_FILE = op.normpath(
         "..",
         "Bundle Tests.pulldown",
         "Test Content Bundle.content",
-        "North Symbol_content.rfa",
+        "North Symbol_content_2019.rfa",
     )
 )
 test_py3_compat.FAMILY_UTILS_FILE = op.normpath(

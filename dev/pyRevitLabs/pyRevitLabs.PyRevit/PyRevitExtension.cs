@@ -124,7 +124,16 @@ namespace pyRevitLabs.PyRevit {
         public bool RocketModeCompatible => Definition != null ? Definition.RocketModeCompatible : false;
         // grab name from path if def does not exist
         public string Name => Definition != null ? Definition.Name : GetExtensionNameFromInstall(InstallPath);
-        public PyRevitExtensionTypes Type => Definition != null ? Definition.Type : PyRevitExtensionTypes.Unknown;
+        /// <summary>
+        /// The type <c>extension.json</c> names, else the one the folder postfix of <see cref="InstallPath"/>
+        /// stands for.
+        /// </summary>
+        public PyRevitExtensionTypes Type {
+            get {
+                var declared = Definition?.Type ?? PyRevitExtensionTypes.Unknown;
+                return declared != PyRevitExtensionTypes.Unknown ? declared : GetExtensionTypeFromDirExt(InstallPath);
+            }
+        }
         public string Description => Definition != null ? Definition.Description : "";
         public string Author => Definition != null ? Definition.Author : "";
         public string AuthorProfile => Definition != null ? Definition.AuthorProfile : "";
@@ -140,7 +149,7 @@ namespace pyRevitLabs.PyRevit {
                     return Definition != null ? Definition.Url : "";
                 }
 
-                return originUrl;
+                return originUrl ?? Definition?.Url ?? "";
             }
         }
         public string Website => Definition != null ? Definition.Website : "";
@@ -148,11 +157,29 @@ namespace pyRevitLabs.PyRevit {
         public dynamic Templates => Definition != null ? Definition.Templates : null;
         public dynamic Dependencies => Definition != null ? Definition.Dependencies : null;
 
-        public string ConfigName => MakeConfigName(Name, Type);
+        /// <summary>
+        /// Section of this extension in the config: the name of its folder. The loader and the Extension Manager look
+        /// for that one, and the metadata can be missing or have another name.
+        /// </summary>
+        public string ConfigName =>
+            Path.GetFileName(InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         // repo origin
         public string Origin => GetOrigin(InstallPath);
-        public void SetOrigin(string originUrl) => SetOrigin(InstallPath, originUrl);
+
+        /// <summary>
+        /// Points the extension at another repository. A stored credential that has no host yet stays with the
+        /// one it was used for until now, and is not sent to the new one.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// The url could not be changed, or it was left as it is because the host of the credential could not be
+        /// stored.
+        /// </exception>
+        public void SetOrigin(string originUrl) {
+            if (originUrl != null)
+                PyRevitExtensions.TieCredentialToCurrentHost(this);
+            SetOrigin(InstallPath, originUrl);
+        }
 
         // find a run command
         public List<PyRevitRunnerCommand> GetCommands() => GetCommands(InstallPath);
@@ -162,7 +189,8 @@ namespace pyRevitLabs.PyRevit {
         private static string GetExtensionNameFromInstall(string extPath) {
             string extName = Path.GetFileName(extPath);
             foreach (string extPostFix in GetAllExtentionDirExts())
-                extName = extName.Replace(extPostFix, "");
+                if (extPostFix != null && extName.EndsWith(extPostFix, StringComparison.Ordinal))
+                    return extName.Substring(0, extName.Length - extPostFix.Length);
             return extName;
         }
 

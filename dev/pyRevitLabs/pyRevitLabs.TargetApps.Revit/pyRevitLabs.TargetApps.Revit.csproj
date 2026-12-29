@@ -21,4 +21,9 @@
   <ItemGroup>
     <ProjectReference Include="..\pyRevitLabs.Common\pyRevitLabs.Common.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="pyRevitCLI.Tests" />
+    <InternalsVisibleTo Include="pyRevitLabs.PyRevit.Tests" />
+  </ItemGroup>
 </Project>

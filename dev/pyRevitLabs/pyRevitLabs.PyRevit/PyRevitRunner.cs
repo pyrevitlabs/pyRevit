@@ -84,15 +84,17 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             AllowDialogs = opts.AllowDialogs;
             InputsJson = opts.InputsJson;
 
+            if (opts.ImportPath != null)
+                CopyExistingAddons(opts.ImportPath);
+
             // generate journal and manifest file
             GenerateJournal();
             GenerateManifest();
-
-            if (opts.ImportPath != null)
-                CopyExistingAddons(opts.ImportPath);
         }
 
         public void End(PyRevitRunnerOptions opts) {
+            ReadExecutionLog();
+
             // purge files if requested
             if (opts.PurgeTempFiles)
                 Purge();
@@ -126,7 +128,55 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             get { return Path.Combine(WorkingDirectory, ManifestNameTemplate); }
         }
 
+        /// <summary>
+        /// The <c>pyRevit.addin</c> with the standard AddInId written when the run is on an explicit clone
+        /// (<see cref="PyRevitAttachmentType.PerRun"/>), so Revit should use that clone's loader instead of the
+        /// one attached to the same version. Null otherwise.
+        /// </summary>
+        public string LoaderManifestFile { get; private set; }
+
         public bool Purged { get; private set; } = false;
+
+        /// <summary>
+        /// The content of <see cref="LogFile"/> once <see cref="End"/> has run, kept when the run is purged.
+        /// Null when the run wrote no log file.
+        /// </summary>
+        public string ExecutionLog { get; private set; }
+
+        /// <summary>
+        /// How Revit is started to play this run's journal.
+        /// </summary>
+        /// <remarks>
+        /// <b>Important:</b> the journal path stays quoted, since Revit takes an unquoted path with a space
+        /// as two arguments and never plays the journal.
+        /// </remarks>
+        internal ProcessStartInfo CreateStartInfo() {
+            var startInfo = new ProcessStartInfo(Revit.ExecutiveLocation) {
+                Arguments = $"\"{JournalFile}\"",
+                WorkingDirectory = WorkingDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            ConfigureEnvironment(startInfo);
+            return startInfo;
+        }
+
+        /// <summary>
+        /// Names this run's loader manifest and Revit year in the environment of the Revit being started, as
+        /// <c>pyrevit launch</c> does, so the loaded clone reports itself as the attached one. When the run has
+        /// no loader manifest, removes both variables so ones inherited from a launched Revit do not name a
+        /// clone other than the attached one that loads.
+        /// </summary>
+        internal void ConfigureEnvironment(ProcessStartInfo startInfo) {
+            if (LoaderManifestFile == null) {
+                startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchManifestEnvVar);
+                startInfo.EnvironmentVariables.Remove(PyRevitConsts.LaunchRevitYearEnvVar);
+                return;
+            }
+
+            startInfo.EnvironmentVariables[PyRevitConsts.LaunchManifestEnvVar] = LoaderManifestFile;
+            startInfo.EnvironmentVariables[PyRevitConsts.LaunchRevitYearEnvVar] = Revit.ProductYear.ToString();
+        }
 
         // private
 
@@ -166,6 +216,9 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
                                       "PyRevitRunner.PyRevitRunnerApplication",
                                       PyRevitConsts.VendorId,
                                       addinPath: WorkingDirectory);
+
+            if (Attachment.AttachmentType == PyRevitAttachmentType.PerRun)
+                LoaderManifestFile = Engine.WriteLoaderManifest(Revit.ProductYear, WorkingDirectory);
         }
 
         private static void CopyAll(DirectoryInfo source, DirectoryInfo target) {
@@ -186,6 +239,18 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
                 DirectoryInfo nextTargetSubDir =
                     target.CreateSubdirectory(diSourceSubDir.Name);
                 CopyAll(diSourceSubDir, nextTargetSubDir);
+            }
+        }
+
+        private void ReadExecutionLog() {
+            if (!File.Exists(LogFile))
+                return;
+
+            try {
+                ExecutionLog = File.ReadAllText(LogFile);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                logger.Warn("Could not read the run log \"{0}\": {1}", LogFile, ex.Message);
             }
         }
 
@@ -284,12 +349,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             execEnv.Begin(scriptPath, modelPaths, opts);
             {
                 // run the process
-                ProcessStartInfo revitProcessInfo = new ProcessStartInfo(product.ExecutiveLocation) {
-                    Arguments = execEnv.JournalFile,
-                    WorkingDirectory = execEnv.WorkingDirectory,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
+                var revitProcessInfo = execEnv.CreateStartInfo();
                 logger.Debug("Running Revit in playback mode with journal: \"{0}\"", execEnv.JournalFile);
                 var revitProcess = Process.Start(revitProcessInfo);
                 revitProcess.WaitForExit();

@@ -82,7 +82,7 @@ namespace PythonConsoleControl
             }
             finally
             {
-                commandLine.ScriptScope.Engine.Runtime.IO.SetOutput(stream, Encoding.UTF8);
+                commandLine.ScriptScope.Engine.Runtime.IO.SetOutput(stream, PythonOutputStream.TextEncoding);
             }
             return Tuple.Create(items.Cast<ICompletionData>().ToArray(), objectName, memberName);
         }
@@ -202,7 +202,7 @@ namespace PythonConsoleControl
                 }
                 finally
                 {
-                    commandLine.ScriptScope.Engine.Runtime.IO.SetOutput(stream, Encoding.UTF8);
+                    commandLine.ScriptScope.Engine.Runtime.IO.SetOutput(stream, PythonOutputStream.TextEncoding);
                 }
                 updateDescription(description);
             }

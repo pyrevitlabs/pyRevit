@@ -27,6 +27,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime;
 using System.Runtime.CompilerServices;
 
 /* Note:
@@ -70,9 +71,12 @@ namespace PyRevitLoader
             var processUptimeMilliseconds = GetProcessUptimeMilliseconds();
             _uiControlledApplication = application;
             var hostYear = application.ControlledApplication.VersionNumber;
+            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
+#if !NETFRAMEWORK
+            RoslynLoadContext.Install(LoaderPath, commonFolder);
+#endif
             LoadAssembliesInFolder(LoaderPath, hostYear);
             // We also need to load dlls from two folders up
-            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
             LoadAssembliesInFolder(commonFolder, hostYear);
             var assembliesLoadedTimestamp = Stopwatch.GetTimestamp();
 
@@ -149,6 +153,7 @@ namespace PyRevitLoader
             double? processUptimeMilliseconds = null)
         {
             var timeline = LoadTimeline.Begin(firstLoad ? "pyRevit startup" : "pyRevit reload", startTimestamp);
+            var reloaded = false;
             timeline.ProcessUptimeAtStartMilliseconds = processUptimeMilliseconds;
             if (assembliesLoadedTimestamp.HasValue)
                 timeline.RecordSpan("LoadAssembliesInFolder", startTimestamp, assembliesLoadedTimestamp.Value);
@@ -170,6 +175,7 @@ namespace PyRevitLoader
                     uiApplication);
 
                 sessionManager.LoadSession(firstLoad);
+                reloaded = !firstLoad;
 
                 return Result.Succeeded;
             }
@@ -183,6 +189,25 @@ namespace PyRevitLoader
             finally
             {
                 timeline.End();
+                if (reloaded)
+                    ReleaseReloadGarbage();
+            }
+        }
+
+        private static void ReleaseReloadGarbage()
+        {
+            var logger = ServiceFactory.CreateLogger();
+            try
+            {
+                var stopwatch = Stopwatch.StartNew();
+                var heapBeforeMb = GC.GetTotalMemory(false) / 1048576;
+                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                logger.Debug($"Post-reload GC took {stopwatch.ElapsedMilliseconds}ms, managed heap {heapBeforeMb} -> {GC.GetTotalMemory(false) / 1048576} MB");
+            }
+            catch (Exception ex)
+            {
+                logger.Warning($"Post-reload GC failed: {ex.Message}");
             }
         }
 

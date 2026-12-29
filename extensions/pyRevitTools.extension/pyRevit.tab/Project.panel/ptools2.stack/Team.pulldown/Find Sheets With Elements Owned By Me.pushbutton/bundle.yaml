@@ -8,13 +8,12 @@ title:
   de_de: Finde alle Pläne mit Elementen die mir gehören
   pt_br: Encontrar Folhas com Elementos Sob Minha Posse
 tooltip:
-  en_us: Lists all sheets containing elements currently "owned" by the user. "Owned" elements are the elements by the user since the last synchronize and release.
-  ko: 현재 사용자가 "소유"한 요소가 포함된 모든 시트를 나열합니다. "소유" 요소는 마지막 동기화 및 해제 이후 사용자의 요소입니다.
-  fr_fr: Répertorie toutes les feuilles contenant des éléments actuellement « possédés » par l'utilisateur. Les éléments « possédés » sont les éléments de l'utilisateur depuis la dernière synchronisation et la dernière version.
-  ru: Показывает все листы содержащие элементы текущего пользователя. "Принадлежащие" элементы - это элементы созданные пользователем с момента последней синхронизации.
-  chinese_s: 列出包含当前由用户“拥有”的图元的所有图纸。“拥有”的图元是指自上次同步并释放后，由该用户负责的图元
-  es_es: Lista todas las hojas que contienen elementos actualmente "en posesión" del usuario. Los elementos "en posesión" son los elementos del usuario desde la última sincronización y liberación.
-  de_de: >-
-    Listet alle Pläne auf, die Elemente enthalten,  die derzeit im "Besitz" des Benutzers sind.  "Eigene" Elemente, sind die Elemente des Benutzers,  die seit der letzten Synchronisierung und Freigabe  verwendet wurden.
-  pt_br: Lista todas as folhas contendo elementos atualmente "sob posse" do usuário. Elementos "sob posse" são os elementos editados pelo usuário desde a última sincronização e liberação.
+  en_us: List the sheets on which you own view-specific elements, such as tags, text or detail items, on the sheet itself or in a view placed on it. Owned elements are the ones you borrowed and have not relinquished yet; model elements are not checked. The result is a table with links in the output window.
+  ko: 시트 자체나 시트에 배치된 뷰에 내가 소유한 뷰 전용 요소(태그, 문자, 상세 항목 등)가 있는 시트를 나열합니다. 소유한 요소는 내가 빌려 와서 아직 반납하지 않은 요소이며, 모델 요소는 검사하지 않습니다. 결과는 출력 창에 링크가 포함된 표로 표시됩니다.
+  fr_fr: Lister les feuilles sur lesquelles vous possédez des éléments propres à une vue, comme des étiquettes, du texte ou des composants de détail, sur la feuille elle-même ou dans une vue placée dessus. Les éléments possédés sont ceux que vous avez empruntés et pas encore libérés ; les éléments de modèle ne sont pas vérifiés. Le résultat est un tableau avec des liens dans la fenêtre de sortie.
+  ru: Выводит листы, на которых вам принадлежат элементы, зависящие от вида (марки, текст, элементы узлов), на самом листе или в размещённом на нём виде. Принадлежащие элементы — это заимствованные вами и ещё не освобождённые элементы; элементы модели не проверяются. Результат выводится таблицей со ссылками в окно вывода.
+  chinese_s: 列出您拥有视图专有图元（例如标记、文字或详图项目）的图纸，包括图纸本身及其上放置的视图。您拥有的图元是您已借用且尚未释放的图元；不检查模型图元。结果以带链接的表格形式显示在输出窗口中。
+  es_es: Listar las hojas en las que usted posee elementos específicos de vista, como etiquetas, texto o elementos de detalle, en la propia hoja o en una vista colocada en ella. Los elementos en posesión son los que usted ha tomado prestados y aún no ha liberado; los elementos de modelo no se comprueban. El resultado es una tabla con enlaces en la ventana de salida.
+  de_de: Die Pläne auflisten, auf denen Ihnen ansichtsspezifische Elemente wie Beschriftungen, Text oder Detailbauteile gehören, auf dem Plan selbst oder in einer darauf platzierten Ansicht. Ihnen gehören die Elemente, die Sie ausgeliehen und noch nicht freigegeben haben; Modellelemente werden nicht geprüft. Das Ergebnis ist eine Tabelle mit Links im Ausgabefenster.
+  pt_br: Lista as folhas em que você tem a posse de elementos específicos de vista, como identificadores, textos ou itens de detalhe, na própria folha ou em uma vista colocada nela. Elementos sob sua posse são os que você pegou emprestado e ainda não liberou; elementos de modelo não são verificados. O resultado é uma tabela com links na janela de saída.
 context: doc-workshared

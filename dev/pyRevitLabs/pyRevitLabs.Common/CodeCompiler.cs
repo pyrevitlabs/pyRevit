@@ -58,12 +58,21 @@ namespace pyRevitLabs.Common {
             return result.Success;
         }
 
-        public static Assembly CompileCSharpToAssembly(
+        /// <summary>
+        /// Compiles C# sources into an in-memory image.
+        /// </summary>
+        /// <param name="image">The assembly image, or null when the compilation failed.</param>
+        /// <param name="pdb">The symbols when <paramref name="debug"/> is set, otherwise null.</param>
+        /// <param name="messages">The defines, references and diagnostics.</param>
+        /// <returns>True when an image was produced.</returns>
+        internal static bool CompileCSharpToImage(
             IEnumerable<string> sourceFiles,
             string assemblyName,
             IEnumerable<string> references,
             IEnumerable<string> defines,
             bool debug,
+            out byte[] image,
+            out byte[] pdb,
             out List<string> messages
             ) {
             var compilation = CreateCSharpCompilation(
@@ -74,50 +83,29 @@ namespace pyRevitLabs.Common {
                 debug,
                 out messages
                 );
+            return EmitToImage(compilation, debug, messages, out image, out pdb);
+        }
 
-            // compile and write results
-            var emitOpts = new EmitOptions();
-            if (debug) {
-                using (var assmData = new MemoryStream())
-                using (var assmPdbData = new MemoryStream()) {
-                    var result =
-                        compilation.Emit(
-                            peStream: assmData,
-                            pdbStream: assmPdbData,
-                            options: emitOpts
-                            );
+        private static bool EmitToImage(
+            Compilation compilation,
+            bool debug,
+            List<string> messages,
+            out byte[] image,
+            out byte[] pdb
+            ) {
+            using (var assmData = new MemoryStream())
+            using (var assmPdbData = new MemoryStream()) {
+                var result = debug
+                    ? compilation.Emit(peStream: assmData, pdbStream: assmPdbData, options: new EmitOptions())
+                    : compilation.Emit(peStream: assmData, options: new EmitOptions());
 
-                    foreach (var diag in result.Diagnostics)
-                        messages.Add(diag.ToString());
+                foreach (var diag in result.Diagnostics)
+                    messages.Add(diag.ToString());
 
-                    // load assembly from memory stream
-                    assmData.Seek(0, SeekOrigin.Begin);
-                    if (assmData.Length > 0)
-                        return Assembly.Load(
-                            assmData.ToArray(),
-                            assmPdbData.ToArray()
-                            );
-                }
+                image = assmData.Length > 0 ? assmData.ToArray() : null;
+                pdb = debug && assmPdbData.Length > 0 ? assmPdbData.ToArray() : null;
+                return image != null;
             }
-            else {
-                using (var assmData = new MemoryStream()) {
-                    var result =
-                        compilation.Emit(
-                            peStream: assmData,
-                            options: emitOpts
-                            );
-
-                    foreach (var diag in result.Diagnostics)
-                        messages.Add(diag.ToString());
-
-                    // load assembly from memory stream
-                    assmData.Seek(0, SeekOrigin.Begin);
-                    if (assmData.Length > 0)
-                        return Assembly.Load(assmData.ToArray());
-                }
-            }
-
-            return null;
         }
 
         // TODO: implement resources https://stackoverflow.com/a/26853131/2350244
@@ -228,12 +216,21 @@ namespace pyRevitLabs.Common {
             return result.Success;
         }
 
-        public static Assembly CompileVisualBasicToAssembly(
+        /// <summary>
+        /// Compiles Visual Basic sources into an in-memory image.
+        /// </summary>
+        /// <param name="image">The assembly image, or null when the compilation failed.</param>
+        /// <param name="pdb">The symbols when <paramref name="debug"/> is set, otherwise null.</param>
+        /// <param name="messages">The defines, references and diagnostics.</param>
+        /// <returns>True when an image was produced.</returns>
+        internal static bool CompileVisualBasicToImage(
             IEnumerable<string> sourceFiles,
             string assemblyName,
             IEnumerable<string> references,
             IEnumerable<KeyValuePair<string, object>> defines,
             bool debug,
+            out byte[] image,
+            out byte[] pdb,
             out List<string> messages
             ) {
             var compilation = CreateVisualBasicCompilation(
@@ -244,50 +241,7 @@ namespace pyRevitLabs.Common {
                 debug,
                 out messages
                 );
-
-            // compile and write results
-            var emitOpts = new EmitOptions();
-            if (debug) {
-                using (var assmData = new MemoryStream())
-                using (var assmPdbData = new MemoryStream()) {
-                    var result =
-                        compilation.Emit(
-                            peStream: assmData,
-                            pdbStream: assmPdbData,
-                            options: emitOpts
-                            );
-
-                    foreach (var diag in result.Diagnostics)
-                        messages.Add(diag.ToString());
-
-                    // load assembly from memory stream
-                    assmData.Seek(0, SeekOrigin.Begin);
-                    if (assmData.Length > 0)
-                        return Assembly.Load(
-                            assmData.ToArray(),
-                            assmPdbData.ToArray()
-                            );
-                }
-            }
-            else {
-                using (var assmData = new MemoryStream()) {
-                    var result =
-                        compilation.Emit(
-                            peStream: assmData,
-                            options: emitOpts
-                            );
-
-                    foreach (var diag in result.Diagnostics)
-                        messages.Add(diag.ToString());
-
-                    // load assembly from memory stream
-                    assmData.Seek(0, SeekOrigin.Begin);
-                    if (assmData.Length > 0)
-                        return Assembly.Load(assmData.ToArray());
-                }
-            }
-
-            return null;
+            return EmitToImage(compilation, debug, messages, out image, out pdb);
         }
 
         // TODO: implement resources https://stackoverflow.com/a/26853131/2350244

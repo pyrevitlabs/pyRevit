@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+using pyRevitLabs.Common;
 using pyRevitExtensionParser;
 using pyRevitAssemblyBuilder.SessionManager;
 
@@ -75,18 +75,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             // so they're available in the AppDomain for CLREngine to reference
             LoadExtensionModules(extension);
 
-            // Include generation-time inputs that affect emitted command types, so cache invalidates
-            // when runtime behavior changes (rocket mode, generator schema, or library-extension
-            // search paths — those paths are compiled into each command).
-            string strategySeed = string.Join("|",
-                _buildStrategy.ToString(),
-                $"rocket:{rocketMode}",
-                $"rocket_compat:{extension.RocketModeCompatible}",
-                $"builder:{GetAssemblyBuildFingerprint()}",
-                $"runtime:{GetRuntimeBuildFingerprint()}",
-                $"libs:{LibraryExtensionSearchPaths.CacheSeed(libraryExtensions)}");
-            string hash = GetStableHash(extension.GetHash(strategySeed) + _revitVersion).Substring(0, 16);
-            string fileName = $"pyRevit_{_revitVersion}_{hash}_{extension.Name}.dll";
+            string fileName = GetAssemblyFileName(extension, libraryExtensions, rocketMode);
 
             string outputDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -95,6 +84,24 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             Directory.CreateDirectory(outputDir);
 
             string outputPath = Path.Combine(outputDir, fileName);
+            string assemblyPath = BuildOrReuse(extension, outputPath, libraryExtensions, rocketMode);
+            return new ExtensionAssemblyInfo(extension.Name, assemblyPath, isReloading);
+        }
+
+        /// <summary>
+        /// Builds the assembly unless it is there already. Another Revit session may be building it at
+        /// this moment, so the check and the build are one turn of <see cref="AssemblyBuildLock"/>.
+        /// A session that does not get its turn keeps off the shared file and builds its own.
+        /// </summary>
+        /// <returns>The path of the assembly to load.</returns>
+        private string BuildOrReuse(ParsedExtension extension, string outputPath, IEnumerable<ParsedExtension> libraryExtensions, bool rocketMode)
+        {
+            using var turn = AssemblyBuildLock.Take(outputPath, AssemblyBuildLock.DefaultTimeout);
+            if (!turn.IsHeld)
+            {
+                _logger.Debug($"Did not get the build lock, so this session uses its own copy of: {outputPath}");
+                outputPath = OwnAssemblyPath(outputPath, extension.Name);
+            }
 
             // Check if assembly file already exists (hash-based caching)
             if (File.Exists(outputPath))
@@ -102,8 +109,8 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 _logger.Debug($"Found cached assembly: {outputPath}");
                 try
                 {
-                    var assemblyName = AssemblyName.GetAssemblyName(outputPath);
-                    return new ExtensionAssemblyInfo(extension.Name, outputPath, isReloading);
+                    AssemblyName.GetAssemblyName(outputPath);
+                    return outputPath;
                 }
                 catch (Exception ex)
                 {
@@ -123,16 +130,43 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 }
             }
 
-            try
-            {
-                BuildWithRoslyn(extension, outputPath, libraryExtensions, rocketMode);
+            BuildWithRoslyn(extension, outputPath, libraryExtensions, rocketMode);
+            return outputPath;
+        }
 
-                return new ExtensionAssemblyInfo(extension.Name, outputPath, isReloading);
-            }
-            catch
-            {
-                throw;
-            }
+        /// <summary>
+        /// Names an assembly that only this process builds. It keeps the form of the shared name, by
+        /// which reloads recognize the extension and the clean-up finds files that are left over.
+        /// </summary>
+        internal string OwnAssemblyPath(string sharedPath, string extensionName)
+        {
+            string hash = GetStableHash($"{sharedPath}|{Process.GetCurrentProcess().Id}").Substring(0, 16);
+            return Path.Combine(Path.GetDirectoryName(sharedPath), $"pyRevit_{_revitVersion}_{hash}_{extensionName}.dll");
+        }
+
+        /// <summary>
+        /// Names the cached DLL for the seeded parser hash, Revit version, and extension location.
+        /// </summary>
+        /// <remarks>
+        /// Uses the full extension path without trailing separators or junction resolution.
+        /// Generated commands embed paths from the location used to parse the extension.
+        /// The seed includes generation-time settings and library search paths embedded in commands.
+        /// </remarks>
+        internal string GetAssemblyFileName(ParsedExtension extension, IEnumerable<ParsedExtension> libraryExtensions, bool rocketMode)
+        {
+            string strategySeed = string.Join("|",
+                _buildStrategy.ToString(),
+                $"rocket:{rocketMode}",
+                $"rocket_compat:{extension.RocketModeCompatible}",
+                $"python_engine:{extension.DeclaredPythonEngine}",
+                $"builder:{GetAssemblyBuildFingerprint()}",
+                $"runtime:{GetRuntimeBuildFingerprint()}",
+                $"libs:{LibraryExtensionSearchPaths.CacheSeed(libraryExtensions)}");
+            string extensionDirectory = string.IsNullOrEmpty(extension.Directory)
+                ? string.Empty
+                : Path.GetFullPath(extension.Directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string hash = GetStableHash($"{extension.GetHash(strategySeed)}|{_revitVersion}|{extensionDirectory}").Substring(0, 16);
+            return $"pyRevit_{_revitVersion}_{hash}_{extension.Name}.dll";
         }
 
         /// <summary>
@@ -316,50 +350,63 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         {
             var generator = new RoslynCommandTypeGenerator(_logger);
             string code = generator.GenerateExtensionCode(extension, _revitVersion, libraryExtensions, rocketMode);
-            var csPath = Path.Combine(Path.GetDirectoryName(outputPath), $"{extension.Name}.cs");
-            File.WriteAllText(csPath, code);
-            _logger.Debug($"Generated C# code file: {csPath}");
+            WriteSource(Path.Combine(Path.GetDirectoryName(outputPath), $"{extension.Name}.cs"), code);
 
-            var tree = CSharpSyntaxTree.ParseText(code);
-            var compilation = CSharpCompilation.Create(
+            var succeeded = IsolatedRoslyn.CompileExtensionAssembly(
+                code,
                 Path.GetFileNameWithoutExtension(outputPath),
-                new[] { tree },
+                outputPath,
                 ResolveRoslynReferences(),
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release));
+                out var errors);
 
-            using var fs = new FileStream(outputPath, FileMode.Create);
-            var result = compilation.Emit(fs);
-
-            if (!result.Success)
+            if (!succeeded)
             {
                 _logger.Error($"Roslyn compilation failed for: {extension.Name}");
-                foreach (var diagnostic in result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))
-                    _logger.Error($"  {diagnostic}");
+                foreach (var error in errors)
+                    _logger.Error($"  {error}");
                 throw new Exception("Roslyn compilation failed.");
             }
         }
 
         /// <summary>
-        /// Resolves and returns the metadata references required for Roslyn compilation.
+        /// Keeps the generated source next to the assembly for inspection. Nothing reads it, and every
+        /// session of this Revit year writes the same file, so a file in use is left alone.
+        /// </summary>
+        internal void WriteSource(string path, string code)
+        {
+            try
+            {
+                File.WriteAllText(path, code);
+                _logger.Debug($"Generated C# code file: {path}");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                _logger.Debug($"Did not write C# code file: {path} | {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Resolves and returns the reference paths required for Roslyn compilation.
         /// </summary>
         /// <remarks>
         /// <para>
         /// Includes references to core .NET assemblies, Revit API assemblies, and pyRevit runtime.
         /// </para>
         /// <para>
-        /// Perf fix for #3268 issue #3: <c>MetadataReference.CreateFromFile()</c> reads assembly
-        /// metadata from disk on every call.  These references never change during a Revit session,
-        /// so they are built once and cached statically.  A version guard ensures correctness if
-        /// the static field somehow survives across different Revit version contexts (it won't in
-        /// practice, but defensive coding costs nothing here).
+        /// Perf fix for #3268 issue #3: these paths never change during a Revit session, so they
+        /// are resolved once and cached statically.  A version guard ensures correctness if the
+        /// static field somehow survives across different Revit version contexts (it won't in
+        /// practice, but defensive coding costs nothing here).  The metadata read from them is
+        /// cached by <c>ExtensionAssemblyCompiler</c>.  A missing file surfaces when the
+        /// compilation reads it, not here.
         /// </para>
         /// </remarks>
-        /// <returns>A list of metadata references for the Roslyn compiler.</returns>
-        private static List<MetadataReference> _cachedRoslynRefs;
+        /// <returns>A list of reference assembly paths for the Roslyn compiler.</returns>
+        private static List<string> _cachedRoslynRefs;
         private static string _cachedRoslynRefsVersion;
         private static readonly object _roslynRefsLock = new object();
 
-        private List<MetadataReference> ResolveRoslynReferences()
+        private List<string> ResolveRoslynReferences()
         {
             // Fast path — already cached for this Revit version
             if (_cachedRoslynRefs != null && _cachedRoslynRefsVersion == _revitVersion)
@@ -371,16 +418,16 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                     return _cachedRoslynRefs;
 
                 string baseDir = _baseDir;
-                var refs = new List<MetadataReference>
+                var refs = new List<string>
                 {
-                    MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-                    MetadataReference.CreateFromFile(typeof(Console).Assembly.Location),
-                    MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "RevitAPI.dll")),
-                    MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "RevitAPIUI.dll")),
-                    MetadataReference.CreateFromFile(Path.Combine(baseDir, $"PyRevitLabs.PyRevit.Runtime.{_revitVersion}.dll"))
+                    typeof(object).Assembly.Location,
+                    typeof(Console).Assembly.Location,
+                    Path.Combine(AppContext.BaseDirectory, "RevitAPI.dll"),
+                    Path.Combine(AppContext.BaseDirectory, "RevitAPIUI.dll"),
+                    Path.Combine(baseDir, $"PyRevitLabs.PyRevit.Runtime.{_revitVersion}.dll")
                 };
                 string sys = Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location), "System.Runtime.dll");
-                if (File.Exists(sys)) refs.Add(MetadataReference.CreateFromFile(sys));
+                if (File.Exists(sys)) refs.Add(sys);
 
                 _cachedRoslynRefs = refs;
                 _cachedRoslynRefsVersion = _revitVersion;
@@ -391,19 +438,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         /// <summary>
         /// Generates a stable SHA1 hash from the input string.
         /// </summary>
-        /// <remarks>
-        /// This method creates a deterministic hash that is used for assembly caching.
-        /// The hash is computed using SHA1 algorithm and returns a 40-character hexadecimal string.
-        /// The input should include:
-        /// - Extension structure hash (from extension.GetHash())
-        /// - Build strategy seed ("Roslyn")
-        /// - Revit version
-        /// 
-        /// This ensures that assemblies are only regenerated when:
-        /// 1. The extension structure changes
-        /// 2. The Revit version changes
-        /// </remarks>
-        /// <param name="input">The string to hash, typically a concatenation of extension hash, strategy seed, and Revit version.</param>
+        /// <param name="input">The assembly cache inputs to hash.</param>
         /// <returns>A 40-character lowercase hexadecimal string representing the SHA1 hash.</returns>
         private static string GetStableHash(string input)
         {
@@ -418,7 +453,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         // Bump CommandTypeGeneratorSchema when generation logic changes without a
         // pyRevit version bump. Library-extension directories are hashed separately
         // in strategySeed so adding/removing a .lib or nested lib/ also invalidates.
-        private const string CommandTypeGeneratorSchema = "stack-control-id-1";
+        private const string CommandTypeGeneratorSchema = "ancestor-search-paths-1";
 
         private static readonly string _assemblyBuildFingerprint = ComputeAssemblyBuildFingerprint();
 

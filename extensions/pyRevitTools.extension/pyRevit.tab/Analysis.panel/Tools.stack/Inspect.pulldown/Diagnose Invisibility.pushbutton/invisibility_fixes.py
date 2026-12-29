@@ -18,6 +18,7 @@ Warning:
 """
 
 from pyrevit import DB
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_from_value_func
 from pyrevit.framework import List
 
@@ -384,7 +385,7 @@ def apply(uidoc, view, element, fix):
     except FixError:
         raise
     except Exception as ex:
-        raise FixError(str(ex))
+        raise FixError(get_exception_message(ex))
     transaction = DB.Transaction(
         doc, "{}: {}".format(t("report_title", "Visibility Diagnosis"), label)
     )
@@ -396,7 +397,7 @@ def apply(uidoc, view, element, fix):
         raise
     except Exception as ex:
         transaction.RollBack()
-        raise FixError(str(ex))
+        raise FixError(get_exception_message(ex))
     status = transaction.Commit()
     if status != DB.TransactionStatus.Committed:
         raise FixError(
@@ -467,7 +468,7 @@ def apply_visibility_change(doc, plan, hide, name):
                 applied.append((view, ids))
             except Exception as ex:
                 sub_transaction.RollBack()
-                errors.append("{}: {}".format(view.Name, ex))
+                errors.append("%s: %s" % (view.Name, get_exception_message(ex)))
     except Exception:
         transaction.RollBack()
         raise

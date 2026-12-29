@@ -16,10 +16,16 @@ namespace pyRevitCLI {
     /// </remarks>
     internal sealed class AutomationInput {
         public const int MaxTextLength = 256;
+        public const int MaxListItems = 200;
 
-        public static readonly string[] Types = { "string", "number", "integer", "boolean", "element", "scalar" };
+        public static readonly string[] Types = {
+            "string", "number", "integer", "boolean", "element", "scalar",
+            "elements", "element_id", "element_ids", "point", "points", "strings",
+        };
 
-        private static readonly Regex Spec = new Regex(@"^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?<type>[a-z]+)\s*(?<optional>\?)?\s*$", RegexOptions.Compiled);
+        private const string EnumPrefix = "enum:";
+
+        private static readonly Regex Spec = new Regex(@"^\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?<type>[a-z_]+|enum:[A-Za-z0-9_.-]+(?:\|[A-Za-z0-9_.-]+)+)\s*(?<optional>\?)?\s*$", RegexOptions.Compiled);
 
         public string Name { get; private set; }
         public string Type { get; private set; }
@@ -33,14 +39,15 @@ namespace pyRevitCLI {
             var inputs = new List<AutomationInput>();
             foreach (var spec in specs) {
                 var match = Spec.Match(spec ?? string.Empty);
-                if (!match.Success || !Types.Contains(match.Groups["type"].Value))
-                    throw new AgentClientException("invalid_automation_marker", $"Automation input '{spec}' must look like 'name: type' with a type of {string.Join(", ", Types)}.");
+                var type = match.Groups["type"].Value;
+                if (!match.Success || !(Types.Contains(type) || type.StartsWith(EnumPrefix, StringComparison.Ordinal)))
+                    throw new AgentClientException("invalid_automation_marker", $"Automation input '{spec}' must look like 'name: type' with a type of {string.Join(", ", Types)} or enum:A|B.");
                 var name = match.Groups["name"].Value;
                 if (inputs.Any(input => input.Name == name))
                     throw new AgentClientException("invalid_automation_marker", $"Automation input '{name}' is declared twice.");
                 inputs.Add(new AutomationInput {
                     Name = name,
-                    Type = match.Groups["type"].Value,
+                    Type = type,
                     Required = !match.Groups["optional"].Success,
                 });
             }
@@ -48,11 +55,18 @@ namespace pyRevitCLI {
         }
 
         public JObject ToJson() {
-            return new JObject {
+            var json = new JObject {
                 ["name"] = Name,
                 ["type"] = Type,
                 ["required"] = Required,
             };
+            if (Type.StartsWith(EnumPrefix, StringComparison.Ordinal))
+                json["values"] = new JArray(EnumValues());
+            return json;
+        }
+
+        private string[] EnumValues() {
+            return Type.Substring(EnumPrefix.Length).Split('|');
         }
 
         /// <summary>
@@ -85,6 +99,12 @@ namespace pyRevitCLI {
         }
 
         private void Check(JToken value) {
+            if (Type.StartsWith(EnumPrefix, StringComparison.Ordinal)) {
+                var allowed = EnumValues();
+                if (value.Type != JTokenType.String || !allowed.Contains(value.Value<string>(), StringComparer.Ordinal))
+                    throw Invalid($"must be one of {string.Join(", ", allowed)}");
+                return;
+            }
             switch (Type) {
                 case "string":
                     CheckText(value);
@@ -101,6 +121,26 @@ namespace pyRevitCLI {
                     if (!IsInt64(value))
                         throw Invalid("must be an element id");
                     return;
+                case "element_id":
+                    if (!IsElementId(value))
+                        throw Invalid("must be a positive element id");
+                    return;
+                case "elements":
+                case "element_ids":
+                    if (!CheckList(value, "element ids").All(IsElementId))
+                        throw Invalid("must contain positive integer element ids");
+                    return;
+                case "point":
+                    CheckPoint(value);
+                    return;
+                case "points":
+                    foreach (var point in CheckList(value, "points"))
+                        CheckPoint(point);
+                    return;
+                case "strings":
+                    foreach (var text in CheckList(value, "strings"))
+                        CheckText(text);
+                    return;
                 case "number":
                     if (!IsNumber(value))
                         throw Invalid("must be a finite number");
@@ -108,8 +148,8 @@ namespace pyRevitCLI {
                 case "scalar":
                     if (value.Type == JTokenType.String)
                         CheckText(value);
-                    else if (value.Type != JTokenType.Boolean && !IsNumber(value))
-                        throw Invalid("must be a string, a finite number or a boolean");
+                    else if (value.Type == JTokenType.Boolean || !IsNumber(value))
+                        throw Invalid("must be a string or a finite number");
                     return;
                 default:
                     throw Invalid("has an unknown type");
@@ -122,6 +162,27 @@ namespace pyRevitCLI {
             var text = value.Value<string>();
             if (string.IsNullOrWhiteSpace(text) || text.Length > MaxTextLength)
                 throw Invalid($"must be non-empty and contain at most {MaxTextLength} characters");
+        }
+
+        private JArray CheckList(JToken value, string what) {
+            if (!(value is JArray items) || items.Count < 1 || items.Count > MaxListItems)
+                throw Invalid($"must be a list of 1 to {MaxListItems} {what}");
+            return items;
+        }
+
+        private void CheckPoint(JToken value) {
+            if (!(value is JArray coordinates) || coordinates.Count < 2 || coordinates.Count > 3)
+                throw Invalid("must be a point [x, y] or [x, y, z]");
+            foreach (var coordinate in coordinates) {
+                if (coordinate.Type == JTokenType.String)
+                    CheckText(coordinate);
+                else if (!IsNumber(coordinate))
+                    throw Invalid("coordinates must be finite numbers or length strings");
+            }
+        }
+
+        private static bool IsElementId(JToken value) {
+            return IsInt64(value) && value.Value<long>() > 0;
         }
 
         /// <summary>
@@ -152,8 +213,10 @@ namespace pyRevitCLI {
     /// <remarks>
     /// An operation is invocable when it is hand-wired below, or when its marker in
     /// pyrevitlib or rpw declares <c>inputs</c> on a module-level <c>query</c> or <c>pure</c>
-    /// function that opens no transaction. Hand-wired entries take precedence. Marked operations
-    /// run through a fixed script; the function to call travels in the run's inputs, and
+    /// function that opens no transaction. Hand-wired entries take precedence. A marked
+    /// module-level <c>modify</c> function with <c>inputs</c> runs only through
+    /// <see cref="ResolveModify"/>, for run_modify. Marked operations run through a fixed
+    /// script; the function to call travels in the run's inputs, and
     /// <c>pyrevit.agent._operations</c> checks the live marker again before calling it.
     /// </remarks>
     internal static class PyRevitAutomationOperations {
@@ -217,6 +280,16 @@ namespace pyRevitCLI {
             "from pyrevit.agent import _operations\n"
             + "result = _operations.invoke(inputs['operation'], inputs['inputs'], doc)\n";
 
+        /// <summary>
+        /// The script run_modify runs for a marked modify operation; <c>inputs</c> carries the
+        /// operation and its inputs, as for <see cref="MarkedOperationSource"/>.
+        /// </summary>
+        internal const string MarkedModifyOperationSource =
+            "from pyrevit.agent import _operations\n"
+            + "result = _operations.invoke(inputs['operation'], inputs['inputs'], doc, allow_modify=True)\n";
+
+        private static readonly string[] ModifyTransactions = { "caller", "owner" };
+
         private const int MaxTitleLength = 80;
 
         private static readonly Regex ModuleName = new Regex(@"^(?:pyrevit|rpw)(?:\.[A-Za-z_][A-Za-z0-9_]*)+$", RegexOptions.Compiled);
@@ -268,12 +341,26 @@ namespace pyRevitCLI {
         /// query or pure function of pyrevitlib or rpw that opens no transaction.
         /// </summary>
         internal static bool IsMarkedInvocable(LibrarySymbol symbol) {
+            return IsMarkedFunction(symbol)
+                && (symbol.Automation.Mode == "query" || symbol.Automation.Mode == "pure")
+                && symbol.Automation.Transaction == "none";
+        }
+
+        /// <summary>
+        /// A marked modify operation runs from its marker through run_modify when it declares
+        /// inputs on a module-level function of pyrevitlib or rpw.
+        /// </summary>
+        internal static bool IsMarkedModifyInvocable(LibrarySymbol symbol) {
+            return IsMarkedFunction(symbol)
+                && symbol.Automation.Mode == "modify"
+                && ModifyTransactions.Contains(symbol.Automation.Transaction);
+        }
+
+        private static bool IsMarkedFunction(LibrarySymbol symbol) {
             var automation = symbol?.Automation;
             return automation?.Inputs != null
                 && symbol.Kind == "function"
                 && symbol.Owner == null
-                && (automation.Mode == "query" || automation.Mode == "pure")
-                && automation.Transaction == "none"
                 && ModuleName.IsMatch(symbol.Module ?? string.Empty)
                 && FunctionName.IsMatch(symbol.Name ?? string.Empty);
         }
@@ -288,7 +375,9 @@ namespace pyRevitCLI {
             if (!Operations.TryGetValue(id, out operation)) {
                 var symbol = PyRevitLibraryIndex.FindAutomation(id);
                 if (symbol != null && IsMarkedInvocable(symbol))
-                    return ResolveMarked(symbol, input);
+                    return ResolveMarked(symbol, input, MarkedOperationSource);
+                if (symbol != null && IsMarkedModifyInvocable(symbol))
+                    throw new AgentClientException("automation_not_exposed", $"'{id}' changes the model, so run_automation cannot run it. Call run_modify with operation='{symbol.Automation.Id}' and the same inputs.");
                 if (symbol != null)
                     throw new AgentClientException("automation_not_exposed", $"'{id}' is listed by list_automation but cannot be run through run_automation. Call it from a run_query or run_modify script instead.");
                 throw new AgentClientException("unknown_automation_id", $"'{id}' is not an invocable automation operation.");
@@ -307,7 +396,27 @@ namespace pyRevitCLI {
             };
         }
 
-        private static JObject ResolveMarked(LibrarySymbol symbol, JToken input) {
+        /// <summary>
+        /// Resolves a marked modify operation for run_modify and validates its input object.
+        /// </summary>
+        /// <exception cref="AgentClientException">
+        /// <c>automation_not_exposed</c> for a read-only operation, which runs through
+        /// run_automation, or a marked one without inputs; <c>unknown_automation_id</c> otherwise.
+        /// </exception>
+        public static JObject ResolveModify(string id, JToken input) {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new AgentClientException("invalid_params", "'operation' is required.");
+            var symbol = PyRevitLibraryIndex.FindAutomation(id);
+            if (symbol != null && IsMarkedModifyInvocable(symbol))
+                return ResolveMarked(symbol, input, MarkedModifyOperationSource);
+            if (Operations.ContainsKey(id) || symbol != null && IsMarkedInvocable(symbol))
+                throw new AgentClientException("automation_not_exposed", $"'{id}' does not change the model: run it through run_automation.");
+            if (symbol != null)
+                throw new AgentClientException("automation_not_exposed", $"'{id}' is listed by list_automation but cannot be run through run_modify's operation. Call it from a run_modify script instead.");
+            throw new AgentClientException("unknown_automation_id", $"'{id}' is not an invocable automation operation.");
+        }
+
+        private static JObject ResolveMarked(LibrarySymbol symbol, JToken input, string source) {
             var automation = symbol.Automation;
             var inputs = AutomationInput.Validate(automation.Inputs, input);
             var title = automation.PlainEnglish.Trim().TrimEnd('.');
@@ -317,7 +426,7 @@ namespace pyRevitCLI {
             return new JObject {
                 ["id"] = automation.Id,
                 ["title"] = title,
-                ["source"] = MarkedOperationSource,
+                ["source"] = source,
                 ["requires_document"] = automation.Context == "document",
                 ["inputs"] = new JObject {
                     ["operation"] = new JObject {

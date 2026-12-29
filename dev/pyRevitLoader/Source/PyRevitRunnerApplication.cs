@@ -19,13 +19,21 @@ namespace PyRevitRunner
     {
         public static string LoaderPath => Path.GetDirectoryName(typeof(PyRevitRunnerApplication).Assembly.Location);
 
+        /// <summary>
+        /// The <c>bin/netfx</c> or <c>bin/netcore</c> folder of the clone, two levels above <see cref="LoaderPath"/>.
+        /// </summary>
+        public static string CommonPath => Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
+
         // Hook into Revit to allow starting a command.
         Result IExternalApplication.OnStartup(UIControlledApplication application)
         {
             var runtimeYear = GetReferencedRuntimeYear();
+            var commonFolder = CommonPath;
+#if !NETFRAMEWORK
+            RoslynLoadContext.Install(LoaderPath, commonFolder);
+#endif
             LoadAssembliesInFolder(LoaderPath, runtimeYear);
             // We need to also looad dlls from two folders up
-            var commonFolder = Path.GetDirectoryName(Path.GetDirectoryName(LoaderPath));
             LoadAssembliesInFolder(commonFolder, runtimeYear);
             try
             {

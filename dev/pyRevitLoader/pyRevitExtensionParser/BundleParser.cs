@@ -145,6 +145,9 @@ namespace pyRevitExtensionParser
                 case "highlight":
                     parsed.Highlight = GetScalar(valueNode)?.ToLowerInvariant();
                     return;
+                case "shortcuts":
+                    ParseShortcuts(valueNode, parsed, sourcePath);
+                    return;
                 case "is_beta":
                 case "beta":
                     parsed.IsBeta = ParseBool(valueNode);
@@ -201,11 +204,20 @@ namespace pyRevitExtensionParser
                 case "collapsed":
                     parsed.Collapsed = ParseBool(valueNode);
                     return;
+                case "show_text":
+                    parsed.ShowText = ParseBool(valueNode);
+                    return;
                 case "inherit_icon":
                     parsed.InheritIcon = ParseBool(valueNode);
                     return;
                 case "large_icon":
                     parsed.LargeIcon = ParseBool(valueNode);
+                    return;
+                case "checked":
+                    parsed.IsChecked = ParseBool(valueNode);
+                    return;
+                case "context_menu":
+                    ParseContextMenu(valueNode, parsed, sourcePath);
                     return;
                 default:
                     // Keep existing behavior where unknown top-level scalar key-value pairs
@@ -235,14 +247,14 @@ namespace pyRevitExtensionParser
             if (!(valueNode is YamlMappingNode mapping))
                 return;
 
+            var positions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in mapping.Children)
             {
                 var rawLocale = GetScalar(entry.Key)?.Trim();
                 if (string.IsNullOrEmpty(rawLocale))
                     continue;
 
-                var normalizedLocale = LocaleSupport.NormalizeLocaleKey(rawLocale);
-                if (normalizedLocale == null)
+                if (!LocaleSupport.IsSupportedLocale(rawLocale))
                 {
                     var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
                     ExtensionParser.LogWarning($"Unsupported locale key '{rawLocale}' in bundle.yaml{suffix}");
@@ -251,7 +263,35 @@ namespace pyRevitExtensionParser
 
                 var text = GetScalar(entry.Value);
                 if (text != null)
-                    localizedTarget[normalizedLocale] = text;
+                    LocaleSupport.AddLocalizedValue(localizedTarget, positions, rawLocale, text);
+            }
+        }
+
+        private static void ParseShortcuts(YamlNode node, ParsedBundle parsed, string sourcePath)
+        {
+            var candidates = new List<string>();
+
+            if (node is YamlScalarNode scalar)
+            {
+                candidates.Add(scalar.Value);
+            }
+            else if (node is YamlSequenceNode seq)
+            {
+                foreach (var child in seq.Children)
+                    candidates.Add(GetScalar(child));
+            }
+            else
+            {
+                var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
+                ExtensionParser.LogWarning($"'shortcuts' in bundle.yaml must be a string or a list of strings{suffix}");
+                return;
+            }
+
+            foreach (var candidate in candidates)
+            {
+                var shortcut = candidate?.Trim();
+                if (!string.IsNullOrEmpty(shortcut))
+                    parsed.Shortcuts.Add(shortcut);
             }
         }
 
@@ -358,7 +398,7 @@ namespace pyRevitExtensionParser
                 switch (key)
                 {
                     case "type":
-                        parsed.Engine.Type = GetScalar(entry.Value);
+                        parsed.Engine.Type = GetScalar(entry.Value)?.Trim();
                         break;
                     case "clean":
                         parsed.Engine.Clean = ParseBool(entry.Value);
@@ -642,6 +682,60 @@ namespace pyRevitExtensionParser
                     else
                         parsed.SlideoutBackground = value;
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Reads <c>context_menu</c>: an unquoted boolean turns the menu item on or off, an unquoted YAML
+        /// null (<c>~</c>, <c>null</c>) or an empty value leaves it off, and any other text turns it on and
+        /// names the flyout. Quoting a value such as <c>"Yes"</c> makes it a title.
+        /// </summary>
+        private static void ParseContextMenu(YamlNode node, ParsedBundle parsed, string sourcePath)
+        {
+            if (!(node is YamlScalarNode scalar))
+            {
+                var suffix = string.IsNullOrEmpty(sourcePath) ? string.Empty : $" ({sourcePath})";
+                ExtensionParser.LogWarning($"'context_menu' in bundle.yaml must be true, false or a flyout title{suffix}");
+                return;
+            }
+
+            var value = scalar.Value?.Trim();
+            if (string.IsNullOrEmpty(value) || (scalar.Style == ScalarStyle.Plain && IsYamlNull(value)))
+                return;
+
+            if (scalar.Style == ScalarStyle.Plain && IsYamlBoolean(value, out var enabled))
+            {
+                parsed.InContextMenu = enabled;
+                parsed.ContextMenuTitle = null;
+                return;
+            }
+
+            parsed.InContextMenu = true;
+            parsed.ContextMenuTitle = value;
+        }
+
+        private static bool IsYamlNull(string value)
+        {
+            return value == "~" || value.Equals("null", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsYamlBoolean(string value, out bool result)
+        {
+            switch (value.ToLowerInvariant())
+            {
+                case "true":
+                case "yes":
+                case "on":
+                    result = true;
+                    return true;
+                case "false":
+                case "no":
+                case "off":
+                    result = false;
+                    return true;
+                default:
+                    result = false;
+                    return false;
             }
         }
 

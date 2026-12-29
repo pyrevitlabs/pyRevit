@@ -42,11 +42,19 @@
         <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\ScriptConsole.cs"
               Link="Sources\ScriptConsole.cs"
               CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\ScriptOutput.cs"
+              Link="Sources\ScriptOutput.cs"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\pyRevitLabs.PyRevit.Runtime\PythonTableData.cs"
+              Link="Sources\PythonTableData.cs"
+              CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
     <ItemGroup>
         <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\CrtLocale.cs"
                  Link="Sources\CrtLocale.cs"/>
+        <Compile Include="..\..\..\pyRevitLabs.PyRevit.Runtime\CPythonExit.cs"
+                 Link="Sources\CPythonExit.cs"/>
     </ItemGroup>
 
     <!-- The tracked CPython engine pyRevit deploys, staged so the tests need no local Python

@@ -11,6 +11,8 @@ using pyRevitAssemblyBuilder.UIManager;
 using pyRevitAssemblyBuilder.UIManager.Icons;
 using pyRevitExtensionParser;
 using pyRevitLabs.Common;
+using pyRevitLabs.Json;
+using pyRevitLabs.Json.Linq;
 
 namespace pyRevitAssemblyBuilder.SessionManager
 {
@@ -99,6 +101,9 @@ namespace pyRevitAssemblyBuilder.SessionManager
         ///    - Loads the assembly
         ///    - Executes startup scripts if present
         ///    - Creates the UI
+        ///
+        /// A load that finds no UI extensions still cleans up orphaned UI and runs the postload services,
+        /// so tabs left by a previous load are removed.
         ///
         /// Each step is recorded on <see cref="LoadTimeline.Active"/>. When no load is active,
         /// this call begins and ends its own timeline.
@@ -190,14 +195,12 @@ namespace pyRevitAssemblyBuilder.SessionManager
 
             // Get UI extensions
             step = timeline.StartSpan("GetUIExtensions");
-            var uiExtensions = _extensionManager?.GetInstalledUIExtensions()?.ToList();
-            LogStep(step, $"{uiExtensions?.Count ?? 0} extensions");
+            var uiExtensions = _extensionManager?.GetInstalledUIExtensions()?.ToList() ?? new List<ParsedExtension>();
+            LogStep(step, $"{uiExtensions.Count} extensions");
 
-            if (uiExtensions == null || uiExtensions.Count == 0)
+            if (uiExtensions.Count == 0)
             {
-                _logger.Warning("No UI extensions found or extension manager is null.");
-                _tabIconDecorator?.RefreshHeaders();
-                return;
+                _logger.Warning("No UI extensions found; previously loaded pyRevit UI will be cleaned up.");
             }
 
             // ── PASS 1: Build and load ALL assemblies ──────────────────────────
@@ -212,7 +215,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             // All assemblies are now loaded, so cross-extension imports work.
             foreach (var (ext, _) in assembledExtensions)
             {
-                if (!string.IsNullOrEmpty(ext.StartupScript))
+                if (ext.StartupScripts.Count > 0)
                 {
                     _logger.Info($"Running startup tasks for {ext.Name}");
                     var startupStep = timeline.StartSpan($"{ext.Name} - StartupScript");
@@ -250,7 +253,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             // ── PASS 3: Build ALL UI ───────────────────────────────────────────
             foreach (var (ext, assmInfo) in assembledExtensions)
             {
-                var buildStep = timeline.StartSpan($"{ext?.Name ?? "unknown"} - BuildUI");
+                var buildStep = timeline.StartSpan($"{ext.Name} - BuildUI");
                 try
                 {
                     _uiManager?.BuildUI(ext, assmInfo);
@@ -265,6 +268,17 @@ namespace pyRevitAssemblyBuilder.SessionManager
                     _logger.Error($"UI build error for '{ext?.Name ?? "unknown"}': {ex}");
                 }
             }
+
+            step = timeline.StartSpan("PublishContextMenus");
+            try
+            {
+                _uiManager?.PublishContextMenus();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Context menu error: {ex}");
+            }
+            LogStep(step);
 
             // STEP 3: Apply external layout directives (panel reordering)
             // This applies directives that reference external targets (native Revit panels or panels from other extensions)
@@ -293,15 +307,15 @@ namespace pyRevitAssemblyBuilder.SessionManager
 
             QueueBackgroundCleanup(firstLoad);
 
-            step = timeline.StartSpan("ConfigureAgentHost");
-            ConfigureAgentHost();
-            LogStep(step);
-
             // Finalize via the residual Python post-load services (hook activation,
             // doc colorizer, routes server, output teardown).
             step = timeline.StartSpan("Postload");
             ExecuteEntryScript(Constants.POSTLOAD_SCRIPT, "pyRevit Postload", firstLoad);
             LogStep(step, DescribeEngineSpans(step));
+
+            var agentHostStep = timeline.StartSpan("ConfigureAgentHost");
+            ConfigureAgentHost();
+            LogStep(agentHostStep, "not in total");
 
             if (ReadAndClearSessionReplacedFlag())
             {
@@ -310,7 +324,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
             }
 
             LogTimelineSummary(timeline, firstLoad ? stepsBeforeLogging : stepsBeforeSession);
-            _logger.Info($"Session loaded in {timeline.ElapsedMilliseconds:0}ms");
+            _logger.Info($"Session loaded in {timeline.ElapsedMilliseconds - agentHostStep.ElapsedMilliseconds:0}ms");
         }
 
         /// <summary>
@@ -577,10 +591,32 @@ namespace pyRevitAssemblyBuilder.SessionManager
             }
         }
 
-        private static readonly Regex _pidStampedUserRegex =
-            new Regex(@"^pyRevit_(?<version>\d{4})_(?<user>.+)_(?<pid>\d+)_(?<fname>.+)", RegexOptions.Compiled);
         private static readonly Regex _pidStampedRegex =
             new Regex(@"^pyRevit_(?<version>\d{4})_(?<pid>\d+)_(?<fname>.+)", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Extracts the owning process id from an instance data file name
+        /// (<c>pyRevit_{version}_{pid}_{id}.{ext}</c>), the only name form pyRevit writes for
+        /// per-instance files.
+        /// </summary>
+        /// <returns>
+        /// True if the digits directly after the version are followed by an underscore. Names
+        /// without that shape, such as <c>pyRevit_2025_{id}_{project}.pym</c> with a non-numeric
+        /// id, return false.
+        /// </returns>
+        /// <remarks>
+        /// The pid must directly follow the version. Do not allow a user segment before it: a greedy
+        /// pattern would take a digit run from inside a project name as the pid.
+        /// Known limitation: a document data file whose slot name starts with digits and an
+        /// underscore (<c>pyRevit_2025_123_x_{project}.pym</c>) is indistinguishable from an
+        /// instance file and also returns true.
+        /// </remarks>
+        internal static bool TryGetInstanceFilePid(string fileName, out int pid)
+        {
+            pid = 0;
+            var match = _pidStampedRegex.Match(fileName);
+            return match.Success && int.TryParse(match.Groups["pid"].Value, out pid);
+        }
 
         /// <summary>
         /// Removes pid-stamped appdata files left behind by Revit instances that are no longer
@@ -605,13 +641,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 foreach (var filePath in System.IO.Directory.GetFiles(appDataDir))
                 {
                     var fileName = System.IO.Path.GetFileName(filePath);
-                    var match = _pidStampedUserRegex.Match(fileName);
-                    if (!match.Success)
-                        match = _pidStampedRegex.Match(fileName);
-                    if (!match.Success)
-                        continue;
-
-                    if (int.TryParse(match.Groups["pid"].Value, out var pid) && !runningPids.Contains(pid))
+                    if (TryGetInstanceFilePid(fileName, out var pid) && !runningPids.Contains(pid))
                         TryDeleteFile(filePath);
                 }
             }
@@ -716,6 +746,13 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// match the <c>[agent]</c> config. Runs on every load so a reload picks up config changes.
         /// Failures are logged and never abort the load.
         /// </summary>
+        /// <remarks>
+        /// Important: runs after Postload. It may show a modal confirmation, and hooks and the
+        /// routes server must not wait for the user's answer. The session total leaves this step out,
+        /// because it would count that wait. It also runs when Postload triggered
+        /// a nested reload: that reload may have failed, and Revit accepts the agent panel only
+        /// during startup.
+        /// </remarks>
         private void ConfigureAgentHost()
         {
             if (_runtimeAssembly == null)
@@ -776,7 +813,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
         }
 
         /// <summary>
-        /// Runs an extension's startup script. Shares the session engine (see
+        /// Runs an extension's startup scripts (<see cref="ParsedExtension.StartupScripts"/>), the
+        /// primary script before <c>startup.cpython.py</c>. Shares the session engine (see
         /// <see cref="CreateScriptRuntimeConfigs"/>) when the extension is Rocket Mode compatible
         /// and Rocket Mode is on - the same author-declared, user-gated trust signal that already
         /// lets an extension's own commands share a cached engine across repeated invocations
@@ -785,9 +823,20 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// </summary>
         private void ExecuteExtensionStartupScript(ParsedExtension extension, List<ParsedExtension> libraryExtensions)
         {
-            if (string.IsNullOrEmpty(extension.StartupScript))
-                return;
+            foreach (var startupScript in extension.StartupScripts)
+            {
+                if (!System.IO.File.Exists(startupScript))
+                {
+                    _logger.Warning($"Skipping startup script that no longer exists for extension: {extension.Name} ({startupScript})");
+                    continue;
+                }
 
+                ExecuteExtensionStartupScript(extension, startupScript);
+            }
+        }
+
+        private void ExecuteExtensionStartupScript(ParsedExtension extension, string startupScript)
+        {
             try
             {
                 // Validate cached types
@@ -800,10 +849,11 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 var searchPaths = BuildSearchPaths(extension);
 
                 // Create ScriptData
-                var scriptData = CreateScriptData(extension);
+                var scriptData = CreateScriptData(extension, startupScript);
 
                 var sharedSessionEngine = (_uiManager?.RocketMode ?? false) && extension.RocketModeCompatible;
-                var scriptRuntimeConfigs = CreateScriptRuntimeConfigs(searchPaths, sharedSessionEngine);
+                var scriptRuntimeConfigs = CreateScriptRuntimeConfigs(
+                    searchPaths, sharedSessionEngine, engineType: StartupEngineType(extension, startupScript));
 
                 // Execute the script using cached method
                 if (scriptData == null || scriptRuntimeConfigs == null || _executeScriptMethod == null)
@@ -813,7 +863,7 @@ namespace pyRevitAssemblyBuilder.SessionManager
 
                 try
                 {
-                    _logger.Info($"Executing startup script for extension: {extension.Name}");
+                    _logger.Info($"Executing startup script for extension: {extension.Name} ({startupScript})");
 
                     var result = _executeScriptMethod.Invoke(null, new[] { scriptData, scriptRuntimeConfigs, null });
 
@@ -830,14 +880,14 @@ namespace pyRevitAssemblyBuilder.SessionManager
                 catch (System.Reflection.TargetInvocationException tie)
                 {
                     var ex = tie.InnerException ?? tie;
-                    _logger.Error($"Startup script failed for extension: {extension.Name}: {ex.Message}");
+                    _logger.Error($"Startup script failed for extension: {extension.Name} ({startupScript}): {ex.Message}");
                     throw ex;
                 }
             }
             catch (Exception ex)
             {
-                _logger.Error($"Startup script '{extension?.Name}' failed: {ex.Message}");
-                Trace.WriteLine($"Startup script '{extension?.Name}' failed: {ex}");
+                _logger.Error($"Startup script '{extension?.Name}' ({startupScript}) failed: {ex.Message}");
+                Trace.WriteLine($"Startup script '{extension?.Name}' ({startupScript}) failed: {ex}");
             }
         }
 
@@ -999,14 +1049,14 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// </summary>
         /// <param name="extension">The extension containing the startup script.</param>
         /// <returns>The created ScriptData object.</returns>
-        private object CreateScriptData(ParsedExtension extension)
+        private object CreateScriptData(ParsedExtension extension, string startupScript)
         {
             if (_scriptDataType == null)
                 throw new InvalidOperationException("ScriptData type not initialized");
 
             var scriptData = Activator.CreateInstance(_scriptDataType)
                 ?? throw new InvalidOperationException("Failed to create ScriptData instance");
-            SetMemberValue(_scriptDataType, scriptData, "ScriptPath", extension.StartupScript);
+            SetMemberValue(_scriptDataType, scriptData, "ScriptPath", startupScript);
             SetMemberValue(_scriptDataType, scriptData, "ConfigScriptPath", null);
             SetMemberValue(_scriptDataType, scriptData, "CommandUniqueId", string.Empty);
             SetMemberValue(_scriptDataType, scriptData, "CommandName", $"Starting {extension.Name}");
@@ -1015,6 +1065,15 @@ namespace pyRevitAssemblyBuilder.SessionManager
             SetMemberValue(_scriptDataType, scriptData, "IsStartupScript", true);
             SetMemberValue(_scriptDataType, scriptData, "HelpSource", string.Empty);
             return scriptData;
+        }
+
+        private static string? StartupEngineType(ParsedExtension extension, string startupScript)
+        {
+            var isCPythonStartup = string.Equals(
+                System.IO.Path.GetFileName(startupScript),
+                ParsedExtension.CPythonStartupFileName,
+                StringComparison.OrdinalIgnoreCase);
+            return isCPythonStartup || extension.DeclaresCPython ? ParsedExtension.CPythonEngineType : null;
         }
 
         /// <summary>
@@ -1041,7 +1100,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
         /// the load it describes. Scripts on a per-extension engine never see it.
         /// </remarks>
         private object CreateScriptRuntimeConfigs(
-            List<string> searchPaths, bool sharedSessionEngine = false, bool? sessionFirstLoad = null)
+            List<string> searchPaths, bool sharedSessionEngine = false, bool? sessionFirstLoad = null,
+            string? engineType = null)
         {
             // Create temporary ExternalCommandData
 #if NETFRAMEWORK
@@ -1076,10 +1136,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
             var argumentsList = Activator.CreateInstance(listType, new object[] { new string[0] });
             SetMemberValue(_scriptRuntimeConfigsType, scriptRuntimeConfigs, "Arguments", argumentsList);
 
-            var engineConfigsJson = sharedSessionEngine
-                ? "{\"clean\": false, \"full_frame\": true, \"persistent\": true}"
-                : "{\"clean\": true, \"full_frame\": true, \"persistent\": true}";
-            SetMemberValue(_scriptRuntimeConfigsType, scriptRuntimeConfigs, "EngineConfigs", engineConfigsJson);
+            SetMemberValue(_scriptRuntimeConfigsType, scriptRuntimeConfigs, "EngineConfigs",
+                BuildStartupEngineConfigs(sharedSessionEngine, engineType));
             TrySetMemberValue(_scriptRuntimeConfigsType, scriptRuntimeConfigs, "SharedSessionEngine", sharedSessionEngine);
 
             SetMemberValue(_scriptRuntimeConfigsType, scriptRuntimeConfigs, "RefreshEngine", false);
@@ -1097,6 +1155,19 @@ namespace pyRevitAssemblyBuilder.SessionManager
             }
 
             return scriptRuntimeConfigs;
+        }
+
+        internal static string BuildStartupEngineConfigs(bool sharedSessionEngine, string? engineType)
+        {
+            var configs = new JObject
+            {
+                ["clean"] = !sharedSessionEngine,
+                ["full_frame"] = true,
+                ["persistent"] = true,
+            };
+            if (engineType != null)
+                configs["type"] = engineType;
+            return configs.ToString(Formatting.None);
         }
 
         private static void SetMemberValue(Type targetType, object? instance, string memberName, object? value)

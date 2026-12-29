@@ -9,44 +9,44 @@ title:
   pt_br: Remover Identificadores Vazios ●
 tooltip:
   en_us: |-
-    Remove empty tags from the current view.
+    Remove the tags whose label shows no text from the active view. Tags without a label, such as symbol-only tags, are kept. The output window lists how many tags were removed.
 
     Shift-click:
-    Remove empty tags from selected views.
+    Pick the views to remove empty tags from.
   ko: |-
-    현재 뷰에서 빈 태그를 제거합니다.
+    활성 뷰에서 레이블에 텍스트가 표시되지 않는 태그를 제거합니다. 기호만 있는 태그처럼 레이블이 없는 태그는 유지됩니다. 출력 창에 제거된 태그 수가 표시됩니다.
 
     Shift 키를 누르고 클릭:
-    선택한 뷰에서 빈 태그를 제거합니다.
+    빈 태그를 제거할 뷰를 선택합니다.
   fr_fr: |-
-    Supprime les étiquettes vides dans la vue actuelle
+    Enlève de la vue active les étiquettes dont le libellé n'affiche aucun texte. Les étiquettes sans libellé, comme les étiquettes symboles, sont conservées. La fenêtre de sortie indique combien d'étiquettes ont été enlevées.
 
     Maj+clic :
-    Supprimer les étiquettes dans les vues sélectionnées
+    Choisir les vues dont enlever les étiquettes vides.
   ru: |-
-    Удаляет пустые парки на текущем виде.
+    Удаляет с активного вида марки, метка которых не показывает текст. Марки без метки, например марки-символы, сохраняются. Окно вывода показывает число удалённых марок.
 
     Shift + Щелчок:
-    Удалить марки на выделенных видах.
+    Выбрать виды, с которых удаляются пустые марки.
   chinese_s: |-
-    移除当前视图中的空标记。
+    从活动视图中移除标签不显示任何文字的标记。没有标签的标记（例如仅含符号的标记）予以保留。输出窗口列出移除的标记数量。
 
     按住 Shift 键单击：
-    移除选定视图中的空标记。
+    选择要移除空标记的视图。
   es_es: |-
-    Elimina etiquetas vacías en la vista actual
+    Elimina de la vista activa las etiquetas cuyo rótulo no muestra texto. Las etiquetas sin rótulo, como las de solo símbolo, se conservan. La ventana de salida muestra cuántas etiquetas se eliminaron.
 
     Mayús-clic:
-    Eliminar etiquetas en vistas seleccionadas
+    Elegir las vistas de las que eliminar etiquetas vacías.
   de_de: |-
-    Es werden alle leeren Beschriftungen in der aktuellen Ansicht gelöscht
+    Entfernt aus der aktiven Ansicht die Beschriftungen, deren Bezeichnung keinen Text zeigt. Beschriftungen ohne Bezeichnung, etwa reine Symbole, bleiben erhalten. Das Ausgabefenster zeigt, wie viele Beschriftungen entfernt wurden.
 
     Bei gedrückter Umschalttaste klicken:
-    Es erscheint ein Auswahldialog mit verfügbaren Ansichten im Projekt.  Auf den ausgewählten Ansichten werden alle leeren Beschriftungen gelöscht
+    Die Ansichten wählen, aus denen leere Beschriftungen entfernt werden.
   pt_br: |-
-    Remove identificadores vazios na vista atual
+    Remove da vista ativa os identificadores cujo rótulo não mostra texto. Identificadores sem rótulo, como os só de símbolo, são mantidos. A janela de saída mostra quantos identificadores foram removidos.
 
     Clique mantendo a tecla Shift pressionada:
-    Remover identificadores nas vistas selecionadas
+    Escolher as vistas das quais remover identificadores vazios.
 context:
   - doc-project

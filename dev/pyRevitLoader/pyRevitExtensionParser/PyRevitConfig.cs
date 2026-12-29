@@ -83,6 +83,11 @@ namespace pyRevitExtensionParser
         public bool LoadBeta => AsService().Core.LoadBeta ?? false;
 
         /// <summary>
+        /// Gets whether ribbon tabs show their tab bundle icon (default true).
+        /// </summary>
+        public bool ShowTabIcons => AsService().Core.ShowTabIcons ?? true;
+
+        /// <summary>
         /// Gets the logging verbosity level (0 = Quiet, 1 = Verbose, 2 = Debug),
         /// derived from the [core] verbose and debug keys.
         /// </summary>
@@ -407,12 +412,11 @@ namespace pyRevitExtensionParser
         public bool Persistent { get; set; } = false;
 
         /// <summary>
-        /// Gets or sets whether the script should execute on the main UI thread.
+        /// Gets or sets the <c>mainthread</c> engine option of a bundle.
         /// </summary>
         /// <remarks>
-        /// <para>When true, script executes synchronously on the main thread.</para>
-        /// <para>When false or null, script may execute on a background thread.</para>
-        /// <para>Use this for scripts that need direct UI interaction.</para>
+        /// Only DynamoBIM scripts read it, as a synonym of <see cref="Automate"/>.
+        /// Other scripts always run on the Revit main thread.
         /// </remarks>
         public bool? MainThread { get; set; }
 

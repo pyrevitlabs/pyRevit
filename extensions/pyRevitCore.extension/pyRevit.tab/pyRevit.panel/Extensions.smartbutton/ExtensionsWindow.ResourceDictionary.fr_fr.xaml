@@ -4,9 +4,9 @@
     xmlns:v="clr-namespace:System;assembly=mscorlib">
     <v:String x:Key="Window.Title">Gestionnaire d'extensions pyRevit</v:String>
     <v:String x:Key="ExtensionList.TextBlock">Liste des packages d'extension enregistrés :</v:String>
-    <v:String x:Key="ExtensionInfo.DevelopedByLink">Développé par : </v:String>
-    <v:String x:Key="ExtensionInfo.InstallPathLink">Chemin d'installation : </v:String>
-    <v:String x:Key="ExtensionInfo.RepositoryLink">Dépôt : </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.DevelopedByLink">Développé par : </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.InstallPathLink">Chemin d'installation : </v:String>
+    <v:String xml:space="preserve" x:Key="ExtensionInfo.RepositoryLink">Dépôt : </v:String>
     <v:String x:Key="ExtensionSettings.PrivateRepositoryCheck">Le dépôt Git est privé (Fournir les identifiants du compte)</v:String>
     <v:String x:Key="ExtensionSettings.GroupName">Paramètres du package d'extension :</v:String>
     <v:String x:Key="ExtensionSettings.Username">Nom d'utilisateur : </v:String>

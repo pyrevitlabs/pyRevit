@@ -12,6 +12,7 @@ import os.path as op
 from pyrevit.compat import PY3, PY2
 import pyrevit.engine as eng
 from pyrevit import dedupe_sys_path
+from pyrevit.framework import add_reference_to_file
 
 # WPF/Form Imports
 clr.AddReference("PresentationFramework")  # System.Windows: Controls, ?
@@ -47,7 +48,7 @@ ipy_dllpath = op.join(eng.EnginePath, ipy_assmname + ASSEMBLY_FILE_EXT)
 if PY3:
     clr.AddReference(ipy_assmname)
 else:
-    clr.AddReferenceToFileAndPath(ipy_dllpath)
+    add_reference_to_file(ipy_dllpath)
 import IronPython
 
 # WPF
@@ -61,7 +62,7 @@ try:
     else:
         import wpf
 except Exception:
-    clr.AddReferenceToFileAndPath(wpf_dllpath)
+    add_reference_to_file(wpf_dllpath)
     if PY3:
         wpf = IronPython.Modules.Wpf
     else:

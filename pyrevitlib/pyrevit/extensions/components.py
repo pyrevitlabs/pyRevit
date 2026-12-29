@@ -142,6 +142,19 @@ class SmartButton(GenericUICommand):
     type_id = exts.SMART_BUTTON_POSTFIX
 
 
+class CheckBoxButton(GenericUICommand):
+    """Ribbon checkbox whose script defines ``__chk_*__`` event handlers.
+
+    Note:
+        Revit's API has no ribbon checkbox, so the C# loader builds this one
+        as an AdWindows ``RibbonCheckBox``. Its handlers run outside Revit API
+        context and must not open transactions, and a stack can hold it only
+        alongside other checkboxes.
+    """
+
+    type_id = exts.CHECKBOX_POSTFIX
+
+
 class ContentButton(GenericUICommand):
     """Content Button."""
 
@@ -467,15 +480,44 @@ class Tab(GenericUIContainer):
         return False
 
 
+class ContextSubMenu(GenericUIContainer):
+    """Pulldown inside a context menu, which Revit shows as a submenu.
+
+    Unlike a ribbon pulldown it can hold further pulldowns, as the C# loader
+    nests them.
+    """
+
+    type_id = exts.PULLDOWN_BUTTON_POSTFIX
+    allowed_sub_cmps = []
+
+
+CONTEXT_MENU_ITEM_TYPES = [ContextSubMenu, PushButton, URLButton, InvokeButton]
+ContextSubMenu.allowed_sub_cmps = CONTEXT_MENU_ITEM_TYPES
+
+
+class ContextMenu(GenericUIContainer):
+    """Container of commands that Revit 2025 and newer show in its right-click menu.
+
+    Note:
+        Only the C# loader builds the menu. This class lets Python code find the
+        commands, which have no ribbon button.
+    """
+
+    type_id = exts.CONTEXT_MENU_POSTFIX
+    allowed_sub_cmps = CONTEXT_MENU_ITEM_TYPES
+
+
 class Extension(GenericUIContainer):
     """UI Tools extension."""
 
     type_id = exts.ExtensionTypes.UI_EXTENSION.POSTFIX
-    allowed_sub_cmps = [Tab]
+    allowed_sub_cmps = [Tab, ContextMenu]
+    script_engine = None
 
     def __init__(self, cmp_path=None):
         self.pyrvt_version = None
         self.dir_hash_value = None
+        self.script_engine = None
         # using classname otherwise exceptions in superclasses won't show
         GenericUIContainer.__init__(self, cmp_path=cmp_path)
 
@@ -502,6 +544,8 @@ class Extension(GenericUIContainer):
                 exts.PANEL_PUSH_BUTTON_POSTFIX,
                 exts.CONTENT_BUTTON_POSTFIX,
                 exts.COMBOBOX_POSTFIX,
+                exts.CHECKBOX_POSTFIX,
+                exts.CONTEXT_MENU_POSTFIX,
                 exts.COMP_LIBRARY_DIR_NAME,
                 exts.COMP_HOOKS_DIR_NAME,
             )
@@ -530,6 +574,22 @@ class Extension(GenericUIContainer):
     def _update_from_directory(self):  # pylint: disable=W0221
         # using classname otherwise exceptions in superclasses won't show
         GenericUIContainer._update_from_directory(self)
+        try:
+            manifest = self.get_manifest()
+        except (IOError, OSError) as manifest_err:
+            mlogger.warning(
+                "Can not read extension manifest: %s | %s",
+                self.get_manifest_file(),
+                manifest_err,
+            )
+            manifest = None
+        self.script_engine = exts.get_declared_python_engine(manifest)
+        declared_engine = exts.get_declared_engine_value(manifest)
+        if declared_engine is not None and self.script_engine is None:
+            mlogger.warning(
+                "Ignoring unsupported extension Python engine declaration: %s",
+                declared_engine,
+            )
         self.pyrvt_version = versionmgr.get_pyrevit_version().get_formatted()
 
         # extensions can store event hooks under
@@ -576,11 +636,16 @@ class Extension(GenericUIContainer):
                     manifest_cfg = json.load(mfile)
                     return manifest_cfg
                 except Exception as manfload_err:
-                    print(
-                        "Can not parse ext manifest file: {} | {}".format(
-                            manifest_file, manfload_err
-                        )
+                    reported = self.__dict__.setdefault(
+                        "_reported_manifest_errors", set()
                     )
+                    if manifest_file not in reported:
+                        reported.add(manifest_file)
+                        print(
+                            "Can not parse ext manifest file: {} | {}".format(
+                                manifest_file, manfload_err
+                            )
+                        )
                     return
 
     def configure(self):

@@ -8,15 +8,20 @@ using ModularPipelines.Extensions;
 
 PyRevitPaths.Initialize();
 
+if (args is ["test-catalog", var catalogPath, var outputPath])
+{
+    var requests = System.Text.Json.JsonSerializer.Deserialize<TestCatalogRequest[]>(File.ReadAllText(catalogPath))!;
+    var suites = requests.Select(request => new TestCatalogSuite(
+        request.Project,
+        request.Framework,
+        request.Sources.SelectMany(path => TestMetadata.Read(File.ReadAllText(path), path, request.Defines)).ToArray())).ToArray();
+    File.WriteAllText(outputPath, System.Text.Json.JsonSerializer.Serialize(suites));
+    return;
+}
+
 var builder = Pipeline.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
-builder.Configuration.AddEnvironmentVariables();
-builder.Configuration.AddJsonFile(
-    $"appsettings.{builder.Configuration["DOTNET_ENVIRONMENT"] ?? "Development"}.json",
-    optional: true,
-    reloadOnChange: false);
-builder.Configuration.AddCommandLine(args);
+BuildConfiguration.AddBuildSources(builder.Configuration, args);
 
 var modes = PipelineModes.Parse(args);
 
@@ -54,11 +59,11 @@ if (modes.Ci)
     builder.Services.AddModule<BuildLoadersModule>();
     builder.Services.AddModule<BuildRuntimeModule>();
     builder.Services.AddModule<BuildRunnersModule>();
-    builder.Services.AddModule<TestConfigurationsModule>();
     builder.Services.AddModule<BuildShellModule>();
     builder.Services.AddModule<StageBinAssetsModule>();
     builder.Services.AddModule<BuildAutocompModule>();
     builder.Services.AddModule<VerifyLibGit2Module>();
+    builder.Services.AddModule<PruneRuntimeAssetsModule>();
     builder.Services.AddModule<StageReleaseMetadataModule>();
     builder.Services.AddModule<WriteCiBinManifestModule>();
     builder.Services.AddModule<BinCompleteModule>();
@@ -70,6 +75,7 @@ if (modes.Packages)
     builder.Services.AddModule<RestoreStampedMetadataModule>();
     builder.Services.AddModule<BuildInstallersModule>();
     builder.Services.AddModule<BuildChocoModule>();
+    builder.Services.AddModule<StageStandaloneDoctorModule>();
 }
 
 if (modes.Sign || modes.Publish)
@@ -98,12 +104,16 @@ if (modes.Publish)
 {
     builder.Services.AddModule<GenerateReleaseNotesModule>();
     builder.Services.AddModule<PublishGithubReleaseModule>();
-    builder.Services.AddModule<PublishChocoModule>();
 }
 
 if (modes.Winget)
 {
     builder.Services.AddModule<PublishWingetModule>();
+}
+
+if (modes.Choco)
+{
+    builder.Services.AddModule<PublishChocoModule>();
 }
 
 if (modes.Notify)

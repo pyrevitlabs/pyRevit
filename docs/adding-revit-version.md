@@ -114,7 +114,7 @@ This DLL is required for the dockable console functionality in supported Revit v
 
 ## Step 4: Update Host Registry
 
-Add entries for the new Revit builds in [`release/pyrevit-hosts.json`](../release/pyrevit-hosts.json). CI copies this file into `bin/` at build time.
+Add entries for the new Revit builds in [`release/pyrevit-hosts.json`](https://github.com/pyrevitlabs/pyRevit/blob/develop/release/pyrevit-hosts.json). CI copies this file into `bin/` at build time.
 
 Example entry:
 
@@ -308,14 +308,10 @@ Use preprocessor directives to handle API differences:
 
 The Python-side counterpart is the [Revit API compatibility lint](revit-api-compat.md).
 Once the new year's `Nice3point.Revit.Api.RevitAPI` package is on NuGet, regenerate
-its catalog so CI knows the new year's additions and removals (the build fails
-until the catalog's years match the `REVIT<year>` constants):
-
-```bash
-pip install dnfile
-python dev/scripts/build_revit_api_catalog.py
-python dev/scripts/check_revit_api_compat.py --baseline
-```
+its catalog following
+[Regenerating](revit-api-compat.md#regenerating-on-demand) (the build fails until
+the catalog's years match the `REVIT<year>` constants). Do not run the generator
+without its `--extra-sample` DLL: the 2022 catalog tests then fail.
 
 Then run **Revit API Catalog Tests** from DevTools in the new Revit to confirm the
 catalog against the live API.
@@ -344,7 +340,7 @@ dotnet run -c Debug -- ci
 cd ..
 ```
 
-For Release stamping on the new Revit version, run with `Build__Channel=release` (or `wip`) instead of the default `none`. See [`build/README.md`](../build/README.md) for full options.
+For Release stamping on the new Revit version, run with `Build__Channel=release` (or `wip`) instead of the default `none`. See [`build/README.md`](https://github.com/pyrevitlabs/pyRevit/blob/develop/build/README.md) for full options.
 
 ### 8.2 Attach and test
 

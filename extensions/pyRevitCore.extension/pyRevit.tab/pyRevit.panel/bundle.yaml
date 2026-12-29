@@ -7,6 +7,7 @@ title:
   es_es: pyRevit
   de_de: pyRevit
   pt_br: pyRevit
+  vi: pyRevit
 layout:
 - tools
 - Support pyRevit
@@ -15,6 +16,7 @@ layout:
 - Update
 - Extensions
 - Python Shell
+- Agent Panel
 - prlinks
 - rpwlinks
 - links

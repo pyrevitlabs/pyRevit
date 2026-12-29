@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_families">此模型中没有可保存的族。</sys:String>
+    <sys:String x:Key="select_title">选择要保存的族</sys:String>
+    <sys:String x:Key="select_button">保存</sys:String>
+    <sys:String x:Key="pick_folder_title">选择保存族的文件夹</sys:String>
+    <sys:String x:Key="overwrite_message">选择如何处理已存在的族：</sys:String>
+    <sys:String x:Key="option_skip_existing">跳过已存在的族</sys:String>
+    <sys:String x:Key="option_overwrite_existing">覆盖已存在的族</sys:String>
+    <sys:String x:Key="subfolder_message">选择如何组织保存的族：</sys:String>
+    <sys:String x:Key="option_single_folder">保存到单个文件夹</sys:String>
+    <sys:String x:Key="option_category_subfolders">按类别创建子文件夹</sys:String>
+    <sys:String x:Key="progress_title">正在保存第 {value} 个族，共 {max_value} 个</sys:String>
+    <sys:String x:Key="destination">文件夹：</sys:String>
+    <sys:String x:Key="report_title">已保存的族</sys:String>
+    <sys:String x:Key="column_family">族</sys:String>
+    <sys:String x:Key="column_category">类别</sys:String>
+    <sys:String x:Key="column_file">文件</sys:String>
+    <sys:String x:Key="column_result">结果</sys:String>
+    <sys:String x:Key="result_saved">已保存</sys:String>
+    <sys:String x:Key="result_updated">已覆盖</sys:String>
+    <sys:String x:Key="result_skipped">已跳过，文件已存在</sys:String>
+    <sys:String x:Key="result_failed">失败：{}</sys:String>
+    <sys:String x:Key="result_folder_failed">无法创建文件夹：{}</sys:String>
+</ResourceDictionary>

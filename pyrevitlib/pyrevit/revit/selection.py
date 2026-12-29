@@ -3,6 +3,7 @@
 
 from pyrevit import HOST_APP, DOCS, PyRevitException
 from pyrevit import framework, DB, UI
+from pyrevit.coreutils import get_exception_message
 from pyrevit.coreutils.logger import get_logger
 
 from pyrevit.revit import ensure
@@ -52,7 +53,12 @@ class ElementSelection:
         Revit selection is read.
 
     Args:
-        element_list (list[DB.Element]): list of selected elements
+        element_list (list | object | None): items to track, split the same
+            way as in `set_to`: host elements, element ids, elements from
+            linked documents (e.g. from `pick_linkeds`) and ``DB.Reference``
+            objects, in any mix. ``None`` entries are ignored. The Revit
+            selection is not changed and no Revit version is required, unlike
+            `set_to`. ``None`` reads the current host selection instead.
     """
 
     def __init__(self, element_list=None):
@@ -63,7 +69,7 @@ class ElementSelection:
             else:
                 self._refs = []
         else:
-            self._refs = ElementSelection.get_element_ids(element_list)
+            self._refs, self._link_refs = ElementSelection._resolve(element_list)
 
     def __len__(self):
         return len(self._refs) + len(self._link_refs)
@@ -147,6 +153,11 @@ class ElementSelection:
             link_refs.append(link_ref)
         return host_items, link_refs
 
+    @staticmethod
+    def _resolve(element_list):
+        host_items, link_refs = ElementSelection._split_host_and_linked(element_list)
+        return ElementSelection.get_element_ids(host_items), link_refs
+
     @property
     def is_empty(self):
         return len(self) == 0
@@ -220,8 +231,7 @@ class ElementSelection:
                 older, which cannot select elements inside links. The
                 selection is left unchanged in that case.
         """
-        host_items, link_refs = ElementSelection._split_host_and_linked(element_list)
-        host_ids = ElementSelection.get_element_ids(host_items)
+        host_ids, link_refs = ElementSelection._resolve(element_list)
 
         if not link_refs:
             self._refs = host_ids
@@ -293,6 +303,8 @@ class ElementSelection:
 
 
 class PickByCategorySelectionFilter(UI.Selection.ISelectionFilter):
+    __namespace__ = "pyrevit.revit.selection"
+
     def __init__(self, category_id):
         self.category_id = category_id
 
@@ -661,7 +673,11 @@ def pick_point(message=""):
                     active_view.SketchPlane = sketch_plane
                     t.Commit()
                 except Exception as ex:
-                    mlogger.error("Failed to create temporary sketch plane: %s", ex)
+                    mlogger.error(
+                        "Failed to create temporary sketch plane: %s",
+                        get_exception_message(ex),
+                        exc_info=True,
+                    )
                     t.RollBack()
                     tg.RollBack()
                     return None
@@ -676,7 +692,11 @@ def pick_point(message=""):
         mlogger.debug("Operation canceled by user")
         return None
     except Exception as ex:
-        mlogger.error("An error occurred during point picking: %s", ex)
+        mlogger.error(
+            "An error occurred during point picking: %s",
+            get_exception_message(ex),
+            exc_info=True,
+        )
         return None
 
     return result
@@ -692,12 +712,19 @@ def pick_rectangle(message="", pick_filter=None):
             when picking elements. Default is None.
 
     Returns:
-        (list[DB.ElementId]): The selected elements.
+        (list[DB.Element] | None): The picked elements, possibly none. None when
+            the user cancelled the pick, so test for it with ``is None`` to tell
+            a cancelled pick from an empty one.
     """
-    if pick_filter:
-        return HOST_APP.uidoc.Selection.PickElementsByRectangle(pick_filter, message)
-    else:
+    try:
+        if pick_filter:
+            return HOST_APP.uidoc.Selection.PickElementsByRectangle(
+                pick_filter, message
+            )
         return HOST_APP.uidoc.Selection.PickElementsByRectangle(message)
+    except RevitExceptions.OperationCanceledException:
+        mlogger.debug("Operation canceled by user")
+        return None
 
 
 def get_selection_category_set():

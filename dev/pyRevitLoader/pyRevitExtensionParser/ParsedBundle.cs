@@ -426,6 +426,24 @@ namespace pyRevitExtensionParser
         public string Highlight { get; set; }
 
         /// <summary>
+        /// Gets the keyboard shortcuts requested for this bundle's button.
+        /// </summary>
+        /// <remarks>
+        /// <para>Declared as a list of strings, or a single string, under the "shortcuts" key.</para>
+        /// <para>Invalid strings are ignored with a warning. Shortcuts already assigned to another Revit command are skipped at registration time.
+        /// </para>
+        /// <para>Shortcuts are re-applied on every load: removing one here removes it on the next start, a shortcut the user clears in Revit returns on the next load, and saving shortcuts in Revit makes them permanent.</para>
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// shortcuts:
+        ///   - ZQ
+        ///   - Ctrl+Shift+K
+        /// </code>
+        /// </example>
+        public List<string> Shortcuts { get; } = new List<string>();
+
+        /// <summary>
         /// Gets or sets whether this bundle contains beta tools.
         /// </summary>
         /// <remarks>
@@ -435,9 +453,26 @@ namespace pyRevitExtensionParser
         public bool IsBeta { get; set; }
 
         /// <summary>
+        /// Gets or sets whether a ribbon button also gets an item in Revit's right-click menu
+        /// (<c>context_menu</c> key, Revit 2025 and newer).
+        /// </summary>
+        public bool InContextMenu { get; set; }
+
+        /// <summary>
+        /// Gets or sets the right-click menu flyout the item goes in, or null for a flyout named after
+        /// the button's tab. Only meaningful when <see cref="InContextMenu"/> is true.
+        /// </summary>
+        public string ContextMenuTitle { get; set; }
+
+        /// <summary>
         /// Gets or sets whether this component should appear collapsed by default.
         /// </summary>
         public bool Collapsed { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether the buttons of a stack show their text. Defaults to true.
+        /// </summary>
+        public bool ShowText { get; set; } = true;
 
         /// <summary>
         /// Gets or sets whether child components without icons should inherit this bundle's icon.
@@ -585,6 +620,14 @@ namespace pyRevitExtensionParser
         /// </code>
         /// </example>
         public List<ComboBoxMember> Members { get; set; } = new List<ComboBoxMember>();
+
+        /// <summary>
+        /// Gets or sets whether a .checkbox bundle starts checked, read from the <c>checked</c> key.
+        /// </summary>
+        /// <remarks>
+        /// The bundle script's <c>__chk_init__</c> handler can override it when the ribbon loads.
+        /// </remarks>
+        public bool IsChecked { get; set; }
 
         /// <summary>
         /// Gets or sets template variables for liquid tag substitution.

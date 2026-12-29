@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">링크 유형 선택:</sys:String>
+    <sys:String x:Key="option_revit_links">Revit 링크</sys:String>
+    <sys:String x:Key="option_cad_links">CAD 링크</sys:String>
+    <sys:String x:Key="select_links_title">다시 로드할 링크 선택</sys:String>
+    <sys:String x:Key="select_links_button">다시 로드</sys:String>
+    <sys:String x:Key="no_revit_links">모델에 Revit 링크가 없습니다.</sys:String>
+    <sys:String x:Key="no_cad_links">모델에 CAD 링크가 없습니다.</sys:String>
+    <sys:String x:Key="reload_locally_title">로컬로 다시 로드하시겠습니까?</sys:String>
+    <sys:String x:Key="reload_locally_message">소유권을 가져오지 않고 다른 사용자에게 영향을 주지 않도록 링크를 로컬로 다시 로드하시겠습니까?&#10;"아니요"를 클릭하면 모든 사용자에 대해 다시 로드됩니다.</sys:String>
+    <sys:String x:Key="reloading">"{}" 다시 로드 중</sys:String>
+    <sys:String x:Key="reload_completed">다시 로드가 완료되었습니다.</sys:String>
+    <sys:String x:Key="reload_failed">링크 {}개(전체 {}개)를 다시 로드하지 못했습니다. 위의 오류를 확인하십시오.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">CAD 링크 다시 로드</sys:String>
+</ResourceDictionary>

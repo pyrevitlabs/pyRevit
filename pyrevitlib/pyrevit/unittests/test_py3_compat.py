@@ -12,10 +12,16 @@ idioms, IronPython-only CLR loading, out/ref marshaling, and heterogeneous
 sorting. A failing test is a coverage signal, not necessarily a regression:
 it marks a spot the current engine does not support yet.
 
-Static counterpart: ``dev/scripts/check_py3_compat.py`` (no Revit needed).
+Static counterpart: ``dev/checks/check_py3_compat.py`` (no Revit needed).
 """
 
+TEST_ENVIRONMENT = "Revit"
+TEST_LEVEL = "Integration"
+
+
 import importlib
+import datetime
+import os
 import unittest
 
 from pyrevit.compat import IRONPY, IRONPY3, NETCORE
@@ -25,6 +31,98 @@ from pyrevit.compat import IRONPY, IRONPY3, NETCORE
 # with pyrevitlib. Tests skip when unset.
 FAMILY_FILE = None
 FAMILY_UTILS_FILE = None
+
+
+def _copies_loaded_from(path):
+    """Return how many loaded assemblies come from the given file."""
+    from System import AppDomain
+
+    key = os.path.normcase(os.path.normpath(path))
+    return sum(
+        1
+        for assembly in AppDomain.CurrentDomain.GetAssemblies()
+        if not assembly.IsDynamic and os.path.normcase(assembly.Location) == key
+    )
+
+
+class ModalFormsTests(unittest.TestCase):
+    """Exercise shared input-dialog behavior on the actual Revit UI thread."""
+
+    @classmethod
+    def tearDownClass(cls):
+        """Drain finalizers left by dialogs that were built but never shown.
+
+        Warning:
+            The dialogs get a window handle without ever being shown, so WPF
+            leaves UI-thread COM wrappers to the finalizer thread. Revit 2022
+            drops posted messages during LoadFamily, so a finalizer call posted
+            then never returns and Revit hangs in its end-of-command garbage
+            collection (pyRevit #4391). Collecting here, while the UI thread
+            can still serve the finalizer, prevents that.
+        """
+        from System import GC
+
+        GC.Collect()
+        GC.WaitForPendingFinalizers()
+
+    def test_string_validation_and_xaml_callback(self):
+        """The shipped XAML wires edits and accept on both Python engines."""
+        from pyrevit import forms, framework
+
+        dialog = forms.GetValueWindow(
+            None,
+            "Forms parity",
+            400,
+            300,
+            value_type="string",
+            default="taken",
+            reserved_values=["taken"],
+        )
+        try:
+            self.assertFalse(dialog.okayButton.IsEnabled)
+            dialog.stringValue_tb.Text = "available"
+            self.assertTrue(dialog.okayButton.IsEnabled)
+            event = framework.Windows.RoutedEventArgs(
+                framework.Controls.Button.ClickEvent
+            )
+            dialog.okayButton.RaiseEvent(event)
+            self.assertEqual("available", dialog.response)
+        finally:
+            dialog.Close()
+
+    def test_date_slider_and_cancel(self):
+        """Simple results retain their Python types and cancellation returns None."""
+        from pyrevit import forms
+
+        cases = [
+            ("date", datetime.datetime(2026, 10, 26)),
+            ("slider", 25.0),
+        ]
+        for value_type, default in cases:
+            dialog = forms.GetValueWindow(
+                None,
+                "Forms parity",
+                400,
+                300,
+                value_type=value_type,
+                default=default,
+            )
+            try:
+                dialog.select(None, None)
+                self.assertEqual(default, dialog.response)
+            finally:
+                dialog.Close()
+        dialog = forms.GetValueWindow(
+            None,
+            "Forms parity",
+            400,
+            300,
+            value_type="string",
+            default="cancel",
+        )
+        dialog.Close()
+        self.assertIsNone(dialog.response)
+
 
 # Modules every engine must import cleanly today.
 CORE_MODULES = [
@@ -161,6 +259,27 @@ class ImportTests(unittest.TestCase):
         framework.add_reference_to_file(op.join(BIN_DIR, "pyRevitLabs.Json"))
         import pyRevitLabs.Json  # noqa pylint: disable=import-error,unused-import
 
+    def test_framework_asm_file_reference_reuses_loaded_assembly(self):
+        """Referencing a preloaded file does not load it again. PB-281."""
+        from pyrevit import framework
+
+        path = framework.get_dll_file("pyRevitLabs.Emojis")
+        self.assertEqual(1, _copies_loaded_from(path), "not preloaded by the loader")
+
+        framework.add_reference_to_file(path)
+
+        self.assertEqual(1, _copies_loaded_from(path))
+
+    def test_engine_assemblies_are_loaded_once(self):
+        """The engine DLLs the framework references are not duplicated. PB-281."""
+        from pyrevit import framework
+
+        paths = [framework.ipy_dllpath, framework.sqlite3_dllpath]
+        if IRONPY:
+            paths.append(framework.wpf_dllpath)
+        for path in paths:
+            self.assertEqual(1, _copies_loaded_from(path), path)
+
     def test_interop_native_module_imports(self):
         """Interop modules that load native/external binaries (opt-in)."""
         if not TEST_NATIVE_INTEROP:
@@ -190,7 +309,7 @@ class Py2IdiomTests(unittest.TestCase):
     @unittest.skipUnless(IRONPY, "forms WPF classes are IronPython-only")
     def test_forms_paramdef_truthiness(self):
         """ParamDef instances stay truthy on Python 3 engines (__bool__)."""
-        from pyrevit.forms import _ipy
+        from pyrevit.forms import _ipy_legacy as _ipy
 
         param_def = _ipy.ParamDef(
             "name", False, None, False, False, None, "", True, None, False, 0

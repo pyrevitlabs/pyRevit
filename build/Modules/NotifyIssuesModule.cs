@@ -73,31 +73,75 @@ public sealed class NotifyIssuesModule(
 
         context.Summary.KeyValue("Notify", "Issues", tickets.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        var issues = GitHubClientFactory.Create(context).Issue.Comment;
+        var outcome = await NotifyTicketsAsync(
+            issues,
+            owner,
+            repositoryName,
+            tickets!,
+            comment,
+            isRelease,
+            CommentDelay,
+            context.Summary.Warning,
+            cancellationToken);
+
+        if (!outcome.StoppedEarly)
+        {
+            context.Summary.KeyValue(
+                "Notify",
+                "Posted",
+                string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    "{0} new, {1} updated, {2} skipped, of {3}",
+                    outcome.Posted,
+                    outcome.Updated,
+                    outcome.Skipped,
+                    tickets.Count));
+        }
+
+        EnsureAllNotified(outcome.StoppedEarly, outcome.Failed, tickets.Count);
+    }
+
+    internal readonly record struct NotifyOutcome(int Posted, int Updated, int Skipped, int Failed, bool StoppedEarly);
+
+    /// <summary>
+    /// Posts, or for WIP builds updates in place, one announcement per ticket and reports how each went.
+    /// </summary>
+    /// <remarks>
+    /// A 404 when updating the bot's previous WIP comment means it was deleted, so a fresh comment is
+    /// posted instead; a 404 or 410 on the issue itself skips that issue. A 403 or secondary rate
+    /// limit stops the loop.
+    /// </remarks>
+    internal static async Task<NotifyOutcome> NotifyTicketsAsync(
+        IIssueCommentsClient issues,
+        string owner,
+        string repositoryName,
+        IReadOnlyList<string> tickets,
+        string comment,
+        bool isRelease,
+        TimeSpan commentDelay,
+        Action<string> warn,
+        CancellationToken cancellationToken)
+    {
         var posted = 0;
         var updated = 0;
         var skipped = 0;
         var failed = 0;
         var stoppedEarly = false;
-        var issues = context.GitHub().Client.Issue.Comment;
 
         foreach (var ticket in tickets)
         {
             try
             {
-                var number = int.Parse(ticket!, System.Globalization.CultureInfo.InvariantCulture);
+                var number = int.Parse(ticket, System.Globalization.CultureInfo.InvariantCulture);
 
                 if (!isRelease)
                 {
                     var existing = await FindPreviousWipCommentAsync(issues, owner, repositoryName, number);
-                    if (existing is not null)
+                    if (existing is not null && await TryRefreshAsync(issues, owner, repositoryName, existing, comment))
                     {
-                        if (!string.Equals(existing.Body, comment, StringComparison.Ordinal))
-                        {
-                            await issues.Update(owner, repositoryName, existing.Id, comment);
-                        }
-
                         updated++;
-                        await Task.Delay(CommentDelay, cancellationToken);
+                        await Task.Delay(commentDelay, cancellationToken);
                         continue;
                     }
                 }
@@ -106,12 +150,12 @@ public sealed class NotifyIssuesModule(
                 posted++;
                 if (posted < tickets.Count)
                 {
-                    await Task.Delay(CommentDelay, cancellationToken);
+                    await Task.Delay(commentDelay, cancellationToken);
                 }
             }
             catch (SecondaryRateLimitExceededException ex)
             {
-                context.Summary.Warning(string.Format(
+                warn(string.Format(
                     System.Globalization.CultureInfo.InvariantCulture,
                     "GitHub secondary rate limit hit after {0} of {1} notifications; stopping. {2}",
                     posted,
@@ -122,7 +166,7 @@ public sealed class NotifyIssuesModule(
             }
             catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
             {
-                context.Summary.Warning(string.Format(
+                warn(string.Format(
                     System.Globalization.CultureInfo.InvariantCulture,
                     "GitHub rejected issue comment (403) after {0} of {1} notifications; stopping. {2}",
                     posted,
@@ -134,7 +178,7 @@ public sealed class NotifyIssuesModule(
             catch (ApiException ex) when (IsPermanentlyUnavailable(ex.StatusCode))
             {
                 skipped++;
-                context.Summary.Warning(string.Format(
+                warn(string.Format(
                     System.Globalization.CultureInfo.InvariantCulture,
                     "Skipped issue #{0}: it no longer exists or cannot be found ({1}).",
                     ticket,
@@ -143,7 +187,7 @@ public sealed class NotifyIssuesModule(
             catch (ApiException ex)
             {
                 failed++;
-                context.Summary.Warning(string.Format(
+                warn(string.Format(
                     System.Globalization.CultureInfo.InvariantCulture,
                     "Failed to notify issue #{0}: {1}",
                     ticket,
@@ -151,21 +195,37 @@ public sealed class NotifyIssuesModule(
             }
         }
 
-        if (!stoppedEarly)
+        return new NotifyOutcome(posted, updated, skipped, failed, stoppedEarly);
+    }
+
+    /// <summary>
+    /// Brings the bot's existing WIP comment up to date.
+    /// </summary>
+    /// <returns>
+    /// True when the comment is current (it already matched or was just updated); false when it was
+    /// deleted, so the caller should post a new one.
+    /// </returns>
+    private static async Task<bool> TryRefreshAsync(
+        IIssueCommentsClient issues,
+        string owner,
+        string repositoryName,
+        IssueComment existing,
+        string comment)
+    {
+        if (string.Equals(existing.Body, comment, StringComparison.Ordinal))
         {
-            context.Summary.KeyValue(
-                "Notify",
-                "Posted",
-                string.Format(
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    "{0} new, {1} updated, {2} skipped, of {3}",
-                    posted,
-                    updated,
-                    skipped,
-                    tickets.Count));
+            return true;
         }
 
-        EnsureAllNotified(stoppedEarly, failed, tickets.Count);
+        try
+        {
+            await issues.Update(owner, repositoryName, existing.Id, comment);
+            return true;
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
     }
 
     /// <summary>

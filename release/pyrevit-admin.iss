@@ -10,6 +10,7 @@
 AppId={#MyAppUUID}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
@@ -49,6 +50,19 @@ Name: "ext"; Description: "pyRevit Extended Extensions"; Types: full custom
 Name: "dev"; Description: "pyRevit Developer Extensions"; Types: custom
 Name: "learn"; Description: "pyRevit Tutorials Extension"; Types: custom
 
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\bin"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\pyrevitlib"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\site-packages"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitCore.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTools.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTags.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTemplates.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevTools.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitDevHooks.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitTutor.extension"; Check: IsUpgradeOfThisInstall
+Type: filesandordirs; Name: "{app}\extensions\pyRevitBundlesCreatorExtension.extension"; Check: IsUpgradeOfThisInstall
+
 [Files]
 ; bin\
 Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs; Components: core dev learn
@@ -71,12 +85,77 @@ Source: "..\release\.pyrevitargs"; DestDir: "{app}"; Flags: ignoreversion; Compo
 Source: "..\pyRevitfile"; DestDir: "{app}"; Flags: ignoreversion; Components: core dev learn
 
 [UninstallRun]
-Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all"; Flags: runhidden
+Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "ClearCaches"; Parameters: "caches clear --all --force"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "DetachClones"; Parameters: "detach --all"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemoveMcpServers"; Parameters: "mcp uninstall --all --owned"; Flags: runhidden
 Filename: "{app}\bin\pyrevit.exe"; RunOnceId: "RemovePathEntry"; Parameters: "env path remove ""{app}\bin"" --scope=machine"; Flags: runhidden
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppUUID}_is1';
+
+function FindCurrentUserInstall(var Location: String): Boolean;
+begin
+  Result := RegQueryStringValue(HKCU, UninstallKey, 'InstallLocation', Location);
+end;
+
+function IsUpgradeOfThisInstall: Boolean;
+var
+  Location: String;
+begin
+  Result := RegQueryStringValue(HKA, UninstallKey, 'InstallLocation', Location)
+    and SameText(RemoveBackslash(Location), RemoveBackslash(ExpandConstant('{app}')));
+end;
+
+function OtherInstallModeMessage: String;
+var
+  Location: String;
+begin
+  Result := '';
+  if FindCurrentUserInstall(Location) and DirExists(Location) then
+    Result := 'pyRevit is already installed for your user account only:' + #13#10 +
+      '  ' + RemoveBackslash(Location) + #13#10 + #13#10 +
+      'Update it with the per-user installer (pyRevit_<version>_signed.exe), or uninstall it in Windows Settings > Apps before installing pyRevit for all users.';
+end;
+
+function RefuseOtherInstallMode: Boolean;
+var
+  Message: String;
+begin
+  Message := OtherInstallModeMessage;
+  Result := Message <> '';
+  if not Result then
+    Exit;
+  Log(Message);
+  if not WizardSilent then
+    SuppressibleMsgBox(Message, mbError, MB_OK, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function RefuseOtherInstallModeBeforeCopy(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if WizardSilent then
+    Exit;
+  Result := OtherInstallModeMessage;
+  if Result <> '' then
+    Log(Result);
+end;
+
+<event('CurStepChanged')>
+procedure RefuseOtherInstallModeSilently(CurStep: TSetupStep);
+var
+  Message: String;
+begin
+  if (CurStep <> ssInstall) or not WizardSilent then
+    Exit;
+  Message := OtherInstallModeMessage;
+  if Message = '' then
+    Exit;
+  Log(Message);
+  Abort;
+end;
+
 function RunPyRevitCommand(const Params: String; const AsOriginalUser: Boolean): Boolean;
 var
   ResultCode: Integer;
@@ -110,20 +189,20 @@ begin
       'You may need to manually add the following folder to the machine PATH:' + #13#10 +
       '  ' + ExpandConstant('{app}\bin'),
       mbError, MB_OK, MB_OK);
-  RunPyRevitCommand('caches clear --all', True);
+  RunPyRevitCommand('caches clear --all --force', True);
   RunPyRevitCommand('detach --all', True);
   if not RunPyRevitCommand('clones add this master --force', False) then
-    MsgBox(
+    SuppressibleMsgBox(
       'The pyRevit admin installer could not register the installed clone (pyrevit clones add).' + #13#10 + #13#10 +
       'Run the following from an elevated command prompt in the install bin folder:' + #13#10 +
       '  pyrevit clones add this master --force',
-      mbError, MB_OK);
+      mbError, MB_OK, MB_OK);
   if not RunPyRevitCommand('attach master default --installed --allusers', False) then
-    MsgBox(
+    SuppressibleMsgBox(
       'The pyRevit admin installer could not attach pyRevit to Revit for all users.' + #13#10 + #13#10 +
       'Run the following from an elevated command prompt in the install bin folder:' + #13#10 +
       '  pyrevit attach master default --installed --allusers',
-      mbError, MB_OK);
+      mbError, MB_OK, MB_OK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -134,6 +213,11 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  if RefuseOtherInstallMode then
+  begin
+    Result := False;
+    Exit;
+  end;
   // WebView2 Runtime for the output window renderer
   Dependency_AddWebView2;
   // .NET 8 for Revit 2025-2026

@@ -1,6 +1,6 @@
 ---
 name: drawings
-description: Producing drawings and blueprints. Covers sheets with title blocks, placing views and schedules on sheets, tags, room tags, dimensions, text, and preparing sheets for PDF export. Use it for "set up sheets", "make a floor plan drawing", "tag all doors", "dimension the walls", "export to PDF" and similar tasks.
+description: Use when producing drawings, sheets with title blocks, views and schedules on sheets, tags, dimensions, text and PDF export, e.g. "set up sheets", "tag all doors", "export to PDF".
 ---
 
 # Drawings (views, sheets, annotation)
@@ -40,10 +40,10 @@ Annotation belongs to a view. Pass the plan, not the sheet.
 ## Sheets
 
 ```python
-titleblock = query.find_family_symbol("D 22 x 34 Horizontal", family_name="D 22 x 34 Horizontal", category="OST_TitleBlocks")
-sheet = create.create_sheet("A101", "Floor Plan", titleblock.Id)
-create.place_on_sheet(sheet, plan_view, anchor="top_left")
-create.place_on_sheet(sheet, schedule, anchor="top_right", right_margin=0.25)
+titleblock = query.find_family_symbol("D 22 x 34 Horizontal", family_name="D 22 x 34 Horizontal", category="OST_TitleBlocks", doc=doc)
+sheet = create.create_sheet("A101", "Floor Plan", titleblock.Id, doc=doc)
+create.place_on_sheet(sheet, plan_view, anchor="top_left", doc=doc)
+create.place_on_sheet(sheet, schedule, anchor="top_right", right_margin=0.25, doc=doc)
 ```
 
 - **Placing:** `create.place_on_sheet(sheet, view_or_schedule, anchor, margin=0.1)` aligns the viewport or schedule to a corner (`top_left`, `top_right`, `bottom_left`, `bottom_right`) or the `center` of the title block. `margin` is in sheet feet (0.1 ft = 1.2 in). The title block's right-hand information strip is inside its box, so pass the `right_margin` keyword (the strip's width in sheet feet, measured on the sheet) when anchoring right or center. Passing a sheet instead of a view raises.
@@ -107,7 +107,7 @@ its target.
 
 ## Before you report done
 
-- [ ] `capture_view(view="A101")` for every new sheet and view shows no viewport outside the title block, no overlapping tags, and no empty view (a view outside its crop box or on the wrong level).
+- [ ] `capture_view(document=key, view="A101", title="Check sheet A101")` for every new sheet and view shows no viewport outside the title block, no overlapping tags, and no empty view (a view outside its crop box or on the wrong level).
 - [ ] Tag and dimension counts match the element counts you intended.
 - [ ] Each view is on one sheet only; duplicates were made where a view is needed twice.
 - [ ] You told the user which sheets are ready, the paths of any files you exported, that those files are temporary, and offered to copy them to a folder they name.
