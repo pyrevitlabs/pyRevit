@@ -1,19 +1,17 @@
 <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Orientation="Horizontal">
+    <WrapPanel>
         <TextBlock Text="{Binding name}" VerticalAlignment="Center" Margin="10,0,0,0"/>
         <Border x:Name="Badge" Background="LightGray" Height="16" Margin="10,0,0,0" Padding="8,0,8,0" CornerRadius="4">
-            <TextBlock x:Name="BadgeText" Text="{Binding kind}" Foreground="DimGray" FontSize="10"/>
+            <TextBlock Text="{Binding kind}" Foreground="#222222" FontSize="10"/>
         </Border>
-    </StackPanel>
+    </WrapPanel>
     <ControlTemplate.Triggers>
         <DataTrigger Binding="{Binding kind}" Value="pyRevit">
             <Setter TargetName="Badge" Property="Background" Value="{DynamicResource pyRevitAccentBrush}"/>
-            <Setter TargetName="BadgeText" Property="Foreground" Value="White"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding kind}" Value="Add-in">
             <Setter TargetName="Badge" Property="Background" Value="DarkKhaki"/>
-            <Setter TargetName="BadgeText" Property="Foreground" Value="White"/>
         </DataTrigger>
     </ControlTemplate.Triggers>
 </ControlTemplate>
