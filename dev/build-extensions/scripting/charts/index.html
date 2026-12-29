@@ -2830,6 +2830,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#echarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ECharts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#charts-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7640,6 +7651,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -11780,6 +11847,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#echarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ECharts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#charts-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12021,183 +12099,253 @@
 
 
 <h1 id="charts">Charts</h1>
-<h2 id="charts-engine"><strong>Charts Engine</strong></h2>
-<div class="admonition warning">
-<p>The Charts engine in pyRevit uses the <a href="https://www.chartjs.org">Charts.js</a> module as the underlying renderer. See the <a href="https://www.chartjs.org/docs/latest/">Charts.js docs</a> for detail info on the chart configuration and options.</p>
-</div>
-<p>pyRevit has an internal charts engine (See Charts Engine ). This feature can easily be used thought the output window wrapper object, to create beautiful and interactive charts in the output window of your scripts.</p>
-<p>Get the wapper object for the output window, and see the examples below on creating the most popular chart types</p>
+<h2 id="echarts">ECharts</h2>
+<p>Use ECharts (<code>make_echarts_*</code>) for new scripts targeting the WebView2 output window, especially for interactive charts, gauges, calendars, animated races, drill-downs, and 3D plots. ECharts requires WebView2 and network access to jsDelivr (serving ECharts 5.5.1 and ECharts-GL 2.0.8); the 3D presets also require WebGL. If a chart cannot render or WebView2 is unavailable, the output shows its data in a table. Use the legacy Chart.js helpers (<code>make_*_chart</code>) later on this page only for existing scripts that rely on the Chart.js API.</p>
+<p><code>chart.extra</code> deep-merges a JSON-only ECharts 5 option dict into the generated option. A partial dict override keeps generated sibling keys (such as axis labels), while list values (such as <code>series</code>) replace rather than merge.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_echarts_bar</span><span class="p">()</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Door counts"</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Ground floor"</span><span class="p">,</span> <span class="s2">"First floor"</span><span class="p">]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">doors</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s2">"Doors"</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">doors</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">8</span><span class="p">]</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">doors</span><span class="o">.</span><span class="n">set_item_style</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#3569b8"</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">chart</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
+</span></code></pre></div>
+<p>Choose one of the 11 factory methods based on the chart and data shape:</p>
+<table>
+<thead>
+<tr>
+<th>Chart</th>
+<th>Factory and dataset values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Line</td>
+<td><code>make_echarts_line()</code>. One number per category in <code>chart.data.labels</code> (<code>None</code> for gaps). Configure with <code>set_smooth()</code>, <code>set_area()</code>, and <code>set_stack()</code>.</td>
+</tr>
+<tr>
+<td>Bar</td>
+<td><code>make_echarts_bar()</code>. One number per category in <code>chart.data.labels</code> (<code>None</code> for gaps). Configure with <code>set_stack()</code> and <code>dataset.set_item_style()</code>.</td>
+</tr>
+<tr>
+<td>Pie</td>
+<td><code>make_echarts_pie(style="filled", pad_angle=5)</code>. One dataset with one value per slice and labels in <code>chart.data.labels</code>. <code>style</code> is <code>"filled"</code>, <code>"doughnut"</code>, or <code>"padded"</code>.</td>
+</tr>
+<tr>
+<td>Scatter</td>
+<td><code>make_echarts_scatter(x_label="X", y_label="Y")</code>. <code>(x, y)</code> pairs. A third size value is kept on the point and omitted from the fallback table.</td>
+</tr>
+<tr>
+<td>Radar</td>
+<td><code>make_echarts_radar(style="default", layout="overlay")</code>. One score per axis in <code>chart.data.labels</code> per profile dataset. <code>style</code> is <code>"default"</code> or <code>"customized"</code>; <code>layout</code> is <code>"overlay"</code> or <code>"side_by_side"</code>. Scale follows the scores unless <code>set_min()</code> or <code>set_max()</code> overrides it.</td>
+</tr>
+<tr>
+<td>Gauge</td>
+<td><code>make_echarts_gauge(preset="default", color="#3569b8")</code>. Call the dataset’s <code>set_value(value)</code> method. <code>preset</code> is <code>"default"</code>, <code>"stage"</code>, <code>"grade"</code>, or <code>"custom"</code>.</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td><code>make_echarts_calendar_heatmap(start, end=None)</code>. <code>("YYYY-MM-DD", value)</code> pairs. <code>start</code> is a year such as <code>"2026"</code> or a <code>"YYYY-MM-DD"</code> start date, with an optional inclusive <code>end</code> date.</td>
+</tr>
+<tr>
+<td>Drill-down</td>
+<td><code>make_echarts_bar_drilldown()</code>. One dataset of <code>(group_name, [(detail_name, value)])</code> entries.</td>
+</tr>
+<tr>
+<td>Race</td>
+<td><code>make_echarts_race(kind="bar", interval=1000)</code>. <code>kind</code> is <code>"bar"</code> or <code>"line"</code>, with <code>chart.data.labels</code> as playback steps and <code>interval</code> in milliseconds (at least 100).</td>
+</tr>
+<tr>
+<td>3D bar</td>
+<td><code>make_echarts_bar3d(x_label="X", y_label="Y", z_label="Value")</code>. <code>(x, y, z)</code> triples using categories on X and Y and numbers on Z.</td>
+</tr>
+<tr>
+<td>3D scatter</td>
+<td><code>make_echarts_scatter3d(x_label="X", y_label="Y", z_label="Z")</code>. Numeric <code>(x, y, z)</code> triples.</td>
+</tr>
+</tbody>
+</table>
+<p>Open <strong>pyRevitDev → Debug → ECharts Sample</strong> for working examples.</p>
+<h2 id="charts-engine"><strong>Charts Engine</strong></h2>
+<div class="admonition warning">
+<p>The legacy <code>make_*_chart</code> helpers use the <a href="https://www.chartjs.org">Charts.js</a> module as the underlying renderer. See the <a href="https://www.chartjs.org/docs/latest/">Charts.js docs</a> for detail info on their configuration and options. For new charts, prefer the ECharts API documented above.</p>
+</div>
+<p>pyRevit has an internal charts engine (See Charts Engine ). This feature can easily be used thought the output window wrapper object, to create beautiful and interactive charts in the output window of your scripts.</p>
+<p>Get the wapper object for the output window, and see the examples below on creating the most popular chart types</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
 </span></code></pre></div>
 <h3 id="overview">Overview</h3>
 <h4 id="step-1">Step 1</h4>
 <p>Create a chart object for the chart type that you want. We’ll add data to this later…</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Line chart</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_line_chart</span><span class="p">()</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Bar chart</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bar_chart</span><span class="p">()</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># Bubble chart</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bubble_chart</span><span class="p">()</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># Radar chart</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_radar_chart</span><span class="p">()</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="c1"># Polar chart</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_polar_chart</span><span class="p">()</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="c1"># Pie chart</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_pie_chart</span><span class="p">()</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="c1"># Doughnut chart</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_doughnut_chart</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">script</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">output</span> <span class="o">=</span> <span class="n">script</span><span class="o">.</span><span class="n">get_output</span><span class="p">()</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Line chart</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_line_chart</span><span class="p">()</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Bar chart</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bar_chart</span><span class="p">()</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># Bubble chart</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bubble_chart</span><span class="p">()</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="c1"># Radar chart</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_radar_chart</span><span class="p">()</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="c1"># Polar chart</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_polar_chart</span><span class="p">()</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="c1"># Pie chart</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_pie_chart</span><span class="p">()</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="c1"># Doughnut chart</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_doughnut_chart</span><span class="p">()</span>
 </span></code></pre></div>
 <h4 id="step-1a-optional">Step 1a [Optional]</h4>
 <p>Setup the chart title, and other options. the full list of options for every chart is available on <a href="https://www.chartjs.org/docs/">Charts.js Documentation</a> page. Some of the properties have their own sub-properties, for example the <code>title</code> option for the charts has multiple sub-properties as shown below. The value for these type of properties should be a dictionary of the sub-properties you’d like to set.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">chart</span><span class="o">.</span><span class="n">set_style</span><span class="p">(</span><span class="s1">'height:150px'</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">chart</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'display'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'text'</span><span class="p">:</span><span class="s1">'Chart Title'</span><span class="p">,</span> <span class="s1">'fontSize'</span><span class="p">:</span> <span class="mi">18</span><span class="p">,</span> <span class="s1">'fontColor'</span><span class="p">:</span> <span class="s1">'#000'</span><span class="p">,</span> <span class="s1">'fontStyle'</span><span class="p">:</span> <span class="s1">'bold'</span><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">chart</span><span class="o">.</span><span class="n">set_style</span><span class="p">(</span><span class="s1">'height:150px'</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">chart</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'display'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'text'</span><span class="p">:</span><span class="s1">'Chart Title'</span><span class="p">,</span> <span class="s1">'fontSize'</span><span class="p">:</span> <span class="mi">18</span><span class="p">,</span> <span class="s1">'fontColor'</span><span class="p">:</span> <span class="s1">'#000'</span><span class="p">,</span> <span class="s1">'fontStyle'</span><span class="p">:</span> <span class="s1">'bold'</span><span class="p">}</span>
 </span></code></pre></div>
 <h4 id="step-2">Step 2</h4>
 <p>Now let’s add data to the chart. Every chart object has a data property <code>chart.data</code>that we can interact with to add datasets to the chart. Different types of charts need different types of data sets in terms of how data is organized, so the chart can present multiple data sets correctly. I’m providing two examples here, one for a simple line chart (showing 3 different data sets) and another for a radial chart (also showing 3 different data sets within the same chart). They’re all very similar to each other though.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># setting the charts x line data labels</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Monday'</span><span class="p">,</span> <span class="s1">'Tuesday'</span><span class="p">,</span> <span class="s1">'Wednesday'</span><span class="p">,</span> <span class="s1">'Thursday'</span><span class="p">,</span> <span class="s1">'Friday'</span><span class="p">,</span> <span class="s1">'Saturday'</span><span class="p">,</span> <span class="s1">'Sunday'</span><span class="p">]</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># Let's add the first dataset to the chart object</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># we'll give it a name: set_a</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># And let's add data to it.</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># These are the data for the Y axis of the graph</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># The data length should match the length of data for the X axis</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">19</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># Set the color for this graph</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">set_a</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0x8C</span><span class="p">,</span> <span class="mh">0x8D</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># setting the charts x line data labels</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Monday'</span><span class="p">,</span> <span class="s1">'Tuesday'</span><span class="p">,</span> <span class="s1">'Wednesday'</span><span class="p">,</span> <span class="s1">'Thursday'</span><span class="p">,</span> <span class="s1">'Friday'</span><span class="p">,</span> <span class="s1">'Saturday'</span><span class="p">,</span> <span class="s1">'Sunday'</span><span class="p">]</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># Let's add the first dataset to the chart object</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># we'll give it a name: set_a</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1"># And let's add data to it.</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># These are the data for the Y axis of the graph</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1"># The data length should match the length of data for the X axis</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">19</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># Set the color for this graph</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">set_a</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0x8C</span><span class="p">,</span> <span class="mh">0x8D</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="step-3">Step 3</h4>
 <p>The last step is to ask the chart object to draw itself.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Before drawing the chart you can randomize the colors</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># if you have not added any color to the datasets.</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">chart</span><span class="o">.</span><span class="n">randomize_colors</span><span class="p">()</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Finally let's draw the chart</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Before drawing the chart you can randomize the colors</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># if you have not added any color to the datasets.</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">chart</span><span class="o">.</span><span class="n">randomize_colors</span><span class="p">()</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Finally let's draw the chart</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
 </span></code></pre></div>
 <h3 id="line-charts">Line charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># get line chart object</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_line_chart</span><span class="p">()</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># this is a list of labels for the X axis of the line graph</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Monday'</span><span class="p">,</span> <span class="s1">'Tuesday'</span><span class="p">,</span> <span class="s1">'Wednesday'</span><span class="p">,</span> <span class="s1">'Thursday'</span><span class="p">,</span> <span class="s1">'Friday'</span><span class="p">,</span> <span class="s1">'Saturday'</span><span class="p">,</span> <span class="s1">'Sunday'</span><span class="p">]</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Let's add the first dataset to the chart object</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="c1"># we'll give it a name: set_a</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1"># And let's add data to it.</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="c1"># These are the data for the Y axis of the graph</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># The data length should match the length of data for the X axis</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">19</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="c1"># Set the color for this graph</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="n">set_a</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0x8C</span><span class="p">,</span> <span class="mh">0x8D</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="c1"># Same as above for a new data set: set_b</span>
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="n">set_b</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_b'</span><span class="p">)</span>
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>
-</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="c1"># You can also set custom options for this graph</span>
-</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="c1"># See the Charts.js documentation for all the options</span>
-</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="n">set_b</span><span class="o">.</span><span class="n">fill</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>
-</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="c1"># Obviously a different set of data and a different color</span>
-</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a><span class="n">set_b</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
-</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a><span class="n">set_b</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0xCE</span><span class="p">,</span> <span class="mh">0x56</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
-</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>
-</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a><span class="c1"># Same as above for a new data set: set_c</span>
-</span><span id="__span-5-31"><a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="n">set_c</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_c'</span><span class="p">)</span>
-</span><span id="__span-5-32"><a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>
-</span><span id="__span-5-33"><a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a><span class="c1"># Obviously a different set of data and a different color</span>
-</span><span id="__span-5-34"><a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a><span class="n">set_c</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">55</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">18</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">22</span><span class="p">]</span>
-</span><span id="__span-5-35"><a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a><span class="n">set_c</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0x36</span><span class="p">,</span> <span class="mh">0xA2</span><span class="p">,</span> <span class="mh">0xEB</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># get line chart object</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_line_chart</span><span class="p">()</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># this is a list of labels for the X axis of the line graph</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Monday'</span><span class="p">,</span> <span class="s1">'Tuesday'</span><span class="p">,</span> <span class="s1">'Wednesday'</span><span class="p">,</span> <span class="s1">'Thursday'</span><span class="p">,</span> <span class="s1">'Friday'</span><span class="p">,</span> <span class="s1">'Saturday'</span><span class="p">,</span> <span class="s1">'Sunday'</span><span class="p">]</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Let's add the first dataset to the chart object</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1"># we'll give it a name: set_a</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># And let's add data to it.</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1"># These are the data for the Y axis of the graph</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1"># The data length should match the length of data for the X axis</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="mi">19</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="c1"># Set the color for this graph</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="n">set_a</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0x8C</span><span class="p">,</span> <span class="mh">0x8D</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="c1"># Same as above for a new data set: set_b</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="n">set_b</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_b'</span><span class="p">)</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="c1"># You can also set custom options for this graph</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="c1"># See the Charts.js documentation for all the options</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a><span class="n">set_b</span><span class="o">.</span><span class="n">fill</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a><span class="c1"># Obviously a different set of data and a different color</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a><span class="n">set_b</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a><span class="n">set_b</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0xFF</span><span class="p">,</span> <span class="mh">0xCE</span><span class="p">,</span> <span class="mh">0x56</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a><span class="c1"># Same as above for a new data set: set_c</span>
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a><span class="n">set_c</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_c'</span><span class="p">)</span>
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>
+</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a><span class="c1"># Obviously a different set of data and a different color</span>
+</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a><span class="n">set_c</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">55</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">18</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">22</span><span class="p">]</span>
+</span><span id="__span-6-35"><a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a><span class="n">set_c</span><span class="o">.</span><span class="n">set_color</span><span class="p">(</span><span class="mh">0x36</span><span class="p">,</span> <span class="mh">0xA2</span><span class="p">,</span> <span class="mh">0xEB</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
 </span></code></pre></div>
 <p>And here is the result</p>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-45-27.png" /></p>
 <h3 id="pie-charts">Pie charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># get pie chart object</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_pie_chart</span><span class="p">()</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Set the labels for the circumference axis</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">]</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Create new data sets</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">]</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1"># You can set a different color for each pie of the chart</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">set_a</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#560764"</span><span class="p">,</span> <span class="s2">"#1F6CB0"</span><span class="p">,</span> <span class="s2">"#F98B60"</span><span class="p">]</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="n">set_b</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_b'</span><span class="p">)</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="n">set_b</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">80</span><span class="p">]</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="n">set_b</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#913175"</span><span class="p">,</span> <span class="s2">"#70A3C4"</span><span class="p">,</span> <span class="s2">"#FFC057"</span><span class="p">]</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="n">set_c</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_c'</span><span class="p">)</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="n">set_c</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">set_c</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#DD5B82"</span><span class="p">,</span> <span class="s2">"#E7E8F5"</span><span class="p">,</span> <span class="s2">"#FFE084"</span><span class="p">]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># get pie chart object</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_pie_chart</span><span class="p">()</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Set the labels for the circumference axis</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'A'</span><span class="p">,</span> <span class="s1">'B'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">]</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Create new data sets</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">set_a</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_a'</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">set_a</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">]</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># You can set a different color for each pie of the chart</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">set_a</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#560764"</span><span class="p">,</span> <span class="s2">"#1F6CB0"</span><span class="p">,</span> <span class="s2">"#F98B60"</span><span class="p">]</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="n">set_b</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_b'</span><span class="p">)</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">set_b</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">80</span><span class="p">]</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">set_b</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#913175"</span><span class="p">,</span> <span class="s2">"#70A3C4"</span><span class="p">,</span> <span class="s2">"#FFC057"</span><span class="p">]</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="n">set_c</span> <span class="o">=</span> <span class="n">chart</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">new_dataset</span><span class="p">(</span><span class="s1">'set_c'</span><span class="p">)</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">set_c</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="n">set_c</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#DD5B82"</span><span class="p">,</span> <span class="s2">"#E7E8F5"</span><span class="p">,</span> <span class="s2">"#FFE084"</span><span class="p">]</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-46-08.png" /></p>
 <h3 id="bar-charts">Bar charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># get bar chart object</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bar_chart</span><span class="p">()</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># the rest is similar to line charts</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># get bar chart object</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bar_chart</span><span class="p">()</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># the rest is similar to line charts</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-45-33.png" /></p>
 <h3 id="bubble-charts">Bubble charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># get bubble chart object</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bubble_chart</span><span class="p">()</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># the rest is similar to line charts</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># get bubble chart object</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_bubble_chart</span><span class="p">()</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># the rest is similar to line charts</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-45-51.png" /></p>
 <h3 id="radar-charts">Radar charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># get radar chart object</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_radar_chart</span><span class="p">()</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># the rest is similar to line charts</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># get radar chart object</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_radar_chart</span><span class="p">()</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># the rest is similar to line charts</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-45-40.png" /></p>
 <h3 id="polar-area-charts">Polar Area charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># get polar chart object</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_polar_chart</span><span class="p">()</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># the rest is similar to line charts</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># get polar chart object</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_polar_chart</span><span class="p">()</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># the rest is similar to line charts</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-46-00.png" /></p>
 <h3 id="doghnut-charts">Doghnut charts</h3>
 <p>See the comments in the script for more info</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># get doughnut chart object</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_doughnut_chart</span><span class="p">()</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># the rest is similar to line charts</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># get doughnut chart object</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">chart</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">make_doughnut_chart</span><span class="p">()</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># the rest is similar to line charts</span>
 </span></code></pre></div>
 <p><img alt="" src="../../../assets/build-extensions/scripting/charts/screen-shot-2020-05-04-at-09-46-15.png" /></p>
 <p>pyRevit charts module is <code>pyrevit.coreutils.charts</code>. This is the module that the output window interacts with to create the charts.</p>
 <p>The charts module provides the chart object and handles the creation of datasets. The first thing it does when drawing the graph is to create a html <code>&lt;canvas&gt;</code>element and assign a unique id to it:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">&lt;</span><span class="n">canvas</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"chart123456"</span><span class="o">&gt;&lt;/</span><span class="n">canvas</span><span class="o">&gt;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="o">&lt;</span><span class="n">canvas</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"chart123456"</span><span class="o">&gt;&lt;/</span><span class="n">canvas</span><span class="o">&gt;</span>
 </span></code></pre></div>
 <p>Then it parses the input data and creates a JSON representation of the data. The JSON string (json_data) will be inserted into a template javascript. This javascript creates a Chart object from the <code>Chart.js</code> library:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">var</span> <span class="n">ctx</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">getElementById</span><span class="p">(</span><span class="s1">'</span><span class="si">{}</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">getContext</span><span class="p">(</span><span class="s1">'2d'</span><span class="p">);</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">var</span> <span class="n">chart</span> <span class="o">=</span> <span class="n">new</span> <span class="n">Chart</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">json_data</span><span class="p">);</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">var</span> <span class="n">ctx</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">getElementById</span><span class="p">(</span><span class="s1">'</span><span class="si">{}</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">getContext</span><span class="p">(</span><span class="s1">'2d'</span><span class="p">);</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">var</span> <span class="n">chart</span> <span class="o">=</span> <span class="n">new</span> <span class="n">Chart</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">json_data</span><span class="p">);</span>
 </span></code></pre></div>
 <p>and finally, the pyRevit chart object, injects this dynamically created javascript into the \&lt;head&gt; of the output window <code>WebBrowser</code> component:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">output</span><span class="o">.</span><span class="n">inject_script</span><span class="p">(</span><span class="n">js_code</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">output</span><span class="o">.</span><span class="n">inject_script</span><span class="p">(</span><span class="n">js_code</span><span class="p">)</span>
 </span></code></pre></div>
 
 

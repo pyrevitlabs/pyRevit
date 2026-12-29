@@ -7419,6 +7419,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -12457,6 +12513,7 @@
 </ul>
 <p>Adding a test or adjacent project must not require changing a central list. Network/elevation requirements must be provisioned or isolated, not used to silently exempt HostFree tests from CI.</p>
 <p><code>dev/tests/python/library/test_diagnose_invisibility_page.py</code> runs the real <code>report.js</code> of the Diagnose Invisibility report in a headless Edge or Chrome, through <code>fixtures/diagnose_invisibility_page/harness.html</code>, with a stubbed WebView2 bridge. Set <code>PYREVIT_TEST_BROWSER</code> to a browser executable to override the lookup. A missing browser fails the module when <code>CI</code> is set and skips it otherwise.</p>
+<p><code>dev/tests/python/library/test_echarts_output.py</code> is tagged <code>Unit</code> and spawns <code>node</code> (Node.js) on <code>PATH</code> to execute the generated ECharts initialization, tooltip, loader-timeout, and fallback scripts in a <code>node:vm</code> context.</p>
 <h2 id="test-quality">Test quality</h2>
 <ul>
 <li>Assert outcomes and propagate failures. Printed comparisons, dialogs and debugger launchers are manual checks.</li>
