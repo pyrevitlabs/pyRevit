@@ -555,6 +555,7 @@ func main() {
 					"new-project": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":     complete.PredictNothing,
 							"--revit":    complete.PredictNothing,
 							"--template": complete.PredictNothing,
 							"--title":    complete.PredictNothing,
@@ -563,6 +564,7 @@ func main() {
 					"new-family": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 							"--title": complete.PredictNothing,
 						},
@@ -570,6 +572,7 @@ func main() {
 					"open": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 							"--title": complete.PredictNothing,
 						},
