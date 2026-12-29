@@ -1202,6 +1202,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7333,6 +7445,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9333,6 +9501,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -12322,7 +12518,7 @@
 </tr>
 <tr>
 <td><code>pyRevit Revit integration tests</code> run of the candidate commit</td>
-<td>Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears</td>
+<td>Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears. Start the run with <code>workflow_dispatch</code> on the branch whose head is that commit (<code>develop</code>, <code>master</code>, <code>release/**</code> or <code>hotfix/*</code>; create a temporary branch at the commit when the head has moved on), and check that the run's SHA is the candidate's</td>
 </tr>
 <tr>
 <td><code>mkdocs build --strict</code></td>
@@ -12502,9 +12698,9 @@
 <li><strong>Use the same config.</strong> Both sessions need <code>[core] filelogging = true</code> and <code>[core] autoupdate = false</code>, so that no update reload replaces the startup load (a startup load replaced by a nested reload logs the total of the nested load, which is not a startup measurement), and the same values for <code>[agent] enabled</code> (the agent host adds <code>ConfigureAgentHost</code>), <code>rocketmode</code> and <code>loadbeta</code>.</li>
 <li><strong>Use the same start state.</strong> No model is open, no other Revit runs, and nothing else loads the machine. A large difference in <code>Revit running before pyRevit startup</code> between two runs says Revit itself started more slowly, not pyRevit.</li>
 <li><strong>Compare cold with cold, or cached with cached.</strong> A cold start has to compile the extension assemblies, and a cached start finds them. The difference shows in the <code>&lt;ext&gt; - Build</code> times. The assemblies are <code>%APPDATA%\pyRevit\&lt;year&gt;\pyRevit_&lt;year&gt;_&lt;hash&gt;_&lt;extension&gt;.dll</code>. The hash covers the loader version, the generator schema, the runtime assembly version, the build strategy, rocket mode, the declared Python engine, the library search paths, the extension content, the Revit year and the extension directory, so an extension in an install's own <code>extensions</code> folder never shares a file with another install or path. Two installs share a file only for an extension in the same external directory, such as one in <code>userextensions</code>, when the loader and runtime versions and the extension content also match. After each load, a background task (<code>CleanupStaleAssemblyFiles</code>) deletes the <code>pyRevit_&lt;year&gt;_*.dll</code> files, and their <code>.log</code> siblings, in that year folder that the session did not load. It does so only when the Revit process is the only one of its name on the machine. With one Revit running, starting the other install between two runs therefore removes the first install's files, except those the second install loaded from a shared file, and leaves the next run cold for the rest, once the task has finished. With a second Revit running, the files stay. For cold measurements, clear the cache before every run (see below), whatever order the installs run in. For cached runs, start the same install twice in a row and measure the second start. This follows from the loader source and has not been confirmed in a live session.</li>
-<li><strong>Repeat.</strong> Run each side at least four times, alternating the sides. For cached runs, run each side twice in a row, in the order A, A, B, B, A, A, B, B, and discard the first run of each pair: it is cold, because starting the other install removes this one's cache (see the next bullet). Alternating single runs would make every run cold. For cold runs, clear the cache before every run and verify that the clear of the target year succeeded before recording the run, because <code>pyrevit caches clear --all</code> can stop part way, after deleting other years, on a folder whose name contains four digits but is not a year. The tool below takes the median of the logs it is given.</li>
+<li><strong>Repeat.</strong> Run each side at least four times, alternating the sides. For cached runs, run each side twice in a row, in the order A, A, B, B, A, A, B, B, and discard the first run of each pair: it is cold, because starting the other install removes this one's cache (see the next bullet). Alternating single runs would make every run cold. For cold runs, clear the cache before every run and verify that the clear of the target year succeeded before recording the run. The tool below takes the median of the logs it is given.</li>
 </ul>
-<p><code>pyrevit caches clear &lt;year&gt;</code> and <code>pyrevit caches clear --all</code> force a cold start. They end the running Revit processes without a save prompt (see <a href="../cli/caches/">Caches</a>). They delete the whole <code>%APPDATA%\pyRevit\&lt;year&gt;</code> folder, which holds the runtime logs as well as the assembly cache, and <code>--all</code> does so for every folder under the pyRevit appdata folder whose name contains four digits. Copy the logs you need first.</p>
+<p><code>pyrevit caches clear &lt;year&gt;</code> and <code>pyrevit caches clear --all</code> force a cold start. Close Revit before running them (see <a href="../cli/caches/">Caches</a>). They delete the whole <code>%APPDATA%\pyRevit\&lt;year&gt;</code> folder, which holds the runtime logs as well as the assembly cache, and <code>--all</code> does so for every folder under the pyRevit appdata folder whose name is four digits. Copy the logs you need first.</p>
 <h4 id="reading-the-runtime-log">Reading the runtime log</h4>
 <p>With <code>[core] filelogging = true</code>, each Revit process writes <code>%APPDATA%\pyRevit\&lt;year&gt;\pyRevit_&lt;year&gt;_&lt;pid&gt;_runtime.log</code>. Reloads append to the same file. The <code>[PERF]</code> lines are DEBUG entries that reach the file whatever the <code>debug</code> setting is. A session ends at its <code>Session loaded in &lt;N&gt;ms</code> line, so its lines are the ones after the previous <code>Session loaded</code> line. A reload also logs <code>Loading session using C# LoadSession method...</code> before its load, and the first load of a process does not. When an auto-update reload runs inside the Postload of a load, the nested load finishes and logs its own <code>Session loaded</code> line first, and only then does the replaced load log <code>Postload triggered a nested reload; skipping this load's timing summary.</code> and no <code>Session loaded</code> line of its own.</p>
 <table>
@@ -12516,7 +12712,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Session total, without the time Revit ran before pyRevit started</td>
+<td>Session total, without the time Revit ran before pyRevit started and without <code>ConfigureAgentHost</code></td>
 <td><code>Session loaded in &lt;N&gt;ms</code></td>
 </tr>
 <tr>
@@ -12544,12 +12740,17 @@
 <td><code>[PERF] Revit running before pyRevit startup: &lt;N&gt;ms (not in total)</code></td>
 </tr>
 <tr>
+<td>Agent host start, with the wait for its confirmation prompts</td>
+<td><code>[PERF] ConfigureAgentHost: &lt;N&gt;ms (not in total)</code></td>
+</tr>
+<tr>
 <td>Agent engine warm-up</td>
 <td><code>[PERF] agent engine warm-up: exit code &lt;n&gt; in &lt;N&gt; ms</code></td>
 </tr>
 </tbody>
 </table>
 <p>Child lines of a step are written when they take at least 10 ms; cheaper ones are summed in a <code>[PERF]   &lt;n&gt; under 10ms: &lt;N&gt;ms</code> line. The leading steps that run before runtime logging is configured, <code>LoadAssembliesInFolder</code> among them, are written at the end of the session, just before <code>Unaccounted</code>.</p>
+<p>A build that logs <code>ConfigureAgentHost</code> without <code>(not in total)</code> counts that step in its <code>Session loaded</code> total. Subtract it there before comparing with a build that leaves it out.</p>
 <p>The warm-up line is not written by loading Revit or by enabling the agent host. The host queues the warm-up after the first agent request of a session load that is not a <code>run</code>, such as <code>pyrevit agent status</code> or <code>get_context</code>, and only when the agent is enabled, IronPython is the configured agent engine and that engine is not cached yet. Send the same request to both versions, wait for a warm-up line with <code>exit code 0</code>, and only then copy the log. The tool reports a warm-up with another exit code as its own <code>Agent warm-up failed (exit code &lt;n&gt;)</code> phase, not as a timing.</p>
 <p><code>dev/scripts/compare_perf_logs.py</code> reads the last session of each log, reduces several logs of one side to the median per phase, and prints the phases that differ most, with the percent delta. It needs only Python 3:</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>dev/scripts/compare_perf_logs.py<span class="w"> </span>--a<span class="w"> </span>previous-1.log<span class="w"> </span>previous-2.log<span class="w"> </span>--b<span class="w"> </span>candidate-1.log<span class="w"> </span>candidate-2.log<span class="w"> </span>--min-ms<span class="w"> </span><span class="m">50</span>
@@ -12689,7 +12890,7 @@
 </table>
 <h2 id="setting-up-the-test-sessions">Setting up the test sessions</h2>
 <ul>
-<li><strong>Check <code>agent.reckless</code> first.</strong> <code>--isolated</code> seeds the session's config from yours, including <code>[agent] reckless</code>. With it on, runs have no timeout and <strong>Run Agent Tests</strong> never returns. Turn it off with <code>pyrevit configs agent reckless disable</code> before launching, and confirm with <code>get_context</code> that the session reports <code>agent.reckless</code> as <code>false</code>.</li>
+<li><strong>Check <code>agent.reckless</code> first.</strong> <code>--isolated</code> seeds the session's config from yours, including <code>[agent] reckless</code>. With it on, runs have no timeout and <strong>Run Agent Tests</strong> refuses to start. Turn it off with <code>pyrevit configs agent reckless disable</code> before launching, and confirm with <code>get_context</code> that the session reports <code>agent.reckless</code> as <code>false</code>.</li>
 <li><strong>Open a model before running hosted buttons.</strong> A sample model that ships with Revit gives the tests the elements they expect. Never save it.</li>
 <li><strong>An unsigned build raises the Unsigned Add-In dialog.</strong> Answer <strong>Load Once</strong>. <strong>Always Load</strong> stores the decision and hides the dialog from later checks.</li>
 <li><strong><code>pyrevit run</code> uses the attached clone</strong>, not a launched one, unless you pass <code>--clone</code>. For <code>dev/tests/revit/run_dynamo.py</code>, run <code>pyrevit run &lt;script&gt; --revit=&lt;year&gt; --clone=&lt;candidate&gt; --purge</code>, which loads that clone's loader instead of the attached one (see <a href="../cli/run/"><code>pyrevit run</code></a>), or use the DevTools buttons in a launched session.</li>
