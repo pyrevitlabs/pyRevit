@@ -172,6 +172,8 @@ def update_repo(repo_info):
     Raises:
         PyRevitGitConflictError: its commits conflict with those of the remote
             branch, so no file was changed; also logged as a warning
+        PyRevitGitShallowCloneError: it is a shallow clone, so nothing was
+            fetched; also logged as a warning
         PyRevitCredentialUnavailable: a stored token can't be read; also logged
             as a warning
         PyRevitGitAuthenticationError: the server refused the login
@@ -214,6 +216,10 @@ def update_repo(repo_info):
         _remember_credential_host(repo_info, fetch_url)
         raise conflict_err
 
+    except libgit.PyRevitGitShallowCloneError as shallow_err:
+        logger.warning("%s", shallow_err.msg)
+        raise shallow_err
+
     except Exception as update_err:
         logger.debug("Failed updating repo: %s | %s", repo_info, update_err)
         raise update_err
@@ -254,6 +260,10 @@ def get_updates(repo_info):
                 cred_err,
             )
             continue
+
+        except libgit.PyRevitGitShallowCloneError as shallow_err:
+            logger.warning("%s", shallow_err.msg)
+            return False
 
         except Exception:
             logger.debug("Failed fetching updates: %s", repo_info)

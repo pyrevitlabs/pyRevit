@@ -50,6 +50,12 @@ class PyRevitGitConflictError(PyRevitException):
     pass
 
 
+class PyRevitGitShallowCloneError(PyRevitException):
+    """A repo has only the latest part of its history, so it can't be fetched."""
+
+    pass
+
+
 class RepoInfo(object):
     """Repo wrapper for passing around repository information.
 
@@ -235,6 +241,22 @@ def get_fetch_url(repo_info):
     return remote.Url if remote else None
 
 
+def _raise_if_shallow(repo_info):
+    """Stop before a fetch into a shallow clone.
+
+    LibGit2Sharp deletes ``.git/shallow`` after a fetch that downloads something,
+    and without that file git can't read the history any more. A clone whose head
+    follows no remote branch is never fetched, so it passes.
+    """
+    repo = repo_info.repo
+    if repo.Head.IsTracking and repo.Info.IsShallow:
+        raise PyRevitGitShallowCloneError(
+            '"{}" is a shallow clone, which pyRevit can\'t update. Run '
+            '"git fetch --unshallow" in that folder first, which downloads the rest '
+            "of its history.".format(op.normpath(repo_info.directory))
+        )
+
+
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
@@ -251,7 +273,10 @@ def git_pull(repo_info):
 
     Raises:
         PyRevitGitConflictError: the commits conflict, so nothing was merged
+        PyRevitGitShallowCloneError: the repo is a shallow clone, so nothing was
+            fetched
     """
+    _raise_if_shallow(repo_info)
     repo = repo_info.repo
     try:
         merge_result = libgit.Commands.Pull(
@@ -287,7 +312,12 @@ def git_fetch(repo_info):
 
     Returns:
         (RepoInfo): repo object with updated head
+
+    Raises:
+        PyRevitGitShallowCloneError: the repo is a shallow clone, so nothing was
+            fetched
     """
+    _raise_if_shallow(repo_info)
     repo = repo_info.repo
     try:
         libgit.Commands.Fetch(
