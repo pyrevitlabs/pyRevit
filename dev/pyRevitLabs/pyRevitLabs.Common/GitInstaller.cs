@@ -623,6 +623,19 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
+        /// Tells whether a repository has only the latest part of its history, as after <c>git clone --depth</c>.
+        /// Neither <see cref="ForcedUpdate"/> nor <see cref="CheckForUpdates"/> accepts it.
+        /// </summary>
+        /// <returns>False when the folder is not a repository.</returns>
+        public static bool IsShallowClone(string repoPath) {
+            if (!IsValidRepo(repoPath))
+                return false;
+
+            using (var repo = new Repository(repoPath))
+                return repo.Info.IsShallow;
+        }
+
+        /// <summary>
         /// Stops before a fetch into a shallow clone. LibGit2Sharp deletes <c>.git/shallow</c> after a fetch that
         /// downloads something, and without that file Git can't read the history any more.
         /// </summary>

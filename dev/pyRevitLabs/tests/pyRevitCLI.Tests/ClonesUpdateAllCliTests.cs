@@ -127,14 +127,15 @@ public sealed class ClonesUpdateAllCliTests : IDisposable {
     }
 
     /// <summary>
-    ///     Verifies that a clone whose git config can't be read fails the command only once it is its turn, so
-    ///     the clones before it are updated.
+    ///     Verifies that a clone whose git config can't be read fails the command, but the clones before and after
+    ///     it are updated.
     /// </summary>
     [Fact]
     [Trait("Purpose", "Regression")]
-    public async Task UpdateAllUpdatesTheClonesBeforeOneThatCannotBeRead() {
+    public async Task UpdateAllUpdatesTheOtherClonesWhenOneCannotBeRead() {
         await CloneAndRegister("First");
         await CloneAndRegister("Unreadable");
+        await CloneAndRegister("Last");
         File.AppendAllText(
             Path.Combine(ClonePath("Unreadable"), ".git", "config"),
             "[remote \"origin\"]\n\tfetch = ^refs/heads/private/*\n");
@@ -143,7 +144,31 @@ public sealed class ClonesUpdateAllCliTests : IDisposable {
         var (exitCode, output, error) = await Pyrevit("clones", "update", "--all", "--skip-bin");
 
         Assert.True(exitCode != 0, output + error);
+        Assert.Contains("Unreadable: could not update", output + error);
         Assert.Equal(Published, VersionOf("First"));
         Assert.Equal(Installed, VersionOf("Unreadable"));
+        Assert.Equal(Published, VersionOf("Last"));
+    }
+
+    /// <summary>
+    ///     Regression for #4646: a shallow clone is reported with the command that completes it, and the clone after
+    ///     it is updated.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public async Task UpdateAllReportsAShallowCloneAndGoesOn() {
+        await CloneAndRegister("Shallow");
+        await CloneAndRegister("Complete");
+        using (var repo = new Repository(ClonePath("Shallow")))
+            File.WriteAllText(Path.Combine(repo.Info.Path, "shallow"), repo.Head.Tip.Sha + "\n");
+        CommitVersion(Published);
+
+        var (exitCode, output, error) = await Pyrevit("clones", "update", "--all", "--skip-bin");
+
+        Assert.True(exitCode != 0, output + error);
+        Assert.Contains("Shallow: could not update", output + error);
+        Assert.Contains("git fetch --unshallow", output + error);
+        Assert.Equal(Installed, VersionOf("Shallow"));
+        Assert.Equal(Published, VersionOf("Complete"));
     }
 }
