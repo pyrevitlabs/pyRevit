@@ -13,8 +13,9 @@ logger = script.get_logger()
 
 def shuffle_parameter_values(doc, family_manager, rows, transaction_name):
     """Randomize every editable numeric/Yes-No parameter within its
-    default slider range. Intentionally does NOT touch formula-driven
-    or read-only parameters.
+    default slider range. Intentionally does NOT touch formula-driven,
+    read-only or locked parameters: a value a locked one can't take rolls
+    back the whole shuffle.
 
     The range is computed from each parameter's current value at
     shuffle time (same rule the sliders render with), so rows that are
@@ -28,7 +29,7 @@ def shuffle_parameter_values(doc, family_manager, rows, transaction_name):
     current_type = family_manager.CurrentType
     with revit.Transaction(transaction_name, doc=doc):
         for row in rows:
-            if not row.is_editable:
+            if not row.is_editable or row.locked:
                 continue
             if row.group == "yesno":
                 family_manager.Set(row.param, random.randint(0, 1))

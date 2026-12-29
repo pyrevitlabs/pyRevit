@@ -21,7 +21,8 @@ class ParamRow(object):
         self.storage_type = family_parameter.StorageType
         self.is_instance = family_parameter.IsInstance
         self.is_yesno = is_yesno_parameter(family_parameter.Definition)
-        self.is_angle = family_parameter.Definition.GetDataType() == DB.SpecTypeId.Angle
+        self.spec = family_parameter.Definition.GetDataType()
+        self.is_angle = self.spec == DB.SpecTypeId.Angle
         self.is_builtin = get_elementid_value(family_parameter.Id) < 0
         self.has_formula = bool(getattr(family_parameter, "Formula", None))
         # self.has_formula = family_parameter.IsDeterminedByFormula # whats the difference?
@@ -33,6 +34,8 @@ class ParamRow(object):
         self.in_use = False  # filled in by classify_parameters
         self.is_associated = not family_parameter.AssociatedParameters.IsEmpty
         self.group = None  # "value" | "builtin" | "yesno"
+        self.value_cell = None
+        self.shown_text = ""
 
     @property
     def is_editable(self):
@@ -42,7 +45,7 @@ class ParamRow(object):
         (the Family Types dialog greys them out too), so we mirror
         that here.
         """
-        return not self.has_formula and not self.is_readonly and not self.locked
+        return not self.has_formula and not self.is_readonly
 
     def tags(self):
         """list[str]: stable tag identifiers to render as pills, in a
@@ -72,6 +75,35 @@ class ParamRow(object):
         if self.locked:
             tags.append("locked")
         return tags
+
+
+def format_value(units, row, value):
+    """str: the number in the family's units, or "" when there is no value."""
+    if value is None:
+        return ""
+    if row.storage_type == DB.StorageType.Integer:
+        return str(int(round(value)))
+    if DB.UnitUtils.IsMeasurableSpec(row.spec):
+        return DB.UnitFormatUtils.Format(units, row.spec, value, False)
+    return str(value)
+
+
+def slider_step(units, row):
+    """float: internal value an arrow key moves the slider by.
+
+    One tenth of a display unit, or the rounding of the family's units when
+    that is coarser; 1 for an integer.
+    """
+    if row.storage_type == DB.StorageType.Integer:
+        return 1.0
+    if not DB.UnitUtils.IsMeasurableSpec(row.spec):
+        return 0.1
+    format_options = units.GetFormatOptions(row.spec)
+    step = max(format_options.Accuracy, 0.1)
+    unit_id = format_options.GetUnitTypeId()
+    return DB.UnitUtils.ConvertToInternalUnits(
+        step, unit_id
+    ) - DB.UnitUtils.ConvertToInternalUnits(0.0, unit_id)
 
 
 def _scan_in_use(doc, rows_by_id):

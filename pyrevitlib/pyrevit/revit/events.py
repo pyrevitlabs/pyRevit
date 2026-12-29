@@ -458,6 +458,25 @@ def stop_events():
             delayed_unregister_exec_handlers(EXEC_PARAMS.exec_id)
 
 
+def _scheduling_output():
+    try:
+        from pyrevit.output import get_output
+
+        return get_output()
+    except Exception as ex:
+        mlogger.debug("No output window for callback errors: %s", ex)
+        return None
+
+
+def _open_callback_error_output(output, func_name):
+    if output is None:
+        return
+    try:
+        output.print_md("**Error in** `{}`".format(func_name))
+    except Exception as ex:
+        mlogger.debug("Could not open the output window: %s", ex)
+
+
 def execute_in_revit_context(func, *args, **kwargs):
     """Execute a function in Revit API context using ExternalEvent.
 
@@ -500,6 +519,10 @@ def execute_in_revit_context(func, *args, **kwargs):
     Note:
         This function does not return values from the executed function.
         For return values, use callbacks or shared mutable objects.
+
+        An exception in the callback does not reach Revit. The output window of
+        the command that scheduled the callback is opened, and the error is
+        logged there.
     """
     try:
         from pyrevit import agent
@@ -519,6 +542,7 @@ def execute_in_revit_context(func, *args, **kwargs):
     # This affects any module whose __init__.py uses conditional imports at
     # load time (e.g. forms, revit submodules). Only module-type objects are
     # restored to avoid contaminating mutable script state (doc, uidoc, etc.).
+    output = _scheduling_output()
     _module_type = type(compat)
     _saved_modules = {
         k: v for k, v in func.__globals__.items() if type(v) is _module_type
@@ -537,6 +561,7 @@ def execute_in_revit_context(func, *args, **kwargs):
         try:
             func(*args, **kwargs)
         except Exception as ex:
+            _open_callback_error_output(output, getattr(func, "__name__", "callback"))
             mlogger.error(
                 "ExternalEvent error: %s", _exception_message(ex), exc_info=True
             )

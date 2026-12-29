@@ -57,10 +57,10 @@ namespace pyRevitLabs.PyRevit {
     /// <c>pyRevit.addin</c> of the Revit year, so sessions on different clones can run side by side.
     /// </summary>
     /// <remarks>
-    /// Revit reads add-in manifests from the folder of the journal it is started with, and a manifest
-    /// there takes the place of a standard-folder manifest with the same add-in id; a manifest merely
-    /// sitting in the working directory is ignored. The launcher therefore always starts Revit with a
-    /// journal. The session finds its own clone through the environment variables set here, see
+    /// Revit reads add-in manifests from the folder of the journal it is started with and not from the
+    /// standard <c>Addins</c> folders; a manifest merely sitting in the working directory is ignored.
+    /// The launcher therefore always starts Revit with a journal, and a launched session loads no
+    /// installed add-in. The session finds its own clone through the environment variables set here, see
     /// <see cref="PyRevitAttachments"/>.
     /// </remarks>
     public static class PyRevitLauncher {

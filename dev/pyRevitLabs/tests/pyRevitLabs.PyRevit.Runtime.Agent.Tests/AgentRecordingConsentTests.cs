@@ -220,13 +220,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(2, asked);
         }
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstRecordingStartModeIsTakenWithoutAsking() {
-            var first = new AgentRecordingConsent(() => false, null, () => throw new Xunit.Sdk.XunitException("asked"));
+        [Trait("Purpose", "Regression")]
+        public void AnAutomaticRecordingStartOnTheFirstReadNeedsTheConfirmation() {
+            var asked = 0;
+            var first = new AgentRecordingConsent(() => false, null, () => {
+                asked++;
+                return false;
+            });
 
             first.SetStartMode(AgentRecordingStart.Auto);
 
-            Assert.Equal(AgentRecordingStart.Auto, first.StartMode);
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentRecordingStart.User, first.StartMode);
         }
     }
 }

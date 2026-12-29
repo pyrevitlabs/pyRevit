@@ -38,7 +38,7 @@ if revit.doc.IsWorkshared:
     model_path = revit.doc.GetWorksharingCentralModelPath()
     path_str = DB.ModelPathUtils.ConvertModelPathToUserVisiblePath(model_path)
 else:
-    model_path = None
+    model_path = revit.doc.GetCloudModelPath() if revit.doc.IsModelInCloud else None
     path_str = revit.doc.PathName
 
 if not path_str:

@@ -42,7 +42,7 @@ List all installed extensions:
 $ pyrevit extensions
 
 ==> Installed Extensions
-pyApex | Type: Unknown | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
+pyApex | Type: UIExtension | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
 ```
 
 The commands below use the extension that has exactly the given name, ignoring case. If there is none, they accept a part of a name, so `apex` leads to `pyApex`. When several names contain it, `info` and `help` say so, and the other commands use the first one. Put a name that contains spaces in quotes.

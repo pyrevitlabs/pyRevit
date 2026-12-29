@@ -630,8 +630,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Deliver a JSON message to the page's <c>chrome.webview</c> message
         /// listeners. Returns false when the window cannot deliver messages,
-        /// including while the renderer is starting or the page is navigating.
+        /// including while the renderer is starting or pyRevit loads a page.
         /// </summary>
+        /// <remarks>
+        /// While the page navigates itself, the message is held and the result
+        /// is true. It arrives if the page stays, and is dropped if another
+        /// page replaces it.
+        /// </remarks>
         public bool PostWebMessage(string json) {
             return SupportsWebMessages && _renderer.PostMessage(json);
         }
@@ -1780,9 +1785,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        internal static string ToFileName(string title) =>
+            string.Join("_", (title ?? string.Empty).Split(Path.GetInvalidFileNameChars()));
+
         private string SaveContentsToTemp() {
-            string fileName = string.Join("_", OutputTitle.Split(Path.GetInvalidFileNameChars()));
-            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", fileName));
+            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", ToFileName(OutputTitle)));
             var f = File.CreateText(tempHtml);
             f.Write(GetFullHtml());
             f.Close();

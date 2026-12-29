@@ -274,6 +274,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return raw == null ? null : Breaks.Replace(raw, " ").Trim();
         }
 
+        /// <summary>Whether the text holds a character <see cref="Clean"/> would replace.</summary>
+        public static bool NeedsCleaning(string raw) => Breaks.IsMatch(raw);
+
         private static string Read(JObject parameters, string name, int maxLength) {
             var text = Clean(AgentParams.Get<string>(parameters, name));
             return string.IsNullOrEmpty(text) ? null : Cut(text, maxLength);

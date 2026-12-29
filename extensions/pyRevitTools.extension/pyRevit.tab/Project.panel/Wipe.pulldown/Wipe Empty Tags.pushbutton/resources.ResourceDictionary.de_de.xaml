@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="picker_title">Grundrisse wählen, aus denen leere Beschriftungen entfernt werden</sys:String>
+    <sys:String x:Key="picker_title">Ansichten wählen, aus denen leere Beschriftungen entfernt werden</sys:String>
     <sys:String x:Key="picker_button">Leere Beschriftungen entfernen</sys:String>
     <sys:String x:Key="no_empty_tags">Es wurden keine leeren Beschriftungen gefunden.</sys:String>
     <sys:String x:Key="transaction">Leere Beschriftungen entfernen</sys:String>

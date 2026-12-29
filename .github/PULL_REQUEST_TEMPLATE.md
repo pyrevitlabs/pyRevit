@@ -1,5 +1,5 @@
 
-# Name of your PR
+<!-- Recommended title: <type>(<scope>): <summary>. See https://github.com/pyrevitlabs/pyRevit/blob/develop/CONTRIBUTING.md#naming-recommended -->
 
 ## Description
 

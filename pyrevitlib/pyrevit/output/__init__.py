@@ -159,10 +159,10 @@ class _PageMessages(object):
     def remove(self, handler):
         self._handlers = [entry for entry in self._handlers if entry[0] != handler]
         if not self._handlers:
-            self._window.WebMessageReceived -= self._on_message
             self._forget()
 
     def _forget(self, *_args):
+        self._window.WebMessageReceived -= self._on_message
         self._window.Closed -= self._on_closed
         self._open.pop(self._window_id, None)
         self._handlers = []
@@ -322,7 +322,15 @@ class PyRevitOutputWindow(object):
 
     @property
     def is_closed_by_user(self):
-        """Whether the window has been closed by the user."""
+        """Whether a window of this output has been closed.
+
+        Stays True after a later write opens a new window.
+
+        Note:
+            A script holds Revit's UI thread, so a click on the close button
+            takes effect only while window messages are processed, for example
+            in a `forms.ProgressBar` update.
+        """
         return self._runtime_output().is_closed_by_user
 
     @property
@@ -393,6 +401,12 @@ class PyRevitOutputWindow(object):
 
     def inject_script(self, script_code, attribs=None, body=False):
         """Inject script tag into current head (or body) of the output window.
+
+        Note:
+            A script and a :func:`post_message` right after it are not ordered:
+            the page can receive the message before the script has run. Build
+            what the message needs in the page's own message handler, or let the
+            script post a message when it is done and answer that.
 
         Args:
             script_code (str): javascript code
@@ -664,10 +678,12 @@ class PyRevitOutputWindow(object):
 
         Returns:
             (bool): True when the message was accepted for delivery, which does
-            not mean the page received it: off the UI thread it is only queued.
+            not mean the page received it: off the UI thread it is only queued,
+            and while the page navigates itself it is held, then dropped if
+            another page replaces this one.
             False when the window is closed or cannot accept messages,
-            including while the page is loading or navigating (e.g. right
-            after :func:`open_page`).
+            including while pyRevit loads a page (e.g. right after
+            :func:`open_page`).
         """
         return self._post_json(json.dumps(data, ensure_ascii=False))
 

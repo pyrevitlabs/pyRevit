@@ -6,6 +6,8 @@
     <sys:String x:Key="select_button">Проверить</sys:String>
     <sys:String x:Key="no_families">В этой модели нет редактируемых семейств для проверки.</sys:String>
     <sys:String x:Key="window_title">Быстрая проверка семейств (ошибок: {}, предупреждений: {})</sys:String>
+    <sys:String x:Key="progress_title">Проверка семейств: {value} из {max_value}</sys:String>
+    <sys:String x:Key="summary_stopped">Остановлено до завершения. Непроверенных семейств: {}</sys:String>
     <sys:String x:Key="summary_checked">Проверено семейств: {}.</sys:String>
     <sys:String x:Key="summary_errors">Не удалось открыть семейств: {}; они могут быть повреждены.</sys:String>
     <sys:String x:Key="summary_warnings">Семейств с предупреждениями: {}, всего предупреждений: {}.</sys:String>

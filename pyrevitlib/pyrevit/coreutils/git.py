@@ -44,6 +44,12 @@ class PyRevitGitAuthenticationError(PyRevitException):
     pass
 
 
+class PyRevitGitConflictError(PyRevitException):
+    """The commits of a repo and of its remote branch conflict."""
+
+    pass
+
+
 class RepoInfo(object):
     """Repo wrapper for passing around repository information.
 
@@ -118,6 +124,8 @@ def _make_pull_options(repo_info):
     mlogger.debug("Making pull options: %s", repo_info)
     pull_ops = libgit.PullOptions()
     pull_ops.FetchOptions = libgit.FetchOptions()
+    pull_ops.MergeOptions = libgit.MergeOptions()
+    pull_ops.MergeOptions.FailOnConflict = True
     if repo_info.username and repo_info.password:
         mlogger.debug(
             "Making Credentials handler. "
@@ -230,23 +238,41 @@ def get_fetch_url(repo_info):
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
+    Important:
+        A merge that conflicts changes no file, so conflict markers never get
+        into them. Commits can also conflict without any of the user's own,
+        after the remote branch was rewritten.
+
     Args:
         repo_info (RepoInfo): target repo object
 
     Returns:
         (RepoInfo): repo object with updated head
+
+    Raises:
+        PyRevitGitConflictError: the commits conflict, so nothing was merged
     """
     repo = repo_info.repo
     try:
-        libgit.Commands.Pull(
+        merge_result = libgit.Commands.Pull(
             repo, _make_pull_signature(), _make_pull_options(repo_info)
         )
+        if merge_result.Status == libgit.MergeStatus.Conflicts:
+            raise PyRevitGitConflictError(
+                '"{}" was not updated: its commits and those of its remote branch '
+                "conflict. Merge them with git, or install it again.".format(
+                    repo_info.name
+                )
+            )
 
         mlogger.debug("Successfully pulled repo: %s", repo_info.directory)
         head_msg = safe_strtype(repo.Head.Tip.Message).replace("\n", "")
 
         mlogger.debug("New head is: %s > %s", repo.Head.Tip.Id.Sha, head_msg)
         return RepoInfo(repo)
+
+    except PyRevitGitConflictError:
+        raise
 
     except Exception as pull_err:
         mlogger.debug("Failed git pull: %s | %s", repo_info.directory, pull_err)

@@ -36,17 +36,23 @@ namespace pyRevitLabs.PyRevit {
             extensions.Where(ext => IsSameName(nameOf(ext), name)).ToList();
 
         private static List<T> WithMatchingName<T>(List<T> extensions, Func<T, string> nameOf, string searchPattern) {
+            if (string.IsNullOrEmpty(searchPattern))
+                return new List<T>();
             var named = WithExactName(extensions, nameOf, searchPattern);
+            var matcher = ToMatcher(searchPattern);
+            return extensions.Where(ext => named.Contains(ext)
+                                           || nameOf(ext) is string name && matcher.IsMatch(name)).ToList();
+        }
+
+        /// <summary>
+        /// Text that is no valid pattern stands for itself, such as the "C++" in the name of an extension.
+        /// </summary>
+        private static Regex ToMatcher(string searchPattern) {
             try {
-                var matcher = new Regex(searchPattern,
-                                        RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace);
-                return extensions.Where(ext => named.Contains(ext)
-                                               || nameOf(ext) is string name && matcher.IsMatch(name)).ToList();
+                return new Regex(searchPattern, RegexOptions.IgnoreCase);
             }
-            catch (ArgumentException ex) {
-                if (named.Count == 0)
-                    _logger.Warn("\"{0}\" is not a valid search pattern | {1}", searchPattern, ex.Message);
-                return named;
+            catch (ArgumentException) {
+                return new Regex(Regex.Escape(searchPattern), RegexOptions.IgnoreCase);
             }
         }
 
@@ -220,12 +226,6 @@ namespace pyRevitLabs.PyRevit {
         /// </remarks>
         public static List<PyRevitExtension> FindInstalledExtensions(string searchPattern) =>
             ExactNameOrMatches(ReadableInstalledExtensions(), searchPattern);
-
-        /// <summary>
-        /// Tells whether an installed extension whose metadata can be read has exactly this name, ignoring case.
-        /// </summary>
-        public static bool IsInstalledName(string extensionName) =>
-            WithExactName(ReadableInstalledExtensions(), ext => ext.Name, extensionName).Count > 0;
 
         private static List<PyRevitExtension> ReadableInstalledExtensions() =>
             GetRegisteredExtensionSearchPaths().SelectMany(FindExtensionFolders)
@@ -795,7 +795,9 @@ namespace pyRevitLabs.PyRevit {
             var used = ResolveRemoteCredentials(ext, credentials);
             var res = GitInstaller.ForcedUpdate(ext.InstallPath, used);
             RememberHost(ext, used);
-            if (res <= UpdateStatus.Conflicts)
+            if (res == UpdateStatus.Conflicts)
+                throw GitInstaller.ConflictingCommits(ext.InstallPath);
+            if (res == UpdateStatus.Error)
                 throw new PyRevitException(
                     string.Format("Error updating extension \"{0}\" installed at \"{1}\"", ext.Name, ext.InstallPath)
                     );
