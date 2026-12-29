@@ -114,7 +114,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Error = ErrorOf(details);
             Engine = string.IsNullOrEmpty(details?.Value<string>("engine")) ? null : log.Format("AgentPanel.Log.Engine", details.Value<string>("engine"));
             RunFolder = string.IsNullOrEmpty(details?.Value<string>("run_dir")) ? null : log.Format("AgentPanel.Log.RunFolder", details.Value<string>("run_dir"));
-            ToggleCommand = new AgentPanelCommand(() => IsExpanded = !IsExpanded);
+            File = string.IsNullOrEmpty(details?.Value<string>("file")) ? null : log.Format("AgentPanel.Log.File", details.Value<string>("file"));
+            ToggleCommand = new AgentPanelCommand(() => IsExpanded = CanExpand && !IsExpanded);
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -149,6 +150,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public string Engine { get; }
         public string RunFolder { get; }
 
+        /// <summary>The file a request created or opened, or null for any other request.</summary>
+        public string File { get; }
+
         public bool HasReason => Reason != null;
         public bool HasFlags => Flags.Count > 0;
         public bool HasChanges => Changes != null;
@@ -161,14 +165,29 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public bool HasError => Error != null;
         public bool HasEngine => Engine != null;
         public bool HasRunFolder => RunFolder != null;
+        public bool HasFile => File != null;
 
+        /// <summary>
+        /// Whether the section shown when the row is expanded has anything in it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: covers every part of that section in <c>AgentPanel.View.xaml</c>. Flags and
+        /// the capture are left out because the row shows them even when it is collapsed.
+        /// </remarks>
+        public bool CanExpand => HasReason || HasChanges || HasCategories || HasElements || HasError
+            || HasScript || HasOutput || HasExports || HasEngine || HasRunFolder || HasFile;
+
+        /// <summary>Expands or collapses the row; does nothing unless <see cref="CanExpand"/>.</summary>
         public ICommand ToggleCommand { get; }
 
         /// <summary>
-        /// The row header's UI Automation name: the title and whether the row is expanded, so a
-        /// screen reader announces the state that the row header button toggles.
+        /// The row header's UI Automation name: the title and, for a row that
+        /// <see cref="CanExpand"/>, whether it is expanded, so a screen reader announces the state
+        /// that the row header button toggles and none for a row without details.
         /// </summary>
-        public string HeaderName => log.Format(isExpanded ? "AgentPanel.Log.Entry.Expanded" : "AgentPanel.Log.Entry.Collapsed", Title);
+        public string HeaderName => CanExpand
+            ? log.Format(isExpanded ? "AgentPanel.Log.Entry.Expanded" : "AgentPanel.Log.Entry.Collapsed", Title)
+            : Title;
 
         public bool IsExpanded {
             get => isExpanded;
@@ -197,6 +216,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case "committed":
                 case "rejected":
                     return outcome;
+                case "declined":
+                    return "rejected";
                 default:
                     return "error";
             }

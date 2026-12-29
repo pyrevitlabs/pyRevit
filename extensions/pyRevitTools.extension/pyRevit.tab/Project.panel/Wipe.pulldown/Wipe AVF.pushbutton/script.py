@@ -14,14 +14,14 @@ def _t(key):
 
 
 def get_views_with_sfm():
-    """Map each view that has an active SpatialFieldManager to that manager."""
+    """Map each view whose SpatialFieldManager holds results to that manager."""
     v_sfm_dict = {}
     for v in revit.query.get_all_views():
         try:
             if not v.AllowsAnalysisDisplay():
                 continue
             sfm = DB.Analysis.SpatialFieldManager.GetSpatialFieldManager(v)
-            if sfm is None:
+            if sfm is None or not sfm.GetRegisteredResults():
                 continue
             v_sfm_dict[v] = sfm
         except Exception as ex:

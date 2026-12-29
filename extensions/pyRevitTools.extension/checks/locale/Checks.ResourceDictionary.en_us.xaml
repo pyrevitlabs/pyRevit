@@ -78,6 +78,7 @@ The QC tools returns you with the following data:
 
     !! Revit 2018 + only !!
     !!Load links before using!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">No list of critical warnings is set, so none count as critical. Shift-click Preflight Checks to pick one.</system:String>
     <system:String x:Key="CheckDescription_AuditAll">Preflight audit of all models, including linked models.
 !!Links must be loaded.!!
 This QC tools returns the following data:

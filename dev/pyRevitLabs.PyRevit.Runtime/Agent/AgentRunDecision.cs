@@ -51,17 +51,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <remarks>
     /// Invariant: every stricter value the host acts on is recorded through
     /// <see cref="Start"/> or <see cref="Tighten"/>, so loosening from it later is always
-    /// confirmed. The first value recorded is trusted. A declined value isn't asked about
-    /// again until the config names a different one. Not thread-safe; the host uses it on the
+    /// confirmed. Nothing is trusted at launch: the value in force starts at the default, so a
+    /// looser value found in the config on the first read is confirmed like any later change.
+    /// A declined value isn't asked about again until the config names a different one. Not thread-safe; the host uses it on the
     /// Revit main thread only.
     /// </remarks>
     internal class AgentSettingInForce<T> where T : struct {
         private readonly Func<T, T, T> stricter;
-        private T? inForce;
+        private T inForce;
         private T? declined;
 
-        protected AgentSettingInForce(Func<T, T, T> stricter) {
+        protected AgentSettingInForce(Func<T, T, T> stricter, T defaultValue) {
             this.stricter = stricter;
+            inForce = defaultValue;
         }
 
         /// <summary>
@@ -69,11 +71,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// force, and returns the value in force.
         /// </summary>
         public T Tighten(T configured) {
-            if (inForce == null || Same(stricter(configured, inForce.Value), configured)) {
+            if (Same(stricter(configured, inForce), configured)) {
                 inForce = configured;
                 declined = null;
             }
-            return inForce.Value;
+            return inForce;
         }
 
         /// <summary>
@@ -81,6 +83,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// adopted only when <paramref name="confirmLoosening"/>, called with the value in force
         /// and the configured one, returns true.
         /// </summary>
+        /// <remarks>
+        /// Invariant: when <paramref name="confirmLoosening"/> throws because the user gave no answer, the value in
+        /// force stays and nothing is recorded as declined, so the next start asks again.
+        /// </remarks>
         public T Start(T configured, Func<T, T, bool> confirmLoosening) {
             var current = Tighten(configured);
             if (Same(current, configured) || (declined.HasValue && Same(declined.Value, configured)))
@@ -101,7 +107,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// The <c>[agent] policy</c> in force; <c>readonly</c> is the strictest.
     /// </summary>
     internal sealed class AgentPolicyInForce : AgentSettingInForce<AgentPolicy> {
-        public AgentPolicyInForce() : base(AgentRunDecision.Stricter) { }
+        public AgentPolicyInForce() : base(AgentRunDecision.Stricter, AgentPolicy.Ask) { }
     }
 
     /// <summary>
@@ -109,7 +115,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// on needs the user's confirmation like a looser policy.
     /// </summary>
     internal sealed class AgentRecklessInForce : AgentSettingInForce<bool> {
-        public AgentRecklessInForce() : base((first, second) => first && second) { }
+        public AgentRecklessInForce() : base((first, second) => first && second, false) { }
     }
 
     /// <summary>

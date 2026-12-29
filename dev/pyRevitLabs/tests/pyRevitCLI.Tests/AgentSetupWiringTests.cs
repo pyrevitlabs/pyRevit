@@ -254,6 +254,68 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Empty(cli.Calls);
     }
 
+    private string CopilotSkills(params string[] parts) => Path.Combine(new[] { home, ".copilot", "skills" }.Concat(parts).ToArray());
+
+    private void InstallCopilotTargetSkills() =>
+        PyRevitAgentSkillInstaller.Install(SkillContext.Create("copilot", "user", null, temp, home, shipped), new SkillOptions());
+
+    private void ShipNewerSkills() {
+        File.AppendAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "newer\n");
+        var beta = Directory.CreateDirectory(Path.Combine(shipped, "beta")).FullName;
+        File.WriteAllText(Path.Combine(beta, "SKILL.md"), "---\nname: beta\ndescription: Use when testing beta.\n---\nbody\n");
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupRefreshesTheCopiesItEarlierInstalledForTheCopilotTarget() {
+        InstallCopilotTargetSkills();
+        ShipNewerSkills();
+
+        var result = Run("copilot").Single();
+
+        Assert.Equal(SetupOutcome.Connected, result.Outcome);
+        Assert.True(result.SkillsInstalled);
+        Assert.DoesNotContain("GitHub Copilot reads", result.Detail);
+        Assert.Contains("newer", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(CopilotSkills("beta")));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupRefreshesItsCopiesWhenNoSharedSkillCanBeWritten() {
+        InstallCopilotTargetSkills();
+        Run("copilot");
+        File.WriteAllText(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md"), "edited by hand\n");
+        File.AppendAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "newer\n");
+
+        var result = Run("copilot").Single();
+
+        Assert.False(result.SkillsInstalled);
+        Assert.Contains("newer", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+    }
+
+    [Fact]
+    public void CopilotSetupAddsNoSkillsToTheCopilotFolder() {
+        Run("copilot");
+
+        Assert.False(Directory.Exists(CopilotSkills()));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupNamesAnEditedOlderCopyItKeeps() {
+        InstallCopilotTargetSkills();
+        File.WriteAllText(CopilotSkills("alpha", "SKILL.md"), "edited by hand\n");
+
+        var result = Run("copilot").Single();
+
+        Assert.True(result.SkillsInstalled);
+        Assert.Contains("GitHub Copilot reads", result.Detail);
+        Assert.Contains("alpha (edited)", result.Detail);
+        Assert.Contains("--target=copilot --force", result.Detail);
+        Assert.Equal("edited by hand\n", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+    }
+
     [Fact]
     public void ACopilotHomeOutsideTheProfileIsNeverWritten() {
         var outside = Directory.CreateDirectory(Path.Combine(temp, "outside-copilot")).FullName;

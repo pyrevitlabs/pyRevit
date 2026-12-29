@@ -78,6 +78,7 @@ Das QC-Tool liefert Ihnen die folgenden Daten:
 
     !! Nur Revit 2018 + !!
     !!Laden Sie Links vor der Verwendung!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">Keine Liste kritischer Warnungen festgelegt, daher zählt keine als kritisch. Zum Auswählen bei gedrückter Umschalttaste auf Preflight Checks klicken.</system:String>
     <system:String x:Key="CheckDescription_AuditAll">Preflight-Prüfung aller Modelle, einschließlich verlinkter Modelle.
 !!Links müssen geladen sein.!!
 Dieses QC-Tool liefert die folgenden Daten:

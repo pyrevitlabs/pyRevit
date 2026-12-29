@@ -5,7 +5,8 @@
         Title="{DynamicResource Title}"
         Height="840" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}" Width="710" MinWidth="600" MinHeight="700"
         ShowInTaskbar="False" ResizeMode="CanResizeWithGrip"
-        WindowStartupLocation="CenterScreen" HorizontalContentAlignment="Center">
+        WindowStartupLocation="CenterScreen" HorizontalContentAlignment="Center"
+        FocusManager.FocusedElement="{Binding ElementName=search_tb}">
     <Window.Resources>
         <s:Boolean x:Key="BooleanTrue">True</s:Boolean>
 
@@ -96,11 +97,17 @@
                 <Button x:Name="savereload_b" Content="{DynamicResource SaveAndReload}" Click="save_settings_and_reload" Width="200" Margin="10,10,10,10" Height="24"/>
             </WrapPanel>
         </Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <Grid DockPanel.Dock="Top" Margin="10,10,10,4">
+            <TextBox x:Name="search_tb" Height="26" Padding="5,0,26,0" VerticalContentAlignment="Center" TextChanged="search_changed"/>
+            <TextBlock x:Name="search_placeholder_tb" Margin="14,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource pyRevitSubtleForegroundBrush}" Text="{DynamicResource Search.Placeholder}"/>
+            <Button x:Name="clearsearch_b" Visibility="Collapsed" Width="22" Height="22" Margin="0,0,2,0" Padding="0" BorderThickness="0" HorizontalAlignment="Right" Content="&#x2715;" Click="clear_search"/>
+        </Grid>
+        <ScrollViewer x:Name="sections_sv" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="sections_sp">
+                <TextBlock x:Name="search_noresults_tb" Visibility="Collapsed" Margin="14,10" TextWrapping="WrapWithOverflow" Text="{DynamicResource Search.NoResults}"/>
                 <Expander Header="{DynamicResource CoreSettings.Title}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10px">
-                        <GroupBox Header="{DynamicResource CoreSettings.General}">
+                        <GroupBox Header="{DynamicResource CoreSettings.General}" Tag="{DynamicResource CoreSettings.General.Keywords}">
                             <StackPanel>
                                 <WrapPanel Margin="10,15,0,5">
                                     <CheckBox x:Name="rocketmode_cb" IsChecked="False" Content="{DynamicResource CoreSettings.RocketMode}"/>
@@ -112,7 +119,7 @@
                                 <TextBlock TextWrapping="WrapWithOverflow" Margin="20,0,10,10" Text="{DynamicResource CoreSettings.CheckUpdates.Description}"/>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource CoreSettings.Engines}" Margin="0,10,0,0">
+                        <GroupBox Header="{DynamicResource CoreSettings.Engines}" Tag="{DynamicResource CoreSettings.Engines.Keywords}" Margin="0,10,0,0">
                             <StackPanel>
                                 <DockPanel Margin="10,10,0,0" >
                                     <ContentControl Content="{StaticResource engineIcon}"
@@ -144,7 +151,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource CoreSettings.Development}" Margin="0,10,0,0">
+                        <GroupBox Header="{DynamicResource CoreSettings.Development}" Tag="{DynamicResource CoreSettings.Development.Keywords}" Margin="0,10,0,0">
                             <StackPanel>
                                 <TextBlock TextWrapping="WrapWithOverflow" Margin="10,10,10,0" Text="{DynamicResource CoreSettings.Development.Description}"/>
                                 <WrapPanel Margin="10,10,0,10">
@@ -168,7 +175,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource CoreSettings.Loader}" Margin="0,10,0,0">
+                        <GroupBox Header="{DynamicResource CoreSettings.Loader}" Tag="{DynamicResource CoreSettings.Loader.Keywords}" Margin="0,10,0,0">
                             <StackPanel>
                                 <TextBlock TextWrapping="WrapWithOverflow" Margin="10,10,10,0" Text="{DynamicResource CoreSettings.Loader.Description}"/>
                                 <WrapPanel Margin="10,10,0,10">
@@ -177,7 +184,7 @@
                                 <TextBlock TextWrapping="WrapWithOverflow" Margin="20,0,10,10" Text="{DynamicResource CoreSettings.Loader.ReadScriptMetadata.Description}"/>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource CoreSettings.Caching}" Margin="0,10,0,0">
+                        <GroupBox Header="{DynamicResource CoreSettings.Caching}" Tag="{DynamicResource CoreSettings.Caching.Keywords}" Margin="0,10,0,0">
                             <StackPanel>
                                 <TextBlock TextWrapping="WrapWithOverflow" Margin="10,10,10,0" Text="{DynamicResource CoreSettings.Caching.Description}"/>
                                 <RadioButton x:Name="bincache_rb" GroupName="cache_type" Margin="10,10,0,5" IsChecked="False" Content="{DynamicResource CoreSettings.BinaryCache}"/>
@@ -191,7 +198,7 @@
                         </GroupBox>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource EnvironmentVariables.Title}" IsExpanded="False" Margin="10,0">
+                <Expander x:Name="envvars_ex" Header="{DynamicResource EnvironmentVariables.Title}" Tag="{DynamicResource EnvironmentVariables.Keywords}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource EnvironmentVariables.Description}"/>
                         <ListView x:Name="envvars_lb" Margin="0,10,0,0" Height="300" FontFamily="Consolas">
@@ -228,7 +235,7 @@
                         </ListView>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource ReportingLevels.Title}" IsExpanded="False" Margin="10,0">
+                <Expander Header="{DynamicResource ReportingLevels.Title}" Tag="{DynamicResource ReportingLevels.Keywords}" IsExpanded="False" Margin="10,0">
                     <Grid Margin="10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="100" />
@@ -271,7 +278,7 @@
                         </StackPanel>
                     </Grid>
                 </Expander>
-                <Expander Header="{DynamicResource StartupChecks.Title}" IsExpanded="False" Margin="10,0">
+                <Expander Header="{DynamicResource StartupChecks.Title}" Tag="{DynamicResource StartupChecks.Keywords}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource StartupChecks.Description}"/>
                         <DockPanel Margin="0,10,0,10">
@@ -291,7 +298,7 @@
                     </StackPanel>
 
                 </Expander>
-                <Expander Header="{DynamicResource Routes.Title}" IsExpanded="False" Margin="10,0" Expanded="update_telemetry_status_lights">
+                <Expander Header="{DynamicResource Routes.Title}" Tag="{DynamicResource Routes.Keywords}" IsExpanded="False" Margin="10,0" Expanded="update_telemetry_status_lights">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow">
                             <Run Text="{DynamicResource Routes.Description}" />
@@ -330,7 +337,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource Agent.Title}" IsExpanded="False" Margin="10,0">
+                <Expander Header="{DynamicResource Agent.Title}" Tag="{DynamicResource Agent.Keywords}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource Agent.Description}"/>
                         <TextBlock TextWrapping="WrapWithOverflow" Margin="0,5,0,0" FontStyle="Italic" Text="{DynamicResource Agent.Privacy}"/>
@@ -392,7 +399,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource Telemetry.Title}" IsExpanded="False" Margin="10,0" Expanded="update_telemetry_status_lights">
+                <Expander Header="{DynamicResource Telemetry.Title}" Tag="{DynamicResource Telemetry.Keywords}" IsExpanded="False" Margin="10,0" Expanded="update_telemetry_status_lights">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource Telemetry.Description}"/>
                         <StackPanel >
@@ -467,7 +474,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource SupportedRevitVersions.Title}" IsExpanded="False" Margin="10,0">
+                <Expander x:Name="revitversions_ex" Header="{DynamicResource SupportedRevitVersions.Title}" Tag="{DynamicResource SupportedRevitVersions.Keywords}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10px">
                         <TextBlock x:Name="revitversions_tb" TextWrapping="WrapWithOverflow" Text="{DynamicResource SupportedRevitVersions.Description}"/>
                         <!--Link the list 'supported_revit_versions_CB' from python to the xaml-->
@@ -487,7 +494,7 @@
                 <Expander Header="{DynamicResource UI-UX.Title}" IsExpanded="False" Margin="10,0">
                     <StackPanel Margin="10,10,10,0">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource UI-UX.Description}" />
-                        <GroupBox Header="{DynamicResource UI-UX.RegionSettings}" Margin="0,10,0,0" Padding="10">
+                        <GroupBox Header="{DynamicResource UI-UX.RegionSettings}" Tag="{DynamicResource UI-UX.RegionSettings.Keywords}" Margin="0,10,0,0" Padding="10">
                             <StackPanel>
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,15,0" Text="{DynamicResource UI-UX.SelectLanguage}"/>
@@ -500,12 +507,12 @@
                                 </TextBlock>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource UI-UX.Ribbon}" Margin="0,10,0,0" Padding="10">
+                        <GroupBox Header="{DynamicResource UI-UX.Ribbon}" Tag="{DynamicResource UI-UX.Ribbon.Keywords}" Margin="0,10,0,0" Padding="10">
                             <StackPanel>
                                 <CheckBox x:Name="showtabicons_cb" Content="{DynamicResource UI-UX.ShowTabIcons}" IsChecked="True" IsEnabled="True"/>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource UI-UX.TabColoring}" Margin="0,10,0,0" Padding="10">
+                        <GroupBox Header="{DynamicResource UI-UX.TabColoring}" Tag="{DynamicResource UI-UX.TabColoring.Keywords}" Margin="0,10,0,0" Padding="10">
                             <StackPanel>
                                 <TextBlock DockPanel.Dock="Top" Margin="0,0,0,5" FontWeight="Medium" Text="{DynamicResource UI-UX.ColoringStyle}" />
                                 <CheckBox x:Name="colordocs_cb" Margin="0,5,0,0" Content="{DynamicResource UI-UX.ColorizeOpenDocuments}" IsChecked="False" IsEnabled="True" />
@@ -603,7 +610,7 @@
                                 </TextBlock>
                             </StackPanel>
                         </GroupBox>
-                        <GroupBox Header="{DynamicResource UI-UX.OutputWindow}" Margin="0,10,0,0" Padding="10">
+                        <GroupBox Header="{DynamicResource UI-UX.OutputWindow}" Tag="{DynamicResource UI-UX.OutputWindow.Keywords}" Margin="0,10,0,0" Padding="10">
                             <StackPanel>
                                 <DockPanel Margin="0,10,0,10">
                                     <TextBlock DockPanel.Dock="Top" VerticalAlignment="Center" Text="{DynamicResource UI-UX.OutputStyling}"/>
@@ -620,7 +627,7 @@
                         </GroupBox>
                     </StackPanel>
                 </Expander>
-                <Expander Header="{DynamicResource Extensions.Title}" IsExpanded="True" Margin="10,0">
+                <Expander Header="{DynamicResource Extensions.Title}" Tag="{DynamicResource Extensions.Keywords}" IsExpanded="True" Margin="10,0">
                     <StackPanel Margin="10px">
                         <TextBlock TextWrapping="WrapWithOverflow" Text="{DynamicResource Extensions.Description}"/>
                         <TextBlock TextWrapping="WrapWithOverflow" Margin="0,10,0,0" Text="{DynamicResource Extensions.Info}"/>

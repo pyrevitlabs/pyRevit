@@ -550,16 +550,32 @@ def _restore_policy_in_force(in_force_before):
                 raise
 
 
+def _refuse_reckless_runs():
+    PyRevit.PyRevitConfigs.ReloadConfig()
+    with admin_pins():
+        reckless = PyRevit.PyRevitConfigs.GetAgentReckless()
+    if reckless:
+        raise AssertionError(
+            "Reckless mode is on in your config, so the timeout tests would never end "
+            "and Revit would hang. Set 'reckless = false' under [agent] in '{}', the "
+            "config file this session reads, and run them again.".format(
+                PyRevit.PyRevitConfigs.GetLoadedConfigFilePath()
+            )
+        )
+
+
 def run_suites(modules):
     """Run test modules against fresh scratch documents and fail the button on any failure.
 
     Important: the tests start and end their own session, so they refuse to run while
     the user has one open rather than end it. A session that started automatically is
-    ended, since the next agent request starts another anyway.
+    ended, since the next agent request starts another anyway. They also refuse to run
+    in reckless mode, where the loops of the timeout tests never end and hang Revit.
 
     Raises:
-        AssertionError: when an agent session is already open, or when any module has
-            failures or errors; the details are already in the output window.
+        AssertionError: when reckless mode is on, when an agent session is already open,
+            or when any module has failures or errors; the details are already in the
+            output window.
     """
     global _session
     print("Host engine: {}".format(sys.version.split()[0]))
@@ -568,6 +584,7 @@ def run_suites(modules):
         "they switch documents can crash Revit."
     )
     start = session_start()
+    _refuse_reckless_runs()
     open_session = session_status()
     if open_session["automatic"]:
         set_session_start("user")
@@ -588,7 +605,8 @@ def run_suites(modules):
         set_session_start("user")
         start_session()
         in_force_before = _policy_in_force()
-        with admin_pins(), answer_prompts(POLICY_PROMPT, YES):
+        policy_answers = answer_prompts(POLICY_PROMPT, YES)
+        with admin_pins(), policy_answers as _session.policy_presses:
             try:
                 with policy("auto"):
                     for module in modules:
@@ -631,6 +649,7 @@ class ScratchSession(object):
         self.wall_ids = []
         self.level_id = None
         self.extra_paths = []
+        self.policy_presses = []
 
     @property
     def project_title(self):

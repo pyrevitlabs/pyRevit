@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">Options de nettoyage</sys:String>
     <sys:String x:Key="button_wipe">Nettoyer le modèle</sys:String>
+    <sys:String x:Key="button_delete_checked">Supprimer les éléments cochés</sys:String>
     <sys:String x:Key="transaction_wipe">Supprimer les éléments de modèle</sys:String>
     <sys:String x:Key="message_nothing_to_remove">Rien à supprimer.</sys:String>
+    <sys:String x:Key="message_skipped">Ignoré, rien n'a été supprimé.</sys:String>
     <sys:String x:Key="message_removed_count">{0} éléments supprimés sur {1}.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit a annulé cette option, rien n'a été supprimé.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">Les liens externes sont lus dans le fichier du modèle enregistré. Enregistrez le modèle et relancez cette option.</sys:String>
     <sys:String x:Key="message_option_failed">Cette option a échoué, voir l'erreur ci-dessus. Les autres options ne sont pas concernées.</sys:String>
     <sys:String x:Key="message_purge_posted">Revit ouvre « Purger les éléments inutilisés » une fois le nettoyage terminé.</sys:String>
     <sys:String x:Key="failures_title">Éléments que Revit n'a pas pu supprimer</sys:String>

@@ -29,10 +29,18 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// </summary>
         RendererFailure Failure { get; }
 
-        /// <summary>True when the renderer could not be brought up; it will never render.</summary>
+        /// <summary>
+        /// True when the renderer could not be brought up; it will never render.
+        /// Stays false for a view that was lost while it started; see
+        /// <see cref="IsViewLost"/>.
+        /// </summary>
         bool InitializationFailed { get; }
 
-        /// <summary>True when the document is readable and can accept content.</summary>
+        /// <summary>
+        /// True when the document is readable and can accept content. That
+        /// includes the browser's error page after a failed navigation, so that
+        /// later output still shows; <see cref="PostMessage"/> refuses that page.
+        /// </summary>
         bool IsDocumentReady { get; }
 
         /// <summary>True once the browser core is up; the document may still be navigating.</summary>
@@ -40,12 +48,16 @@ namespace PyRevitLabs.PyRevit.Renderer {
 
         /// <summary>
         /// True once a view that came up can no longer show or return its
-        /// document. It never recovers: the owner replaces the renderer and
-        /// writes the content again.
+        /// document, or once the browser gave up on a view because the UI
+        /// thread was busy while it started. It never recovers: the owner
+        /// replaces the renderer and writes the content again.
         /// </summary>
         bool IsViewLost { get; }
 
-        /// <summary>Completes when the renderer is up or has permanently failed; never faults.</summary>
+        /// <summary>
+        /// Completes when the renderer is up, has permanently failed, or lost its
+        /// view while it started; never faults.
+        /// </summary>
         Task ReadyTask { get; }
 
         /// <summary>
@@ -56,8 +68,9 @@ namespace PyRevitLabs.PyRevit.Renderer {
         void EnsureReady(Func<string> firstNavigationProvider);
 
         /// <summary>
-        /// Block the calling thread until the document is readable or
-        /// initialization has permanently failed.
+        /// Block the calling thread until the document is readable,
+        /// initialization has permanently failed, or the view was lost while it
+        /// started.
         /// </summary>
         void WaitUntilReady(int timeoutMilliseconds = 30000);
 
@@ -80,7 +93,10 @@ namespace PyRevitLabs.PyRevit.Renderer {
         /// <returns>
         /// False when the renderer cannot deliver messages, including while the
         /// core is starting or a navigation is pending, since navigation discards
-        /// messages posted to the outgoing page.
+        /// messages posted to the outgoing page, and while the browser shows its
+        /// error page. True means the message is sent or queued. It is queued on
+        /// another thread than the owner's, and while the page itself navigates
+        /// away; if the page is replaced before it is sent, it is dropped.
         /// </returns>
         bool PostMessage(string json);
 
@@ -95,8 +111,9 @@ namespace PyRevitLabs.PyRevit.Renderer {
 
         /// <summary>
         /// Raised on the owner dispatcher for each message the page posts with
-        /// <c>window.chrome.webview.postMessage</c>. Survives navigations; ends
-        /// when the renderer is disposed.
+        /// <c>window.chrome.webview.postMessage</c>. What a page posts while it
+        /// is being replaced is raised only if the navigation leaves it in place
+        /// after all. Survives navigations; ends when the renderer is disposed.
         /// </summary>
         event EventHandler<RendererMessageReceivedEventArgs> MessageReceived;
     }

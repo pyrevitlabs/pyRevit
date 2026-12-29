@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Xml.Linq;
 
 using pyRevitLabs.Json.Linq;
 
@@ -55,14 +59,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [InlineData("paused by pyRevit")]
         [InlineData("recording")]
         public void NoTextIsCutOffAtTheDockedWidth(string state) {
-            RunOnStaThread(() => {
-                var strings = (ResourceDictionary)LoadXaml("AgentPanel.Strings_en_us.xaml");
-                var panel = new AgentPanelViewModel(Backend(state), key => strings[key] as string);
-                panel.Log.ShowLookups = true;
-                foreach (var entry in panel.Log.Groups.SelectMany(group => group.Entries))
-                    entry.IsExpanded = true;
-
-                var view = Render(strings, panel, new Size(DockedWidth, DockedHeight));
+            RenderState(state, view => {
                 var cut = Descendants(view)
                     .OfType<TextBlock>()
                     .Where(text => !string.IsNullOrEmpty(Content(text)) && IsShown(text, view))
@@ -72,6 +69,132 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                     .ToList();
 
                 Assert.True(cut.Count == 0, $"Text cut off at {DockedWidth} px ({state}):\n" + string.Join("\n", cut));
+            });
+        }
+
+        /// <summary>
+        /// Each state shows the controls whose text <see cref="NoTextIsCutOffAtTheDockedWidth"/>
+        /// checks, each with a label beside its icon, so a control or a label that stops rendering
+        /// can't pass that test by being absent.
+        /// </summary>
+        [Theory]
+        [InlineData("host off")]
+        [InlineData("no session, with a session and a recording request")]
+        [InlineData("active, with documents to add and activity")]
+        [InlineData("active, with every kind of log row")]
+        [InlineData("paused by pyRevit")]
+        [InlineData("recording")]
+        public void EachStateShowsTheControlsItChecks(string state) {
+            RenderState(state, view => {
+                var shown = Descendants(view)
+                    .OfType<ButtonBase>()
+                    .Where(control => IsShown(control, view) && HasShownLabel(control))
+                    .Select(control => AutomationProperties.GetAutomationId(control) ?? string.Empty)
+                    .ToList();
+                var missing = ControlsShown[state]
+                    .Where(id => !shown.Any(shownId => Matches(shownId, id)))
+                    .ToList();
+
+                Assert.True(missing.Count == 0, $"Not shown with a label ({state}): {string.Join(", ", missing)}\nShown: {string.Join(", ", shown)}");
+            });
+        }
+
+        /// <summary>
+        /// Every button and checkbox of the panel has to be listed for a state, so a new one is
+        /// checked too.
+        /// </summary>
+        [Fact]
+        public void EveryControlOfThePanelIsCheckedInSomeState() {
+            var view = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Sources", "AgentPanel.View.xaml"));
+            var listed = ControlsShown.Values.SelectMany(ids => ids).ToList();
+            var notListed = view.Descendants()
+                .Where(element => element.Name.LocalName == "Button" || element.Name.LocalName == "CheckBox")
+                .Select(AutomationIdOf)
+                .Where(id => !listed.Any(listedId => listedId.StartsWith(id, StringComparison.Ordinal) && (id.EndsWith(".", StringComparison.Ordinal) || listedId == id)))
+                .ToList();
+
+            Assert.True(notListed.Count == 0, "Add to ControlsShown: " + string.Join(", ", notListed));
+        }
+
+        /// <summary>The automation id of a control in the view's XAML, up to where a binding fills it in.</summary>
+        private static string AutomationIdOf(XElement control) {
+            var id = control.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "AutomationProperties.AutomationId")?.Value
+                ?? control.Elements().FirstOrDefault(element => element.Name.LocalName == "AutomationProperties.AutomationId")?.ToString()
+                ?? string.Empty;
+            var name = Regex.Match(id, @"AgentPanel(\.[A-Za-z]+)+\.?");
+            Assert.True(name.Success, "A control has no automation id: " + control);
+            return name.Value;
+        }
+
+        /// <summary>
+        /// A label is a text that is part of the control's accessible name. An icon isn't, and neither
+        /// are the summary and flags of a log entry, so they don't stand in for a missing title.
+        /// </summary>
+        private static bool HasShownLabel(DependencyObject control) {
+            var name = AutomationProperties.GetName(control) ?? string.Empty;
+            return Descendants(control)
+                .OfType<TextBlock>()
+                .Any(text => !string.IsNullOrWhiteSpace(Content(text))
+                    && name.Contains(Content(text).Trim())
+                    && IsShown(text, control));
+        }
+
+        /// <summary>
+        /// The automation ids each state has to show. One that ends in a dot stands for the id of
+        /// any repeated item with that stem.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> ControlsShown = new Dictionary<string, string[]> {
+            ["host off"] = new[] {
+                "AgentPanel.Log.ShowLookups",
+            },
+            ["no session, with a session and a recording request"] = new[] {
+                "AgentPanel.Documents.Choose.doc-main",
+                "AgentPanel.Session.Start",
+                "AgentPanel.Request.Accept",
+                "AgentPanel.Request.Decline",
+                "AgentPanel.RecordingRequest.Record",
+                "AgentPanel.RecordingRequest.Decline",
+            },
+            ["active, with documents to add and activity"] = new[] {
+                "AgentPanel.Documents.Remove.doc-main",
+                "AgentPanel.Documents.Close.doc-agent",
+                "AgentPanel.Documents.Add.doc-other",
+                "AgentPanel.Session.Pause",
+                "AgentPanel.Session.End",
+                "AgentPanel.Recording.Record",
+                "AgentPanel.Log.Entry.",
+                "AgentPanel.Log.Element.",
+            },
+            ["active, with every kind of log row"] = new[] {
+                "AgentPanel.Log.ShowLookups",
+                "AgentPanel.Log.Entry.",
+                "AgentPanel.Log.Element.",
+                "AgentPanel.Log.Capture.",
+            },
+            ["paused by pyRevit"] = new[] {
+                "AgentPanel.Session.Resume",
+                "AgentPanel.Session.End",
+            },
+            ["recording"] = new[] {
+                "AgentPanel.Recording.Stop",
+            },
+        };
+
+        private static bool Matches(string shownId, string expectedId) {
+            return expectedId.EndsWith(".", StringComparison.Ordinal)
+                ? shownId.StartsWith(expectedId, StringComparison.Ordinal)
+                : shownId == expectedId;
+        }
+
+        private static void RenderState(string state, Action<FrameworkElement> check) {
+            RunOnStaThread(() => {
+                var strings = (ResourceDictionary)LoadXaml("AgentPanel.Strings_en_us.xaml");
+                var panel = new AgentPanelViewModel(Backend(state), key => strings[key] as string);
+                panel.Log.ShowLookups = true;
+                foreach (var entry in panel.Log.Groups.SelectMany(group => group.Entries))
+                    entry.IsExpanded = true;
+
+                check(Render(strings, panel, new Size(DockedWidth, DockedHeight)));
             });
         }
 
@@ -202,17 +325,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         /// <summary>
         /// How much of <paramref name="text"/>'s width the layout clips of it and of its ancestors
-        /// up to <paramref name="view"/> hide.
+        /// up to and including <paramref name="view"/> hide.
         /// </summary>
         private static double HiddenWidth(TextBlock text, FrameworkElement view) {
             var bounds = text.TransformToAncestor(view).TransformBounds(new Rect(text.RenderSize));
             var left = bounds.Left;
             var right = bounds.Right;
-            for (var element = (UIElement)text; element != null && element != view; element = System.Windows.Media.VisualTreeHelper.GetParent(element) as UIElement) {
+            for (var element = (UIElement)text; element != null; element = element == view ? null : System.Windows.Media.VisualTreeHelper.GetParent(element) as UIElement) {
                 var clip = LayoutInformation.GetLayoutClip(element as FrameworkElement);
                 if (clip == null)
                     continue;
-                var visible = element.TransformToAncestor(view).TransformBounds(clip.Bounds);
+                var visible = element == view ? clip.Bounds : element.TransformToAncestor(view).TransformBounds(clip.Bounds);
                 left = Math.Max(left, visible.Left);
                 right = Math.Min(right, visible.Right);
             }
@@ -220,7 +343,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         private static bool IsShown(DependencyObject element, DependencyObject root) {
-            for (var current = element; current != null && current != root; current = System.Windows.Media.VisualTreeHelper.GetParent(current))
+            for (var current = element; current != null; current = current == root ? null : System.Windows.Media.VisualTreeHelper.GetParent(current))
                 if (current is UIElement shown && shown.Visibility != Visibility.Visible)
                     return false;
             return true;

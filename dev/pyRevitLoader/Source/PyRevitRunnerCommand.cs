@@ -52,6 +52,7 @@ namespace PyRevitRunner
                 var scriptDirectory = Path.GetDirectoryName(ScriptSourceFile);
                 if (!string.IsNullOrEmpty(scriptDirectory))
                     ModuleSearchPaths.Add(scriptDirectory);
+                AddRunnerAssemblyPaths(ModuleSearchPaths);
 
                 EnsureLogFile(LogFile);
                 SeedEnvDictionary(Application);
@@ -150,6 +151,16 @@ namespace PyRevitRunner
                 if (!string.IsNullOrWhiteSpace(searchPath))
                     searchPaths.Add(searchPath);
             }
+        }
+
+        /// <summary>
+        /// Adds the folders the runner loads its assemblies from. .NET Framework does not bind a name to an
+        /// assembly loaded with <c>LoadFrom</c>, so <c>clr.AddReference</c> by name finds it through these.
+        /// </summary>
+        private static void AddRunnerAssemblyPaths(List<string> searchPaths)
+        {
+            searchPaths.Add(PyRevitRunnerApplication.CommonPath);
+            searchPaths.Add(PyRevitRunnerApplication.LoaderPath);
         }
 
         private static ScriptData BuildScriptData(string scriptPath)

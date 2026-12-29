@@ -23,6 +23,7 @@
     <sys:String x:Key="result_unknown_type">Non ajouté : type ou groupe inconnu de cette version de Revit</sys:String>
     <sys:String x:Key="type_created">Créé</sys:String>
     <sys:String x:Key="type_updated">Mis à jour</sys:String>
+    <sys:String x:Key="type_skipped">Ignoré : {}</sys:String>
     <sys:String x:Key="value_missing_param">{} : paramètre absent de la famille</sys:String>
     <sys:String x:Key="value_reporting">{} : paramètre de rapport, valeur non définie</sys:String>
     <sys:String x:Key="value_failed">{} : {}</sys:String>

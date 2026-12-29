@@ -18,7 +18,7 @@ $ pyrevit extend pyApex --dest="C:\pyRevit\Extensions"     # install pyApex exte
 ```
 
 - `--dest`: This is optional. If not provided, pyRevit attempts to install extension at the default third-party extension folder (usually `%appdata%/pyRevit/Extensions`). The destination directory will be added to pyRevit extensions search paths automatically and will be loaded on the next pyRevit reload.
-- `--branch`: Optional. Specific branch of the extension repo to be installed. Without it, the default branch of the repository is installed.
+- `--branch`: Optional. Branch or tag of the extension repo to install. Without it, the default branch of the repository is installed. An extension installed from a tag stays at that version: `pyrevit extensions update` can not update it, and `--all` skips it.
 
 To install your own extensions, you’ll need to specify what type of extension you’re installing (ui or lib) and provide the url:
 
@@ -42,14 +42,18 @@ List all installed extensions:
 $ pyrevit extensions
 
 ==> Installed Extensions
-pyApex | Type: Unknown | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
+pyApex | Type: UIExtension | Repo: "https://github.com/apex-project/pyApex.git" | Installed: "C:\pyRevit\Extensions\pyApex.extension"
 ```
+
+The commands below use the extension that has exactly the given name, ignoring case. If there is none, they accept a part of a name, so `apex` leads to `pyApex`. When several names contain it, `info` and `help` say so, and the other commands use the first one. Put a name that contains spaces in quotes.
 
 Delete an extension completely using:
 
 ```powershell
 $ pyrevit extensions delete pyApex
 ```
+
+`delete` needs the full name and does not accept a part of it. When two installed extensions have the same name, it deletes neither and shows their folders. Deleting also removes the credential stored for the extension, if there is one. Its other settings stay in the config. When the extension is a link or junction to another folder, only the link is deleted.
 
 Set origin url on an extension using:
 
@@ -76,7 +80,7 @@ $ pyrevit extensions disable pyRevitDevTools
 $ pyrevit extensions enable master pyRevitDevTools
 ```
 
-Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Name the clone for an extension shipped with a clone that is not attached.
+Without a clone name, the installed extensions are searched first, then the extensions shipped with the attached clones. Both are searched for the exact name before a part of a name counts. Name the clone for an extension shipped with a clone that is not attached.
 
 Getting info, opening help or installed directory:
 
@@ -98,6 +102,8 @@ $ pyrevit extensions update pyApex      # update pyApex extension
 `--all` skips an extension that is not on a branch tracking a remote branch, such as a copied folder or a clone checked out at a tag, and continues after a failed update. A `.git` folder that is not a valid repository is a failure, not a skip. The exit code is `-1` when an update fails. A single named extension in that state is an error.
 
 For a private repository, pass `--token`, or `--username` and `--password`. Without them, the command uses the credential stored for the extension, which `pyrevit extend --persist-credentials` and the extension manager in Revit write. The stored credential is encrypted with Windows DPAPI, so only the Windows user who stored it can use it. When it cannot be decrypted, the update or check of that extension fails with a message that asks for `--token`.
+
+A stored credential is only sent to the git host it was saved for. If the extension's origin points at another host, the command says so and goes on without the credential. A credential that was stored without its host is tied to the first host that accepts it, if the configuration file can be written. If you change the origin before that, it stays with the host of the old origin.
 
 To see whether an extension is behind its repository without changing it, add `--check`:
 

@@ -17,7 +17,7 @@ namespace pyRevitLabs.PyRevit {
     /// the manifest and journal, and the clone and engine the session will load.
     /// </summary>
     public sealed class PyRevitLaunch {
-        internal PyRevitLaunch(string directory, RevitProduct product, PyRevitClone clone, PyRevitEngine engine, string configRoot, bool? agentEnabled = null, string agentConfigFile = null) {
+        internal PyRevitLaunch(string directory, RevitProduct product, PyRevitClone clone, PyRevitEngine engine, string configRoot, bool? agentEnabled = null, string agentConfigFile = null, bool agentReckless = false) {
             Directory = directory;
             Product = product;
             Clone = clone;
@@ -25,6 +25,7 @@ namespace pyRevitLabs.PyRevit {
             ConfigRoot = configRoot;
             AgentEnabled = agentEnabled;
             AgentConfigFile = agentConfigFile;
+            AgentReckless = agentReckless;
         }
 
         public string Directory { get; }
@@ -47,6 +48,13 @@ namespace pyRevitLabs.PyRevit {
         /// </summary>
         public string AgentConfigFile { get; }
 
+        /// <summary>
+        /// Whether reckless mode is on for the session, so agent runs have no timeout: an administrator's
+        /// pin, else <c>[agent] reckless</c> in <see cref="AgentConfigFile"/>. False when the session shares
+        /// the user's config.
+        /// </summary>
+        public bool AgentReckless { get; }
+
         public string ManifestFile => Path.Combine(Directory, PyRevitConsts.AddinFileName + ".addin");
         public string JournalFile => Path.Combine(Directory, "PyRevitLaunch.txt");
         public string ProcessIdFile => Path.Combine(Directory, "pid");
@@ -57,10 +65,10 @@ namespace pyRevitLabs.PyRevit {
     /// <c>pyRevit.addin</c> of the Revit year, so sessions on different clones can run side by side.
     /// </summary>
     /// <remarks>
-    /// Revit reads add-in manifests from the folder of the journal it is started with, and a manifest
-    /// there takes the place of a standard-folder manifest with the same add-in id; a manifest merely
-    /// sitting in the working directory is ignored. The launcher therefore always starts Revit with a
-    /// journal. The session finds its own clone through the environment variables set here, see
+    /// Revit reads add-in manifests from the folder of the journal it is started with and not from the
+    /// standard <c>Addins</c> folders; a manifest merely sitting in the working directory is ignored.
+    /// The launcher therefore always starts Revit with a journal, and a launched session loads no
+    /// installed add-in. The session finds its own clone through the environment variables set here, see
     /// <see cref="PyRevitAttachments"/>.
     /// </remarks>
     public static class PyRevitLauncher {
@@ -112,6 +120,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 string configRoot = null;
                 bool? agentEnabled = null;
                 string agentConfigFile = null;
+                bool agentReckless = false;
                 if (isolated) {
                     configRoot = Path.Combine(directory, PyRevitLabsConsts.AppdataDirName);
                     CommonUtils.EnsurePath(configRoot);
@@ -125,9 +134,10 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                         PyRevitInstallScope.IsAllUsersInstall(),
                         PyRevitInstallScope.IsElevatedProcess());
                     agentEnabled = ReadAgentEnabled(agentConfigFile);
+                    agentReckless = ReadAgentReckless(agentConfigFile);
                 }
 
-                var launch = new PyRevitLaunch(directory, product, clone, engine, configRoot, agentEnabled, agentConfigFile);
+                var launch = new PyRevitLaunch(directory, product, clone, engine, configRoot, agentEnabled, agentConfigFile, agentReckless);
                 engine.WriteLoaderManifest(revitYear, directory);
                 File.WriteAllText(launch.JournalFile, BuildJournal(modelPath));
                 return launch;
@@ -221,7 +231,8 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// <remarks>
         /// An isolated session (<paramref name="configRoot"/> set) gets its own config folder and ignores
         /// the clone's config, but keeps the launcher's machine config folder, which a config folder
-        /// override alone would move into the session folder. A session that is not isolated, started
+        /// override alone would move into the session folder, and the launcher's Routes registry, so two
+        /// sessions don't take the same port. A session that is not isolated, started
         /// from one that is, drops the config folder and clone-config overrides instead of inheriting
         /// its parent's folder. Every other inherited variable, including a deliberately set agent
         /// folder, is left as it is.
@@ -232,6 +243,7 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
             environment[PyRevitConsts.LaunchRevitYearEnvVar] = revitYear.ToString();
             if (configRoot != null) {
                 environment[PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar] = PyRevitLabsConsts.AgentPath;
+                environment[PyRevitLabsConsts.PyRevitRoutesDirOverrideEnvVar] = Path.GetFullPath(PyRevitLabsConsts.RoutesRegistryPath);
                 environment[PyRevitLabsConsts.PyRevitProgramDataPathOverrideEnvVar] = Path.GetFullPath(PyRevitLabsConsts.PyRevitProgramDataPath);
                 environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = configRoot;
                 environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] = "1";
@@ -271,14 +283,29 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// Whether <c>[agent] enabled</c> is on in <paramref name="configFile"/>. A missing file, a missing
         /// key and a file that can't be read all count as off, as they do when the agent host starts.
         /// </summary>
-        internal static bool ReadAgentEnabled(string configFile) {
+        internal static bool ReadAgentEnabled(string configFile)
+            => ReadAgentFlag(configFile, PyRevitConsts.ConfigsAgentEnabledKey, PyRevitConsts.ConfigsAgentEnabledDefault);
+
+        /// <summary>
+        /// Whether reckless mode is on for a session that reads <paramref name="configFile"/>. An
+        /// administrator's pin wins, as in <see cref="PyRevitConfigs.GetAgentReckless"/>; without one, a
+        /// missing or unreadable value is read as for <see cref="ReadAgentEnabled"/>.
+        /// </summary>
+        internal static bool ReadAgentReckless(string configFile) {
+            var pin = PyRevitConfigs.GetAgentPin(PyRevitConsts.ConfigsAgentRecklessKey);
+            if (pin != null)
+                return bool.TryParse(pin, out var pinned) && pinned;
+            return ReadAgentFlag(configFile, PyRevitConsts.ConfigsAgentRecklessKey, PyRevitConsts.ConfigsAgentRecklessDefault);
+        }
+
+        private static bool ReadAgentFlag(string configFile, string key, bool defaultValue) {
             if (!File.Exists(configFile))
-                return PyRevitConsts.ConfigsAgentEnabledDefault;
+                return defaultValue;
             try {
                 return IniConfiguration.Create(configFile, readOnly: true).GetValueOrDefault(
                     PyRevitConsts.ConfigsAgentSection,
-                    PyRevitConsts.ConfigsAgentEnabledKey,
-                    PyRevitConsts.ConfigsAgentEnabledDefault);
+                    key,
+                    defaultValue);
             }
             catch (Exception exception) {
                 logger.Debug("Can not read the agent setting of \"{0}\" | {1}", configFile, exception.Message);

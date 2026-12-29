@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">활성 패밀리 문서를 다시 스캔하여 추가되거나 제거된 매개변수를 확인합니다. 다른 열린 패밀리로 전환한 후에도 유용합니다.</system:String>
     <system:String x:Key="TooltipShuffle">매개변수 값을 섞습니다. 편집 가능한 모든 매개변수를 현재 슬라이더 범위 내에서 무작위 값으로 설정합니다. 주의해서 사용하세요 - FamSlide에서는 취소할 수 없습니다.</system:String>
     <system:String x:Key="TooltipDeleteUnused">사용하지 않는 매개변수를 모두 삭제합니다. 치수를 구동하지 않고 수식에 포함되지 않으며 내장 매개변수가 아닌 패밀리 매개변수를 제거합니다. 주의해서 사용하세요.</system:String>
-    <system:String x:Key="TooltipToggleEditable">편집 가능한 매개변수만 표시합니다. 수식으로 결정되거나 잠겨 있거나 읽기 전용인 매개변수를 숨기며, 다시 클릭하면 모든 매개변수가 표시됩니다.</system:String>
+    <system:String x:Key="TooltipToggleEditable">편집 가능한 매개변수만 표시합니다. 수식으로 결정되거나 읽기 전용인 매개변수를 숨기며, 다시 클릭하면 모든 매개변수가 표시됩니다.</system:String>
     <system:String x:Key="TooltipToggleLabels">레이블 표시/숨김. 각 매개변수 이름 아래에 표시되는 작은 태그를 전환합니다.</system:String>
     <system:String x:Key="BtnClose">닫기</system:String>
     <system:String x:Key="TooltipClose">FamSlide 닫기</system:String>
@@ -41,6 +41,7 @@ FamSlide에서는 취소할 수 없습니다 - 필요하면 Revit 자체의 실�
     <system:String x:Key="DialogRenameTitle">매개변수 이름 바꾸기</system:String>
     <system:String x:Key="PromptRenameParameter">이 매개변수의 새 이름을 입력하세요:</system:String>
     <system:String x:Key="AlertRenameFailed">매개변수 '{}'의 이름을 바꿀 수 없습니다. 내장 매개변수이거나 새 이름이 이미 사용 중일 수 있습니다.</system:String>
+    <system:String x:Key="AlertValueRefused">Revit이 매개변수 '{}'의 값을 허용하지 않았습니다.</system:String>
     <system:String x:Key="AlertToggleInstanceTypeFailed">매개변수 '{}'의 인스턴스/타입을 전환할 수 없습니다. 수식에 의해 제어되거나 Revit에서 다른 방식으로 제한되었을 수 있습니다.</system:String>
     <system:String x:Key="TooltipSavePreset">프리셋 저장. 이 패밀리의 모든 편집 가능한 매개변수의 현재 값을 저장하여 나중에 빠르게 되돌릴 수 있습니다.</system:String>
     <system:String x:Key="TooltipRestorePreset">프리셋 복원. 이 패밀리에 대해 '프리셋 저장'으로 마지막에 저장한 값을 다시 적용합니다. 아직 저장된 프리셋이 없으면 아무 작업도 하지 않습니다.</system:String>

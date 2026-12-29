@@ -10,8 +10,14 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
     - `DocumentSynchronizingWithCentral`, `DocumentSaving` and `DocumentSavingAs` are cancelled for documents open when the run started and for documents the script creates or opens during the run, when Revit marks the event cancellable.
       `DocumentClosing` is cancelled only for documents open when the run started.
       The script may close documents it creates or opens during the run; save is cancelled while the run lasts.
+      An add-in can still save a file in its own `DocumentOpened` handler, which runs before the guard's.
       After the guard is disposed, a committed or unchanged modify run's documents join the session; after any other run, the host closes the ones still open in the background without saving, and documents with an open view are left open.
     - `DialogBoxShowing` is captured and dismissed.
+    - An exception that reaches the main thread's WPF dispatcher unhandled is handled and reported in
+      `warnings`. A modify or dry run then fails with `handler_error` and is rolled back, unless
+      it already failed for another reason. A window's `Closed` handler that calls a refused library function raises one when
+      the script closes the window, and unhandled it would end the Revit process. The rest of that
+      handler doesn't run.
     - `FailuresProcessing` warnings are recorded and deleted, and errors roll back the
       failing transaction, in every non-linked document. A failure in a family or a new
       document fails the run with `revit_failure` instead of raising a dialog.
@@ -23,6 +29,7 @@ Every run executes in one ExternalEvent callback on the Revit main thread:
 4. **Decide:**
     - **any mode**, a document outside the session that was open at the start, or one opened from disk during the run, changed: roll back every group.
       The run fails with `other_document_modified` if the script completed successfully and left no transaction open.
+      Changes in a file that are recorded before the guard's `DocumentOpened` handler runs for it come from an add-in or updater from before the run. They are listed in `warnings` and don't count.
       Only the groups of the run's document and of the session's other documents are ever assimilated.
     - **query**: always roll back. A recorded change becomes a `query_modified_model` error.
     - **dry_run**: roll back and return the change set.
@@ -63,7 +70,8 @@ Honest limits:
   and then gets `revit_busy` (`not_run`), which says how long an earlier request has run. A call
   whose client cancelled it or stopped waiting keeps running too, except a modify run waiting at the approval prompt whose client disconnected, which the host makes a
   best-effort attempt to discard; if the prompt is not found it stays open and the run can still commit
-  and block other requests. Four connections can be open at once; a fifth client waits for one to
+  and block other requests. A request to create or open a document is dropped too when its client
+  disconnects before the user approves it. Four connections can be open at once; a fifth client waits for one to
   close, up to the CLI's 10-second connect timeout. Keep runs short, and run one agent per Revit.
 - ExternalEvents only fire while Revit is idle, so a busy Revit returns `revit_busy`
   after 30 seconds. The error names Revit's open windows and whether an earlier agent

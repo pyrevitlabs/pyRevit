@@ -108,4 +108,24 @@ public class CPythonEngineSourceTests {
             CSharpSource.IsInBlockOf(resync, "try", "Py.Import("),
             "reading the clr module back must not throw out of the engine start");
     }
+
+    /// <summary>
+    /// A script that exits on purpose gets the result code IronPython gives it, and writes no
+    /// traceback (pyRevit#4577). Which exceptions count is covered by
+    /// <see cref="CPythonInterpreterLifecycleTests.ScriptsThatExit_AreToldApartFromScriptsThatFail"/>.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void Execute_WhenTheScriptExits_ReportsAnExitInsteadOfAnError() {
+        string body = CSharpSource.MemberBody(
+            CSharpSource.CPythonEngine, "public override int Execute(ref ScriptRuntime runtime)");
+
+        const string exit = "catch (PythonException cpyex) when (CPythonExit.IsSystemExit(cpyex))";
+        Assert.True(
+            CSharpSource.IsInBlockOf(body, exit, "result = ScriptExecutorResultCodes.SysExited;"),
+            "SystemExit must end the script with the SysExited result code");
+        Assert.False(
+            CSharpSource.IsInBlockOf(body, exit, "WriteError("),
+            "SystemExit must not write a traceback");
+    }
 }
