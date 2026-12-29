@@ -131,6 +131,8 @@ Adding a test or adjacent project must not require changing a central list. Netw
 
 `dev/tests/python/library/test_diagnose_invisibility_page.py` runs the real `report.js` of the Diagnose Invisibility report in a headless Edge or Chrome, through `fixtures/diagnose_invisibility_page/harness.html`, with a stubbed WebView2 bridge. Set `PYREVIT_TEST_BROWSER` to a browser executable to override the lookup. A missing browser fails the module when `CI` is set and skips it otherwise.
 
+`dev/tests/python/library/test_echarts_output.py` is tagged `Unit` and spawns `node` (Node.js) on `PATH` to execute the generated ECharts initialization, tooltip, loader-timeout, and fallback scripts in a `node:vm` context.
+
 ## Test quality
 
 - Assert outcomes and propagate failures. Printed comparisons, dialogs and debugger launchers are manual checks.
