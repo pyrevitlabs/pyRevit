@@ -103,7 +103,7 @@ class _CappedOutput(StringIO):
         64 KB output cap (``AgentRunService.MaxOutputChars``), so the host still
         sees long output as truncated and keeps both of its ends. ``truncate``
         can shrink output with a dropped middle to below that cap, so the runner
-        also reports :meth:`text_before_gap` to the host.
+        also reports the gap from :meth:`read_with_gap` to the host.
 
     Note:
         The head limit counts every character ever written and none is given
@@ -156,10 +156,16 @@ class _CappedOutput(StringIO):
     def _has_gap(self):
         return self._tail_dropped or self._tail_length > self._tail_limit
 
-    def text_before_gap(self):
-        """Text in front of the dropped middle, or ``None`` when nothing is missing."""
+    def read_with_gap(self):
+        """Captured text and the part of it in front of the dropped middle.
+
+        Returns:
+            tuple: ``getvalue()`` and that part, or ``None`` in its place when
+                nothing is missing, both read under one lock.
+        """
         with self._lock:
-            return StringIO.getvalue(self) if self._has_gap() else None
+            before_gap = StringIO.getvalue(self) if self._has_gap() else None
+            return self.getvalue(), before_gap
 
     def getvalue(self):
         with self._lock:
@@ -1245,6 +1251,14 @@ def _finish_and_stop_watchdog(state):
             pass
 
 
+def _report_output(context, captured):
+    output, before_gap = captured.read_with_gap()
+    context.SetOutput(output)
+    set_gap = getattr(context, "SetOutputGap", None)
+    if before_gap is not None and set_gap is not None:
+        set_gap(before_gap)
+
+
 def run(context):
     """Execute ``context.Source`` and report the outcome on ``context``.
 
@@ -1488,10 +1502,7 @@ def run(context):
         sys.stdout = saved_stdout
         sys.stderr = saved_stderr
         _leave_workspace(context.Workspace, workspace)
-        context.SetOutput(captured.getvalue())
-        text_before_gap = captured.text_before_gap()
-        if text_before_gap is not None:
-            context.SetOutputGap(text_before_gap)
+        _report_output(context, captured)
         phases.lap("cleanup")
 
     if unresolved:

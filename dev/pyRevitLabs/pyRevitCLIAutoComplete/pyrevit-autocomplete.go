@@ -616,6 +616,7 @@ func main() {
 					"log": complete.Command{
 						Sub: complete.Commands{},
 						Flags: complete.Flags{
+							"--help":  complete.PredictNothing,
 							"--revit": complete.PredictNothing,
 							"--tail":  complete.PredictNothing,
 						},

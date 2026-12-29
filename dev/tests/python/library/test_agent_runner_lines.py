@@ -2039,7 +2039,6 @@ class AgentRunnerOutputTests(unittest.TestCase):
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
             SetOutput=outputs.append,
-            SetOutputGap=lambda text: None,
             SetError=lambda *args: self.fail(args),
         )
         self.runner.run(context)
@@ -2093,7 +2092,7 @@ class AgentRunnerOutputTests(unittest.TestCase):
             captured = self.runner._CappedOutput(3, 2)
             captured.write(written)
             captured.truncate(size)
-            self.assertEqual(before, captured.text_before_gap(), (written, size))
+            self.assertEqual(before, captured.read_with_gap()[1], (written, size))
 
     def test_one_long_write_fills_both_ends(self):
         """A single write past both limits is split between them."""

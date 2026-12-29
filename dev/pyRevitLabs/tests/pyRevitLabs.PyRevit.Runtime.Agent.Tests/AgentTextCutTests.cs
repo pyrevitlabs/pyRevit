@@ -61,6 +61,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.All(parts[1], character => Assert.Equal('t', character));
         }
 
+        /// <summary>
+        ///     Regression for #4548: text from behind the gap never reads as continuing the start.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AGapFarFromTheMiddleStaysAtTheMarker() {
+            const int cap = 64 * 1024;
+
+            var marked = AgentTextCut.MarkGapAndKeepEnds(new string('h', cap) + "t", cap, cap);
+
+            Assert.Equal(cap, marked.Length);
+            Assert.EndsWith("h" + AgentTextCut.Marker + "t", marked);
+        }
+
         [Theory]
         [InlineData(100)]
         [InlineData(101)]

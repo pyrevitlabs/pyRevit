@@ -25,9 +25,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public static string MarkGapAndKeepEnds(string text, int? gapAt, int maxChars) {
             if (!gapAt.HasValue)
                 return KeepEndsOfChars(text, maxChars);
-            if (text.Length + Marker.Length <= maxChars)
-                return text.Insert(gapAt.Value, Marker);
-            return KeepEndsOfChars(text, Math.Min(maxChars, text.Length - 1));
+            var before = text.Substring(0, gapAt.Value);
+            var after = text.Substring(gapAt.Value);
+            var budget = maxChars - Marker.Length;
+            var head = LengthFromStart(before, Math.Max(budget / 2, budget - after.Length), inUtf8Bytes: false);
+            var tail = LengthFromEnd(after, budget - head, inUtf8Bytes: false);
+            return before.Substring(0, head) + Marker + after.Substring(after.Length - tail);
         }
 
         /// <summary>
