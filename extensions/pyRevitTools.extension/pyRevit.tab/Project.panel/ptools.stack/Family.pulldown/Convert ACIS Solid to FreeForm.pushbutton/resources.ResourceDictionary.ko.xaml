@@ -1,0 +1,10 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="not_acis">가져온 ACIS(SAT) 솔리드 또는 DirectShape만 선택하십시오.</sys:String>
+    <sys:String x:Key="no_solids">선택한 요소에 체적이 있는 솔리드가 없습니다. 변환된 것이 없습니다.</sys:String>
+    <sys:String x:Key="transaction">ACIS 솔리드를 FreeForm으로 변환</sys:String>
+    <sys:String x:Key="some_failed">솔리드 {}개(전체 {}개)를 변환할 수 없습니다. 출력 창을 확인하세요.</sys:String>
+    <sys:String x:Key="rolled_back">Revit에서 변경 내용을 되돌렸습니다. 변환된 항목이 없습니다.</sys:String>
+</ResourceDictionary>

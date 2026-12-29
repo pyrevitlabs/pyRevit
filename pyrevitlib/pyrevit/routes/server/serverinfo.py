@@ -3,13 +3,14 @@
 
 # pylint: disable=invalid-name,broad-except,useless-object-inheritance
 # pylint: disable=too-few-public-methods,too-many-arguments
+import os
 import os.path as op
 import pickle
 from collections import OrderedDict
 
 from pyrevit import HOST_APP
 from pyrevit.coreutils.logger import get_logger
-from pyrevit.labs import TargetApps
+from pyrevit.labs import Common, TargetApps
 from pyrevit.coreutils import appdata
 from pyrevit.userconfig import user_config
 
@@ -40,8 +41,25 @@ class RoutesServerInfo(object):
         return data_dict
 
 
+def _get_registry_dir():
+    return Common.PyRevitLabsConsts.RoutesRegistryPath
+
+
+def _ensure_dir(path):
+    try:
+        os.makedirs(path)
+    except OSError:
+        if not op.isdir(path):
+            raise
+
+
 def _get_host_serverinfo_file():
-    return appdata.get_instance_data_file(file_id=DATAFILE_ID, file_ext="pickle")
+    version_dir = op.join(_get_registry_dir(), HOST_APP.version)
+    _ensure_dir(version_dir)
+    file_name = appdata.get_instance_data_file(
+        file_id=DATAFILE_ID, file_ext="pickle", name_only=True
+    )
+    return op.join(version_dir, file_name)
 
 
 def _read_serverinfo(data_file):
@@ -61,7 +79,9 @@ def _get_all_serverinfo():
     rsinfo_list = []
     for revit_inst in TargetApps.Revit.RevitController.ListRunningRevits():
         for dfile in appdata.find_instance_data_files(
-            file_ext="pickle", instance_id=revit_inst.ProcessId
+            file_ext="pickle",
+            instance_id=revit_inst.ProcessId,
+            app_dir=_get_registry_dir(),
         ):
             if DATAFILE_ID in dfile:
                 rsinfo = _read_serverinfo(dfile)

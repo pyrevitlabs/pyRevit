@@ -17,7 +17,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// so <c>auto</c> needs the user's confirmation like a looser policy.
     /// </summary>
     internal sealed class AgentRecordingStartInForce : AgentSettingInForce<AgentRecordingStart> {
-        public AgentRecordingStartInForce() : base((first, second) => first <= second ? first : second) { }
+        public AgentRecordingStartInForce() : base((first, second) => first <= second ? first : second, AgentRecordingStart.User) { }
     }
 
     /// <summary>
@@ -41,8 +41,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <item>A consent given a grant issuer allows a start only while recordings start
     /// automatically or for a caller that presents the user's grant, and raises
     /// <see cref="StartRefused"/> for any other caller.</item>
-    /// <item>A consent given a confirmation makes recordings start automatically only when its
-    /// first start mode says so, or the confirmation says yes.</item>
+    /// <item>A consent given a confirmation makes recordings start automatically only when the
+    /// confirmation says yes, for the first start mode too.</item>
     /// </list>
     /// Every member but <see cref="SetStartMode"/> is safe to call from any thread. Events are
     /// raised on the thread that made the change, after the lock is released.
@@ -64,8 +64,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// automatically; null when the consent isn't connected to the agent panel and needs none.
         /// </param>
         /// <param name="confirmAutomaticStart">
-        /// Asks the user whether recordings may start automatically, when the start mode loosens
-        /// after the first one; null when no confirmation is needed.
+        /// Asks the user whether recordings may start automatically, when the start mode loosens,
+        /// the first one included; null when no confirmation is needed.
         /// </param>
         public AgentRecordingConsent(
             Func<bool> runExecuting, AgentUserGrant.Issuer grants = null, Func<bool> confirmAutomaticStart = null) {
@@ -99,8 +99,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         /// <summary>
-        /// Applies how recordings start. The first mode a consent is given is taken as it is.
-        /// After that <see cref="AgentRecordingStart.Auto"/> takes effect only once the consent's
+        /// Applies how recordings start. <see cref="AgentRecordingStart.Auto"/> takes effect only once the consent's
         /// confirmation says yes; a no is kept until the mode asked for changes.
         /// </summary>
         /// <remarks>

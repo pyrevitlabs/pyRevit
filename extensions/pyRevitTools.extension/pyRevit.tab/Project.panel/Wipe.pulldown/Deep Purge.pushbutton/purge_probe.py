@@ -406,10 +406,18 @@ def find_unused(doc, candidates, progress_bar=None):
         Logs a warning when checks committed but no `DocumentChanged` event
         was ever recorded, since then every candidate silently counts as in
         use (for example when the handler itself raises).
+
+    Note:
+        Attached through the event's `EventInfo`, as `revit.events` does, not
+        `DocumentChanged +=`: `doc.Application` returns a new wrapper on every
+        access, and on CPython `-=` only finds a handler added through the
+        same wrapper.
     """
     recorder = _ChangeRecorder(doc)
     handler = events.create_handler(recorder.record, DB.Events.DocumentChangedEventArgs)
-    doc.Application.DocumentChanged += handler
+    source = doc.Application
+    clr_event = source.GetType().GetEvent("DocumentChanged")
+    clr_event.AddEventHandler(source, handler)
     unused = []
     committed_checks = []
     try:
@@ -421,7 +429,7 @@ def find_unused(doc, candidates, progress_bar=None):
             if _is_unused(doc, candidate, recorder, committed_checks):
                 unused.append(candidate)
     finally:
-        doc.Application.DocumentChanged -= handler
+        clr_event.RemoveEventHandler(source, handler)
     if committed_checks and not recorder.commit_seen:
         logger.warning(
             "Deep Purge committed %d checks but recorded no change event; "

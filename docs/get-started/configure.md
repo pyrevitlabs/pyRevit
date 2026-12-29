@@ -4,6 +4,8 @@ pyRevit ships with a decent set of configuration defaults. To change them, open 
 
 The window is a list of sections, described below. **Just Save Settings** saves without reloading, **Save Settings and Reload** saves and reloads pyRevit. Some options need a reload or a Revit restart, and the window says so next to them.
 
+Type in the search box at the top to show only the sections and groups that match. The search covers the text of the window and related words, so `mcp` finds the agent runtime and `css` finds the output window styling. Press Escape to clear the search.
+
 When an administrator has locked the configuration, the window shows *pyRevit settings are set by your admin* and the settings cannot be changed. See [Configuration file](../teams/configuration-file.md).
 
 ## Core Settings
@@ -19,6 +21,8 @@ When an administrator has locked the configuration, the window shows *pyRevit se
 ### Engines
 
 **Active Engine** is the IronPython engine pyRevit is attached with, and **Active CPython Engine** is the engine used by scripts that ask for CPython. Restart Revit after changing either one. [Engines](../runtime/engines.md) lists the engines shipped with pyRevit.
+
+Settings locks **Active Engine** when saving can't change it. In a Revit started with [`pyrevit launch`](../cli/doctor-launch-update.md#start-revit-on-a-clone-with-launch), the engine comes from that command. For an all-users install, an administrator sets it with [`pyrevit attach`](../cli/attach.md) and `--allusers`.
 
 ![Engines settings](../assets/get-started/configure/settings-engines.png)
 

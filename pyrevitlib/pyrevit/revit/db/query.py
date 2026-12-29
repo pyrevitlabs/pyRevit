@@ -616,13 +616,29 @@ def get_elements_by_categories(categories, elements=None, doc=None, view_id=None
     Returns:
         list:
             A list of elements that belong to the specified categories.
+            A category the document cannot resolve is skipped with a warning.
+
+    Note:
+        Built-in categories are used as given, including those without a
+        `DB.Category` object, such as `OST_Constraints`.
     """
 
     doc = doc or DOCS.doc
 
     def _category_to_id(cat_input, doc=None):
+        if isinstance(cat_input, str) and cat_input.startswith("OST_"):
+            cat_input = getattr(DB.BuiltInCategory, cat_input, cat_input)
+        if isinstance(cat_input, DB.BuiltInCategory):
+            return DB.ElementId(cat_input)
+        if isinstance(cat_input, DB.ElementId):
+            get_elementid_value = get_elementid_value_func()
+            if get_elementid_value(cat_input) < -1:
+                return cat_input
         cat = get_category(cat_input, doc=doc)
-        return cat.Id if cat else None
+        if not cat:
+            mlogger.warning("Skipping unknown category: %s", cat_input)
+            return None
+        return cat.Id
 
     category_ids = {_category_to_id(c, doc) for c in categories if c}
     category_ids.discard(None)
@@ -651,6 +667,12 @@ def get_elements_by_categories(categories, elements=None, doc=None, view_id=None
 def get_elements_by_class(element_class, elements=None, doc=None, view_id=None):
     """
     Retrieves elements of a specified class from a Revit document or a given list of elements.
+
+    Note:
+        A search of the document leaves out element types: asking it for a type
+        class such as `DB.FamilySymbol` returns nothing. Use
+        `get_types_by_class` for types. A given `elements` list is filtered by
+        class only.
 
     Args:
         element_class (type): The class type of the elements to retrieve.
@@ -1330,7 +1352,9 @@ def get_links(linktype=None, doc=None):
         return links
     except Exception as data_err:
         raise PyRevitException(
-            "Error reading links from model path: {} | {}".format(model_path, data_err)
+            "Error reading links from model path: {} | {}".format(
+                model_path, coreutils.get_exception_message(data_err)
+            )
         )
 
 
@@ -3240,9 +3264,13 @@ def get_door_rooms(door):
 
     Returns:
         tuple(DB.Architecture.Room, DB.Architecture.Room): from/to rooms
+
+    Note:
+        Read through the `get_` accessors: CPython resolves `door.FromRoom` to
+        the property without a phase, so `door.FromRoom[phase]` fails there.
     """
     door_phase = door.Document.GetElement(door.CreatedPhaseId)
-    return (door.FromRoom[door_phase], door.ToRoom[door_phase])
+    return (door.get_FromRoom(door_phase), door.get_ToRoom(door_phase))
 
 
 def get_doors(elements=None, doc=None, room_id=None):

@@ -2,7 +2,7 @@ name: pyRevit Revit integration tests
 
 on:
   push:
-    branches: [develop, 'release/**']
+    branches: ['release/**']
     paths:
       - '.github/workflows/revit-integration.yml'
       - 'build/**'

@@ -8,6 +8,7 @@ from pyrevit.framework import List
 from pyrevit import revit, DB
 from pyrevit import forms
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_value_func
 
 
@@ -37,9 +38,16 @@ class LinearCurveGroup(object):
         self.dir_offset = self.get_offset(p1, p2)
         # get curve weight
         self.weight = self.get_weight(curve) if include_style else None
+        self.kind = curve.CurveElementType
         # create curve group identity
-        # identity is a tuple (dir_x, dir_y, dir_offset, weight)
-        self.cgroup_id = (self.dir_x, self.dir_y, self.dir_offset, self.weight)
+        # identity is a tuple (dir_x, dir_y, dir_offset, weight, kind)
+        self.cgroup_id = (
+            self.dir_x,
+            self.dir_y,
+            self.dir_offset,
+            self.weight,
+            self.kind,
+        )
 
         # set cgroup boundary
         get_elementid_value = get_elementid_value_func()
@@ -227,18 +235,17 @@ def filter_curves(elements, view_specific=None, room_sep_only=False):
         if elements
         else []
     )
+    if room_sep_only:
+        return [x for x in filtered_elements if is_room_separator(x)]
     if view_specific is None:
-        if room_sep_only:
-            return [
-                el
-                for el in filtered_elements
-                if el.Category
-                and el.Category.Id == DB.BuiltInCategory.OST_RoomSeparationLines
-            ]
-        else:
-            return filtered_elements
-    else:
-        return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+        return filtered_elements
+    return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+
+
+def is_room_separator(curve_element):
+    room_separation = DB.ElementId(DB.BuiltInCategory.OST_RoomSeparationLines)
+    category = curve_element.Category
+    return category is not None and category.Id == room_separation
 
 
 def is_grouped(curve_element):
@@ -323,4 +330,4 @@ else:
                 room_sep_only=room_sep_only,
             )
         except Exception as e:
-            print("Exception: {}".format(e))
+            print("Exception: {}".format(get_exception_message(e)))

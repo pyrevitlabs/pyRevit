@@ -54,6 +54,7 @@ Rules the host enforces:
 - A query that changes the model fails with `query_modified_model` and is rolled back.
 - A run started from inside another run (through `AgentHost.HandleRequest`) is refused with
   `nested_run`, or with `nested_cpython` when a CPython run is started from a CPython script.
+  `create_project`, `create_family` and `open_document` are refused with `nested_run` there too.
   A CPython script also can't start another CPython script while it runs, whether through
   `sessionmgr.execute_command`, a CPython event hook fired by the running script or a reload's
   startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script
@@ -110,9 +111,10 @@ Rules the host enforces:
   lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
   the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
-  the file on disk stays unchanged unless the script writes it by other means. A family from `EditFamily` or a new document the script creates has no file yet;
+  the file on disk stays unchanged unless the script writes it by other means or an add-in saves it while Revit opens it. A family from `EditFamily` or a new document the script creates has no file yet;
   it is reported there with a `scope` statement and without a `rolled_back` field, doesn't fail
-  the run, and isn't rolled back; it is discarded when closed.
+  the run, and isn't rolled back; it is discarded when closed. What an add-in or
+  updater from before the run changes in a file while Revit opens it doesn't fail the run either, and is listed in `warnings`.
 - When `blocked` isn't empty, `warnings` gains an `operation_blocked` entry
   naming each cancelled operation, and the target of a cancelled export, because the script
   itself only sees Revit's generic exception.
@@ -124,6 +126,9 @@ Rules the host enforces:
   "A managed exception was thrown".
 - When Revit rolls back one of the script's transactions because of an error-level
   failure, the run fails with `revit_failure`, even if the script itself didn't raise.
+- When an exception reaches the main thread's WPF dispatcher unhandled, for example from a
+  window's event handler or `Dispatcher.Invoke` with a priority, a modify or dry run fails
+  with `handler_error`, even if the script itself didn't raise.
 - A transaction left open fails the run with `transaction_left_open`, and the host rolls
   back the run's group right away. If Revit refuses that rollback, for example while an
   inner transaction is still open or pending, the error keeps its type, its message gains

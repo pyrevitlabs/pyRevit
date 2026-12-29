@@ -21,6 +21,7 @@ from pyRevitExtensionParser import ExtensionParser  # noqa: E402
 
 from pyrevit import forms, script
 from pyrevit.coreutils import yaml as pyryaml
+from pyrevit.coreutils import get_exception_message
 
 
 SCRIPT_BUNDLE_EXTS = (
@@ -463,7 +464,9 @@ for bundle_dir, script_path in iter_bundles(target):
         incoming = read_script_metadata(script_path)
     except Exception as ex:
         errored += 1
-        output.print_md("- **ERROR** reading `{}`: `{}`".format(rel, ex))
+        output.print_md(
+            "- **ERROR** reading `{}`: `{}`".format(rel, get_exception_message(ex))
+        )
         continue
 
     if not incoming:
@@ -478,7 +481,9 @@ for bundle_dir, script_path in iter_bundles(target):
         except Exception as ex:
             errored += 1
             output.print_md(
-                "- **ERROR** loading existing yaml in `{}`: `{}`".format(rel, ex)
+                "- **ERROR** loading existing yaml in `{}`: `{}`".format(
+                    rel, get_exception_message(ex)
+                )
             )
             continue
 
@@ -508,7 +513,11 @@ for bundle_dir, script_path in iter_bundles(target):
         pyryaml.dump_dict(merged, bundle_yaml)
     except Exception as ex:
         errored += 1
-        output.print_md("- **ERROR** writing yaml in `{}`: `{}`".format(rel, ex))
+        output.print_md(
+            "- **ERROR** writing yaml in `{}`: `{}`".format(
+                rel, get_exception_message(ex)
+            )
+        )
         continue
 
     if cleanup_mode:
@@ -519,7 +528,11 @@ for bundle_dir, script_path in iter_bundles(target):
             elif not ok:
                 output.print_md("- WARN cleanup made no changes for `{}`".format(rel))
         except Exception as ex:
-            output.print_md("- WARN cleanup failed for `{}`: `{}`".format(rel, ex))
+            output.print_md(
+                "- WARN cleanup failed for `{}`: `{}`".format(
+                    rel, get_exception_message(ex)
+                )
+            )
 
     migrated += 1
     output.print_md("- Migrated `{}` ({} key(s))".format(rel, len(incoming)))

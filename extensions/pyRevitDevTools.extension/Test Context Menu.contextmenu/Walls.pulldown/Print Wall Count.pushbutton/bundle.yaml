@@ -1,0 +1,3 @@
+title: Print Wall Count
+tooltip: Test context menu - this item is only in the menu while walls are selected.
+context: OST_Walls

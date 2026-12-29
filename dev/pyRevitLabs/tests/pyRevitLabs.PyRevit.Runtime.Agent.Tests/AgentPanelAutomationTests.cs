@@ -2,15 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls.Primitives;
-using System.Windows.Markup;
-using System.Windows.Media;
-using System.Windows.Threading;
 using System.Xml;
 using System.Xml.Linq;
 using pyRevitLabs.Json.Linq;
@@ -41,7 +36,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static readonly Dictionary<string, string> NamesOtherThanTheVisibleText = new Dictionary<string, string> {
             ["AgentPanel.Documents.Choose"] = "joins the document title and note, which the checkbox shows as two runs of one TextBlock",
-            ["AgentPanel.Log.Entry"] = "adds the row's expanded or collapsed state to its title",
+            ["AgentPanel.Log.Entry"] = "adds the expanded or collapsed state to the title of a row that can be expanded",
         };
 
         private static readonly Regex MarkupName = new Regex(@"^\{(DynamicResource|Binding)\s+[^\s{}]+\s*\}$");
@@ -124,10 +119,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.True(missing.Count == 0, "Automation names use undefined strings: " + string.Join(", ", missing));
         }
 
+        [Theory]
+        [InlineData("create_project")]
+        [InlineData("create_family")]
+        [InlineData("open_document")]
+        public void ADocumentRequestHasANameInThePanel(string kind) {
+            var keys = Load("AgentPanel.Strings_en_us.xaml").Root.Elements()
+                .Select(element => (string)element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")));
+
+            Assert.Contains("AgentPanel.Kind." + kind, keys);
+        }
+
         [Fact]
         public void RenderedRowsResolveTheirNamesAndIdsFromTheirOwnItem() {
-            RunOnStaThread(() => {
-                var strings = (ResourceDictionary)LoadXaml("AgentPanel.Strings_en_us.xaml");
+            AgentPanelRendering.RunOnStaThread(() => {
+                var strings = (ResourceDictionary)AgentPanelRendering.LoadXaml("AgentPanel.Strings_en_us.xaml");
                 var log = RenderedLog(strings, out var first, out var second);
                 var data = new RenderedPanelData {
                     ChoiceDocuments = { new AgentPanelDocumentRow("doc-a", "Tower.rvt", "(active)"), new AgentPanelDocumentRow("doc-b", "Annex.rvt", null) },
@@ -175,48 +181,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         private static List<(string Id, string Name)> Render(ResourceDictionary strings, RenderedPanelData data) {
-            var view = (FrameworkElement)LoadXaml("AgentPanel.View.xaml");
-            view.Resources.MergedDictionaries.Add(strings);
-            view.DataContext = data;
-            view.Measure(new Size(480, 4000));
-            view.Arrange(new Rect(0, 0, 480, 4000));
-            view.UpdateLayout();
-            var idle = new DispatcherFrame();
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => idle.Continue = false));
-            Dispatcher.PushFrame(idle);
-            return Descendants(view)
+            var view = AgentPanelRendering.Render(strings, data, new Size(480, 4000));
+            return AgentPanelRendering.Descendants(view)
                 .Where(element => element is ButtonBase)
                 .Select(element => (AutomationProperties.GetAutomationId(element) ?? string.Empty, AutomationProperties.GetName(element) ?? string.Empty))
                 .ToList();
-        }
-
-        private static IEnumerable<DependencyObject> Descendants(DependencyObject parent) {
-            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++) {
-                var child = VisualTreeHelper.GetChild(parent, index);
-                yield return child;
-                foreach (var descendant in Descendants(child))
-                    yield return descendant;
-            }
-        }
-
-        private static void RunOnStaThread(Action test) {
-            Exception failure = null;
-            var thread = new Thread(() => {
-                try {
-                    test();
-                }
-                catch (Exception exception) {
-                    failure = exception;
-                }
-                finally {
-                    Dispatcher.CurrentDispatcher.InvokeShutdown();
-                }
-            });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
-            if (failure != null)
-                ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
         /// <summary>The parts of the panel's view model that its repeated rows bind to.</summary>
@@ -232,11 +201,6 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         private static XDocument Load(string fileName) {
             return XDocument.Load(SourcePath(fileName), LoadOptions.SetLineInfo);
-        }
-
-        private static object LoadXaml(string fileName) {
-            using (var stream = File.OpenRead(SourcePath(fileName)))
-                return XamlReader.Load(stream);
         }
 
         private static string SourcePath(string fileName) {

@@ -313,9 +313,9 @@ namespace pyRevitCLI {
                 }
 
                 // print log file contents if exists
-                if (File.Exists(execEnv.LogFile)) {
+                if (execEnv.ExecutionLog != null) {
                     PyRevitCLIAppCmds.PrintHeader("Execution Log");
-                    Console.WriteLine(File.ReadAllText(execEnv.LogFile));
+                    Console.WriteLine(execEnv.ExecutionLog);
                 }
             }
 
@@ -365,6 +365,8 @@ namespace pyRevitCLI {
                 Console.WriteLine(string.Format("Config Root: \"{0}\"", launch.ConfigRoot ?? PyRevitLabsConsts.PyRevitPath));
                 if (launch.AgentEnabled.HasValue)
                     Console.WriteLine(DescribeAgentHost(launch));
+                if (launch.AgentReckless)
+                    Console.WriteLine("Agent Reckless: on for this session, so agent runs have no timeout.");
             }
             catch (IOException exception) {
                 logger.Debug("Can not print the launch summary | {0}", exception.Message);

@@ -75,7 +75,6 @@
   "check_viewtype",
   "check_workshared",
   "close_dockable_panel",
-  "colors",
   "coreutils",
   "datetime",
   "envvars",
@@ -124,6 +123,5 @@
   "user_config",
   "utils",
   "versionmgr",
-  "webbrowser",
   "wpf"
 ]

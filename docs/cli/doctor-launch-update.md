@@ -31,6 +31,8 @@ When pyRevit is broken or not installed, download `pyrevit-doctor.exe` from the 
 
 `pyrevit launch` starts Revit on a pyRevit clone and engine without changing the attachment. The command stays running while Revit runs and removes its temporary files when Revit exits.
 
+A launched session loads the clone's loader and the add-ins that ship with Revit, not the add-ins installed in the `Addins` folders under `%APPDATA%` and `%PROGRAMDATA%`, as with [a `run` session](run.md#add-ins-in-a-run-session).
+
 ```powershell
 $ pyrevit launch dev default 2026                    # the dev clone on the default engine
 $ pyrevit launch dev default 2026 --isolated         # the default engine, with its own config folder
@@ -38,13 +40,13 @@ $ pyrevit launch dev default 2026 --isolated --filelogging   # and a runtime log
 $ pyrevit launch "C:\pyRevit\dev" default 2026 "C:\Models\Test.rvt"
 ```
 
-The command prints the session it started; the report below is the output of the isolated example above. With `--isolated`, `Config Root` is the session's own config folder: Revit runs with `PYREVIT_PATH_OVERRIDE` set to it, so settings changed in that session stay there and are deleted with the launch directory when Revit exits; copy any you need before closing Revit. An elevated Revit of an all-users install reads and writes the machine-wide config in `%PROGRAMDATA%\pyRevit` instead, and a machine-wide config with the Windows read-only attribute is used by every session, elevated or not, so an isolated session does not protect those settings (see the [configuration file](../teams/configuration-file.md)). `Agent Host` appears only for isolated launches. It says whether the agent host is enabled in the config the session uses, and which config to change when it is not. Revit's own console messages can follow:
+The command prints the session it started; the report below is the output of the isolated example above. With `--isolated`, `Config Root` is the session's own config folder: Revit runs with `PYREVIT_PATH_OVERRIDE` set to it, so settings changed in that session stay there and are deleted with the launch directory when Revit exits; copy any you need before closing Revit. An elevated Revit of an all-users install reads and writes the machine-wide config in `%PROGRAMDATA%\pyRevit` instead, and a machine-wide config with the Windows read-only attribute is used by every session, elevated or not, so an isolated session does not protect those settings (see the [configuration file](../teams/configuration-file.md)). `Agent Host` appears only for isolated launches. It says whether the agent host is enabled in the config the session uses, and which config to change when it is not. An `Agent Reckless` line follows when [reckless mode](../agents/approval.md#reckless-mode) is on for the session. Revit's own console messages can follow:
 
 ```text
 ==> Launched Revit
 Process Id: 8924
 Product: 2026.1 Update | Version: 26.1.0.35 | Build: 20250519_1515(x64) | Language: 1033 | Path: "C:\Program Files\Autodesk\Revit 2026\"
-Clone: dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+Clone: dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 Engine: DEFAULT (2712)
 Launch Directory: "C:\Users\<user>\AppData\Local\Temp\pyrevit\launch\b706c39202294487945ac357f1baaaa7"
 Config Root: "C:\Users\<user>\AppData\Local\Temp\pyrevit\launch\b706c39202294487945ac357f1baaaa7\pyRevit"

@@ -29,16 +29,7 @@ public class PyRevitRunnerLoaderManifestTests {
     }
 
     private PyRevitRunnerExecEnv BeginRun(PyRevitAttachmentType type, string? importPath = null) {
-        var cloneRoot = Path.Combine(_root, "clone");
-        var clone = TestRevitProducts.MakeClone(cloneRoot, "fake");
-        var engine = clone.GetEngines().Single();
-        var manifest = new RevitAddonManifest(PyRevitConsts.AddinName, engine.AssemblyPath, PyRevitConsts.AddinId,
-                                              PyRevitConsts.AddinClassName, PyRevitConsts.VendorId);
-        var product = TestRevitProducts.Fake2026(Path.Combine(_root, "Revit 2026"));
-        var attachment = new PyRevitAttachment(manifest, product, type);
-        attachment.SetClone(clone);
-
-        _env = new PyRevitRunnerExecEnv(attachment);
+        _env = new PyRevitRunnerExecEnv(TestRevitProducts.MakeAttachment(_root, type));
         _env.Begin("script.py", Array.Empty<string>(), new PyRevitRunnerOptions { ImportPath = importPath });
         return _env;
     }

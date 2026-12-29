@@ -8,6 +8,7 @@ import traceback
 import unittest
 
 import pyrevit.unittests as tests_pkg
+from pyrevit.coreutils import get_exception_message
 from pyrevit.unittests.junit import PATH_ENV_VAR, JUnitReport
 from pyrevit.unittests.runner import run_module_tests, was_successful
 from pyrevit.unittests.summary import (
@@ -100,7 +101,7 @@ def _record_import_failure(qualified_name, error):
     report = JUnitReport(name=qualified_name)
     report.add_error(
         "import",
-        str(error),
+        get_exception_message(error),
         _format_exception_info(sys.exc_info()),
         classname=qualified_name,
     )
@@ -174,7 +175,11 @@ try:
         except unittest.SkipTest as skip_err:
             print("{}: SKIPPED ({})".format(qualified_name, skip_err))
         except Exception as exec_err:
-            print("\nERROR running {}: {}".format(qualified_name, exec_err))
+            print(
+                "\nERROR running {}: {}".format(
+                    qualified_name, get_exception_message(exec_err)
+                )
+            )
             totals["errors"] += 1
             failures.append((qualified_name, None))
             module_result = getattr(exec_err, "result", None)

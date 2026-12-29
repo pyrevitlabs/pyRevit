@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_images">모델에 래스터 이미지가 없습니다.</sys:String>
+    <sys:String x:Key="pick_folder_title">내보낸 이미지를 저장할 폴더 선택</sys:String>
+    <sys:String x:Key="transaction_rename">이미지 유형 이름에 파일 크기 추가</sys:String>
+    <sys:String x:Key="table_title">내보낸 이미지</sys:String>
+    <sys:String x:Key="column_file">파일</sys:String>
+    <sys:String x:Key="column_size">크기</sys:String>
+    <sys:String x:Key="column_type_name">새 이미지 유형 이름</sys:String>
+    <sys:String x:Key="summary">이미지 {}개를 {}(으)로 {}초 만에 내보냈습니다.</sys:String>
+</ResourceDictionary>

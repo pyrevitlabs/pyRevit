@@ -131,6 +131,8 @@ Adding a test or adjacent project must not require changing a central list. Netw
 
 `dev/tests/python/library/test_diagnose_invisibility_page.py` runs the real `report.js` of the Diagnose Invisibility report in a headless Edge or Chrome, through `fixtures/diagnose_invisibility_page/harness.html`, with a stubbed WebView2 bridge. Set `PYREVIT_TEST_BROWSER` to a browser executable to override the lookup. A missing browser fails the module when `CI` is set and skips it otherwise.
 
+`dev/tests/python/library/test_echarts_output.py` is tagged `Unit` and spawns `node` (Node.js) on `PATH` to execute the generated ECharts initialization, tooltip, loader-timeout, and fallback scripts in a `node:vm` context.
+
 ## Test quality
 
 - Assert outcomes and propagate failures. Printed comparisons, dialogs and debugger launchers are manual checks.
@@ -271,14 +273,15 @@ Python scope is explicit in `pyproject.toml`, including unexecuted files. C# cov
 
 ## Revit integration tests
 
-Revit-dependent tests run locally, outside the shared test runner. Attach a development clone:
+Revit-dependent tests run locally, outside the shared test runner. Start Revit on your clone with [`pyrevit launch`](cli/doctor-launch-update.md#start-revit-on-a-clone-with-launch):
 
 ```powershell
-pyrevit clones add dev <path-to-repo>
-pyrevit attach dev default --installed
+pyrevit launch <path-to-repo> default <year> --isolated
 ```
 
-In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them. IronPython 3 needs a separate clone attachment.
+Use `342` instead of `default` to test on IronPython 3.4.2. DevTools is disabled by default: set `disabled = false` in the `[pyRevitDevTools.extension]` section of the config that seeds the [isolated session](dev-guide.md#running-several-clones-at-the-same-time) before you start it.
+
+In Revit, use DevTools **Debug > Unit Tests > Run All Tests**, a specific library module, or Agent Tests. `Run All Tests` runs every `test_` module in `pyrevitlib/pyrevit/unittests` whatever its `TEST_LEVEL`, except the opt-in modules that have their own entry point: `test_revit_api_catalog` (**Revit API Catalog Tests**), `test_config_roundtrip` (**Config Module Tests**), `test_create_view_helpers` (**Create View Helpers Tests**), `test_dynamo_execution` (**Dynamo Module Tests**), `test_ribbon_control_ids` (**Ribbon Control Id Tests**), `test_reload_gc` (**Reload GC Tests**, it reloads the live session) and `test_forms_parity` (**Debug > Forms Tests**). Record required models/elements, engine capabilities and actual skips. The `skip_in_agent_run` decorator in `pyrevit.unittests.agent_run` skips a test or class while a `pyrevit agent run` is active, because that run has a headless output window and no command bundle; `test_output_window` and `test_script_module` use it for the parts that need them.
 
 `Run All Tests` writes the JUnit XML to `pyrevit-unit-tests.xml` and a summary to `pyrevit-unit-tests-summary.json`, both in the session's temp folder (often a GUID folder under `%TEMP%`; the `summary=` path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with `UNIT TESTS PASSED` or `UNIT TESTS FAILED tests=<n> failures=<n> errors=<n> unexpected=<n> skipped=<n> summary=<path>`; `unexpected` counts `@expectedFailure` tests that passed, and each one fails the run. The summary JSON holds `passed`, `tests`, `failures`, `errors`, `unexpected_successes`, `skipped`, `modules`, `failed_modules` and `finished_at`; read `finished_at` to confirm the file belongs to your run. Through `pyrevit agent run`, a passing run returns the summary as `result` and a failing one puts the counts and the summary path in the error message.
 
@@ -291,6 +294,30 @@ For local load/signing smoke checks, launch the intended Revit year and inspect 
 [`revit-integration.yml`](ci-cd.md#revit-integration-tests) signs `bin/` with a throwaway certificate, launches Revit 2022–2027 by default on a self-hosted runner, and fails if any session shows the unsigned add-in dialog. Its accepted year range excludes supported Revit 2021. It answers whether Revit loads the build cleanly; it does not run the Python unit tests.
 
 **Remaining coverage gaps:** assemblies outside the instrumented scope need dedicated tests; no general performance budget has been established. Suite READMEs should record fixture-specific gaps as they are found.
+
+### Forms manual checks
+
+The rollback-only acceptance suite (**Debug > Forms Tests > Test CPython Forms** and **Test IronPython Forms**) does not reach native dialogs, workshared models, a modeless window left open while you work in Revit, or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.
+
+| Check | How to reach it | A pass looks like |
+|---|---|---|
+| Acceptance suite on Revit 2024 (.NET Framework 4.8) | Open a 2024 project, run **Test CPython Forms** and **Test IronPython Forms** | Both report every case passed or skipped, none failed |
+| Acceptance suite on other Revit years | The same buttons on each supported year other than 2024 | The same |
+| Workshared model | Open a workshared project with its worksets, then run the acceptance buttons | The same, and no `Forms parity` sheet, revision, schedule or view template is left in the project |
+| `forms.alert` | The script below, which **Test CPython Forms Manual** does not cover | The native dialog opens over Revit, OK prints `True`, Cancel and Escape print `False` |
+| Modeless window | A CPython script (`#! python3`) that opens a window with `show()` instead of `show_dialog()` | Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler |
+| Clicks in a CPython dockable pane | `register_cpython_panel = true` under `[devtools_examples]` in the pyRevit config and a Revit restart, then **Open CPython Dockable Pane** and click its button | The counter increases on every click and the pane keeps working after a dock, undock and a view change |
+
+Run this in a CPython script to check the alert buttons. The pane row is off by default: without the config option the button shows a warning instead of opening the pane.
+
+```python
+#! python3
+from pyrevit import forms
+
+print(forms.alert("Alert check", ok=True, cancel=True))
+```
+
+Open **Debug > Forms Tests > Test CPython Forms Manual** for the picker, ownership and theme checks, and keep the known defects [#4154](https://github.com/pyrevitlabs/pyRevit/issues/4154) and [#4155](https://github.com/pyrevitlabs/pyRevit/issues/4155) in mind when an IronPython 3.4.2 run misbehaves.
 
 ### Dynamo execution check
 
@@ -398,7 +425,8 @@ prompt that confirms `session_start = auto`.
 Then they end their session, close the projects without saving, reactivate the document that was
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
-automatically is ended for them. The settings tests change the real pyRevit config and
+automatically is ended for them. They also refuse to start while [reckless mode](agents/approval.md#reckless-mode)
+is on, because the timeout tests loop until the host stops them. The settings tests change the real pyRevit config and
 put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
 Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
 an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip

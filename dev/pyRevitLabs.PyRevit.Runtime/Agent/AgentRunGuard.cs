@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Threading;
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
@@ -9,6 +10,7 @@ using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
@@ -26,6 +28,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// have errors, in every non-linked document, so a failure in a family or a new document
     /// fails the run with Revit's message instead of raising a dialog;</item>
     /// <item>closes Revit dialogs instead of letting them block the main thread;</item>
+    /// <item>handles and records exceptions that reach the main thread's WPF dispatcher unhandled,
+    /// such as one from a window's <c>Closed</c> handler, which would otherwise end the Revit
+    /// process;</item>
     /// <item>cancels synchronize, save, save-as, file-export, view-export and print operations while
     /// armed when Revit marks their event cancellable. A file export whose target lies inside the
     /// run's export folder is let through; see <see cref="AgentExportFolder"/>. It cancels
@@ -41,7 +46,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// A project or family the script opens from disk during the run counts as a document that
     /// was already open: changing it fails the run. It gets no group, so the script can still
     /// close it; its changes are discarded when it is closed without saving, by the script or by
-    /// the host when the run ends. Documents created during a run are also never saved while the
+    /// the host when the run ends. What changes in it while Revit opens it is only described; see
+    /// <see cref="AgentOtherDocument.ChangesOnOpen"/>.
+    /// Documents created during a run are also never saved while the
     /// guard is armed, so an unapproved run cannot persist them to disk.
     /// </remarks>
     internal sealed class AgentRunGuard : IDisposable {
@@ -64,6 +71,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private bool assimilationRequested;
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
+        private Dispatcher dispatcher;
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private readonly AgentExportFolder exportFolder;
 
         /// <param name="inSession">
@@ -94,6 +103,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public JArray Blocked => blocked;
 
         public List<string> CleanupFailures { get; } = new List<string>();
+
+        /// <summary>
+        /// Type and message of the exceptions the guard kept from going unhandled on the main thread
+        /// while armed, each listed once. One fails a modify or dry run, since the script didn't
+        /// see it and may have left work half done.
+        /// </summary>
+        public List<string> HandlerErrors { get; } = new List<string>();
 
         /// <summary>
         /// Titles of the documents attached to a central model whose rollback the host could not
@@ -215,6 +231,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             documentEventsArmed = true;
 
             dialogCapture = new AgentDialogCapture(uiApp);
+            dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.UnhandledException += OnUnhandledException;
 
             foreach (var other in openAtStart) {
                 if (other.IsLinked || IsWatchedDocument(other))
@@ -330,6 +348,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return new JArray(others.Where(other => !other.Changes.IsEmpty).Select(other => other.Describe()));
         }
 
+        /// <summary>
+        /// Explains each file that changed while Revit opened it. Call it after the host closed the
+        /// documents the run left open, because it says when one is still open.
+        /// </summary>
+        public IList<string> DescribeChangesOnOpen() {
+            return others.Where(other => !other.ChangesOnOpen.IsEmpty)
+                .Select(other => $"'{other.Title}' changed while Revit opened it: {other.ChangesOnOpen.DescribeWithTransactions()}. "
+                    + "This was before the script got the document, so it doesn't count as the script's change."
+                    + (other.Document.IsValidObject ? " The document is still open and has these changes." : string.Empty))
+                .ToList();
+        }
+
         public bool HasUnrevertedOtherDocumentChanges => others.Any(IsUnreverted);
 
         /// <summary>
@@ -371,6 +401,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 foreach (var other in others)
                     TryCleanup(other.Dispose);
                 TryCleanup(DisarmDialogCapture);
+                if (dispatcher != null) {
+                    dispatcher.UnhandledException -= OnUnhandledException;
+                    dispatcher = null;
+                }
                 if (documentEventsArmed) {
                     app.DocumentChanged -= OnDocumentChanged;
                     app.FailuresProcessing -= OnFailuresProcessing;
@@ -395,6 +429,16 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             catch (Exception ex) {
                 CleanupFailures.Add(ex.Message);
             }
+        }
+
+        private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e) {
+            if (e.Handled)
+                return;
+            e.Handled = true;
+            logger.Warn("An event handler failed during an agent run: {0}", e.Exception);
+            var message = e.Exception.GetType().Name + ": " + e.Exception.Message;
+            if (HandlerErrors.Count < MaxRecordedEntries && !HandlerErrors.Contains(message))
+                HandlerErrors.Add(message);
         }
 
         private void OnDocumentChanged(object sender, DocumentChangedEventArgs e) {
@@ -528,6 +572,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private void OnDocumentClosing(object sender, DocumentClosingEventArgs e) {
+            others.FirstOrDefault(other => AgentDocuments.IsSame(other.Document, e.Document))?.RememberTitle();
             if (WasOpenAtStart(e.Document))
                 Block(e, e.Document, "close");
         }
@@ -608,6 +653,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly bool modifiableAtStart;
         private bool openedFromDisk;
         private bool rolledBack;
+        private string lastTitle;
         private TransactionGroup group;
         private AgentRollbackMarker marker;
 
@@ -624,14 +670,35 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             Document = document;
             OpenedDuringRun = openedDuringRun;
             this.openedFromDisk = openedFromDisk;
-            Title = document.Title;
+            lastTitle = document.Title;
             modifiableAtStart = document.IsModifiable;
         }
 
         public Document Document { get; }
         public bool OpenedDuringRun { get; private set; }
-        public string Title { get; }
-        public AgentChangeSet Changes { get; } = new AgentChangeSet();
+
+        /// <summary>
+        /// The title of the document, or for a closed one the title <see cref="RememberTitle"/> kept.
+        /// </summary>
+        /// <remarks>
+        /// Read only when it is needed, because Revit renames a detached model after its
+        /// <c>DocumentOpened</c> event.
+        /// </remarks>
+        public string Title => Document.IsValidObject ? Document.Title : lastTitle;
+
+        public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
+
+        /// <summary>
+        /// What an updater or another add-in changed in a file from disk while Revit opened it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: holds only what was recorded before the guard's first <c>DocumentOpened</c>
+        /// handler for the document ran. The script gets the document after that, so its own
+        /// transactions are never in here; only an updater it registered before can add to them.
+        /// The guard subscribes when the run starts, so an add-in that subscribed when Revit
+        /// started is called before it.
+        /// </remarks>
+        public AgentChangeSet ChangesOnOpen { get; private set; } = new AgentChangeSet();
 
         /// <summary>Whether the agent session holds the document, so the run may keep its changes.</summary>
         public bool InSession { get; set; }
@@ -648,10 +715,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public bool ChangesReverted => rolledBack || (openedFromDisk && !Document.IsValidObject);
 
+        /// <summary>
+        /// Counts the document as opened from a file, and moves what changed in it until now to
+        /// <see cref="ChangesOnOpen"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: does nothing for a document that was open at the start or was marked before,
+        /// so another <c>DocumentOpened</c> can't excuse what the script changed in it.
+        /// </remarks>
         public void MarkOpenedFromDisk() {
+            if (!OpenedDuringRun)
+                return;
             openedFromDisk = true;
             OpenedDuringRun = false;
+            ChangesOnOpen = Changes;
+            Changes = new AgentChangeSet();
         }
+
+        /// <summary>
+        /// Keeps the title for the time after the document is closed.
+        /// </summary>
+        public void RememberTitle() => lastTitle = Title;
 
         /// <summary>
         /// Opens a group when the document can take one; a read-only document or one with a
@@ -750,6 +834,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public void Dispose() {
             try {
+                RememberTitle();
                 RollBack();
             }
             catch (Exception) {
@@ -880,6 +965,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["summary"] = DescribeInOneLine(null),
                 ["transactions"] = new JArray(transactions.Distinct()),
             };
+        }
+
+        /// <summary>
+        /// The counts and the names of the first transactions behind them, in one line.
+        /// </summary>
+        public string DescribeWithTransactions() {
+            var names = transactions.Where(name => !string.IsNullOrEmpty(name)).Distinct().ToList();
+            var summary = DescribeInOneLine(null);
+            return names.Count > 0 ? summary + " (" + ListNames(names) + ")" : summary;
         }
 
         private JObject CountByCategory(Document doc) {

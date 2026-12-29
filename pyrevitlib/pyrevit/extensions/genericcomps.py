@@ -134,6 +134,8 @@ class GenericUIComponent(GenericComponent):
 
             name, ext = op.splitext(dname)
             if ext != "" and inside_ext:
+                if ext.lower() == exts.CONTEXT_MENU_POSTFIX:
+                    name = name + exts.UNIQUE_ID_SEPARATOR + ext[1:].lower()
                 pieces.append(name)
             else:
                 continue

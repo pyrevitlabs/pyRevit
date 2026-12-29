@@ -64,6 +64,10 @@ class TemplateListItem(Reactive):
     def __str__(self):
         return self.name or str(self.item)
 
+    def ToString(self):
+        """Return the item name, which WPF reports to UI Automation."""
+        return safe_strtype(self.name or self.item)
+
     def __contains__(self, value):
         return value in self.name
 
