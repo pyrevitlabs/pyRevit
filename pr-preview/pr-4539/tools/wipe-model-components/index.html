@@ -11992,7 +11992,7 @@
 </tr>
 <tr>
 <td><strong>Remove All External Links</strong></td>
-<td>The Revit and CAD link types the saved model file lists, with their instances.</td>
+<td>The linked Revit models and CAD files, with their instances. CAD imports stay.</td>
 </tr>
 <tr>
 <td><strong>Remove All Rooms</strong></td>
@@ -12055,16 +12055,17 @@
 </tr>
 </tbody>
 </table>
+<p>The two materials options and <strong>Remove All Imported Line Patterns</strong> match by name, and templates in other languages name these things differently. Before one of them deletes anything, a list shows the matched names with every entry checked. Uncheck what you want to keep, then click <strong>Delete Checked</strong>. Closing the list skips the option.</p>
 <h2 id="the-report">The report</h2>
 <p>The output window lists every option you checked, under its name, with one of these results:</p>
 <ul>
 <li><strong>Removed <em>n</em> of <em>m</em> elements.</strong> Revit removed <em>n</em> of the <em>m</em> elements the option found.</li>
 <li><strong>Nothing to remove.</strong> The option found nothing.</li>
+<li><strong>Skipped, nothing was removed.</strong> You closed the list of matched names, or unchecked every entry.</li>
 <li><strong>Revit rolled this option back, nothing was removed.</strong> See <a href="#revit-warnings-and-errors">Revit warnings and errors</a>.</li>
 </ul>
 <p>When Revit refuses to delete some elements, a table <strong>Elements Revit could not remove</strong> follows, with one row per error message. Click the count in the <strong>Elements</strong> column to select those elements.</p>
 <p><img alt="Report in the output window" src="../../assets/tools/wipe-model-components/wipe-report.png" /></p>
-<p><strong>Remove All External Links</strong> needs a saved model, because it reads the links from the model file. In a model that was never saved, the report asks you to save the model and run the option again.</p>
 <p>If an option fails with an error, the report shows the error under that option, and the other options still run.</p>
 <h2 id="revit-warnings-and-errors">Revit warnings and errors</h2>
 <p>Each option runs in its own transaction, so Revit may show its warning or error dialog after an option, for example when a deleted reference plane hosts other elements. Click <strong>OK</strong> on a warning to keep the result. Click <strong>Cancel</strong> on an error to roll that one option back; the report then says that nothing was removed, and the next option runs.</p>

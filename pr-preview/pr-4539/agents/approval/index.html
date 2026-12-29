@@ -11765,7 +11765,7 @@
 
 
 <h1 id="approval-and-policy">Approval and policy</h1>
-<p>This page is for users who decide what agents may change. The <code>policy</code> setting in <a href="../configuration/">Configuration</a> chooses between <code>readonly</code>, <code>ask</code> and <code>auto</code>; under <code>ask</code> each modify run is kept or discarded in Revit.</p>
+<p>This page is for users who decide what agents may change. The <code>policy</code> setting in <a href="../configuration/">Configuration</a> chooses between <code>readonly</code>, <code>ask</code> and <code>auto</code>; under <code>ask</code> each modify run is kept or discarded in Revit, and Revit asks before an agent <a href="../tools/#creating-and-opening-documents">creates or opens a document</a>. Such a request asks you to confirm a looser policy first, as a modify run does.</p>
 <h2 id="while-a-modify-run-waits-for-approval">While a modify run waits for approval</h2>
 <div class="admonition tip">
 <p class="admonition-title">Long approvals</p>
@@ -11780,8 +11780,8 @@ environment variable, in milliseconds).</p>
 also stop earlier when Revit comes to the front. The prompt holds Revit's main thread, so other
 ExternalEvent add-ins such as Routes wait until it is answered, and other agent requests wait
 or get <code>revit_busy</code>. For unattended automation, set <code>policy = auto</code>.
-Revit asks you to confirm <code>auto</code> on the first modify run after each launch, and again
-after any switch from <code>ask</code> to <code>auto</code>, so answer that before leaving Revit unattended.
+Revit asks you to confirm <code>auto</code> on the first modify run, or request to create or open a
+document, after each launch, and again after any switch from <code>ask</code> to <code>auto</code>, so answer that before leaving Revit unattended.
 Unattended agents also need a session: start one before you leave, or set
 <code>[agent] session_start</code> to <code>auto</code> and answer its prompt when pyRevit loads.</p>
 </div>
