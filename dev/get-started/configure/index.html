@@ -12088,6 +12088,7 @@
 <p><img alt="General settings: Rocket Mode and Check updates at startup" src="../../assets/get-started/configure/settings-general.png" /></p>
 <h3 id="engines">Engines</h3>
 <p><strong>Active Engine</strong> is the IronPython engine pyRevit is attached with, and <strong>Active CPython Engine</strong> is the engine used by scripts that ask for CPython. Restart Revit after changing either one. <a href="../../runtime/engines/">Engines</a> lists the engines shipped with pyRevit.</p>
+<p>Settings locks <strong>Active Engine</strong> when saving can't change it. In a Revit started with <a href="../../cli/doctor-launch-update/#start-revit-on-a-clone-with-launch"><code>pyrevit launch</code></a>, the engine comes from that command. For an all-users install, an administrator sets it with <a href="../../cli/attach/"><code>pyrevit attach</code></a> and <code>--allusers</code>.</p>
 <p><img alt="Engines settings" src="../../assets/get-started/configure/settings-engines.png" /></p>
 <h3 id="development">Development</h3>
 <p><strong>Load Beta Tools</strong> loads the tools marked as beta.</p>
