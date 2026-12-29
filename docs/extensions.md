@@ -261,13 +261,13 @@ class UnnamedReferencePlanes(PreflightTestCase):
 
 Rule ids are not translated, so results stay comparable across locales. Report a `pass` finding when a rule finds nothing wrong: a run without findings has the status `not_reported`, so checks that don't report yet never read as clean.
 
-`pyrevit.preflight.run_preflight_check` returns the run as a `results.CheckResult`. When the environment variable `PYREVIT_PREFLIGHT_RESULTS_PATH` names a file, the result is also written there, in the format its extension selects:
+`pyrevit.preflight.run_preflight_check` returns the run as a `results.CheckResult`. When the environment variable `PYREVIT_PREFLIGHT_RESULTS_PATH` names a file, the result is also written there, in the format its extension selects. Set the variable before Revit starts; a value set during the session may not be seen.
 
 | Extension | Written as |
 |---|---|
 | `.json` | the result of this run, replacing the file |
 | `.jsonl` | one line per run, appended, to collect many runs or models in one file |
-| `.csv` | one row per finding and element, appended, with a header and a UTF-8 byte order mark for Excel when the file is new; text starting with `=`, `+`, `-`, `@` or a tab or line break gets a leading `'` so spreadsheets don't run it as a formula |
+| `.csv` | one row per finding and element, appended (a run without findings adds no row), with a header and a UTF-8 byte order mark for Excel when the file is new; text starting with `=`, `+`, `-`, `@` or a tab or line break gets a leading `'` so spreadsheets don't run it as a formula |
 
 Every result carries `schema_version`, the check name and stable `check_id` (`<extension>/<script>.<class>`), the document title and path, the UTC start time, the duration, the run status, a summary and the findings. A failure to write is logged and doesn't fail the check. Appending is not safe across processes, so give concurrent Revit sessions their own files.
 

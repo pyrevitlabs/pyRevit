@@ -12,9 +12,10 @@ import sys
 import tempfile
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+REPO_ROOT = str(Path(__file__).resolve().parents[4])
 PREFLIGHT_ROOT = os.path.join(REPO_ROOT, "pyrevitlib", "pyrevit", "preflight")
 TEST_ENVIRONMENT = "HostFree"
 TEST_LEVEL = "Unit"
@@ -122,6 +123,10 @@ class ElementIdValueTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     results.element_id_value(text)
 
+    def test_float_is_rejected(self):
+        with self.assertRaises(TypeError):
+            results.element_id_value(3.7)
+
     def test_unreadable_object_is_rejected(self):
         with self.assertRaises(TypeError):
             results.element_id_value(object())
@@ -143,6 +148,12 @@ class FindingTests(unittest.TestCase):
             "r", "m", element_ids=[3, FakeElementId(value=1), 3, FakeElement(1), 2]
         )
         self.assertEqual(finding.element_ids, [3, 1, 2])
+
+    def test_invalid_element_id_is_left_out(self):
+        finding = results.Finding(
+            "r", "m", element_ids=[-1, FakeElementId(value=-1), -2000011]
+        )
+        self.assertEqual(finding.element_ids, [-2000011])
 
     def test_to_dict(self):
         finding = results.Finding(
@@ -273,6 +284,27 @@ class CheckResultTests(unittest.TestCase):
         self.assertTrue(all(ord(char) < 128 for char in text))
         self.assertEqual(json.loads(text), result.to_dict())
 
+    def test_json_escapes_characters_outside_the_basic_plane_as_pairs(self):
+        result = _result(results.Finding("r", "\U0001f3d7 site"))
+        text = result.to_json()
+        self.assertIn("\\ud83c\\udfd7 site", text)
+        self.assertEqual(json.loads(text), result.to_dict())
+
+    def test_latin_1_text_does_not_reach_the_ironpython_27_ascii_encoder(self):
+        dumps = json.dumps
+
+        def dumps_like_ironpython_27(value, **kwargs):
+            if kwargs.get("ensure_ascii", True):
+                raise UnicodeDecodeError("utf-8", b"\xe4", 0, 1, "invalid data")
+            return dumps(value, **kwargs)
+
+        with patch.object(results.json, "dumps", dumps_like_ironpython_27):
+            finding = results.Finding("r", "T\xfcr", data={"name": "\xe4"})
+            text = _result(finding, document_title="M\xfcller").to_json()
+        self.assertTrue(all(ord(char) < 128 for char in text))
+        self.assertEqual(json.loads(text)["document"]["title"], "M\xfcller")
+        self.assertEqual(json.loads(text)["findings"][0]["data"], {"name": "\xe4"})
+
     def test_csv_rows_one_per_element_and_one_without_elements(self):
         result = _result(
             results.Finding("a", "two", element_ids=[1, 2]),
@@ -334,13 +366,13 @@ class WriteTests(unittest.TestCase):
 
     def test_csv_text_cannot_become_a_formula(self):
         path = self._path("results.csv")
-        finding = results.Finding("r", "+SUM(A1:A9)", element_ids=[-1, 7])
+        finding = results.Finding("r", "+SUM(A1:A9)", element_ids=[-2000011, 7])
         results.write(_result(finding, document_title="=1+1"), path)
         with io.open(path, encoding="utf-8-sig", newline="") as results_file:
             rows = list(csv.reader(results_file))
         self.assertEqual(rows[1][1], "'=1+1")
         self.assertEqual(rows[1][9], "'+SUM(A1:A9)")
-        self.assertEqual([row[10] for row in rows[1:]], ["-1", "7"])
+        self.assertEqual([row[10] for row in rows[1:]], ["-2000011", "7"])
 
     def test_csv_formula_prefixes_are_neutralized(self):
         for text in ("=A1", "+A1", "-A1", "@A1", "\tA1", "\rA1", "\n=1+1"):
@@ -389,14 +421,14 @@ class PreflightTestCaseReportTests(unittest.TestCase):
         check = self.case.PreflightTestCase()
         first = check.report("a", "first", element_ids=[FakeElementId(value=1)])
         check.report("b", "second", status=results.STATUS_PASS)
-        self.assertEqual([f.rule for f in check.findings], ["a", "b"])
-        self.assertIs(check.findings[0], first)
+        self.assertEqual([f.rule for f in check.reported_findings], ["a", "b"])
+        self.assertIs(check.reported_findings[0], first)
         self.assertEqual(first.element_ids, [1])
 
     def test_findings_belong_to_one_instance(self):
         first, second = self.case.PreflightTestCase(), self.case.PreflightTestCase()
         first.report("a", "m")
-        self.assertEqual(second.findings, [])
+        self.assertEqual(second.reported_findings, [])
 
     def test_subclass_with_own_init_can_report(self):
         class LegacyCheck(self.case.PreflightTestCase):
@@ -405,7 +437,7 @@ class PreflightTestCaseReportTests(unittest.TestCase):
 
         check = LegacyCheck()
         check.report("a", "m")
-        self.assertEqual(len(check.findings), 1)
+        self.assertEqual(len(check.reported_findings), 1)
 
     def test_invalid_report_raises(self):
         with self.assertRaises(ValueError):
@@ -472,6 +504,19 @@ class RunPreflightCheckTests(unittest.TestCase):
             self._check(SilentCheck), FakeDocument(), MagicMock()
         )
         self.assertEqual(result.status, results.STATUS_NOT_REPORTED)
+
+    def test_check_with_its_own_findings_attribute_still_runs(self):
+        class OlderCheck(self.case.PreflightTestCase):
+            def setUp(self, doc, output):
+                self.findings = ["its own bookkeeping"]
+
+            def startTest(self, doc, output):
+                self.report("a", "m")
+
+        result = self.preflight.run_preflight_check(
+            self._check(OlderCheck), FakeDocument(), MagicMock()
+        )
+        self.assertEqual([f.rule for f in result.findings], ["a"])
 
     def test_writes_the_result_when_the_environment_variable_is_set(self):
         path = os.path.join(self.folder, "out", "results.json")

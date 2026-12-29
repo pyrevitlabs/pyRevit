@@ -15,6 +15,7 @@ import copy
 import io
 import json
 import os
+import re
 import time
 
 SCHEMA_VERSION = 1
@@ -46,6 +47,10 @@ CSV_COLUMNS = (
     "element_id",
 )
 
+_INVALID_ELEMENT_ID = -1
+
+_NON_ASCII_CHAR = re.compile(r"[^\x00-\x7f]")
+
 _CSV_SPECIAL_CHARS = (",", '"', "\r", "\n")
 
 _CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
@@ -62,6 +67,33 @@ def _to_text(value):
         return unicode(value)  # noqa: F821  (IronPython 2 / Python 2)
     except NameError:
         return str(value)
+
+
+def _escape_non_ascii_char(match):
+    code = ord(match.group(0))
+    if code <= 0xFFFF:
+        return "\\u%04x" % code
+    code -= 0x10000
+    return "\\u%04x\\u%04x" % (0xD800 + (code >> 10), 0xDC00 + (code & 0x3FF))
+
+
+def _dump_json(value, indent=None):
+    """Serializes to ASCII-only JSON on every engine.
+
+    Important:
+        Keep ``ensure_ascii=False``. The ASCII encoder of IronPython 2.7 takes
+        text with characters from U+0080 to U+00FF for UTF-8 bytes and raises
+        ``UnicodeDecodeError``, so the escaping is done here instead.
+    """
+    text = json.dumps(
+        value,
+        indent=indent,
+        separators=(",", ": ") if indent else (",", ":"),
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+    return _NON_ASCII_CHAR.sub(_escape_non_ascii_char, _to_text(text))
 
 
 def _utc_timestamp(epoch_seconds):
@@ -93,10 +125,10 @@ def element_id_value(element_id):
         int: the id value.
 
     Raises:
-        TypeError: when no id can be read, or when given a boolean.
+        TypeError: when no id can be read, or when given a boolean or a float.
     """
-    if isinstance(element_id, bool):
-        raise TypeError("A boolean is not an element id.")
+    if isinstance(element_id, (bool, float)):
+        raise TypeError("Not an element id: %r." % (element_id,))
     if isinstance(element_id, _TEXT_TYPES):
         raise TypeError("Text is not an element id: %r." % (element_id,))
     if isinstance(element_id, int):
@@ -122,7 +154,7 @@ def _element_id_values(element_ids):
     seen = set()
     for element_id in element_ids or ():
         value = element_id_value(element_id)
-        if value not in seen:
+        if value != _INVALID_ELEMENT_ID and value not in seen:
             seen.add(value)
             values.append(value)
     return values
@@ -134,9 +166,10 @@ class Finding(object):
     Invariant:
         ``rule`` and ``message`` are non-blank text, ``status`` is one of
         ``FINDING_STATUSES``, ``severity`` one of ``SEVERITIES``, ``element_ids``
-        holds unique integers in reporting order, and ``data`` is JSON
-        serializable. Invalid values raise when the finding is created, so a
-        broken check fails while it runs rather than when results are written.
+        holds unique integers in reporting order, without Revit's invalid id
+        ``-1``, and ``data`` is JSON serializable. Invalid values raise when the
+        finding is created, so a broken check fails while it runs rather than
+        when results are written.
 
     Args:
         rule (str): stable id of the rule, such as ``"schedules.not-on-sheet"``.
@@ -177,7 +210,7 @@ class Finding(object):
             if not isinstance(data, dict):
                 raise ValueError("Preflight finding data must be a dict.")
             try:
-                json.dumps(data, sort_keys=True, allow_nan=False)
+                _dump_json(data)
             except (TypeError, ValueError) as serialize_error:
                 raise ValueError(
                     "Preflight finding data is not JSON serializable: %s"
@@ -325,17 +358,7 @@ class CheckResult(object):
         Returns:
             str: JSON text.
         """
-        separators = (",", ": ") if indent else (",", ":")
-        return _to_text(
-            json.dumps(
-                self.to_dict(),
-                indent=indent,
-                separators=separators,
-                sort_keys=True,
-                ensure_ascii=True,
-                allow_nan=False,
-            )
-        )
+        return _dump_json(self.to_dict(), indent=indent)
 
     def csv_rows(self):
         """The result as rows matching ``CSV_COLUMNS``.

@@ -29,7 +29,7 @@ class PreflightTestCase(object):
         pass
 
     @property
-    def findings(self):
+    def reported_findings(self):
         """list[results.Finding]: findings reported so far, in reporting order."""
         findings = self.__dict__.get("_preflight_findings")
         if findings is None:
@@ -77,5 +77,5 @@ class PreflightTestCase(object):
             element_ids=element_ids,
             data=data,
         )
-        self.findings.append(finding)
+        self.reported_findings.append(finding)
         return finding

@@ -193,7 +193,7 @@ def run_preflight_check(check, doc, output):
     check_case.startTest(doc=doc, output=output)
     check_case.tearDown(doc=doc, output=output)
     check_case.doCleanups(doc=doc, output=output)
-    result.finish(getattr(check_case, "findings", ()))
+    result.finish(check_case.reported_findings)
     _write_result(result)
     return result
 
