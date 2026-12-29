@@ -382,7 +382,7 @@
             "builtin": "False",
             "type": "extension",
             "name": "ModelChecker",
-            "description": "Checks one or more Revit models (blank model, sheets, purgeable elements, groups, unused view templates and filters, 3D views, links, warnings) without saving them, and exports the results to Excel.",
+            "description": "Checks one or more Revit models without saving them: warnings, purgeable elements, links, levels, grids, coordinates, rooms, worksets and more. Compares levels, grids and coordinates with a reference (URS) model, and exports the results to Excel, CSV, HTML, text or JSON. Requires Revit 2024 or newer.",
             "author": "Shardul Deshpande",
             "author_profile": "https://github.com/sharduldeshpande27-rgb",
             "url": "https://github.com/sharduldeshpande27-rgb/Revit-Model-Checker.git",
