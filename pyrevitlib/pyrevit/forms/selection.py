@@ -17,7 +17,6 @@ from pyrevit import framework
 from pyrevit import revit
 from pyrevit.compat import get_elementid_value_func
 from pyrevit.coreutils import applocales
-from pyrevit.coreutils import colors
 from pyrevit.forms import utils
 import os
 import re
@@ -736,6 +735,8 @@ def select_swatch(title="Select Color Swatch", button_name="Select"):
         <RGB #CD8800>
         ```
     """
+    from pyrevit.coreutils import colors
+
     itemplate = utils.load_ctrl_template(
         os.path.join(XAML_FILES_DIR, "SwatchContainerStyle.xaml")
     )

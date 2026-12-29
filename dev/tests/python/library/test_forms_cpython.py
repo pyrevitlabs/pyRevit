@@ -1208,7 +1208,7 @@ class FormsExportsTests(unittest.TestCase):
     """Keep accidental legacy exports compatible as well as the intended API."""
 
     def test_ironpython_public_names_match_the_pre_extraction_surface(self):
-        """IronPython star-exports exactly the pre-split names."""
+        """IronPython star-exports exactly the names pinned in the fixture."""
         fixture = Path(__file__).parent / "fixtures" / "forms_ironpython_exports.json"
         pre_split = json.loads(fixture.read_text(encoding="utf-8"))
         common = _literal_list(FORMS / "_common.py", "__all__")
