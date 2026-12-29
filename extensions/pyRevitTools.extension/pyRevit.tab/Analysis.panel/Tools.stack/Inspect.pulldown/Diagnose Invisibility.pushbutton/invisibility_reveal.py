@@ -559,10 +559,10 @@ class _ViewServer(dc3dserver.Server):
         super(_ViewServer, self).RenderScene(view, display_style)
         if (
             display_style == DB.DisplayStyle.Shading
-            and self._line_buffer is not None
             and not dc3d.DrawContext.IsTransparentPass()
         ):
-            self._line_buffer.flush()
+            for line_buffer in self._line_buffers or []:
+                line_buffer.flush()
 
 
 def _corner_key(corners):

@@ -1,10 +1,12 @@
 """Regression for PB-326: the reveal overlay is not drowned by filled boxes."""
 
 import ast
+import importlib.util
 from collections import namedtuple
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 import pytest
 
@@ -100,6 +102,28 @@ def _load(max_solid_elements=150, max_triangles=80000):
     return namespace
 
 
+def _dc3dserver_stubs():
+    path = Path(__file__).with_name("test_dc3dserver_colors.py")
+    spec = importlib.util.spec_from_file_location("dc3dserver_stubs", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _view_server_class(dc3dserver, display_styles):
+    tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+    tree.body = [
+        node for node in tree.body if getattr(node, "name", None) == "_ViewServer"
+    ]
+    namespace = {
+        "DB": SimpleNamespace(DisplayStyle=display_styles),
+        "dc3d": dc3dserver.dc3d,
+        "dc3dserver": dc3dserver,
+    }
+    exec(compile(tree, str(SCRIPT), "exec"), namespace)
+    return namespace["_ViewServer"]
+
+
 def _candidate(category_name):
     namespace = _load()
     namespace["DB"].BuiltInCategory = SimpleNamespace(
@@ -167,6 +191,26 @@ class RevealMeshTests(unittest.TestCase):
     def test_cameras_are_not_candidates(self):
         self.assertIsNone(_candidate("OST_Cameras"))
         self.assertIsNotNone(_candidate("OST_Walls"))
+
+
+@pytest.mark.regression
+class RevealViewServerTests(unittest.TestCase):
+    def test_shaded_views_draw_the_edges_once(self):
+        stubs = _dc3dserver_stubs()
+        dc3dserver = stubs.load_dc3dserver()
+        server_class = _view_server_class(dc3dserver, stubs.STYLES)
+        color = stubs.ColorWithTransparency(*stubs.RED + (0,))
+        outline = dc3dserver.Mesh([dc3dserver.Edge("a", "b", color)], [])
+
+        for style in (stubs.STYLES.Shading, stubs.STYLES.ShadingWithEdges):
+            server = server_class.__new__(server_class)
+            server.meshes = [outline]
+            with mock.patch.object(
+                dc3dserver.dc3d.DrawContext, "FlushBuffer"
+            ) as flush_buffer:
+                server.RenderScene(None, style)
+
+            self.assertEqual(1, flush_buffer.call_count, style)
 
 
 if __name__ == "__main__":
