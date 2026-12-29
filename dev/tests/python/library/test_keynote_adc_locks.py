@@ -20,7 +20,14 @@ SCRIPT_PATH = (
     / "extensions/pyRevitTools.extension/pyRevit.tab"
     / "Drawing Set.panel/Keynotes.pushbutton/script.py"
 )
-METHODS = ("_bind_silent", "_release_adc_locks", "_release_unused_adc_locks")
+METHODS = (
+    "__init__",
+    "_bind_silent",
+    "_check_adc_lock",
+    "_release_adc_locks",
+    "_release_unused_adc_locks",
+    "_resolve_adc_keynote",
+)
 
 
 class _KeynoteSetupError(Exception):
@@ -40,7 +47,11 @@ def _load_window_class():
     tree.body = [window]
     namespace = {
         "KeynoteSetupError": _KeynoteSetupError,
+        "RevitActionHandler": Mock(),
         "adc": Mock(),
+        "adc_lock_message": "locked by {}".format,
+        "forms": Mock(),
+        "revit": Mock(),
         "logger": Mock(),
         "op": ntpath,
     }
@@ -56,7 +67,8 @@ class KeynoteAdcLockTests(unittest.TestCase):
         """Create a window that already holds one connected project's lock."""
         self.namespace = _load_window_class()
         self.adc = self.namespace["adc"]
-        self.window = self.namespace["KeynoteManagerWindow"]()
+        window_class = self.namespace["KeynoteManagerWindow"]
+        self.window = window_class.__new__(window_class)
         self.window._files = {"open.txt": {"conn": Mock(), "ext": "cloud://open"}}
         self.window._adc_locks = {"cloud://open": "open.txt"}
 
@@ -97,6 +109,37 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self.window._adc_locks = {"cloud://open": "c:/dc/open.txt"}
         self.window._release_unused_adc_locks()
         self.adc.unlock_file.assert_not_called()
+
+    def _fail_while_loading(self, error):
+        window_class = self.namespace["KeynoteManagerWindow"]
+        window_class.Title = "Keynotes"
+        window_class._apply_theme_brushes = Mock()
+        window_class._determine_kfile = lambda window: window._adc_locks.update(
+            {"cloud://new": "new.txt"}
+        )
+        window_class._load_window = Mock(side_effect=error)
+        with self.assertRaises(type(error)):
+            window_class("window.xaml")
+
+    def test_window_that_fails_to_load_releases_its_lock(self):
+        """No window means nothing would release the lock later."""
+        for error in (RuntimeError("boom"), SystemExit(1)):
+            self.adc.unlock_file.reset_mock()
+            self._fail_while_loading(error)
+            self.adc.unlock_file.assert_called_once_with("cloud://new")
+
+    def test_lock_taken_by_another_user_meanwhile_stops_the_open(self):
+        """The status is read again after locking."""
+        self.adc.is_locked.side_effect = [(False, None), (True, "colleague")]
+        with self.assertRaisesRegex(_KeynoteSetupError, "colleague"):
+            self.window._resolve_adc_keynote("cloud://new")
+
+    def test_failed_sync_still_locks(self):
+        """Syncing and locking fail independently."""
+        self.adc.is_locked.return_value = (False, None)
+        self.adc.sync_file.side_effect = RuntimeError("offline")
+        self.window._resolve_adc_keynote("cloud://new")
+        self.adc.lock_file.assert_called_once_with("cloud://new")
 
 
 if __name__ == "__main__":

@@ -1485,10 +1485,13 @@ class KeynoteManagerWindow(forms.WPFWindow):
         # bind comes from a view switch and must stay silent (_bind_silent).
         self._determine_kfile()
         try:
-            self._connect_kfile()
-        except Exception:
+            self._load_window(reset_config)
+        except (Exception, SystemExit):
             self._release_adc_locks()
             raise
+
+    def _load_window(self, reset_config):
+        self._connect_kfile()
 
         self._cache = []
         self._cache_filtered = False
@@ -2873,7 +2876,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
         Takes the ADC lock and does NOT release it on a project switch: the
         panel follows the active document, so dropping and retaking the
         lock each time would hand it to a colleague mid-edit.  The lock is
-        released when its file fails to connect, or in window_closing.
+        released when its file fails to connect, when the window fails to
+        load, or in window_closing.
         """
         try:
             local_kfile = adc.get_local_path(kfile_ext)
@@ -2883,20 +2887,19 @@ class KeynoteManagerWindow(forms.WPFWindow):
                     "Cannot resolve local path via {}.".format(adc.ADC_NAME)
                 )
 
-            try:
-                locked, owner = adc.is_locked(kfile_ext)
-                if locked:
-                    raise KeynoteSetupError(adc_lock_message(owner))
-            except KeynoteSetupError:
-                raise
-            except Exception:
-                pass
+            self._check_adc_lock(kfile_ext)
 
             try:
                 adc.sync_file(kfile_ext)
+            except Exception as ex:
+                logger.debug("could not sync {} | {}".format(kfile_ext, ex))
+
+            try:
                 adc.lock_file(kfile_ext)
-            except Exception:
-                pass
+            except Exception as ex:
+                logger.debug("could not lock {} | {}".format(kfile_ext, ex))
+
+            self._check_adc_lock(kfile_ext)
 
             return local_kfile
 
@@ -2904,6 +2907,19 @@ class KeynoteManagerWindow(forms.WPFWindow):
             raise
         except Exception as adcex:
             raise KeynoteSetupError("ADC communication failed.\n{}".format(adcex))
+
+    def _check_adc_lock(self, kfile_ext):
+        """Raise KeynoteSetupError if another user holds the file's ADC lock.
+
+        A status that cannot be read does not block the keynote file.
+        """
+        try:
+            locked, owner = adc.is_locked(kfile_ext)
+        except Exception as ex:
+            logger.debug("could not read lock of {} | {}".format(kfile_ext, ex))
+            return
+        if locked:
+            raise KeynoteSetupError(adc_lock_message(owner))
 
     def _release_adc_locks(self, keep=()):
         """Unlock every recorded ADC file whose local file is not in `keep`.

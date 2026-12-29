@@ -172,6 +172,36 @@ class AdcCustomWorkspaceTests(unittest.TestCase):
             adc["_drive_path_to_local_path"](drive, "autodesk docs://Org/keynotes.txt"),
         )
 
+    def test_variables_in_the_setting_are_expanded(self):
+        """Autodesk's admin guide recommends %userprofile% in the value."""
+        expected = self._keynote_file()
+        with patch.dict(os.environ, {"ADC_TEST_ROOT": self.temp.name}):
+            self.assertEqual(expected, self._resolve({"HKCU": "%ADC_TEST_ROOT%"}))
+
+    def _resolve_with_legacy_drive(self, workspace):
+        adc, service = _load_adc(registry={"HKCU": self.temp.name})
+        drive = SimpleNamespace(Name="Autodesk Docs", WorkspaceLocation=workspace)
+        service.return_value.GetDrives.return_value = [drive]
+        return adc["get_local_path"]("Autodesk Docs://Org/Project/keynotes.txt")
+
+    def test_api_path_that_exists_wins_over_the_folder_search(self):
+        """The API names the file it manages."""
+        self._keynote_file()
+        expected = self._keynote_file("api")
+        workspace = str(Path(self.temp.name, "api"))
+        self.assertEqual(expected, self._resolve_with_legacy_drive(workspace))
+
+    def test_missing_api_path_falls_back_to_the_folder_search(self):
+        """A path without a file must not hide the file on disk."""
+        expected = self._keynote_file()
+        workspace = str(Path(self.temp.name, "gone"))
+        self.assertEqual(expected, self._resolve_with_legacy_drive(workspace))
+
+    def test_missing_api_path_without_a_local_copy_finds_nothing(self):
+        """Callers never get a path to a file that is not there."""
+        workspace = str(Path(self.temp.name, "gone"))
+        self.assertIsNone(self._resolve_with_legacy_drive(workspace))
+
     def test_without_a_setting_nothing_is_found(self):
         """An unregistered folder is not searched."""
         self._keynote_file()

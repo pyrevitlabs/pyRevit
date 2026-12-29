@@ -439,7 +439,8 @@ def _adc_process_running():
 def _configured_workspace_roots():
     """Return the custom workspace folders set in the registry.
 
-    The current user's setting comes before the machine-wide one.
+    The current user's setting comes before the machine-wide one. Variables
+    such as %userprofile% are expanded.
     """
     roots = []
     for hive in (wr.HKEY_CURRENT_USER, wr.HKEY_LOCAL_MACHINE):
@@ -452,7 +453,7 @@ def _configured_workspace_roots():
         except EnvironmentError:
             continue
         if isinstance(location, (str, type(""))) and location:
-            roots.append(op.normpath(location))
+            roots.append(op.normpath(op.expandvars(location)))
     return roots
 
 
@@ -624,13 +625,22 @@ def get_drive_paths():
 
 
 def get_local_path(path):
-    """Convert ADC cloud drive path to local path."""
+    """Convert ADC cloud drive path to local path.
+
+    Falls back to searching the workspace folders when the API cannot name an
+    existing path.
+
+    Returns:
+        (str): an existing local path, or None.
+    """
     # Try Public API first (v2027+)
     if API_PUBLIC:
         try:
             sub, schema = _pub_drive_from_path(path)
             if sub:
-                return _pub_drive_path_to_local(sub, schema, path)
+                local_path = _pub_drive_path_to_local(sub, schema, path)
+                if op.exists(local_path):
+                    return local_path
         except Exception as ex:
             pass
     # Try Legacy API
@@ -639,7 +649,9 @@ def get_local_path(path):
             adc = _get_adc()
             drv_info = _get_drive_from_path(adc, path)
             if drv_info:
-                return _drive_path_to_local_path(drv_info, path)
+                local_path = _drive_path_to_local_path(drv_info, path)
+                if op.exists(local_path):
+                    return local_path
         except Exception as ex:
             pass
     # Filesystem fallback
