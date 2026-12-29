@@ -12436,7 +12436,7 @@
 </tr>
 <tr>
 <td><code>pyRevit Revit integration tests</code> run of the candidate commit</td>
-<td>Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears</td>
+<td>Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears. Start the run with <code>workflow_dispatch</code> on the branch whose head is that commit (<code>develop</code>, <code>master</code>, <code>release/**</code> or <code>hotfix/*</code>; create a temporary branch at the commit when the head has moved on), and check that the run's SHA is the candidate's</td>
 </tr>
 <tr>
 <td><code>mkdocs build --strict</code></td>
