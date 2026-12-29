@@ -334,7 +334,7 @@ def _drive_path_to_local_path(drv_info, path):
 def _ensure_local_path(adc, path):
     drv_info = _get_drive_from_path(adc, path)
     if drv_info:
-        return _drive_path_to_local_path(drv_info, path)
+        return get_local_path(path) or path
     elif not _get_drive_from_local_path(adc, path):
         raise PyRevitException("Path is not inside any ADC drive")
     return path

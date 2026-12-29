@@ -178,10 +178,14 @@ class AdcCustomWorkspaceTests(unittest.TestCase):
         with patch.dict(os.environ, {"ADC_TEST_ROOT": self.temp.name}):
             self.assertEqual(expected, self._resolve({"HKCU": "%ADC_TEST_ROOT%"}))
 
-    def _resolve_with_legacy_drive(self, workspace):
+    def _load_with_legacy_drive(self, workspace):
         adc, service = _load_adc(registry={"HKCU": self.temp.name})
         drive = SimpleNamespace(Name="Autodesk Docs", WorkspaceLocation=workspace)
         service.return_value.GetDrives.return_value = [drive]
+        return adc, service.return_value
+
+    def _resolve_with_legacy_drive(self, workspace):
+        adc, _ = self._load_with_legacy_drive(workspace)
         return adc["get_local_path"]("Autodesk Docs://Org/Project/keynotes.txt")
 
     def test_api_path_that_exists_wins_over_the_folder_search(self):
@@ -201,6 +205,15 @@ class AdcCustomWorkspaceTests(unittest.TestCase):
         """Callers never get a path to a file that is not there."""
         workspace = str(Path(self.temp.name, "gone"))
         self.assertIsNone(self._resolve_with_legacy_drive(workspace))
+
+    def test_lock_targets_the_file_the_folder_search_found(self):
+        """The file that is opened is the file that gets locked."""
+        expected = self._keynote_file()
+        workspace = str(Path(self.temp.name, "gone"))
+        adc, service = self._load_with_legacy_drive(workspace)
+        adc["lock_file"]("Autodesk Docs://Org/Project/keynotes.txt")
+        service.GetItemsByWorkspacePaths.assert_called_once_with([expected])
+        service.LockFile.assert_called_once()
 
     def test_without_a_setting_nothing_is_found(self):
         """An unregistered folder is not searched."""
