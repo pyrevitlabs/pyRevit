@@ -546,8 +546,35 @@ namespace pyRevitCLI {
             }
 
             else if (all("agent") && !all("configs")) {
-                if (IsHelpMode)
-                    PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.Agent);
+                if (all("skills")) {
+                    var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
+                    var skillPath = TryGetValue("--path");
+                    var skillScope = PyRevitAgentSkillInstaller.ResolveScope(TryGetValue("--scope"), skillPath);
+                    switch (PyRevitCLIAgentCmds.SkillsVerb(IsHelpMode, all("install"), all("status"), all("uninstall"))) {
+                        case "install":
+                            PyRevitCLIAgentCmds.InstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue, arguments["--prefix"].IsTrue);
+                            break;
+                        case "status":
+                            PyRevitCLIAgentCmds.PrintSkillsStatus(skillScope, skillTargets, skillPath, arguments["--json"].IsTrue);
+                            break;
+                        case "uninstall":
+                            PyRevitCLIAgentCmds.UninstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue);
+                            break;
+                        default:
+                            PyRevitCLIAppHelps.PrintHelp(PyRevitCLICommandType.AgentSkills);
+                            break;
+                    }
+                }
+
+                else if (IsHelpMode)
+                    PyRevitCLIAppHelps.PrintHelp(all("setup") ? PyRevitCLICommandType.AgentSetup : PyRevitCLICommandType.Agent);
+
+                else if (all("setup"))
+                    PyRevitCLIAgentCmds.SetupAgent(
+                        client: TryGetValue("--client"),
+                        force: arguments["--force"].IsTrue,
+                        json: arguments["--json"].IsTrue
+                        );
 
                 else if (all("session"))
                     PyRevitCLIAgentCmds.ControlSession(
@@ -558,18 +585,6 @@ namespace pyRevitCLI {
                         reason: TryGetValue("--reason"),
                         revitSelector: TryGetValue("--revit")
                         );
-
-                else if (all("skills")) {
-                    var skillTargets = TryGetValue("--target") ?? PyRevitAgentSkillInstaller.DefaultTarget;
-                    var skillScope = TryGetValue("--scope") ?? PyRevitAgentSkillInstaller.DefaultScope;
-                    var skillPath = TryGetValue("--path");
-                    if (all("install"))
-                        PyRevitCLIAgentCmds.InstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue, arguments["--prefix"].IsTrue);
-                    else if (all("status"))
-                        PyRevitCLIAgentCmds.PrintSkillsStatus(skillScope, skillTargets, skillPath, arguments["--json"].IsTrue);
-                    else if (all("uninstall"))
-                        PyRevitCLIAgentCmds.UninstallSkills(skillScope, skillTargets, skillPath, arguments["--force"].IsTrue);
-                }
 
                 else if (all("status"))
                     PyRevitCLIAgentCmds.PrintStatus(json: arguments["--json"].IsTrue);
@@ -595,6 +610,29 @@ namespace pyRevitCLI {
                         includeParameters: arguments["--no-parameters"].IsFalse,
                         revitSelector: TryGetValue("--revit"),
                         document: TryGetValue("--document"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-project"))
+                    PyRevitCLIAgentCmds.CreateProject(
+                        projectPath: TryGetValue("<project_path>"),
+                        template: TryGetValue("--template"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-family"))
+                    PyRevitCLIAgentCmds.CreateFamily(
+                        familyPath: TryGetValue("<family_path>"),
+                        template: TryGetValue("<family_template>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("open"))
+                    PyRevitCLIAgentCmds.OpenDocument(
+                        documentPath: TryGetValue("<document_path>"),
+                        revitSelector: TryGetValue("--revit"),
                         title: TryGetValue("--title")
                         );
 
@@ -654,6 +692,7 @@ namespace pyRevitCLI {
                         : (arguments["codex"].IsTrue || arguments["chatgpt"].IsTrue) ? McpClientKind.Codex
                         : arguments["cursor"].IsTrue ? McpClientKind.Cursor
                         : arguments["opencode"].IsTrue ? McpClientKind.OpenCode
+                        : arguments["copilot"].IsTrue ? McpClientKind.Copilot
                         : McpClientKind.VSCode;
                     if (all("install"))
                         PyRevitCLIAgentCmds.InstallMcp(client, project: arguments["--project"].IsTrue);
@@ -728,14 +767,16 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.BIM360Cache
+                        cachetype: TargetCacheType.BIM360Cache,
+                        force: arguments["--force"].IsTrue
                         );
 
                 else if (all("clear"))
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.PyRevitCache
+                        cachetype: TargetCacheType.PyRevitCache,
+                        force: arguments["--force"].IsTrue
                         );
             }
 

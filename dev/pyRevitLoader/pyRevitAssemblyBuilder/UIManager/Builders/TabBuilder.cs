@@ -16,7 +16,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
     /// </summary>
     public class TabBuilder : ITabBuilder
     {
-        private static readonly ConcurrentDictionary<string, string> AppliedTitles =
+        internal static readonly ConcurrentDictionary<string, string> AppliedTitles =
             new ConcurrentDictionary<string, string>();
 
         private readonly ILogger _logger;
@@ -150,7 +150,7 @@ namespace pyRevitAssemblyBuilder.UIManager.Builders
             icons?.FirstOrDefault(i =>
                 i.IsValid && !string.Equals(i.Extension, ".svg", StringComparison.OrdinalIgnoreCase))?.FilePath;
 
-        private static bool ShouldApplyTitle(RibbonTab tab, string tabName, string tabTitle)
+        internal static bool ShouldApplyTitle(RibbonTab tab, string tabName, string tabTitle)
         {
             if (string.IsNullOrEmpty(tabTitle) || tab.Title == tabTitle)
                 return false;

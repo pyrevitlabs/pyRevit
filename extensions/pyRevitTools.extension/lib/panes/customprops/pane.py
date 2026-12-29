@@ -19,6 +19,7 @@ from pyrevit.userconfig import user_config
 from pyrevit.compat import get_elementid_value_func, get_elementid_from_value_func
 from pyrevit.coreutils import applocales, unique_name
 
+from panes.panel_ids import CUSTOM_PROPERTIES_PANEL_ID
 from match.match_utils import PropKeyValue
 from match import filter_utils
 
@@ -282,7 +283,7 @@ class CustomPropertiesPanel(forms.WPFPanel):
             "ko": "사용자 지정 속성",
         }
     )
-    panel_id = "d3a7f2c1-8e45-4b9a-a312-0f6b7c8d9e10"
+    panel_id = CUSTOM_PROPERTIES_PANEL_ID
     panel_source = op.join(op.dirname(__file__), "pane_ui.xaml")
     resolve_theme = True
 

@@ -135,6 +135,10 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
+    - Wipe Model Components: tools/wipe-model-components.md
+    - FamSlide: tools/famslide.md
+    - Load and Save Families: tools/load-and-save-families.md
+    - Export and Import Family Config: tools/family-config.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md
@@ -243,6 +247,7 @@ nav:
     - Adding support for new Revit version: adding-revit-version.md
     - Translate pyRevit: contribute/translate.md
     - Documentation and tutorials: contribute/documentation.md
+    - Agent skill content: contribute/agent-skills.md
   - Help:
     - help/index.md
     - Installation issues: help/installation-issues.md

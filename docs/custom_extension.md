@@ -6,7 +6,7 @@ See [Extensions](extensions.md) for how to structure and author the extension it
 
 ## Steps
 
-1. Structure your repository so the `.tab` folder is at the root.
+1. Structure your repository so the `.tab` folder is at the root (UI extensions).
 2. Include an `extension.json` file in your repo.
 3. Create a branch from the pyRevit repository.
 4. Navigate to `extensions/extensions.json`.
@@ -30,6 +30,9 @@ A typical entry in `extensions/extensions.json` looks like this:
         "dependencies": []
     }
 
+Use `"type": "extension"` for a UI extension and `"type": "lib"` for a library
+extension.
+
 ## Review Process
 
 Once you submit the PR, we'll review your extension and its metadata against the
@@ -50,9 +53,10 @@ your extension feel at home in pyRevit and may come up as review feedback.
 - **Source for all compiled binaries.** Any `.dll` shipped in a `bin/` folder must
   have its source available in the same repository (or a clearly linked one).
   Binary-only extensions can't be reviewed for security and won't be accepted.
-- **Valid structure.** As described in the steps above, the `.tab` folder sits at
-  the repository root, and the bundle layout follows the conventions in
-  [Extensions](extensions.md) (`*.pushbutton`, `*.panel`, etc.).
+- **Valid structure.** For a UI extension, as described in the steps above, the
+  `.tab` folder sits at the repository root, and the bundle layout follows the
+  conventions in [Extensions](extensions.md) (`*.pushbutton`, `*.panel`, etc.).
+  Library extensions (`*.lib`) have no tabs or bundles and are exempt.
 - **`extension.json` manifest.** Include an `extension.json` at the extension root
   declaring `name`, `description`, `author`, `url`, and `dependencies` (an empty
   list if there are none).
@@ -62,8 +66,8 @@ your extension feel at home in pyRevit and may come up as review feedback.
 - **Working installation.** The extension must install without errors via
   `pyrevit extend`, then load without errors after starting Revit or reloading
   pyRevit on a supported Revit version.
-- **English titles and tooltips.** Provide `title` and `tooltip` in `bundle.yaml`
-  with at least an `en_us` entry.
+- **English titles and tooltips.** For a UI extension, provide `title` and
+  `tooltip` in `bundle.yaml` with at least an `en_us` entry.
 
 ### Recommended
 

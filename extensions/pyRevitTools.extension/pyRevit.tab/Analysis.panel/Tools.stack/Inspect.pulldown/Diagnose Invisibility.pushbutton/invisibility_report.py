@@ -26,7 +26,7 @@ import json
 import os
 import uuid
 
-from pyrevit import DB, HOST_APP, forms, revit, script
+from pyrevit import DB, HOST_APP, agent, forms, revit, script
 from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import IRONPY, get_elementid_from_value_func
 from pyrevit.framework import List
@@ -932,7 +932,10 @@ class DiagnosisSession(object):
         )
 
     def _close_ghosts(self):
-        events.execute_in_revit_context(_close_previews, self.ghost, self.reveal)
+        if agent.run_active():
+            _close_previews(self.ghost, self.reveal)
+        else:
+            events.execute_in_revit_context(_close_previews, self.ghost, self.reveal)
 
     def _on_scene(self, payload, request_id):
         view = self._view(payload["viewId"])
@@ -966,7 +969,7 @@ def _try_describe_fix(view, fix):
 
 
 def _close_previews(ghost, reveal):
-    """Unregister a report's ghost and reveal previews; runs through an ExternalEvent."""
+    """Unregister a report's ghost and reveal previews; needs Revit API context."""
     ghost.close()
     reveal.close()
 
@@ -974,10 +977,14 @@ def _close_previews(ghost, reveal):
 def supports_interactive_report(output):
     """Return True when ``output`` can show the interactive report.
 
-    It needs IronPython and the WebView2 output renderer.
+    It needs IronPython and the WebView2 output renderer. Waits for the
+    renderer to start, because a failure to start is only known afterwards.
     """
     try:
-        return IRONPY and output.renderer_engine == _WEBVIEW2_ENGINE
+        if not IRONPY:
+            return False
+        output.window.WaitReadyBrowser()
+        return output.renderer_engine == _WEBVIEW2_ENGINE
     except Exception:
         return False
 

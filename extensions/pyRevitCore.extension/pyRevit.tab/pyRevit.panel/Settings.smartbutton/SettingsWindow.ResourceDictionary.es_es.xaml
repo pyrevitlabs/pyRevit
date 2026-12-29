@@ -355,7 +355,7 @@
 </system:String>
     <system:String x:Key="Events.CommandExecuted.BuiltinCommands" xml:space="preserve">  Comandos Integrados (por ejemplo, ID_OBJECTS_WALL)
 </system:String>
-    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">  Comandos de Terceros (por ejemplo, CustomCtrl_%CustomCtrl_%Site Designer%Modify%Sidewalk)
+    <system:String x:Key="Events.CommandExecuted.ThirdPartyCommands" xml:space="preserve">  Comandos de Terceros (por ejemplo, CustomCtrl_%CustomCtrl_%My Add-in%My Panel%My Button)
 </system:String>
     <system:String x:Key="Events.CommandExecuted.pyRevitCommands" xml:space="preserve">  Comandos de pyRevit (por ejemplo, CustomCtrl_%CustomCtrl_%pyRevit%pyRevit%Settings)
 </system:String>
@@ -404,7 +404,7 @@
     <system:String x:Key="pyRevit.AdminInstall">La configuración de pyRevit está establecida por tu administrador.</system:String>
 
     <system:String x:Key="Agent.Title">Entorno de agentes (MCP)</system:String>
-    <system:String x:Key="Agent.Description">Permite que agentes de programación MCP como Claude Code, Codex, Cursor, VS Code y OpenCode lean y modifiquen el modelo abierto ejecutando Python dentro de Revit. Los agentes se conectan mediante una canalización con nombre local que solo tu usuario de Windows puede abrir; a diferencia del servidor Routes, nada es accesible desde la red. De forma predeterminada, cada ejecución de un agente que modifica el modelo requiere tu aprobación en Revit. Esto protege frente a errores del agente, no frente a un script malicioso, así que conecta solo agentes de confianza.</system:String>
+    <system:String x:Key="Agent.Description">Permite que agentes de programación MCP como Claude Code, Codex, Cursor, VS Code, OpenCode y GitHub Copilot lean y modifiquen el modelo abierto ejecutando Python dentro de Revit. Los agentes se conectan mediante una canalización con nombre local que solo tu usuario de Windows puede abrir; a diferencia del servidor Routes, nada es accesible desde la red. De forma predeterminada, cada ejecución de un agente que modifica el modelo requiere tu aprobación en Revit. Esto protege frente a errores del agente, no frente a un script malicioso, así que conecta solo agentes de confianza.</system:String>
     <system:String x:Key="Agent.Privacy">Todo lo que el agente lee (nombres de elementos, valores de parámetros, resultados) se envía al proveedor del modelo del agente.</system:String>
     <system:String x:Key="Agent.Check">Host de agentes (beta)</system:String>
     <system:String x:Key="Agent.SessionStart">Sesiones de agentes</system:String>
@@ -429,4 +429,24 @@
     <system:String x:Key="Agent.Changed">La configuración del host de agentes ha cambiado. Es necesario recargar pyRevit para que el cambio surta efecto. ¿Quieres recargar ahora?</system:String>
     <system:String x:Key="Agent.InstallDone">Se registró el servidor MCP de pyRevit en {}. Reinícialo para empezar a usar las herramientas de pyRevit.</system:String>
     <system:String x:Key="Agent.InstallFailed">No se pudo registrar el servidor MCP de pyRevit en {}.</system:String>
+
+    <system:String x:Key="Search.Placeholder">Buscar ajustes</system:String>
+    <system:String x:Key="Search.NoResults">Ningún ajuste coincide con la búsqueda.</system:String>
+    <system:String x:Key="CoreSettings.General.Keywords">rocket speed performance slow fast autoupdate upgrade velocidad rápido lento actualizar actualización</system:String>
+    <system:String x:Key="CoreSettings.Engines.Keywords">python ironpython ipy cpython python3 interpreter runtime pip</system:String>
+    <system:String x:Key="CoreSettings.Development.Keywords">developer experimental unreleased output windows desarrollador desarrollo experimental</system:String>
+    <system:String x:Key="CoreSettings.Loader.Keywords">metadata title author docstring startup speed</system:String>
+    <system:String x:Key="CoreSettings.Caching.Keywords">cache clear rebuild refresh binary ascii json caché limpiar</system:String>
+    <system:String x:Key="EnvironmentVariables.Keywords">env envvar appdata session hooks variables de entorno</system:String>
+    <system:String x:Key="ReportingLevels.Keywords">log logs logging logger debug verbose quiet silent error trace troubleshooting registro depuración errores mensajes</system:String>
+    <system:String x:Key="StartupChecks.Keywords">build number disk drive space requirement warning comprobación inicio disco espacio advertencia</system:String>
+    <system:String x:Key="Routes.Keywords">api rest http server endpoint web port remote</system:String>
+    <system:String x:Key="Agent.Keywords">mcp ai llm claude codex cursor copilot vscode opencode assistant chatbot IA asistente</system:String>
+    <system:String x:Key="Telemetry.Keywords">analytics usage tracking statistics privacy monitoring data collection uso estadísticas privacidad seguimiento</system:String>
+    <system:String x:Key="SupportedRevitVersions.Keywords">attach attachment detach addin add-in manifest install enable disable clone versión instalar activar desactivar</system:String>
+    <system:String x:Key="UI-UX.RegionSettings.Keywords">language locale translation localization idioma lenguaje traducción</system:String>
+    <system:String x:Key="UI-UX.Ribbon.Keywords">icon toolbar tabs</system:String>
+    <system:String x:Key="UI-UX.TabColoring.Keywords">color colour theme document tabs sort filter regex color colores pestañas</system:String>
+    <system:String x:Key="UI-UX.OutputWindow.Keywords">css stylesheet style theme print console monitor screen topmost tooltip salida ventana pantalla</system:String>
+    <system:String x:Key="Extensions.Keywords">extension plugin addon add-on folder path directory custom search extensión carpeta directorio ruta complemento</system:String>
 </ResourceDictionary>

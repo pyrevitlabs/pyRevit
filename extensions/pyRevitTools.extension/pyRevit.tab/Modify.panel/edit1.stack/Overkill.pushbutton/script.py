@@ -8,6 +8,7 @@ from pyrevit.framework import List
 from pyrevit import revit, DB
 from pyrevit import forms
 from pyrevit import script
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import get_elementid_value_func
 
 
@@ -37,9 +38,16 @@ class LinearCurveGroup(object):
         self.dir_offset = self.get_offset(p1, p2)
         # get curve weight
         self.weight = self.get_weight(curve) if include_style else None
+        self.kind = curve.CurveElementType
         # create curve group identity
-        # identity is a tuple (dir_x, dir_y, dir_offset, weight)
-        self.cgroup_id = (self.dir_x, self.dir_y, self.dir_offset, self.weight)
+        # identity is a tuple (dir_x, dir_y, dir_offset, weight, kind)
+        self.cgroup_id = (
+            self.dir_x,
+            self.dir_y,
+            self.dir_offset,
+            self.weight,
+            self.kind,
+        )
 
         # set cgroup boundary
         get_elementid_value = get_elementid_value_func()
@@ -227,18 +235,31 @@ def filter_curves(elements, view_specific=None, room_sep_only=False):
         if elements
         else []
     )
+    if room_sep_only:
+        return [x for x in filtered_elements if is_room_separator(x)]
     if view_specific is None:
-        if room_sep_only:
-            return [
-                el
-                for el in filtered_elements
-                if el.Category
-                and el.Category.Id == DB.BuiltInCategory.OST_RoomSeparationLines
-            ]
-        else:
-            return filtered_elements
+        return filtered_elements
+    return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+
+
+def is_room_separator(curve_element):
+    room_separation = DB.ElementId(DB.BuiltInCategory.OST_RoomSeparationLines)
+    category = curve_element.Category
+    return category is not None and category.Id == room_separation
+
+
+def is_grouped(curve_element):
+    return curve_element.GroupId != DB.ElementId.InvalidElementId
+
+
+def build_report(del_count, grouped_count):
+    if del_count > 0:
+        report = "{} lines were removed.".format(del_count)
     else:
-        return [x for x in filtered_elements if x.ViewSpecific == view_specific]
+        report = "Pretty clean! No lines were removed."
+    if grouped_count > 0:
+        report += "\n\n{} lines in groups were skipped.".format(grouped_count)
+    return report
 
 
 def ask_for_curve_type():
@@ -262,10 +283,14 @@ def overkill_curves(
 ):
     # collect comparison info on each detail-lines geomtery
     cgroup_collection = CurveGroupCollection(include_style=include_style)
+    grouped_count = 0
     for curve_element in filter_curves(
         curve_elements, view_specific=view_specific, room_sep_only=room_sep_only
     ):
-        cgroup_collection.extend(curve_element)
+        if is_grouped(curve_element):
+            grouped_count += 1
+        else:
+            cgroup_collection.extend(curve_element)
 
     del_count = 0
     with revit.Transaction("Overkill", swallow_errors=True):
@@ -273,10 +298,7 @@ def overkill_curves(
         for cgroup in cgroup_collection:
             del_count += cgroup.overkill(doc=revit.doc)
 
-    if del_count > 0:
-        forms.alert("{} lines were removed.".format(del_count))
-    else:
-        forms.alert("Pretty clean! No lines were removed.")
+    forms.alert(build_report(del_count, grouped_count))
 
 
 selected_curves = filter_curves(revit.get_selection())
@@ -308,4 +330,4 @@ else:
                 room_sep_only=room_sep_only,
             )
         except Exception as e:
-            print("Exception: {}".format(e))
+            print("Exception: {}".format(get_exception_message(e)))

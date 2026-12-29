@@ -209,6 +209,81 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.Equal("Wall", JObject.Parse(printed).Value<string>("name"));
     }
 
+    [Fact]
+    public void NewProjectSendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateProject("house.rvt", "base.rte", null, "Start a house"));
+
+        var requests = host.RequestsFor("create_project");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rte"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewProjectTakesAPathATemplateAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "new-project", "house.rvt", "--template=base.rte", "--title=Start a house");
+
+        Assert.True(arguments["new-project"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<project_path>"));
+        Assert.Equal("base.rte", PyRevitCLIArguments.Value(arguments, "--template"));
+        Assert.Equal("Start a house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
+    [Fact]
+    public void NewFamilySendsTheFullPathAndOnlyTheOptionsGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", null, null));
+        Printed(() => PyRevitCLIAgentCmds.CreateFamily("door.rfa", "base.rft", null, "Start a door"));
+
+        var requests = host.RequestsFor("create_family");
+        Assert.Equal(Path.GetFullPath("door.rfa"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["template"]);
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal(Path.GetFullPath("base.rft"), requests[1]["params"].Value<string>("template"));
+        Assert.Equal("Start a door", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void NewFamilyTakesAnOptionalTemplateBeforeThePath() {
+        var withTemplate = Parse("agent", "new-family", "base.rft", "door.rfa", "--revit=2026");
+        var withoutTemplate = Parse("agent", "new-family", "door.rfa");
+
+        Assert.True(withTemplate["new-family"].IsTrue);
+        Assert.Equal("base.rft", PyRevitCLIArguments.Value(withTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withTemplate, "<family_path>"));
+        Assert.Equal("2026", PyRevitCLIArguments.Value(withTemplate, "--revit"));
+        Assert.Null(PyRevitCLIArguments.Value(withoutTemplate, "<family_template>"));
+        Assert.Equal("door.rfa", PyRevitCLIArguments.Value(withoutTemplate, "<family_path>"));
+    }
+
+    [Fact]
+    public void OpenSendsTheFullPathAndTheTitleGiven() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["documents"] = new JArray() });
+
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null));
+        Printed(() => PyRevitCLIAgentCmds.OpenDocument("house.rvt", null, "Review the house"));
+
+        var requests = host.RequestsFor("open_document");
+        Assert.Equal(Path.GetFullPath("house.rvt"), requests[0]["params"].Value<string>("path"));
+        Assert.Null(requests[0]["params"]["title"]);
+        Assert.Equal("Review the house", requests[1]["params"].Value<string>("title"));
+    }
+
+    [Fact]
+    public void OpenTakesAPathAndATitleOnTheCommandLine() {
+        var arguments = Parse("agent", "open", "house.rvt", "--revit=2026", "--title=Review the house");
+
+        Assert.True(arguments["open"].IsTrue);
+        Assert.Equal("house.rvt", PyRevitCLIArguments.Value(arguments, "<document_path>"));
+        Assert.Equal("Review the house", PyRevitCLIArguments.Value(arguments, "--title"));
+    }
+
     private static IDictionary<string, DocoptNet.ValueObject> Parse(params string[] argv) {
         var usage = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "UsagePatterns.txt"));
         return new DocoptNet.Docopt().Apply(usage, argv, help: false, exit: false);
@@ -253,5 +328,40 @@ public sealed class AgentViewCommandsTests : IDisposable {
         Assert.True(arguments["run"].IsTrue);
         Assert.False(arguments["capture"].IsTrue);
         Assert.Equal("dry_run", PyRevitCLIArguments.Value(arguments, "--mode"));
+    }
+
+    [Fact]
+    public void ShowRunPrintsTheRecordsWithoutTheUserNames() {
+        host.AddRun("abc123def456",
+            response: "{\"status\":\"ok\",\"client\":\"claude-code\",\"os_user\":\"jdoe\",\"revit_user\":\"John Doe\"}",
+            script: "result = 1",
+            requestId: "req-0123456789ab");
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.ShowRun("abc123def456"));
+
+        Assert.Contains("claude-code", printed);
+        Assert.Contains("result = 1", printed);
+        Assert.DoesNotContain("jdoe", printed);
+        Assert.DoesNotContain("John Doe", printed);
+    }
+
+    [Fact]
+    public void AgentRunPrintsAResultTooLargeToReturnInlineAsASummary() {
+        var script = Path.Combine(outputFolder, "big.py");
+        File.WriteAllText(script, "result = 'x' * 40000");
+        host.Handler = request => FakeAgentHost.Result(request, new JObject {
+            ["status"] = "ok",
+            ["run_id"] = "abc123",
+            ["result"] = new string('r', PyRevitMcpRunResults.MaxInlineResultBytes + 10),
+            ["os_user"] = "jdoe",
+        });
+
+        var printed = Printed(() => PyRevitCLIAgentCmds.RunScript(script, "query", null, "Big", null, null));
+
+        var output = JObject.Parse(printed);
+        Assert.True(output.Value<bool>("result_truncated"));
+        Assert.Contains("pyrevit agent show", output.Value<string>("result_note"));
+        Assert.Null(output["result"]);
+        Assert.Null(output["os_user"]);
     }
 }

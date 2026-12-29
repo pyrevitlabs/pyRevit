@@ -55,7 +55,7 @@ Source: "..\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "..\bin\runtimes\*"; DestDir: "{app}\bin\runtimes"; Flags: ignoreversion recursesubdirs
 
 [Run]
-Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
+Filename: "{app}\bin\pyrevit.exe"; Description: "Clearing caches..."; Parameters: "caches clear --all --force"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
 Filename: "{app}\bin\pyrevit.exe"; Description: "Detach existing clones..."; Parameters: "detach --all"; Flags: runhidden runascurrentuser; Check: not FullInstallRegistered
 
 [UninstallRun]
@@ -165,7 +165,7 @@ procedure ResetExistingSetupBeforeUninstall(CurUninstallStep: TUninstallStep);
 begin
   if (CurUninstallStep <> usUninstall) or FullInstallRegistered then
     Exit;
-  RunPyRevitCommand('caches clear --all');
+  RunPyRevitCommand('caches clear --all --force');
   RunPyRevitCommand('detach --all');
 end;
 

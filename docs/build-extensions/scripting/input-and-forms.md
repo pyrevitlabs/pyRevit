@@ -107,6 +107,8 @@ if selected_option == 'Option 2':
     do_stuff()
 ```
 
+The dialog shows `message`. `title` sets the window's `Title` property; the dialog has no caption bar, so it does not draw the title.
+
 ![](../../assets/build-extensions/scripting/input-and-forms/2019-08-30-09-22-03-autodesk-revit-2019-2-project1-rvt-floor-plan-level-1.png)
 
 Use the `switches` option to provide toggle switches to modify your command behaviour

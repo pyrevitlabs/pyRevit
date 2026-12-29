@@ -62,7 +62,15 @@ namespace pyRevitCLI {
     /// </remarks>
     internal static class PyRevitAgentSkillInstaller {
         internal const string DefaultTarget = "agents";
-        internal const string DefaultScope = "project";
+        internal const string DefaultScope = "user";
+
+        /// <summary>
+        /// The scope a run uses: the explicit <c>--scope</c>, else <c>project</c> when <c>--path</c> is given
+        /// (a project folder only means something there), else <see cref="DefaultScope"/>.
+        /// </summary>
+        internal static string ResolveScope(string scope, string path) {
+            return scope ?? (path != null ? "project" : DefaultScope);
+        }
         private const int MaxDescriptionChars = 240;
         private const int MaxListedExtras = 10;
         private const string NamePrefix = "pyrevit-";
@@ -105,6 +113,7 @@ namespace pyRevitCLI {
         /// refreshed in place when the plain name is free or taken by a foreign folder.
         /// <see cref="SkillOptions.Force"/> replaces an owned copy that was edited, removing any extra files in
         /// it after naming them in a warning.
+        /// <see cref="SkillOptions.OwnedOnly"/> limits the run to the copies that already exist.
         /// </remarks>
         /// <exception cref="PyRevitException">The shipped skills are missing or have a file over the limit.</exception>
         public static SkillsReport Install(SkillContext context, SkillOptions options) {
@@ -112,11 +121,16 @@ namespace pyRevitCLI {
             var shipped = LoadShipped(context.ShippedDir, report);
             foreach (var destination in context.Destinations) {
                 try {
-                    SkillFiles.EnsureSkillsDir(context.BaseRoot, destination.SkillsDir, create: true);
+                    destination.RejectUnusable();
+                    if (!SkillFiles.EnsureSkillsDir(context.BaseRoot, destination.SkillsDir, create: !options.OwnedOnly))
+                        continue;
                     using (SkillFiles.Lock(destination.SkillsDir)) {
                         report.Warnings.AddRange(SkillFiles.SweepTemp(destination.SkillsDir, restore: true));
-                        foreach (var skill in shipped)
-                            report.Actions.Add(InstallOne(destination, skill, options, report));
+                        foreach (var skill in shipped) {
+                            var action = InstallOne(destination, skill, options, report);
+                            if (action != null)
+                                report.Actions.Add(action);
+                        }
                     }
                 }
                 catch (Exception ex) when (SkillFiles.IsRecoverable(ex)) {
@@ -140,6 +154,7 @@ namespace pyRevitCLI {
             var shipped = LoadShipped(context.ShippedDir, report);
             foreach (var destination in context.Destinations) {
                 try {
+                    destination.RejectUnusable();
                     var exists = SkillFiles.EnsureSkillsDir(context.BaseRoot, destination.SkillsDir, create: false);
                     foreach (var skill in shipped)
                         report.Actions.Add(StatusOne(destination, skill, exists, report));
@@ -171,6 +186,7 @@ namespace pyRevitCLI {
             shippedNames.UnionWith(shippedNames.Select(name => NamePrefix + name).ToList());
             foreach (var destination in context.Destinations) {
                 try {
+                    destination.RejectUnusable();
                     if (!SkillFiles.EnsureSkillsDir(context.BaseRoot, destination.SkillsDir, create: false))
                         continue;
                     using (SkillFiles.Lock(destination.SkillsDir)) {
@@ -294,6 +310,8 @@ namespace pyRevitCLI {
                 var inspection = located.Inspection;
                 action.State = inspection.State;
                 action.Folder = located.Folder;
+                if (options.OwnedOnly && (inspection.State == SkillState.Missing || inspection.State == SkillState.Foreign))
+                    return null;
                 switch (inspection.State) {
                     case SkillState.Foreign:
                         report.Warnings.Add(ForeignMessage(skill, located, options));

@@ -82,7 +82,7 @@ namespace PythonConsoleControl
         CommandLineHistory commandLineHistory = new CommandLineHistory();
 
         bool executing => execution.IsRunning;
-        readonly PythonExecution execution = new PythonExecution();
+        readonly PythonExecution execution = new PythonExecution { FlushStreamsAfterRun = true };
         int disposed;
 
         // The dedicated dispatcher allows commands to be interrupted without blocking the REPL or control.
@@ -197,7 +197,7 @@ namespace PythonConsoleControl
                 catch (KeyboardInterruptException exception)
                 {
                     textEditor.Write(ScriptScope.Engine.GetService<ExceptionOperations>().FormatException(exception) + Environment.NewLine);
-                    textEditor.Write(prompt);
+                    textEditor.WritePrompt(prompt);
                 }
             });
         }
@@ -444,6 +444,7 @@ namespace PythonConsoleControl
             }
             lock (scriptText)
             {
+                textEditor.EndInput();
                 textEditor.Write("\r\n");
                 ScriptSource scriptSource = commandLine.ScriptScope.Engine.CreateScriptSourceFromString(scriptText, SourceCodeKind.Statements);
                 string error = "";
@@ -479,7 +480,7 @@ namespace PythonConsoleControl
                     error = eo.FormatException(exception) + System.Environment.NewLine;
                 }
                 if (error != "") textEditor.Write(error);
-                textEditor.Write(prompt);
+                textEditor.WritePrompt(prompt);
             }
         }
 
@@ -509,15 +510,17 @@ namespace PythonConsoleControl
         /// </summary>
         public void Write(string text, Style style)
         {
-            textEditor.Write(text);
-            if (style == Style.Prompt)
+            if (style != Style.Prompt)
             {
-                promptLength = text.Length;
-                if (!consoleInitialized)
-                {
-                    consoleInitialized = true;
-                    if (ConsoleInitialized != null) ConsoleInitialized(this, EventArgs.Empty);
-                }
+                textEditor.Write(text);
+                return;
+            }
+            textEditor.WritePrompt(text);
+            promptLength = text.Length;
+            if (!consoleInitialized)
+            {
+                consoleInitialized = true;
+                if (ConsoleInitialized != null) ConsoleInitialized(this, EventArgs.Empty);
             }
         }
 
@@ -684,6 +687,7 @@ namespace PythonConsoleControl
 
                 string currentLine = GetCurrentLine();
                 previousLines.Add(currentLine);
+                textEditor.EndInput();
                 commandLineHistory.Add(currentLine);
 
                 lineReceivedEvent.Set();

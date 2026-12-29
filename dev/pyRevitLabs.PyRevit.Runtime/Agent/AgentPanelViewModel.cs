@@ -163,6 +163,12 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public bool HasNote => !string.IsNullOrEmpty(Note);
 
+        /// <summary>
+        /// The UI Automation name of the row's checkbox: the title and the note as the row shows
+        /// them, so a screen reader also hears which document is the active one.
+        /// </summary>
+        public string AutomationName => HasNote ? Title + " " + Note : Title;
+
         /// <summary>Whether the user ticked the document to start a session on.</summary>
         public bool IsChosen {
             get => isChosen;

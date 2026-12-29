@@ -93,12 +93,6 @@ def reflect_request(request):
     return {"path": request.path, "method": request.method, "data": request.data}
 
 
-@api.route("/posts/<int:uiapp>")
-def invalid_pattern():
-    # this must throw an error in routes
-    pass
-
-
 @api.route("/posts/<int:pid>")
 def post_id(request, pid):
     return {

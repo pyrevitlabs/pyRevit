@@ -35,6 +35,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         /// <summary>
+        /// The provisional record carries the same caller fields as the request record, so an
+        /// interrupted run still says who asked for it and when.
+        /// </summary>
+        [Fact]
+        public void TheRecordSaysWhoSentTheRunAndWhen() {
+            var request = Request();
+
+            var record = AgentPendingRecord.Build(request, "abc123", "C:\\runs\\abc123");
+
+            Assert.Equal(request.ToJson().Value<string>("received_utc"), record.Value<string>("received_utc"));
+            Assert.Equal(Environment.UserName, record.Value<string>("os_user"));
+        }
+
+        /// <summary>
         /// The provisional record carries the reason, session id and document title the final record
         /// carries, so an interrupted run can still be traced to its session and model.
         /// </summary>

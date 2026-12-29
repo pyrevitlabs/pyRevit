@@ -67,6 +67,8 @@ class GetNameQueryTests(unittest.TestCase):
     """Tests for query.get_name with Workset and Element types."""
 
     def setUp(self):
+        if revit.doc is None:
+            self.skipTest("Requires an open project")
         if revit.doc.IsFamilyDocument:
             self.skipTest("Requires model document, not family document")
 

@@ -11,7 +11,7 @@ from pyrevit import PyRevitException, HOST_APP, EXTENSIONS_DEFAULT_DIR
 from pyrevit import labs
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils.logger import get_logger
-from pyrevit.coreutils import git, fully_remove_dir
+from pyrevit.coreutils import git, fully_remove_dir, get_exception_message
 from pyrevit.userconfig import user_config
 
 from pyrevit import extensions as exts
@@ -218,12 +218,13 @@ class ExtensionPackage:
         ]
         if op.exists(EXTENSIONS_DEFAULT_DIR):
             search_dirs.append(EXTENSIONS_DEFAULT_DIR)
+        folder_name = op.normcase(self.ext_dirname)
         for ext_dir in search_dirs:
             if op.exists(ext_dir):
                 for sub_dir in os.listdir(ext_dir):
                     if (
                         op.isdir(op.join(ext_dir, sub_dir))
-                        and sub_dir == self.ext_dirname
+                        and op.normcase(sub_dir) == folder_name
                     ):
                         return op.join(ext_dir, sub_dir)
             else:
@@ -387,7 +388,7 @@ def _update_extpkgs(ext_def_file, loaded_pkgs):
         except Exception as def_file_err:
             print(
                 "Can not parse plugin ext definition file: {} | {}".format(
-                    ext_def_file, def_file_err
+                    ext_def_file, get_exception_message(def_file_err)
                 )
             )
             return
@@ -413,7 +414,7 @@ def _get_stored_credential(extpkg):
 
     Returns:
         ExtensionCredential or None: the stored credential, or None when there
-        is none or it cannot be decrypted.
+        is none for the host of the package or it cannot be decrypted.
 
     Note:
         A credential that is stored but unreadable is reported as no credential
@@ -425,7 +426,9 @@ def _get_stored_credential(extpkg):
     from pyrevit.coreutils import credentials
 
     try:
-        return credentials.get_credential(extpkg.config_section_name)
+        return credentials.get_credential(
+            extpkg.config_section_name, remote_url=extpkg.url
+        )
     except credentials.PyRevitCredentialUnavailable as cred_err:
         mlogger.warning(
             "The stored credential for %s could not be read and will be ignored: %s",
@@ -441,6 +444,8 @@ def _get_stored_credential(extpkg):
 
 
 def _install_extpkg(extpkg, install_dir, install_dependencies=True):
+    from pyrevit.coreutils import credentials
+
     is_installed_path = extpkg.is_installed
     if is_installed_path:
         raise PyRevitPluginAlreadyInstalledException(extpkg)
@@ -459,12 +464,16 @@ def _install_extpkg(extpkg, install_dir, install_dependencies=True):
         )
         stored_credential = _get_stored_credential(extpkg)
         if stored_credential and not url_has_creds:
-            git.git_clone(
+            credential_was_used = git.git_clone(
                 extpkg.url,
                 clone_path,
                 username=stored_credential.username,
                 password=stored_credential.secret,
             )
+            if credential_was_used:
+                credentials.remember_host(
+                    extpkg.config_section_name, extpkg.url, stored_credential.secret
+                )
         else:
             git.git_clone(extpkg.url, clone_path)
         mlogger.info("Extension successfully installed :thumbs_up:")

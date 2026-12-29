@@ -50,7 +50,7 @@ namespace pyRevitExtensionParser.Tests
         {
             var button = ParseButton("__title__ = {\"en_us\": \"\"\"Select \"Door #1\" \"\"\", \"fr_fr\": \"Portes\"}\n");
 
-            Assert.That(button.Title, Does.Contain("Door #1"));
+            Assert.That(button.Title, Is.EqualTo("Select \"Door #1\" "));
             Assert.That(button.GetLocalizedTitle("fr_fr"), Is.EqualTo("Portes"));
         }
 
@@ -73,7 +73,29 @@ namespace pyRevitExtensionParser.Tests
             var button = ParseButton("__title__ = {\"en_us\": \"Doors\", \"fr_fr\": \"C:\\\\\"}  # note\n");
 
             Assert.That(button.Title, Is.EqualTo("Doors"));
-            Assert.That(button.GetLocalizedTitle("fr_fr"), Does.StartWith("C:"));
+            Assert.That(button.GetLocalizedTitle("fr_fr"), Is.EqualTo("C:\\"));
+        }
+
+        /// <summary>A dict value ending in an escaped backslash before another entry closes at the right quote.</summary>
+        [Test]
+        public void Title_DictEscapedBackslashValueInNonLastPosition_KeepsNextEntry()
+        {
+            var button = ParseButton("__title__ = {\"en_us\": \"C:\\\\\", \"fr_fr\": \"x\"}\n");
+
+            Assert.That(button.Title, Is.EqualTo("C:\\"));
+            Assert.That(button.GetLocalizedTitle("fr_fr"), Is.EqualTo("x"));
+        }
+
+        /// <summary>Dict values get the same Python escapes as plain constants.</summary>
+        [TestCase("Line1\\nLine2", "Line1\nLine2")]
+        [TestCase("Say \\\"hi\\\"", "Say \"hi\"")]
+        [TestCase("C:\\\\Users\\\\x", "C:\\Users\\x")]
+        public void Title_DictValueEscapes_AreUnescaped(string literal, string expected)
+        {
+            var button = ParseButton("__title__ = {\"en_us\": \"" + literal + "\", \"fr_fr\": \"x\"}\n");
+
+            Assert.That(button.Title, Is.EqualTo(expected));
+            Assert.That(button.GetLocalizedTitle("fr_fr"), Is.EqualTo("x"));
         }
 
         /// <summary>A plain string __authors__ takes precedence over __author__.</summary>
@@ -111,7 +133,7 @@ namespace pyRevitExtensionParser.Tests
             var button = ParseButton("__doc__ = \"\"\"First line\nSecond line\n\"\"\"\nprint('x')\n");
 
             Assert.That(button.Tooltip, Does.Not.Contain("\"\"\""));
-            Assert.That(button.Tooltip, Does.StartWith("First line\nSecond line"));
+            Assert.That(button.Tooltip, Is.EqualTo("First line\nSecond line\n"));
         }
 
         /// <summary>An extension path ending in a directory separator is still parsed.</summary>

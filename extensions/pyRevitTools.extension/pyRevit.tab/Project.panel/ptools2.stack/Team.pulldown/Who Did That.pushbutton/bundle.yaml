@@ -8,14 +8,14 @@ title:
   de_de: Wer hat das getan??
   pt_br: Quem Fez Isso??
 tooltip:
-  en_us: Figure out who made specific changes in the model.
-  ko: 모델에서 특정 변경을 수행한 사람을 확인합니다.
-  fr_fr: Trouver qui a fait un changement spécifique dans le modèle.
-  ru: Выясните, кто внес конкретные изменения в модель.
-  chinese_s: 找出模型中特定更改的负责人
-  es_es: Averiguar quién hizo cambios específicos en el modelo.
-  de_de: Hiermit kann man herausfinden wer bestimmte Änderungen am Modell vorgenommen hat.
-  pt_br: Descubra quem fez alterações específicas no modelo.
+  en_us: Answer one worksharing question in a message. Ask who created the active view, who created, owns and last changed the selected element, or who reloaded the keynote table. The element question needs exactly one selected element, and the keynote answer names the user who has the keynote table borrowed, usually the one who reloaded it.
+  ko: 공유 작업에 관한 질문 하나에 메시지로 답합니다. 활성 뷰를 누가 만들었는지, 선택한 요소를 누가 만들고 소유하고 마지막으로 변경했는지, 또는 누가 키노트 테이블을 다시 로드했는지 묻습니다. 요소 질문에는 요소를 정확히 하나 선택해야 하며, 키노트 답변은 키노트 테이블을 빌린 사용자로, 보통 다시 로드한 사람입니다.
+  fr_fr: Répondre dans un message à une question sur le partage de projet. Demander qui a créé la vue active, qui a créé, possède et modifié en dernier l'élément sélectionné, ou qui a rechargé la table des notes d'identification. La question sur l'élément demande exactement un élément sélectionné, et la réponse sur les notes d'identification indique l'utilisateur qui a emprunté la table, en général celui qui l'a rechargée.
+  ru: Отвечает в сообщении на один вопрос о совместной работе. Спросите, кто создал активный вид, кто создал, владеет и последним изменил выбранный элемент, или кто перезагрузил таблицу ключевых пометок. Для вопроса об элементе выберите ровно один элемент, а в ответе о ключевых пометках указан пользователь, занявший таблицу, обычно тот, кто её перезагрузил.
+  chinese_s: 在消息中回答一个工作共享问题。可以询问谁创建了当前视图，谁创建、拥有并最后修改了所选图元，或谁重新载入了注释记号表。图元问题需要恰好选择一个图元；注释记号的答案是当前借用该表的用户，通常就是重新载入它的人。
+  es_es: Responder en un mensaje a una pregunta de trabajo compartido. Preguntar quién creó la vista activa, quién creó, posee y modificó por última vez el elemento seleccionado, o quién recargó la tabla de notas clave. La pregunta sobre el elemento requiere exactamente un elemento seleccionado, y la respuesta sobre las notas clave indica el usuario que tiene prestada la tabla, normalmente quien la recargó.
+  de_de: Eine Frage zur Arbeitsteilung in einer Meldung beantworten. Fragen, wer die aktive Ansicht erstellt hat, wer das ausgewählte Element erstellt hat, besitzt und zuletzt geändert hat, oder wer die Schlüsselvermerktabelle neu geladen hat. Für die Elementfrage genau ein Element auswählen; die Antwort zu den Schlüsselvermerken nennt den Benutzer, der die Tabelle ausgeliehen hat, meist den, der sie neu geladen hat.
+  pt_br: Responda em uma mensagem a uma pergunta de compartilhamento de trabalho. Pergunte quem criou a vista ativa, quem criou, tem a posse e alterou por último o elemento selecionado, ou quem recarregou a tabela de notas-chave. A pergunta sobre o elemento exige exatamente um elemento selecionado, e a resposta sobre as notas-chave indica o usuário que pegou a tabela emprestada, geralmente quem a recarregou.
 author: >-
   Frederic Beaupere
 

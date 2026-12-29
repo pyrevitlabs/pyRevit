@@ -126,7 +126,12 @@ namespace pyRevitLabs.TargetApps.Revit {
                                               string addinId, string addinClassName, string vendorId,
                                               bool allusers = false, string addinPath = null,
                                               Action beforeReplace = null) {
-            string manifest = string.Format(ManifestTemplate, addinName, assemblyPath, addinId, addinClassName, vendorId);
+            string manifest = string.Format(ManifestTemplate,
+                                            System.Security.SecurityElement.Escape(addinName),
+                                            System.Security.SecurityElement.Escape(assemblyPath),
+                                            System.Security.SecurityElement.Escape(addinId),
+                                            System.Security.SecurityElement.Escape(addinClassName),
+                                            System.Security.SecurityElement.Escape(vendorId));
             logger.Debug("Creating addin manifest...\n{0}", manifest);
             string addinFile;
             if (addinPath is null)

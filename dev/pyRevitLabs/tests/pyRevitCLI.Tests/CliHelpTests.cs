@@ -26,7 +26,69 @@ public class CliHelpTests {
     [InlineData("support")]
     public Task LinkCommandHelpExitsSuccessfully(string command) => AssertHelpPrinted(command, "--help");
 
-    private static async Task AssertHelpPrinted(params string[] arguments) {
+    /// <summary>
+    ///     <c>agent skills</c>, with or without help, prints the skills page, not the global usage.
+    /// </summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("agent", "skills")]
+    [InlineData("agent", "skills", "install", "-h")]
+    public async Task AgentSkillsHelpPrintsTheSkillsPage(params string[] arguments) {
+        var output = await AssertHelpPrinted(arguments);
+
+        Assert.Contains("Install, check or remove the shipped agent skills", output);
+        Assert.Contains("pyrevit agent skills install", output);
+        Assert.Contains("--scope=<scope>", output);
+        Assert.Contains("user (default)", output);
+        Assert.DoesNotContain("project (default)", output);
+        Assert.DoesNotContain("environment and clones manager", output);
+        Assert.DoesNotContain("pyrevit agent status", output);
+        Assert.DoesNotContain("pyrevit agent capture", output);
+    }
+
+    /// <summary>agent -h still prints the agent page, which lists the skills commands and points to the skills help without its options.</summary>
+    [Fact]
+    public async Task AgentHelpStillPrintsTheAgentPage() {
+        var output = await AssertHelpPrinted("agent", "-h");
+
+        Assert.Contains("pyrevit agent capture", output);
+        Assert.Contains("pyrevit agent skills install", output);
+        Assert.DoesNotContain("project (default)", output);
+        Assert.Contains("pyrevit agent skills --help", output);
+    }
+
+    /// <summary>Regression for #4547: every other agent command prints the agent page for help instead of the main help.</summary>
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData("agent", "status", "-h")]
+    [InlineData("agent", "status", "--help")]
+    [InlineData("agent", "context", "--help")]
+    [InlineData("agent", "capture", "-h")]
+    [InlineData("agent", "inspect", "-h")]
+    [InlineData("agent", "lookup", "--help")]
+    [InlineData("agent", "run", "--help")]
+    [InlineData("agent", "runs", "-h")]
+    [InlineData("agent", "show", "--help")]
+    [InlineData("agent", "session", "-h")]
+    [InlineData("agent", "session", "--help")]
+    [InlineData("agent", "session", "status", "--help")]
+    [InlineData("agent", "session", "request", "-h")]
+    [InlineData("agent", "session", "pause", "--help")]
+    [InlineData("agent", "session", "end", "-h")]
+    [InlineData("agent", "record", "--help")]
+    [InlineData("agent", "recordings", "-h")]
+    public async Task AgentCommandHelpPrintsTheAgentPage(params string[] arguments) {
+        var output = await AssertHelpPrinted(arguments);
+
+        Assert.Contains("Talk to running Revit sessions through the pyRevit agent host", output);
+    }
+
+    [Theory]
+    [InlineData("-h")]
+    [InlineData("--help")]
+    public Task AgentSetupHelpExitsSuccessfully(string flag) => AssertHelpPrinted("agent", "setup", flag);
+
+    private static async Task<string> AssertHelpPrinted(params string[] arguments) {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName, "pyRevitfile")))
             root = root.Parent;
@@ -61,6 +123,7 @@ public class CliHelpTests {
             Assert.True(process.ExitCode == 0, await error);
             Assert.Contains("pyrevit", await output, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Usage", await output, StringComparison.OrdinalIgnoreCase);
+            return await output;
         }
         finally {
             Directory.Delete(temporary, recursive: true);

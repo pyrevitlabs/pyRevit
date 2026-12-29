@@ -17,7 +17,7 @@ public partial class McpServerTests : IDisposable {
 
     private static readonly string[] OpenWorldTools = { "run_query", "run_modify" };
 
-    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view" };
+    private static readonly string[] PresentationTools = { "show_elements", "navigate_revit_link", "capture_view", "create_project", "create_family", "open_document" };
 
     private readonly FakeAgentHost host = new FakeAgentHost();
 
@@ -565,7 +565,7 @@ public partial class McpServerTests : IDisposable {
         Assert.Equal(
             new[] {
                 "list_skills", "get_skill", "list_revit_instances", "request_session", "get_context", "inspect_elements", "lookup_pyrevit_api",
-                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "show_elements", "navigate_revit_link",
+                "lookup_revit_api_versions", "list_automation", "run_automation", "lookup_revit_api", "create_project", "create_family", "open_document", "show_elements", "navigate_revit_link",
                 "capture_view", "run_query", "run_modify", "get_run", "get_recording",
             },
             tools.Select(tool => tool.Value<string>("name")));
@@ -803,6 +803,32 @@ public partial class McpServerTests : IDisposable {
     }
 
     [Fact]
+    public void CreateFamilyForwardsThePathAndTemplateWithTheTitle() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["ok"] = true });
+
+        Serve(
+            ToolCall(1, "create_family", new JObject { ["path"] = "C:\\f\\door.rfa", ["template"] = "C:\\t\\door.rft", ["title"] = "Start a door" }),
+            ToolCall(2, "create_family", new JObject { ["path"] = "C:\\f\\window.rfa" }));
+
+        var sent = host.RequestsFor("create_family");
+        Assert.Equal("C:\\f\\door.rfa", sent[0]["params"].Value<string>("path"));
+        Assert.Equal("C:\\t\\door.rft", sent[0]["params"].Value<string>("template"));
+        Assert.Equal("Start a door", sent[0]["params"].Value<string>("title"));
+        Assert.Single(sent);
+    }
+
+    [Fact]
+    public void OpenDocumentForwardsThePathWithTheTitle() {
+        host.Handler = request => FakeAgentHost.Result(request, new JObject { ["ok"] = true });
+
+        Serve(ToolCall(1, "open_document", new JObject { ["path"] = "C:\\m\\house.rvt", ["title"] = "Open the house" }));
+
+        var sent = Assert.Single(host.RequestsFor("open_document"))["params"];
+        Assert.Equal("C:\\m\\house.rvt", sent.Value<string>("path"));
+        Assert.Equal("Open the house", sent.Value<string>("title"));
+    }
+
+    [Fact]
     public void ReadToolsMapToTheHostMethodsWithTheirDefaults() {
         host.Handler = request => FakeAgentHost.Result(request, new JObject { ["ok"] = true });
 
@@ -1034,11 +1060,12 @@ public partial class McpServerTests : IDisposable {
     public void ARecordedRunIsReturnedWithItsScriptAndAPageOfItsResult() {
         host.AddRun("abc123def456", response: "{\"status\":\"ok\",\"run_id\":\"abc123def456\"}", script: "result = 1", result: "0123456789");
 
-        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 2, ["length"] = 4 })));
+        var run = Payload(Single(ToolCall(1, "get_run", new JObject { ["run_id"] = "abc123def456" })));
+        var page = Payload(Single(ToolCall(2, "get_run", new JObject { ["run_id"] = "abc123def456", ["offset"] = 2, ["length"] = 4 })))["result_page"];
 
         Assert.Equal("ok", run.Value<string>("status"));
         Assert.Equal("result = 1", run.Value<string>("script"));
-        var page = run["result_page"];
+        Assert.Equal("0123456789", run["result_page"].Value<string>("text"));
         Assert.Equal(2, page.Value<int>("offset"));
         Assert.Equal(4, page.Value<int>("length"));
         Assert.Equal(10, page.Value<int>("total_length"));

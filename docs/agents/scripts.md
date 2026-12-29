@@ -25,8 +25,9 @@ active one, and is `None` otherwise. Assign `result` to return data. It is seria
   scripts that return such text on CPython or IronPython 3. Dictionary keys must already be
   text or numbers, and two keys that decode to the same text fail the run.
 
-Printed output is captured and returned too, up to its first 64 KB (`output_truncated: true`
-when there was more; the rest is dropped while the script prints). The cap counts every
+Printed output is captured too. The host keeps its first 65,536 characters (`output_truncated: true`
+when there was more; the rest is dropped while the script prints), and the MCP tools return
+the first 8,192 bytes of it in UTF-8 inline; see [Calls and results](tools.md#calls-and-results). The cap counts every
 character ever written, so `truncate(0)` or `seek` does not make room for more.
 
 ```python
@@ -51,6 +52,7 @@ Rules the host enforces:
 - A query that changes the model fails with `query_modified_model` and is rolled back.
 - A run started from inside another run (through `AgentHost.HandleRequest`) is refused with
   `nested_run`, or with `nested_cpython` when a CPython run is started from a CPython script.
+  `create_project`, `create_family` and `open_document` are refused with `nested_run` there too.
   A CPython script also can't start another CPython script while it runs, whether through
   `sessionmgr.execute_command`, a CPython event hook fired by the running script or a reload's
   startup scripts: the second script is refused, Revit shows no dialog and keeps running. A script
@@ -107,9 +109,10 @@ Rules the host enforces:
   lists what changed. A project the script opens
   or a family from a file during the run counts as one that was already open: changing it fails
   the run, it is rolled back, and the guard cancels save and save as while the run lasts, so
-  the file on disk stays unchanged unless the script writes it by other means. A family from `EditFamily` or a new document the script creates has no file yet;
+  the file on disk stays unchanged unless the script writes it by other means or an add-in saves it while Revit opens it. A family from `EditFamily` or a new document the script creates has no file yet;
   it is reported there with a `scope` statement and without a `rolled_back` field, doesn't fail
-  the run, and isn't rolled back; it is discarded when closed.
+  the run, and isn't rolled back; it is discarded when closed. What an add-in or
+  updater from before the run changes in a file while Revit opens it doesn't fail the run either, and is listed in `warnings`.
 - When `blocked` isn't empty, `warnings` gains an `operation_blocked` entry
   naming each cancelled operation, and the target of a cancelled export, because the script
   itself only sees Revit's generic exception.
@@ -121,6 +124,9 @@ Rules the host enforces:
   "A managed exception was thrown".
 - When Revit rolls back one of the script's transactions because of an error-level
   failure, the run fails with `revit_failure`, even if the script itself didn't raise.
+- When an exception reaches the main thread's WPF dispatcher unhandled, for example from a
+  window's event handler or `Dispatcher.Invoke` with a priority, a modify or dry run fails
+  with `handler_error`, even if the script itself didn't raise.
 - A transaction left open fails the run with `transaction_left_open`, and the host rolls
   back the run's group right away. If Revit refuses that rollback, for example while an
   inner transaction is still open or pending, the error keeps its type, its message gains
@@ -130,12 +136,13 @@ Rules the host enforces:
   `not_run` when it failed before the script started (for example when Revit refused to start
   the run's transaction group, or the script engine failed to start), or
   `committed` when the change set had already been kept, or `rollback_incomplete` when the
-  run's rollback failed, or left the model different from before the run (an element the
-  run deleted is still missing, or one it added is still there), so its changes may remain
-  in the active document. A script engine that reports a failure (`engine_error`) before the
+  run's rollback failed, left the model different from before the run (an element the
+  run deleted is still missing, or one it added is still there), or didn't undo every
+  transaction the run committed, so its changes may remain in the active document; see
+  [Workshared models](approval.md#workshared-models). A script engine that reports a failure (`engine_error`) before the
   script's first statement ran is `not_run` too.
 - Every `rollback_incomplete` run, in any mode, carries `rollback_failure`: the exception
-  Revit threw, the status it returned, or the element check that found the changes still in
+  Revit threw, the status it returned, or the check that found the changes still in
   the model. The MCP tools return it with the compact result.
 - A script that runs past `timeout_s` (default 300 seconds, a finite number above 0, at
   most 3600) is stopped and fails with `timeout`. A watchdog thread flags the deadline, and
@@ -241,6 +248,8 @@ in place.
 
 These guards stop library calls, not .NET calls. A direct `uiapp.PostCommand(...)`, a handler attached
 straight to a Revit event (`uiapp.Idling += handler`) or any other direct .NET call is invisible to them.
+Posting a command directly inside a run is not supported: nothing in the run waits for it, rolls it back or
+asks for its approval.
 `run_active()` is state of the engine's module, so a thread the script leaves running is not guarded once
 the run has ended.
 

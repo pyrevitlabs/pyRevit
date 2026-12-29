@@ -1,0 +1,13 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="no_images">El modelo no tiene imágenes raster.</sys:String>
+    <sys:String x:Key="pick_folder_title">Seleccione la carpeta para las imágenes exportadas</sys:String>
+    <sys:String x:Key="transaction_rename">Añadir el tamaño de archivo a los nombres de tipo de imagen</sys:String>
+    <sys:String x:Key="table_title">Imágenes exportadas</sys:String>
+    <sys:String x:Key="column_file">Archivo</sys:String>
+    <sys:String x:Key="column_size">Tamaño</sys:String>
+    <sys:String x:Key="column_type_name">Nuevo nombre del tipo de imagen</sys:String>
+    <sys:String x:Key="summary">Se exportaron {} imágenes a {} en {} s.</sys:String>
+</ResourceDictionary>

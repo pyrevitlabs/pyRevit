@@ -7,7 +7,7 @@ from operator import attrgetter
 from collections import OrderedDict
 from System.Collections.Generic import HashSet
 
-from pyrevit.coreutils import Timer
+from pyrevit.coreutils import Timer, get_exception_message
 from pyrevit import HOST_APP
 from pyrevit import DB
 from pyrevit.compat import get_elementid_value_func
@@ -57,15 +57,9 @@ logger = get_logger()
 BODY_CSS = '<style>.grid-container { display: grid; justify-content: center; align-items: center; }</style><div class="grid-container">'
 
 config = get_config()
-try:
-    CURRENT_FOLDER = config.get_option("current_folder")
-    CRITICAL_WARNINGS = config.get_option("critical_warnings")
-    EXPORT_FILE_PATH = config.get_option("export_file_path")
-except:
-    alert(
-        "No configuration set, run the Preflight Checks configuration mode using SHIFT+Click. ",
-        exitscript=True,
-    )
+CURRENT_FOLDER = config.get_option("current_folder")
+CRITICAL_WARNINGS = config.get_option("critical_warnings", [])
+EXPORT_FILE_PATH = config.get_option("export_file_path")
 
 FILE_INFO_HEADERS = [
     "Project Name",
@@ -1077,6 +1071,8 @@ def audit_document(doc, output):
         )
         html_content = generate_html_content(data, links_cards)
         output.print_html(html_content)
+        if not CRITICAL_WARNINGS:
+            output.print_md(_t("AuditAllNoCriticalWarningsList"))
 
         data.export_to_csv()
 
@@ -1086,7 +1082,7 @@ def audit_document(doc, output):
                 generate_rvt_links_report(link_doc_data, output)
     except Exception as e:
         print(format_exc())
-        print(e)
+        print(get_exception_message(e))
 
 
 def generate_rvt_links_report(link_document_data, output):

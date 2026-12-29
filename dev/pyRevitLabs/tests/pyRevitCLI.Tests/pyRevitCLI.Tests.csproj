@@ -65,6 +65,7 @@
         <Compile Include="..\..\pyRevitCLI\PyRevitCLIErrors.cs" Link="Sources\PyRevitCLIErrors.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLICommandType.cs" Link="Sources\PyRevitCLICommandType.cs"/>
         <Compile Include="..\..\pyRevitCLI\PyRevitCLICloneDeletion.cs" Link="Sources\PyRevitCLICloneDeletion.cs"/>
+        <Compile Include="..\..\pyRevitCLI\PyRevitAgentSetup.cs" Link="Sources\PyRevitAgentSetup.cs"/>
     </ItemGroup>
 
     <ItemGroup>

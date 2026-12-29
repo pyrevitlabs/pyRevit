@@ -10,9 +10,9 @@ The registered clones, full git repositories and deployed copies separately. `de
 
 ```text
 ==> Registered Clones (full git repos)
-dev | Deploy: "basepublic" | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
+dev | Branch: "develop" | Version: "7.2.0.26332+1140" | Path: "C:\pyRevit\dev"
 ==> Registered Clones (deployed from archive/image)
-main | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
+main | Deploy: "base" | Branch: "master" | Version: "7.1.0.26319+1907" | Path: "C:\pyRevit\main"
 ```
 
 #### Attachments
@@ -64,9 +64,10 @@ Admin Access: No
 Install Scope: PerUser
 Active Config: "C:\Users\<user>\AppData\Roaming\pyRevit\pyRevit_config.ini"
 %APPDATA%: "C:\Users\<user>\AppData\Roaming"
-Latest Installed .Net Framework: 10.0.15
+Latest Installed .Net Framework: 4.8.1
+Latest Installed .Net Runtime: 10.0.15
 Installed .Net Target Packs: v4.5.2
-Installed .Net-Core Target Packs: v10.0.115 v10.0.204 v10.0.303 v10.0.402 v10.0.403 v10.0.404
+Installed .Net SDKs: v10.0.115 v10.0.204 v10.0.303 v10.0.402 v10.0.403 v10.0.404
 Active CPython Engine Version: 0
 pyRevit CLI v7.2.0.26332+1140.71ed803920445cbda21ff8c9ffe6cad0101fd6d9
 ```

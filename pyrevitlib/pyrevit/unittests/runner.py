@@ -316,6 +316,11 @@ class PyRevitTestRunner(object):
 
         Returns:
             (PyRevitTestResult): Test suite results.
+
+        Raises:
+            Exception: when ``stopTestRun`` fails, for example because the JUnit
+                report cannot be written. The exception carries the completed
+                result in its ``result`` attribute.
         """
         # setup results object
         result = self._make_result()
@@ -334,7 +339,11 @@ class PyRevitTestRunner(object):
         finally:
             stop_test_run = getattr(result, "stopTestRun", None)
             if stop_test_run is not None:
-                stop_test_run()
+                try:
+                    stop_test_run()
+                except Exception as report_err:
+                    report_err.result = result
+                    raise
 
         # stop clock and calculate run time
         stop_time = time.time()

@@ -281,6 +281,30 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _renderer.NavigationStartingRequested += WebView_NavigationStarting;
             _renderer.DocumentReady += WebView_DocumentReady;
             _renderer.MessageReceived += Renderer_MessageReceived;
+            WatchForStartupFailure(_renderer);
+        }
+
+        /// <summary>
+        /// Switches the window to plain text when the renderer fails to start
+        /// after the runtime probe passed. Unlike a missing runtime, which is
+        /// known as soon as the renderer starts, this failure arrives later on
+        /// a continuation, when no flush is necessarily pending to notice it.
+        /// </summary>
+        private void WatchForStartupFailure(IScriptRenderer renderer) {
+            renderer.ReadyTask.ContinueWith(_ => {
+                if (renderer.Failure != RendererFailure.StartupFailed)
+                    return;
+                try {
+                    Dispatcher.BeginInvoke(new Action(() => {
+                        if (!ReferenceEquals(renderer, _renderer))
+                            return;
+                        EnsureDocumentReady();
+                        QueueFlush();
+                    }));
+                }
+                catch {
+                }
+            });
         }
 
         /// <summary>
@@ -606,8 +630,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Deliver a JSON message to the page's <c>chrome.webview</c> message
         /// listeners. Returns false when the window cannot deliver messages,
-        /// including while the renderer is starting or the page is navigating.
+        /// including while the renderer is starting or pyRevit loads a page.
         /// </summary>
+        /// <remarks>
+        /// While the page navigates itself, the message is held and the result
+        /// is true. It arrives if the page stays, and is dropped if another
+        /// page replaces it.
+        /// </remarks>
         public bool PostWebMessage(string json) {
             return SupportsWebMessages && _renderer.PostMessage(json);
         }
@@ -625,7 +654,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
-        /// <summary>Engine identity of the renderer, e.g. "WebView2/Chromium".</summary>
+        /// <summary>
+        /// Engine identity of the renderer, e.g. "WebView2/Chromium".
+        ///
+        /// Warning: never starts or waits for the renderer, so it is safe during
+        /// session load, and reports "WebView2/Chromium" until a failure is
+        /// known. A caller that needs the final answer waits first with
+        /// <see cref="WaitReadyBrowser"/>.
+        /// </summary>
         public string RendererEngine {
             get {
                 switch (_renderer.Failure) {
@@ -633,6 +669,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
                         return "WebView2 (runtime missing)";
                     case RendererFailure.BrokenDeployment:
                         return "WebView2 (failed to start)";
+                    case RendererFailure.StartupFailed:
+                        return "WebView2 (initialization failed)";
                     default:
                         return "WebView2/Chromium";
                 }
@@ -795,11 +833,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         /// <summary>
-        /// What the plain-text fallback tells the user. A broken deployment is
-        /// not fixed by installing the Evergreen runtime, so it must not offer
-        /// the download.
+        /// What the plain-text fallback tells the user. A broken deployment or
+        /// a runtime that is installed but cannot start is not fixed by
+        /// installing the Evergreen runtime, so neither may offer the download.
         /// </summary>
         private string BuildPlainTextFallbackNotice() {
+            if (_renderer.Failure == RendererFailure.StartupFailed) {
+                return "The WebView2 Runtime is installed but could not be started.\n"
+                    + "Script output is displayed as plain text. Check whether a company policy "
+                    + "disables WebView2 and see the pyRevit log for the cause.\n\n";
+            }
+
             if (_renderer.Failure == RendererFailure.BrokenDeployment) {
                 return "The WebView2 components of this pyRevit installation failed to start.\n"
                     + "Script output is displayed as plain text. Reinstall pyRevit to restore the "
@@ -1200,7 +1244,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>
         /// Bring the renderer up and block until the document can be read, then
-        /// drain buffered content so a following read observes it.
+        /// drain buffered content so a following read observes it. If the view
+        /// is lost while waiting, this waits for each replacement in turn, but
+        /// never twice for the same view: a read that arrives while the view is
+        /// being replaced cannot get a new one before it returns.
         ///
         /// Warning: for the synchronous API only — DOM reads, freeze, and
         /// injection, which run from user commands and would otherwise silently
@@ -1209,7 +1256,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         internal void EnsureDocumentReadyBlocking() {
             EnsureDocumentReady();
-            _renderer.WaitUntilReady();
+            IScriptRenderer awaited = null;
+            while (_plainTextOutput == null && !ReferenceEquals(awaited, _renderer)) {
+                awaited = _renderer;
+                awaited.WaitUntilReady();
+                EnsureDocumentReady();
+            }
             SyncFlushBlocking();
         }
 
@@ -1733,8 +1785,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        internal static string ToFileName(string title) =>
+            string.Join("_", (title ?? string.Empty).Split(Path.GetInvalidFileNameChars()));
+
         private string SaveContentsToTemp() {
-            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", OutputTitle));
+            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", ToFileName(OutputTitle)));
             var f = File.CreateText(tempHtml);
             f.Write(GetFullHtml());
             f.Close();
@@ -1743,9 +1798,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void OpenButton_Click(object sender, RoutedEventArgs e) {
             try {
-                var uri = new Uri(SaveContentsToTemp()).ToString();
                 var processInfo = new ProcessStartInfo() {
-                    FileName = uri,
+                    FileName = SaveContentsToTemp(),
                     UseShellExecute = true
                 };
                 Process.Start(processInfo);

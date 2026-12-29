@@ -218,6 +218,10 @@ def _load_error_description():
         tree = ast.parse(script_file.read())
     names = {
         "describe_lock_error",
+        "is_read_timeout",
+        "is_write_lock_timeout",
+        "_is_deffrel_exception",
+        "_is_timeout",
         "lock_owner_label",
         "lock_target_label",
         "RELEASE_LOCKS_HINT",
@@ -258,6 +262,25 @@ class ReadErrorMessageTests(unittest.TestCase):
         headline, details = describe(System.TimeoutException("Read timeout.", inner))
         self.assertEqual("The keynote file could not be read.", headline)
         self.assertIn(inner.Message, details)
+
+    def test_typed_deffreldb_timeouts_are_classified(self):
+        """DeffrelDB's typed timeouts are TimeoutExceptions the explanations recognise."""
+        describe = _load_error_description()
+        self.assertTrue(
+            issubclass(kdb.dfdb.ReadTimeoutException, System.TimeoutException)
+        )
+        self.assertTrue(
+            issubclass(kdb.dfdb.LockWaitTimeoutException, System.TimeoutException)
+        )
+        headline, _ = describe(kdb.dfdb.ReadTimeoutException("Lecture impossible."))
+        self.assertEqual("The keynote file could not be read.", headline)
+        headline, _ = describe(kdb.dfdb.LockWaitTimeoutException("Attente expiree."))
+        self.assertEqual("The keynote file is busy.", headline)
+
+    def test_lock_deletion_timeout_is_not_a_write_lock_wait(self):
+        """A failed deletion of the caller's own lock is not another user saving."""
+        describe = _load_error_description()
+        self.assertIsNone(describe(System.TimeoutException("Lock deletion timeout.")))
 
     def test_unlock_timeout_still_explains_saving(self):
         """Write-lock timeouts retain their save and padlock guidance."""

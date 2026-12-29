@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Threading;
 
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
+using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 
 using pyRevitLabs.Json.Linq;
+using pyRevitLabs.NLog;
 
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
@@ -25,6 +28,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// have errors, in every non-linked document, so a failure in a family or a new document
     /// fails the run with Revit's message instead of raising a dialog;</item>
     /// <item>closes Revit dialogs instead of letting them block the main thread;</item>
+    /// <item>handles and records exceptions that reach the main thread's WPF dispatcher unhandled,
+    /// such as one from a window's <c>Closed</c> handler, which would otherwise end the Revit
+    /// process;</item>
     /// <item>cancels synchronize, save, save-as, file-export, view-export and print operations while
     /// armed when Revit marks their event cancellable. A file export whose target lies inside the
     /// run's export folder is let through; see <see cref="AgentExportFolder"/>. It cancels
@@ -40,7 +46,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// A project or family the script opens from disk during the run counts as a document that
     /// was already open: changing it fails the run. It gets no group, so the script can still
     /// close it; its changes are discarded when it is closed without saving, by the script or by
-    /// the host when the run ends. Documents created during a run are also never saved while the
+    /// the host when the run ends. What changes in it while Revit opens it is only described; see
+    /// <see cref="AgentOtherDocument.ChangesOnOpen"/>.
+    /// Documents created during a run are also never saved while the
     /// guard is armed, so an unapproved run cannot persist them to disk.
     /// </remarks>
     internal sealed class AgentRunGuard : IDisposable {
@@ -58,9 +66,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly List<Document> documentsOpenedFromDisk = new List<Document>();
         private readonly Func<Document, bool> inSession;
         private TransactionGroup group;
+        private AgentRollbackMarker marker;
+        private bool ownRollbackUnverified;
         private bool assimilationRequested;
         private bool documentEventsArmed;
         private AgentDialogCapture dialogCapture;
+        private Dispatcher dispatcher;
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private readonly AgentExportFolder exportFolder;
 
         /// <param name="inSession">
@@ -91,6 +103,23 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public JArray Blocked => blocked;
 
         public List<string> CleanupFailures { get; } = new List<string>();
+
+        /// <summary>
+        /// Type and message of the exceptions the guard kept from going unhandled on the main thread
+        /// while armed, each listed once. One fails a modify or dry run, since the script didn't
+        /// see it and may have left work half done.
+        /// </summary>
+        public List<string> HandlerErrors { get; } = new List<string>();
+
+        /// <summary>
+        /// Titles of the documents attached to a central model whose rollback the host could not
+        /// check, because Revit refused its marker element. The run still happens; a modification
+        /// that survives a flushed undo history goes unnoticed there.
+        /// </summary>
+        public IList<string> RollbackUnverifiedTitles =>
+            (ownRollbackUnverified ? new[] { doc.Title } : new string[0])
+                .Concat(others.Where(other => other.RollbackUnverified).Select(other => other.Title))
+                .ToList();
         public bool HasOpenGroup => group != null && group.HasStarted() && !group.HasEnded();
 
         /// <summary>
@@ -101,9 +130,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// True when rolling back the group of the document the run works in threw, did not report
-        /// it rolled back, or left the model different from before the run (an element that existed
-        /// before and that the run deleted is still missing, or one it added is still there), so the
-        /// run's changes may still be in that model.
+        /// it rolled back, left the model different from before the run (an element that existed
+        /// before and that the run deleted is still missing, or one it added is still there), or
+        /// did not undo every transaction the run committed, so the run's changes may still be in
+        /// that model.
         /// </summary>
         /// <remarks>
         /// The model is checked even when the group already ended before the rollback was
@@ -156,6 +186,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return other.InSession && !other.Changes.IsEmpty;
         }
 
+        /// <summary>
+        /// True when the run modified or deleted elements in a document it may keep that is
+        /// attached to a central model. Revit may then have borrowed them, which leaves it unable
+        /// to roll the changes back.
+        /// </summary>
+        public bool MayHaveBorrowed =>
+            MayHaveBorrowedIn(doc, changes)
+            || others.Where(IsKeepable).Any(other => MayHaveBorrowedIn(other.Document, other.Changes));
+
+        /// <summary>
+        /// Whether changing existing elements of <paramref name="document"/> can borrow them from
+        /// a central model.
+        /// </summary>
+        public static bool BorrowsFromCentral(Document document) {
+            return document != null && document.IsWorkshared && !document.IsDetached;
+        }
+
+        private static bool MayHaveBorrowedIn(Document document, AgentChangeSet changeSet) {
+            return BorrowsFromCentral(document) && changeSet.ChangesExistingElements;
+        }
+
         public bool LeftTransactionOpenInOtherDocument => others.Any(other => other.HasOpenTransaction);
 
         /// <summary>
@@ -180,6 +231,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             documentEventsArmed = true;
 
             dialogCapture = new AgentDialogCapture(uiApp);
+            dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.UnhandledException += OnUnhandledException;
 
             foreach (var other in openAtStart) {
                 if (other.IsLinked || IsWatchedDocument(other))
@@ -198,6 +251,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             if (group.Start() != TransactionStatus.Started)
                 throw new InvalidOperationException(
                     $"Revit did not start the run's transaction group on '{doc.Title}', so the run could not be rolled back; the script was not run.");
+            if (BorrowsFromCentral(doc)) {
+                marker = AgentRollbackMarker.Place(doc);
+                ownRollbackUnverified = marker == null;
+            }
         }
 
         private void DisarmDialogCapture() {
@@ -219,11 +276,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     var status = group.RollBack();
                     if (status != TransactionStatus.RolledBack)
                         FailRollback($"Revit returned {status} when rolling back the run's transaction group.");
-                    else if (changes.LeavesTracesAfterRollback(doc))
-                        FailRollback(TracesAfterRollback);
+                    else
+                        VerifyRolledBack();
                 }
-                else if (group != null && !assimilationRequested && changes.LeavesTracesAfterRollback(doc))
-                    FailRollback(TracesAfterRollback);
+                else if (group != null && !assimilationRequested)
+                    VerifyRolledBack();
             }
             catch (Exception ex) {
                 FailRollback("Revit refused to roll back the run's transaction group: " + ex.Message);
@@ -231,9 +288,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
+        private void VerifyRolledBack() {
+            if (changes.LeavesTracesAfterRollback(doc))
+                FailRollback(TracesAfterRollback);
+            else if (marker != null && marker.SurvivedRollback(doc))
+                FailRollback(UnrevertedCommits);
+        }
+
         private const string TracesAfterRollback =
             "The model still shows the run's changes after the rollback: an element it deleted is "
             + "missing, or one it added is still there.";
+
+        private const string UnrevertedCommits =
+            "Revit did not undo every transaction the run committed. It clears its undo history when "
+            + "a change borrows elements from a central model, and can't roll back what came before.";
 
         private void FailRollback(string reason) {
             RollbackFailed = true;
@@ -254,6 +322,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public void Assimilate() {
             RollBackOtherDocuments(other => !IsKeepable(other));
             if (HasOpenGroup) {
+                if (marker != null && !marker.Remove(doc))
+                    CleanupFailures.Add($"Could not delete the marker element the host placed in '{doc.Title}' to check the rollback.");
                 var status = group.Assimilate();
                 if (status != TransactionStatus.Committed)
                     throw new InvalidOperationException(
@@ -264,6 +334,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 other.Keep();
                 if (other.Kept)
                     Committed = true;
+                if (other.MarkerNotRemoved)
+                    CleanupFailures.Add($"Could not delete the marker element the host placed in '{other.Title}' to check the rollback.");
             }
             assimilationRequested = true;
         }
@@ -276,8 +348,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             return new JArray(others.Where(other => !other.Changes.IsEmpty).Select(other => other.Describe()));
         }
 
-        public bool HasUnrevertedOtherDocumentChanges => others.Any(other =>
-            !other.OpenedDuringRun && !other.Changes.IsEmpty && !other.ChangesReverted && !other.Kept);
+        /// <summary>
+        /// Explains each file that changed while Revit opened it. Call it after the host closed the
+        /// documents the run left open, because it says when one is still open.
+        /// </summary>
+        public IList<string> DescribeChangesOnOpen() {
+            return others.Where(other => !other.ChangesOnOpen.IsEmpty)
+                .Select(other => $"'{other.Title}' changed while Revit opened it: {other.ChangesOnOpen.DescribeWithTransactions()}. "
+                    + "This was before the script got the document, so it doesn't count as the script's change."
+                    + (other.Document.IsValidObject ? " The document is still open and has these changes." : string.Empty))
+                .ToList();
+        }
+
+        public bool HasUnrevertedOtherDocumentChanges => others.Any(IsUnreverted);
+
+        /// <summary>
+        /// The documents whose changes a rollback left in place, the run's own first.
+        /// </summary>
+        public IList<Document> NotRolledBack =>
+            (RollbackFailed ? new[] { doc } : new Document[0])
+                .Concat(others.Where(IsUnreverted).Select(other => other.Document))
+                .ToList();
+
+        private static bool IsUnreverted(AgentOtherDocument other) {
+            return !other.OpenedDuringRun && !other.Changes.IsEmpty && !other.ChangesReverted && !other.Kept;
+        }
 
         private void RollBackOtherDocuments(Func<AgentOtherDocument, bool> which = null) {
             var errors = new List<Exception>();
@@ -306,6 +401,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 foreach (var other in others)
                     TryCleanup(other.Dispose);
                 TryCleanup(DisarmDialogCapture);
+                if (dispatcher != null) {
+                    dispatcher.UnhandledException -= OnUnhandledException;
+                    dispatcher = null;
+                }
                 if (documentEventsArmed) {
                     app.DocumentChanged -= OnDocumentChanged;
                     app.FailuresProcessing -= OnFailuresProcessing;
@@ -332,7 +431,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
         }
 
+        private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e) {
+            if (e.Handled)
+                return;
+            e.Handled = true;
+            logger.Warn("An event handler failed during an agent run: {0}", e.Exception);
+            var message = e.Exception.GetType().Name + ": " + e.Exception.Message;
+            if (HandlerErrors.Count < MaxRecordedEntries && !HandlerErrors.Contains(message))
+                HandlerErrors.Add(message);
+        }
+
         private void OnDocumentChanged(object sender, DocumentChangedEventArgs e) {
+            if (AgentRollbackMarker.IsWriting)
+                return;
             var changed = e.GetDocument();
             if (IsWatchedDocument(changed))
                 changes.Record(e);
@@ -350,6 +461,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private void OnFailuresProcessing(object sender, FailuresProcessingEventArgs e) {
+            if (AgentRollbackMarker.IsWriting)
+                return;
             var accessor = e.GetFailuresAccessor();
             var failing = accessor.GetDocument();
             if (failing == null || failing.IsLinked)
@@ -459,6 +572,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         private void OnDocumentClosing(object sender, DocumentClosingEventArgs e) {
+            others.FirstOrDefault(other => AgentDocuments.IsSame(other.Document, e.Document))?.RememberTitle();
             if (WasOpenAtStart(e.Document))
                 Block(e, e.Document, "close");
         }
@@ -539,20 +653,52 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly bool modifiableAtStart;
         private bool openedFromDisk;
         private bool rolledBack;
+        private string lastTitle;
         private TransactionGroup group;
+        private AgentRollbackMarker marker;
+
+        /// <summary>
+        /// Whether the document is attached to a central model but Revit refused the marker
+        /// element, so its rollback is not checked.
+        /// </summary>
+        public bool RollbackUnverified { get; private set; }
+
+        /// <summary>Whether Revit refused to delete the marker when the changes were kept.</summary>
+        public bool MarkerNotRemoved { get; private set; }
 
         public AgentOtherDocument(Document document, bool openedDuringRun, bool openedFromDisk = false) {
             Document = document;
             OpenedDuringRun = openedDuringRun;
             this.openedFromDisk = openedFromDisk;
-            Title = document.Title;
+            lastTitle = document.Title;
             modifiableAtStart = document.IsModifiable;
         }
 
         public Document Document { get; }
         public bool OpenedDuringRun { get; private set; }
-        public string Title { get; }
-        public AgentChangeSet Changes { get; } = new AgentChangeSet();
+
+        /// <summary>
+        /// The title of the document, or for a closed one the title <see cref="RememberTitle"/> kept.
+        /// </summary>
+        /// <remarks>
+        /// Read only when it is needed, because Revit renames a detached model after its
+        /// <c>DocumentOpened</c> event.
+        /// </remarks>
+        public string Title => Document.IsValidObject ? Document.Title : lastTitle;
+
+        public AgentChangeSet Changes { get; private set; } = new AgentChangeSet();
+
+        /// <summary>
+        /// What an updater or another add-in changed in a file from disk while Revit opened it.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: holds only what was recorded before the guard's first <c>DocumentOpened</c>
+        /// handler for the document ran. The script gets the document after that, so its own
+        /// transactions are never in here; only an updater it registered before can add to them.
+        /// The guard subscribes when the run starts, so an add-in that subscribed when Revit
+        /// started is called before it.
+        /// </remarks>
+        public AgentChangeSet ChangesOnOpen { get; private set; } = new AgentChangeSet();
 
         /// <summary>Whether the agent session holds the document, so the run may keep its changes.</summary>
         public bool InSession { get; set; }
@@ -569,10 +715,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public bool ChangesReverted => rolledBack || (openedFromDisk && !Document.IsValidObject);
 
+        /// <summary>
+        /// Counts the document as opened from a file, and moves what changed in it until now to
+        /// <see cref="ChangesOnOpen"/>.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: does nothing for a document that was open at the start or was marked before,
+        /// so another <c>DocumentOpened</c> can't excuse what the script changed in it.
+        /// </remarks>
         public void MarkOpenedFromDisk() {
+            if (!OpenedDuringRun)
+                return;
             openedFromDisk = true;
             OpenedDuringRun = false;
+            ChangesOnOpen = Changes;
+            Changes = new AgentChangeSet();
         }
+
+        /// <summary>
+        /// Keeps the title for the time after the document is closed.
+        /// </summary>
+        public void RememberTitle() => lastTitle = Title;
 
         /// <summary>
         /// Opens a group when the document can take one; a read-only document or one with a
@@ -587,6 +750,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     group.Dispose();
                     group = null;
                 }
+                else if (AgentRunGuard.BorrowsFromCentral(Document)) {
+                    marker = AgentRollbackMarker.Place(Document);
+                    RollbackUnverified = marker == null;
+                }
             }
             catch (Exception) {
                 group?.Dispose();
@@ -597,7 +764,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public void RollBack() {
             try {
                 if (HasOpenGroup)
-                    rolledBack = group.RollBack() == TransactionStatus.RolledBack && !Changes.LeavesTracesAfterRollback(Document);
+                    rolledBack = group.RollBack() == TransactionStatus.RolledBack
+                        && !Changes.LeavesTracesAfterRollback(Document)
+                        && (marker == null || !marker.SurvivedRollback(Document));
             }
             catch (Exception) {
                 if (Document.IsValidObject)
@@ -624,6 +793,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             }
             var status = TransactionStatus.Uninitialized;
             try {
+                if (marker != null && !marker.Remove(Document))
+                    MarkerNotRemoved = true;
                 status = group.Assimilate();
                 if (status != TransactionStatus.Committed)
                     KeepError = $"Revit did not commit the changes (status {status}).";
@@ -663,6 +834,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public void Dispose() {
             try {
+                RememberTitle();
                 RollBack();
             }
             catch (Exception) {
@@ -687,6 +859,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public bool IsEmpty => added.Count == 0 && modified.Count == 0 && deleted.Count == 0;
 
+        public bool ChangesExistingElements => modified.Count > 0 || deleted.Count > 0;
+
         public ICollection<ElementId> Added => added.ToList();
 
         public ICollection<ElementId> Touched =>
@@ -704,9 +878,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// <c>RolledBack</c> and the run's changes stay in the model. Call it only after the
         /// rollback, and only for a document the change set was recorded from.
         /// <para>
-        /// Warning: modified elements are not verified. The run records no state from before
-        /// it, so a modification that survives a flushed undo stack is invisible here unless
-        /// the run also added or deleted an element.
+        /// Modified elements are not compared, because the run records no state from before it;
+        /// the rollback marker covers a modification that survives.
         /// </para>
         /// <para>
         /// Invariant: <c>deleted</c> may hold elements the run created itself. Loading a family
@@ -792,6 +965,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["summary"] = DescribeInOneLine(null),
                 ["transactions"] = new JArray(transactions.Distinct()),
             };
+        }
+
+        /// <summary>
+        /// The counts and the names of the first transactions behind them, in one line.
+        /// </summary>
+        public string DescribeWithTransactions() {
+            var names = transactions.Where(name => !string.IsNullOrEmpty(name)).Distinct().ToList();
+            var summary = DescribeInOneLine(null);
+            return names.Count > 0 ? summary + " (" + ListNames(names) + ")" : summary;
         }
 
         private JObject CountByCategory(Document doc) {
@@ -919,6 +1101,84 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static string Count(int count, string noun) {
             return count + " " + noun + (count == 1 ? string.Empty : "s");
+        }
+    }
+
+    /// <summary>
+    /// An element the host commits at the start of a run in a model attached to a central model,
+    /// so a rollback that left earlier transactions in place can be told from one that did not.
+    /// </summary>
+    /// <remarks>
+    /// Revit clears its undo history when a transaction borrows elements from a central model.
+    /// The run's group then still reports <c>RolledBack</c> but only undoes what was committed
+    /// after the flush, and the transaction names Revit lists for it can't show how many it
+    /// covered. The marker is the first transaction in the group, so it survives exactly when
+    /// the rollback missed something committed before the flush.
+    /// Invariant: placing and removing it raise <c>DocumentChanged</c> and can raise failures;
+    /// <see cref="IsWriting"/> tells the guard not to record those as changes or failures of the
+    /// script. Only touched on the
+    /// Revit main thread.
+    /// </remarks>
+    internal sealed class AgentRollbackMarker {
+        private const string TransactionName = "pyRevit Agent rollback marker";
+        [ThreadStatic]
+        private static bool writing;
+        private readonly ElementId id;
+
+        private AgentRollbackMarker(ElementId id) {
+            this.id = id;
+        }
+
+        public static bool IsWriting => writing;
+
+        /// <summary>
+        /// Commits the marker in <paramref name="document"/>, or returns null when Revit would not
+        /// take it; the rollback of that document is then not checked against it.
+        /// </summary>
+        public static AgentRollbackMarker Place(Document document) {
+            writing = true;
+            try {
+                using (var transaction = new Transaction(document, TransactionName)) {
+                    if (transaction.Start() != TransactionStatus.Started)
+                        return null;
+                    var element = DataStorage.Create(document);
+                    return transaction.Commit() == TransactionStatus.Committed
+                        ? new AgentRollbackMarker(element.Id)
+                        : null;
+                }
+            }
+            catch (Exception) {
+                return null;
+            }
+            finally {
+                writing = false;
+            }
+        }
+
+        public bool SurvivedRollback(Document document) {
+            return document.IsValidObject && document.GetElement(id) != null;
+        }
+
+        /// <summary>
+        /// Deletes the marker so that keeping the run does not keep it. Returns false when Revit
+        /// refused, which leaves one unused <c>DataStorage</c> element in the model.
+        /// </summary>
+        public bool Remove(Document document) {
+            writing = true;
+            try {
+                using (var transaction = new Transaction(document, TransactionName)) {
+                    if (transaction.Start() != TransactionStatus.Started)
+                        return false;
+                    document.Delete(id);
+                    return transaction.Commit() == TransactionStatus.Committed;
+                }
+            }
+            catch (Exception) {
+                return false;
+            }
+            finally {
+                writing = false;
+            }
         }
     }
 }

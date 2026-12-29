@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
+from test_exception_message import _load_get_exception_message
+
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCRIPT_PATH = (
@@ -26,6 +28,10 @@ def _load_error_handlers():
     names = {
         "KeynoteSetupError",
         "describe_lock_error",
+        "is_read_timeout",
+        "is_write_lock_timeout",
+        "_is_deffrel_exception",
+        "_is_timeout",
         "alert_db_error",
         "lock_owner_label",
         "lock_target_label",
@@ -69,6 +75,14 @@ class _TimeoutError(Exception):
         self.InnerException = inner
 
 
+class _TypedReadTimeout(_TimeoutError):
+    """Stand in for DeffrelDB's ReadTimeoutException."""
+
+
+class _TypedLockWaitTimeout(_TimeoutError):
+    """Stand in for DeffrelDB's LockWaitTimeoutException."""
+
+
 class _AccessDeniedError(Exception):
     """Expose the .NET access-denied exception message."""
 
@@ -93,6 +107,9 @@ class KeynoteReadErrorTests(unittest.TestCase):
             kdb=Mock(),
             HOST_APP=SimpleNamespace(username="current-user"),
             forms=Mock(),
+            coreutils=SimpleNamespace(
+                get_exception_message=_load_get_exception_message()
+            ),
         )
         self.window = self.namespace["KeynoteManagerWindow"]()
         self.window._kfile = "Keynotes.txt"
@@ -117,6 +134,48 @@ class KeynoteReadErrorTests(unittest.TestCase):
         self.assertIn("Desktop Connector or OneDrive", details)
         self.assertNotIn("saving", details)
         self.assertNotIn("padlock", details)
+
+    def _use_typed_deffrel_exceptions(self):
+        self.namespace["kdb"] = SimpleNamespace(
+            dfdb=SimpleNamespace(
+                ReadTimeoutException=_TypedReadTimeout,
+                LockWaitTimeoutException=_TypedLockWaitTimeout,
+            )
+        )
+
+    def test_typed_read_timeout_is_recognised_without_the_message_text(self):
+        """The typed exception selects the read explanation whatever its message."""
+        self._use_typed_deffrel_exceptions()
+        headline, _ = self.namespace["describe_lock_error"](
+            _TypedReadTimeout("Lecture impossible.")
+        )
+        self.assertEqual("The keynote file could not be read.", headline)
+
+    def test_typed_lock_wait_timeout_is_recognised_without_the_message_text(self):
+        """The typed exception selects the busy-file explanation whatever its message."""
+        self._use_typed_deffrel_exceptions()
+        headline, _ = self.namespace["describe_lock_error"](
+            _TypedLockWaitTimeout("Attente expiree.")
+        )
+        self.assertEqual("The keynote file is busy.", headline)
+
+    def test_lock_deletion_timeout_is_not_a_write_lock_wait(self):
+        """A failed deletion of the caller's own lock is not another user saving."""
+        for typed in (False, True):
+            with self.subTest(typed=typed):
+                if typed:
+                    self._use_typed_deffrel_exceptions()
+                error = _TimeoutError("Lock deletion timeout.")
+                self.assertFalse(self.namespace["is_write_lock_timeout"](error))
+                self.assertIsNone(self.namespace["describe_lock_error"](error))
+
+    def test_an_untyped_timeout_is_not_taken_for_a_typed_one(self):
+        """With the typed classes present, a plain timeout needs its message marker."""
+        self._use_typed_deffrel_exceptions()
+        self.assertFalse(self.namespace["is_read_timeout"](_TimeoutError("other")))
+        self.assertFalse(
+            self.namespace["is_write_lock_timeout"](_TimeoutError("other"))
+        )
 
     def test_read_timeout_includes_underlying_file_error(self):
         """Read timeout details retain the original file exception message."""
@@ -242,6 +301,11 @@ class KeynoteReadErrorTests(unittest.TestCase):
             "Keynote Manager - Locked",
             self.namespace["forms"].alert.call_args.kwargs["title"],
         )
+
+    def test_unexplained_error_is_shown_without_the_stack_trace(self):
+        """Without a fallback the alert shows the message, not the .NET trace."""
+        self.namespace["alert_db_error"](IOError("Disk full.\n   at Foo.Bar()"))
+        self.namespace["forms"].alert.assert_called_once_with("Disk full.")
 
     def test_connection_lock_names_owner_and_target(self):
         """The production lock-description helpers are available in the harness."""

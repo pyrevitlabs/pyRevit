@@ -1,10 +1,47 @@
 # Charts
 
-##  **Charts Engine**
+## ECharts
+
+Use ECharts (`make_echarts_*`) for new scripts targeting the WebView2 output window, especially for interactive charts, gauges, calendars, animated races, drill-downs, and 3D plots. ECharts requires WebView2 and network access to jsDelivr (serving ECharts 5.5.1 and ECharts-GL 2.0.8); the 3D presets also require WebGL. If a chart cannot render or WebView2 is unavailable, the output shows its data in a table. Use the legacy Chart.js helpers (`make_*_chart`) later on this page only for existing scripts that rely on the Chart.js API.
+
+`chart.extra` deep-merges a JSON-only ECharts 5 option dict into the generated option. A partial dict override keeps generated sibling keys (such as axis labels), while list values (such as `series`) replace rather than merge.
+
+```python
+from pyrevit import script
+
+output = script.get_output()
+chart = output.make_echarts_bar()
+chart.set_title("Door counts")
+chart.data.labels = ["Ground floor", "First floor"]
+doors = chart.data.new_dataset("Doors")
+doors.data = [12, 8]
+doors.set_item_style(1, color="#3569b8")
+chart.draw()
+```
+
+Choose one of the 11 factory methods based on the chart and data shape:
+
+| Chart | Factory and dataset values |
+| --- | --- |
+| Line | `make_echarts_line()`. One number per category in `chart.data.labels` (`None` for gaps). Configure with `set_smooth()`, `set_area()`, and `set_stack()`. |
+| Bar | `make_echarts_bar()`. One number per category in `chart.data.labels` (`None` for gaps). Configure with `set_stack()` and `dataset.set_item_style()`. |
+| Pie | `make_echarts_pie(style="filled", pad_angle=5)`. One dataset with one value per slice and labels in `chart.data.labels`. `style` is `"filled"`, `"doughnut"`, or `"padded"`. |
+| Scatter | `make_echarts_scatter(x_label="X", y_label="Y")`. `(x, y)` pairs. A third size value is kept on the point and omitted from the fallback table. |
+| Radar | `make_echarts_radar(style="default", layout="overlay")`. One score per axis in `chart.data.labels` per profile dataset. `style` is `"default"` or `"customized"`; `layout` is `"overlay"` or `"side_by_side"`. Scale follows the scores unless `set_min()` or `set_max()` overrides it. |
+| Gauge | `make_echarts_gauge(preset="default", color="#3569b8")`. Call the dataset’s `set_value(value)` method. `preset` is `"default"`, `"stage"`, `"grade"`, or `"custom"`. |
+| Calendar | `make_echarts_calendar_heatmap(start, end=None)`. `("YYYY-MM-DD", value)` pairs. `start` is a year such as `"2026"` or a `"YYYY-MM-DD"` start date, with an optional inclusive `end` date. |
+| Drill-down | `make_echarts_bar_drilldown()`. One dataset of `(group_name, [(detail_name, value)])` entries. |
+| Race | `make_echarts_race(kind="bar", interval=1000)`. `kind` is `"bar"` or `"line"`, with `chart.data.labels` as playback steps and `interval` in milliseconds (at least 100). |
+| 3D bar | `make_echarts_bar3d(x_label="X", y_label="Y", z_label="Value")`. `(x, y, z)` triples using categories on X and Y and numbers on Z. |
+| 3D scatter | `make_echarts_scatter3d(x_label="X", y_label="Y", z_label="Z")`. Numeric `(x, y, z)` triples. |
+
+Open **pyRevitDev → Debug → ECharts Sample** for working examples.
+
+## **Charts Engine**
 
 !!! warning ""
 
-    The Charts engine in pyRevit uses the [Charts.js](https://www.chartjs.org) module as the underlying renderer. See the [Charts.js docs](https://www.chartjs.org/docs/latest/) for detail info on the chart configuration and options.
+    The legacy `make_*_chart` helpers use the [Charts.js](https://www.chartjs.org) module as the underlying renderer. See the [Charts.js docs](https://www.chartjs.org/docs/latest/) for detail info on their configuration and options. For new charts, prefer the ECharts API documented above.
 
 pyRevit has an internal charts engine (See Charts Engine ). This feature can easily be used thought the output window wrapper object, to create beautiful and interactive charts in the output window of your scripts.
 

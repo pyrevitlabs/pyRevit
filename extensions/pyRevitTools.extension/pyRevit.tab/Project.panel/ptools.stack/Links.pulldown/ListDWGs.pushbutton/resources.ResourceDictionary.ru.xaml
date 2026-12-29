@@ -1,0 +1,19 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_scope">Выберите область поиска:</sys:String>
+    <sys:String x:Key="option_current_view">На текущем виде</sys:String>
+    <sys:String x:Key="option_model">Во всей модели</sys:String>
+    <sys:String x:Key="report_title">Связанные и импортированные файлы DWG</sys:String>
+    <sys:String x:Key="table_linked">Связанные DWG</sys:String>
+    <sys:String x:Key="table_imported">Импортированные DWG</sys:String>
+    <sys:String x:Key="column_name">Имя DWG</sys:String>
+    <sys:String x:Key="column_id">ID</sys:String>
+    <sys:String x:Key="column_creator">Создал</sys:String>
+    <sys:String x:Key="column_workset">Рабочий набор</sys:String>
+    <sys:String x:Key="column_level">Уровень</sys:String>
+    <sys:String x:Key="column_offset">Смещение от уровня</sys:String>
+    <sys:String x:Key="no_cad_in_view">На активном виде нет файлов DWG, размещённых с параметром «Только текущий вид».</sys:String>
+    <sys:String x:Key="no_cad_in_model">В модели нет связанных или импортированных файлов DWG.</sys:String>
+</ResourceDictionary>

@@ -9,6 +9,8 @@ namespace PythonConsoleControl
 {
     public class PythonOutputStream : Stream
     {
+        internal static readonly Encoding TextEncoding = new UTF8Encoding(false);
+
         PythonTextEditor textEditor;
 
         public PythonOutputStream(PythonTextEditor textEditor)
@@ -67,7 +69,7 @@ namespace PythonConsoleControl
         {
             string text = Encoding.UTF8.GetString(buffer, offset, count);
             text = DecodeUnicodeEscapes(text);
-            textEditor.Write(text);
+            textEditor.WriteScriptOutput(text);
         }
         private string DecodeUnicodeEscapes(string input)
         {
@@ -75,6 +77,7 @@ namespace PythonConsoleControl
             {
                 var hex = match.Value.Substring(2);
                 int charValue = Convert.ToInt32(hex, 16);
+                if (charValue >= 0xD800 && charValue <= 0xDFFF) return match.Value;
                 return char.ConvertFromUtf32(charValue);
             });
         }

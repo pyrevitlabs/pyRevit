@@ -32,6 +32,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         private readonly TimeSpan hungGrace;
         private readonly TimeSpan modalGrace;
         private readonly Func<bool> modalDialogOpen;
+        private readonly Func<IList<string>> openDialogs;
         private ExternalEvent externalEvent;
         private long runningSinceTicks;
         private ScriptDeadline currentScript;
@@ -39,10 +40,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         public AgentDispatcher() : this(DefaultHungGrace) {
         }
 
-        internal AgentDispatcher(TimeSpan hungGrace) : this(hungGrace, AgentWindows.IsModalDialogOpen, DefaultModalGrace) {
+        internal AgentDispatcher(TimeSpan hungGrace) : this(hungGrace, AgentWindows.IsModalDialogOpen, DefaultModalGrace, () => AgentWindows.OpenDialogs()) {
         }
 
-        internal AgentDispatcher(TimeSpan hungGrace, Func<bool> modalDialogOpen, TimeSpan modalGrace) {
+        internal AgentDispatcher(TimeSpan hungGrace, Func<bool> modalDialogOpen, TimeSpan modalGrace, Func<IList<string>> openDialogs) {
+            this.openDialogs = openDialogs;
             this.hungGrace = hungGrace;
             this.modalDialogOpen = modalDialogOpen;
             this.modalGrace = modalGrace;
@@ -211,11 +213,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     " An earlier agent run is stuck {0:0}s past its time limit in a call its timeout can't "
                     + "interrupt; Revit stays busy until that call returns.",
                     stuck.Overdue.TotalSeconds);
+            var dialogs = openDialogs();
             if (since != 0)
                 message += string.Format(
-                    " An earlier agent request has been running for {0:0}s; it may be waiting on a dialog.",
-                    TimeSpan.FromTicks(DateTime.UtcNow.Ticks - since).TotalSeconds);
-            var dialogs = AgentWindows.OpenDialogs();
+                    CultureInfo.InvariantCulture,
+                    " An earlier agent request has been running for {0:0}s; Revit stays busy until it finishes{1}.",
+                    TimeSpan.FromTicks(DateTime.UtcNow.Ticks - since).TotalSeconds,
+                    dialogs.Count > 0 ? ", and it may be waiting on one of the open windows" : "");
             if (dialogs.Count > 0)
                 message += " Open Revit windows: " + string.Join(", ", dialogs)
                     + ". A modal dialog (for example Revit's save reminder) blocks every request until it is answered: "

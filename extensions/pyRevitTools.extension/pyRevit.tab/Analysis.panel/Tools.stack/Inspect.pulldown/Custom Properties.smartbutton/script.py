@@ -1,16 +1,15 @@
 # -*- coding: utf-8 -*-
 """Toggle the Custom Properties dockable pane."""
 
-from pyrevit import DB, UI, forms, script
+from pyrevit import DB, UI, script
 from pyrevit.coreutils import applocales
 from pyrevit.revit import events, ui
 from pyrevit.framework import Threading, System
 import pyrevit.extensions as exts
 from pyrevit.coreutils.ribbon import ICON_MEDIUM
 
-from panes.customprops.pane import CustomPropertiesPanel, CONFIG_SECTION
+from panes.panel_ids import CUSTOM_PROPERTIES_PANEL_ID, is_pane_shown
 
-_PANEL_ID = CustomPropertiesPanel.panel_id
 _DOC_OPENED_SLOT = "pyRevitTools.CustomProperties.DocumentOpened"
 _VISIBILITY_SLOT = "pyRevitTools.CustomProperties.DockableFrameVisibilityChanged"
 TOOL_DISABLED = {
@@ -37,8 +36,7 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
     def update_icon_from_pane():
         try:
-            dockable = forms.get_dockable_panel(_PANEL_ID)
-            set_icon(dockable.IsShown())
+            set_icon(is_pane_shown(__rvt__, CUSTOM_PROPERTIES_PANEL_ID))
         except Exception:
             set_icon(False)
 
@@ -92,6 +90,9 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
 
 if __name__ == "__main__":
+    from pyrevit import forms
+    from panes.customprops.pane import CustomPropertiesPanel, CONFIG_SECTION
+
     my_config = script.get_config(CONFIG_SECTION)
     if not my_config.get_option("enabled", False):
         forms.alert(
@@ -99,5 +100,5 @@ if __name__ == "__main__":
             title=CustomPropertiesPanel.panel_title,
             exitscript=True,
         )
-    dockable = forms.get_dockable_panel(_PANEL_ID)
-    forms.toggle_dockable_panel(_PANEL_ID, not dockable.IsShown())
+    dockable = forms.get_dockable_panel(CustomPropertiesPanel.panel_id)
+    forms.toggle_dockable_panel(CustomPropertiesPanel.panel_id, not dockable.IsShown())

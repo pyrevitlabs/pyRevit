@@ -25,7 +25,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <remarks>
     /// Invariants:
     /// <list type="bullet">
-    /// <item>A query or dry run never leaves a change in the model.</item>
+    /// <item>A query or dry run rolls the model back. Where Revit can't, as after it borrowed
+    /// elements from a central model, the run reports <c>rollback_incomplete</c>.</item>
     /// <item>A modify run changes the model only after the user approves it in Revit, unless the
     /// <c>[agent] policy</c> is <c>auto</c>, the user's explicit opt-in to skip the prompt.</item>
     /// <item>The policy is read before the script starts and again after it finishes, and the
@@ -34,7 +35,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// that rewrites the policy can't loosen it for its own run.</item>
     /// <item>A looser policy than the one in force applies only after the user confirms it in
     /// Revit, so a script that rewrites the policy can't loosen it for later runs either. Only
-    /// a modify run asks; a query or dry run never waits on the prompt.</item>
+    /// a modify run and a request to create or open a document ask; a query or dry run never waits on
+    /// the prompt.</item>
     /// <item>A script error always rolls back.</item>
     /// <item><c>[agent] reckless</c> is read once before the script starts and only turns off
     /// the Python runner's in-script checks (timeout, per-line transaction tracking). Every
@@ -64,8 +66,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// and <c>rollback_incomplete</c> when its rollback failed.</item>
     /// </list>
     /// The host attempts to write <c>script.py</c>, <c>request.json</c> and <c>response.json</c>
-    /// under <c>%APPDATA%\pyRevit\agent\runs\</c>; both JSON records carry the session id and the
-    /// title of the document the request names. A failure to persist an outcome never changes an already-final
+    /// under <c>%APPDATA%\pyRevit\agent\runs\</c>; both JSON records carry the session id, the
+    /// title of the document the request names, and the caller fields of
+    /// <see cref="AgentRunRequest.AddCaller"/>; <c>response.json</c> adds <c>started_utc</c> and
+    /// <c>finished_utc</c>. A failure to persist an outcome never changes an already-final
     /// model decision.
     /// </remarks>
     internal static class AgentRunService {
@@ -102,7 +106,59 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// so a policy reported as in force can't be loosened later without confirmation.
         /// </remarks>
         internal static string PolicyNameInForce() {
-            return AgentApproval.Name(policyInForce.Tighten(ReadPolicy()));
+            return AgentApproval.Name(PolicyInForce());
+        }
+
+        internal static AgentPolicy PolicyInForce() {
+            return policyInForce.Tighten(ReadPolicy());
+        }
+
+        /// <summary>
+        /// Asks the user to confirm a configured policy looser than the one in force, as a modify run does,
+        /// unless they already declined it. Main thread only.
+        /// </summary>
+        /// <returns>Whether the user was asked, whatever they answered.</returns>
+        /// <exception cref="AgentException">
+        /// The not-run refusal when the caller disconnected, before or while the prompt was up; a prompt closed
+        /// for that reason isn't recorded as a No. After a prompt, also what <see cref="RecheckAfterPrompt"/> refuses.
+        /// </exception>
+        internal static bool ConfirmLooserPolicy(UIApplication app, CancellationToken callerGone) {
+            AgentHost.RefreshConfigIfChanged();
+            var asked = false;
+            policyInForce.Start(ReadPolicy(), (inForce, configured) => {
+                asked = true;
+                using (AgentHost.Activity.BeginApproval())
+                    return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured, callerGone);
+            });
+            if (asked)
+                RecheckAfterPrompt(callerGone, sessionNotNeeded: true);
+            return asked;
+        }
+
+        /// <summary>
+        /// Repeats the checks a request passed before Revit asked the user something, since the config, an
+        /// administrator pin, the session and the caller can all change while a prompt is up. Main thread only.
+        /// </summary>
+        /// <remarks>
+        /// Invariant: both settings are read, so a stricter value is recorded, before any check can throw; see
+        /// <see cref="AgentSettingInForce{T}"/>.
+        /// </remarks>
+        /// <param name="sessionNotNeeded">See <see cref="AgentSessions.CheckOnArrival"/>.</param>
+        /// <returns>The policy in force.</returns>
+        /// <exception cref="AgentException">
+        /// The not-run refusal when the caller is gone, <c>agent_disabled</c>, <c>disabled_by_admin</c>, or the
+        /// session gate's refusal.
+        /// </exception>
+        internal static AgentPolicy RecheckAfterPrompt(CancellationToken callerGone, bool sessionNotNeeded = false) {
+            AgentHost.RefreshConfigIfChanged();
+            var policy = PolicyInForce();
+            RecklessInForce();
+            if (callerGone.IsCancellationRequested)
+                throw AgentException.NotRun("The caller disconnected before the request started.");
+            AgentRequestHandler.RequireEnabled();
+            AgentHost.ApplyAdminStartPins();
+            AgentSessions.CheckOnArrival(sessionNotNeeded);
+            return policy;
         }
 
         private static readonly AgentRecklessInForce recklessInForce = new AgentRecklessInForce();
@@ -142,10 +198,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 case AgentRunVerdict.QueryModifiedModel:
                     guard.RollBack();
                     context.SetError("query_modified_model",
-                        guard.RollbackFailed
-                            ? $"A query run changed the model and the host could not roll the changes back, so they may remain in '{doc.Title}'. "
-                                + "Ask the user to undo them in Revit or close the document without saving; use mode 'dry_run' or 'modify' for changes."
-                            : "A query run changed the model. The changes were rolled back; use mode 'dry_run' or 'modify'.",
+                        guard.NotRolledBack.Count > 0
+                            ? "A query run changed the model and the host could not roll the changes back, so they may remain in "
+                                + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
+                                + " Use mode 'dry_run' or 'modify' for changes."
+                            : "A query run changed the model; " + RolledBackClaim(guard, "the changes were rolled back") + ". Use mode 'dry_run' or 'modify'.",
                         null);
                     return verdict;
                 case AgentRunVerdict.PolicyReadOnly:
@@ -154,10 +211,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     }
                     finally {
                         context.SetError("policy_readonly",
-                            guard.RollbackFailed
-                                ? $"The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in '{doc.Title}'. "
-                                    + "Ask the user to undo them in Revit or close the document without saving."
-                                : "The pyRevit agent policy changed to 'readonly' during the run; its changes were rolled back.",
+                            guard.NotRolledBack.Count > 0
+                                ? "The pyRevit agent policy changed to 'readonly' during the run and the host could not roll its changes back, so they may remain in "
+                                    + Titles(guard.NotRolledBack) + ". " + RecoveryAdvice(guard.NotRolledBack)
+                                : "The pyRevit agent policy changed to 'readonly' during the run; " + RolledBackClaim(guard, "its changes were rolled back") + ".",
                             null);
                     }
                     return verdict;
@@ -173,7 +230,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                         answer = AgentApproval.Ask(
                             app.MainWindowHandle, uidoc, doc, request.Title, guard.Changes, changes,
                             guard.ChangedSessionDocuments.Select(other => other.Describe()).ToList(), guard.Failures,
-                            request.CallerGone);
+                            guard.MayHaveBorrowed, request.CallerGone);
                     timings.Lap("approval");
                     if (answer == AgentApprovalAnswer.Approved) {
                         Commit(guard, doc, request, runId);
@@ -195,8 +252,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 kept.Add("'" + doc.Title + "'");
             kept.AddRange(guard.ChangedSessionDocuments.Where(other => other.Kept).Select(other => "'" + other.Title + "'"));
             var lost = string.Join("; ", notKept.Select(other => $"'{other.Title}' ({other.KeepError})"));
+            var unreverted = guard.NotRolledBack;
             return $"Revit kept the run's changes in {(kept.Count == 0 ? "no document" : string.Join(", ", kept))} but not in {lost}. "
-                + "Those were rolled back: check them before running again, and redo only their part.";
+                + (unreverted.Count == 0
+                    ? "Those were rolled back: check them before running again, and redo only their part."
+                    : $"Changes may remain in {Titles(unreverted)}, so check the documents before running again.");
         }
 
         /// <summary>
@@ -225,6 +285,25 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     context.ErrorMessage + " The host could not roll back the run either, so its changes may remain "
                         + $"in '{doc?.Title}': " + guard.RollbackFailureReason,
                     context.ErrorTraceback);
+        }
+
+        private static string RolledBackClaim(AgentRunGuard guard, string confirmed) {
+            return guard.RollbackUnverifiedTitles.Count == 0
+                ? confirmed
+                : "the host asked Revit to roll them back but could not verify it in "
+                    + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
+                    + ", so check the model";
+        }
+
+        private static string Titles(IEnumerable<Document> documents) {
+            return string.Join(", ", documents.Select(document => $"'{document?.Title}'"));
+        }
+
+        private static string RecoveryAdvice(IEnumerable<Document> documents) {
+            return documents.Any(AgentRunGuard.BorrowsFromCentral)
+                ? "Revit may have cleared its undo history, so ask the user to close the model without saving "
+                    + "or synchronizing it, and to relinquish the elements the run borrowed."
+                : "Ask the user to undo them in Revit or close the document without saving.";
         }
 
         private static void Commit(AgentRunGuard guard, Document doc, AgentRunRequest request, string runId) {
@@ -266,14 +345,31 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 throw AgentException.NotRun($"Another transaction is open in '{doc.Title}'.");
 
             AgentHost.RefreshConfigIfChanged();
+            var askedToLoosen = false;
             var policyAtStart = request.Mode == AgentRunMode.Modify
                 ? policyInForce.Start(ReadPolicy(),
-                    (inForce, configured) => AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured))
+                    (inForce, configured) => {
+                        askedToLoosen = true;
+                        return AgentApproval.ConfirmLoosening(app.MainWindowHandle, inForce, configured);
+                    })
                 : policyInForce.Tighten(ReadPolicy());
             AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
             var reckless = recklessInForce.Start(PyRevitConfigs.GetAgentReckless(),
-                (inForce, configured) => AgentApproval.ConfirmReckless(app.MainWindowHandle));
+                (inForce, configured) => {
+                    askedToLoosen = true;
+                    return AgentApproval.ConfirmReckless(app.MainWindowHandle);
+                });
+            if (askedToLoosen) {
+                if (request.CallerGone.IsCancellationRequested)
+                    throw AgentException.NotRun("The caller disconnected while Revit waited for the user to confirm a setting.");
+                AgentHost.RefreshConfigIfChanged();
+                AgentRequestHandler.RequireEnabled();
+                policyAtStart = policyInForce.Tighten(ReadPolicy());
+                AgentPermissions.CheckRun(request.Mode, policyAtStart, ReadOnlySetByAdministrator());
+                reckless = recklessInForce.Tighten(PyRevitConfigs.GetAgentReckless());
+            }
 
+            request.RevitUser = app.Application.Username;
             var highlight = AgentHost.BeginTabHighlight(app, doc, request.Title);
             try {
                 var runId = Guid.NewGuid().ToString("N").Substring(0, 12);
@@ -306,6 +402,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ["document_key"] = doc == null ? null : AgentDocuments.Keys.KeyOf(doc),
                     ["document_path"] = string.IsNullOrEmpty(doc?.PathName) ? null : doc.PathName,
                 };
+                request.AddCaller(response);
+                response["started_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
 
                 timings.Lap("prepare");
                 AgentRunVerdict? finalVerdict = null;
@@ -327,6 +425,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                                 + $"{guard.FirstErrorDescription} See 'failures' for every message. Fix the cause "
                                 + "(for example an opening wider than its host wall) and run again.",
                                 null);
+                        if (request.Mode != AgentRunMode.Query && guard.HandlerErrors.Count > 0)
+                            SetErrorIfMissing(context, "handler_error",
+                                "An event handler failed during the run, so the run was rolled back: " + guard.HandlerErrors[0]);
                         var changes = doc != null ? guard.Changes.Describe(doc, MaxChangeSamples) : guard.Changes.Summarize();
                         var otherDocuments = guard.DescribeOtherDocuments();
                         if (otherDocuments.Count > 0)
@@ -381,12 +482,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
                     response["rollback_failure"] = guard.RollbackFailureReason;
+                    if (!guard.HasUnrevertedOtherDocumentChanges)
+                        warnings.Add($"Changes may remain in {Titles(guard.NotRolledBack)}. " + RecoveryAdvice(guard.NotRolledBack));
                     SetErrorIfMissing(context, "rollback_incomplete",
-                        $"The host could not roll back the run, so its changes may remain in '{doc?.Title}'. "
-                        + "Ask the user to undo them in Revit or close the document without saving.");
+                        $"The host could not roll back the run, so its changes may remain in {Titles(guard.NotRolledBack)}. "
+                        + RecoveryAdvice(guard.NotRolledBack));
                 }
 
-                if (doc != null && context.Started && !guard.RollbackFailed && response.Value<string>("decision") != "committed") {
+                if (doc != null && context.Started && response.Value<string>("decision") != "committed"
+                    && (!guard.RollbackFailed || !guard.Changes.LeavesTracesAfterRollback(doc))) {
                     var lostByRollback = AgentCommitSentinel.Check(doc, afterRollback: true);
                     if (lostByRollback != null) {
                         logger.Error("Agent run {0}: {1}", runId, lostByRollback);
@@ -424,6 +528,11 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 var finalOtherDocuments = guard.DescribeOtherDocuments();
                 foreach (var failure in guard.CleanupFailures)
                     warnings.Add("Guard cleanup failed: " + failure);
+                foreach (var error in guard.HandlerErrors)
+                    warnings.Add("An event handler failed during the run; the host caught the error so Revit stays open: " + error);
+                if (guard.RollbackUnverifiedTitles.Count > 0)
+                    warnings.Add("Revit refused the host's rollback check in " + string.Join(", ", guard.RollbackUnverifiedTitles.Select(title => "'" + title + "'"))
+                        + ", so a rollback of a modification there is not verified. Check the model before relying on it.");
                 try {
                     var exports = AgentExportCollector.Collect(exportDir);
                     if (exports.Length > 0)
@@ -446,11 +555,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (guard.HasUnrevertedOtherDocumentChanges) {
                     response["status"] = "error";
                     response["decision"] = "rollback_incomplete";
-                    warnings.Add("Changes remain in another open document. Close it without saving to discard them. "
-                        + "See 'changes.other_documents' for the documents that were not reverted.");
+                    if (response["rollback_failure"] == null)
+                        response["rollback_failure"] = "Revit did not undo the run's changes in "
+                            + Titles(guard.NotRolledBack) + ".";
+                    warnings.Add("Changes remain in another open document. " + RecoveryAdvice(guard.NotRolledBack)
+                        + " See 'changes.other_documents' for the documents that were not reverted.");
                     SetErrorIfMissing(context, "rollback_incomplete",
-                        "The host could not revert changes in another document. Close it without saving.");
+                        $"The host could not revert changes in {Titles(guard.NotRolledBack)}. "
+                        + RecoveryAdvice(guard.NotRolledBack));
                 }
+                foreach (var change in guard.DescribeChangesOnOpen())
+                    warnings.Add(change);
                 response["warnings"] = warnings;
                 timings.Lap("cleanup");
 
@@ -460,6 +575,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 if (reckless)
                     response["reckless"] = true;
                 response["timings_ms"] = timings.ToJson();
+                response["finished_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
                 logger.Debug("[PERF] agent run {0} ({1}, {2}): {3}", runId, request.ModeName, response["engine"]?["implementation"], timings.Describe());
 
                 try {
@@ -468,6 +584,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 catch (Exception ex) {
                     logger.Warn("Could not write agent run record: {0}", ex.Message);
                     warnings.Add("Could not write the agent run record: " + ex.Message);
+                    response["record_written"] = false;
                 }
 
                 AgentRecorder.RecordAgentRun(response);
@@ -515,6 +632,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                     ["decision"] = "not_run",
                     ["error"] = new JObject { ["type"] = refusal.Code, ["message"] = refusal.Message },
                 };
+                request.AddCaller(record);
+                record["finished_utc"] = AgentRunRequest.UtcText(DateTime.UtcNow);
                 File.WriteAllText(Path.Combine(runDir, "response.json"), record.ToString(Formatting.Indented), Utf8);
                 refusal.Details["run_id"] = runId;
                 refusal.Details["run_dir"] = runDir;
@@ -541,7 +660,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 try {
                     if (context.ResultJson.Length > MaxResultChars) {
                         var resultPath = Path.Combine(runDir, "result.json");
-                        File.WriteAllText(resultPath, context.ResultJson, Utf8);
+                        AgentAtomicFile.WriteAllText(resultPath, context.ResultJson, Utf8);
                         response["result_truncated"] = true;
                         response["result_path"] = resultPath;
                     }
@@ -600,6 +719,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private const string PromptCaption = "pyRevit Agent";
+        private const string PolicyPromptCaption = "pyRevit Agent policy";
+        private const string BorrowedQuestion =
+            "Keep these changes? Workshared model: if the run borrowed elements from the central model, "
+            + "Revit can't undo it. No then leaves the changes in the model and the elements borrowed, and "
+            + "Yes may not be undoable.";
+
+        private static string KeepQuestion(bool severalDocuments, bool mayHaveBorrowed) {
+            if (mayHaveBorrowed)
+                return BorrowedQuestion;
+            return (severalDocuments
+                    ? "Keep these changes? Yes commits them as one undoable operation in each document. "
+                    : "Keep these changes? Yes commits them as a single undoable operation. ")
+                + "No rolls the model back to its state before the run.";
+        }
 
         private delegate bool EnumThreadWindowsProc(IntPtr window, IntPtr parameter);
 
@@ -621,12 +754,56 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int MessageBox(IntPtr owner, string text, string caption, uint type);
 
-        public static bool ConfirmLoosening(IntPtr owner, AgentPolicy inForce, AgentPolicy configured) {
+        /// <exception cref="AgentException">
+        /// The not-run refusal when <paramref name="callerGone"/> is cancelled before the user answers; a prompt
+        /// that is up then closes.
+        /// </exception>
+        public static bool ConfirmLoosening(
+            IntPtr owner, AgentPolicy inForce, AgentPolicy configured, CancellationToken callerGone = default) {
             var text = string.Format(
-                "The pyRevit agent policy changed from '{0}' to '{1}'.{2}{2}"
-                + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts.",
+                "The pyRevit agent policy is set to '{1}', looser than '{0}'.{2}{2}"
+                + "Allow agents to work under '{1}'? No keeps '{0}' until Revit restarts or the setting changes again.",
                 Name(inForce), Name(configured), Environment.NewLine);
-            return MessageBox(owner, text, "pyRevit Agent policy", YesNoQuestionDefaultNo) == Yes;
+            var answer = AskUnlessCallerGone(owner, text, callerGone, PolicyPromptCaption);
+            if (answer == AgentApprovalAnswer.CallerGone)
+                throw AgentException.NotRun("The caller disconnected before the user confirmed the policy.");
+            return answer == AgentApprovalAnswer.Approved;
+        }
+
+        /// <summary>
+        /// Asks the user whether an agent may create a document (a project or a family) from a template and open it;
+        /// No is the default.
+        /// </summary>
+        /// <param name="joinsSession">Whether Yes also adds the document to the open agent session, so the prompt must say so.</param>
+        public static AgentApprovalAnswer ConfirmNewDocument(
+            IntPtr owner, string noun, string title, string template, string path, bool joinsSession, CancellationToken callerGone) {
+            var text = $"An agent wants to create a new {noun}." + Environment.NewLine + Environment.NewLine
+                + OperationLine(title) + "Template: " + template + Environment.NewLine + "File: " + path + Environment.NewLine + Environment.NewLine
+                + JoinsSessionLine(joinsSession) + "Create and open it? No creates nothing.";
+            return AskUnlessCallerGone(owner, text, callerGone);
+        }
+
+        /// <summary>
+        /// Asks the user whether an agent may open an existing project or family file; No is the default.
+        /// </summary>
+        /// <param name="joinsSession">Whether Yes also adds the document to the open agent session, so the prompt must say so.</param>
+        /// <param name="mayBeOpen">Whether the file may turn out to be open already, in which case it doesn't join.</param>
+        public static AgentApprovalAnswer ConfirmOpenDocument(
+            IntPtr owner, string title, string path, bool joinsSession, bool mayBeOpen, CancellationToken callerGone) {
+            var text = "An agent wants to open a document." + Environment.NewLine + Environment.NewLine
+                + OperationLine(title) + "File: " + path + Environment.NewLine + Environment.NewLine
+                + JoinsSessionLine(joinsSession, mayBeOpen) + "Open it? No opens nothing.";
+            return AskUnlessCallerGone(owner, text, callerGone);
+        }
+
+        private static string JoinsSessionLine(bool joinsSession, bool mayBeOpen = false) {
+            if (!joinsSession)
+                return string.Empty;
+            return (mayBeOpen ? "Unless it is already open, it joins" : "It joins") + " the agent session, so agents can work in it." + Environment.NewLine;
+        }
+
+        private static string OperationLine(string title) {
+            return title == null ? string.Empty : "Operation: " + title + Environment.NewLine;
         }
 
         public static bool ConfirmAutomaticSessions(IntPtr owner) {
@@ -646,7 +823,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         }
 
         public static bool ConfirmReckless(IntPtr owner) {
-            var text = "pyRevit agent reckless mode was turned on." + Environment.NewLine + Environment.NewLine
+            var text = "pyRevit agent reckless mode is turned on." + Environment.NewLine + Environment.NewLine
                 + "Reckless runs have no timeout and no in-script transaction checks. "
                 + "Allow agents to run reckless? No keeps it off until Revit restarts or the setting changes again.";
             return MessageBox(owner, text, "pyRevit Agent reckless mode", YesNoQuestionDefaultNo) == Yes;
@@ -673,9 +850,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// The other session documents the run changed, as <see cref="AgentOtherDocument.Describe"/>
         /// gives them; one answer keeps or discards every document's changes.
         /// </param>
+        /// <param name="mayHaveBorrowed">
+        /// Whether Revit may be unable to roll the run back, so the prompt must not promise it; see
+        /// <see cref="AgentRunGuard.MayHaveBorrowed"/>.
+        /// </param>
         public static AgentApprovalAnswer Ask(
             IntPtr owner, UIDocument uidoc, Document doc, string title, AgentChangeSet changeSet, JObject changes,
-            IList<JObject> otherDocuments, JArray failures, CancellationToken callerGone) {
+            IList<JObject> otherDocuments, JArray failures, bool mayHaveBorrowed, CancellationToken callerGone) {
             if (callerGone.IsCancellationRequested)
                 return AgentApprovalAnswer.CallerGone;
             var previousSelection = uidoc?.Selection.GetElementIds();
@@ -688,16 +869,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 + Environment.NewLine + Environment.NewLine
                 + BuildSummary(title, doc.Title, changes, otherDocuments, failures, preview.Description)
                 + Environment.NewLine + Environment.NewLine
-                + (several
-                    ? "Keep these changes? Yes commits them as one undoable operation in each document. "
-                    : "Keep these changes? Yes commits them as a single undoable operation. ")
-                + "No rolls the model back to its state before the run.";
-            var dismissal = new PromptDismissal(GetCurrentThreadId());
-            bool approved;
-            using (callerGone.Register(() => Task.Run(dismissal.Run))) {
-                approved = ShowPrompt(owner, text);
-                dismissal.PromptClosed();
-            }
+                + KeepQuestion(several, mayHaveBorrowed);
+            var answer = AskUnlessCallerGone(owner, text, callerGone);
+            var approved = answer == AgentApprovalAnswer.Approved;
             try {
                 preview.End();
             }
@@ -710,6 +884,22 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 catch (Exception) {
                 }
             }
+            return answer;
+        }
+
+        /// <summary>
+        /// Shows the approval message box, and closes it as unanswered when the caller goes away.
+        /// </summary>
+        private static AgentApprovalAnswer AskUnlessCallerGone(
+            IntPtr owner, string text, CancellationToken callerGone, string caption = PromptCaption) {
+            if (callerGone.IsCancellationRequested)
+                return AgentApprovalAnswer.CallerGone;
+            var dismissal = new PromptDismissal(GetCurrentThreadId(), caption);
+            bool approved;
+            using (callerGone.Register(() => Task.Run(dismissal.Run))) {
+                approved = ShowPrompt(owner, text, caption);
+                dismissal.PromptClosed();
+            }
             if (approved)
                 return AgentApprovalAnswer.Approved;
             return dismissal.Sent ? AgentApprovalAnswer.CallerGone : AgentApprovalAnswer.Declined;
@@ -720,10 +910,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// open the Revit taskbar button flashes until Revit is foregrounded, and the flash is
         /// stopped before this returns, even when the message box throws.
         /// </summary>
-        private static bool ShowPrompt(IntPtr window, string text) {
+        private static bool ShowPrompt(IntPtr window, string text, string caption) {
             FlashTaskbar(window, false);
             try {
-                return MessageBox(window, text, PromptCaption, YesNoQuestionDefaultNo) == Yes;
+                return MessageBox(window, text, caption, YesNoQuestionDefaultNo) == Yes;
             }
             finally {
                 FlashTaskbar(window, true);
@@ -754,11 +944,13 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
             private const uint WmCommand = 0x0111;
             private const int IdNo = 7;
             private readonly uint threadId;
+            private readonly string promptCaption;
             private volatile bool closed;
             private volatile bool sent;
 
-            public PromptDismissal(uint threadId) {
+            public PromptDismissal(uint threadId, string promptCaption) {
                 this.threadId = threadId;
+                this.promptCaption = promptCaption;
             }
 
             public bool Sent => sent;
@@ -784,10 +976,10 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
             private IntPtr FindPrompt() {
                 var found = IntPtr.Zero;
-                var caption = new StringBuilder(PromptCaption.Length + 2);
+                var caption = new StringBuilder(promptCaption.Length + 2);
                 EnumThreadWindows(threadId, (window, _) => {
                     caption.Clear();
-                    if (GetWindowText(window, caption, caption.Capacity) > 0 && caption.ToString() == PromptCaption
+                    if (GetWindowText(window, caption, caption.Capacity) > 0 && caption.ToString() == promptCaption
                         && IsWindowVisible(window) && AgentWindows.IsDialog(window)) {
                         found = window;
                         return false;

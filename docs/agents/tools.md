@@ -8,7 +8,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 
 - `list_revit_instances` lists running Revit sessions with the agent host, each one's agent session state, and `busy` when the session is serving another call.
 - `request_session` opens the agent panel with the `reason` (at most 300 characters), at most once a minute. Only the user can start the session.
-- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says.
+- `get_context` reports the agent policy and whether an administrator set it, `reckless: true` when [reckless mode](approval.md#reckless-mode) is on, and `scripting` (the engine and Python version scripts run on). The document and each open document carry a `key` that names it while it stays open; a reopened file gets a new one, and a key from an earlier Revit session is refused with `unknown_document`. The active view, selection and levels are null when the active document isn't in the session, which `document.in_session` says.
 - `get_skill` and `list_skills` serve the guidance described under [Skills](skills.md#skills); the server's instructions tell agents which skill to read first.
 
 ### Reading the model
@@ -40,12 +40,25 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 
 - Every mode needs the `document` to be the active one, because Revit switches to any document it renders.
 - `export` renders any view through Revit, named by name, id or sheet number. A schedule renders on a temporary sheet that is rolled back. A schedule rejects `detail_level` and `display_style` with `view_not_supported`, and so does a schedule filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it.
-- `viewport` renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. It fails with `view_too_narrow` when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use `export`.
-- `screen` captures the active view window as the user sees it (selection, temporary isolate). It fails with `view_not_active` for any other view, and with `view_obscured` when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count.
+- `viewport` renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. Straight grids and levels that run past that region are trimmed to it, so their heads sit at its edge. Multi-segment grids are not trimmed, and in a workshared model nothing is, so those can still make the image wider than the window. Section and elevation markers are not trimmed either, so on a plan they can still widen the image. It fails with `view_too_narrow` when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use `export`.
+- `screen` captures the active view window as the user sees it (selection, temporary isolate). It fails with `view_not_active` for any other view, and with `view_obscured` when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count. A locked or disconnected Windows session fails with `view_obscured` too; use `export` or `viewport` there.
 - View `3d` renders a temporary 3D view of model categories only, which is rolled back. It is framed by a section box around the model (or `elements`, up to 20000 integer ids) and seen from `direction`. `eye` and `target` (feet) switch it to a perspective camera without a section box. `section` (`origin`, `normal`, optional `depth`) renders a temporary section or elevation for a horizontal `normal`, or a plan cut at `origin` height for `[0, 0, -1]`, framed on `elements` or the model. Ids in `elements` that don't exist are listed in `missing_ids`, also on an error.
 - `detail_level` and `display_style` apply to the temporary view and, in `export` and `viewport` modes, to a named view for that capture only, inside the same rolled-back group. A view template that controls them is detached there. In a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed. `viewport` refuses such a view while its temporary hide/isolate is on.
 - A view name shared by several views fails with `view_ambiguous` and lists their ids, types and sheet numbers. Pass `view_type`, a Revit `ViewType` name such as `FloorPlan`, to keep only views of that type; it is not valid with `active` or `3d`. In `screen` mode a shared name resolves to the active view when it is one of them. A digits-only selector is tried as an id first, then as a name.
 - When the capture turns annotation crop on (`export` of a cropped view that shows annotation outside the crop, and `viewport`) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has `annotation_clipped: true`. The field is absent otherwise.
+
+### Creating and opening documents
+
+`create_project`, `create_family` and `open_document` are fixed host operations, not scripts, so scripts still can't `SaveAs`. They name no `document`, and need a `title`.
+
+- `create_project` creates a project from `template` (default: Revit's default project template), saves it to `path`, a new `.rvt` in an existing folder, and opens it as the active document. It never overwrites a file.
+- `create_family` does the same for a new `.rfa` from a `.rft` template. Without `template` it looks for `Generic Model.rft`, then `Metric Generic Model.rft`, in Revit's family template folder and its language folders. Templates with localized file names aren't found, so pass `template` there; the error lists the folders searched.
+- `open_document` opens an existing `.rvt` or `.rfa` as the active document, or activates it when this Revit already has it open. It refuses a workshared project that isn't open yet: the user opens it in Revit with Create New Local, because agents don't open central files.
+- The [policy](approval.md) decides: `readonly` refuses, `ask` prompts the user with the `title` and the paths, and says when the file will join the session, `auto` proceeds. The host checks the named files on disk only after that, because reaching a network path makes Windows sign in to its server.
+- A `path` or `template` with a `.` or `..` folder, with line breaks or other control or format characters, or longer than 400 characters, is refused with `invalid_params`, so the prompt shows each path plainly.
+- Under `ask` they need no session, because the prompt is the user's consent. Under `auto` they need one like any other tool, and a paused session always stops them. When the config names a looser policy than the one in force, Revit asks the user to confirm it first, as before a modify run. If they confirm `auto` with no session open, that request still shows its own prompt; later ones need a session.
+- A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel. A document a run opened stays open too once `open_document` shows it.
+- They return the same context as `get_context`. Without a session they return only the opened `document` and the `session` state.
 
 ### Running scripts
 
@@ -53,7 +66,7 @@ This page is for people who connect an MCP client or write an agent. The tools, 
 - `run_modify` takes a script or a reviewed `operation` id with its `inputs` (exactly one of the two). `dry_run=true` previews the change set and rolls back. A committed run needs the user's approval under policy `ask`; see [Approval and policy](approval.md).
 - `workspace` appends a folder of the agent's own modules to `sys.path`, after the library paths, so its modules don't take precedence over standard library or pyRevit modules by path order. A top-level name that another import finder or an earlier `sys.path` entry, a ZIP included, can already resolve, such as a standard library module, resolves there and never to the workspace, so give modules unique names. A workspace folder that is already on `sys.path` is moved last for the run and put back afterwards. Its modules are re-imported fresh every run.
 - `timeout_s` (default 300) stops a script that runs too long, except in [reckless mode](approval.md#reckless-mode); see the timeout rules in [Script contract](scripts.md#script-contract).
-- `get_run` returns a recorded run: response, script, and pages of a large result.
+- `get_run` returns a recorded run: its outcome fields, then the first page of a result too large to return inline, then the recorded output and script. With `offset` or `length` it returns only `run_id` and `result_page`, which is `null` when the run has no result; a call by request id returns the run's own `run_id`. Without `length`, a page fits in 32,768 bytes once escaped as JSON with its fields, so a page of JSON with many quotes holds fewer characters; with it, that many characters, at most 204,800. Pages are counted and offset in characters. The recorded output, up to 65,536 characters, can't be paged.
 - `get_recording` returns a [recording](records.md#recorder) the user made: a JSON timeline of element changes, pyRevit commands and output, logs, extension breadcrumbs and screenshot files. Without `recording_id` it lists recent recordings. It works without Revit.
 - `list_automation` works without Revit. `run_automation` runs an operation as a rolled-back query and accepts no Python source. See [Automation operations](#automation-operations).
 
@@ -76,15 +89,16 @@ Every request that runs on Revit's main thread closes the dialogs Revit opens du
 reports them in `dialogs`, so a dialog can't leave the call hanging.
 
 Tools that read, show or change the model (`run_query`, `run_modify`, `inspect_elements`,
-`show_elements`, `navigate_revit_link`, `capture_view`) require a `title` of at most 120
-characters and accept a `reason` of at most 300. The agent panel shows both in its log.
+`show_elements`, `navigate_revit_link`, `capture_view`, `create_project`, `create_family`,
+`open_document`) require a `title` of at most 120 characters and accept a `reason` of at most 300. The agent panel shows both in its log.
 
-Only agent-written code needs approval. `show_elements` is a fixed host operation that
+Under `ask`, only modify runs and the tools that
+[create or open documents](#creating-and-opening-documents) prompt the user. `show_elements` is a fixed host operation that
 changes presentation, never model elements. Temporary hide/isolate runs in its own small
 transaction because the Revit API requires one, and that state isn't saved with the
 model. The agent is told to use it rather than writing `run_modify` scripts to show
-things. Because they change view state or write files, `show_elements`,
-`navigate_revit_link` and `capture_view` are annotated for MCP clients as neither
+things. Because they change view state, write files or open documents, `show_elements`,
+`navigate_revit_link`, `capture_view`, `create_project`, `create_family` and `open_document` are annotated for MCP clients as neither
 read-only nor destructive. `run_query` and `run_modify` are annotated open-world and
 destructive, and not read-only, because the script they run can reach the network, the file
 system and other processes. `run_automation` is annotated read-only and closed-world: it only
@@ -98,6 +112,15 @@ should ask the user to approve each run call.
 failures, dialogs and blocked operations follow, and `exports` lists the files the run
 exported (the first 20, with `exports_note` when there are more).
 
+The result is returned inline when its JSON is at most 32,768 bytes in UTF-8. A larger one is
+replaced by `result_truncated: true`, a `result_summary` that gives its type and size (for an
+object, the type and size of its first fields, within 4,096 bytes) and a `result_note` that
+says to page it with `get_run`. A result over the host's 262,144-character limit is saved to
+`result.json` and never reaches the MCP server, so its response has `result_truncated` and
+`result_note` but no `result_summary`. Output is returned up to its first 8,192 bytes in UTF-8, with
+`output_truncated: true` and an `output_note` when there is more; `get_run` returns the output
+the host recorded.
+
 The change set starts with `summary`, one line the host builds from every change, for example
 `added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1
 element (Project Information), deleted 1 element`. It names up to 3 families and the 3 most
@@ -110,7 +133,9 @@ added family and type, system types included), `modified` (the same fields) and
 Autodesk.Revit.DB` or `check the overloads of 'FilteredElementCollector.OfCategory'`.
 
 If the host cannot persist a result or run record, the response keeps the final model decision
-and adds a warning. The corresponding `get_run` record can be incomplete or unavailable.
+and adds a warning. When the run record could not be written, the response carries
+`record_written: false` and the MCP server skips its result and output limits for it, since
+`get_run` may have nothing to page; the host's limits still apply. The corresponding `get_run` record can be incomplete or unavailable.
 
 Every tool that talks to Revit accepts an optional `revit` argument (a year such as
 `"2024"`, a process id or a clone name) for when several Revit sessions run.
@@ -125,7 +150,7 @@ other clients (such as `pyrevit agent run`) hold all its connections. The host a
 pipe thread, so a Revit that is only running another client's request still answers it. A Revit whose pipe is not listening, or that gets no answer within
 5 seconds, reports `responding: false` (`pyrevit agent status` uses the same ping, prints `busy` for a Revit that is only serving another client, and shows each session's clone and engine). A client's `notifications/cancelled` frees the call's
 turn. A call cancelled while it waited for its turn was not sent; one cancelled while waiting for
-Revit's answer keeps running in Revit, so its outcome is `unknown`; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records `discarded_caller_gone` (see the run record notes for the cases where the prompt stays up or the rollback fails). The server sends no response to a cancelled `tools/call`, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with `pyrevit agent runs` (newest first) and open it with `pyrevit agent show <run_id>`. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.
+Revit's answer keeps running in Revit, so its outcome is `unknown`; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records `discarded_caller_gone` (see the run record notes for the cases where the prompt stays up or the rollback fails). A [document tool](#creating-and-opening-documents) call cancelled before the user answers its prompt, or before Revit starts it, creates and opens nothing. Cancelled later, its outcome is `unknown`; these calls leave no run record, so check the file and Revit. The server sends no response to a cancelled `tools/call`, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with `pyrevit agent runs` (newest first) and open it with `pyrevit agent show <run_id>`. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.
 
 ## Automation operations
 
@@ -168,7 +193,7 @@ marks it `run_modify_operation: true`, and `run_modify` runs it with `operation`
 and `inputs` set to its inputs:
 
 ```json
-{"document": "doc-1", "operation": "pyrevit.walls.create",
+{"document": "doc-3f9a1c27b4e0-1", "operation": "pyrevit.walls.create",
  "inputs": {"start": [0, 0], "end": ["5m", 0], "wall_type": "Generic - 200mm"}}
 ```
 

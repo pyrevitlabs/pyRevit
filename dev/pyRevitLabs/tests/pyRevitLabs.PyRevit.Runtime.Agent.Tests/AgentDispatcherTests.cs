@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 using Autodesk.Revit.UI;
 
@@ -12,7 +14,15 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         private static readonly TimeSpan Long = TimeSpan.FromSeconds(10);
 
         private static AgentDispatcher StartDispatcher() {
-            var dispatcher = new AgentDispatcher(TimeSpan.Zero);
+            return StartDispatcherWith(new AgentDispatcher(TimeSpan.Zero));
+        }
+
+        private static AgentDispatcher StartDispatcherWithOpenDialogs(Func<IList<string>> openDialogs) {
+            return StartDispatcherWith(new AgentDispatcher(
+                TimeSpan.Zero, AgentWindows.IsModalDialogOpen, TimeSpan.FromSeconds(1.5), openDialogs));
+        }
+
+        private static AgentDispatcher StartDispatcherWith(AgentDispatcher dispatcher) {
             var mainThread = new object();
             dispatcher.Attach(new ExternalEvent {
                 OnRaise = () => {
@@ -27,7 +37,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         private static AgentDispatcher StartDispatcherThatNeverRuns(Func<bool> modalDialogOpen) {
-            var dispatcher = new AgentDispatcher(TimeSpan.Zero, modalDialogOpen, TimeSpan.FromMilliseconds(300));
+            var dispatcher = new AgentDispatcher(
+                TimeSpan.Zero, modalDialogOpen, TimeSpan.FromMilliseconds(300), () => AgentWindows.OpenDialogs());
             dispatcher.Attach(new ExternalEvent { OnRaise = () => ExternalEventRequest.Accepted });
             return dispatcher;
         }
@@ -92,6 +103,69 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
                 blockingCall.Set();
             }
             Assert.Equal("next", dispatcher.Invoke(app => "next", Long).Value<string>());
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4115: with no dialog open, the busy error blames the earlier run.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public async Task BusyErrorBlamesTheEarlierRunWhenNoDialogIsOpen() {
+            var dispatcher = StartDispatcherWithOpenDialogs(() => new string[0]);
+            using (var release = new ManualResetEventSlim())
+            using (var started = new ManualResetEventSlim()) {
+                var first = Task.Run(() => dispatcher.Invoke(app => {
+                    started.Set();
+                    release.Wait();
+                    return "first";
+                }, Long));
+                try {
+                    Assert.True(started.Wait(Long));
+
+                    var busy = Assert.Throws<AgentException>(
+                        () => dispatcher.Invoke(app => "later", TimeSpan.FromMilliseconds(300)));
+
+                    Assert.Equal(AgentException.NotRunCode, busy.Code);
+                    Assert.Contains("An earlier agent request has been running for", busy.Message);
+                    Assert.Contains("Revit stays busy until it finishes", busy.Message);
+                    Assert.DoesNotContain("waiting on", busy.Message);
+                }
+                finally {
+                    release.Set();
+                    await Task.WhenAny(first, Task.Delay(Long));
+                }
+                Assert.True(first.IsCompleted, "The earlier request did not finish after it was released.");
+                Assert.Equal("first", (await first).Value<string>());
+            }
+        }
+
+        [Fact]
+        public async Task BusyErrorNamesTheOpenWindowsThatMayBeBlockingTheEarlierRun() {
+            var dispatcher = StartDispatcherWithOpenDialogs(() => new[] { "Save reminder" });
+            using (var release = new ManualResetEventSlim())
+            using (var started = new ManualResetEventSlim()) {
+                var first = Task.Run(() => dispatcher.Invoke(app => {
+                    started.Set();
+                    release.Wait();
+                    return "first";
+                }, Long));
+                try {
+                    Assert.True(started.Wait(Long));
+
+                    var busy = Assert.Throws<AgentException>(
+                        () => dispatcher.Invoke(app => "later", TimeSpan.FromMilliseconds(300)));
+
+                    Assert.Equal(AgentException.NotRunCode, busy.Code);
+                    Assert.Contains("may be waiting on one of the open windows", busy.Message);
+                    Assert.Contains("Save reminder", busy.Message);
+                }
+                finally {
+                    release.Set();
+                    await Task.WhenAny(first, Task.Delay(Long));
+                }
+                Assert.True(first.IsCompleted, "The earlier request did not finish after it was released.");
+                Assert.Equal("first", (await first).Value<string>());
+            }
         }
 
         [Fact]

@@ -99,16 +99,32 @@ namespace pyRevitLabs.Common {
 
 
         // public methods
-        // clone a repo to given destination
-        // @handled @logs
+        /// <summary>
+        /// Clones a repository and checks out a branch or a tag.
+        /// </summary>
+        /// <param name="branchName">
+        /// The branch or tag to check out, or null for the default branch. A branch wins over a tag of the
+        /// same name.
+        /// </param>
+        /// <remarks>
+        /// The name is looked up on the remote first, so an unknown one fails before anything is downloaded.
+        /// A tag leaves HEAD detached at its commit, as <c>git clone --branch</c> does: the clone is on no
+        /// branch, so <see cref="ForcedUpdate"/> refuses it.
+        /// </remarks>
+        /// <exception cref="PyRevitException">
+        /// No branch or tag has that name, access was denied, or the clone failed.
+        /// </exception>
         public static Repository Clone(string repoPath, string branchName, string destPath, GitInstallerCredentials creds, bool checkout = true) {
             // build options and clone
             var cloneOps = new CloneOptions() { Checkout = checkout, BranchName = branchName };
 
             // add username and password to clone options, if provided by user
             if (creds is GitInstallerCredentials && creds.IsValid())
-                cloneOps.FetchOptions.CredentialsProvider = (_url, _usernameFromUrl, _credTypes) => creds.GetCredentials();
+                cloneOps.FetchOptions.CredentialsProvider = CredentialsFor(creds, repoPath);
             try {
+                if (branchName != null && IsRemoteTag(repoPath, branchName, cloneOps.FetchOptions.CredentialsProvider))
+                    return CloneTag(repoPath, branchName, destPath, cloneOps);
+
                 // attempt at cloning the repo
                 logger.Debug("Cloning \"{0}\" branch \"{1}\" to \"{2}\"", repoPath.RedactUrlCredentials(), branchName, destPath);
                 Repository.Clone(repoPath, destPath, cloneOps);
@@ -116,10 +132,13 @@ namespace pyRevitLabs.Common {
                 // make repository object and return
                 return new Repository(destPath);
             }
+            catch (PyRevitException) {
+                throw;
+            }
             catch (Exception ex) {
                 // .Clone method does not return any specific exceptions for authentication failures
                 // so let's translate the cryptic exception messages to something meaninful for the user
-                if (ex.Message.Contains("401") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --username and --password");
                 // otherwise, wrap and return the original message
                 else
@@ -127,83 +146,169 @@ namespace pyRevitLabs.Common {
             }
         }
 
+        private static bool IsRemoteTag(string repoPath, string name, CredentialsHandler credentialsProvider) {
+            var remoteRefs = Repository.ListRemoteReferences(repoPath, credentialsProvider)
+                .Select(reference => reference.CanonicalName)
+                .ToList();
+            if (remoteRefs.Contains("refs/heads/" + name))
+                return false;
+            if (remoteRefs.Contains("refs/tags/" + name))
+                return true;
+            throw new PyRevitException(
+                String.Format("No branch or tag named \"{0}\" in \"{1}\"", name, repoPath.RedactUrlCredentials()));
+        }
+
+        /// <remarks>
+        /// The clone option for a branch name only finds branches, so the repository is cloned without a
+        /// checkout first. When a later step fails, what was cloned is deleted again, as LibGit2Sharp does for
+        /// a failed branch clone. A folder that existed before was empty, or the clone would have failed, so it
+        /// is emptied and kept.
+        /// </remarks>
+        private static Repository CloneTag(string repoPath, string tagName, string destPath, CloneOptions cloneOps) {
+            var checkout = cloneOps.Checkout;
+            var isNewFolder = !Directory.Exists(destPath);
+            cloneOps.BranchName = null;
+            cloneOps.Checkout = false;
+            logger.Debug("Cloning \"{0}\" tag \"{1}\" to \"{2}\"", repoPath.RedactUrlCredentials(), tagName, destPath);
+            Repository.Clone(repoPath, destPath, cloneOps);
+
+            Repository repo = null;
+            try {
+                repo = new Repository(destPath);
+                var taggedCommit = repo.Tags[tagName]?.PeeledTarget as Commit
+                    ?? throw new PyRevitException(String.Format("Tag \"{0}\" does not point to a commit.", tagName));
+                if (checkout)
+                    Commands.Checkout(repo, taggedCommit);
+                else
+                    repo.Refs.UpdateTarget("HEAD", taggedCommit.Sha);
+                return repo;
+            }
+            catch {
+                repo?.Dispose();
+                DeleteFailedClone(destPath, keepFolder: !isNewFolder);
+                throw;
+            }
+        }
+
+        private static void DeleteFailedClone(string clonePath, bool keepFolder) {
+            try {
+                if (keepFolder)
+                    CommonUtils.DeleteDirectoryContents(clonePath);
+                else
+                    CommonUtils.DeleteDirectory(clonePath);
+            }
+            catch (Exception ex) {
+                logger.Warn("Could not delete the incomplete clone \"{0}\" | {1}", clonePath, ex.Message);
+            }
+        }
+
         // checkout a repo branch. Looks up remotes for that branch if the local doesn't exist
         // @handled @logs
         public static void CheckoutBranch(string repoPath, string branchName) {
             try {
-                var repo = new Repository(repoPath);
-
-                // get local branch, or make one (and fetch from remote) if doesn't exist
-                Branch targetBranch = repo.Branches[branchName];
-                if (targetBranch is null) {
-                    logger.Debug(string.Format("Branch \"{0}\" does not exist in local clone. " +
-                                               "Attemping to checkout from remotes...", branchName));
-                    // lookup remotes for the branch otherwise
-                    foreach (Remote remote in repo.Network.Remotes) {
-                        string remoteBranchPath = remote.Name + "/" + branchName;
-                        Branch remoteBranch = repo.Branches[remoteBranchPath];
-                        if (remoteBranch != null) {
-                            // create a local branch, with remote branch as tracking; update; and checkout
-                            Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
-                            repo.Branches.Update(localBranch, b => b.Remote = remote.Name);
+                using (var repo = new Repository(repoPath)) {
+                    // get local branch, or make one (and fetch from remote) if doesn't exist
+                    Branch targetBranch = repo.Branches[branchName];
+                    if (targetBranch is null) {
+                        logger.Debug(string.Format("Branch \"{0}\" does not exist in local clone. " +
+                                                   "Attemping to checkout from remotes...", branchName));
+                        // lookup remotes for the branch otherwise
+                        foreach (Remote remote in OriginFirst(repo.Network.Remotes)) {
+                            string remoteBranchPath = remote.Name + "/" + branchName;
+                            Branch remoteBranch = repo.Branches[remoteBranchPath];
+                            if (remoteBranch != null) {
+                                // create a local branch, with remote branch as tracking; update; and checkout
+                                Branch localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
+                                repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
+                                break;
+                            }
                         }
                     }
-                }
 
-                // now checkout the branch
-                logger.Debug("Checkign out branch \"{0}\"...", branchName);
-                Commands.Checkout(repo, branchName);
+                    // now checkout the branch
+                    logger.Debug("Checkign out branch \"{0}\"...", branchName);
+                    Commands.Checkout(repo, branchName);
+                }
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
             }
         }
 
-        // rebase current branch and pull from master
-        // @handled @logs
+        private static IEnumerable<Remote> OriginFirst(RemoteCollection remotes) {
+            var origin = remotes[PyRevitLabsConsts.DefaultRemoteName];
+            if (origin != null)
+                yield return origin;
+            foreach (var remote in remotes)
+                if (remote.Name != PyRevitLabsConsts.DefaultRemoteName)
+                    yield return remote;
+        }
+
+        /// <summary>
+        /// Brings the checked-out branch up to date with its remote and discards uncommitted edits to tracked files.
+        /// </summary>
+        /// <remarks>
+        /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
+        /// remote no longer has the branch. Commits that conflict are not merged, so conflict markers never get into
+        /// the files. That can also happen without commits of the user's own, after the branch was rewritten. The
+        /// edits are kept then too, unless one of them is to a .gitattributes file and hides the conflict from the
+        /// check before the merge.
+        /// </remarks>
+        /// <returns><see cref="UpdateStatus.Conflicts"/> when the commits conflict, so nothing was merged.</returns>
+        /// <exception cref="PyRevitException">
+        /// HEAD is detached, its branch tracks no remote branch, the fetch failed or the remote no longer has the
+        /// branch, in which case the checked-out files are not changed, or the update failed after that.
+        /// </exception>
         public static UpdateStatus ForcedUpdate(string repoPath, GitInstallerCredentials creds) {
             logger.Debug("Force updating repo \"{0}\"...", repoPath);
             try {
-                var repo = new Repository(repoPath);
-                var options = new PullOptions();
-                var fetchOpts = new FetchOptions();
+                using (var repo = new Repository(repoPath)) {
+                    if (!TryGetUpstreamRemote(repo, out var remote))
+                        throw new PyRevitException(string.Format(
+                            "\"{0}\" is not on a branch that tracks a remote branch, so there is nothing to update from.",
+                            repoPath));
 
-                // add username and password to clone options, if provided by user
-                if (creds is GitInstallerCredentials && creds.IsValid())
-                    fetchOpts.CredentialsProvider = CredentialsFor(creds, GetFetchRemoteUrl(repo));
+                    var fetchOpts = new FetchOptions();
 
-                options.FetchOptions = fetchOpts;
+                    // add username and password to clone options, if provided by user
+                    if (creds is GitInstallerCredentials && creds.IsValid())
+                        fetchOpts.CredentialsProvider = CredentialsFor(creds, remote.Url);
 
-                // before updating, let's first
-                // forced checkout to overwrite possible local changes
-                // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
-                var checkoutOptions = new CheckoutOptions();
-                checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
-                Commands.Checkout(repo, repo.Head, checkoutOptions);
+                    Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
+                    var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
+                    if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
+                        return UpdateStatus.Conflicts;
 
-                // now let's pull from the tracked remote
-                var res = Commands.Pull(repo,
-                                        new Signature("GitInstaller",
-                                                      commiterEmail,
-                                                      new DateTimeOffset(DateTime.Now)),
-                                        options);
+                    // before updating, let's first
+                    // forced checkout to overwrite possible local changes
+                    // Re: https://github.com/pyrevitlabs/pyRevit/issues/229
+                    var checkoutOptions = new CheckoutOptions();
+                    checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
+                    Commands.Checkout(repo, repo.Head, checkoutOptions);
 
-                // process the results and let user know
-                if (res.Status == MergeStatus.FastForward) {
-                    logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.FastForward;
+                    var res = repo.Merge(upstreamTip,
+                                         new Signature("GitInstaller",
+                                                       commiterEmail,
+                                                       new DateTimeOffset(DateTime.Now)),
+                                         new MergeOptions { FailOnConflict = true });
+
+                    // process the results and let user know
+                    if (res.Status == MergeStatus.FastForward) {
+                        logger.Debug("Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.FastForward;
+                    }
+                    else if (res.Status == MergeStatus.NonFastForward) {
+                        logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
+                        return UpdateStatus.NonFastForward;
+                    }
+                    else if (res.Status == MergeStatus.Conflicts) {
+                        logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
+                        return UpdateStatus.Conflicts;
+                    }
+
+                    logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
+                    return UpdateStatus.UpToDate;
                 }
-                else if (res.Status == MergeStatus.NonFastForward) {
-                    logger.Debug("Non-Fast-Forwarded repo \"{0}\"", repoPath);
-                    return UpdateStatus.NonFastForward;
-                }
-                else if (res.Status == MergeStatus.Conflicts) {
-                    logger.Debug("Conflicts on updating clone \"{0}\"", repoPath);
-                    return UpdateStatus.Conflicts;
-                }
-
-                logger.Debug("Repo \"{0}\" is already up to date.", repoPath);
-                return UpdateStatus.UpToDate;
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -245,12 +350,7 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, remote.FetchRefSpecs.Select(spec => spec.Specification), fetchOpts, null);
 
                     var branch = repo.Branches[head.FriendlyName];
-                    var trackedTip = branch.TrackedBranch?.Tip;
-                    if (trackedTip is null)
-                        throw new PyRevitException(string.Format(
-                            "The remote branch \"{0}\" of \"{1}\" no longer exists.",
-                            head.UpstreamBranchCanonicalName, repoPath));
-
+                    var trackedTip = branch.TrackedBranch?.Tip ?? throw MissingRemoteBranch(head, repoPath);
                     var divergence = repo.ObjectDatabase.CalculateHistoryDivergence(branch.Tip, trackedTip);
                     return new UpdateCheckResult(
                         branch.FriendlyName,
@@ -263,7 +363,7 @@ namespace pyRevitLabs.Common {
                 throw;
             }
             catch (Exception ex) {
-                if (ex.Message.Contains("401") || ex.Message.Contains("authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
+                if (ex.Message.Contains("remote authentication required") || ex.Message.Contains("too many redirects or authentication replays"))
                     throw new PyRevitException("Access denied to the repository. Try providing --token, or --username and --password", ex);
                 throw new PyRevitException(ex.Message, ex);
             }
@@ -351,10 +451,10 @@ namespace pyRevitLabs.Common {
         // @handled @logs
         public static void SetRemoteUrl(string repoPath, string remoteName, string remoteUrl) {
             try {
-                var repo = new Repository(repoPath);
-
-                logger.Debug("Setting origin to \"{0}\"...", remoteUrl);
-                repo.Network.Remotes.Update(remoteName, r => r.Url = remoteUrl); ;
+                using (var repo = new Repository(repoPath)) {
+                    logger.Debug("Setting origin to \"{0}\"...", remoteUrl);
+                    repo.Network.Remotes.Update(remoteName, r => r.Url = remoteUrl);
+                }
             }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
@@ -507,7 +607,10 @@ namespace pyRevitLabs.Common {
         /// Tells whether the checked-out branch has an upstream branch configured on a remote, whether or not its
         /// remote-tracking ref has been fetched yet.
         /// </summary>
-        /// <returns>False when the folder is not a repository, HEAD is detached, or the branch tracks nothing on a remote.</returns>
+        /// <returns>
+        /// False when the folder is not a repository, HEAD is detached, the branch tracks nothing on a remote, or
+        /// the remote's fetch refspecs leave the upstream branch out.
+        /// </returns>
         public static bool HasConfiguredUpstream(string repoPath) {
             if (!IsValidRepo(repoPath))
                 return false;
@@ -519,7 +622,7 @@ namespace pyRevitLabs.Common {
         private static bool TryGetUpstreamRemote(Repository repo, out Remote remote) {
             remote = null;
             var head = repo.Head;
-            if (repo.Info.IsHeadDetached
+            if (!head.IsTracking
                 || string.IsNullOrEmpty(head.RemoteName)
                 || string.IsNullOrEmpty(head.UpstreamBranchCanonicalName))
                 return false;
@@ -528,10 +631,42 @@ namespace pyRevitLabs.Common {
             return remote != null;
         }
 
-        private static string GetFetchRemoteUrl(Repository repo) {
-            string remoteName = repo.Head?.RemoteName;
-            return string.IsNullOrEmpty(remoteName) ? null : repo.Network.Remotes[remoteName]?.Url;
+        /// <summary>
+        /// The commit of the remote branch that HEAD tracks, or null when the last fetch did not find the branch or
+        /// did not mark it for merging. Reads FETCH_HEAD, since the remote-tracking branch can be older when the
+        /// remote was rewritten.
+        /// </summary>
+        /// <remarks>
+        /// The entry has to name the branch: when the remote is configured to fetch listed branches, all of them are
+        /// marked for merging.
+        /// </remarks>
+        private static Commit FindFetchedUpstream(Repository repo) {
+            const string branchPrefix = "refs/heads/";
+            var upstream = repo.Head.UpstreamBranchCanonicalName;
+            var description = upstream.StartsWith(branchPrefix, StringComparison.Ordinal)
+                ? $"branch '{upstream.Substring(branchPrefix.Length)}' of "
+                : $"'{upstream}' of ";
+            var fetchHead = Path.Combine(repo.Info.Path, "FETCH_HEAD");
+            if (!File.Exists(fetchHead))
+                return null;
+            var entry = File.ReadLines(fetchHead).FirstOrDefault(line => line.Contains("\t\t" + description));
+            return entry is null ? null : repo.Lookup<Commit>(entry.Substring(0, entry.IndexOf('\t')));
         }
+
+        /// <summary>
+        /// The error for a repository that <see cref="ForcedUpdate"/> left alone because of
+        /// <see cref="UpdateStatus.Conflicts"/>. Says what the user can do.
+        /// </summary>
+        public static PyRevitException ConflictingCommits(string repoPath) =>
+            new PyRevitException(string.Format(
+                "\"{0}\" was not updated: its commits and those of its remote branch conflict. "
+                + "Merge them with git, or install it again.",
+                repoPath));
+
+        private static PyRevitException MissingRemoteBranch(Branch branch, string repoPath) =>
+            new PyRevitException(string.Format(
+                "The remote branch \"{0}\" of \"{1}\" no longer exists.",
+                branch.UpstreamBranchCanonicalName, repoPath));
 
         /// <summary>
         /// Builds the credentials callback of a fetch, which answers only for the host of the remote.
@@ -552,19 +687,21 @@ namespace pyRevitLabs.Common {
 
         /// <summary>
         /// Tells whether credentials meant for <paramref name="remoteUrl"/> may be sent to <paramref name="requestUrl"/>:
-        /// the same host and port, or the same host upgraded from http to https.
+        /// the same host and port, or the same host upgraded from http to https on the same port or between the
+        /// default ports.
         /// </summary>
         /// <remarks>A remote that is not an absolute url, such as an scp-style address, is not compared.</remarks>
         internal static bool IsSameAuthority(string remoteUrl, string requestUrl) {
-            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote)
-                || !Uri.TryCreate(requestUrl, UriKind.Absolute, out var request))
+            if (!Uri.TryCreate(remoteUrl, UriKind.Absolute, out var remote))
                 return true;
 
-            if (!string.Equals(remote.Host, request.Host, StringComparison.OrdinalIgnoreCase))
+            if (!Uri.TryCreate(requestUrl, UriKind.Absolute, out var request)
+                || !string.Equals(remote.IdnHost, request.IdnHost, StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (remote.Scheme == request.Scheme)
-                return remote.Port == request.Port;
-            return remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps;
+            if (remote.Port != request.Port && !(remote.IsDefaultPort && request.IsDefaultPort))
+                return false;
+            return remote.Scheme == request.Scheme
+                || (remote.Scheme == Uri.UriSchemeHttp && request.Scheme == Uri.UriSchemeHttps);
         }
 
         /// <summary>

@@ -20,7 +20,7 @@ TEST_LEVEL = "Unit"
 SCRIPT = (
     Path(__file__).resolve().parents[4]
     / "extensions/pyRevitCore.extension/pyRevit.tab"
-    / "pyRevit.panel/Extensions.smartbutton/script.py"
+    / "pyRevit.panel/Extensions.smartbutton/extensions_ui.py"
 )
 
 DEFINITIONS = (
@@ -79,6 +79,7 @@ def _load_window_class():
         "user_config": SimpleNamespace(
             get_thirdparty_ext_root_dirs=lambda **kwargs: ["C:\\extensions"]
         ),
+        "_get_git_url": lambda ext_pkg: GIT_URL,
         "_read_stored_token": lambda section_name: ("", ""),
     }
     exec(compile(tree, str(SCRIPT), "exec"), namespace)

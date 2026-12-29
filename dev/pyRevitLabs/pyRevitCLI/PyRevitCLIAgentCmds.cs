@@ -20,6 +20,7 @@ namespace pyRevitCLI {
         Cursor,
         VSCode,
         OpenCode,
+        Copilot,
     }
 
     /// <summary>
@@ -193,6 +194,66 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// <c>pyrevit agent new-project</c>: asks the host to create a project from a template, save it and open it.
+        /// </summary>
+        /// <param name="projectPath">The <c>.rvt</c> file to create; made absolute here. The host refuses an existing file.</param>
+        /// <param name="template">The <c>.rte</c> template; null leaves the choice to the host.</param>
+        /// <param name="title">What the project is for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">A path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve.</remarks>
+        public static void CreateProject(string projectPath, string template, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(projectPath, "<project_path>") };
+            if (template != null)
+                parameters["template"] = FullPath(template, "--template");
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "create_project", parameters).ToString(Formatting.Indented));
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent new-family</c>: asks the host to create a family from a template, save it and open it.
+        /// </summary>
+        /// <param name="familyPath">The <c>.rfa</c> file to create; made absolute here. The host refuses an existing file.</param>
+        /// <param name="template">The <c>.rft</c> template; null leaves the choice to the host, which uses the Generic Model template.</param>
+        /// <param name="title">What the family is for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">A path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve.</remarks>
+        public static void CreateFamily(string familyPath, string template, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(familyPath, "<family_path>") };
+            if (template != null)
+                parameters["template"] = FullPath(template, "<family_template>");
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "create_family", parameters).ToString(Formatting.Indented));
+        }
+
+        /// <summary>
+        /// <c>pyrevit agent open</c>: asks the host to open an existing project or family and make it the active document.
+        /// </summary>
+        /// <param name="documentPath">The <c>.rvt</c> or <c>.rfa</c> file to open; made absolute here.</param>
+        /// <param name="title">What the document is opened for, shown in Revit's agent panel.</param>
+        /// <exception cref="PyRevitException">The path is not usable.</exception>
+        /// <remarks>The host applies the user's policy and may ask the user to approve; it refuses workshared projects.</remarks>
+        public static void OpenDocument(string documentPath, string revitSelector, string title = null) {
+            var parameters = new JObject { ["path"] = FullPath(documentPath, "<document_path>") };
+            if (title != null)
+                parameters["title"] = title;
+            var instance = PyRevitAgentClient.Resolve(revitSelector);
+            Console.WriteLine(PyRevitAgentClient.Call(instance, "open_document", parameters).ToString(Formatting.Indented));
+        }
+
+        private static string FullPath(string path, string name) {
+            try {
+                return Path.GetFullPath(path);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException) {
+                throw new PyRevitException(name + " is not a usable file path: " + path);
+            }
+        }
+
+        /// <summary>
         /// <c>pyrevit agent lookup</c>: prints what the running Revit knows about a Revit API type or member.
         /// </summary>
         public static void LookupApi(string name, string revitSelector) {
@@ -240,6 +301,10 @@ namespace pyRevitCLI {
 
             var instance = PyRevitAgentClient.Resolve(revitSelector);
             var response = PyRevitAgentClient.Call(instance, "run", parameters);
+            if (response is JObject record) {
+                PyRevitMcpRunResults.WithoutLocalOnlyFields(record);
+                PyRevitMcpRunResults.LimitInline(record, PyRevitMcpRunResults.CliReadResult, PyRevitMcpRunResults.CliReadOutput);
+            }
             Console.WriteLine(response.ToString(Formatting.Indented));
 
             var status = response.Value<string>("status");
@@ -291,11 +356,12 @@ namespace pyRevitCLI {
                 var request = TryReadJson(Path.Combine(runDir, "request.json"));
                 var name = Path.GetFileName(runDir);
                 var runId = name.Substring(name.LastIndexOf('-') + 1);
-                Console.WriteLine(string.Format("{0}  {1,-8} {2,-10} {3,-12} {4}",
+                Console.WriteLine(string.Format("{0}  {1,-8} {2,-10} {3,-12} {4,-16} {5}",
                     runId,
                     request?.Value<string>("mode") ?? "?",
                     response?.Value<string>("status") ?? "no-result",
                     response?.Value<string>("decision") ?? string.Empty,
+                    request?.Value<string>("client") ?? "-",
                     request?.Value<string>("title") ?? string.Empty));
             }
         }
@@ -392,6 +458,13 @@ namespace pyRevitCLI {
                 + "or refuses it, so a request that is still waiting in Revit, or never arrived, has no record yet.";
         }
 
+        /// <summary>
+        /// <c>pyrevit agent show</c>: prints a run's request, script and response.
+        /// </summary>
+        /// <remarks>
+        /// Agents use this to recover a cancelled call, so the JSON records are printed without
+        /// <see cref="PyRevitMcpRunResults.LocalOnlyFields"/>; the run folder keeps them.
+        /// </remarks>
         public static void ShowRun(string runId) {
             var runDir = PyRevitAgentClient.FindRunDir(runId)
                 ?? throw new PyRevitException(NoRunMessage(runId));
@@ -402,8 +475,21 @@ namespace pyRevitCLI {
                     continue;
                 Console.WriteLine();
                 Console.WriteLine("--- " + file);
-                Console.WriteLine(File.ReadAllText(path));
+                Console.WriteLine(ShownRecord(path));
             }
+        }
+
+        private static string ShownRecord(string path) {
+            var text = File.ReadAllText(path);
+            if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                return text;
+            try {
+                if (JsonText.Parse(text) is JObject record)
+                    return PyRevitMcpRunResults.WithoutLocalOnlyFields(record).ToString(Formatting.Indented);
+            }
+            catch (JsonException) {
+            }
+            return text;
         }
 
         private static readonly string[] LockableKeys = {
@@ -465,8 +551,11 @@ namespace pyRevitCLI {
         }
 
         public static void ConfigurePolicy(string policy) {
-            if (policy != null)
+            if (policy != null) {
                 PyRevitConfigs.SetAgentPolicy(policy);
+                if (policy == PyRevitConsts.ConfigsAgentPolicyAuto)
+                    Console.WriteLine("Warning: auto commits model changes without the per-run approval prompt. Revit asks you once to confirm it, on the first modify run after each launch.");
+            }
             else
                 Console.WriteLine("Agent policy: " + PyRevitConfigs.GetAgentPolicy()
                     + ManagedNote(PyRevitConsts.ConfigsAgentPolicyKey));
@@ -587,7 +676,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentSessionStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentSessionStartAuto
-                    ? "Agent sessions start automatically, on every open document. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
+                    ? "Agent sessions start automatically, on every open document. Reload pyRevit or restart Revit to apply; Revit then asks you to confirm."
                     : "Agent sessions start when you start one in the agent panel. Reload pyRevit or restart Revit to apply; that ends a session that started automatically.");
             }
             else
@@ -603,7 +692,7 @@ namespace pyRevitCLI {
             if (start != null) {
                 PyRevitConfigs.SetAgentRecordingStart(start);
                 Console.WriteLine(start == PyRevitConsts.ConfigsAgentRecordingStartAuto
-                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Restart Revit to apply, or reload pyRevit and confirm the prompt in Revit."
+                    ? "Recordings start when the CLI or an agent asks, without a click in Revit. Reload pyRevit or restart Revit to apply; Revit then asks you to confirm."
                     : "Recordings start when you start one in the agent panel. Reload pyRevit or restart Revit to apply.");
             }
             else
@@ -619,7 +708,7 @@ namespace pyRevitCLI {
             if (enable.HasValue) {
                 PyRevitConfigs.SetAgentReckless(enable.Value);
                 Console.WriteLine(enable.Value
-                    ? "Reckless agent runs enabled: scripts run without the timeout and per-line transaction checks. Applies to the next run once confirmed in Revit."
+                    ? "Reckless agent runs enabled: scripts run without the timeout and per-line transaction checks. Revit asks you to confirm before the next run, after each launch."
                     : "Reckless agent runs disabled. Applies to the next run.");
             }
             else
@@ -645,10 +734,28 @@ namespace pyRevitCLI {
             ThrowOnFailures(report);
             foreach (var line in SkillsAdvice(context, report))
                 PrintSkillLine(line);
+            PrintClaudeConfigDirNote(context);
         }
 
         /// <summary>
-        /// The follow-up hints after an install: Claude Code reads another folder, and the Antigravity CLI needs a reload.
+        /// The warning for a user-scope <c>claude</c> target while <c>CLAUDE_CONFIG_DIR</c> is set: the
+        /// target writes to <c>~/.claude/skills</c>, and Claude Code's docs say that variable replaces
+        /// <c>~/.claude</c>. Null otherwise.
+        /// </summary>
+        internal static string ClaudeConfigDirNote(SkillContext context) {
+            return context.Scope == SkillScope.User && context.Includes("claude") && ClaudeMcpClient.ConfigDirIsSet
+                ? "CLAUDE_CONFIG_DIR is set, so Claude Code may not read ~/.claude/skills, where the claude target writes."
+                : null;
+        }
+
+        private static void PrintClaudeConfigDirNote(SkillContext context) {
+            var note = ClaudeConfigDirNote(context);
+            if (note != null)
+                PrintSkillLine(note);
+        }
+
+        /// <summary>
+        /// The follow-up hints after an install: Claude Code and, for a user-scope agents install, the Antigravity CLI read other folders, and the Antigravity CLI needs a reload.
         /// Empty when nothing was installed or updated.
         /// </summary>
         internal static List<string> SkillsAdvice(SkillContext context, SkillsReport report) {
@@ -657,6 +764,8 @@ namespace pyRevitCLI {
                 return advice;
             if (!context.Includes("claude"))
                 advice.Add("Claude Code reads .claude/skills (add --target=claude).");
+            if (context.Scope == SkillScope.User && context.Includes("agents") && !context.Includes("antigravity"))
+                advice.Add("The Antigravity CLI reads ~/.gemini/config/skills (add --target=antigravity).");
             if (context.Includes("antigravity") || (context.Scope == SkillScope.Project && context.Includes("agents")))
                 advice.Add("The Antigravity CLI needs '/skills reload' after an install.");
             return advice;
@@ -744,7 +853,8 @@ namespace pyRevitCLI {
         /// missing or blocked by a folder pyRevit did not write. A stale copy is a warning, not an error.
         /// </summary>
         public static void PrintSkillsStatus(string scope, string targets, string path, bool json) {
-            var report = PyRevitAgentSkillInstaller.Status(SkillsContext(scope, targets, path));
+            var context = SkillsContext(scope, targets, path);
+            var report = PyRevitAgentSkillInstaller.Status(context);
             report.Warnings.AddRange(PyRevitAgentSkillInstaller.UserSkillWarnings(UserSkillsToCheck()));
             if (json) {
                 Console.WriteLine(SkillsJson(report));
@@ -753,6 +863,31 @@ namespace pyRevitCLI {
             PrintSkillsReport(report);
             if (report.Actions.Any(action => action.State == SkillState.Stale))
                 PrintSkillLine(StaleWarning(scope, targets, path));
+            var pointer = StatusPointer(scope, report);
+            if (pointer != null)
+                PrintSkillLine(pointer);
+            PrintClaudeConfigDirNote(context);
+        }
+
+        /// <summary>
+        /// Which <c>agent skills</c> verb to run: <c>install</c>, <c>status</c> or <c>uninstall</c>, or <c>help</c> when help
+        /// was asked for (even next to a verb) or no verb was given. Help must win, because <c>install -h</c> must write nothing.
+        /// </summary>
+        internal static string SkillsVerb(bool helpMode, bool install, bool status, bool uninstall) =>
+            helpMode ? "help" : install ? "install" : status ? "status" : uninstall ? "uninstall" : "help";
+
+        /// <summary>
+        /// The closing line of <c>status</c>: the project-scope pointer when a user-scope run found every skill missing, else null.
+        /// </summary>
+        internal static string StatusPointer(string scope, SkillsReport report) {
+            return report.Actions.All(action => action.State == SkillState.Missing) ? ProjectScopePointer(scope, "installed") : null;
+        }
+
+        /// <summary>
+        /// A one-line pointer to <c>--scope=project</c> for a user-scope run that found nothing, or null for any other scope.
+        /// </summary>
+        internal static string ProjectScopePointer(string scope, string what) {
+            return string.Equals(scope, "user", StringComparison.OrdinalIgnoreCase) ? $"No pyRevit skills {what} in the user profile; use --scope=project for a project folder." : null;
         }
 
         /// <summary>
@@ -760,12 +895,25 @@ namespace pyRevitCLI {
         /// An edited copy is kept unless <paramref name="force"/>.
         /// </summary>
         public static void UninstallSkills(string scope, string targets, string path, bool force) {
-            var context = SkillContext.CreateForUninstall(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
+            var context = SkillContext.CreateForUninstall(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir, CopilotMcpClient.CopilotHomeOverride());
             var report = PyRevitAgentSkillInstaller.Uninstall(context, force);
             PrintSkillsReport(report);
             ThrowOnFailures(report);
-            if (!report.Actions.Any(action => action.State == SkillState.Removed))
-                PrintSkillLine("No pyRevit skills removed.");
+            var summary = UninstallSummary(scope, report);
+            if (summary != null)
+                PrintSkillLine(summary);
+            PrintClaudeConfigDirNote(context);
+        }
+
+        /// <summary>
+        /// The closing line of <c>uninstall</c>: null when something was removed, the project-scope pointer when a
+        /// user-scope run found no copy at all, else the plain "nothing removed" line (copies that were found but kept
+        /// already have their own warning).
+        /// </summary>
+        internal static string UninstallSummary(string scope, SkillsReport report) {
+            if (report.Actions.Any(action => action.State == SkillState.Removed))
+                return null;
+            return (report.Actions.Count == 0 ? ProjectScopePointer(scope, "removed") : null) ?? "No pyRevit skills removed.";
         }
 
         private static void PrintSkillsReport(SkillsReport report) {
@@ -782,7 +930,7 @@ namespace pyRevitCLI {
         }
 
         private static SkillContext SkillsContext(string scope, string targets, string path) {
-            return SkillContext.Create(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir);
+            return SkillContext.Create(targets, scope, path, Environment.CurrentDirectory, UserProfile(), PyRevitAgentSkills.ShippedSkillsDir, CopilotMcpClient.CopilotHomeOverride());
         }
 
         private static string UserProfile() {
@@ -794,12 +942,144 @@ namespace pyRevitCLI {
         }
 
         /// <summary>
+        /// <c>pyrevit agent setup</c>: registers the pyrevit MCP server with the AI apps found on this machine,
+        /// installs the user-scope skills for the ones that read skill folders and turns the agent host on.
+        /// </summary>
+        /// <param name="client">One client name from <see cref="PyRevitAgentSetup.ClientIds"/>, or null for every detected client.</param>
+        /// <param name="force">Replace a registration that points at another pyrevit.exe.</param>
+        /// <param name="json">Print a JSON array instead of plain lines; the agent host is still turned on, silently.</param>
+        /// <remarks>
+        /// An explicit <paramref name="client"/> skips detection, so a client whose tool is missing can still be
+        /// registered; registration state and <paramref name="force"/> still apply. The agent host is enabled when
+        /// any client ended up connected or already set up. Sets <see cref="Environment.ExitCode"/> per
+        /// <see cref="PyRevitAgentSetup.ExitCode"/>.
+        /// </remarks>
+        /// <exception cref="PyRevitException"><paramref name="client"/> is not a known client name.</exception>
+        public static void SetupAgent(string client, bool force, bool json) {
+            var context = BuildSetupContext(
+                client, force,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                PyRevitAgentSkills.ShippedSkillsDir);
+            if (!json)
+                context.Starting = id => Console.WriteLine($"Setting up {PyRevitAgentSetup.DisplayName(id)}...");
+
+            var results = PyRevitAgentSetup.Run(context);
+
+            var hostNote = results.Any(r => r.Outcome == SetupOutcome.Connected || r.Outcome == SetupOutcome.AlreadySetUp)
+                ? PyRevitAgentSetup.EnableAgentHost(
+                    PyRevitConfigs.GetAgentEnabled,
+                    () => PyRevitConfigs.IsAgentKeyManaged(PyRevitConsts.ConfigsAgentEnabledKey),
+                    () => PyRevitConfigs.SetAgentEnabled(true),
+                    McpClient.Elevated)
+                : null;
+            Console.WriteLine(PyRevitAgentSetup.FormatReport(
+                results, json, json ? null : hostNote, hostEnabledNow: hostNote == PyRevitAgentSetup.HostEnabledNote));
+            Environment.ExitCode = PyRevitAgentSetup.ExitCode(results);
+        }
+
+        /// <summary>
+        /// Wires <see cref="PyRevitAgentSetup.Run"/> to the real client registrations and the skills installer,
+        /// resolving every user-level path below <paramref name="home"/> and <paramref name="appData"/>.
+        /// </summary>
+        /// <param name="client">One client name, which skips detection, or null for every client.</param>
+        /// <param name="shippedSkillsDir">The folder holding the shipped skills.</param>
+        /// <exception cref="PyRevitException">
+        /// <paramref name="client"/> is not a known client name, or <paramref name="home"/> or <paramref name="appData"/>
+        /// is empty or not an absolute path, which would otherwise make config paths relative to the current folder.
+        /// </exception>
+        internal static SetupContext BuildSetupContext(string client, bool force, string home, string appData, string shippedSkillsDir) {
+            RequireAbsoluteFolder(home, "user profile");
+            RequireAbsoluteFolder(appData, "AppData");
+            var explicitClient = client != null;
+            if (explicitClient)
+                PyRevitAgentSetup.ParseClient(client);
+
+            return new SetupContext {
+                Clients = explicitClient ? new[] { client.ToLowerInvariant() } : PyRevitAgentSetup.ClientIds,
+                IsDetected = id => explicitClient || McpClient.For(PyRevitAgentSetup.ParseClient(id)).IsDetected(home, appData),
+                GetRegistration = id => McpClient.For(PyRevitAgentSetup.ParseClient(id)).GetRegistration(home, appData),
+                Blocked = id => {
+                    var mcpClient = McpClient.For(PyRevitAgentSetup.ParseClient(id));
+                    return mcpClient.BlockingProblem
+                        ?? (mcpClient.UsesClientCli && McpClient.Elevated() ? "run it from a normal, non-elevated terminal" : null);
+                },
+                Register = id => PyRevitAgentSetup.Quietly(() =>
+                    McpClient.For(PyRevitAgentSetup.ParseClient(id)).InstallToUserProfile(Environment.ProcessPath, home, appData)),
+                InstallSkills = id => PyRevitAgentSetup.Quietly(() =>
+                    InstallUserSkillsFor(PyRevitAgentSetup.ParseClient(id), home, shippedSkillsDir)),
+                Force = force,
+            };
+        }
+
+        private static void RequireAbsoluteFolder(string folder, string what) {
+            if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathRooted(folder))
+                throw new PyRevitException($"Could not resolve the {what} folder ({(string.IsNullOrWhiteSpace(folder) ? "empty" : folder)}), so nothing was changed.");
+        }
+
+        private static void InstallUserSkillsFor(McpClientKind kind, string home, string shippedSkillsDir) {
+            var context = SkillContext.Create(
+                PyRevitAgentSetup.SkillsTarget(kind), "user", null, Environment.CurrentDirectory, home, shippedSkillsDir);
+            var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
+            var written = report.Actions.Count(action => action.State == SkillState.Installed || action.State == SkillState.Updated || action.State == SkillState.Current);
+            var notWritten = report.Actions
+                .Where(action => action.State != SkillState.Installed && action.State != SkillState.Updated && action.State != SkillState.Current)
+                .Select(action => $"{action.Skill} ({action.State.Label()})")
+                .ToList();
+            var warnings = report.Warnings.Select(WithoutForceHint).ToList();
+            var replaceCommand = $"To replace edited skills run 'pyrevit agent skills install --scope=user --target={PyRevitAgentSetup.SkillsTarget(kind)} --force'.";
+            var shadowing = kind == McpClientKind.Copilot ? RefreshCopilotSkillCopies(home, shippedSkillsDir) : null;
+            if (notWritten.Count > 0 && written == 0)
+                throw new PyRevitException($"no skills installed ({string.Join(", ", notWritten)}): {string.Join(" ", warnings)} {replaceCommand} {shadowing}".TrimEnd());
+            var notes = new List<string>();
+            if (notWritten.Count > 0)
+                notes.Add($"skills installed except {string.Join(", ", notWritten)}: {string.Join(" ", warnings)} {replaceCommand}");
+            else if (warnings.Count > 0)
+                notes.Add($"skills installed, but {warnings.Count} warning(s): {string.Join(" ", warnings)}");
+            if (shadowing != null)
+                notes.Add(shadowing);
+            if (kind == McpClientKind.Claude && ClaudeMcpClient.ConfigDirIsSet)
+                notes.Add("skills went to ~/.claude/skills, which Claude Code may not read while CLAUDE_CONFIG_DIR is set");
+            if (notes.Count > 0)
+                throw new SkillWarning((notes[0].StartsWith("skills installed") ? string.Empty : "skills installed, but ") + string.Join("; ", notes));
+        }
+
+        /// <summary>
+        /// Refreshes the skills pyRevit earlier installed with <c>--target=copilot</c>, which GitHub Copilot
+        /// loads instead of the same-named ones in <c>~/.agents/skills</c>.
+        /// </summary>
+        /// <returns>
+        /// The warnings of the refresh and the copies that could not be refreshed, or null when there are neither.
+        /// No skill is added there.
+        /// </returns>
+        private static string RefreshCopilotSkillCopies(string home, string shippedSkillsDir) {
+            var context = SkillContext.Create(
+                SkillTargets.CopilotTarget, "user", null, Environment.CurrentDirectory, home, shippedSkillsDir, CopilotMcpClient.CopilotHomeOverride());
+            var destination = context.Destinations[0];
+            if (destination.Problem != null)
+                return null;
+            var report = PyRevitAgentSkillInstaller.Install(context, new SkillOptions { OwnedOnly = true });
+            var kept = report.Actions
+                .Where(action => action.State == SkillState.Edited || action.State == SkillState.Failed)
+                .Select(action => $"{action.Skill} ({action.State.Label()})")
+                .ToList();
+            var notes = report.Warnings.Select(WithoutForceHint).ToList();
+            if (kept.Count > 0)
+                notes.Add($"GitHub Copilot reads {destination.SkillsDir} before ~/.agents/skills, and these copies there were not refreshed: {string.Join(", ", kept)}. "
+                    + $"To replace edited ones run 'pyrevit agent skills install --scope=user --target={SkillTargets.CopilotTarget} --force'.");
+            return notes.Count == 0 ? null : string.Join(" ", notes);
+        }
+
+        private static string WithoutForceHint(string warning) =>
+            System.Text.RegularExpressions.Regex.Replace(warning, @"\s*Use --force to (?:replace|remove) it\.", string.Empty).Trim();
+
+        /// <summary>
         /// Registers <c>pyrevit mcp</c> with an MCP client.
         /// </summary>
         /// <remarks>
         /// Registers the path of the <c>pyrevit.exe</c> that runs this command, so run it from
         /// the clone the client should use. Claude Code and Codex are configured through their
-        /// own CLIs; Cursor and VS Code through their <c>mcp.json</c> files, updated in place so
+        /// own CLIs; the other clients through their JSON config files, updated in place so
         /// other servers in those files are kept.
         /// </remarks>
         public static void InstallMcp(McpClientKind client, bool project) {
@@ -971,7 +1251,17 @@ namespace pyRevitCLI {
         internal static Func<string, bool> ClientToolFound = tool => ResolveClientTool(tool) != null;
 
         private static string ResolveClientTool(string tool) {
-            foreach (var directory in ToolSearchDirectories())
+            return FindTool(tool, ToolSearchDirectories());
+        }
+
+        /// <summary>
+        /// The first <paramref name="tool"/> executable in <paramref name="directories"/>, or null.
+        /// </summary>
+        /// <remarks>
+        /// VS Code puts a <c>copilot</c> launcher on PATH that exists without Copilot CLI, so its folders are skipped.
+        /// </remarks>
+        internal static string FindTool(string tool, IEnumerable<string> directories) {
+            foreach (var directory in directories.Where(directory => !IsVSCodeShimFolder(directory)))
                 foreach (var extension in new[] { ".exe", ".cmd", ".bat" }) {
                     var candidate = Path.Combine(directory, tool + extension);
                     if (File.Exists(candidate))
@@ -980,13 +1270,23 @@ namespace pyRevitCLI {
             return null;
         }
 
+        private static bool IsVSCodeShimFolder(string directory) {
+            var folder = Path.TrimEndingDirectorySeparator(directory);
+            var name = Path.GetFileName(folder);
+            return string.Equals(name, "copilot-shim", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(name, "copilotCli", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Path.GetFileName(Path.GetDirectoryName(folder)), "github.copilot-chat", StringComparison.OrdinalIgnoreCase));
+        }
+
         private static IEnumerable<string> ToolSearchDirectories() {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var knownInstallFolders = new[] {
                 Path.Combine(home, ".local", "bin"),
                 Path.Combine(appData, "npm"),
                 Path.Combine(home, "scoop", "shims"),
+                Path.Combine(localAppData, "GitHub CLI", "copilot"),
             };
             return FreshPath().Split(Path.PathSeparator)
                 .Concat(knownInstallFolders)

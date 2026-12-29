@@ -453,7 +453,12 @@ class _HostApplication(object):
 
     @property
     def username(self):
-        """str: Return the username from Revit API (Application.Username)."""
+        """str: Revit user name, sanitized for use in file names.
+
+        An e-mail domain and all dots are removed. Compare worksharing data,
+        such as `WorksharingTooltipInfo.Owner`, with
+        `Application.Username` instead.
+        """
         if self.app is None:
             return None
         uname = self.app.Username
@@ -604,7 +609,17 @@ _EXEC_PARAMS_NOT_SET = object()
 
 
 def _get_execution_scope_value(name):
-    frame = sys._getframe(1)
+    """Return ``name`` from the nearest calling script scope, or the not-set marker.
+
+    A frame qualifies when its globals hold both ``__scriptruntime__`` and ``name``.
+    The marker is also returned when no frame qualifies (a call re-entering from
+    .NET or another thread) and when ``sys._getframe`` is missing or raises
+    ``ValueError``.
+    """
+    try:
+        frame = sys._getframe(1)
+    except (AttributeError, ValueError):
+        return _EXEC_PARAMS_NOT_SET
     while frame:
         scope = frame.f_globals
         if "__scriptruntime__" in scope and name in scope:
@@ -854,6 +869,19 @@ class _ExecutorParams(object):
             return __builtins__["__commandname__"]
         elif self.script_runtime:
             return self.script_runtime.ScriptData.CommandName
+
+    @property  # read-only
+    def command_title(self):
+        """str: Return the ribbon title of the current command, in one line.
+
+        This is the localized title of its button. Returns `command_name` for a
+        command without a button, such as a hook or a startup script.
+        """
+        name = self.command_name
+        runtime = self.script_runtime
+        if not runtime or runtime.ScriptData.CommandName != name:
+            return name
+        return runtime.CommandTitle
 
     @property  # read-only
     def command_bundle(self):

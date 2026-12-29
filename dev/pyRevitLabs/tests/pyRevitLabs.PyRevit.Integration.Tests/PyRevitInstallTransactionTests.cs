@@ -604,6 +604,7 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
                 () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest));
 
             Assert.That(ex.Message, Does.Contain("does not track an existing remote branch"));
+            Assert.That(ex.Message, Does.Contain("discards uncommitted edits"), "the upstream is configured, so an update would run");
             Assert.That(GitInstaller.HasTrackingBranch(keptClone), Is.False);
             Assert.That(GitInstaller.IsLocalAheadOfTrackingBranch(keptClone), Is.False);
             Assert.That(GitInstaller.IsSyncedWithTrackingBranch(keptClone), Is.True);
@@ -712,6 +713,45 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
         }
 
+        /// <summary>
+        /// Regression for #4580: cloning a release tag registers the clone and asks for the binaries of that tag.
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void DeployFromRepo_WithAReleaseTag_RegistersTheCloneAndInstallsTheBinariesOfTheTag() {
+            const string tagName = "v7.0.0.26001+1200";
+            var source = CreateSourceRepo();
+            using (var repo = new Repository(source))
+                repo.ApplyTag(tagName);
+            string hookBranch = null;
+            PyRevitClones.BinariesInstallHook = (path, url, mode, branch) => hookBranch = branch;
+
+            PyRevitClones.DeployFromRepo(CloneName, branchName: tagName, repoUrl: source, destPath: Path.Combine(_tempRoot, "dest"));
+
+            var clone = PyRevitClones.GetRegisteredClone(CloneName);
+            Assert.That(hookBranch, Is.EqualTo(tagName));
+            Assert.That(GitInstaller.IsHeadDetached(clone.ClonePath), Is.True);
+            Assert.That(GitInstaller.HasCompleteWorkingTree(clone.ClonePath), Is.True);
+        }
+
+        /// <summary>Regression for #4580: updating a clone of a tag is refused before local edits are discarded.</summary>
+        [Test]
+        [Category("Regression")]
+        public void Update_OfACloneOfATag_RefusesAndKeepsLocalEdits() {
+            var source = CreateSourceRepo();
+            using (var repo = new Repository(source))
+                repo.ApplyTag("v7.0.0");
+            PyRevitClones.DeployFromRepo(CloneName, branchName: "v7.0.0", repoUrl: source, destPath: Path.Combine(_tempRoot, "dest"), installBinaries: false);
+            var clone = PyRevitClones.GetRegisteredClone(CloneName);
+            var editedFile = Path.Combine(clone.ClonePath, "pyRevitfile");
+            File.WriteAllText(editedFile, "local edit");
+
+            var ex = Assert.Throws<PyRevitException>(() => PyRevitClones.Update(clone, credentials: null, skipBin: true));
+
+            Assert.That(ex.Message, Does.Contain("not on a branch"));
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+        }
+
         /// <summary>A kept folder checked out at a commit instead of a branch is not resumed.</summary>
         [Test]
         public void DeployFromRepo_WhenTheKeptFolderHasADetachedHead_Refuses() {
@@ -725,6 +765,8 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(ex.Message, Does.Contain("HEAD is detached"));
             Assert.That(ex.Message, Does.Not.Contain("(no branch)"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
+            Assert.That(ex.Message, Does.Not.Contain("discards uncommitted edits"));
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
         }
 
@@ -882,7 +924,49 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
 
             Assert.That(ex.Message, Does.Contain("other-branch"));
             Assert.That(ex.Message, Does.Contain(PyRevitLabsConsts.TargetBranch));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
             Assert.That(PyRevitClones.GetRegisteredClones(pruneStoredList: false), Is.Empty);
+        }
+
+        /// <summary>
+        /// Regression for #4580: a registered clone of a tag can not be updated, so the advice for its folder does
+        /// not say to.
+        /// </summary>
+        [Test]
+        public void DeployFromRepo_WhenTheFolderIsARegisteredCloneOfATag_DoesNotAdviseAnUpdate() {
+            var source = CreateSourceRepo();
+            var dest = Path.Combine(_tempRoot, "repoDest");
+            PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
+            using (var kept = new Repository(Path.Combine(dest, CloneName)))
+                Commands.Checkout(kept, kept.Head.Tip);
+
+            var ex = Assert.Throws<PyRevitException>(
+                () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
+
+            Assert.That(ex.Message, Does.Contain("already registered as clone"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it"));
+            Assert.That(ex.Message, Does.Contain("if it holds nothing you need, delete it with: pyrevit clones delete"));
+        }
+
+        /// <summary>
+        /// Regression for #4580: a registered clone whose git config can't be read is still reported as an existing
+        /// clone, without the advice to update it, which would fail on the same config.
+        /// </summary>
+        [Test]
+        public void DeployFromRepo_WhenTheRegisteredCloneCannotBeRead_DoesNotAdviseAnUpdate() {
+            var source = CreateSourceRepo();
+            var dest = Path.Combine(_tempRoot, "repoDest");
+            PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false);
+            File.AppendAllText(
+                Path.Combine(dest, CloneName, ".git", "config"),
+                "[remote \"origin\"]\n\tfetch = ^refs/heads/private/*\n");
+
+            var ex = Assert.Throws<PyRevitException>(
+                () => PyRevitClones.DeployFromRepo(CloneName, repoUrl: source, destPath: dest, installBinaries: false));
+
+            Assert.That(ex.Message, Does.Contain("already registered as clone"));
+            Assert.That(ex.Message, Does.Contain("clones update refuses it, because its git data can not be read"));
+            Assert.That(ex.Message, Does.Not.Contain("To refresh it run"));
         }
 
         /// <summary>A kept folder is not resumed when its clone name is registered at another path, so that registration is not re-pointed.</summary>

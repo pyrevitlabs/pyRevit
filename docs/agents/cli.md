@@ -26,18 +26,24 @@ The usage of every command is in the [command reference](../cli/reference.md#age
 | `pyrevit agent context` | Prints `get_context` of a session |
 | `pyrevit agent capture` | Saves a PNG of a view, like `capture_view` |
 | `pyrevit agent inspect` | Describes elements by id, like `inspect_elements` |
+| `pyrevit agent new-project` | Creates a project from a template, saves it and opens it, like `create_project` |
+| `pyrevit agent new-family` | Creates a family from a template, saves it and opens it, like `create_family` |
+| `pyrevit agent open` | Opens an existing project or family, like `open_document` |
 | `pyrevit agent lookup` | Looks up a Revit API type or member, like `lookup_revit_api` |
-| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one |
+| `pyrevit agent run` | Runs a script file in a Revit session, as `query`, `dry_run` or `modify`; the document defaults to the active one. It prints the result and output within the same [inline limits](tools.md#calls-and-results) as the MCP tools. A script that needs a larger result reads `result` from `response.json` in the printed `run_dir`, or the file `result_path` names when the result was over the host's 262,144-character limit. `response.json` also holds `os_user` and `revit_user`, so pass on only the fields you need |
 | `pyrevit agent runs` | Lists recent runs |
 | `pyrevit agent show` | Prints the request, script and response of a run, by run id or request id |
 | `pyrevit agent session` | Shows, pauses or ends the session, or asks the user to start one; the CLI can't start or resume one |
 | `pyrevit agent record`, `pyrevit agent recordings` | Start, stop and list [recordings](records.md#recorder) |
+| `pyrevit agent setup` | Connects pyRevit to the AI apps on this machine in one step; see [Get started](get-started.md) |
 | `pyrevit mcp` | The MCP server on stdio, started by MCP clients |
 | `pyrevit mcp install`, `pyrevit mcp uninstall` | Register or remove the server in an MCP client's config; `--all --owned` keeps entries that point at another pyRevit install |
 
 `capture`, `inspect` and `lookup` are the CLI forms of the `capture_view`, `inspect_elements` and `lookup_revit_api` tools, for clients without MCP. `capture` takes the view the way the tool does (a name, sheet number or id; the active view without one; `3d` for a temporary 3D view; `--view-type=FloorPlan` and the like keep only views of that type when a name is shared, as `view_type` does) and prints the host's answer without the image data. The host keeps the PNG under `%APPDATA%\pyRevit\agent\captures`; `--out` writes it to a file of your choice as well, and `path` in the output then names that file. `inspect` takes up to 50 element ids of one document.
 
-`run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture` or `inspect` is for in the agent panel, as it does for `run`.
+`new-project`, `new-family` and `open` are the CLI forms of the [`create_project`, `create_family` and `open_document`](tools.md#creating-and-opening-documents) tools. `new-project` takes its template with `--template`; `new-family` takes an optional `.rft` template before the path. Relative paths are resolved against the current folder.
+
+`run`, `context`, `capture` and `inspect` read or change the model, so they need an [agent session](sessions.md#sessions-and-the-agent-panel) like the MCP tools and are refused with `session_inactive` without one; `status`, `lookup`, `runs`, `show` and `session` are not. `new-project`, `new-family` and `open` need one too, except under policy `ask`, where the approval prompt is the user's consent; see [Creating and opening documents](tools.md#creating-and-opening-documents). `run`, `capture` and `inspect` work in the active document unless `--document` names another by its key from `agent context`; `capture` still needs that document to be the active one. `--title` says what a `capture`, `inspect`, `new-project`, `new-family` or `open` is for in the agent panel, as it does for `run`.
 
 `--timeout` defaults to 300 and is capped at 3600; [reckless mode](approval.md#reckless-mode) ignores it.
 `--workspace` must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The

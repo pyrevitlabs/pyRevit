@@ -170,6 +170,30 @@ public class ScriptConsoleSourceTests {
         Assert.True(skip >= 0 && drain > skip);
     }
 
+    /// <summary>
+    /// Regression for #4503: a renderer that fails after the runtime probe switches the window to
+    /// plain text from its ready task, because the failure arrives with no flush pending.
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void StartupFailure_SwitchesTheWindowToPlainText() {
+        var create = CSharpSource.MemberBody(Source, "private void CreateRenderer(");
+        Assert.Contains("WatchForStartupFailure(_renderer);", create);
+        var watch = CSharpSource.MemberBody(Source, "private void WatchForStartupFailure(");
+        Assert.Contains("renderer.ReadyTask.ContinueWith", watch);
+        Assert.Contains("RendererFailure.StartupFailed", watch);
+        var ensure = watch.IndexOf("EnsureDocumentReady();", StringComparison.Ordinal);
+        var flush = watch.IndexOf("QueueFlush();", StringComparison.Ordinal);
+        Assert.True(ensure >= 0 && flush > ensure);
+        var notice = CSharpSource.MemberBody(Source, "private string BuildPlainTextFallbackNotice()");
+        Assert.Contains("RendererFailure.StartupFailed", notice);
+        Assert.True(CSharpSource.IsInBlockOf(notice, "RendererFailure.StartupFailed", "return"));
+        Assert.True(notice.IndexOf("RendererFailure.StartupFailed", StringComparison.Ordinal) < notice.IndexOf("RuntimeDownloadUrl", StringComparison.Ordinal));
+        var engine = CSharpSource.MemberBody(Source, "public string RendererEngine");
+        Assert.DoesNotContain("EnsureDocumentReady", engine);
+        Assert.Contains("RendererFailure.StartupFailed", engine);
+    }
+
     /// <summary>Unfreeze flushes the print stream while the window is still frozen, so a fast report joins the release.</summary>
     [Fact]
     public void ScriptOutput_Unfreeze_FlushesPrintStreamFirst() {
@@ -188,6 +212,18 @@ public class ScriptConsoleSourceTests {
         var flush = body.IndexOf("output_stream.Flush();", StringComparison.Ordinal);
         var scroll = body.IndexOf("window.ScrollToTop();", StringComparison.Ordinal);
         Assert.True(flush >= 0 && scroll > flush);
+    }
+
+    /// <summary>Reading the closed state must not open the replacement window that would hide it (#4381).</summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void ScriptOutput_IsClosedByUser_DoesNotCreateAWindow() {
+        var output = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Sources", "ScriptOutput.cs"));
+        Assert.Contains("public bool is_closed_by_user => _replacedClosedWindow || IsWindowClosed;", output);
+        var track = CSharpSource.MemberBody(output, "internal void TrackRuntimeWindow(ScriptConsole window)");
+        var remember = track.IndexOf("RememberClosedWindow();", StringComparison.Ordinal);
+        var replace = track.IndexOf("_window = window;", StringComparison.Ordinal);
+        Assert.True(remember >= 0 && replace > remember);
     }
 
     /// <summary>Plain-text conversion preserves table columns, rows, block breaks, and entities.</summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -20,6 +21,14 @@ namespace PythonConsoleControl {
         int interruptedStarted;
         int interruptedEnded;
         internal PythonStatementStopWindow StopWindow { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether sys.stdout and sys.stderr are flushed after each run, inside the traced and cancellable section.
+        /// </summary>
+        /// <remarks>
+        /// Statement executions enable this so unterminated output reaches the console; completion lookups must not, because they have no Stop window.
+        /// </remarks>
+        internal bool FlushStreamsAfterRun { get; set; }
 
         /// <summary>
         /// Gets cancellation for the dispatch request being submitted on the current thread.
@@ -125,8 +134,11 @@ namespace PythonConsoleControl {
                         });
                         try { command(); }
                         finally {
-                            StopWindow?.End();
-                            engine.SetTrace(null);
+                            try { if (FlushStreamsAfterRun) FlushLineBufferedStreams(engine, source.Token); }
+                            finally {
+                                StopWindow?.End();
+                                engine.SetTrace(null);
+                            }
                         }
                     }
                     finally { Monitor.Exit(engineLock); }
@@ -146,6 +158,19 @@ namespace PythonConsoleControl {
                 }
             }
             return true;
+        }
+
+        static void FlushLineBufferedStreams(ScriptEngine engine, CancellationToken token) {
+            foreach (var name in new[] { "stdout", "stderr" }) {
+                if (token.IsCancellationRequested) return;
+                try {
+                    var stream = engine.GetSysModule().GetVariable<object>(name);
+                    engine.Operations.Invoke(engine.Operations.GetMember<object>(stream, "flush"));
+                }
+                catch (Exception exception) {
+                    Debug.WriteLine("Failed to flush sys." + name + ": " + exception.Message);
+                }
+            }
         }
 
         public void Dispose() {

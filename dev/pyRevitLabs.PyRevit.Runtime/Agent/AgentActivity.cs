@@ -25,7 +25,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <summary>
         /// What was asked: <c>query</c>, <c>dry_run</c>, <c>modify</c>, <c>context</c>,
-        /// <c>inspect</c>, <c>show</c>, <c>capture</c> or <c>lookup</c>; or <c>move</c> for the
+        /// <c>inspect</c>, <c>show</c>, <c>capture</c>, <c>create_project</c>, <c>create_family</c>,
+        /// <c>open_document</c> or <c>lookup</c>; or <c>move</c> for the
         /// user moving the session.
         /// </summary>
         public string Kind { get; }
@@ -168,11 +169,9 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// comes from the client and the agent panel shows it.
         /// </summary>
         public void NoteClient(string name) {
-            var trimmed = AgentRequestText.Clean(name);
-            if (string.IsNullOrEmpty(trimmed))
+            var trimmed = AgentRequestText.Client(new JObject { ["client"] = name });
+            if (trimmed == null)
                 return;
-            if (trimmed.Length > MaxClientLength)
-                trimmed = trimmed.Substring(0, MaxClientLength);
             lock (sync) {
                 if (trimmed == client)
                     return;

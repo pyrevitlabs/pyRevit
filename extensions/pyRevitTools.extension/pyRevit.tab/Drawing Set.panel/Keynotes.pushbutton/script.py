@@ -263,6 +263,37 @@ READ_ALERT_TITLE = "Keynote Manager - Read Error"
 PERMISSION_ALERT_TITLE = "Keynote Manager - Permission Error"
 WRITE_LOCK_TIMEOUT_MARKER = "Wait for unlock timeout"
 READ_TIMEOUT_MARKER = "Read timeout"
+
+
+def _is_deffrel_exception(ex, type_name):
+    exception_type = getattr(kdb.dfdb, type_name, None)
+    return isinstance(exception_type, type) and isinstance(ex, exception_type)
+
+
+def _is_timeout(ex, type_name, marker):
+    if _is_deffrel_exception(ex, type_name):
+        return True
+    return marker in (getattr(ex, "Message", None) or str(ex))
+
+
+def is_read_timeout(ex):
+    """Tell whether a DeffrelDB failure is a read timeout.
+
+    Matches DeffrelDB's ReadTimeoutException. An older pyRevitLabs.DeffrelDB
+    without the typed exceptions is recognised by its message text instead.
+    """
+    return _is_timeout(ex, "ReadTimeoutException", READ_TIMEOUT_MARKER)
+
+
+def is_write_lock_timeout(ex):
+    """Tell whether a DeffrelDB failure is a timeout waiting on a lock.
+
+    Matches DeffrelDB's LockWaitTimeoutException. An older pyRevitLabs.DeffrelDB
+    without the typed exceptions is recognised by its message text instead.
+    """
+    return _is_timeout(ex, "LockWaitTimeoutException", WRITE_LOCK_TIMEOUT_MARKER)
+
+
 RELEASE_LOCKS_HINT = (
     "If nobody is working on it - for example their Revit closed or "
     "crashed - click the padlock button next to Update Model to release "
@@ -336,14 +367,14 @@ def describe_lock_error(ex, operation=None):
             "An earlier change in this window did not finish.",
             "Close Keynote Manager, open it again, and retry.",
         )
-    if WRITE_LOCK_TIMEOUT_MARKER in text:
+    if is_write_lock_timeout(ex):
         return (
             "The keynote file is busy.",
             "Someone else is saving changes to it right now. Wait a few "
             "seconds and try again.\n\nIf this keeps happening, a Revit "
             "session may have closed or crashed while saving. " + RELEASE_LOCKS_HINT,
         )
-    if READ_TIMEOUT_MARKER in text:
+    if is_read_timeout(ex):
         details = (
             "Another program, such as Desktop Connector or OneDrive, may be "
             "syncing it. Wait a moment and try again."
@@ -369,16 +400,14 @@ def alert_db_error(ex, fallback=None, operation=None):
         if access_denied:
             title = READ_ALERT_TITLE if operation == "read" else PERMISSION_ALERT_TITLE
         else:
-            title = (
-                READ_ALERT_TITLE if READ_TIMEOUT_MARKER in text else LOCK_ALERT_TITLE
-            )
+            title = READ_ALERT_TITLE if is_read_timeout(ex) else LOCK_ALERT_TITLE
         forms.alert(
             friendly[0],
             sub_msg=friendly[1],
             title=title,
         )
     else:
-        forms.alert(fallback or getattr(ex, "Message", None) or str(ex))
+        forms.alert(fallback or coreutils.get_exception_message(ex))
 
 
 def adc_lock_message(owner):
@@ -827,7 +856,11 @@ class EditRecordWindow(forms.WPFWindow):
                 alert_db_error(toutex)
                 return False
             except Exception as dbex:
-                alert_db_error(dbex, "Could not save changes:\n%s" % dbex)
+                alert_db_error(
+                    dbex,
+                    "Could not save changes:\n%s"
+                    % coreutils.get_exception_message(dbex),
+                )
                 return False
 
         elif self._mode == kdb.EDIT_MODE_EDIT_CATEG:
@@ -844,7 +877,11 @@ class EditRecordWindow(forms.WPFWindow):
                 alert_db_error(toutex)
                 return False
             except Exception as dbex:
-                alert_db_error(dbex, "Could not save changes:\n%s" % dbex)
+                alert_db_error(
+                    dbex,
+                    "Could not save changes:\n%s"
+                    % coreutils.get_exception_message(dbex),
+                )
                 return False
 
         elif self._mode == kdb.EDIT_MODE_ADD_KEYNOTE:
@@ -869,7 +906,11 @@ class EditRecordWindow(forms.WPFWindow):
                 alert_db_error(toutex)
                 return False
             except Exception as dbex:
-                alert_db_error(dbex, "Could not save changes:\n%s" % dbex)
+                alert_db_error(
+                    dbex,
+                    "Could not save changes:\n%s"
+                    % coreutils.get_exception_message(dbex),
+                )
                 return False
 
         elif self._mode == kdb.EDIT_MODE_EDIT_KEYNOTE:
@@ -890,7 +931,11 @@ class EditRecordWindow(forms.WPFWindow):
                 alert_db_error(toutex)
                 return False
             except Exception as dbex:
-                alert_db_error(dbex, "Could not save changes:\n%s" % dbex)
+                alert_db_error(
+                    dbex,
+                    "Could not save changes:\n%s"
+                    % coreutils.get_exception_message(dbex),
+                )
                 return False
 
         return True
@@ -911,7 +956,10 @@ class EditRecordWindow(forms.WPFWindow):
             keynotes = kdb.get_keynotes(self._conn)
             locks = kdb.get_locks(self._conn)
         except Exception as ex:
-            alert_db_error(ex, "Cannot read keynote file:\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Cannot read keynote file:\n%s" % coreutils.get_exception_message(ex),
+            )
             return
         reserved_keys = [x.key for x in categories]
         reserved_keys.extend([x.key for x in keynotes])
@@ -936,7 +984,10 @@ class EditRecordWindow(forms.WPFWindow):
             categories = kdb.get_categories(self._conn)
             keynotes = kdb.get_keynotes(self._conn)
         except Exception as ex:
-            alert_db_error(ex, "Cannot read keynote file:\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Cannot read keynote file:\n%s" % coreutils.get_exception_message(ex),
+            )
             return
         available = [x.key for x in categories]
         available.extend([x.key for x in keynotes])
@@ -1818,7 +1869,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Could not read the keynotes to copy.\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Could not read the keynotes to copy.\n%s"
+                % coreutils.get_exception_message(ex),
+            )
             return
         if not rows:
             return
@@ -1918,7 +1973,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Could not read the target keynote file.\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Could not read the target keynote file.\n%s"
+                % coreutils.get_exception_message(ex),
+            )
             return
         if not rows:
             return
@@ -1940,7 +1999,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
             return
         except Exception as ex:
             alert_db_error(
-                ex, "Paste failed " + EM_DASH + " nothing was written.\n" + str(ex)
+                ex,
+                "Paste failed "
+                + EM_DASH
+                + " nothing was written.\n"
+                + coreutils.get_exception_message(ex),
             )
             return
 
@@ -1993,7 +2056,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
             return False
         except Exception as ex:
             logger.debug("keynote file resolve failed | %s", ex)
-            binding.error = "Could not resolve this project's keynote file.\n%s" % ex
+            binding.error = (
+                "Could not resolve this project's keynote file.\n%s"
+                % coreutils.get_exception_message(ex)
+            )
             return False
 
         if not kfile:
@@ -2017,7 +2083,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
             binding.failed_kfile = kfile
             return False
         except Exception as ex:
-            binding.error = "Cannot connect to the keynote file.\n%s" % ex
+            binding.error = (
+                "Cannot connect to the keynote file.\n%s"
+                % coreutils.get_exception_message(ex)
+            )
             binding.failed_kfile = kfile
             return False
 
@@ -2864,7 +2933,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
         except KeynoteSetupError:
             raise
         except Exception as adcex:
-            raise KeynoteSetupError("ADC communication failed.\n{}".format(adcex))
+            raise KeynoteSetupError(
+                "ADC communication failed.\n{}".format(
+                    coreutils.get_exception_message(adcex)
+                )
+            )
 
     def _change_kfile(self):
         kfile = forms.pick_file("txt")
@@ -2895,7 +2968,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             raise KeynoteSetupError(
                 "The keynote file's folder does not allow creating lock "
                 "files (offline or locked by a sync client?):\n{}\n\n{}".format(
-                    op.dirname(kfile), probex
+                    op.dirname(kfile), coreutils.get_exception_message(probex)
                 )
             )
 
@@ -2926,7 +2999,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
             raise KeynoteSetupError(
                 "Cannot connect to this project's keynote file.\n%s\n\n"
                 "It may need conversion to the new format — open the "
-                "project and use Change Keynote File." % ex
+                "project and use Change Keynote File."
+                % coreutils.get_exception_message(ex)
             )
 
     def _shadow_once(self, kfile):
@@ -3034,9 +3108,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
             try:
                 self._conn = kdb.connect(self._kfile)
             except System.TimeoutException as toutex:
-                if (
-                    WRITE_LOCK_TIMEOUT_MARKER in toutex.Message
-                    and self._offer_write_lock_release(self._kfile)
+                if is_write_lock_timeout(toutex) and self._offer_write_lock_release(
+                    self._kfile
                 ):
                     continue
                 logger.debug("keynote file connect timed out | %s", toutex.Message)
@@ -3066,7 +3139,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
                     except KeynoteSetupError:
                         raise
                     except Exception as convex:
-                        raise KeynoteSetupError("Conversion failed: %s" % convex)
+                        raise KeynoteSetupError(
+                            "Conversion failed: %s"
+                            % coreutils.get_exception_message(convex)
+                        )
                 elif res == "Select Other":
                     if attempt >= MAX_KFILE_ATTEMPTS - 1:
                         raise KeynoteSetupError(
@@ -3175,7 +3251,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             forms.alert(
                 "Error loading keynotes:\n%s\n\n"
                 "The keynote file may be locked or syncing. "
-                "Use Refresh (F5) to retry." % ex
+                "Use Refresh (F5) to retry." % coreutils.get_exception_message(ex)
             )
             return []
 
@@ -3445,7 +3521,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Indent failed: %s" % ex)
+            alert_db_error(
+                ex, "Indent failed: %s" % coreutils.get_exception_message(ex)
+            )
             return
 
         self._update_full_tree()
@@ -3491,7 +3569,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Outdent failed: %s" % ex)
+            alert_db_error(
+                ex, "Outdent failed: %s" % coreutils.get_exception_message(ex)
+            )
             return
 
         self._update_full_tree()
@@ -3555,7 +3635,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Swap failed: %s" % ex)
+            alert_db_error(ex, "Swap failed: %s" % coreutils.get_exception_message(ex))
             return
 
         self._update_full_tree()
@@ -3601,7 +3681,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
             kns = kdb.get_keynotes(self._conn)
             locks = kdb.get_locks(self._conn)
         except Exception as ex:
-            alert_db_error(ex, "Cannot read keynote file:\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Cannot read keynote file:\n%s" % coreutils.get_exception_message(ex),
+            )
             return
         reserved = [x.key for x in cats]
         reserved.extend([x.key for x in kns])
@@ -3681,7 +3764,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 # failure here is indistinguishable from the panel simply
                 # not reacting, which costs a whole test cycle to diagnose.
                 self._uiapp = None
-                self._follow_error = str(_subex) or "ViewActivated refused"
+                self._follow_error = (
+                    coreutils.get_exception_message(_subex) or "ViewActivated refused"
+                )
                 logger.error(
                     "KeynoteManager | cannot follow the active document | %s", _subex
                 )
@@ -4326,7 +4411,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "Keynote file is busy "
                 + EM_DASH
                 + " move not applied.\n"
-                + str(ex)
+                + coreutils.get_exception_message(ex)
                 + "\n\nTry the move again."
             )
             return
@@ -4355,7 +4440,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
         except System.TimeoutException as toutex:
             alert_db_error(toutex)
         except Exception as ex:
-            alert_db_error(ex, "Move failed: %s" % ex)
+            alert_db_error(ex, "Move failed: %s" % coreutils.get_exception_message(ex))
 
         self._update_full_tree()
         self._update_status_bar()
@@ -4503,7 +4588,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "Keynote file is busy "
                 + EM_DASH
                 + " nothing was deleted.\n"
-                + str(ex)
+                + coreutils.get_exception_message(ex)
                 + "\n\nPlease try again.",
             )
             return
@@ -4592,7 +4677,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
             return
         except Exception as ex:
             alert_db_error(
-                ex, "Delete failed " + EM_DASH + " nothing was removed.\n" + str(ex)
+                ex,
+                "Delete failed "
+                + EM_DASH
+                + " nothing was removed.\n"
+                + coreutils.get_exception_message(ex),
             )
             return
 
@@ -4628,7 +4717,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "Keynote file is busy "
                 + EM_DASH
                 + " nothing was deleted.\n"
-                + str(ex)
+                + coreutils.get_exception_message(ex)
                 + "\n\nPlease try again."
             )
             return
@@ -4702,7 +4791,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 "Keynote file is busy "
                 + EM_DASH
                 + " re-key not applied.\n"
-                + str(ex)
+                + coreutils.get_exception_message(ex)
                 + "\n\nPlease try again."
             )
             return
@@ -4809,7 +4898,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_db_error(toutex)
             return
         except Exception as ex:
-            alert_db_error(ex, "Case change failed: %s" % ex)
+            alert_db_error(
+                ex, "Case change failed: %s" % coreutils.get_exception_message(ex)
+            )
             return
 
         self._update_full_tree()
@@ -5045,7 +5136,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
             try:
                 kdb.import_legacy_keynotes(self._conn, kfile, skip_dup=res)
             except Exception as ex:
-                alert_db_error(ex, "Import failed: %s" % ex)
+                alert_db_error(
+                    ex, "Import failed: %s" % coreutils.get_exception_message(ex)
+                )
             finally:
                 self._update_full_tree()
                 self._update_status_bar()
@@ -5102,7 +5195,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
         except Exception as ex:
             forms.alert(
                 "Could not release the lock.",
-                sub_msg="{}\n\n{}".format(kdb.datastore_lock_path(kfile), ex),
+                sub_msg="{}\n\n{}".format(
+                    kdb.datastore_lock_path(kfile), coreutils.get_exception_message(ex)
+                ),
                 title=LOCK_ALERT_TITLE,
             )
             return False
@@ -5155,7 +5250,10 @@ class KeynoteManagerWindow(forms.WPFWindow):
         try:
             locks = self._locks_held_elsewhere()
         except Exception as ex:
-            alert_db_error(ex, "Could not read the locks.\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Could not read the locks.\n%s" % coreutils.get_exception_message(ex),
+            )
             return
 
         found = [
@@ -5232,7 +5330,11 @@ class KeynoteManagerWindow(forms.WPFWindow):
             alert_write_lock_changed()
         except Exception as ex:
             logger.debug("lock release failed | %s", ex)
-            alert_db_error(ex, "Could not release every lock.\n%s" % ex)
+            alert_db_error(
+                ex,
+                "Could not release every lock.\n%s"
+                % coreutils.get_exception_message(ex),
+            )
         self._show_after_lock_release(released)
 
     def _show_after_lock_release(self, released):
@@ -5326,7 +5428,9 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 self._sync_doc_keynotes(b.doc)
                 b.needs_update = False
             except Exception as ex:
-                failures.append("%s: %s" % (b.title, ex))
+                failures.append(
+                    "%s: %s" % (b.title, coreutils.get_exception_message(ex))
+                )
         if self._binding is not None:
             self._needs_update = self._binding.needs_update
         if failures:
@@ -5686,4 +5790,7 @@ except SystemExit:
 except BaseException as kmex:  # noqa: broad by design — never fail silently
     envvars.set_pyrevit_env_var(KEYNOTEMGR_WINDOW_ENVVAR, None)
     logger.error("KeynoteManager | %s", kmex)
-    forms.alert(str(kmex), expanded="Creating keynote manager window")
+    forms.alert(
+        coreutils.get_exception_message(kmex),
+        expanded="Creating keynote manager window",
+    )

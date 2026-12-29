@@ -35,7 +35,7 @@ public class McpLegacyGoldenTests : IDisposable {
         var output = new StringWriter();
         PyRevitMcpServer.Serve(null, new StringReader(input), output);
 
-        var instructions = PyRevitAgentSkills.Instructions(PyRevitAgentSkills.Load());
+        var instructions = PyRevitAgentSkills.InstructionsForThisProcess(PyRevitAgentSkills.Load());
         var actual = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => {
             var message = JObject.Parse(line);
             var served = message["result"]?["instructions"];

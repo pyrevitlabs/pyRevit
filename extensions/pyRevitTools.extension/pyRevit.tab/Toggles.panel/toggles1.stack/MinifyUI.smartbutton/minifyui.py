@@ -2,7 +2,6 @@
 """Minify UI backend."""
 
 # pylint: disable=E0401,C0103
-from pyrevit import forms
 from pyrevit import script
 from pyrevit.coreutils import ribbon
 from pyrevit.runtime import types
@@ -12,16 +11,6 @@ mlogger = script.get_logger()
 
 
 MINIFYUI_ENV_VAR = "MINIFYUIACTIVE"
-
-
-class TabOption(forms.TemplateListItem):
-    def __init__(self, uitab, hidden_tabs_list):
-        super(TabOption, self).__init__(uitab)
-        self.state = self.name in hidden_tabs_list
-
-    @property
-    def name(self):
-        return self.item.name
 
 
 def set_minifyui_config(hidden_tabs_list, config):
@@ -34,6 +23,17 @@ def get_minifyui_config(config):
 
 
 def config_minifyui(config):
+    from pyrevit import forms
+
+    class TabOption(forms.TemplateListItem):
+        def __init__(self, uitab, hidden_tabs_list):
+            super(TabOption, self).__init__(uitab)
+            self.state = self.name in hidden_tabs_list
+
+        @property
+        def name(self):
+            return self.item.name
+
     this_ext_name = script.get_extension_name()
     hidden_tabs = get_minifyui_config(config)
     tabs = forms.SelectFromList.show(
