@@ -20,8 +20,10 @@ _HELPER_NAMES = (
     "_is_dotnet_exception",
     "_dotnet_message",
     "_strip_stack_trace",
+    "_exception_text",
     "_inner_messages",
     "_with_inner_messages",
+    "_is_raised_by_python",
     "get_exception_message",
 )
 _HELPER_CONSTANTS = (
@@ -52,12 +54,19 @@ def _load_get_exception_message(safe_strtype=str):
 
 
 class _DotNetType:
-    def __init__(self, name):
+    def __init__(self, name, namespace="System"):
         self.Name = name
+        self.FullName = "{}.{}".format(namespace, name)
+
+
+class _Data:
+    def __init__(self, *keys):
+        self.Keys = keys
 
 
 class _DotNetException(Exception):
     Message = "Printer not found"
+    Data = _Data()
 
     def GetType(self):
         return _DotNetType(type(self).__name__)
@@ -69,9 +78,34 @@ class _DotNetException(Exception):
 
 
 class _PythonWithClr(Exception):
+    """The built-in exception IronPython hands out for a .NET one."""
+
+    __module__ = "builtins"
+
     def __init__(self, clr_exception, text):
         Exception.__init__(self, text)
         self.clsException = clr_exception
+
+
+class _ScriptError(Exception):
+    """An exception class defined in a script."""
+
+
+class _IronPythonException(_DotNetException):
+    def GetType(self):
+        return _DotNetType("ValueErrorException", "IronPython.Runtime.Exceptions")
+
+
+def _raised_while_handling(context, ex, clr_exception):
+    clr_exception.InnerException = context.clsException
+    ex.clsException = clr_exception
+    ex.__context__ = context
+    return ex
+
+
+def _raised_again(ex):
+    ex.__context__ = ex
+    return ex
 
 
 def _chain(*messages):
@@ -93,6 +127,25 @@ class GetExceptionMessageTests(unittest.TestCase):
         message = self.get_exception_message(_DotNetException())
         self.assertEqual(message, "Printer not found")
         self.assertNotIn("at Foo.Bar", message)
+
+    def test_python_exception_text_goes_through_safe_strtype(self):
+        class _NonAsciiError(Exception):
+            def __str__(self):
+                raise UnicodeEncodeError("ascii", "caf\u00e9", 3, 4, "ordinal")
+
+        get_exception_message = _load_get_exception_message(
+            safe_strtype=lambda ex: "caf\u00e9"
+        )
+        self.assertEqual(get_exception_message(_NonAsciiError()), "caf\u00e9")
+
+    def test_python_exception_whose_str_always_fails_falls_back_to_repr(self):
+        class _UnprintableError(Exception):
+            def __str__(self):
+                raise UnicodeEncodeError("ascii", "caf\u00e9", 3, 4, "ordinal")
+
+        self.assertEqual(
+            self.get_exception_message(_UnprintableError(7)), "_UnprintableError(7)"
+        )
 
     def test_python_exception_returns_str(self):
         self.assertEqual(
@@ -196,6 +249,76 @@ class GetExceptionMessageTests(unittest.TestCase):
             "wrapper text | Inner: inn" + chr(233) + "r",
         )
 
+    def _handled_key_error(self):
+        context = KeyError("L1")
+        context.clsException = _DotNetException()
+        context.clsException.Message = "L1"
+        context.clsException.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
+        )
+        return context
+
+    def test_python_context_is_not_reported_as_an_inner_message(self):
+        for ex, clr_exception in (
+            (_ScriptError("Pick a level first"), _DotNetException()),
+            (ValueError("Pick a level first"), _IronPythonException()),
+            (NotImplementedError("Pick a level first"), _DotNetException()),
+        ):
+            with self.subTest(ex=ex):
+                _raised_while_handling(self._handled_key_error(), ex, clr_exception)
+                self.assertEqual(self.get_exception_message(ex), "Pick a level first")
+
+    def test_python_context_is_not_reported_when_raised_again(self):
+        for ex, clr_exception in (
+            (_ScriptError("Pick a level first"), _DotNetException()),
+            (ValueError("Pick a level first"), _IronPythonException()),
+        ):
+            with self.subTest(ex=ex):
+                _raised_while_handling(self._handled_key_error(), ex, clr_exception)
+                self.assertEqual(
+                    self.get_exception_message(_raised_again(ex)), "Pick a level first"
+                )
+
+    def test_inner_message_is_kept_when_a_dotnet_exception_is_raised_again(self):
+        caught_before = _DotNetException()
+        caught_before.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
+        )
+        for inner in (_DotNetException(), caught_before, _IronPythonException()):
+            with self.subTest(inner=inner):
+                clr_exception = _DotNetException()
+                clr_exception.InnerException = inner
+                ex = _raised_again(_PythonWithClr(clr_exception, "Could not load"))
+                self.assertEqual(
+                    self.get_exception_message(ex),
+                    "Could not load | Inner: Printer not found",
+                )
+
+    def test_python_message_inside_a_dotnet_wrapper_is_kept(self):
+        inner = _DotNetException()
+        inner.Message = "Pick a level first"
+        inner.Data = _Data(
+            "IronPython.Runtime.Exceptions.PythonExceptions+BaseException"
+        )
+        clr_exception = _DotNetException()
+        clr_exception.InnerException = inner
+        self.assertEqual(
+            self.get_exception_message(_PythonWithClr(clr_exception, "Wrapper")),
+            "Wrapper | Inner: Pick a level first",
+        )
+
+    def test_dotnet_inner_message_is_kept_on_ironpython_2(self):
+        class IronPython2Error(_PythonWithClr):
+            __module__ = "exceptions"
+
+        ex = IronPython2Error(
+            _chain("Could not load", "Printer not found"), "Could not load"
+        )
+        self.assertEqual(
+            self.get_exception_message(ex),
+            "Could not load | Inner: Printer not found",
+        )
+
     def test_integer_key_error_keeps_the_key(self):
         try:
             {}[311]
@@ -245,6 +368,12 @@ class GetExceptionMessageTests(unittest.TestCase):
         ex = IOError("   at Foo.Bar(Int32 x)\n--- End of stack trace ---")
         ex.clsException = _DotNetException()
         self.assertEqual(self.get_exception_message(ex), "Printer not found")
+
+    def test_python_message_that_mentions_an_end_marker_is_kept(self):
+        ex = ValueError("Expected --- End of file marker")
+        self.assertEqual(
+            self.get_exception_message(ex), "Expected --- End of file marker"
+        )
 
     def test_python_exception_with_end_of_stack_marker_is_cut(self):
         ex = IOError("failed\n--- End of inner exception stack trace ---")
@@ -302,6 +431,67 @@ class GetExceptionMessageTests(unittest.TestCase):
     def test_python_message_lines_starting_with_at_are_kept(self):
         message = "Invalid coordinate\nat row 3 (col 2)\nExpected a positive value"
         self.assertEqual(self.get_exception_message(ValueError(message)), message)
+
+    def test_python_message_that_quotes_a_trace_marker_is_kept(self):
+        for message in (
+            "Expected --- End of stack trace marker",
+            "Expected --- End of stack trace ---",
+            "Bad log\n--- End of stack trace --- was not found",
+        ):
+            self.assertEqual(self.get_exception_message(ValueError(message)), message)
+
+    def test_python_message_with_an_unindented_call_line_is_kept(self):
+        message = "Invalid input\nat parser.validate(row)\nMissing required column"
+        ex = ValueError(message)
+        self.assertEqual(self.get_exception_message(ex), message)
+        ex.clsException = _DotNetException()
+        self.assertEqual(self.get_exception_message(ex), message)
+
+    def test_every_dotnet_marker_line_is_cut(self):
+        for marker in (
+            "   --- End of inner exception stack trace ---",
+            "--- End of stack trace from previous location ---",
+            "--- End of stack trace from previous location"
+            " where exception was thrown ---",
+        ):
+            for newline in ("\n", "\r\n"):
+                text = newline.join(["failed", marker, "tail"])
+                self.assertEqual(self.get_exception_message(IOError(text)), "failed")
+
+    def test_dotnet_frames_with_file_generics_and_crlf_are_stripped(self):
+        for frame in (
+            "   at Foo.Bar.Run(String path) in C:\\src\\Bar.cs:line 12",
+            "   at Foo.List`1.Map[T](Func`2 f)",
+            "   at Foo.<>c__DisplayClass1_0.<Run>b__0(Object x)",
+        ):
+            text = "failed\r\n%s\r\n   at Example.Run()" % frame
+            self.assertEqual(self.get_exception_message(IOError(text)), "failed")
+
+    def test_str_that_raises_any_error_never_escapes(self):
+        class _BrokenStr(Exception):
+            def __str__(self):
+                raise RuntimeError("broken")
+
+        class _BrokenStrAndRepr(_BrokenStr):
+            def __repr__(self):
+                raise RuntimeError("broken")
+
+        self.assertEqual(self.get_exception_message(_BrokenStr(7)), "_BrokenStr(7)")
+        self.assertEqual(
+            self.get_exception_message(_BrokenStrAndRepr()), "_BrokenStrAndRepr"
+        )
+
+    def test_unreadable_dotnet_exception_never_escapes(self):
+        class _Unreadable(_DotNetException):
+            Message = ""
+
+            def GetType(self):
+                raise RuntimeError("broken")
+
+            def __str__(self):
+                raise RuntimeError("broken")
+
+        self.assertEqual(self.get_exception_message(_Unreadable()), "_Unreadable()")
 
     def test_dynamic_method_frame_is_stripped(self):
         text = "failed\n   at lambda_method1(Closure, Object)\n   at Example.Run()"
@@ -361,6 +551,7 @@ class GetExceptionMessageTests(unittest.TestCase):
 
     def test_python_exception_with_gettype_and_no_message_returns_str(self):
         class IronPythonStyle(Exception):
+            __module__ = "builtins"
             clsException = None
 
             def GetType(self):

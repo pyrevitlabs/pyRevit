@@ -119,6 +119,7 @@ class _StoredTokenTestCase(unittest.TestCase):
         logger = types.ModuleType("pyrevit.coreutils.logger")
         logger.get_logger = logging.getLogger
         coreutils = types.ModuleType("pyrevit.coreutils")
+        coreutils.get_exception_message = str
         modules = {
             "pyrevit": types.ModuleType("pyrevit"),
             "pyrevit.coreutils": coreutils,
