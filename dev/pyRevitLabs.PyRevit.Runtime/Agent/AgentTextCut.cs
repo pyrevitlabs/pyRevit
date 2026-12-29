@@ -1,3 +1,5 @@
+using System;
+
 namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
     /// Cuts a long script output to a size budget by dropping its middle, because a script
@@ -13,6 +15,19 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
         /// </summary>
         public static string KeepEndsOfChars(string text, int maxChars) {
             return KeepEnds(text, maxChars, inUtf8Bytes: false);
+        }
+
+        /// <summary>
+        /// Like <see cref="KeepEndsOfChars"/> for a text that already lacks some of its middle
+        /// at <paramref name="gapAt"/>: the result holds one <see cref="Marker"/> even when
+        /// <paramref name="text"/> fits in <paramref name="maxChars"/>.
+        /// </summary>
+        public static string MarkGapAndKeepEnds(string text, int? gapAt, int maxChars) {
+            if (!gapAt.HasValue)
+                return KeepEndsOfChars(text, maxChars);
+            if (text.Length + Marker.Length <= maxChars)
+                return text.Insert(gapAt.Value, Marker);
+            return KeepEndsOfChars(text, Math.Min(maxChars, text.Length - 1));
         }
 
         /// <summary>

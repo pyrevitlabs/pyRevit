@@ -101,7 +101,9 @@ class _CappedOutput(StringIO):
     Invariant:
         The runner sizes ``head`` and ``tail`` to one character past the host's
         64 KB output cap (``AgentRunService.MaxOutputChars``), so the host still
-        sees long output as truncated and keeps both of its ends.
+        sees long output as truncated and keeps both of its ends. ``truncate``
+        can shrink output with a dropped middle to below that cap, so the runner
+        also reports :meth:`text_before_gap` to the host.
 
     Note:
         The head limit counts every character ever written and none is given
@@ -121,6 +123,7 @@ class _CappedOutput(StringIO):
         self._tail = deque()
         self._tail_limit = tail
         self._tail_length = 0
+        self._tail_dropped = False
         self._lock = threading.RLock()
 
     def write(self, text):
@@ -141,11 +144,22 @@ class _CappedOutput(StringIO):
         return len(text)
 
     def _keep_tail(self, text):
+        if len(text) > self._tail_limit:
+            self._tail_dropped = True
         text = text[-self._tail_limit :]
         self._tail.append(text)
         self._tail_length += len(text)
         while self._tail_length - len(self._tail[0]) >= self._tail_limit:
             self._tail_length -= len(self._tail.popleft())
+            self._tail_dropped = True
+
+    def _has_gap(self):
+        return self._tail_dropped or self._tail_length > self._tail_limit
+
+    def text_before_gap(self):
+        """Text in front of the dropped middle, or ``None`` when nothing is missing."""
+        with self._lock:
+            return StringIO.getvalue(self) if self._has_gap() else None
 
     def getvalue(self):
         with self._lock:
@@ -166,15 +180,18 @@ class _CappedOutput(StringIO):
                 if size == self._end:
                     size += len(tail)
             kept_tail = tail
+            has_gap = self._has_gap()
             self._tail.clear()
             self._tail_length = 0
             try:
                 result = StringIO.truncate(self, min(size, self._end))
                 kept_tail = tail[: max(size - self._end, 0)]
                 self._end = min(self._end, size)
+                has_gap = has_gap and bool(kept_tail)
             finally:
                 if kept_tail:
                     self._keep_tail(kept_tail)
+                self._tail_dropped = has_gap
             return result if result is None else size
 
 
@@ -1472,6 +1489,9 @@ def run(context):
         sys.stderr = saved_stderr
         _leave_workspace(context.Workspace, workspace)
         context.SetOutput(captured.getvalue())
+        text_before_gap = captured.text_before_gap()
+        if text_before_gap is not None:
+            context.SetOutputGap(text_before_gap)
         phases.lap("cleanup")
 
     if unresolved:
@@ -2263,6 +2283,9 @@ class _WarmUpContext(object):
         pass
 
     def SetOutput(self, text):
+        pass
+
+    def SetOutputGap(self, text_before_gap):
         pass
 
     def SetError(self, error_type, message, traceback_text):

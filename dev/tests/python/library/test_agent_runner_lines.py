@@ -2039,6 +2039,7 @@ class AgentRunnerOutputTests(unittest.TestCase):
             SetEngine=lambda *args: None,
             SetResult=lambda *args: None,
             SetOutput=outputs.append,
+            SetOutputGap=lambda text: None,
             SetError=lambda *args: self.fail(args),
         )
         self.runner.run(context)
@@ -2056,6 +2057,43 @@ class AgentRunnerOutputTests(unittest.TestCase):
             captured.write("middle")
         captured.write("end")
         self.assertEqual("headdleend", captured.getvalue())
+
+    @pytest.mark.regression
+    def test_truncate_over_a_dropped_middle_still_reports_it(self):
+        """Issue #4548: output shrunk below the host's cap does not hide its gap."""
+        outputs, gaps = [], []
+        context = types.SimpleNamespace(
+            Source="import sys\nsys.stdout.write('x' * 100000)\n"
+            "sys.stdout.truncate(40000)\n",
+            Workspace=None,
+            TimeoutSeconds=5,
+            InputsJson="{}",
+            UIDocument=None,
+            Document=None,
+            UIApp=types.SimpleNamespace(ActiveUIDocument=None, Application=None),
+            SetEngine=lambda *args: None,
+            SetResult=lambda *args: None,
+            SetOutput=outputs.append,
+            SetOutputGap=gaps.append,
+            SetError=lambda *args: self.fail(args),
+        )
+        self.runner.run(context)
+        self.assertEqual([40000], [len(o) for o in outputs])
+        self.assertEqual(["x" * (32 * 1024)], gaps)
+
+    def test_a_gap_is_reported_only_while_text_is_missing(self):
+        """A truncate that cuts in front of the dropped middle removes the gap."""
+        for written, size, before in (
+            ("abcyz", None, None),
+            ("abcxyz", None, "abc"),
+            ("abcxyz", 4, "abc"),
+            ("abcxyz", 3, None),
+            ("abcxyz", 0, None),
+        ):
+            captured = self.runner._CappedOutput(3, 2)
+            captured.write(written)
+            captured.truncate(size)
+            self.assertEqual(before, captured.text_before_gap(), (written, size))
 
     def test_one_long_write_fills_both_ends(self):
         """A single write past both limits is split between them."""

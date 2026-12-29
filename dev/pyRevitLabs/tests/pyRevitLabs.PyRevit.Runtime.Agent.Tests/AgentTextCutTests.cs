@@ -27,6 +27,40 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Contains(AgentTextCut.Marker, cut);
         }
 
+        /// <summary>
+        ///     Regression for #4548: output that lost its middle shows where, though it fits the cap.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void OutputThatFitsButHasAGapIsMarkedThere() {
+            var marked = AgentTextCut.MarkGapAndKeepEnds("headtail", 4, 64 * 1024);
+
+            Assert.Equal("head" + AgentTextCut.Marker + "tail", marked);
+        }
+
+        /// <summary>
+        ///     Regression for #4548: a marker that no longer fits is not cut into pieces.
+        /// </summary>
+        [Theory]
+        [InlineData(65_501)]
+        [InlineData(65_530)]
+        [InlineData(65_536)]
+        [InlineData(65_537)]
+        [Trait("Purpose", "Regression")]
+        public void OutputWithAGapNearTheCapHoldsOneWholeMarker(int length) {
+            const int cap = 64 * 1024;
+            var gapAt = length - (cap / 2 + 1);
+            var output = new string('h', gapAt) + new string('t', length - gapAt);
+
+            var marked = AgentTextCut.MarkGapAndKeepEnds(output, gapAt, cap);
+
+            Assert.True(marked.Length <= cap);
+            var parts = marked.Split(new[] { AgentTextCut.Marker }, System.StringSplitOptions.None);
+            Assert.Equal(2, parts.Length);
+            Assert.All(parts[0], character => Assert.Equal('h', character));
+            Assert.All(parts[1], character => Assert.Equal('t', character));
+        }
+
         [Theory]
         [InlineData(100)]
         [InlineData(101)]
