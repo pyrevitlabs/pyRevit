@@ -348,13 +348,22 @@ class CredentialHostTests(_StoredTokenTestCase):
 class UpdaterCredentialTests(_StoredTokenTestCase):
     """The update check asks for the credential of the url it fetches from."""
 
-    def fetch(self, url, server_asks, repo_info=None, update=False):
+    def fetch(self, url, server_asks, repo_info=None, update=False, conflict=False):
         """Fetch or update once and return the username and secret git was given."""
         repo_info = repo_info or self.repo_info()
 
         def git_fetch(info):
             if server_asks and info.username:
                 info.credentials_sent = True
+            return info
+
+        class ConflictError(Exception):
+            msg = "conflict"
+
+        def git_pull(info):
+            git_fetch(info)
+            if conflict:
+                raise ConflictError()
             return info
 
         updater = _functions(
@@ -370,15 +379,19 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
                 "credentials": self.credentials,
                 "libgit": types.SimpleNamespace(
                     git_fetch=git_fetch,
-                    git_pull=git_fetch,
+                    git_pull=git_pull,
                     get_fetch_url=lambda info: url,
                     PyRevitGitAuthenticationError=PermissionError,
+                    PyRevitGitConflictError=ConflictError,
                 ),
                 "logger": logging.getLogger("updater"),
                 "safe_strtype": str,
             },
         )
-        if update:
+        if conflict:
+            with self.assertRaises(ConflictError):
+                updater["update_repo"](repo_info)
+        elif update:
             updater["update_repo"](repo_info)
         else:
             updater["_fetch_remote"](types.SimpleNamespace(Name="origin"), repo_info)
@@ -446,6 +459,14 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
         self.store(url=None)
 
         self.fetch(SAVED_URL, server_asks=True)
+
+        self.assertEqual("https://github.com", self.stored().host)
+
+    def test_the_host_is_remembered_when_the_commits_conflict(self):
+        """The server let the token in, whatever becomes of the merge (#4639)."""
+        self.store(url=None)
+
+        self.fetch(SAVED_URL, server_asks=True, update=True, conflict=True)
 
         self.assertEqual("https://github.com", self.stored().host)
 
@@ -586,7 +607,7 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
 
         manager = _functions(
             EXTENSION_MANAGER,
-            ("_may_store_token", "_store_token"),
+            ("_may_store_token", "_read_stored_token", "_store_token"),
             {"forms": types.SimpleNamespace(alert=alert)},
         )
         manager["_store_token"](SECTION, token, url, current_url)
@@ -638,6 +659,16 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
         self.assertEqual([], same_host + new_token)
         self.assertEqual("another-token", self.stored().secret)
         self.assertEqual("https://git.example.com", self.stored().host)
+
+    def test_a_new_token_for_an_unchanged_folder_is_refused(self):
+        """The user typed it to have it used, and it never would be (#4631)."""
+        folder = "D:/repos/tool"
+        self.store()
+
+        with self.assertRaises(self.credentials.PyRevitCredentialError):
+            self.save("another-token", folder, current_url=folder)
+
+        self.assertEqual("secret-token", self.stored().secret)
 
     def test_an_empty_token_field_clears_the_token(self):
         """Clearing asks nothing, whatever the url."""
@@ -839,6 +870,21 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
                 self.save(origin=origin, token="")
 
                 self.assertIsNone(self.stored())
+
+    def test_saving_an_unchanged_origin_leaves_its_token_alone(self):
+        """A token can't be saved for a folder or an SSH url, but it can stay (#4631)."""
+        for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
+            for stored_for in (SAVED_URL, None):
+                with self.subTest(origin=origin, stored_for=stored_for):
+                    self.store(url=stored_for)
+                    before = self.stored()
+
+                    _shown, _config, questions = self.save(origin=origin)
+
+                    self.assertEqual([], questions)
+                    self.assertIn("settings saved", self.saved_message)
+                    self.assertEqual(before.secret, self.stored().secret)
+                    self.assertEqual(before.host, self.stored().host)
 
     def test_an_at_sign_after_the_host_is_not_a_login(self):
         """Cutting there would save the token for another host."""

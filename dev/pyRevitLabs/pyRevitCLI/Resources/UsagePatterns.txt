@@ -80,7 +80,7 @@ Usage:
 	pyrevit launch (-h | --help)
 	pyrevit launch <clone_name_or_path> (default | <engine_version>) <revit_year> [<model_file>] [--isolated] [--language=<code>] [--log=<log_file>]
 	pyrevit agent (-h | --help)
-	pyrevit agent (status | context | capture | inspect | lookup | run | runs | show | session | record | recordings) (-h | --help)
+	pyrevit agent (status | context | capture | inspect | new-project | new-family | open | lookup | run | runs | show | session | record | recordings) (-h | --help)
 	pyrevit agent session (status | pause | end | request) (-h | --help)
 	pyrevit agent status [--json]
 	pyrevit agent context [--revit=<year|pid|clone>]

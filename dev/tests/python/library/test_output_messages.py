@@ -97,6 +97,15 @@ class FakeEvent:
 
     def __init__(self):
         self.subscribers = []
+        self.cleared = False
+
+    def clear(self):
+        """What setting the event to null in C# does: it calls nobody any more.
+
+        pythonnet still keeps its own registration, and the subscriber with it,
+        until Python removes it.
+        """
+        self.cleared = True
 
     def __iadd__(self, subscriber):
         self.subscribers.append(subscriber)
@@ -109,6 +118,8 @@ class FakeEvent:
         return self
 
     def __call__(self, args=None):
+        if self.cleared:
+            return
         for subscriber in list(self.subscribers):
             subscriber(None, args)
 
@@ -148,7 +159,7 @@ class FakeOutput:
     def close_window(self):
         """Close in the order of ``ScriptConsole``, which clears its event first."""
         window = self._window
-        window.WebMessageReceived = None
+        window.WebMessageReceived.clear()
         self.IsWindowReady = False
         self.IsWindowClosed = True
         window.Closed()
@@ -436,6 +447,7 @@ class PageMessageDispatchTests(unittest.TestCase):
             new_wrapper().on_message(print)
             self.output.close_window()
         self.assertEqual(window.Closed.subscribers, [])
+        self.assertEqual(window.WebMessageReceived.subscribers, [])
 
     def test_a_window_that_never_closes_is_let_go_with_its_handlers(self):
         """A window that was never shown raises no Closed event."""

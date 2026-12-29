@@ -165,6 +165,16 @@ def update_repo(repo_info):
     Args:
         repo_info (pyrevit.coreutils.git.RepoInfo):
             repository info wrapper object
+
+    Returns:
+        (pyrevit.coreutils.git.RepoInfo): info of the updated repository
+
+    Raises:
+        PyRevitGitConflictError: its commits conflict with those of the remote
+            branch, so no file was changed; also logged as a warning
+        PyRevitCredentialUnavailable: a stored token can't be read; also logged
+            as a warning
+        PyRevitGitAuthenticationError: the server refused the login
     """
     repo = repo_info.repo
     logger.debug("Updating repo: %s", repo_info.directory)
@@ -198,6 +208,11 @@ def update_repo(repo_info):
             auth_err,
         )
         raise auth_err
+
+    except libgit.PyRevitGitConflictError as conflict_err:
+        logger.warning("%s", conflict_err.msg)
+        _remember_credential_host(repo_info, fetch_url)
+        raise conflict_err
 
     except Exception as update_err:
         logger.debug("Failed updating repo: %s | %s", repo_info, update_err)

@@ -262,6 +262,9 @@ def _store_token(section_name, token, url, current_url=None):
     write cannot leave an extension marked private with nothing behind it.
     Clearing goes through ``delete_credential``, which clears the flag too.
 
+    A stored token stays as it is when neither it nor a url that is a folder or an
+    SSH url was changed, since no token can be saved for such a url.
+
     Args:
         section_name (str): extension config section name
         token (str): token typed by the user, or "" to clear
@@ -281,6 +284,12 @@ def _store_token(section_name, token, url, current_url=None):
     if not token:
         credentials.delete_credential(section_name)
         return False
+
+    is_web_url = url.startswith(("http://", "https://"))
+    if url == current_url and not is_web_url:
+        stored_token, _problem = _read_stored_token(section_name)
+        if token == stored_token:
+            return True
 
     if not _may_store_token(section_name, token, url, current_url):
         credentials.remember_host(section_name, current_url, token)

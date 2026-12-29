@@ -833,8 +833,9 @@ namespace pyRevitLabs.PyRevit {
         /// deploys an archive clone again.
         /// </summary>
         /// <exception cref="PyRevitException">
-        /// The git clone is not on a branch that tracks a remote branch, in which case nothing is changed, or
-        /// the update failed.
+        /// The git clone is not on a branch that tracks a remote branch, the remote can't be reached or no longer
+        /// has the branch, or the commits conflict, or the update failed. <see cref="GitInstaller.ForcedUpdate"/>
+        /// says when uncommitted edits are kept.
         /// </exception>
         public static void Update(PyRevitClone clone, GitInstallerCredentials credentials, bool skipBin = false) {
             // current user config
@@ -842,7 +843,9 @@ namespace pyRevitLabs.PyRevit {
             if (clone.IsRepoDeploy) {
 
                 var res = GitInstaller.ForcedUpdate(clone.ClonePath, credentials);
-                if (res <= UpdateStatus.Conflicts)
+                if (res == UpdateStatus.Conflicts)
+                    throw GitInstaller.ConflictingCommits(clone.ClonePath);
+                if (res == UpdateStatus.Error)
                     throw new PyRevitException(string.Format("Error updating clone \"{0}\"", clone.Name));
 
                 if (!skipBin)

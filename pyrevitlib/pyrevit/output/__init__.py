@@ -159,10 +159,10 @@ class _PageMessages(object):
     def remove(self, handler):
         self._handlers = [entry for entry in self._handlers if entry[0] != handler]
         if not self._handlers:
-            self._window.WebMessageReceived -= self._on_message
             self._forget()
 
     def _forget(self, *_args):
+        self._window.WebMessageReceived -= self._on_message
         self._window.Closed -= self._on_closed
         self._open.pop(self._window_id, None)
         self._handlers = []
