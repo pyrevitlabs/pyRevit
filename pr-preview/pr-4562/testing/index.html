@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7305,6 +7417,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9325,6 +9493,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/unittests/test_forms_parity/" class="md-nav__link">
         
   
@@ -11174,6 +11370,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#forms-manual-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms manual checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamo-execution-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11976,6 +12183,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#forms-manual-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forms manual checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dynamo-execution-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12293,6 +12511,7 @@
 </ul>
 <p>Adding a test or adjacent project must not require changing a central list. Network/elevation requirements must be provisioned or isolated, not used to silently exempt HostFree tests from CI.</p>
 <p><code>dev/tests/python/library/test_diagnose_invisibility_page.py</code> runs the real <code>report.js</code> of the Diagnose Invisibility report in a headless Edge or Chrome, through <code>fixtures/diagnose_invisibility_page/harness.html</code>, with a stubbed WebView2 bridge. Set <code>PYREVIT_TEST_BROWSER</code> to a browser executable to override the lookup. A missing browser fails the module when <code>CI</code> is set and skips it otherwise.</p>
+<p><code>dev/tests/python/library/test_echarts_output.py</code> is tagged <code>Unit</code> and spawns <code>node</code> (Node.js) on <code>PATH</code> to execute the generated ECharts initialization, tooltip, loader-timeout, and fallback scripts in a <code>node:vm</code> context.</p>
 <h2 id="test-quality">Test quality</h2>
 <ul>
 <li>Assert outcomes and propagate failures. Printed comparisons, dialogs and debugger launchers are manual checks.</li>
@@ -12652,21 +12871,71 @@
 <p>Python scope is explicit in <code>pyproject.toml</code>, including unexecuted files. C# coverage includes instrumented first-party assemblies and their unexecuted code; assemblies never loaded by tests still need dedicated suites. Exclude vendor/generated/test code, normalize Windows document paths, and merge line/branch identities without duplicate deployment copies. <code>dotnet-linked/</code> measures production source compiled into test assemblies. Source inspection does not establish execution coverage of the inspected code. Keep language and local Revit results separate.</p>
 <p><code>dev/tests/README.md</code> records collector details and initial baseline calibration.</p>
 <h2 id="revit-integration-tests">Revit integration tests</h2>
-<p>Revit-dependent tests run locally, outside the shared test runner. Attach a development clone:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pyrevit</span> <span class="n">clones</span> <span class="n">add</span> <span class="n">dev</span> <span class="p">&lt;</span><span class="n">path-to-repo</span><span class="p">&gt;</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">pyrevit</span> <span class="n">attach</span> <span class="n">dev</span> <span class="k">default</span> <span class="p">-</span><span class="n">-installed</span>
+<p>Revit-dependent tests run locally, outside the shared test runner. Start Revit on your clone with <a href="../cli/doctor-launch-update/#start-revit-on-a-clone-with-launch"><code>pyrevit launch</code></a>:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pyrevit</span> <span class="n">launch</span> <span class="p">&lt;</span><span class="n">path-to-repo</span><span class="p">&gt;</span> <span class="k">default</span> <span class="p">&lt;</span><span class="n">year</span><span class="p">&gt;</span> <span class="p">-</span><span class="n">-isolated</span>
 </span></code></pre></div>
-<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>), <code>test_reload_gc</code> (<strong>Reload GC Tests</strong>, it reloads the live session) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. The <code>skip_in_agent_run</code> decorator in <code>pyrevit.unittests.agent_run</code> skips a test or class while a <code>pyrevit agent run</code> is active, because that run has a headless output window and no command bundle; <code>test_output_window</code> and <code>test_script_module</code> use it for the parts that need them. IronPython 3 needs a separate clone attachment.</p>
+<p>Use <code>342</code> instead of <code>default</code> to test on IronPython 3.4.2. DevTools is disabled by default: set <code>disabled = false</code> in the <code>[pyRevitDevTools.extension]</code> section of the config that seeds the <a href="../dev-guide/#running-several-clones-at-the-same-time">isolated session</a> before you start it.</p>
+<p>In Revit, use DevTools <strong>Debug &gt; Unit Tests &gt; Run All Tests</strong>, a specific library module, or Agent Tests. <code>Run All Tests</code> runs every <code>test_</code> module in <code>pyrevitlib/pyrevit/unittests</code> whatever its <code>TEST_LEVEL</code>, except the opt-in modules that have their own entry point: <code>test_revit_api_catalog</code> (<strong>Revit API Catalog Tests</strong>), <code>test_config_roundtrip</code> (<strong>Config Module Tests</strong>), <code>test_create_view_helpers</code> (<strong>Create View Helpers Tests</strong>), <code>test_dynamo_execution</code> (<strong>Dynamo Module Tests</strong>), <code>test_ribbon_control_ids</code> (<strong>Ribbon Control Id Tests</strong>), <code>test_reload_gc</code> (<strong>Reload GC Tests</strong>, it reloads the live session) and <code>test_forms_parity</code> (<strong>Debug &gt; Forms Tests</strong>). Record required models/elements, engine capabilities and actual skips. The <code>skip_in_agent_run</code> decorator in <code>pyrevit.unittests.agent_run</code> skips a test or class while a <code>pyrevit agent run</code> is active, because that run has a headless output window and no command bundle; <code>test_output_window</code> and <code>test_script_module</code> use it for the parts that need them.</p>
 <p><code>Run All Tests</code> writes the JUnit XML to <code>pyrevit-unit-tests.xml</code> and a summary to <code>pyrevit-unit-tests-summary.json</code>, both in the session's temp folder (often a GUID folder under <code>%TEMP%</code>; the <code>summary=</code> path in the last line shows it). A module that fails to import is recorded as an error suite in the XML. It deletes both files from an earlier run before it starts. It ends with <code>UNIT TESTS PASSED</code> or <code>UNIT TESTS FAILED tests=&lt;n&gt; failures=&lt;n&gt; errors=&lt;n&gt; unexpected=&lt;n&gt; skipped=&lt;n&gt; summary=&lt;path&gt;</code>; <code>unexpected</code> counts <code>@expectedFailure</code> tests that passed, and each one fails the run. The summary JSON holds <code>passed</code>, <code>tests</code>, <code>failures</code>, <code>errors</code>, <code>unexpected_successes</code>, <code>skipped</code>, <code>modules</code>, <code>failed_modules</code> and <code>finished_at</code>; read <code>finished_at</code> to confirm the file belongs to your run. Through <code>pyrevit agent run</code>, a passing run returns the summary as <code>result</code> and a failing one puts the counts and the summary path in the error message.</p>
 <p>Set <code>PYREVIT_TEST_JUNIT_PATH</code> before launching Revit to send the XML elsewhere; <code>Run All Tests</code> honours it and leaves that file alone. Use a fresh destination per year/engine/run. Module results aggregate; rerunning a module replaces its result. Requested report-write failures and unexpected successes must fail the command, including on IronPython 2.7. Record the commit, Revit year, engine, fixture, command and outcome.</p>
 <p><strong>C# host setup remains fixture-specific:</strong> installing Revit does not make <code>dotnet test</code> a Revit host. API-dependent fixtures need suitable assembly resolution; live document/UI scenarios need execution inside Revit. There is no C# in-Revit runner yet. Document a validated invocation before claiming a fixture passed.</p>
 <p>For local load/signing smoke checks, launch the intended Revit year and inspect its journal and dialogs. Loading successfully does not prove functional correctness or contribute to CI coverage. Never publish locally test-signed binaries.</p>
 <p><a href="../ci-cd/#revit-integration-tests"><code>revit-integration.yml</code></a> signs <code>bin/</code> with a throwaway certificate, launches Revit 2022–2027 by default on a self-hosted runner, and fails if any session shows the unsigned add-in dialog. Its accepted year range excludes supported Revit 2021. It answers whether Revit loads the build cleanly; it does not run the Python unit tests.</p>
 <p><strong>Remaining coverage gaps:</strong> assemblies outside the instrumented scope need dedicated tests; no general performance budget has been established. Suite READMEs should record fixture-specific gaps as they are found.</p>
+<h3 id="forms-manual-checks">Forms manual checks</h3>
+<p>The rollback-only acceptance suite (<strong>Debug &gt; Forms Tests &gt; Test CPython Forms</strong> and <strong>Test IronPython Forms</strong>) does not reach native dialogs, workshared models, a modeless window left open while you work in Revit, or clicks in a dockable pane. Check those by hand before a release ships CPython extensions, and record the Revit year, the engine and the result of each row in the pull request.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How to reach it</th>
+<th>A pass looks like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance suite on Revit 2024 (.NET Framework 4.8)</td>
+<td>Open a 2024 project, run <strong>Test CPython Forms</strong> and <strong>Test IronPython Forms</strong></td>
+<td>Both report every case passed or skipped, none failed</td>
+</tr>
+<tr>
+<td>Acceptance suite on other Revit years</td>
+<td>The same buttons on each supported year other than 2024</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>Workshared model</td>
+<td>Open a workshared project with its worksets, then run the acceptance buttons</td>
+<td>The same, and no <code>Forms parity</code> sheet, revision, schedule or view template is left in the project</td>
+</tr>
+<tr>
+<td><code>forms.alert</code></td>
+<td>The script below, which <strong>Test CPython Forms Manual</strong> does not cover</td>
+<td>The native dialog opens over Revit, OK prints <code>True</code>, Cancel and Escape print <code>False</code></td>
+</tr>
+<tr>
+<td>Modeless window</td>
+<td>A CPython script (<code>python3</code>) that opens a window with <code>show()</code> instead of <code>show_dialog()</code></td>
+<td>Revit stays usable while it is open, its buttons respond, and closing it leaves no stray process or handler</td>
+</tr>
+<tr>
+<td>Clicks in a CPython dockable pane</td>
+<td><code>register_cpython_panel = true</code> under <code>[devtools_examples]</code> in the pyRevit config and a Revit restart, then <strong>Open CPython Dockable Pane</strong> and click its button</td>
+<td>The counter increases on every click and the pane keeps working after a dock, undock and a view change</td>
+</tr>
+</tbody>
+</table>
+<p>Run this in a CPython script to check the alert buttons. The pane row is off by default: without the config option the button shows a warning instead of opening the pane.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="ch">#! python3</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pyrevit</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">alert</span><span class="p">(</span><span class="s2">"Alert check"</span><span class="p">,</span> <span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cancel</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span></code></pre></div>
+<p>Open <strong>Debug &gt; Forms Tests &gt; Test CPython Forms Manual</strong> for the picker, ownership and theme checks, and keep the known defects <a href="https://github.com/pyrevitlabs/pyRevit/issues/4154">#4154</a> and <a href="https://github.com/pyrevitlabs/pyRevit/issues/4155">#4155</a> in mind when an IronPython 3.4.2 run misbehaves.</p>
 <h3 id="dynamo-execution-check">Dynamo execution check</h3>
 <p>Use <strong>DevTools &gt; Debug &gt; Unit Tests &gt; Dynamo Module Tests</strong> in a disposable project. The test starts Dynamo headlessly and requires a newly generated DesignScript token from the engine's evaluated output. A successful command return is insufficient. The graph has no Python nodes, external packages, or model geometry, and the test rolls back Dynamo's startup preview materials. An existing user Dynamo workspace is never replaced.</p>
 <p>For a reproducible local matrix, use an absolute script path:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">pyrevit</span> <span class="n">run</span> <span class="n">C</span><span class="p">:/</span><span class="n">path</span><span class="p">/</span><span class="n">to</span><span class="p">/</span><span class="n">pyRevit</span><span class="p">/</span><span class="n">dev</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">revit</span><span class="p">/</span><span class="n">run_dynamo</span><span class="p">.</span><span class="n">py</span> <span class="p">-</span><span class="n">-revit</span><span class="p">=</span><span class="n">2026</span> <span class="p">-</span><span class="n">-purge</span>
 </span></code></pre></div>
 <p>Without <code>--clone</code> the run uses the clone attached to that Revit year. Add <code>--clone=&lt;clone name or path&gt;</code> to run a candidate that is not attached: Revit then loads that clone's loader and runner instead of the attached clone, as described in <a href="../cli/run/"><code>pyrevit run</code></a>.</p>
 <p>The journal launches a separate Revit process, creates a disposable project, checks cold and repeat execution with different tokens, and exits. Evidence is written to <code>.test-results/dynamo/&lt;year&gt;/&lt;run-id&gt;/result.json</code>, including actual Revit/Dynamo versions and a test-source hash. Each invocation preserves earlier results. Project filenames also include the run ID. The project lives in the journal's working directory; <code>--purge</code> deletes that directory after Revit exits and releases file locks. Omit <code>--purge</code> only to retain the journal and model for diagnosis. These tests stay outside CI. The test exercises the Dynamo bundled with the Revit host it runs in; independently installed Dynamo packages and patch versions are not covered.</p>
@@ -12689,10 +12958,10 @@ wrong:</p>
    A build started while either runs fails with "The process cannot access the file ... because it
    is being used by another process", for example on <code>pyRevitLabs.Language.dll</code> (Revit) or
    <code>Colorful.Console.dll</code> (a server). Servers of other client sessions count too.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pwsh<span class="w"> </span>dev/scripts/Stop-McpServers.ps1
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span>--trust-cert
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>dotnet<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>Debug<span class="w"> </span>--<span class="w"> </span><span class="nb">local</span>
 </span></code></pre></div>
 <p><code>--trust-cert</code> is needed once per Windows user and again after the certificate is renewed (about
 a year after it was created, within 30 days of expiry): <code>local</code> refuses to start until the developer
@@ -12773,7 +13042,8 @@ prompt that confirms <code>session_start = auto</code>.
 Then they end their session, close the projects without saving, reactivate the document that was
 open before, and restore the policy and the session setting. They refuse to start while an agent
 session the user started is open, so end yours in the panel first; one that started
-automatically is ended for them. The settings tests change the real pyRevit config and
+automatically is ended for them. They also refuse to start while <a href="../agents/approval/#reckless-mode">reckless mode</a>
+is on, because the timeout tests loop until the host stops them. The settings tests change the real pyRevit config and
 put every value back. Run the tests with the agent host enabled; the pipe tests are skipped when it is disabled.
 Keep the mouse off the Revit window until the tests finish. When the tests switch documents under
 an open tooltip, Revit 2025 can end with "An unrecoverable error has occurred": WPF's tooltip

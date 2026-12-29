@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7379,6 +7491,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9379,6 +9547,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -11696,6 +11892,9 @@ without <code>--scope</code> selects the project scope. The user folder comes fr
 </tr>
 </tbody>
 </table>
+<p>With <code>COPILOT_HOME</code> set, the user folder of <code>copilot</code> is the <code>skills</code> folder inside it, because GitHub
+Copilot replaces <code>~/.copilot</code> with that folder. It must be an absolute path inside your profile,
+otherwise <code>copilot</code> reads <code>failed</code> and the other targets still run. For VS Code, use <code>agents</code> then.</p>
 <p>Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
 <code>INSTRUCTIONS.md</code> are never copied. Each copy gets a <code>.pyrevit-skill.json</code> file that records
 that pyRevit wrote it, the shipped version and two digests. It is an ownership record that is checked
@@ -11734,7 +11933,8 @@ committed to git and checked out with other line endings is not reported as <cod
 <li>Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
   and may shorten or drop longer ones; <code>install</code> and <code>status</code> warn about longer ones.</li>
 <li>The Antigravity CLI needs <code>/skills reload</code> after an install. Claude Code reads <code>.claude/skills</code>, so add
-  <code>--target=claude</code>.</li>
+  <code>--target=claude</code>. In user scope the <code>claude</code> target always writes to <code>~/.claude/skills</code>; while <code>CLAUDE_CONFIG_DIR</code> is set,
+  Claude Code may read another folder, and the user-scope <code>install</code>, <code>status</code> and <code>uninstall</code> say so.</li>
 <li>The server adds one line to its instructions, "Skills are also available as files: run
   <code>pyrevit agent skills install</code> (add <code>--target=claude</code> for Claude Code).", when <code>initialize</code> (or <code>server/discover</code>) finds no pyRevit-owned copy of the
   shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
@@ -11783,7 +11983,7 @@ fallback for every client; the instructions differ only by the install line abov
 <li>Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
   standard error (standard output carries only the protocol), when its folder name differs from its <code>name</code>,
   its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
-  anything other than listed markdown files (links, other file types). A stray file such as <code>.DS_Store</code>,
+  anything other than listed markdown files (links such as junctions and symlinks, other file types). A stray file such as <code>.DS_Store</code>,
   <code>Thumbs.db</code>, <code>desktop.ini</code> or a <code>__pycache__</code> folder inside a shipped skill therefore makes the extension skip
   that skill, because its manifest must be complete; <code>list_skills</code> and <code>get_skill</code> keep serving it. There is one
   page of results; a non-empty <code>cursor</code> is refused.

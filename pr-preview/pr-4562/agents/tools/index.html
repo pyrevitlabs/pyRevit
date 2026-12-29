@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1462,6 +1574,17 @@
     <span class="md-ellipsis">
       
         Showing and capturing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#creating-and-opening-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating and opening documents
       
     </span>
   </a>
@@ -7451,6 +7574,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9451,6 +9630,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -11608,6 +11815,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#creating-and-opening-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating and opening documents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#running-scripts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11767,11 +11985,23 @@
 <li>Every mode needs the <code>document</code> to be the active one, because Revit switches to any document it renders.</li>
 <li><code>export</code> renders any view through Revit, named by name, id or sheet number. A schedule renders on a temporary sheet that is rolled back. A schedule rejects <code>detail_level</code> and <code>display_style</code> with <code>view_not_supported</code>, and so does a schedule filtered by sheet on Revit 2023 and later, which would render empty there; Revit 2021 and 2022 can't report it.</li>
 <li><code>viewport</code> renders an open view through Revit, cropped to what its window shows now (zoom, pan, temporary isolate; no selection highlight), in a rolled-back transaction. Straight grids and levels that run past that region are trimmed to it, so their heads sit at its edge. Multi-segment grids are not trimmed, and in a workshared model nothing is, so those can still make the image wider than the window. Section and elevation markers are not trimmed either, so on a plan they can still widen the image. It fails with <code>view_too_narrow</code> when the window shows a region more than 4 times taller than wide, before changing anything: activate the view and enlarge its window, or use <code>export</code>.</li>
-<li><code>screen</code> captures the active view window as the user sees it (selection, temporary isolate). It fails with <code>view_not_active</code> for any other view, and with <code>view_obscured</code> when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count.</li>
+<li><code>screen</code> captures the active view window as the user sees it (selection, temporary isolate). It fails with <code>view_not_active</code> for any other view, and with <code>view_obscured</code> when another application's window covers any part of it; click-through overlays such as the GeForce overlay don't count. A locked or disconnected Windows session fails with <code>view_obscured</code> too; use <code>export</code> or <code>viewport</code> there.</li>
 <li>View <code>3d</code> renders a temporary 3D view of model categories only, which is rolled back. It is framed by a section box around the model (or <code>elements</code>, up to 20000 integer ids) and seen from <code>direction</code>. <code>eye</code> and <code>target</code> (feet) switch it to a perspective camera without a section box. <code>section</code> (<code>origin</code>, <code>normal</code>, optional <code>depth</code>) renders a temporary section or elevation for a horizontal <code>normal</code>, or a plan cut at <code>origin</code> height for <code>[0, 0, -1]</code>, framed on <code>elements</code> or the model. Ids in <code>elements</code> that don't exist are listed in <code>missing_ids</code>, also on an error.</li>
 <li><code>detail_level</code> and <code>display_style</code> apply to the temporary view and, in <code>export</code> and <code>viewport</code> modes, to a named view for that capture only, inside the same rolled-back group. A view template that controls them is detached there. In a workshared model a view you don't own is duplicated and the copy is changed, so nothing is borrowed. <code>viewport</code> refuses such a view while its temporary hide/isolate is on.</li>
 <li>A view name shared by several views fails with <code>view_ambiguous</code> and lists their ids, types and sheet numbers. Pass <code>view_type</code>, a Revit <code>ViewType</code> name such as <code>FloorPlan</code>, to keep only views of that type; it is not valid with <code>active</code> or <code>3d</code>. In <code>screen</code> mode a shared name resolves to the active view when it is one of them. A digits-only selector is tried as an id first, then as a name.</li>
 <li>When the capture turns annotation crop on (<code>export</code> of a cropped view that shows annotation outside the crop, and <code>viewport</code>) and an annotation crosses the crop edge, Revit hides that annotation entirely and the response has <code>annotation_clipped: true</code>. The field is absent otherwise.</li>
+</ul>
+<h3 id="creating-and-opening-documents">Creating and opening documents</h3>
+<p><code>create_project</code>, <code>create_family</code> and <code>open_document</code> are fixed host operations, not scripts, so scripts still can't <code>SaveAs</code>. They name no <code>document</code>, and need a <code>title</code>.</p>
+<ul>
+<li><code>create_project</code> creates a project from <code>template</code> (default: Revit's default project template), saves it to <code>path</code>, a new <code>.rvt</code> in an existing folder, and opens it as the active document. It never overwrites a file.</li>
+<li><code>create_family</code> does the same for a new <code>.rfa</code> from a <code>.rft</code> template. Without <code>template</code> it looks for <code>Generic Model.rft</code>, then <code>Metric Generic Model.rft</code>, in Revit's family template folder and its language folders. Templates with localized file names aren't found, so pass <code>template</code> there; the error lists the folders searched.</li>
+<li><code>open_document</code> opens an existing <code>.rvt</code> or <code>.rfa</code> as the active document, or activates it when this Revit already has it open. It refuses a workshared project that isn't open yet: the user opens it in Revit with Create New Local, because agents don't open central files.</li>
+<li>The <a href="../approval/">policy</a> decides: <code>readonly</code> refuses, <code>ask</code> prompts the user with the <code>title</code> and the paths, and says when the file will join the session, <code>auto</code> proceeds. The host checks the named files on disk only after that, because reaching a network path makes Windows sign in to its server.</li>
+<li>A <code>path</code> or <code>template</code> with a <code>.</code> or <code>..</code> folder, with line breaks or other control or format characters, or longer than 400 characters, is refused with <code>invalid_params</code>, so the prompt shows each path plainly.</li>
+<li>Under <code>ask</code> they need no session, because the prompt is the user's consent. Under <code>auto</code> they need one like any other tool, and a paused session always stops them. When the config names a looser policy than the one in force, Revit asks the user to confirm it first, as before a modify run. If they confirm <code>auto</code> with no session open, that request still shows its own prompt; later ones need a session.</li>
+<li>A file they open joins the current session and stays open when the session ends, unlike a document a run opens. A file that was already open isn't added; the user adds it in the agent panel. A document a run opened stays open too once <code>open_document</code> shows it.</li>
+<li>They return the same context as <code>get_context</code>. Without a session they return only the opened <code>document</code> and the <code>session</code> state.</li>
 </ul>
 <h3 id="running-scripts">Running scripts</h3>
 <ul>
@@ -11798,14 +12028,15 @@ started in the <a href="../sessions/#sessions-and-the-agent-panel">agent panel</
 <p>Every request that runs on Revit's main thread closes the dialogs Revit opens during it and
 reports them in <code>dialogs</code>, so a dialog can't leave the call hanging.</p>
 <p>Tools that read, show or change the model (<code>run_query</code>, <code>run_modify</code>, <code>inspect_elements</code>,
-<code>show_elements</code>, <code>navigate_revit_link</code>, <code>capture_view</code>) require a <code>title</code> of at most 120
-characters and accept a <code>reason</code> of at most 300. The agent panel shows both in its log.</p>
-<p>Only agent-written code needs approval. <code>show_elements</code> is a fixed host operation that
+<code>show_elements</code>, <code>navigate_revit_link</code>, <code>capture_view</code>, <code>create_project</code>, <code>create_family</code>,
+<code>open_document</code>) require a <code>title</code> of at most 120 characters and accept a <code>reason</code> of at most 300. The agent panel shows both in its log.</p>
+<p>Under <code>ask</code>, only modify runs and the tools that
+<a href="#creating-and-opening-documents">create or open documents</a> prompt the user. <code>show_elements</code> is a fixed host operation that
 changes presentation, never model elements. Temporary hide/isolate runs in its own small
 transaction because the Revit API requires one, and that state isn't saved with the
 model. The agent is told to use it rather than writing <code>run_modify</code> scripts to show
-things. Because they change view state or write files, <code>show_elements</code>,
-<code>navigate_revit_link</code> and <code>capture_view</code> are annotated for MCP clients as neither
+things. Because they change view state, write files or open documents, <code>show_elements</code>,
+<code>navigate_revit_link</code>, <code>capture_view</code>, <code>create_project</code>, <code>create_family</code> and <code>open_document</code> are annotated for MCP clients as neither
 read-only nor destructive. <code>run_query</code> and <code>run_modify</code> are annotated open-world and
 destructive, and not read-only, because the script they run can reach the network, the file
 system and other processes. <code>run_automation</code> is annotated read-only and closed-world: it only
@@ -11851,7 +12082,7 @@ other clients (such as <code>pyrevit agent run</code>) hold all its connections.
 pipe thread, so a Revit that is only running another client's request still answers it. A Revit whose pipe is not listening, or that gets no answer within
 5 seconds, reports <code>responding: false</code> (<code>pyrevit agent status</code> uses the same ping, prints <code>busy</code> for a Revit that is only serving another client, and shows each session's clone and engine). A client's <code>notifications/cancelled</code> frees the call's
 turn. A call cancelled while it waited for its turn was not sent; one cancelled while waiting for
-Revit's answer keeps running in Revit, so its outcome is <code>unknown</code>; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records <code>discarded_caller_gone</code> (see the run record notes for the cases where the prompt stays up or the rollback fails). The server sends no response to a cancelled <code>tools/call</code>, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with <code>pyrevit agent runs</code> (newest first) and open it with <code>pyrevit agent show &lt;run_id&gt;</code>. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.</p>
+Revit's answer keeps running in Revit, so its outcome is <code>unknown</code>; the exception is a modify run waiting at the approval prompt: when the client disconnects, the host tries to close the prompt as No and, if the rollback succeeds, records <code>discarded_caller_gone</code> (see the run record notes for the cases where the prompt stays up or the rollback fails). A <a href="#creating-and-opening-documents">document tool</a> call cancelled before the user answers its prompt, or before Revit starts it, creates and opens nothing. Cancelled later, its outcome is <code>unknown</code>; these calls leave no run record, so check the file and Revit. The server sends no response to a cancelled <code>tools/call</code>, as the MCP specification asks; the server does not reveal its own request id (it is not the MCP call id), so look for a run record with <code>pyrevit agent runs</code> (newest first) and open it with <code>pyrevit agent show &lt;run_id&gt;</code>. A call cancelled before it was sent, or while it still waited for an earlier call, left no run record.</p>
 <h2 id="automation-operations">Automation operations</h2>
 <p>pyrevitlib and rpw functions marked with <code>@automation.operation</code> (from <code>pyrevit_automation</code>)
 are listed by <code>list_automation</code> with a stable id, mode, effects, context and transaction.

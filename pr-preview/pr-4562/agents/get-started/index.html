@@ -1174,6 +1174,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/wipe-model-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wipe Model Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/famslide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FamSlide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/load-and-save-families/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load and Save Families
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/family-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Export and Import Family Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7320,6 +7432,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9320,6 +9488,34 @@
     
   
     test_dynamo_execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_extension_context_menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_extension_context_menus
   
 
     
@@ -11510,7 +11706,9 @@ that is not found is skipped; use <code>--client</code> to set one up anyway. An
 different pyRevit install is left alone unless you add <code>--force</code>. A skill you edited by hand is
 never overwritten, and the line for that app names it and the command that replaces it
 (<code>pyrevit agent skills install --scope=user --target=&lt;claude|agents&gt; --force</code>); <code>--force</code> on
-<code>agent setup</code> only replaces another install's registration. If an administrator locks the agent host
+<code>agent setup</code> only replaces another install's registration. For GitHub Copilot, setup also refreshes
+skills pyRevit installed earlier with <code>--target=copilot</code>, because Copilot loads those instead of the
+ones in <code>~/.agents/skills</code>; it adds none there, and names an edited one. If an administrator locks the agent host
 setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
 alone when run from an elevated terminal, because that can change the machine-wide setting; run
 <code>pyrevit configs agent enable</code> on purpose there. <code>--json</code> prints no host note, so check it with
@@ -11579,6 +11777,7 @@ the folder. It ignores <code>.github/mcp.json</code> when the same folder has a 
 one <code>pyrevit mcp install claude --project</code> writes, so the Copilot project install is refused
 there and prints what to add to <code>.mcp.json</code> by hand. A <code>pyrevit</code> entry in <code>.mcp.json</code> also
 wins over the user-level one, and without <code>timeout</code> it keeps the 30-second default.
+<code>pyrevit mcp install claude --project</code> warns when <code>.github/mcp.json</code> already lists <code>pyrevit</code>.
 <code>pyrevit mcp uninstall copilot --project</code> removes only the <code>.github/mcp.json</code> entry and fails
 while <code>.mcp.json</code> lists <code>pyrevit</code>, so remove that one by hand.
 <code>agent setup</code> counts Copilot as installed when it finds the desktop app or the <code>copilot</code>
@@ -11601,7 +11800,7 @@ a project file before you commit it.</p>
    Agents can read or change models only while a session is active, and only in its documents;
    <strong>Add</strong> next to another open document adds it later. When an agent asks for a session first,
    the panel opens with the agent's reason; click <strong>Start</strong> or <strong>Decline</strong>. See <a href="../sessions/#sessions-and-the-agent-panel">Sessions and the agent panel</a>.
-   On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session (see <a href="../configuration/">Configuration</a>).</li>
+   On a dedicated agent machine, set <code>[agent] session_start</code> to <code>auto</code> so the first model request starts a session. Revit asks you to confirm it once after each launch, when pyRevit loads, so answer that before leaving the machine (see <a href="../configuration/">Configuration</a>).</li>
 <li>
 <p><strong>Check the connection:</strong></p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pyrevit<span class="w"> </span>agent<span class="w"> </span>status
@@ -11615,7 +11814,8 @@ a project file before you commit it.</p>
    <code>Agent: &lt;title&gt;</code>; <em>Discard</em> rolls them back.</p>
 </li>
 </ol>
-<p>To remove the server: <code>pyrevit mcp uninstall &lt;client&gt;</code>. <code>pyrevit mcp uninstall --all</code> removes
+<p>To remove the server: <code>pyrevit mcp uninstall &lt;client&gt;</code>, which also says when there was no entry
+to remove; for Claude Code, the <code>claude</code> tool reports that as an error. <code>pyrevit mcp uninstall --all</code> removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with <code>--owned</code>, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
 running it, never other users' profiles, so on a shared machine each user who registered the
