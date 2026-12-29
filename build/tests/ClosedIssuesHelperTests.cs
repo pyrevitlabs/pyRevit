@@ -92,6 +92,8 @@ public sealed class ClosedIssuesHelperTests
     /// </summary>
     [TestMethod]
     [DataRow("""{"data":null,"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}""")]
+    [DataRow("""{"data":{"repository":{"n4598":null}},"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}""")]
+    [DataRow("""{"data":{"repository":{"n4598":null}},"errors":[{"message":"Something went wrong while executing your query."}]}""")]
     [DataRow("""{"errors":[{"message":"Something went wrong while executing your query."}]}""")]
     [DataRow("""{"data":{"repository":null},"errors":[{"type":"NOT_FOUND","message":"Could not resolve to a Repository"}]}""")]
     public async Task A_failed_query_stops_the_run(string answer)
