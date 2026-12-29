@@ -355,14 +355,36 @@ def has_core_updates():
     return False
 
 
-def update_pyrevit():
+def _add_advice(advice, repo_info, update_err):
+    """Add what only the user can do about a failed update, if anything.
+
+    Covers the errors that :func:`update_repo` logs as a warning.
+    """
+    if isinstance(update_err, credentials.PyRevitCredentialUnavailable):
+        advice.append("{}: {}".format(repo_info.name, update_err))
+    elif isinstance(
+        update_err,
+        (libgit.PyRevitGitConflictError, libgit.PyRevitGitShallowCloneError),
+    ):
+        advice.append(update_err.msg)
+
+
+def update_pyrevit(advice=None):
     """Update pyrevit and its extension repositories.
+
+    Args:
+        advice (list[str]): receives a message for each repository that is not
+            updated until the user does something about it, such as a shallow
+            clone. A command has to show them itself, after this returns: the
+            logger of this module opens no output window, and a reload closes
+            the open ones.
 
     Returns:
         bool: True if a reload was triggered (updates were applied), so a
             caller running from inside a session load (e.g. postload
             autoupdate) knows the current session was just replaced.
     """
+    advice = [] if advice is None else advice
     if _check_connection():
         third_party_updated = False
         pyrevit_updated = False
@@ -382,10 +404,11 @@ def update_pyrevit():
                     upped_repo_info.last_commit_hash[:7],
                 )
                 third_party_updated = True
-            except Exception:
+            except Exception as err:
                 logger.info(
                     "Can not update repo: %s (Run in debug to see why)", repo_info.name
                 )
+                _add_advice(advice, repo_info, err)
 
         # now update pyrevit repo and reload
         pyrevit_repo = versionmgr.get_pyrevit_repo()
@@ -405,6 +428,7 @@ def update_pyrevit():
                         "Can not update pyrevit repo (Run in debug to see why) | %s",
                         err,
                     )
+                    _add_advice(advice, pyrevit_repo, err)
                 # perform upgrade tasks
                 logger.info("Upgrading settings...")
                 upgrade.upgrade_existing_pyrevit()

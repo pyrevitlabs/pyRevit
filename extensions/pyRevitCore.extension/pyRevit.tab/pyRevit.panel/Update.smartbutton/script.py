@@ -30,4 +30,9 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
 
 if __name__ == "__main__":
-    updater.update_pyrevit()
+    advice = []
+    updater.update_pyrevit(advice)
+    if advice:
+        from pyrevit import forms
+
+        forms.alert("Not everything was updated", sub_msg="\n\n".join(advice))
