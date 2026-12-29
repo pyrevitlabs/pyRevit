@@ -52,7 +52,7 @@ Changing the units re-reads the grid, so the pending edits are discarded after y
 
 ## Writing to Revit
 
-**Push** writes every pending cell in one transaction, so a single **Undo** in Revit reverts all of it. A cell that Revit rejects stays marked in red; hover over it for the reason, and the other cells are still written. This includes errors Revit raises only when it commits the change: the cells that caused them show Revit's message, the rest are written without them, and Revit's own failure dialog never opens. Warnings that Revit raises at commit are dismissed. In a workshared model, elements that another user has checked out, or that changed in the central model, fail up front with that reason.
+**Push** writes every pending cell in one transaction, so a single **Undo** in Revit reverts all of it. A cell that Revit rejects stays marked in red; hover over it for the reason, and the other cells are still written. Errors Revit raises only when it commits the change apply to whole elements: every edit to an element the error names is rejected, and the rest are written without them. If the error names none of the edited elements, for example because a dimension breaks, nothing is written. Revit's own failure dialog never opens. Warnings that Revit raises at commit are dismissed. In a workshared model, elements that another user has checked out, or that changed in the central model, fail up front with that reason.
 
 **Check** runs the same steps, commit included, and then discards the result, so you can find out which cells would fail without changing the model.
 
