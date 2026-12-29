@@ -314,7 +314,7 @@ After publishing:
 |---|---|
 | `pyrevit clone <name> --branch=v<version>` | The clone gets its binaries |
 | `Update Winget manifests` and `Push Chocolatey packages` workflows | Both ran, and the `pyrevit` and `pyrevit-cli` versions are listed on Chocolatey (pending moderation counts) |
-| `Notify issues of a release` workflow | It ran without an error, and an issue that this release fixes has the comment |
+| `Notify issues of a release` workflow | It ran without an error, and an issue that a merged pull request of this release closes has the comment |
 | Documentation site, published by the tag push | The version selector lists the `X.Y` of the release, and its pages, and `/latest/` for the highest release, show the released state. A green `pyRevitDocsCI` run does not prove it: the run also ends green when it skips the deploy |
 | `docs` branch, for the highest release | Brought up to the tag through a pull request into `docs`, so that later documentation fixes are published for this release. `docs` builds from its own sources into the folder its `pyrevitlib/pyrevit/version` names. Apart from documentation changes made after the tag, `git diff v<version> origin/docs -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyRevitfile dev/pyRevitLabs/pyRevitCLI/Resources/UsagePatterns.txt dev/pyRevitLabs.PyRevit.Runtime/ScriptExecutor.cs` is empty |
 | `develop` | Carries the next version (see [Post-release](ci-cd.md#post-release)) |

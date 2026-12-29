@@ -48,11 +48,8 @@ public sealed class NotifyIssuesModule(
             publishOptions,
             repositoryInfo.Owner,
             repositoryInfo.RepositoryName);
-        var tickets = changes
-            .Select(change => change.Ticket)
-            .Where(ticket => ticket is not null)
-            .Distinct()
-            .ToList();
+        var gitHub = GitHubClientFactory.Create(context);
+        var tickets = await CollectTicketsAsync(changes, isRelease, gitHub.Connection, owner, repositoryName, cancellationToken);
 
         if (tickets.Count == 0)
         {
@@ -62,12 +59,11 @@ public sealed class NotifyIssuesModule(
 
         context.Summary.KeyValue("Notify", "Issues", tickets.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-        var issues = GitHubClientFactory.Create(context).Issue.Comment;
         var outcome = await NotifyTicketsAsync(
-            issues,
+            gitHub.Issue.Comment,
             owner,
             repositoryName,
-            tickets!,
+            tickets,
             comment,
             isRelease,
             CommentDelay,
@@ -89,6 +85,31 @@ public sealed class NotifyIssuesModule(
         }
 
         EnsureAllNotified(outcome.StoppedEarly, outcome.Failed, tickets.Count);
+    }
+
+    /// <summary>
+    /// The numbers to notify: those in the commit subjects and, for a release, the issues that the pull requests among
+    /// them close.
+    /// </summary>
+    /// <remarks>
+    /// All lookups come before the first comment, so a run that fails here has notified nobody and can be repeated.
+    /// </remarks>
+    internal static async Task<IReadOnlyList<string>> CollectTicketsAsync(
+        IEnumerable<ChangeTicket> changes,
+        bool isRelease,
+        IConnection connection,
+        string owner,
+        string repositoryName,
+        CancellationToken cancellationToken = default)
+    {
+        var named = changes.Select(change => change.Ticket).Distinct().ToList();
+        if (!isRelease)
+        {
+            return named;
+        }
+
+        var closed = await ClosedIssuesHelper.FindClosedByAsync(connection, owner, repositoryName, named, cancellationToken);
+        return named.Union(closed).ToList();
     }
 
     internal readonly record struct NotifyOutcome(int Posted, int Updated, int Skipped, int Failed, bool StoppedEarly);
