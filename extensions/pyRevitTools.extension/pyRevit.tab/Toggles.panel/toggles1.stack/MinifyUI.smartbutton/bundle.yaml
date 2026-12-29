@@ -43,7 +43,7 @@ tooltip:
 
     Mayús-clic:
     Customize which tabs should be hidden in minified mode
-    Turn on Remember State to keep the minified mode after Revit restarts
+    Activa Remember State para mantener el modo minimizado al reiniciar Revit
   de_de: |-
     Die Aktivierung reduziert die Anzahl der Registerkarten der Revit Multifunktionsleiste. Welche Registerkarten dabei ausgeblendet werden, wird in den Einstellungen festgelegt. Diese öffnet man, indem man bei gedrückter Umschalttaste auf das Werkzeug klickt.
 

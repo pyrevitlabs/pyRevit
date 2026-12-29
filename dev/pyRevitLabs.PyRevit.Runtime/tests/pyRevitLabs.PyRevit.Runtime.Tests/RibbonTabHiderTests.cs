@@ -26,6 +26,8 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
 
             public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
+            public int SubscriberCount => PropertyChanged?.GetInvocationList().Length ?? 0;
+
             public string Title {
                 get => _title;
                 set {
@@ -145,6 +147,22 @@ namespace pyRevitLabs.PyRevit.Runtime.Tests {
             Assert.That(listed.IsVisible, Is.True);
             Assert.That(alreadyHidden.IsVisible, Is.False);
             Assert.That(late.IsVisible, Is.True);
+            Assert.That(listed.SubscriberCount, Is.Zero);
+            Assert.That(alreadyHidden.SubscriberCount, Is.Zero);
+        }
+
+        [Test]
+        public void ProtectedTabIsNeverHidden() {
+            var protectedTab = new FakeTab(Listed);
+            var hider = new RibbonTabHider<FakeTab>(
+                tab => tab.Title,
+                tab => tab.IsVisible,
+                (tab, visible) => tab.IsVisible = visible,
+                tab => ReferenceEquals(tab, protectedTab));
+
+            hider.Start(new[] { Listed }, Tabs(protectedTab));
+
+            Assert.That(protectedTab.IsVisible, Is.True);
         }
     }
 }

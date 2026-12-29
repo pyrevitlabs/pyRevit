@@ -134,4 +134,6 @@ remember_state = false
 minifyui_active = false
 ```
 
-`remember_state` keeps the Minify Revit UI on/off state across Revit sessions. The hidden tabs are shown again while Revit closes. Turn it on or off with Shift+Click on the Minify Revit UI button. `minifyui_active` holds the remembered state.
+`remember_state` keeps the Minify Revit UI on/off state across Revit sessions. Turn it on or off with Shift+Click on the Minify Revit UI button. `minifyui_active` holds the remembered state.
+
+Minify Revit UI never hides the Modify tab, and keeps at least one Revit tab visible.

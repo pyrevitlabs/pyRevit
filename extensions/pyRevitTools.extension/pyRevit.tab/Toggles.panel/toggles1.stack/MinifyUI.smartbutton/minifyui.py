@@ -2,7 +2,7 @@
 """Minify UI backend."""
 
 # pylint: disable=E0401,C0103
-from pyrevit import script
+from pyrevit import HOST_APP, script
 from pyrevit.coreutils import ribbon
 from pyrevit.runtime import types
 
@@ -11,6 +11,11 @@ mlogger = script.get_logger()
 
 
 MINIFYUI_ENV_VAR = "MINIFYUIACTIVE"
+MODIFY_TAB_IDS = ("Modify", "Second_Modify")
+REVIT_TAB_IDS_WITH_API_PANELS = ("Add-Ins", "Analyze")
+TAB_KIND_REVIT = "Revit"
+TAB_KIND_PYREVIT = "pyRevit"
+TAB_KIND_ADDIN = "Add-in"
 
 
 def set_minifyui_config(hidden_tabs_list, config):
@@ -62,28 +67,56 @@ def config_minifyui_options(config):
         set_state_remembered(not remember, config)
 
 
-def hides_every_native_tab(tabs, hidden_titles, hidden_by_minify):
+def is_modify_tab(tab):
+    return tab.get_rvtapi_object().Id in MODIFY_TAB_IDS
+
+
+def get_tab_kind(tab):
+    if not tab.is_native():
+        return TAB_KIND_PYREVIT
+    tab_id = tab.get_rvtapi_object().Id
+    if tab_id in REVIT_TAB_IDS_WITH_API_PANELS:
+        return TAB_KIND_REVIT
+    try:
+        HOST_APP.uiapp.GetRibbonPanels(tab_id)
+    except Exception:
+        return TAB_KIND_REVIT
+    return TAB_KIND_ADDIN
+
+
+def keep_one_revit_tab(tabs, hidden_names):
     shown = [
-        t for t in tabs if t.is_native() and (t.visible or t.name in hidden_by_minify)
+        t.name
+        for t in tabs
+        if t.visible and not is_modify_tab(t) and get_tab_kind(t) == TAB_KIND_REVIT
     ]
-    return bool(shown) and all(t.name in hidden_titles for t in shown)
+    if shown and all(name in hidden_names for name in shown):
+        return [x for x in hidden_names if x != shown[0]]
+    return list(hidden_names)
 
 
 def config_minifyui(config):
     from pyrevit import forms
+    from pyrevit.forms import utils
 
     class TabOption(forms.TemplateListItem):
         def __init__(self, uitab, hidden_tabs_list):
             super(TabOption, self).__init__(uitab)
             self.state = self.name in hidden_tabs_list
+            self._kind = get_tab_kind(uitab)
 
         @property
         def name(self):
             return self.item.name
 
+        @property
+        def kind(self):
+            return self._kind
+
     this_ext_name = script.get_extension_name()
     hidden_tabs = get_minifyui_config(config)
-    current_tabs = list(ribbon.get_current_ui())
+    types.RibbonTabVisibilityUtils.StopHidingTabs()
+    current_tabs = [x for x in ribbon.get_current_ui() if not is_modify_tab(x)]
     tabs = forms.SelectFromList.show(
         [
             TabOption(x, hidden_tabs)
@@ -93,25 +126,26 @@ def config_minifyui(config):
         title="Minify UI Config",
         button_name="Hide Selected Tabs in Minified Mode",
         multiselect=True,
+        item_template=utils.load_ctrl_template(
+            script.get_bundle_file("TabItemTemplate.xaml")
+        ),
     )
 
     if tabs:
         selected = [x.name for x in tabs if x]
-        hidden_by_minify = hidden_tabs if script.get_envvar(MINIFYUI_ENV_VAR) else []
-        if hides_every_native_tab(current_tabs, selected, hidden_by_minify):
+        if keep_one_revit_tab(current_tabs, selected) != selected:
             forms.alert("Keep at least one Revit tab visible.")
             return
         set_minifyui_config(selected, config)
 
 
 def update_ui(config):
-    hidden_tabs = get_minifyui_config(config)
-    is_active = script.get_envvar(MINIFYUI_ENV_VAR)
-
-    if is_active:
-        types.RibbonTabVisibilityUtils.StartHidingTabs(hidden_tabs)
-    else:
-        types.RibbonTabVisibilityUtils.StopHidingTabs()
+    types.RibbonTabVisibilityUtils.StopHidingTabs()
+    if script.get_envvar(MINIFYUI_ENV_VAR):
+        tabs = list(ribbon.get_current_ui())
+        types.RibbonTabVisibilityUtils.StartHidingTabs(
+            keep_one_revit_tab(tabs, get_minifyui_config(config))
+        )
 
 
 def toggle_minifyui(config):

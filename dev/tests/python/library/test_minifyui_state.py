@@ -36,6 +36,11 @@ def session(monkeypatch):
     tabs.StartHidingTabs = lambda titles: setattr(tabs, "IsHidingTabs", True)
     tabs.StopHidingTabs = lambda: setattr(tabs, "IsHidingTabs", False)
 
+    def get_ribbon_panels(tab_id):
+        if tab_id in REVIT_TAB_IDS:
+            raise ValueError("Revit tab")
+        return []
+
     script = ModuleType("pyrevit.script")
     script.get_logger = lambda: None
     script.get_envvar = envvars.get
@@ -45,7 +50,12 @@ def session(monkeypatch):
 
     modules = {name: ModuleType(name) for name in ("pyrevit", "pyrevit.coreutils")}
     modules["pyrevit"].script = script
-    modules["pyrevit.coreutils"].ribbon = ModuleType("pyrevit.coreutils.ribbon")
+    modules["pyrevit"].HOST_APP = SimpleNamespace(
+        uiapp=SimpleNamespace(GetRibbonPanels=get_ribbon_panels)
+    )
+    ribbon = ModuleType("pyrevit.coreutils.ribbon")
+    ribbon.get_current_ui = list
+    modules["pyrevit.coreutils"].ribbon = ribbon
     modules["pyrevit.runtime"] = ModuleType("pyrevit.runtime")
     modules["pyrevit.runtime"].types = SimpleNamespace(RibbonTabVisibilityUtils=tabs)
     for name, module in modules.items():
@@ -101,20 +111,53 @@ def test_remembering_saves_the_current_state_and_every_toggle(session):
     assert len(session.saves) == 2
 
 
+REVIT_TAB_IDS = ("Modify", "Insert", "View")
+
+
 def _tab(name, native=True, visible=True):
-    return SimpleNamespace(name=name, visible=visible, is_native=lambda: native)
+    api_tab = SimpleNamespace(Id=name)
+    return SimpleNamespace(
+        name=name,
+        visible=visible,
+        is_native=lambda: native,
+        get_rvtapi_object=lambda: api_tab,
+    )
 
 
-def test_hiding_every_shown_revit_tab_is_detected(session):
-    tabs = [_tab("Modify"), _tab("Analyze", visible=False), _tab("Addin", False)]
-    hides_all = session.minifyui.hides_every_native_tab
+def test_tab_kinds_tell_revit_pyrevit_and_addin_tabs_apart(session):
+    kind = session.minifyui.get_tab_kind
 
-    assert hides_all(tabs, ["Modify"], []) is True
-    assert hides_all(tabs, ["Addin"], []) is False
+    assert kind(_tab("Insert")) == "Revit"
+    assert kind(_tab("Analyze")) == "Revit"
+    assert kind(_tab("Extension", native=False)) == "pyRevit"
+    assert kind(_tab("OtherAddin")) == "Add-in"
 
 
-def test_tabs_hidden_by_minify_count_as_shown(session):
-    tabs = [_tab("Modify"), _tab("Insert", visible=False)]
-    hides_all = session.minifyui.hides_every_native_tab
+@pytest.mark.regression
+def test_one_revit_tab_stays_when_all_of_them_are_listed(session):
+    tabs = [
+        _tab("Modify"),
+        _tab("Insert"),
+        _tab("Analyze"),
+        _tab("Extension", native=False),
+        _tab("OtherAddin"),
+    ]
+    listed = ["Insert", "Analyze", "Extension", "OtherAddin"]
 
-    assert hides_all(tabs, ["Modify"], ["Insert"]) is False
+    assert session.minifyui.keep_one_revit_tab(tabs, listed) == [
+        "Analyze",
+        "Extension",
+        "OtherAddin",
+    ]
+
+
+def test_a_shown_revit_tab_outside_the_list_leaves_the_list_as_is(session):
+    tabs = [_tab("Insert"), _tab("Analyze")]
+
+    assert session.minifyui.keep_one_revit_tab(tabs, ["Insert"]) == ["Insert"]
+
+
+def test_tabs_revit_hides_do_not_count_as_shown(session):
+    tabs = [_tab("Insert"), _tab("Analyze", visible=False)]
+
+    assert session.minifyui.keep_one_revit_tab(tabs, ["Insert"]) == []

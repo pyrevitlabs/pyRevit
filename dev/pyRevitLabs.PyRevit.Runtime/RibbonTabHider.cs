@@ -13,6 +13,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private readonly Func<TTab, string> _getTitle;
         private readonly Func<TTab, bool> _isVisible;
         private readonly Action<TTab, bool> _setVisible;
+        private readonly Func<TTab, bool> _neverHide;
         private readonly HashSet<TTab> _watchedTabs = new HashSet<TTab>();
         private readonly HashSet<TTab> _hiddenTabs = new HashSet<TTab>();
         private HashSet<string> _hiddenTabTitles = new HashSet<string>();
@@ -21,10 +22,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
         public RibbonTabHider(
                 Func<TTab, string> getTitle,
                 Func<TTab, bool> isVisible,
-                Action<TTab, bool> setVisible) {
+                Action<TTab, bool> setVisible,
+                Func<TTab, bool> neverHide = null) {
             _getTitle = getTitle;
             _isVisible = isVisible;
             _setVisible = setVisible;
+            _neverHide = neverHide ?? (tab => false);
         }
 
         public bool IsHiding { get; private set; }
@@ -70,7 +73,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private void ApplyVisibility(TTab tab) {
-            if (_hiddenTabTitles.Contains(_getTitle(tab))) {
+            if (!_neverHide(tab) && _hiddenTabTitles.Contains(_getTitle(tab))) {
                 if (_isVisible(tab)) {
                     _hiddenTabs.Add(tab);
                     _setVisible(tab, false);

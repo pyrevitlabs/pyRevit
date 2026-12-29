@@ -1594,6 +1594,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
     /// Tabs added to the ribbon or retitled while hiding is active, such as
     /// tabs built later during startup, are hidden when their title is listed.
     /// A hidden tab is shown again when it gets a title that is not listed.
+    /// Revit's Modify tab is never hidden. Revit saves tab visibility when it closes
+    /// and restores its other tabs at the next start, but a hidden Modify tab stays
+    /// hidden.
     /// 
     /// Called from MinifyUI smartbutton via pyrevit.runtime.types.
     /// </summary>
@@ -1602,7 +1605,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
             = new RibbonTabHider<Autodesk.Windows.RibbonTab>(
                 tab => tab.Title,
                 tab => tab.IsVisible,
-                (tab, visible) => tab.IsVisible = visible);
+                (tab, visible) => tab.IsVisible = visible,
+                tab => tab.Id == "Modify" || tab.Id == "Second_Modify");
 
         /// <summary>
         /// True from a <see cref="StartHidingTabs"/> call with at least one title until
