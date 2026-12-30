@@ -186,7 +186,7 @@ namespace pyRevitAssemblyBuilder.UIManager
                     if (component.Type == CommandComponentType.ContextMenu)
                         CollectContextMenu(component, assemblyInfo);
                     else
-                        RecursivelyBuildUI(component, null, null, extension.Name, assemblyInfo);
+                        BuildTab(component, extension, assemblyInfo);
                 }
 
                 CollectFlaggedRibbonButtons(extension, assemblyInfo);
@@ -199,6 +199,21 @@ namespace pyRevitAssemblyBuilder.UIManager
             {
                 _currentExtension = null;
                 _buildContext.CurrentExtension = null;
+            }
+        }
+
+        /// <summary>
+        /// Builds one tab of the extension. A tab that fails is logged, so the extension keeps its other tabs.
+        /// </summary>
+        private void BuildTab(ParsedComponent component, ParsedExtension extension, ExtensionAssemblyInfo assemblyInfo)
+        {
+            try
+            {
+                RecursivelyBuildUI(component, null, null, extension.Name, assemblyInfo);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"UI build error for '{component.DisplayName}' of '{extension.Name}': {ex}");
             }
         }
 
