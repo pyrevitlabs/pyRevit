@@ -52,10 +52,10 @@ namespace pyRevitLabs.Common {
 
     /// <summary>
     /// A clone was not moved to its rewritten remote branch, because that would overwrite a file the user edited or
-    /// added. The clone stays where it was.
+    /// added. Its branch still has the old commit.
     /// </summary>
     public class PyRevitFilesInTheWayException : PyRevitException {
-        /// <param name="repoPath">The folder of the clone.</param>
+        /// <summary>Creates the exception for the clone in <paramref name="repoPath"/>.</summary>
         public PyRevitFilesInTheWayException(string repoPath, Exception innerException)
             : base(string.Format(
                 "\"{0}\" was not updated: its remote branch was rewritten, and a file you edited or added is in the way. "

@@ -44,14 +44,15 @@ def _load(path, names, namespace):
 class GitPullTests(unittest.TestCase):
     """LibGit2Sharp reports a conflict in the result of the merge, not as an error."""
 
-    def pull(self, status=None, error=None, moves=False):
+    def pull(self, status=None, error=None, moves=False, tracks=True):
         """Pull once with a stand-in for LibGit2Sharp that ends the merge like this.
 
         Args:
             status (str): result of the merge
             error (Exception): raised by the merge
-            moves (bool or Exception): what following a rewritten branch returns or
-                raises
+            moves (bool or str): what following a rewritten branch returns, or
+                "in the way" for a file that stops it
+            tracks (bool): whether the branch follows a remote branch
         """
         self.libgit = mock.MagicMock()
         self.libgit.MergeOptions.return_value = types.SimpleNamespace(
@@ -78,7 +79,6 @@ class GitPullTests(unittest.TestCase):
             {
                 "PyRevitException": PyRevitException,
                 "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
-                "get_exception_message": str,
                 "get_repo": lambda directory: "reopened " + directory,
                 "labs": types.SimpleNamespace(
                     Common=types.SimpleNamespace(
@@ -96,6 +96,7 @@ class GitPullTests(unittest.TestCase):
             },
         )
         repo.Head.Tip.Message = "tip"
+        repo.Head.IsTracking = tracks
         repo.Info.IsShallow = False
         repo_info = types.SimpleNamespace(
             repo=repo,
@@ -129,6 +130,14 @@ class GitPullTests(unittest.TestCase):
         options = self.repo.MergeFetchedRefs.call_args.args[1]
         self.assertIs(True, options.FailOnConflict)
 
+    def test_a_branch_that_follows_no_remote_branch_is_not_fetched(self):
+        """A fetch would merge another branch, or break a shallow clone."""
+        with self.assertRaises(PyRevitException) as raised:
+            self.pull(tracks=False)
+
+        self.assertIn("Tool.extension", raised.exception.msg)
+        self.assertEqual(0, self.libgit.Commands.Fetch.call_count)
+
     def test_a_clone_that_moved_to_the_rewritten_branch_is_not_merged(self):
         """The repo is opened again, because its head was moved from outside."""
         _, updated = self.pull(moves=True)
@@ -143,7 +152,8 @@ class GitPullTests(unittest.TestCase):
             self.pull(moves="in the way")
 
         self.assertIsInstance(raised.exception, self.git.PyRevitGitConflictError)
-        self.assertEqual("in the way", raised.exception.msg)
+        self.assertIn('"Tool.extension" was not updated', raised.exception.msg)
+        self.assertIn("in the way", raised.exception.msg)
         self.assertEqual(0, self.repo.MergeFetchedRefs.call_count)
 
     def test_another_error_is_reported_as_before(self):

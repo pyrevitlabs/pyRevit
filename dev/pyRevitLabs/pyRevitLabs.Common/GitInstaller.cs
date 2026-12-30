@@ -279,7 +279,9 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
                     var isReplaced = IsReplacedBy(repo, upstreamTip);
-                    if (!isReplaced && !repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
+                    if (isReplaced)
+                        ThrowIfOperationIsUnfinished(repo, repoPath);
+                    else if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
                         return UpdateStatus.Conflicts;
 
                     // before updating, let's first
@@ -318,6 +320,9 @@ namespace pyRevitLabs.Common {
                     return UpdateStatus.UpToDate;
                 }
             }
+            catch (PyRevitException) {
+                throw;
+            }
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
             }
@@ -328,10 +333,11 @@ namespace pyRevitLabs.Common {
         /// as by a force push, and the clone has no commits of its own.
         /// </summary>
         /// <remarks>
-        /// Merging a rewritten branch conflicts with the commits it replaced, or brings them back.
+        /// Merging a rewritten branch conflicts with the commits it replaced, or brings them back. A commit is not the
+        /// clone's own once the remote branch had it, so one the user pushed is replaced too.
         /// <para>
-        /// Important: edits and added files are kept. When the rewritten branch has another version of one of them,
-        /// nothing is changed.
+        /// Important: edits, staged or not, and added files are kept. When the rewritten branch has another version of
+        /// one of them, nothing is changed. Files that git ignores are replaced, as by a merge.
         /// </para>
         /// </remarks>
         /// <returns>False when there is nothing to move, so that a merge is the way to update.</returns>
@@ -345,6 +351,9 @@ namespace pyRevitLabs.Common {
                     var upstreamTip = FindFetchedUpstream(repo);
                     if (upstreamTip is null || !IsReplacedBy(repo, upstreamTip))
                         return false;
+                    ThrowIfOperationIsUnfinished(repo, repoPath);
+                    if (HasStagedEditsInTheWay(repo, upstreamTip))
+                        throw new PyRevitFilesInTheWayException(repoPath, null);
                     MoveBranchTo(repo, upstreamTip, repoPath);
                     return true;
                 }
@@ -378,6 +387,29 @@ namespace pyRevitLabs.Common {
                 .Distinct()
                 .Select(id => repo.Lookup<Commit>(id))
                 .Any(formerTip => formerTip != null && HasAllOfHead(formerTip));
+        }
+
+        private static void ThrowIfOperationIsUnfinished(Repository repo, string repoPath) {
+            if (repo.Info.CurrentOperation != CurrentOperation.None)
+                throw new PyRevitException(string.Format(
+                    "\"{0}\" was not updated: a git {1} in it is not finished. Finish or abort it with git first.",
+                    repoPath, repo.Info.CurrentOperation.ToString().ToLowerInvariant()));
+        }
+
+        /// <summary>
+        /// Tells whether the index has an edit of a file that differs in <paramref name="target"/>. The checkout only
+        /// notices one that is in the file on disk too.
+        /// </summary>
+        /// <remarks>
+        /// A staged version that <paramref name="target"/> has as well is left from a move that was interrupted.
+        /// </remarks>
+        private static bool HasStagedEditsInTheWay(Repository repo, Commit target) {
+            var head = repo.Head.Tip;
+            return repo.Diff.Compare<TreeChanges>(head.Tree, DiffTargets.Index)
+                .SelectMany(change => new[] { change.Path, change.OldPath })
+                .Distinct()
+                .Any(path => target[path]?.Target.Id != head[path]?.Target.Id
+                             && target[path]?.Target.Id != repo.Index[path]?.Id);
         }
 
         /// <summary>

@@ -266,12 +266,13 @@ def _raise_if_shallow(repo_info):
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
-    A repo without commits of its own is not merged with a remote branch that was
-    rewritten, as by a force push, but moved to it.
+    A repo whose commits were all on the remote branch before is not merged with
+    that branch after it was rewritten, as by a force push, but moved to it.
 
     Important:
         An update that conflicts changes no file, so conflict markers never get
-        into them, and edits and added files are kept.
+        into them, and edits and added files are kept. Files that git ignores are
+        replaced.
 
     Args:
         repo_info (RepoInfo): target repo object
@@ -284,9 +285,16 @@ def git_pull(repo_info):
             is in the way of the rewritten branch, so nothing was changed
         PyRevitGitShallowCloneError: the repo is a shallow clone, so nothing was
             fetched
+        PyRevitException: the branch follows no remote branch, or the update failed
     """
     _raise_if_shallow(repo_info)
     repo = repo_info.repo
+    if not repo.Head.IsTracking or not repo.Head.RemoteName:
+        raise PyRevitException(
+            '"{}" is not on a branch that follows a remote branch.'.format(
+                repo_info.name
+            )
+        )
     try:
         pull_options = _make_pull_options(repo_info)
         libgit.Commands.Fetch(
@@ -316,8 +324,12 @@ def git_pull(repo_info):
     except PyRevitGitConflictError:
         raise
 
-    except labs.Common.PyRevitFilesInTheWayException as files_err:
-        raise PyRevitGitConflictError(get_exception_message(files_err))
+    except labs.Common.PyRevitFilesInTheWayException:
+        raise PyRevitGitConflictError(
+            '"{}" was not updated: its remote branch was rewritten, and a file you '
+            "edited or added is in the way. Save a copy of your files, then install "
+            "it again.".format(repo_info.name)
+        )
 
     except Exception as pull_err:
         mlogger.debug("Failed git pull: %s | %s", repo_info.directory, pull_err)

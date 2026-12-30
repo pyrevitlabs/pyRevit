@@ -562,9 +562,8 @@ namespace pyRevitLabs.Common.Tests {
             CommitToUpstream("settings");
             File.WriteAllText(Path.Combine(clonePath, "settings.txt"), "mine");
 
-            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+            Assert.Throws<PyRevitFilesInTheWayException>(() => GitInstaller.ForcedUpdate(clonePath, null));
 
-            Assert.That(error!.Message, Does.Contain("in the way"));
             Assert.That(ReadIfPresent("settings"), Is.EqualTo("mine"));
             Assert.That(ReadIfPresent("second"), Is.EqualTo("second"));
             using (var clone = new Repository(clonePath))
@@ -579,12 +578,7 @@ namespace pyRevitLabs.Common.Tests {
         [TestCase(true)]
         [Category("Regression")]
         public void FollowRewrittenBranch_KeepsEdits(bool editIsInTheWay) {
-            using (var upstream = new Repository(upstreamPath))
-                CommitFile(upstream, "shared", "before");
-            GitInstaller.ForcedUpdate(clonePath, null);
-            DropLastCommitOfUpstream();
-            using (var upstream = new Repository(upstreamPath))
-                CommitFile(upstream, "shared", "after");
+            RewriteSharedFileOfUpstream();
             CommitToUpstream("third");
             FetchIntoClone();
             var editedFile = EditTrackedFileOfTheClone();
@@ -604,6 +598,73 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
+        /// A staged edit is the user's too, also when the file on disk is back at the committed version.
+        /// </summary>
+        [Test]
+        public void FollowRewrittenBranch_KeepsAStagedEdit() {
+            RewriteSharedFileOfUpstream();
+            using (var clone = new Repository(clonePath)) {
+                File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "mine");
+                Commands.Stage(clone, "shared.txt");
+                File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "before");
+            }
+
+            Assert.Throws<PyRevitFilesInTheWayException>(() => GitInstaller.FollowRewrittenBranch(clonePath));
+
+            using (var clone = new Repository(clonePath)) {
+                Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo("shared"));
+                Assert.That(clone.Lookup<Blob>(clone.Index["shared.txt"].Id).GetContentText(), Is.EqualTo("mine"));
+            }
+        }
+
+        /// <summary>
+        /// A merge the user hasn't finished stops the update before it changes a file.
+        /// </summary>
+        [Test]
+        public void AnUnfinishedMerge_StopsTheMoveToARewrittenBranch([Values] bool insideRevit) {
+            RewriteSharedFileOfUpstream();
+            using (var clone = new Repository(clonePath)) {
+                var ownBranch = clone.CreateBranch("own", clone.Head.Tip.Parents.Single());
+                Commands.Checkout(clone, ownBranch);
+                CommitFile(clone, "own");
+                Commands.Checkout(clone, clone.Branches[branchName]);
+                clone.Merge(ownBranch.CanonicalName, clone.Head.Tip.Author, new MergeOptions { CommitOnSuccess = false });
+                Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.Merge));
+            }
+
+            Assert.That(
+                () => {
+                    if (insideRevit)
+                        GitInstaller.FollowRewrittenBranch(clonePath);
+                    else
+                        GitInstaller.ForcedUpdate(clonePath, null);
+                },
+                Throws.TypeOf<PyRevitException>().With.Message.Contains("not finished"));
+
+            Assert.That(ReadIfPresent("shared"), Is.EqualTo("before"));
+            Assert.That(ReadIfPresent("own"), Is.EqualTo("own"));
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.Merge));
+        }
+
+        /// <summary>
+        /// When a move stopped after the checkout, because the branch was locked for example, the next one ends it.
+        /// </summary>
+        [Test]
+        public void FollowRewrittenBranch_EndsAnInterruptedMove() {
+            RewriteSharedFileOfUpstream();
+            using (var clone = new Repository(clonePath))
+                clone.Checkout(clone.Head.TrackedBranch.Tip.Tree, null, new CheckoutOptions());
+
+            Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.True);
+
+            using (var clone = new Repository(clonePath)) {
+                Assert.That(clone.Head.Tip.Sha, Is.EqualTo(clone.Head.TrackedBranch.Tip.Sha));
+                Assert.That(clone.RetrieveStatus().IsDirty, Is.False);
+            }
+        }
+
+        /// <summary>
         /// Everything that a merge handles is left to it: nothing new, new commits, and own commits.
         /// </summary>
         [Test]
@@ -619,6 +680,16 @@ namespace pyRevitLabs.Common.Tests {
 
             using (var clone = new Repository(clonePath))
                 Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo(ownCommit ? "own" : "first"));
+        }
+
+        private void RewriteSharedFileOfUpstream() {
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "before");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            DropLastCommitOfUpstream();
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "after");
+            FetchIntoClone();
         }
 
         private void DropLastCommitOfUpstream() {

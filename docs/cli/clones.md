@@ -165,7 +165,7 @@ $ pyrevit clones update --all       # update all clones
 $ pyrevit clones update dev         # update `dev` clone only
 ```
 
-Updating a git clone discards uncommitted edits to its tracked files. The edits are kept when the update can't reach the remote, the remote no longer has the branch, or your commits conflict with the remote's. In that last case, merge them with git or install the clone again. When the remote branch was rewritten, as by a force push, a clone without commits of your own moves to the rewritten branch.
+Updating a git clone discards uncommitted edits to its tracked files. The edits are kept when the update can't reach the remote, the remote no longer has the branch, or your commits conflict with the remote's. In that last case, merge them with git or install the clone again. When the remote branch was rewritten, as by a force push, the clone moves to the rewritten branch, unless it has commits that were never on the remote branch.
 
 A shallow clone, made with `git clone --depth`, can't be updated. Run `git fetch --unshallow` in its folder first.
 

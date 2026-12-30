@@ -171,7 +171,8 @@ def update_repo(repo_info):
 
     Raises:
         PyRevitGitConflictError: its commits conflict with those of the remote
-            branch, so no file was changed; also logged as a warning
+            branch, or an edited or added file is in the way of a rewritten one, so
+            no file was changed; also logged as a warning
         PyRevitGitShallowCloneError: it is a shallow clone, so nothing was
             fetched; also logged as a warning
         PyRevitCredentialUnavailable: a stored token can't be read; also logged
