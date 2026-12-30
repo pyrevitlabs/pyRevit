@@ -1240,7 +1240,7 @@ class PrintSheetsWindow(forms.WPFWindow):
         except Exception as dir_err:
             forms.alert(
                 "Cannot create the output folder:\n{}".format(dir_path),
-                expanded=str(dir_err),
+                expanded=coreutils.get_exception_message(dir_err),
             )
             return None
 
@@ -1290,7 +1290,7 @@ class PrintSheetsWindow(forms.WPFWindow):
                 "Cannot replace {}. Close it if it is open, then print again.".format(
                     op.basename(locked_err.path)
                 ),
-                expanded=str(locked_err.cause),
+                expanded=coreutils.get_exception_message(locked_err.cause),
             )
             return None
 
@@ -1656,7 +1656,7 @@ class PrintSheetsWindow(forms.WPFWindow):
                 except Exception as set_print_error:
                     forms.alert(
                         "Print setting is incompatible with printer.",
-                        expanded=str(set_print_error),
+                        expanded=coreutils.get_exception_message(set_print_error),
                     )
                     return
             # The OrderedViewList property was added to the IViewSheetSet
@@ -1790,7 +1790,11 @@ class PrintSheetsWindow(forms.WPFWindow):
                     )
         except Exception as e:
             logger.error("Failed to export combined PDF: %s", e)
-            forms.alert("Failed to export combined PDF: {}".format(e))
+            forms.alert(
+                "Failed to export combined PDF: {}".format(
+                    coreutils.get_exception_message(e)
+                )
+            )
         else:
             if not exported:
                 message = (
@@ -1834,7 +1838,7 @@ class PrintSheetsWindow(forms.WPFWindow):
             except Exception as set_print_error:
                 forms.alert(
                     "Print setting is incompatible with printer.",
-                    expanded=str(set_print_error),
+                    expanded=coreutils.get_exception_message(set_print_error),
                 )
                 return
             if target_sheets:

@@ -11,6 +11,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
+from test_exception_message import _load_get_exception_message
+
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCRIPT_PATH = (
@@ -105,6 +107,9 @@ class KeynoteReadErrorTests(unittest.TestCase):
             kdb=Mock(),
             HOST_APP=SimpleNamespace(username="current-user"),
             forms=Mock(),
+            coreutils=SimpleNamespace(
+                get_exception_message=_load_get_exception_message()
+            ),
         )
         self.window = self.namespace["KeynoteManagerWindow"]()
         self.window._kfile = "Keynotes.txt"
@@ -296,6 +301,11 @@ class KeynoteReadErrorTests(unittest.TestCase):
             "Keynote Manager - Locked",
             self.namespace["forms"].alert.call_args.kwargs["title"],
         )
+
+    def test_unexplained_error_is_shown_without_the_stack_trace(self):
+        """Without a fallback the alert shows the message, not the .NET trace."""
+        self.namespace["alert_db_error"](IOError("Disk full.\n   at Foo.Bar()"))
+        self.namespace["forms"].alert.assert_called_once_with("Disk full.")
 
     def test_connection_lock_names_owner_and_target(self):
         """The production lock-description helpers are available in the harness."""

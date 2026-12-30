@@ -95,7 +95,7 @@ def draw_legend_table(doc, view, layout, header, rows, region_type_id=None):
         header: column titles, left to right; sets the column count
         rows: LegendRow per entry, each with one text per header column
         region_type_id: FilledRegionType for the swatches, see
-            legend.drawing.create_swatch_region
+            pyrevit.revit.db.create.create_swatch_region
 
     Returns:
         list[DB.ElementId]: every element drawn -- text notes column by

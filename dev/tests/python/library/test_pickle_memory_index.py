@@ -54,6 +54,7 @@ def _load_selection_memory(data_files, selected, reported_errors):
     coreutils = types.ModuleType("pyrevit.coreutils")
     coreutils.appdata = types.SimpleNamespace()
     coreutils.applocales = types.SimpleNamespace()
+    coreutils.get_exception_message = str
     stubs = {
         "pyrevit": pyrevit,
         "pyrevit.compat": compat,

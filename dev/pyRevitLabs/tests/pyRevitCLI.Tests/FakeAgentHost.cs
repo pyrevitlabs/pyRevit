@@ -88,7 +88,7 @@ internal sealed class FakeAgentHost : IDisposable {
     }
 
     /// <summary>Writes a registration independently of the process and pipe it describes.</summary>
-    public void Register(string revitVersion, int processId, DateTime started, string fileName = null, string pipeName = null, string clone = null, string clonePath = null, string engine = null, string branch = null) {
+    public void Register(string revitVersion, int processId, DateTime started, string fileName = null, string pipeName = null, string clone = null, string clonePath = null, string engine = null, string branch = null, string logFile = null) {
         var instances = Directory.CreateDirectory(Path.Combine(AgentDir, "instances")).FullName;
         var record = new JObject {
             ["pid"] = processId,
@@ -104,6 +104,8 @@ internal sealed class FakeAgentHost : IDisposable {
             record["branch"] = branch;
             record["per_launch"] = true;
         }
+        if (logFile != null)
+            record["log_file"] = logFile;
         File.WriteAllText(Path.Combine(instances, fileName ?? (revitVersion + "-" + processId + ".json")), record.ToString());
     }
 
