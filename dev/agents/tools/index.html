@@ -12111,9 +12111,9 @@ replaced by <code>result_truncated: true</code>, a <code>result_summary</code> t
 object, the type and size of its first fields, within 4,096 bytes) and a <code>result_note</code> that
 says to page it with <code>get_run</code>. A result over the host's 262,144-character limit is saved to
 <code>result.json</code> and never reaches the MCP server, so its response has <code>result_truncated</code> and
-<code>result_note</code> but no <code>result_summary</code>. Output is returned up to its first 8,192 bytes in UTF-8, with
-<code>output_truncated: true</code> and an <code>output_note</code> when there is more; <code>get_run</code> returns the output
-the host recorded.</p>
+<code>result_note</code> but no <code>result_summary</code>. Output is returned inline up to 8,192 bytes in UTF-8;
+longer output keeps its start and its end, with <code>output_truncated: true</code> and an <code>output_note</code>, and
+<code>get_run</code> returns the output the host recorded.</p>
 <p>The change set starts with <code>summary</code>, one line the host builds from every change, for example
 <code>added 1 family (Door) with 3 types and 2 other elements (Legend Components), modified 1
 element (Project Information), deleted 1 element</code>. It names up to 3 families and the 3 most
