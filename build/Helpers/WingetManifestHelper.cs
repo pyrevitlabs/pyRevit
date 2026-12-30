@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Build.Helpers;
 
@@ -32,6 +33,8 @@ public static class WingetManifestHelper
     public const string ElevationProhibitedLine = "ElevationRequirement: elevationProhibited";
 
     private const string YamlListItemPrefix = "- ";
+
+    private static readonly Regex YamlComment = new(@"(^|\s)#.*$", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Resolves the latest published version of <paramref name="packageId"/> in microsoft/winget-pkgs
@@ -82,12 +85,13 @@ public static class WingetManifestHelper
         var entries = new List<Dictionary<string, string>>();
         var inInstallersSection = false;
         var entryIndent = 0;
+        var fieldIndent = 0;
 
         foreach (var rawLine in installerYaml.Split('\n'))
         {
-            var line = rawLine.TrimEnd();
+            var line = YamlComment.Replace(rawLine, string.Empty).TrimEnd();
             var text = line.TrimStart();
-            if (text.Length == 0 || text[0] == '#')
+            if (text.Length == 0)
             {
                 continue;
             }
@@ -109,13 +113,15 @@ public static class WingetManifestHelper
 
             if (startsListItem && (entries.Count == 0 || indent == entryIndent))
             {
+                var firstField = text[YamlListItemPrefix.Length..].TrimStart();
                 entryIndent = indent;
+                fieldIndent = line.Length - firstField.Length;
                 entries.Add(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-                AddYamlScalar(entries[^1], text[YamlListItemPrefix.Length..]);
+                AddYamlScalar(entries[^1], firstField);
                 continue;
             }
 
-            if (!startsListItem && entries.Count > 0 && indent == entryIndent + YamlListItemPrefix.Length)
+            if (!startsListItem && entries.Count > 0 && indent == fieldIndent)
             {
                 AddYamlScalar(entries[^1], text);
             }

@@ -134,6 +134,24 @@ public sealed class WingetManifestHelperTests
     }
 
     [TestMethod]
+    public void ParseInstallers_ignoresCommentsAndExtraSpaces()
+    {
+        var yaml = string.Join(
+            "\n",
+            "InstallerType: inno # built with Inno Setup",
+            "Installers: # one for all users",
+            "  -   Architecture: x64",
+            "      # added by hand",
+            "      Scope: \"machine\" # all users",
+            "      InstallerUrl: https://example.com/setup.exe#latest",
+            "");
+
+        var installers = WingetManifestHelper.ParseInstallers(yaml);
+
+        CollectionAssert.AreEqual(new[] { new WingetInstaller("x64", "machine", "inno") }, installers.ToArray());
+    }
+
+    [TestMethod]
     public void ParseInstallers_skipsListsInsideAnEntry()
     {
         var yaml = string.Join(
