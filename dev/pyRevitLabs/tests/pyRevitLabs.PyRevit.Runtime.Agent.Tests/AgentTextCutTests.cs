@@ -83,11 +83,32 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         public void NeitherEndSplitsASurrogatePair(int budget) {
             var output = string.Concat(Enumerable.Repeat("\U0001F600", 200));
 
-            foreach (var cut in new[] { AgentTextCut.KeepEndsOfChars(output, budget), AgentTextCut.KeepEndsOfUtf8(output, budget) }) {
-                var strict = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true);
-                Assert.True(strict.GetByteCount(cut) > 0);
-                Assert.True(cut.Length <= budget);
-            }
+            var byChars = AgentTextCut.KeepEndsOfChars(output, budget);
+            var byBytes = AgentTextCut.KeepEndsOfUtf8(output, budget);
+
+            var strict = new System.Text.UTF8Encoding(false, throwOnInvalidBytes: true);
+            Assert.InRange(byChars.Length, 1, budget);
+            Assert.True(strict.GetByteCount(byChars) > 0);
+            Assert.InRange(strict.GetByteCount(byBytes), 1, budget);
+        }
+
+        /// <summary>
+        ///     Regression for #4548: cutting marked output again keeps no piece of the old marker.
+        /// </summary>
+        [Theory]
+        [InlineData(32_768, 4_070)]
+        [InlineData(4_070, 32_768)]
+        [Trait("Purpose", "Regression")]
+        public void ASecondCutDoesNotSplitTheMarker(int headLength, int tailLength) {
+            var marked = new string('h', headLength) + AgentTextCut.Marker + new string('t', tailLength);
+
+            var cut = AgentTextCut.KeepEndsOfUtf8(marked, 8 * 1024);
+
+            Assert.True(System.Text.Encoding.UTF8.GetByteCount(cut) <= 8 * 1024);
+            var parts = cut.Split(new[] { AgentTextCut.Marker }, System.StringSplitOptions.None);
+            Assert.Equal(2, parts.Length);
+            Assert.All(parts[0], character => Assert.Equal('h', character));
+            Assert.All(parts[1], character => Assert.Equal('t', character));
         }
 
         [Fact]

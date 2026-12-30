@@ -43,15 +43,27 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         /// <remarks>
         /// Invariant: the returned text, marker included, fits in <paramref name="budget"/>,
-        /// and neither end is cut inside a surrogate pair.
+        /// and neither end is cut inside a surrogate pair or a <see cref="Marker"/> the text
+        /// already holds.
         /// </remarks>
         private static string KeepEnds(string text, int budget, bool inUtf8Bytes) {
             if (LengthFromStart(text, budget, inUtf8Bytes) == text.Length)
                 return text;
             var headBudget = (budget - Marker.Length) / 2;
-            var head = LengthFromStart(text, headBudget, inUtf8Bytes);
-            var tail = LengthFromEnd(text, budget - Marker.Length - headBudget, inUtf8Bytes);
-            return text.Substring(0, head) + Marker + text.Substring(text.Length - tail);
+            var headEnd = LengthFromStart(text, headBudget, inUtf8Bytes);
+            var tailStart = text.Length - LengthFromEnd(text, budget - Marker.Length - headBudget, inUtf8Bytes);
+            var markerAtHeadEnd = StartOfMarkerAround(text, headEnd);
+            if (markerAtHeadEnd >= 0)
+                headEnd = markerAtHeadEnd;
+            var markerAtTailStart = StartOfMarkerAround(text, tailStart);
+            if (markerAtTailStart >= 0)
+                tailStart = markerAtTailStart + Marker.Length;
+            return text.Substring(0, headEnd) + Marker + text.Substring(tailStart);
+        }
+
+        private static int StartOfMarkerAround(string text, int cut) {
+            var start = text.IndexOf(Marker, Math.Max(0, cut - Marker.Length + 1), StringComparison.Ordinal);
+            return start >= 0 && start < cut ? start : -1;
         }
 
         private static int LengthFromStart(string text, int budget, bool inUtf8Bytes) {
