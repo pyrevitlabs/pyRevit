@@ -789,6 +789,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tools/attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tools/keynotes/" class="md-nav__link">
         
   
@@ -7417,6 +7445,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9333,6 +9417,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -12017,6 +12129,7 @@
 <li>Loads extensions and creates UI elements like ribbons and buttons in C# (see <a href="#extensions-discovery">below</a>).</li>
 <li>Registers and activates hooks, which enable features like event-driven scripts.</li>
 <li>Runs <code>session_postload.py</code> to finalize the session (cleanup, doc colorizer, routes server, auto-update, output teardown).</li>
+<li>Configures the <a href="../agent-runtime/">agent host</a> last, because it may wait for the user to confirm an <code>auto</code> start setting.</li>
 </ul>
 <p>A reload re-enters the same <code>LoadSession</code> entry, so initial startup and reload share one code path.</p>
 <details class="info" open="open">

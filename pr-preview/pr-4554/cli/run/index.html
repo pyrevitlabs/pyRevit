@@ -789,6 +789,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tools/attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tools/keynotes/" class="md-nav__link">
         
   
@@ -3110,6 +3138,17 @@
       Table of contents
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#add-ins-in-a-run-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-ins in a run session
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#running-a-script-on-revit-models" class="md-nav__link">
@@ -7480,6 +7519,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9396,6 +9491,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -11620,6 +11743,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#add-ins-in-a-run-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-ins in a run session
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-a-script-on-revit-models" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11719,7 +11853,7 @@
 </span></code></pre></div>
 <p>The script above prints <code>HOST_APP.version</code> and <code>__inputs__</code>. <code>--inputs</code> passes a JSON object to the script, which reads it as JSON text from <code>__inputs__</code>; <code>--inputs-file</code> reads the object from a file instead. Windows PowerShell 5.1 and PowerShell before 7.3 drop the double quotes inside an argument passed to a command, so use <code>--inputs-file</code> there.</p>
 <ul>
-<li><code>--purge</code>: Runner creates a temporary directory under <code>%TEMP%</code> for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The log goes with them, so the output of the script is not printed: the command prints <code>Execution env is successfully purged.</code> in place of the log.</li>
+<li><code>--purge</code>: Runner creates a temporary directory under <code>%TEMP%</code> for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The output of the script is still printed, after <code>Execution env is successfully purged.</code>; the log file itself is deleted with the directory.</li>
 </ul>
 <p>If <code>--revit</code> option is not specified, the run command will use the newest installed version of Revit to run the command. You can however specify the version of Revit e.g. <code>--revit=2026</code></p>
 <p>Without <code>--clone</code>, pyRevit uses the clone and engine version that is attached to Revit, to run the script; So make sure that pyRevit is already attached to the Revit version you are intending to use.
@@ -11728,7 +11862,13 @@ If it is not attached to that Revit version, the command prints an error and exi
 <li><code>--clone=&lt;clone_name_or_path&gt;</code>: Run on another clone instead, given as the name of a registered clone or the path of a clone. The run uses that clone's default engine and its <code>pyRevitRunner.dll</code>, and neither reads nor changes the attachment, so pyRevit does not have to be attached to the Revit version. This is the way to try a runner or loader change from a git worktree. The run also writes a <code>pyRevit.addin</code> for that clone into its working directory (printed as <code>Loader Manifest File:</code>). It has the standard add-in id, so Revit loads that clone's loader and runner and does not load the attached clone of that Revit version. The run also names that manifest in the environment of the Revit it starts, as <code>pyrevit launch</code> does, so the code running in Revit, such as the agent host, reports that clone as the attached one. The shared config is not changed.</li>
 <li><code>--import=&lt;import_path&gt;</code>: Copy the content of this folder into the run's working directory. The folder must not contain another pyRevit add-in manifest: a differently named <code>.addin</code> with the standard pyRevit add-in id is copied next to the generated manifests and can bring the attached clone's loader back.</li>
 </ul>
-<p>All the pyrevit modules are accessible inside the script.</p>
+<p>All the pyrevit modules are accessible inside the script, and <code>clr.AddReference</code> finds the pyRevit assemblies by name.</p>
+<h4 id="add-ins-in-a-run-session">Add-ins in a run session</h4>
+<p>The Revit that <code>run</code> starts reads add-in manifests from the run's working directory, not from the <code>Addins</code> folders under <code>%APPDATA%</code> and <code>%PROGRAMDATA%</code>, so the add-ins installed there are not loaded. Add-ins that ship with Revit still load. To load another add-in in a run, put its <code>.addin</code> manifest, with the files it names by relative path, in a folder and pass that folder as <code>--import</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Unattended runs and the agent host</p>
+<p>With the <a href="../../agents/configuration/">agent host</a> enabled and <code>session_start</code> or <code>recording_start</code> set to <code>auto</code>, pyRevit asks you to confirm <code>auto</code> each time Revit starts. The runner journal can't answer that prompt, so the run waits until someone does. Before unattended runs, set both to <code>user</code> with <code>pyrevit configs agent sessionstart user</code> and <code>pyrevit configs agent recordingstart user</code>, or turn the host off with <code>pyrevit configs agent disable</code>. These commands change the config the CLI uses. If the attached clone reads a different one, set the values in that file instead; see <a href="../../teams/configuration-file/#which-file-pyrevit-uses">Which file pyRevit uses</a>.</p>
+</div>
 <p>Instead of a script path, you can give the name of a run command, a <code>&lt;name&gt;_command.py</code> script that an extension provides in its <code>commands</code> folder. <code>pyrevit run commands</code> lists them per clone:</p>
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">run</span> <span class="n">commands</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">==&gt;</span> <span class="n">Commands</span> <span class="k">in</span> <span class="n">Clone</span> <span class="s2">"dev"</span>

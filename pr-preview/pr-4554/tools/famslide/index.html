@@ -794,6 +794,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../keynotes/" class="md-nav__link">
         
   
@@ -7541,6 +7569,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9457,6 +9541,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -11795,7 +11907,7 @@
     
     
       <li class="md-path__item">
-        <a href="../keynotes/" class="md-path__link">
+        <a href="../attribute-editor/" class="md-path__link">
           
   <span class="md-ellipsis">
     Tools
@@ -11860,7 +11972,7 @@
 </tr>
 </tbody>
 </table>
-<p>Rows that cannot be changed directly have a disabled control and show their value as plain text: parameters with a formula, locked parameters, read-only parameters and element parameters.</p>
+<p>Rows that cannot be changed directly have a disabled control and show their value as plain text: parameters with a formula, read-only parameters and element parameters. Locked parameters can be changed: the lock in the Family Types dialog only keeps the value while you drag geometry.</p>
 <h3 id="labels">Labels</h3>
 <p>The coloured labels under each name say how the parameter is used:</p>
 <table>
@@ -11903,16 +12015,17 @@
 </table>
 <h2 id="changing-values">Changing values</h2>
 <ul>
-<li><strong>Slider</strong>: drag it and release the mouse button, or click it and use the arrow keys, <strong>Home</strong> or <strong>End</strong>. The value is applied when you release the mouse button or the key. An arrow key moves a length by a tenth of a foot and an angle by a tenth of a radian.</li>
+<li><strong>Slider</strong>: drag it and release the mouse button, or click it and use the arrow keys, <strong>Home</strong> or <strong>End</strong>. The value box follows the slider, and the value is applied when you release the mouse button or the key. An arrow key moves the value by one tenth of the family's unit, or by the unit rounding when that is coarser, and an integer by one.</li>
 <li><strong>Value box</strong>: type a value in the units the family shows, such as <code>1200</code> or <code>1200 mm</code>, and press <strong>Enter</strong> or click elsewhere.</li>
 <li><strong>Checkbox</strong>: click it.</li>
 </ul>
+<p>When Revit does not accept a value, such as text in a length box, a message says so and the row goes back to the value of the family.</p>
 <p>Each change is one transaction named <strong>FamSlide: Set</strong> and the parameter name, so <strong>Undo</strong> in Revit takes it back.</p>
 <p>The slider range is a guess from the current value, from zero to three times the value, from 0 to 100 for an integer and a full turn for an angle. A value typed in the box can lie outside the range; the slider range then grows with it.</p>
 <h2 id="toolbar">Toolbar</h2>
-<p>The buttons at the bottom of the panel, from left to right:</p>
+<p>The buttons at the bottom of the panel, from left to right. The two show/hide buttons have a border while their option is on.</p>
 <ul>
-<li><strong>Shuffle parameter values</strong> sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. Use it to check that the family holds together over a range of values.</li>
+<li><strong>Shuffle parameter values</strong> sets every numeric parameter that can be changed directly to a random value within its slider range, and every such Yes/No parameter to a random state, after you confirm. It leaves locked parameters as they are. Use it to check that the family holds together over a range of values.</li>
 <li><strong>Delete all unused parameters</strong> removes, after you confirm, every parameter of the family that does not label a dimension, is not in a formula, is not driven by one, is not associated with another parameter and is not built-in. FamSlide cannot see every use of a parameter, so check the list of parameters before you save the family.</li>
 <li><strong>Show only editable parameters</strong> hides the rows that cannot be changed directly. Click it again to show all rows.</li>
 <li><strong>Show/hide labels</strong> hides or shows the labels under the names.</li>
@@ -11931,10 +12044,6 @@
 <h2 id="limits">Limits</h2>
 <ul>
 <li>Presets are kept only while the panel is open and are not saved with the family.</li>
-<li>The tooltip of a slider while you drag shows the value in Revit's internal units (feet for lengths, radians for angles), rounded to a whole number. The value box shows the value in the family's units.</li>
-<li>Integer and currency parameters show no value in the value box.</li>
-<li>A value Revit does not accept, such as text in a length box, is not applied and no message appears. The box keeps the text until the panel is rebuilt.</li>
-<li>Locked parameters cannot be changed in FamSlide, although Revit itself accepts a new value for them. Change them in the Family Types dialog.</li>
 </ul>
 
 
