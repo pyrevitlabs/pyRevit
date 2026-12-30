@@ -43,7 +43,7 @@ from System.Diagnostics import Process, ProcessStartInfo
 from System.Reflection import BindingFlags
 
 from pyrevit import DB, HOME_DIR, HOST_APP
-from pyrevit.coreutils import assmutils
+from pyrevit.coreutils import assmutils, get_exception_message
 from pyrevit.labs import Common, PyRevit
 from pyRevitLabs.Configurations.Ini import AgentAdminPolicy
 from pyrevit.runtime import RUNTIME_ASSM
@@ -550,16 +550,32 @@ def _restore_policy_in_force(in_force_before):
                 raise
 
 
+def _refuse_reckless_runs():
+    PyRevit.PyRevitConfigs.ReloadConfig()
+    with admin_pins():
+        reckless = PyRevit.PyRevitConfigs.GetAgentReckless()
+    if reckless:
+        raise AssertionError(
+            "Reckless mode is on in your config, so the timeout tests would never end "
+            "and Revit would hang. Set 'reckless = false' under [agent] in '{}', the "
+            "config file this session reads, and run them again.".format(
+                PyRevit.PyRevitConfigs.GetLoadedConfigFilePath()
+            )
+        )
+
+
 def run_suites(modules):
     """Run test modules against fresh scratch documents and fail the button on any failure.
 
     Important: the tests start and end their own session, so they refuse to run while
     the user has one open rather than end it. A session that started automatically is
-    ended, since the next agent request starts another anyway.
+    ended, since the next agent request starts another anyway. They also refuse to run
+    in reckless mode, where the loops of the timeout tests never end and hang Revit.
 
     Raises:
-        AssertionError: when an agent session is already open, or when any module has
-            failures or errors; the details are already in the output window.
+        AssertionError: when reckless mode is on, when an agent session is already open,
+            or when any module has failures or errors; the details are already in the
+            output window.
     """
     global _session
     print("Host engine: {}".format(sys.version.split()[0]))
@@ -568,6 +584,7 @@ def run_suites(modules):
         "they switch documents can crash Revit."
     )
     start = session_start()
+    _refuse_reckless_runs()
     open_session = session_status()
     if open_session["automatic"]:
         set_session_start("user")
@@ -690,7 +707,11 @@ class ScratchSession(object):
             try:
                 document.Close(False)
             except Exception as ex:
-                print("Could not close {}: {}".format(document.Title, ex))
+                print(
+                    "Could not close {}: {}".format(
+                        document.Title, get_exception_message(ex)
+                    )
+                )
         shutil.rmtree(self.folder, ignore_errors=True)
 
     def _close_extras(self):
@@ -706,7 +727,11 @@ class ScratchSession(object):
             try:
                 document.Close(False)
             except Exception as ex:
-                print("Could not close {}: {}".format(document.Title, ex))
+                print(
+                    "Could not close {}: {}".format(
+                        document.Title, get_exception_message(ex)
+                    )
+                )
 
     def _create(self, path, with_walls):
         template = self.app.DefaultProjectTemplate

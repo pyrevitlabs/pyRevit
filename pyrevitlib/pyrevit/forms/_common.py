@@ -20,7 +20,6 @@ import re
 import string
 import sys
 import threading
-import webbrowser
 from collections import OrderedDict
 
 from pyrevit import HOST_APP, EXEC_PARAMS, DOCS, BIN_DIR
@@ -28,7 +27,7 @@ from pyrevit import PyRevitCPythonNotSupported, PyRevitException
 from pyrevit import coreutils, framework, revit, versionmgr, UI, DB
 from pyrevit.api import AdWindows
 from pyrevit.compat import IRONPY, safe_strtype, get_elementid_value_func
-from pyrevit.coreutils import applocales, colors, envvars
+from pyrevit.coreutils import applocales, envvars
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.framework import System, Threading, Interop, Input
 from pyrevit.framework import Forms, Controls, Documents, Media
@@ -251,7 +250,6 @@ __all__ = [
     "Uri",
     "UriKind",
     "applocales",
-    "colors",
     "coreutils",
     "datetime",
     "envvars",
@@ -271,5 +269,4 @@ __all__ = [
     "user_config",
     "utils",
     "versionmgr",
-    "webbrowser",
 ]

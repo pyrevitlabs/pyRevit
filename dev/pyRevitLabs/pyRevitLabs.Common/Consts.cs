@@ -23,6 +23,7 @@ namespace pyRevitLabs.Common {
         /// </summary>
         public const string ProgramDataOverrideSubfolder = "ProgramData";
         public const string PyRevitAgentDirOverrideEnvVar = "PYREVIT_AGENT_DIR";
+        public const string PyRevitRoutesDirOverrideEnvVar = "PYREVIT_ROUTES_DIR";
         public const string PyRevitIgnoreLocalConfigEnvVar = "PYREVIT_IGNORE_LOCAL_CONFIG";
         // product
         public const string ProductName = "pyRevit";
@@ -94,6 +95,20 @@ namespace pyRevitLabs.Common {
                 if (!string.IsNullOrWhiteSpace(pathOverride))
                     return pathOverride;
                 return Path.Combine(PyRevitPath, "agent");
+            }
+        }
+
+        /// <summary>
+        /// Folder under which Routes servers register, one subfolder per Revit year. Follows the pyRevit
+        /// appdata path unless <see cref="PyRevitRoutesDirOverrideEnvVar"/> pins it, which lets a
+        /// session with its own appdata path see the ports other sessions took.
+        /// </summary>
+        public static string RoutesRegistryPath {
+            get {
+                string pathOverride = Environment.GetEnvironmentVariable(PyRevitRoutesDirOverrideEnvVar);
+                if (!string.IsNullOrWhiteSpace(pathOverride))
+                    return pathOverride;
+                return PyRevitPath;
             }
         }
 

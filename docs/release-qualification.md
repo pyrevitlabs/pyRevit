@@ -63,7 +63,7 @@ Then fill in the candidate commit and write the release-specific part from the m
 | Check | Passed when |
 |---|---|
 | `pyRevit CI` run of the candidate commit | Green, including its `wip` job when the candidate is on `develop`. A hotfix branch has no `wip` job, and the gate is the rest of the run. Covers the build, the C# suites, the build pipeline tests, the standalone Python tests and the Revit API compatibility lint |
-| `pyRevit Revit integration tests` run of the candidate commit | Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears |
+| `pyRevit Revit integration tests` run of the candidate commit | Green for 2022-2027: the add-in loads and no Unsigned Add-In dialog appears. Start the run with `workflow_dispatch` on the branch whose head is that commit (`develop`, `master`, `release/**` or `hotfix/*`; create a temporary branch at the commit when the head has moved on), and check that the run's SHA is the candidate's |
 | `mkdocs build --strict` | No warning. A hotfix of a release that already built with warnings adds none. No workflow runs it on the candidate commit (`pyRevit Docs Check` runs on pull requests, and `pyRevitDocsCI` builds without `--strict`), so run it by hand |
 | Published vulnerabilities in shipped dependencies (Dependabot alerts, advisories of the vendored and native libraries) | None with a fixed version available |
 
@@ -269,7 +269,7 @@ git diff origin/docs <candidate> -- docs mkdocs.yml ":(glob)*.md" pyrevitlib pyR
 
 ## Setting up the test sessions
 
-- **Check `agent.reckless` first.** `--isolated` seeds the session's config from yours, including `[agent] reckless`. With it on, runs have no timeout and **Run Agent Tests** never returns. Turn it off with `pyrevit configs agent reckless disable` before launching, and confirm with `get_context` that the session reports `agent.reckless` as `false`.
+- **Check `agent.reckless` first.** `--isolated` seeds the session's config from yours, including `[agent] reckless`. With it on, runs have no timeout and **Run Agent Tests** refuses to start. Turn it off with `pyrevit configs agent reckless disable` before launching, and confirm with `get_context` that the session reports `agent.reckless` as `false`.
 - **Open a model before running hosted buttons.** A sample model that ships with Revit gives the tests the elements they expect. Never save it.
 - **An unsigned build raises the Unsigned Add-In dialog.** Answer **Load Once**. **Always Load** stores the decision and hides the dialog from later checks.
 - **`pyrevit run` uses the attached clone**, not a launched one, unless you pass `--clone`. For `dev/tests/revit/run_dynamo.py`, run `pyrevit run <script> --revit=<year> --clone=<candidate> --purge`, which loads that clone's loader instead of the attached one (see [`pyrevit run`](cli/run.md)), or use the DevTools buttons in a launched session.

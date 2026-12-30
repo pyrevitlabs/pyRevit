@@ -9,7 +9,11 @@ family type; other values are kept.
 from pyrevit import forms, script
 from pyrevit import revit, DB
 from pyrevit.compat import get_elementid_value_func
-from pyrevit.coreutils import applocales, escape_for_output
+from pyrevit.coreutils import (
+    applocales,
+    escape_for_output,
+    get_exception_message,
+)
 
 get_elementid_value = get_elementid_value_func()
 
@@ -43,7 +47,8 @@ def reset_param(family_param):
             family_manager.Set(family_param, "")
             steps.append(_t("step_value_empty"))
     except Exception as error:
-        steps.append(_t("step_reset_failed").format(escape_for_output(str(error))))
+        message = escape_for_output(get_exception_message(error))
+        steps.append(_t("step_reset_failed").format(message))
     return steps
 
 
