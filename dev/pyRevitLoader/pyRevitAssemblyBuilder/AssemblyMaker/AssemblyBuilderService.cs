@@ -30,6 +30,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         private readonly ILogger _logger;
         private readonly string _revitVersion;
         private readonly AssemblyBuildStrategy _buildStrategy;
+        private readonly string _pyRevitRoot;
         private static readonly string _executingAssemblyLocation = Assembly.GetExecutingAssembly().Location;
         private static readonly string _baseDir = Path.GetDirectoryName(_executingAssemblyLocation);
 
@@ -41,11 +42,24 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         /// <param name="logger">The logger instance.</param>
         /// <exception cref="ArgumentNullException">Thrown when revitVersion or logger is null.</exception>
         public AssemblyBuilderService(string revitVersion, AssemblyBuildStrategy buildStrategy, ILogger logger)
+            : this(revitVersion, buildStrategy, logger, RoslynCommandTypeGenerator.PyRevitRoot)
         {
+        }
+
+        internal AssemblyBuilderService(string revitVersion, AssemblyBuildStrategy buildStrategy, ILogger logger, string pyRevitRoot)
+        {
+            _pyRevitRoot = pyRevitRoot ?? string.Empty;
             _revitVersion = revitVersion ?? throw new ArgumentNullException(nameof(revitVersion));
             _buildStrategy = buildStrategy;
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
+
+        /// <summary>
+        /// The folder that holds the generated assemblies of one Revit year. A session with its own pyRevit
+        /// folder, as an isolated launch, keeps them there instead of sharing the user's.
+        /// </summary>
+        internal static string GetAssemblyFolder(string revitVersion) =>
+            Path.GetFullPath(Path.Combine(PyRevitLabsConsts.PyRevitPath, revitVersion));
 
         /// <summary>
         /// Builds an assembly for the specified extension.
@@ -77,10 +91,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
 
             string fileName = GetAssemblyFileName(extension, libraryExtensions, rocketMode);
 
-            string outputDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "pyRevit",
-                _revitVersion);
+            string outputDir = GetAssemblyFolder(_revitVersion);
             Directory.CreateDirectory(outputDir);
 
             string outputPath = Path.Combine(outputDir, fileName);
@@ -145,11 +156,12 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
         }
 
         /// <summary>
-        /// Names the cached DLL for the seeded parser hash, Revit version, and extension location.
+        /// Names the cached DLL for the seeded parser hash, Revit version, extension location, and clone.
         /// </summary>
         /// <remarks>
-        /// Uses the full extension path without trailing separators or junction resolution.
-        /// Generated commands embed paths from the location used to parse the extension.
+        /// Uses full paths without trailing separators or junction resolution.
+        /// Generated commands embed paths from the location used to parse the extension, and the pyrevitlib
+        /// of the clone that builds them. An extension outside the clones is loaded by all of them.
         /// The seed includes generation-time settings and library search paths embedded in commands.
         /// </remarks>
         internal string GetAssemblyFileName(ParsedExtension extension, IEnumerable<ParsedExtension> libraryExtensions, bool rocketMode)
@@ -161,13 +173,17 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
                 $"python_engine:{extension.DeclaredPythonEngine}",
                 $"builder:{GetAssemblyBuildFingerprint()}",
                 $"runtime:{GetRuntimeBuildFingerprint()}",
+                $"clone:{NormalizeFolder(_pyRevitRoot).ToUpperInvariant()}",
                 $"libs:{LibraryExtensionSearchPaths.CacheSeed(libraryExtensions)}");
-            string extensionDirectory = string.IsNullOrEmpty(extension.Directory)
-                ? string.Empty
-                : Path.GetFullPath(extension.Directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string extensionDirectory = NormalizeFolder(extension.Directory);
             string hash = GetStableHash($"{extension.GetHash(strategySeed)}|{_revitVersion}|{extensionDirectory}").Substring(0, 16);
             return $"pyRevit_{_revitVersion}_{hash}_{extension.Name}.dll";
         }
+
+        private static string NormalizeFolder(string folder) =>
+            string.IsNullOrEmpty(folder)
+                ? string.Empty
+                : Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
         /// <summary>
         /// Cached list of loaded pyRevit assembly names, built once per session on first access.

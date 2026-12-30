@@ -961,7 +961,8 @@ namespace pyRevitExtensionParser
         /// <summary>
         /// Returns the directories searched for extensions: the clone's shipped
         /// extensions, the per-user third-party default, then the user extension
-        /// paths of the active config.
+        /// paths of the active config. The third-party default is in the session's own
+        /// pyRevit folder when it has one, as an isolated launch does.
         /// </summary>
         /// <remarks>
         /// Invariant: user extension paths come from the active config alone, the
@@ -986,10 +987,8 @@ namespace pyRevitExtensionParser
             roots.Add(defaultPath);
 
             // Add third-party extensions default directory (%APPDATA%\pyRevit\Extensions)
-            var thirdPartyExtensionsPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "pyRevit",
-                "Extensions");
+            var thirdPartyExtensionsPath = Path.GetFullPath(
+                Path.Combine(PyRevitLabsConsts.PyRevitPath, "Extensions"));
 
             if (Directory.Exists(thirdPartyExtensionsPath))
             {

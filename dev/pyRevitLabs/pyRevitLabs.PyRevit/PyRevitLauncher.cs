@@ -244,11 +244,13 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
         /// override alone would move into the session folder, and the launcher's Routes registry, so two
         /// sessions don't take the same port. A session that is not isolated, started
         /// from one that is, drops the config folder and clone-config overrides instead of inheriting
-        /// its parent's folder. Every other inherited variable, including a deliberately set agent
+        /// its parent's folder. The same overrides set in a shell are kept: only a launched session has
+        /// a launch manifest. Every other inherited variable, including a deliberately set agent
         /// folder, is left as it is.
         /// </remarks>
         internal static void ConfigureEnvironment(ProcessStartInfo startInfo, string manifestFile, int revitYear, string configRoot) {
             var environment = startInfo.EnvironmentVariables;
+            var startedFromLaunchedSession = environment.ContainsKey(PyRevitConsts.LaunchManifestEnvVar);
             environment[PyRevitConsts.LaunchManifestEnvVar] = manifestFile;
             environment[PyRevitConsts.LaunchRevitYearEnvVar] = revitYear.ToString();
             if (configRoot != null) {
@@ -258,7 +260,8 @@ Jrn.Data ""File Name"" , ""IDOK"" , ""{0}""
                 environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar] = configRoot;
                 environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] = "1";
             }
-            else if (environment.ContainsKey(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar)
+            else if (startedFromLaunchedSession
+                     && environment.ContainsKey(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar)
                      && environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar] == "1") {
                 environment.Remove(PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar);
                 environment.Remove(PyRevitLabsConsts.PyRevitPathOverrideEnvVar);

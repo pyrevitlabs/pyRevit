@@ -130,6 +130,7 @@ public class LaunchIsolationTests {
     [Test]
     public void ALaunchFromAnIsolatedSessionDropsTheInheritedConfigOverrides() {
         var startInfo = ChildOf(
+            (PyRevitConsts.LaunchManifestEnvVar, @"C:\parent\pyRevit.addin"),
             (PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar, "1"),
             (PyRevitLabsConsts.PyRevitPathOverrideEnvVar, @"C:\parent\pyRevit"),
             (PyRevitLabsConsts.PyRevitAgentDirOverrideEnvVar, @"C:\agent"));
@@ -153,6 +154,24 @@ public class LaunchIsolationTests {
         PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, configRoot: null);
 
         Assert.That(startInfo.EnvironmentVariables[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\mine\pyRevit"));
+    }
+
+    /// <summary>
+    ///     Verifies that a launch from a shell keeps the scratch folder set there together with the setting that
+    ///     ignores the clone's config, as the developer guide recommends for trying commands (#4427).
+    /// </summary>
+    [Test]
+    [Category("Regression")]
+    public void AScratchFolderSetInAShellSurvivesALaunchThatIsNotIsolated() {
+        var startInfo = ChildOf(
+            (PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar, "1"),
+            (PyRevitLabsConsts.PyRevitPathOverrideEnvVar, @"C:\scratch\appdata"));
+
+        PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, configRoot: null);
+
+        var environment = startInfo.EnvironmentVariables;
+        Assert.That(environment[PyRevitLabsConsts.PyRevitPathOverrideEnvVar], Is.EqualTo(@"C:\scratch\appdata"));
+        Assert.That(environment[PyRevitLabsConsts.PyRevitIgnoreLocalConfigEnvVar], Is.EqualTo("1"));
     }
 
     /// <summary>

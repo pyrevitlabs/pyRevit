@@ -252,7 +252,7 @@ The command prints the process id, clone, engine and launch directory, stays in 
 - The clone is a registered name or the path of a built clone (a git worktree works); the engine is `default`, a version such as `342`, or an engine id.
 - `--language` takes a three-letter Revit language code such as `ENU`.
 - A model path after the year, such as `pyrevit launch dev default 2026 C:\Models\Tower.rvt`, is opened when Revit starts; a path that doesn't exist, or that has characters outside ASCII, is refused before anything is prepared.
-- `--isolated` gives the session its own pyRevit config folder, seeded with a copy of the config the clone would load anyway (the clone's own config, else yours); a config stored in the clone is ignored by that session. Instance records, run records and captures stay in `%APPDATA%\pyRevit\agent`, where `pyrevit agent` and `pyrevit mcp` look for sessions. [Routes servers](teams/routes.md) still register in `%APPDATA%\pyRevit`, so each session takes its own port.
+- `--isolated` gives the session its own pyRevit config folder, seeded with a copy of the config the clone would load anyway (the clone's own config, else yours); a config stored in the clone is ignored by that session. The extension assemblies that pyRevit generates are in that folder too, so sessions don't share them and every isolated start compiles them again. Extensions installed in `%APPDATA%\pyRevit\Extensions` are not loaded; extension search paths in the config are. The runtime log stays in `%APPDATA%\pyRevit\<year>`. Instance records, run records and captures stay in `%APPDATA%\pyRevit\agent`, where `pyrevit agent` and `pyrevit mcp` look for sessions. [Routes servers](teams/routes.md) still register in `%APPDATA%\pyRevit`, so each session takes its own port.
 - Sessions of the same Revit year are told apart by clone: `pyrevit agent context --revit=<clone name>`, or `revit: "<clone name>"` in the MCP tools. See [Selecting a Revit session](agents/cli.md#selecting-a-revit-session).
 - A launched session reads add-in manifests from the folder of the journal it starts with, not from the standard `Addins` folders. A manifest in the working directory is ignored, so the launcher always starts Revit with a journal. The shared `Addins\<year>\pyRevit.addin` is neither read nor written, and the session reports the clone it loaded, not the one attached.
 - Closing one session leaves the others, and the attachment, as they were.
@@ -277,7 +277,7 @@ The variables stay set in the shell until removed, as in the last line, so use a
 
 | Variable | Replaces |
 |---|---|
-| `PYREVIT_PATH_OVERRIDE` | `%APPDATA%\pyRevit`: user config, caches and logs. |
+| `PYREVIT_PATH_OVERRIDE` | `%APPDATA%\pyRevit`: user config, installed extensions, caches and logs. The runtime log of a Revit session stays in `%APPDATA%\pyRevit\<year>`. |
 | `PYREVIT_PROGRAMDATA_PATH_OVERRIDE` | `%PROGRAMDATA%\pyRevit`: the all-users config and the all-users install marker. It follows `PYREVIT_PATH_OVERRIDE` unless set, as its `ProgramData` subfolder. |
 | `PYREVIT_AGENT_DIR` | The folder for agent instance records, run records and captures. It follows `PYREVIT_PATH_OVERRIDE` unless set. |
 | `PYREVIT_ROUTES_DIR` | The folder under which [Routes servers](teams/routes.md) register, by Revit year. It follows `PYREVIT_PATH_OVERRIDE` unless set. |

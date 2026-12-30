@@ -58,7 +58,7 @@ Agent Host: enabled
 | `<clone_name_or_path>` | Name of a registered clone, or the path of a clone |
 | `default` or `<engine_version>` | The default engine, or an engine id from [Engines](../runtime/engines.md) |
 | `<model_file>` | Model file Revit opens once it has started |
-| `--isolated` | Gives the session its own pyRevit config folder, seeded with a copy of the current config |
+| `--isolated` | Gives the session its own pyRevit folder, seeded with a copy of the current config. Extensions installed in `%APPDATA%\pyRevit\Extensions` are not loaded; the extension search paths in the config are |
 | `--filelogging` | Turns file logging on in that config, so [`pyrevit agent log`](../agents/cli.md#reading-a-sessions-log) can print the session's runtime log. Needs `--isolated`. The launch is refused when the session loads the machine config instead: set `[core] filelogging = true` there and leave the option out |
 | `--language=<code>` | Revit UI language code, for example `ENU` |
 
