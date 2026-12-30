@@ -468,26 +468,17 @@ namespace pyRevitLabs.Common.Tests {
         /// When the commits of the clone conflict with those of its remote branch, the update fails before it changes
         /// the files, instead of leaving conflict markers in them (#4639).
         /// </summary>
-        [TestCase("own commit")]
-        [TestCase("rewritten remote branch")]
-        [TestCase("rewritten remote branch, kept remote-tracking branch")]
+        [TestCase(false)]
+        [TestCase(true)]
         [Category("Regression")]
-        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone(string cause) {
-            if (cause == "own commit") {
-                using (var clone = new Repository(clonePath))
-                    CommitFile(clone, "shared", "before");
-            }
-            else {
-                using (var upstream = new Repository(upstreamPath))
-                    CommitFile(upstream, "shared", "before");
+        public void ForcedUpdate_WhenTheCommitsConflict_LeavesTheFilesAlone(bool remoteBranchWasRewritten) {
+            if (remoteBranchWasRewritten) {
+                CommitToUpstream("second");
                 GitInstaller.ForcedUpdate(clonePath, null);
-                using (var upstream = new Repository(upstreamPath))
-                    upstream.Reset(ResetMode.Hard, upstream.Head.Tip.Parents.Single());
+                DropLastCommitOfUpstream();
             }
-            if (cause == "rewritten remote branch, kept remote-tracking branch")
-                using (var clone = new Repository(clonePath))
-                    clone.Network.Remotes.Update(
-                        "origin", remote => remote.FetchRefSpecs = new[] { "refs/heads/*:refs/remotes/origin/*" });
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "shared", "before");
             using (var upstream = new Repository(upstreamPath))
                 CommitFile(upstream, "shared", "after");
             var editedFile = EditTrackedFileOfTheClone();
@@ -498,6 +489,146 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
             using (var clone = new Repository(clonePath))
                 Assert.That(clone.Info.CurrentOperation, Is.EqualTo(CurrentOperation.None));
+        }
+
+        /// <summary>
+        /// A clone without commits of its own moves to the rewritten branch, whether the replaced commits conflict
+        /// with the new ones or not, and also when a check fetched the new ones before (#4639).
+        /// </summary>
+        [Test]
+        [Category("Regression")]
+        public void ForcedUpdate_WhenTheRemoteBranchWasRewritten_MovesTheClone(
+            [Values("shared", "replacement", null)] string? newFile,
+            [Values] bool checkedBefore,
+            [Values] bool keepsRemoteTrackingBranch) {
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "before");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            DropLastCommitOfUpstream();
+            if (newFile != null)
+                using (var upstream = new Repository(upstreamPath))
+                    CommitFile(upstream, newFile, "after");
+            if (keepsRemoteTrackingBranch)
+                using (var clone = new Repository(clonePath))
+                    clone.Network.Remotes.Update(
+                        "origin", remote => remote.FetchRefSpecs = new[] { "refs/heads/*:refs/remotes/origin/*" });
+            if (checkedBefore)
+                GitInstaller.CheckForUpdates(clonePath, null);
+            var editedFile = EditTrackedFileOfTheClone();
+            var ownFile = Path.Combine(clonePath, "own settings.json");
+            File.WriteAllText(ownFile, "mine");
+
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.NonFastForward));
+
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("first"));
+            Assert.That(File.ReadAllText(ownFile), Is.EqualTo("mine"));
+            Assert.That(ReadIfPresent("shared"), Is.EqualTo(newFile == "shared" ? "after" : null));
+            Assert.That(ReadIfPresent("replacement"), Is.EqualTo(newFile == "replacement" ? "after" : null));
+            using (var clone = new Repository(clonePath))
+            using (var upstream = new Repository(upstreamPath)) {
+                Assert.That(clone.Head.Tip.Sha, Is.EqualTo(upstream.Head.Tip.Sha));
+                Assert.That(clone.Head.FriendlyName, Is.EqualTo(branchName));
+                Assert.That(
+                    clone.RetrieveStatus().Where(entry => entry.State != FileStatus.NewInWorkdir), Is.Empty);
+            }
+        }
+
+        /// <summary>
+        /// Own commits stay, also when they don't conflict with the rewritten branch.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_WhenTheRemoteBranchWasRewritten_MergesIntoOwnCommits() {
+            CommitToUpstream("second");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            using (var clone = new Repository(clonePath))
+                CommitFile(clone, "own");
+            DropLastCommitOfUpstream();
+            CommitToUpstream("replacement");
+
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.NonFastForward));
+
+            Assert.That(ReadIfPresent("own"), Is.EqualTo("own"));
+            Assert.That(ReadIfPresent("replacement"), Is.EqualTo("replacement"));
+        }
+
+        /// <summary>
+        /// A file the user added is not overwritten by one of the rewritten branch, and the clone stays where it is.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_WhenAnAddedFileIsInTheWayOfTheRewrittenBranch_KeepsIt() {
+            CommitToUpstream("second");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            DropLastCommitOfUpstream();
+            CommitToUpstream("settings");
+            File.WriteAllText(Path.Combine(clonePath, "settings.txt"), "mine");
+
+            var error = Assert.Throws<PyRevitException>(() => GitInstaller.ForcedUpdate(clonePath, null));
+
+            Assert.That(error!.Message, Does.Contain("in the way"));
+            Assert.That(ReadIfPresent("settings"), Is.EqualTo("mine"));
+            Assert.That(ReadIfPresent("second"), Is.EqualTo("second"));
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo("second"));
+        }
+
+        /// <summary>
+        /// The update inside Revit keeps edits: one that the rewritten branch doesn't touch stays, and one that it
+        /// does stops the move before any file is changed (#4639).
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        [Category("Regression")]
+        public void FollowRewrittenBranch_KeepsEdits(bool editIsInTheWay) {
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "before");
+            GitInstaller.ForcedUpdate(clonePath, null);
+            DropLastCommitOfUpstream();
+            using (var upstream = new Repository(upstreamPath))
+                CommitFile(upstream, "shared", "after");
+            CommitToUpstream("third");
+            FetchIntoClone();
+            var editedFile = EditTrackedFileOfTheClone();
+            if (editIsInTheWay) {
+                File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "mine");
+
+                Assert.That(
+                    () => GitInstaller.FollowRewrittenBranch(clonePath),
+                    Throws.TypeOf<PyRevitFilesInTheWayException>().With.Message.Contains("in the way"));
+            }
+            else
+                Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.True);
+
+            Assert.That(File.ReadAllText(editedFile), Is.EqualTo("local edit"));
+            Assert.That(ReadIfPresent("shared"), Is.EqualTo(editIsInTheWay ? "mine" : "after"));
+            Assert.That(ReadIfPresent("third"), Is.EqualTo(editIsInTheWay ? null : "third"));
+        }
+
+        /// <summary>
+        /// Everything that a merge handles is left to it: nothing new, new commits, and own commits.
+        /// </summary>
+        [Test]
+        public void FollowRewrittenBranch_LeavesOtherClonesAlone([Values] bool newCommit, [Values] bool ownCommit) {
+            if (newCommit)
+                CommitToUpstream("second");
+            if (ownCommit)
+                using (var clone = new Repository(clonePath))
+                    CommitFile(clone, "own");
+            FetchIntoClone();
+
+            Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.False);
+
+            using (var clone = new Repository(clonePath))
+                Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo(ownCommit ? "own" : "first"));
+        }
+
+        private void DropLastCommitOfUpstream() {
+            using (var upstream = new Repository(upstreamPath))
+                upstream.Reset(ResetMode.Hard, upstream.Head.Tip.Parents.Single());
+        }
+
+        private string? ReadIfPresent(string name) {
+            var file = Path.Combine(clonePath, name + ".txt");
+            return File.Exists(file) ? File.ReadAllText(file) : null;
         }
 
         /// <summary>

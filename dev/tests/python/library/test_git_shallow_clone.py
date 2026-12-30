@@ -56,6 +56,9 @@ class ShallowCloneTests(unittest.TestCase):
     def setUp(self):
         """Load both modules and connect them."""
         self.libgit = mock.MagicMock()
+        self.labs = mock.MagicMock()
+        self.labs.Common.PyRevitFilesInTheWayException = FileExistsError
+        self.labs.Common.GitInstaller.FollowRewrittenBranch.return_value = False
         self.git = _load(
             PYREVIT_ROOT / "coreutils" / "git.py",
             (
@@ -69,6 +72,7 @@ class ShallowCloneTests(unittest.TestCase):
             {
                 "PyRevitException": PyRevitException,
                 "RepoInfo": lambda repo: types.SimpleNamespace(directory=CLONE),
+                "labs": self.labs,
                 "libgit": self.libgit,
                 "mlogger": logging.getLogger("git"),
                 "op": os.path,
@@ -108,7 +112,7 @@ class ShallowCloneTests(unittest.TestCase):
         with self.assertRaises(PyRevitException):
             self.updater.update_repo(_repo_info(shallow=True))
 
-        self.libgit.Commands.Pull.assert_not_called()
+        self.libgit.Commands.Fetch.assert_not_called()
         self.assert_one_helpful_warning()
 
     @pytest.mark.regression
@@ -124,8 +128,7 @@ class ShallowCloneTests(unittest.TestCase):
         self.updater.update_repo(_repo_info(shallow=False))
         self.assertTrue(self.updater.get_updates(_repo_info(shallow=False)))
 
-        self.libgit.Commands.Pull.assert_called_once()
-        self.assertEqual(2, self.libgit.Commands.Fetch.call_count)
+        self.assertEqual(3, self.libgit.Commands.Fetch.call_count)
         self.logger.warning.assert_not_called()
 
     def test_a_shallow_clone_of_a_tag_gives_no_warning(self):

@@ -42,17 +42,30 @@ def _load(path, names, namespace):
 
 @pytest.mark.regression
 class GitPullTests(unittest.TestCase):
-    """LibGit2Sharp reports a conflict in the result of the pull, not as an error."""
+    """LibGit2Sharp reports a conflict in the result of the merge, not as an error."""
 
-    def pull(self, status=None, error=None):
-        """Pull once with a stand-in for LibGit2Sharp that ends the merge like this."""
+    def pull(self, status=None, error=None, moves=False):
+        """Pull once with a stand-in for LibGit2Sharp that ends the merge like this.
+
+        Args:
+            status (str): result of the merge
+            error (Exception): raised by the merge
+            moves (bool or Exception): what following a rewritten branch returns or
+                raises
+        """
         self.libgit = mock.MagicMock()
         self.libgit.MergeOptions.return_value = types.SimpleNamespace(
             FailOnConflict=False
         )
-        self.libgit.Commands.Pull.side_effect = error
-        self.libgit.Commands.Pull.return_value.Status = getattr(
+        self.repo = repo = mock.MagicMock()
+        repo.MergeFetchedRefs.side_effect = error
+        repo.MergeFetchedRefs.return_value.Status = getattr(
             self.libgit.MergeStatus, status or "FastForward"
+        )
+        in_the_way = type("PyRevitFilesInTheWayException", (Exception,), {})
+        follow = mock.MagicMock(
+            side_effect=in_the_way("in the way") if moves == "in the way" else None,
+            return_value=moves,
         )
         self.git = _load(
             PYREVIT_ROOT / "coreutils" / "git.py",
@@ -65,6 +78,16 @@ class GitPullTests(unittest.TestCase):
             {
                 "PyRevitException": PyRevitException,
                 "RepoInfo": lambda repo: types.SimpleNamespace(repo=repo),
+                "get_exception_message": str,
+                "get_repo": lambda directory: "reopened " + directory,
+                "labs": types.SimpleNamespace(
+                    Common=types.SimpleNamespace(
+                        GitInstaller=types.SimpleNamespace(
+                            FollowRewrittenBranch=follow
+                        ),
+                        PyRevitFilesInTheWayException=in_the_way,
+                    )
+                ),
                 "libgit": self.libgit,
                 "mlogger": logging.getLogger("git"),
                 "safe_strtype": str,
@@ -72,11 +95,14 @@ class GitPullTests(unittest.TestCase):
                 "_process_git_error": mock.MagicMock(side_effect=PyRevitException),
             },
         )
-        repo = mock.MagicMock()
         repo.Head.Tip.Message = "tip"
         repo.Info.IsShallow = False
         repo_info = types.SimpleNamespace(
-            repo=repo, name="Tool.extension", directory="", username=None, password=None
+            repo=repo,
+            name="Tool.extension",
+            directory="Tool.extension",
+            username=None,
+            password=None,
         )
         return repo, self.git.git_pull(repo_info)
 
@@ -100,8 +126,25 @@ class GitPullTests(unittest.TestCase):
         """LibGit2Sharp writes conflict markers unless it is told to stop."""
         self.pull()
 
-        options = self.libgit.Commands.Pull.call_args.args[2]
-        self.assertIs(True, options.MergeOptions.FailOnConflict)
+        options = self.repo.MergeFetchedRefs.call_args.args[1]
+        self.assertIs(True, options.FailOnConflict)
+
+    def test_a_clone_that_moved_to_the_rewritten_branch_is_not_merged(self):
+        """The repo is opened again, because its head was moved from outside."""
+        _, updated = self.pull(moves=True)
+
+        self.assertEqual("reopened Tool.extension", updated)
+        self.assertEqual(1, self.libgit.Commands.Fetch.call_count)
+        self.assertEqual(0, self.repo.MergeFetchedRefs.call_count)
+
+    def test_a_file_in_the_way_of_the_rewritten_branch_is_a_conflict(self):
+        """Only the user can move the file, so it is reported like a conflict."""
+        with self.assertRaises(PyRevitException) as raised:
+            self.pull(moves="in the way")
+
+        self.assertIsInstance(raised.exception, self.git.PyRevitGitConflictError)
+        self.assertEqual("in the way", raised.exception.msg)
+        self.assertEqual(0, self.repo.MergeFetchedRefs.call_count)
 
     def test_another_error_is_reported_as_before(self):
         """A file that is in use, for example, is not a conflict."""

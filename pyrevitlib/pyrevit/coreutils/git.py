@@ -8,6 +8,7 @@ import os.path as op
 from collections import OrderedDict
 
 from pyrevit import HOST_APP, PyRevitException
+from pyrevit import labs
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils import get_exception_message
 from pyrevit import framework
@@ -46,7 +47,11 @@ class PyRevitGitAuthenticationError(PyRevitException):
 
 
 class PyRevitGitConflictError(PyRevitException):
-    """The commits of a repo and of its remote branch conflict."""
+    """An update would overwrite something of the user's, so it changed no file.
+
+    Either the commits of a repo and of its remote branch conflict, or an edited or
+    added file is in the way of a rewritten branch.
+    """
 
     pass
 
@@ -261,10 +266,12 @@ def _raise_if_shallow(repo_info):
 def git_pull(repo_info):
     """Pull the current head of given repo.
 
+    A repo without commits of its own is not merged with a remote branch that was
+    rewritten, as by a force push, but moved to it.
+
     Important:
-        A merge that conflicts changes no file, so conflict markers never get
-        into them. Commits can also conflict without any of the user's own,
-        after the remote branch was rewritten.
+        An update that conflicts changes no file, so conflict markers never get
+        into them, and edits and added files are kept.
 
     Args:
         repo_info (RepoInfo): target repo object
@@ -273,15 +280,24 @@ def git_pull(repo_info):
         (RepoInfo): repo object with updated head
 
     Raises:
-        PyRevitGitConflictError: the commits conflict, so nothing was merged
+        PyRevitGitConflictError: the commits conflict, or an edited or added file
+            is in the way of the rewritten branch, so nothing was changed
         PyRevitGitShallowCloneError: the repo is a shallow clone, so nothing was
             fetched
     """
     _raise_if_shallow(repo_info)
     repo = repo_info.repo
     try:
-        merge_result = libgit.Commands.Pull(
-            repo, _make_pull_signature(), _make_pull_options(repo_info)
+        pull_options = _make_pull_options(repo_info)
+        libgit.Commands.Fetch(
+            repo, repo.Head.RemoteName, [], pull_options.FetchOptions, None
+        )
+        if labs.Common.GitInstaller.FollowRewrittenBranch(repo_info.directory):
+            mlogger.debug("Moved to the rewritten branch: %s", repo_info.directory)
+            return get_repo(repo_info.directory)
+
+        merge_result = repo.MergeFetchedRefs(
+            _make_pull_signature(), pull_options.MergeOptions
         )
         if merge_result.Status == libgit.MergeStatus.Conflicts:
             raise PyRevitGitConflictError(
@@ -299,6 +315,9 @@ def git_pull(repo_info):
 
     except PyRevitGitConflictError:
         raise
+
+    except labs.Common.PyRevitFilesInTheWayException as files_err:
+        raise PyRevitGitConflictError(get_exception_message(files_err))
 
     except Exception as pull_err:
         mlogger.debug("Failed git pull: %s | %s", repo_info.directory, pull_err)

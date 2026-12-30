@@ -250,9 +250,9 @@ namespace pyRevitLabs.Common {
         /// <remarks>
         /// Important: the fetch comes before anything is discarded, so the edits are kept when it fails or the
         /// remote no longer has the branch. Commits that conflict are not merged, so conflict markers never get into
-        /// the files. That can also happen without commits of the user's own, after the branch was rewritten. The
-        /// edits are kept then too, unless one of them is to a .gitattributes file and hides the conflict from the
-        /// check before the merge.
+        /// the files. The edits are kept then too, unless one of them is to a .gitattributes file and hides the
+        /// conflict from the check before the merge. A clone without commits of its own is not merged with a
+        /// rewritten branch but moved to it, see <see cref="FollowRewrittenBranch"/>.
         /// </remarks>
         /// <returns><see cref="UpdateStatus.Conflicts"/> when the commits conflict, so nothing was merged.</returns>
         /// <exception cref="PyRevitException">
@@ -278,7 +278,8 @@ namespace pyRevitLabs.Common {
 
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
-                    if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
+                    var isReplaced = IsReplacedBy(repo, upstreamTip);
+                    if (!isReplaced && !repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
                         return UpdateStatus.Conflicts;
 
                     // before updating, let's first
@@ -287,6 +288,11 @@ namespace pyRevitLabs.Common {
                     var checkoutOptions = new CheckoutOptions();
                     checkoutOptions.CheckoutModifiers = CheckoutModifiers.Force;
                     Commands.Checkout(repo, repo.Head, checkoutOptions);
+
+                    if (isReplaced) {
+                        MoveBranchTo(repo, upstreamTip, repoPath);
+                        return UpdateStatus.NonFastForward;
+                    }
 
                     var res = repo.Merge(upstreamTip,
                                          new Signature("GitInstaller",
@@ -315,6 +321,78 @@ namespace pyRevitLabs.Common {
             catch (Exception ex) {
                 throw new PyRevitException(ex.Message, ex);
             }
+        }
+
+        /// <summary>
+        /// Moves the checked-out branch to its remote branch, as the last fetch found it, when that one was rewritten,
+        /// as by a force push, and the clone has no commits of its own.
+        /// </summary>
+        /// <remarks>
+        /// Merging a rewritten branch conflicts with the commits it replaced, or brings them back.
+        /// <para>
+        /// Important: edits and added files are kept. When the rewritten branch has another version of one of them,
+        /// nothing is changed.
+        /// </para>
+        /// </remarks>
+        /// <returns>False when there is nothing to move, so that a merge is the way to update.</returns>
+        /// <exception cref="PyRevitFilesInTheWayException">An edited or added file would be overwritten.</exception>
+        /// <exception cref="PyRevitException">The move failed for another reason.</exception>
+        public static bool FollowRewrittenBranch(string repoPath) {
+            try {
+                using (var repo = new Repository(repoPath)) {
+                    if (!TryGetUpstreamRemote(repo, out _))
+                        return false;
+                    var upstreamTip = FindFetchedUpstream(repo);
+                    if (upstreamTip is null || !IsReplacedBy(repo, upstreamTip))
+                        return false;
+                    MoveBranchTo(repo, upstreamTip, repoPath);
+                    return true;
+                }
+            }
+            catch (PyRevitException) {
+                throw;
+            }
+            catch (Exception ex) {
+                throw new PyRevitException(ex.Message, ex);
+            }
+        }
+
+        /// <summary>
+        /// Tells whether HEAD has commits that <paramref name="upstreamTip"/> lacks, all of which the remote branch
+        /// had before.
+        /// </summary>
+        /// <remarks>
+        /// The former tips of the remote branch are in the reflog of the remote-tracking branch. Without that log the
+        /// commits count as the user's own.
+        /// </remarks>
+        private static bool IsReplacedBy(Repository repo, Commit upstreamTip) {
+            bool HasAllOfHead(Commit tip) =>
+                repo.ObjectDatabase.CalculateHistoryDivergence(repo.Head.Tip, tip).AheadBy == 0;
+
+            var tracked = repo.Head.TrackedBranch;
+            if (tracked?.Tip is null || repo.Head.Tip is null || HasAllOfHead(upstreamTip))
+                return false;
+            return repo.Refs.Log(tracked.CanonicalName)
+                .SelectMany(entry => new[] { entry.To, entry.From })
+                .Concat(new[] { tracked.Tip.Id })
+                .Distinct()
+                .Select(id => repo.Lookup<Commit>(id))
+                .Any(formerTip => formerTip != null && HasAllOfHead(formerTip));
+        }
+
+        /// <summary>
+        /// Checks out a commit and moves the current branch to it. The checkout comes first and changes nothing when a
+        /// file is in the way.
+        /// </summary>
+        private static void MoveBranchTo(Repository repo, Commit commit, string repoPath) {
+            logger.Debug("Moving \"{0}\" from {1} to the rewritten branch at {2}", repoPath, repo.Head.Tip.Sha, commit.Sha);
+            try {
+                repo.Checkout(commit.Tree, null, new CheckoutOptions());
+            }
+            catch (CheckoutConflictException ex) {
+                throw new PyRevitFilesInTheWayException(repoPath, ex);
+            }
+            repo.Reset(ResetMode.Soft, commit);
         }
 
         /// <summary>
