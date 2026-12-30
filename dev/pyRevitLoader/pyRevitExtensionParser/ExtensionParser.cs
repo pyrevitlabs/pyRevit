@@ -986,7 +986,6 @@ namespace pyRevitExtensionParser
 
             roots.Add(defaultPath);
 
-            // Add third-party extensions default directory (%APPDATA%\pyRevit\Extensions)
             var thirdPartyExtensionsPath = Path.GetFullPath(
                 Path.Combine(PyRevitLabsConsts.PyRevitPath, "Extensions"));
 
