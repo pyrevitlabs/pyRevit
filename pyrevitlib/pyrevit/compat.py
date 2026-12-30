@@ -179,6 +179,14 @@ def urlopen(url):
     return urllib2.urlopen(url)
 
 
+def import_request_module():
+    """Import what make_request needs; IronPython threads can't share its first import."""
+    if PY3:
+        from urllib import request
+    else:
+        urllib2.Request
+
+
 def make_request(url, headers, data, timeout=None):
     """Urlopen wrapper to create and send a request.
 

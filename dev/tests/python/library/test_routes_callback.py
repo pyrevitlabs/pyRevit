@@ -11,6 +11,7 @@ import threading
 import types
 import unittest
 from unittest import mock
+import urllib.request
 
 import pytest
 
@@ -137,6 +138,27 @@ class CallbackDeliveryTests(unittest.TestCase):
         self.assertFalse(delivered.is_set())
         release.set()
         self.assertTrue(delivered.wait(5))
+
+    def test_request_module_is_imported_before_the_callback_thread(self):
+        """Callback threads never run the first import of the request module."""
+        dispatcher = self.handler.RequestHandler()
+        dispatcher.prepare_handler_kwargs = lambda *args, **kwargs: {}
+        request = types.SimpleNamespace(callback_url=self.url)
+        dispatcher.enqueue(self.handler.RequestWorkItem(request, lambda: "result"))
+        imported = []
+
+        def thread(target):
+            return types.SimpleNamespace(
+                start=lambda: imported.append("urllib.request" in sys.modules)
+            )
+
+        self.addCleanup(setattr, urllib, "request", urllib.request)
+        with mock.patch.dict(sys.modules), mock.patch.object(
+            self.handler.threading, "Thread", thread
+        ):
+            del sys.modules["urllib.request"], urllib.request
+            dispatcher.Execute(None)
+        self.assertEqual([True], imported)
 
     def test_callback_keeps_the_result_of_its_own_request(self):
         """A handler that reuses its result does not change an earlier callback."""

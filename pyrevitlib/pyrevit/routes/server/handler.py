@@ -13,6 +13,7 @@ from pyrevit.api import UI
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.coreutils import moduleutils as modutils
 from pyrevit.compat import make_request
+from pyrevit.compat import import_request_module
 
 from pyrevit.routes.server import exceptions as excp
 from pyrevit.routes.server import base
@@ -237,12 +238,16 @@ class RequestHandler(UI.IExternalEventHandler):
         self._dispose_external_event(external_event)
 
     def _notify_callbacks(self, items):
-        """Notify callbacks on their own thread; a slow receiver must not hold Revit."""
+        """Notify callbacks on their own thread; a slow receiver must not hold Revit.
+
+        Responses are serialized before the thread starts, as handlers may reuse
+        the result they returned.
+        """
         callbacks = []
         for item in items:
             if item.request.callback_url:
                 try:
-                    # serialize here; handlers may reuse the result they returned
+                    import_request_module()
                     callbacks.append(
                         (item.request.callback_url, self.parse_response(item.response))
                     )
