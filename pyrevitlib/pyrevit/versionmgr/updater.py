@@ -176,7 +176,8 @@ def update_repo(repo_info):
             fetched; also logged as a warning
         PyRevitCredentialUnavailable: a stored token can't be read; also logged
             as a warning
-        PyRevitGitAuthenticationError: the server refused the login
+        PyRevitGitAuthenticationError: the server refused the login; also logged
+            as a warning
     """
     repo = repo_info.repo
     logger.debug("Updating repo: %s", repo_info.directory)
@@ -204,10 +205,10 @@ def update_repo(repo_info):
         raise
 
     except libgit.PyRevitGitAuthenticationError as auth_err:
-        logger.debug(
+        logger.warning(
             "Can not login to git repository to get updates: %s | %s",
-            repo_info,
-            auth_err,
+            repo_info.directory,
+            auth_err.msg,
         )
         raise auth_err
 
@@ -362,6 +363,13 @@ def _add_advice(advice, repo_info, update_err):
     """
     if isinstance(update_err, credentials.PyRevitCredentialUnavailable):
         advice.append("{}: {}".format(repo_info.name, update_err))
+    elif isinstance(update_err, libgit.PyRevitGitAuthenticationError):
+        advice.append(
+            "{}: the login failed ({}). If it needs an access token, enter a "
+            "new one in the extension manager.".format(
+                repo_info.name, update_err.msg.rstrip(".")
+            )
+        )
     elif isinstance(
         update_err,
         (libgit.PyRevitGitConflictError, libgit.PyRevitGitShallowCloneError),

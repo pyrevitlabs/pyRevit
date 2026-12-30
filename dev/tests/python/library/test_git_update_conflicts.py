@@ -111,13 +111,20 @@ class GitPullTests(unittest.TestCase):
         self.assertNotIsInstance(raised.exception, self.git.PyRevitGitConflictError)
 
 
+class AuthenticationError(PyRevitException):
+    """Stand-in for a login that the server refused."""
+
+
+class ConflictError(PyRevitException):
+    """Stand-in for a conflict."""
+
+
 @pytest.mark.regression
 class UpdateRepoTests(unittest.TestCase):
-    """Only the user can resolve a conflict, so it is not just a debug message."""
+    """What only the user can fix is not just a debug message."""
 
-    def test_a_conflict_is_a_warning(self):
-        """The caller logs every other failure as information only."""
-        conflict = type("PyRevitGitConflictError", (PyRevitException,), {})
+    def update(self, error):
+        """Update a repository whose pull fails, and return the warning."""
         logger = mock.MagicMock()
         updater = _load(
             PYREVIT_ROOT / "versionmgr" / "updater.py",
@@ -127,9 +134,9 @@ class UpdateRepoTests(unittest.TestCase):
                     PyRevitCredentialUnavailable=OSError
                 ),
                 "libgit": types.SimpleNamespace(
-                    git_pull=mock.MagicMock(side_effect=conflict("not updated")),
-                    PyRevitGitAuthenticationError=PermissionError,
-                    PyRevitGitConflictError=conflict,
+                    git_pull=mock.MagicMock(side_effect=error("not updated")),
+                    PyRevitGitAuthenticationError=AuthenticationError,
+                    PyRevitGitConflictError=ConflictError,
                 ),
                 "logger": logger,
                 "safe_strtype": str,
@@ -138,10 +145,23 @@ class UpdateRepoTests(unittest.TestCase):
             },
         )
 
-        with self.assertRaises(conflict):
-            updater.update_repo(mock.MagicMock())
+        with self.assertRaises(error):
+            updater.update_repo(mock.MagicMock(directory="Tool"))
 
-        logger.warning.assert_called_once_with("%s", "not updated")
+        logger.warning.assert_called_once()
+        text, *values = logger.warning.call_args.args
+        return text % tuple(values)
+
+    def test_a_conflict_is_a_warning(self):
+        """The caller logs every other failure as information only."""
+        self.assertEqual("not updated", self.update(ConflictError))
+
+    def test_a_refused_login_is_a_warning(self):
+        """An expired token stays refused until the user replaces it."""
+        self.assertEqual(
+            "Can not login to git repository to get updates: Tool | not updated",
+            self.update(AuthenticationError),
+        )
 
 
 if __name__ == "__main__":
