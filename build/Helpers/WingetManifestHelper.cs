@@ -32,8 +32,6 @@ public static class WingetManifestHelper
 
     public const string ElevationProhibitedLine = "ElevationRequirement: elevationProhibited";
 
-    private const string YamlListItemPrefix = "- ";
-
     private static readonly Regex YamlComment = new(@"(^|\s)#.*$", RegexOptions.CultureInvariant);
 
     /// <summary>
@@ -85,7 +83,7 @@ public static class WingetManifestHelper
         var entries = new List<Dictionary<string, string>>();
         var inInstallersSection = false;
         var entryIndent = 0;
-        var fieldIndent = 0;
+        int? fieldIndent = null;
 
         foreach (var rawLine in installerYaml.Split('\n'))
         {
@@ -97,7 +95,7 @@ public static class WingetManifestHelper
             }
 
             var indent = line.Length - text.Length;
-            var startsListItem = text.StartsWith(YamlListItemPrefix, StringComparison.Ordinal);
+            var startsListItem = text == "-" || text.StartsWith("- ", StringComparison.Ordinal);
 
             if (indent == 0 && !startsListItem)
             {
@@ -113,15 +111,21 @@ public static class WingetManifestHelper
 
             if (startsListItem && (entries.Count == 0 || indent == entryIndent))
             {
-                var firstField = text[YamlListItemPrefix.Length..].TrimStart();
+                var firstField = text[1..].TrimStart();
                 entryIndent = indent;
-                fieldIndent = line.Length - firstField.Length;
+                fieldIndent = firstField.Length == 0 ? null : line.Length - firstField.Length;
                 entries.Add(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
                 AddYamlScalar(entries[^1], firstField);
                 continue;
             }
 
-            if (!startsListItem && entries.Count > 0 && indent == fieldIndent)
+            if (startsListItem || entries.Count == 0)
+            {
+                continue;
+            }
+
+            fieldIndent ??= indent;
+            if (indent == fieldIndent)
             {
                 AddYamlScalar(entries[^1], text);
             }
