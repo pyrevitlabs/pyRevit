@@ -1,100 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Low-level drawing primitives for legend views.
+"""Measuring, fitting and clearing of the elements drawn in legend views.
 
-Every helper measures what Revit actually rendered instead of assuming a
-font size, so layouts stay aligned whatever TextNoteType a project uses.
+Text notes and swatches come from ``pyrevit.revit.db.create``. Every helper
+measures what Revit actually rendered instead of assuming a font size, so
+layouts stay aligned whatever TextNoteType a project uses.
 ``legend.table`` composes these into whole legend tables.
 """
 
 from pyrevit import DB
 from pyrevit.framework import List
-
-
-def create_text_note(
-    doc,
-    view,
-    x,
-    y,
-    text,
-    text_type_id,
-    horizontal_align=DB.HorizontalTextAlignment.Left,
-):
-    """Create a single-line, left-aligned TextNote at (x, y) in the view.
-
-    TextNote.Create's `position` argument is documented to land at the
-    *top-left corner of the note's bounding box only for left-aligned
-    text* -- that's the default, but it's a property of the note, not a
-    guarantee of the API call. A project/template could change what
-    "new text note" defaults to, which would silently break every (x, y)
-    we ever pass in. So the alignment is pinned explicitly here instead
-    of trusted implicitly, keeping the "position == top-left" contract
-    true regardless of project/template.
-
-    Args:
-        doc: Document
-        view: destination View (must accept detail-level annotations,
-            e.g. a Legend view)
-        x: X coordinate in feet
-        y: Y coordinate in feet (top of the note, given left alignment)
-        text: string content (empty string if falsy)
-        text_type_id: ElementId of the TextNoteType to use
-        horizontal_align: DB.HorizontalTextAlignment to enforce (default
-            Left, which is what every position calculation here assumes)
-
-    Returns:
-        TextNote: the created element
-    """
-    origin = DB.XYZ(x, y, 0.0)
-    note = DB.TextNote.Create(doc, view.Id, origin, text or "", text_type_id)
-    doc.Regenerate()  # needs to be called before TextNote can be queried for data
-    if note.HorizontalAlignment != horizontal_align:
-        note.HorizontalAlignment = horizontal_align
-    return note
-
-
-def create_swatch_region(doc, view, x, y, width, height, region_type_id=None):
-    """Create a small rectangular FilledRegion used as a color swatch.
-
-    Without ``region_type_id`` the first FilledRegionType in the document
-    is used purely as a boundary/host element -- callers are expected to
-    override its appearance per-instance via View.SetElementOverrides.
-    Pass a type explicitly when the overrides may leave the type's own
-    pattern visible (e.g. line-color-only overrides).
-
-    Args:
-        doc: Document
-        view: destination View
-        x: bottom-left X coordinate in feet
-        y: bottom-left Y coordinate in feet
-        width: swatch width in feet (> 0)
-        height: swatch height in feet (> 0)
-        region_type_id: ElementId of the FilledRegionType to use, or None
-            for the first one in the document
-
-    Returns:
-        FilledRegion: the created element
-
-    Raises:
-        ValueError: if no FilledRegionType exists in the project
-    """
-    frt_id = region_type_id or (
-        DB.FilteredElementCollector(doc).OfClass(DB.FilledRegionType).FirstElementId()
-    )
-    if frt_id is None or frt_id == DB.ElementId.InvalidElementId:
-        raise ValueError("No FilledRegionType found in the project.")
-
-    p1 = DB.XYZ(x, y, 0.0)
-    p2 = DB.XYZ(x + width, y, 0.0)
-    p3 = DB.XYZ(x + width, y + height, 0.0)
-    p4 = DB.XYZ(x, y + height, 0.0)
-
-    loop = DB.CurveLoop()
-    loop.Append(DB.Line.CreateBound(p1, p2))
-    loop.Append(DB.Line.CreateBound(p2, p3))
-    loop.Append(DB.Line.CreateBound(p3, p4))
-    loop.Append(DB.Line.CreateBound(p4, p1))
-
-    return DB.FilledRegion.Create(doc, frt_id, view.Id, List[DB.CurveLoop]([loop]))
+from pyrevit.revit.db import create
 
 
 def text_note_vertical_extent(note, view):
@@ -276,7 +191,7 @@ def create_legend_row(
             text/swatch height (pass the user's configured row height
             here so short text/small fonts don't collapse row spacing)
         region_type_id: FilledRegionType for the swatch, see
-            create_swatch_region
+            create.create_swatch_region
 
     Returns:
         tuple: (notes, swatch_or_None, row_height) -- row_height is how
@@ -284,7 +199,8 @@ def create_legend_row(
             down from this one
     """
     notes = [
-        create_text_note(doc, view, x, y_top, text, text_type_id) for x, text in columns
+        create.create_text_note(view, x, y_top, text, text_type_id, doc=doc)
+        for x, text in columns
     ]
 
     extent = text_note_vertical_extent(notes[0], view)
@@ -302,14 +218,14 @@ def create_legend_row(
     if swatch_col_width is not None:
         swatch_h = swatch_height if swatch_height is not None else row_height
         center_y = (top_y + bottom_y) / 2.0
-        swatch = create_swatch_region(
-            doc,
+        swatch = create.create_swatch_region(
             view,
             0.0,
             center_y - swatch_h / 2.0,
             swatch_col_width,
             swatch_h,
             region_type_id=region_type_id,
+            doc=doc,
         )
         row_height = max(row_height, swatch_h)
 
