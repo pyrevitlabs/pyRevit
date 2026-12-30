@@ -67,6 +67,8 @@ class KeynoteAdcLockTests(unittest.TestCase):
         """Create a window that already holds one connected project's lock."""
         self.namespace = _load_window_class()
         self.adc = self.namespace["adc"]
+        self.adc.ADC_LOCKED_BY_OTHER = "FileLockedByAnotherUser"
+        self.logger = self.namespace["logger"]
         window_class = self.namespace["KeynoteManagerWindow"]
         self.window = window_class.__new__(window_class)
         self.window._files = {"open.txt": {"conn": Mock(), "ext": "cloud://open"}}
@@ -92,6 +94,7 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self.adc.unlock_file.side_effect = RuntimeError("offline")
         self._bind_failing_project()
         self.assertIn("cloud://broken", self.window._adc_locks)
+        self.logger.warning.assert_called_once()
         self.adc.unlock_file.side_effect = None
         self.window._release_adc_locks()
         self.assertEqual({}, self.window._adc_locks)
@@ -140,6 +143,24 @@ class KeynoteAdcLockTests(unittest.TestCase):
         self.adc.sync_file.side_effect = RuntimeError("offline")
         self.window._resolve_adc_keynote("cloud://new")
         self.adc.lock_file.assert_called_once_with("cloud://new")
+
+    def _lock_refused_with(self, result):
+        refusal = RuntimeError(result)
+        refusal.result = result
+        self.adc.is_locked.return_value = (False, None)
+        self.adc.lock_file.side_effect = refusal
+
+    def test_refused_lock_opens_the_file_with_a_warning(self):
+        """The user learns that nothing protects the file."""
+        self._lock_refused_with("BlockedByPendingAction")
+        self.window._resolve_adc_keynote("cloud://new")
+        self.logger.warning.assert_called_once()
+
+    def test_lock_refused_for_another_user_stops_the_open(self):
+        """The reply counts even when the status does not show the lock yet."""
+        self._lock_refused_with("FileLockedByAnotherUser")
+        with self.assertRaisesRegex(_KeynoteSetupError, "locked by"):
+            self.window._resolve_adc_keynote("cloud://new")
 
 
 if __name__ == "__main__":

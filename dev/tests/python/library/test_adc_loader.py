@@ -40,6 +40,10 @@ class _Registry:
         pass
 
 
+def _lock_reply(result):
+    return SimpleNamespace(Result=result, Message="")
+
+
 def _module(name, **attributes):
     module = ModuleType(name)
     module.__dict__.update(attributes)
@@ -211,9 +215,39 @@ class AdcCustomWorkspaceTests(unittest.TestCase):
         expected = self._keynote_file()
         workspace = str(Path(self.temp.name, "gone"))
         adc, service = self._load_with_legacy_drive(workspace)
+        service.LockFile.return_value = _lock_reply("Success")
         adc["lock_file"]("Autodesk Docs://Org/Project/keynotes.txt")
         service.GetItemsByWorkspacePaths.assert_called_once_with([expected])
         service.LockFile.assert_called_once()
+
+    def test_refused_lock_and_unlock_raise(self):
+        """Desktop Connector reports a refusal in its reply, not by raising."""
+        self._keynote_file()
+        adc, service = self._load_with_legacy_drive(self.temp.name)
+        path = "Autodesk Docs://Org/Project/keynotes.txt"
+        for result in (
+            "FileLockedByAnotherUser",
+            "LockRequired",
+            "Failure",
+            "BlockedByPendingAction",
+        ):
+            service.LockFile.return_value = _lock_reply(result)
+            service.UnlockFile.return_value = _lock_reply(result)
+            for operation in ("lock_file", "unlock_file"):
+                with self.assertRaises(adc["AdcLockRefusedError"]) as caught:
+                    adc[operation](path)
+                self.assertEqual(result, caught.exception.result)
+
+    def test_accepted_lock_and_unlock_do_not_raise(self):
+        """A drive without locking support has nothing to refuse."""
+        self._keynote_file()
+        adc, service = self._load_with_legacy_drive(self.temp.name)
+        path = "Autodesk Docs://Org/Project/keynotes.txt"
+        for result in ("Success", "LockNotSupported"):
+            service.LockFile.return_value = _lock_reply(result)
+            service.UnlockFile.return_value = _lock_reply(result)
+            adc["lock_file"](path)
+            adc["unlock_file"](path)
 
     def test_without_a_setting_nothing_is_found(self):
         """An unregistered folder is not searched."""

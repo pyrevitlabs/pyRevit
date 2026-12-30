@@ -2894,12 +2894,19 @@ class KeynoteManagerWindow(forms.WPFWindow):
             except Exception as ex:
                 logger.debug("could not sync {} | {}".format(kfile_ext, ex))
 
+            lock_failure = None
             try:
                 adc.lock_file(kfile_ext)
             except Exception as ex:
-                logger.debug("could not lock {} | {}".format(kfile_ext, ex))
+                lock_failure = ex
 
             self._check_adc_lock(kfile_ext)
+            if lock_failure:
+                if getattr(lock_failure, "result", None) == adc.ADC_LOCKED_BY_OTHER:
+                    raise KeynoteSetupError(adc_lock_message(None))
+                logger.warning(
+                    "{} is open without a lock | {}".format(kfile_ext, lock_failure)
+                )
 
             return local_kfile
 
@@ -2924,7 +2931,8 @@ class KeynoteManagerWindow(forms.WPFWindow):
     def _release_adc_locks(self, keep=()):
         """Unlock every recorded ADC file whose local file is not in `keep`.
 
-        A failed unlock stays recorded so that a later release retries it.
+        A failed or refused unlock stays recorded so that a later release
+        retries it.
         """
         kept = [op.normcase(op.normpath(x)) for x in keep]
         for kfile_ext, local_kfile in list(self._adc_locks.items()):
@@ -2934,7 +2942,7 @@ class KeynoteManagerWindow(forms.WPFWindow):
                 adc.unlock_file(kfile_ext)
                 del self._adc_locks[kfile_ext]
             except Exception as ex:
-                logger.debug("could not unlock {} | {}".format(kfile_ext, ex))
+                logger.warning("{} may still be locked | {}".format(kfile_ext, ex))
 
     def _release_unused_adc_locks(self):
         """Unlock ADC files that no connected keynote file is using.

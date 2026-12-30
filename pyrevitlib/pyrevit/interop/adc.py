@@ -23,11 +23,30 @@ from pyrevit import HOST_APP
 
 mlogger = get_logger(__name__)
 
+
 ADC_NAME = "Autodesk Desktop Connector"
 ADC_SHORTNAME = "ADC"
 ADC_DRIVE_SCHEMA = "{drive_name}://"
 ADC_SETTINGS_KEY = r"SOFTWARE\Autodesk\Desktop Connector Advanced Settings"
 ADC_WORKSPACE_VALUE = "WorkspaceLocation"
+ADC_ACCEPTED_LOCK_RESULTS = ("Success", "LockNotSupported")
+ADC_LOCKED_BY_OTHER = "FileLockedByAnotherUser"
+
+
+class AdcLockRefusedError(PyRevitException):
+    """Desktop Connector refused a lock or unlock request.
+
+    Attributes:
+        result (str): name of the refusing LockResult member.
+    """
+
+    def __init__(self, result, message=None):
+        super(AdcLockRefusedError, self).__init__(result, message)
+        self.result = result
+
+    def __str__(self):
+        return " | ".join(x for x in self.args if x)
+
 
 # =====================================================================
 # API SURFACE DETECTION
@@ -378,6 +397,14 @@ def _get_item_property_id_value(adc, drive, item, prop_id):
                 return res.Values[0]
 
 
+def _require_accepted(response):
+    result = getattr(response, "Result", None)
+    if result is None:
+        return
+    if str(result) not in ADC_ACCEPTED_LOCK_RESULTS:
+        raise AdcLockRefusedError(str(result), response.Message)
+
+
 # =====================================================================
 # INTERNAL HELPERS - PUBLIC API (DesktopConnectorApiClient, v2027+)
 # =====================================================================
@@ -662,12 +689,16 @@ def get_local_path(path):
 
 
 def lock_file(path):
-    """Lock given file. No-op if only Public API available."""
+    """Lock given file. No-op if only Public API available.
+
+    Raises:
+        AdcLockRefusedError: Desktop Connector did not lock the file.
+    """
     if not API:
         return
     adc = _get_adc()
     item = _get_item(adc, path)
-    adc.LockFile(item.Id)
+    _require_accepted(adc.LockFile(item.Id))
 
 
 def is_locked(path):
@@ -681,12 +712,16 @@ def is_locked(path):
 
 
 def unlock_file(path):
-    """Unlock given file. No-op if only Public API available."""
+    """Unlock given file. No-op if only Public API available.
+
+    Raises:
+        AdcLockRefusedError: Desktop Connector did not unlock the file.
+    """
     if not API:
         return
     adc = _get_adc()
     item = _get_item(adc, path)
-    adc.UnlockFile(item.Id)
+    _require_accepted(adc.UnlockFile(item.Id))
 
 
 def is_synced(path):
