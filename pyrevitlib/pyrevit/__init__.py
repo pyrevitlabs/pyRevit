@@ -1013,13 +1013,14 @@ for pyrvt_app_dir in [
     if not op.isdir(pyrvt_app_dir):
         try:
             os.makedirs(pyrvt_app_dir)
-            add_to_sys_path(pyrvt_app_dir)
         except Exception as err:
-            raise PyRevitException(
-                "Can not access pyRevit folder at: {} | {}".format(pyrvt_app_dir, err)
-            )
-    else:
-        add_to_sys_path(pyrvt_app_dir)
+            if not op.isdir(pyrvt_app_dir):
+                raise PyRevitException(
+                    "Can not access pyRevit folder at: {} | {}".format(
+                        pyrvt_app_dir, err
+                    )
+                )
+    add_to_sys_path(pyrvt_app_dir)
 
 
 # -----------------------------------------------------------------------------

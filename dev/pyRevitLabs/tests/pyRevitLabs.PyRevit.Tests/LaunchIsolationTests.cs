@@ -177,6 +177,20 @@ public class LaunchIsolationTests {
     }
 
     /// <summary>
+    ///     Verifies that a relative scratch folder reaches the session as a full path, because Revit starts in another
+    ///     working directory.
+    /// </summary>
+    [Test]
+    public void ARelativeScratchFolderReachesTheSessionAsAFullPath() {
+        var startInfo = ChildOf((PyRevitLabsConsts.PyRevitPathOverrideEnvVar, "scratch"));
+
+        PyRevitLauncher.ConfigureEnvironment(startInfo, @"C:\launch\pyRevit.addin", 2026, configRoot: null);
+
+        Assert.That(startInfo.EnvironmentVariables[PyRevitLabsConsts.PyRevitPathOverrideEnvVar],
+                    Is.EqualTo(Path.GetFullPath("scratch")));
+    }
+
+    /// <summary>
     ///     Verifies that the isolation setting hides the clone-local config so the per-session folder is used.
     /// </summary>
     [Test]

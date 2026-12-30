@@ -76,6 +76,15 @@ class AppFolderTests(unittest.TestCase):
         )
         self.assertEqual(os.listdir(os.path.join(self.root, "Roaming")), [])
 
+    def test_a_folder_that_another_session_just_made_is_used(self):
+        def lose_the_race(path):
+            pathlib.Path(path).mkdir(parents=True)
+            raise OSError("exists")
+
+        own = os.path.join(self.root, "launch", "pyRevit")
+        with mock.patch.object(os, "makedirs", lose_the_race):
+            self.assertEqual(3, len(self.registered(own)))
+
     def test_every_other_session_uses_the_users_folder(self):
         users = os.path.join(self.root, "Roaming", "pyRevit")
 
