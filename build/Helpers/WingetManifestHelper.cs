@@ -1,5 +1,5 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using YamlDotNet.RepresentationModel;
 
 namespace Build.Helpers;
 
@@ -31,8 +31,6 @@ public static class WingetManifestHelper
     private const string WingetPkgsRawContentUrl = "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/p/";
 
     public const string ElevationProhibitedLine = "ElevationRequirement: elevationProhibited";
-
-    private static readonly Regex YamlComment = new(@"(^|\s)#.*$", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Resolves the latest published version of <paramref name="packageId"/> in microsoft/winget-pkgs
@@ -75,71 +73,26 @@ public static class WingetManifestHelper
     /// <summary>
     /// Reads the entries of an installer manifest, in order.
     /// An entry inherits the top-level Architecture, Scope and InstallerType unless it declares its own.
-    /// Lists nested in an entry, such as AppsAndFeaturesEntries, are skipped: they can repeat these keys.
     /// </summary>
+    /// <exception cref="YamlDotNet.Core.YamlException">Thrown when the manifest is not valid YAML.</exception>
     public static IReadOnlyList<WingetInstaller> ParseInstallers(string installerYaml)
     {
-        var topLevel = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var entries = new List<Dictionary<string, string>>();
-        var inInstallersSection = false;
-        var entryIndent = 0;
-        int? fieldIndent = null;
+        var stream = new YamlStream();
+        stream.Load(new StringReader(installerYaml));
+        var manifest = (YamlMappingNode)stream.Documents[0].RootNode;
 
-        foreach (var rawLine in installerYaml.Split('\n'))
-        {
-            var line = YamlComment.Replace(rawLine, string.Empty).TrimEnd();
-            var text = line.TrimStart();
-            if (text.Length == 0)
-            {
-                continue;
-            }
+        string Effective(YamlMappingNode entry, string key) =>
+            FindScalar(entry, key) ?? FindScalar(manifest, key) ?? string.Empty;
 
-            var indent = line.Length - text.Length;
-            var startsListItem = text == "-" || text.StartsWith("- ", StringComparison.Ordinal);
-
-            if (indent == 0 && !startsListItem)
-            {
-                inInstallersSection = text.Equals("Installers:", StringComparison.OrdinalIgnoreCase);
-                AddYamlScalar(topLevel, text);
-                continue;
-            }
-
-            if (!inInstallersSection)
-            {
-                continue;
-            }
-
-            if (startsListItem && (entries.Count == 0 || indent == entryIndent))
-            {
-                var firstField = text[1..].TrimStart();
-                entryIndent = indent;
-                fieldIndent = firstField.Length == 0 ? null : line.Length - firstField.Length;
-                entries.Add(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-                AddYamlScalar(entries[^1], firstField);
-                continue;
-            }
-
-            if (startsListItem || entries.Count == 0)
-            {
-                continue;
-            }
-
-            fieldIndent ??= indent;
-            if (indent == fieldIndent)
-            {
-                AddYamlScalar(entries[^1], text);
-            }
-        }
-
-        string Effective(Dictionary<string, string> entry, string key) =>
-            entry.GetValueOrDefault(key) ?? topLevel.GetValueOrDefault(key, string.Empty);
-
-        return entries
-            .Select(entry => new WingetInstaller(
-                Effective(entry, "Architecture"),
-                Effective(entry, "Scope"),
-                Effective(entry, "InstallerType")))
-            .ToArray();
+        return FindValue(manifest, "Installers") is YamlSequenceNode installers
+            ? installers
+                .OfType<YamlMappingNode>()
+                .Select(entry => new WingetInstaller(
+                    Effective(entry, "Architecture"),
+                    Effective(entry, "Scope"),
+                    Effective(entry, "InstallerType")))
+                .ToArray()
+            : [];
     }
 
     /// <summary>
@@ -278,14 +231,9 @@ public static class WingetManifestHelper
     private static string[] SortTargets(IEnumerable<string> targets) =>
         targets.Order(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    private static void AddYamlScalar(Dictionary<string, string> values, string text)
-    {
-        var separator = text.IndexOf(':');
-        if (separator < 0)
-        {
-            return;
-        }
+    private static YamlNode? FindValue(YamlMappingNode mapping, string key) =>
+        mapping.Children.TryGetValue(new YamlScalarNode(key), out var value) ? value : null;
 
-        values[text[..separator]] = text[(separator + 1)..].Trim().Trim('"', '\'');
-    }
+    private static string? FindScalar(YamlMappingNode mapping, string key) =>
+        (FindValue(mapping, key) as YamlScalarNode)?.Value;
 }

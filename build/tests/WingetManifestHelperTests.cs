@@ -157,6 +157,28 @@ public sealed class WingetManifestHelperTests
     }
 
     [TestMethod]
+    [DataRow("\"Scope\": user")]
+    [DataRow("Scope : user")]
+    public void ParseInstallers_findsAValueOfTheEntryHoweverItIsWritten(string scope)
+    {
+        var yaml = string.Join(
+            "\n",
+            "InstallerType: inno",
+            "Scope: machine",
+            "Installers:",
+            "- Architecture: x64",
+            "  " + scope,
+            "- {Architecture: x64}",
+            "");
+
+        var installers = WingetManifestHelper.ParseInstallers(yaml);
+
+        CollectionAssert.AreEqual(
+            new[] { new WingetInstaller("x64", "user", "inno"), new WingetInstaller("x64", "machine", "inno") },
+            installers.ToArray());
+    }
+
+    [TestMethod]
     public void ParseInstallers_skipsListsInsideAnEntry()
     {
         var yaml = string.Join(
