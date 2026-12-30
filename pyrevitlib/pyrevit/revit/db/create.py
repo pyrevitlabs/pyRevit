@@ -781,7 +781,10 @@ def _point_pairs(points, closed):
     context="none",
 )
 def create_curve_loop(points, z=0.0):
-    """Return a closed DB.CurveLoop of lines through ``points`` at elevation ``z``."""
+    """Return a closed DB.CurveLoop of lines through ``points`` at elevation ``z``.
+
+    With ``z`` None, each DB.XYZ point keeps its own Z.
+    """
     loop = DB.CurveLoop()
     for start, end in _point_pairs(points, closed=True):
         loop.Append(DB.Line.CreateBound(to_xyz(start, z), to_xyz(end, z)))
@@ -2073,6 +2076,259 @@ def place_on_sheet(
         placed.SetBoxCenter(placed.GetBoxCenter() + move)
     doc.Regenerate()
     return placed
+
+
+def _annotation_point(view, x, y):
+    x, y = units.parse_length(x), units.parse_length(y)
+    if abs(view.ViewDirection.Z) > 1.0 - 1e-9:
+        return DB.XYZ(x, y, 0.0)
+    return view.RightDirection.Multiply(x).Add(view.UpDirection.Multiply(y))
+
+
+@automation.operation(
+    "pyrevit.text-notes.create",
+    PlainEnglish="Create a left-aligned text note with its top-left corner at a point in a view.",
+    mode="modify",
+    effects=("model.write",),
+    transaction="caller",
+    inputs=(
+        "view: element",
+        "x: scalar",
+        "y: scalar",
+        "text: string",
+        "text_type_id: element_id",
+    ),
+)
+def create_text_note(
+    view,
+    x,
+    y,
+    text,
+    text_type_id,
+    horizontal_align=DB.HorizontalTextAlignment.Left,
+    doc=None,
+):
+    """Create a text note at (x, y) in a view.
+
+    In a view that looks along the model Z axis (plan, drafting, legend or
+    sheet), x and y are model X and Y. In any other view, such as a section or
+    elevation, they run along the view's right and up directions from the model
+    origin.
+
+    ``DB.TextNote.Create`` puts the note's top-left corner at the point only
+    for left-aligned text, and does not fix the alignment of the new note. The
+    alignment is therefore set explicitly, after regenerating the document so
+    the note can be read.
+
+    Args:
+        view (DB.View): view that accepts annotation, such as a legend or plan.
+        x (float | str): horizontal position of the note's left edge.
+        y (float | str): vertical position of the note's top edge.
+        text (str): content of the note, not empty.
+        text_type_id (DB.ElementId): TextNoteType to use.
+        horizontal_align (DB.HorizontalTextAlignment, optional): alignment to
+            enforce; (x, y) is the top-left corner only for Left.
+        doc (DB.Document, optional): document, defaults to the view's.
+
+    Returns:
+        (DB.TextNote): the note.
+
+    Raises:
+        PyRevitException: when no transaction is open, or ``text`` is empty,
+            for which ``DB.TextNote.Create`` creates no note.
+    """
+    doc = doc or view.Document
+    _require_transaction(doc, "create text notes")
+    if not text:
+        raise PyRevitException("A text note needs text; got an empty string.")
+    point = _annotation_point(view, x, y)
+    note = DB.TextNote.Create(doc, view.Id, point, text, text_type_id)
+    doc.Regenerate()
+    if note.HorizontalAlignment != horizontal_align:
+        note.HorizontalAlignment = horizontal_align
+    return note
+
+
+@automation.operation(
+    "pyrevit.filled-regions.create-swatch",
+    PlainEnglish="Create a rectangular filled region in a view, such as a color swatch.",
+    mode="modify",
+    effects=("model.write",),
+    transaction="caller",
+    inputs=(
+        "view: element",
+        "x: scalar",
+        "y: scalar",
+        "width: scalar",
+        "height: scalar",
+        "region_type_id: element_id?",
+    ),
+)
+def create_swatch_region(view, x, y, width, height, region_type_id=None, doc=None):
+    """Create a rectangular filled region used as a color swatch.
+
+    x and y are read as in :func:`create_text_note`; width and height run along
+    the same two directions.
+
+    Args:
+        view (DB.View): view to draw in.
+        x (float | str): horizontal position of the bottom-left corner.
+        y (float | str): vertical position of the bottom-left corner.
+        width (float | str): width, greater than zero.
+        height (float | str): height, greater than zero.
+        region_type_id (DB.ElementId, optional): FilledRegionType to use,
+            defaults to the first one in the document. A default type suits
+            swatches whose look comes from ``View.SetElementOverrides``; pass
+            a type when the overrides leave the type's own pattern visible.
+        doc (DB.Document, optional): document, defaults to the view's.
+
+    Returns:
+        (DB.FilledRegion): the region.
+
+    Raises:
+        PyRevitException: when no transaction is open.
+        ValueError: when the document has no FilledRegionType.
+    """
+    doc = doc or view.Document
+    _require_transaction(doc, "create filled regions")
+    region_type_id = region_type_id or (
+        DB.FilteredElementCollector(doc).OfClass(DB.FilledRegionType).FirstElementId()
+    )
+    if region_type_id is None or region_type_id == DB.ElementId.InvalidElementId:
+        raise ValueError("No FilledRegionType found in the project.")
+    x, y, width, height = [units.parse_length(v) for v in (x, y, width, height)]
+    corners = rectangle_points(x, y, x + width, y + height)
+    loop = create_curve_loop(
+        [_annotation_point(view, *corner) for corner in corners], z=None
+    )
+    return DB.FilledRegion.Create(
+        doc, region_type_id, view.Id, framework.to_clr_list(DB.CurveLoop, [loop])
+    )
+
+
+@automation.operation(
+    "pyrevit.detail-groups.create-type",
+    PlainEnglish="Group view-specific elements into a named detail group type.",
+    mode="modify",
+    effects=("model.write",),
+    transaction="caller",
+    inputs=("element_ids: element_ids", "name: string"),
+)
+def create_detail_group_type(element_ids, name, doc=None):
+    """Group detail elements and name the new group type.
+
+    The group instance made from the elements stays in their view, to be the
+    master that ``place_detail_group`` copies. It is the only instance in the
+    returned type's ``Groups``.
+
+    Args:
+        element_ids (list[DB.ElementId]): view-specific elements of one view,
+            such as detail curves, filled regions and text notes.
+        name (str): name of the group type.
+        doc (DB.Document, optional): document, defaults to the active one.
+
+    Returns:
+        (DB.GroupType): the new detail group type.
+
+    Raises:
+        PyRevitException: when no transaction is open, a group type already
+            has the name, or an element is not view-specific.
+
+    Note:
+        The document is regenerated before grouping. Without that, grouping
+        newly styled curves fails the transaction with "changes to groups are
+        allowed only in group edit mode" once the type has a second instance.
+    """
+    doc = doc or DOCS.doc
+    _require_transaction(doc, "create detail groups")
+    group_types = DB.FilteredElementCollector(doc).OfClass(DB.GroupType)
+    if any(query.get_name(group_type) == name for group_type in group_types):
+        raise PyRevitException("A group type named '{}' already exists.".format(name))
+    element_ids = list(element_ids)
+    if not all(doc.GetElement(x).ViewSpecific for x in element_ids):
+        raise PyRevitException(
+            "A detail group takes view-specific elements only, such as detail "
+            "curves, filled regions and text notes."
+        )
+    doc.Regenerate()
+    group = doc.Create.NewGroup(framework.to_clr_list(DB.ElementId, element_ids))
+    group.GroupType.Name = name
+    return group.GroupType
+
+
+@automation.operation(
+    "pyrevit.detail-groups.place",
+    PlainEnglish="Copy a detail group into a view at a point, optionally mirrored and rotated.",
+    mode="modify",
+    effects=("model.write",),
+    transaction="caller",
+    inputs=(
+        "master_group: element",
+        "view: element",
+        "point: point",
+        "angle: number?",
+        "mirror: boolean?",
+    ),
+)
+def place_detail_group(master_group, view, point, angle=0.0, mirror=False):
+    """Place a copy of a detail group in a view.
+
+    ``Document.Create.PlaceGroup`` places into the active view, whichever view
+    is meant, so the new instance is copied from an existing one.
+
+    Args:
+        master_group (DB.Group): detail group instance to copy; it stays where
+            it is.
+        view (DB.View): view of the same document to place the copy in.
+        point (DB.XYZ | tuple): where the group's origin goes; the distance
+            along the view direction is ignored.
+        angle (float, optional): degrees counter-clockwise around ``point``, as
+            seen in the view.
+        mirror (bool, optional): mirror left to right about ``point``, before
+            rotating.
+
+    Returns:
+        (DB.Group): the new instance.
+
+    Raises:
+        PyRevitException: when no transaction is open, or ``master_group`` is
+            not a detail group.
+    """
+    doc = master_group.Document
+    _require_transaction(doc, "place detail groups")
+    if not master_group.ViewSpecific:
+        raise PyRevitException("master_group is not a detail group.")
+    copied_ids = DB.ElementTransformUtils.CopyElements(
+        doc.GetElement(master_group.OwnerViewId),
+        framework.to_clr_list(DB.ElementId, [master_group.Id]),
+        view,
+        DB.Transform.Identity,
+        DB.CopyPasteOptions(),
+    )
+    copies = (doc.GetElement(x) for x in copied_ids)
+    group = next(x for x in copies if isinstance(x, DB.Group))
+    doc.Regenerate()
+    location = group.Location.Point
+    normal = view.ViewDirection
+    offset = to_xyz(point) - location
+    offset = offset - normal * offset.DotProduct(normal)
+    origin = location + offset
+    DB.ElementTransformUtils.MoveElement(doc, group.Id, offset)
+    if mirror:
+        DB.ElementTransformUtils.MirrorElements(
+            doc,
+            framework.to_clr_list(DB.ElementId, [group.Id]),
+            DB.Plane.CreateByNormalAndOrigin(view.RightDirection, origin),
+            False,
+        )
+    if angle:
+        DB.ElementTransformUtils.RotateElement(
+            doc,
+            group.Id,
+            DB.Line.CreateBound(origin, origin + normal),
+            math.radians(angle),
+        )
+    return group
 
 
 def _require_family_document(doc, action):

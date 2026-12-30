@@ -661,6 +661,9 @@ namespace pyRevitCLI {
                 else if (all("show"))
                     PyRevitCLIAgentCmds.ShowRun(TryGetValue("<run_id>"));
 
+                else if (all("log"))
+                    PyRevitCLIAgentCmds.PrintLog(TryGetValue("--tail"), TryGetValue("--revit"));
+
                 else if (all("record"))
                     PyRevitCLIAgentCmds.Record(
                         action: TryGetValue("<action>"),
@@ -715,7 +718,8 @@ namespace pyRevitCLI {
                         revitYear: TryGetValue("<revit_year>"),
                         model: TryGetValue("<model_file>"),
                         isolated: arguments["--isolated"].IsTrue,
-                        language: TryGetValue("--language")
+                        language: TryGetValue("--language"),
+                        fileLogging: arguments["--filelogging"].IsTrue
                         );
             }
 

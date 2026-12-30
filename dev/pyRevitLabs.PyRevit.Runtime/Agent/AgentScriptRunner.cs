@@ -74,6 +74,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public string ResultJson { get; private set; }
         public string Output { get; private set; } = string.Empty;
+        internal int? OutputGapAt { get; private set; }
         public string ErrorType { get; private set; }
         public string ErrorMessage { get; private set; }
         public string ErrorTraceback { get; private set; }
@@ -110,6 +111,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
 
         public void SetOutput(string text) {
             Output = text ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Records that <see cref="Output"/> lacks text right after <paramref name="textBeforeGap"/>.
+        /// </summary>
+        /// <remarks>
+        /// Takes the text rather than an index, because CPython counts code points and
+        /// <see cref="Output"/> counts UTF-16 characters.
+        /// </remarks>
+        public void SetOutputGap(string textBeforeGap) {
+            OutputGapAt = textBeforeGap.Length;
         }
 
         public void SetError(string type, string message, string traceback) {
