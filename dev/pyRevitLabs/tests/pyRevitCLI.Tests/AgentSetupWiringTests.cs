@@ -18,6 +18,7 @@ public class AgentSetupWiringTests : IDisposable {
     private readonly ClientCliRecorder cli = new ClientCliRecorder();
     private readonly Func<string> previousCodexHome = CodexMcpClient.CodexHomeOverride;
     private readonly Func<string> previousClaudeDir = ClaudeMcpClient.ConfigDirOverride;
+    private readonly Func<string> previousCopilotHome = CopilotMcpClient.CopilotHomeOverride;
     private readonly Func<bool> previousElevated = McpClient.Elevated;
 
     public AgentSetupWiringTests() {
@@ -28,10 +29,12 @@ public class AgentSetupWiringTests : IDisposable {
         PyRevitCLIAgentCmds.ClientToolFound = tool => false;
         McpClient.Elevated = () => false;
         CodexMcpClient.CodexHomeOverride = () => null;
+        CopilotMcpClient.CopilotHomeOverride = () => null;
     }
 
     public void Dispose() {
         CodexMcpClient.CodexHomeOverride = previousCodexHome;
+        CopilotMcpClient.CopilotHomeOverride = previousCopilotHome;
         ClaudeMcpClient.ConfigDirOverride = previousClaudeDir;
         McpClient.Elevated = previousElevated;
         cli.Dispose();
@@ -235,6 +238,119 @@ public class AgentSetupWiringTests : IDisposable {
         Assert.Equal(SetupOutcome.Failed, result.Outcome);
         Assert.Contains("inline table", result.Detail);
         Assert.Equal(before, File.ReadAllBytes(config));
+    }
+
+    [Fact]
+    public void CopilotSetupWritesItsUserConfigAndTheSharedSkillsThenCleanupRemovesTheEntry() {
+        var config = Path.Combine(home, ".copilot", "mcp-config.json");
+
+        var result = Run("copilot").Single();
+
+        Assert.Equal(SetupOutcome.Connected, result.Outcome);
+        Assert.True(File.Exists(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md")));
+        Assert.Contains("\"pyrevit\"", File.ReadAllText(config));
+        PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, appData);
+        Assert.DoesNotContain("\"pyrevit\"", File.ReadAllText(config));
+        Assert.Empty(cli.Calls);
+    }
+
+    private string CopilotSkills(params string[] parts) => Path.Combine(new[] { home, ".copilot", "skills" }.Concat(parts).ToArray());
+
+    private void InstallCopilotTargetSkills() =>
+        PyRevitAgentSkillInstaller.Install(SkillContext.Create("copilot", "user", null, temp, home, shipped), new SkillOptions());
+
+    private void ShipNewerSkills() {
+        File.AppendAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "newer\n");
+        var beta = Directory.CreateDirectory(Path.Combine(shipped, "beta")).FullName;
+        File.WriteAllText(Path.Combine(beta, "SKILL.md"), "---\nname: beta\ndescription: Use when testing beta.\n---\nbody\n");
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupRefreshesTheCopiesItEarlierInstalledForTheCopilotTarget() {
+        InstallCopilotTargetSkills();
+        ShipNewerSkills();
+
+        var result = Run("copilot").Single();
+
+        Assert.Equal(SetupOutcome.Connected, result.Outcome);
+        Assert.True(result.SkillsInstalled);
+        Assert.DoesNotContain("GitHub Copilot reads", result.Detail);
+        Assert.Contains("newer", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(CopilotSkills("beta")));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupRefreshesItsCopiesWhenNoSharedSkillCanBeWritten() {
+        InstallCopilotTargetSkills();
+        Run("copilot");
+        File.WriteAllText(Path.Combine(home, ".agents", "skills", "alpha", "SKILL.md"), "edited by hand\n");
+        File.AppendAllText(Path.Combine(shipped, "alpha", "SKILL.md"), "newer\n");
+
+        var result = Run("copilot").Single();
+
+        Assert.False(result.SkillsInstalled);
+        Assert.Contains("newer", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+    }
+
+    [Fact]
+    public void CopilotSetupAddsNoSkillsToTheCopilotFolder() {
+        Run("copilot");
+
+        Assert.False(Directory.Exists(CopilotSkills()));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotSetupNamesAnEditedOlderCopyItKeeps() {
+        InstallCopilotTargetSkills();
+        File.WriteAllText(CopilotSkills("alpha", "SKILL.md"), "edited by hand\n");
+
+        var result = Run("copilot").Single();
+
+        Assert.True(result.SkillsInstalled);
+        Assert.Contains("GitHub Copilot reads", result.Detail);
+        Assert.Contains("alpha (edited)", result.Detail);
+        Assert.Contains("--target=copilot --force", result.Detail);
+        Assert.Equal("edited by hand\n", File.ReadAllText(CopilotSkills("alpha", "SKILL.md")));
+    }
+
+    [Fact]
+    public void ACopilotHomeOutsideTheProfileIsNeverWritten() {
+        var outside = Directory.CreateDirectory(Path.Combine(temp, "outside-copilot")).FullName;
+        CopilotMcpClient.CopilotHomeOverride = () => outside;
+
+        var result = Run("copilot").Single();
+
+        Assert.Equal(SetupOutcome.Failed, result.Outcome);
+        Assert.Contains("COPILOT_HOME", result.Detail);
+        Assert.Empty(Directory.GetFileSystemEntries(outside));
+    }
+
+    [Fact]
+    public void OwnedCleanupNeverEditsACopilotConfigOutsideTheProfile() {
+        var outside = Directory.CreateDirectory(Path.Combine(temp, "outside-copilot")).FullName;
+        var config = Path.Combine(outside, "mcp-config.json");
+        File.WriteAllText(config, "{\"mcpServers\":{\"pyrevit\":{\"command\":" + pyRevitLabs.Json.JsonConvert.ToString(Environment.ProcessPath) + "}}}");
+        var before = File.ReadAllBytes(config);
+        CopilotMcpClient.CopilotHomeOverride = () => outside;
+
+        PyRevitCLIAgentCmds.UninstallMcpFromAllClients(ownedOnly: true, home, appData);
+
+        Assert.Equal(before, File.ReadAllBytes(config));
+    }
+
+    [Fact]
+    public void ARelativeCopilotHomeBlocksSetupAndCreatesNothing() {
+        CopilotMcpClient.CopilotHomeOverride = () => "pyrevit-relative-copilot-home";
+
+        var result = Run("copilot", force: true).Single();
+
+        Assert.Equal(SetupOutcome.SkippedBlocked, result.Outcome);
+        Assert.Contains("COPILOT_HOME is a relative path", result.Detail);
+        Assert.False(Directory.Exists(Path.Combine(Environment.CurrentDirectory, "pyrevit-relative-copilot-home")));
+        Assert.False(Directory.Exists(Path.Combine(home, ".copilot")));
     }
 
     [Fact]

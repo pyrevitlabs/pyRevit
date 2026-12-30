@@ -616,13 +616,29 @@ def get_elements_by_categories(categories, elements=None, doc=None, view_id=None
     Returns:
         list:
             A list of elements that belong to the specified categories.
+            A category the document cannot resolve is skipped with a warning.
+
+    Note:
+        Built-in categories are used as given, including those without a
+        `DB.Category` object, such as `OST_Constraints`.
     """
 
     doc = doc or DOCS.doc
 
     def _category_to_id(cat_input, doc=None):
+        if isinstance(cat_input, str) and cat_input.startswith("OST_"):
+            cat_input = getattr(DB.BuiltInCategory, cat_input, cat_input)
+        if isinstance(cat_input, DB.BuiltInCategory):
+            return DB.ElementId(cat_input)
+        if isinstance(cat_input, DB.ElementId):
+            get_elementid_value = get_elementid_value_func()
+            if get_elementid_value(cat_input) < -1:
+                return cat_input
         cat = get_category(cat_input, doc=doc)
-        return cat.Id if cat else None
+        if not cat:
+            mlogger.warning("Skipping unknown category: %s", cat_input)
+            return None
+        return cat.Id
 
     category_ids = {_category_to_id(c, doc) for c in categories if c}
     category_ids.discard(None)
@@ -651,6 +667,12 @@ def get_elements_by_categories(categories, elements=None, doc=None, view_id=None
 def get_elements_by_class(element_class, elements=None, doc=None, view_id=None):
     """
     Retrieves elements of a specified class from a Revit document or a given list of elements.
+
+    Note:
+        A search of the document leaves out element types: asking it for a type
+        class such as `DB.FamilySymbol` returns nothing. Use
+        `get_types_by_class` for types. A given `elements` list is filtered by
+        class only.
 
     Args:
         element_class (type): The class type of the elements to retrieve.
@@ -939,6 +961,70 @@ def get_worksets_names(doc=None):
         DB.FilteredWorksetCollector(doc).OfKind(DB.WorksetKind.UserWorkset).ToWorksets()
     )
     return ", ".join(w.Name for w in worksets_collection)
+
+
+@automation.operation(
+    "pyrevit.worksharing.has-central",
+    PlainEnglish="Check whether the document is workshared and attached to a central model.",
+    effects=("model.read",),
+    inputs=(),
+)
+def is_workshared_with_central(doc=None):
+    """Return whether the document is workshared and attached to a central.
+
+    ``Document.IsWorkshared`` alone is also true for a detached copy, which has
+    no central to synchronize with. A model with worksharing enabled but never
+    saved returns True, although its central file does not exist yet.
+
+    Args:
+        doc (DB.Document, optional): document, defaults to the active one.
+
+    Returns:
+        (bool): False for a detached copy, a document that is not workshared,
+            or one that exposes neither `IsWorkshared` nor `IsDetached`.
+    """
+    doc = doc or DOCS.doc
+    return bool(getattr(doc, "IsWorkshared", False)) and not getattr(
+        doc, "IsDetached", False
+    )
+
+
+@automation.operation(
+    "pyrevit.worksharing.checkout-status",
+    PlainEnglish="Read the worksharing checkout status of an element.",
+    effects=("model.read",),
+    inputs=("element_or_id: element",),
+)
+def get_checkout_status(element_or_id, doc=None):
+    """Return the worksharing checkout status of an element.
+
+    Needs no transaction and changes nothing.
+
+    Args:
+        element_or_id (DB.Element | DB.ElementId): element to report on.
+        doc (DB.Document, optional): document of the element, defaults to the
+            element's own, or the active one for an id.
+
+    Returns:
+        (DB.CheckoutStatus): the status, or None when the document is not
+            workshared or Revit raises for the element. An id that matches no
+            element reads as NotOwned.
+
+    Note:
+        A trial deletion is not a way to test whether an element is free: Revit
+        takes ownership of the element when the deletion commits and keeps it
+        after a rollback, and `WorksharingUtils.RelinquishOwnership` cannot be
+        limited to the tested elements.
+    """
+    doc = doc or getattr(element_or_id, "Document", None) or DOCS.doc
+    if not doc.IsWorkshared:
+        return None
+    element_id = getattr(element_or_id, "Id", element_or_id)
+    try:
+        return DB.WorksharingUtils.GetCheckoutStatus(doc, element_id)
+    except Exception as status_err:
+        mlogger.debug("No checkout status for %s: %s", element_id, status_err)
+        return None
 
 
 def get_critical_warnings_count(warnings, critical_warnings_template):
@@ -1330,7 +1416,9 @@ def get_links(linktype=None, doc=None):
         return links
     except Exception as data_err:
         raise PyRevitException(
-            "Error reading links from model path: {} | {}".format(model_path, data_err)
+            "Error reading links from model path: {} | {}".format(
+                model_path, coreutils.get_exception_message(data_err)
+            )
         )
 
 
@@ -3240,9 +3328,13 @@ def get_door_rooms(door):
 
     Returns:
         tuple(DB.Architecture.Room, DB.Architecture.Room): from/to rooms
+
+    Note:
+        Read through the `get_` accessors: CPython resolves `door.FromRoom` to
+        the property without a phase, so `door.FromRoom[phase]` fails there.
     """
     door_phase = door.Document.GetElement(door.CreatedPhaseId)
-    return (door.FromRoom[door_phase], door.ToRoom[door_phase])
+    return (door.get_FromRoom(door_phase), door.get_ToRoom(door_phase))
 
 
 def get_doors(elements=None, doc=None, room_id=None):

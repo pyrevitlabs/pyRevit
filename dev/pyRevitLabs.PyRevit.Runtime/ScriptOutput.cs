@@ -29,6 +29,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private WeakReference<ScriptRuntime> _runtime;
         private ScriptConsole _window;
+        private bool _replacedClosedWindow;
         private readonly ElementIdRegistry _elementIds = new ElementIdRegistry();
         private ScriptIO _outputStream;
         private UIApplication _uiApp;
@@ -53,9 +54,14 @@ namespace PyRevitLabs.PyRevit.Runtime {
             _runtime = new WeakReference<ScriptRuntime>(runtime);
             _uiApp = runtime.UIApp;
             _debugMode = runtime.ScriptRuntimeConfigs?.DebugMode ?? false;
-            _title = runtime.ScriptData?.CommandName;
+            _title = TitleOf(runtime);
             _outputId = runtime.ScriptData?.CommandUniqueId;
         }
+
+        private static string TitleOf(ScriptRuntime runtime) =>
+            ScriptOutputUi.MayCreateOutputUi && runtime.ScriptData != null
+                ? runtime.CommandTitle
+                : runtime.ScriptData?.CommandName;
 
         /// <summary>Get the shared session output, creating it on first use.</summary>
         public static ScriptOutput GetDefault(UIApplication uiApp = null, bool debugMode = false) {
@@ -160,7 +166,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
             var isStartupRuntime = IsStartupRuntime(runtime);
             output.Configure(
                 runtime.UIApp,
-                isStartupRuntime ? null : runtime.ScriptData?.CommandName,
+                isStartupRuntime ? null : TitleOf(runtime),
                 runtime.ScriptData?.CommandUniqueId,
                 string.Format(
                     "{0}:{1}:{2}",
@@ -223,6 +229,7 @@ namespace PyRevitLabs.PyRevit.Runtime {
                 }
 
                 if (_window == null || _window.ClosedByUser) {
+                    RememberClosedWindow();
                     _heldRecords.Close();
                     _window = new ScriptConsole(_debugMode, _uiApp);
                     _window.ElementIds = _elementIds;
@@ -243,8 +250,15 @@ namespace PyRevitLabs.PyRevit.Runtime {
         internal void TrackRuntimeWindow(ScriptConsole window) {
             if (window == null)
                 return;
+            if (window != _window)
+                RememberClosedWindow();
             _window = window;
             _window.ElementIds = _elementIds;
+        }
+
+        private void RememberClosedWindow() {
+            if (IsWindowClosed)
+                _replacedClosedWindow = true;
         }
 
         internal Dispatcher WindowDispatcher => _window?.Dispatcher;
@@ -281,7 +295,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         public string output_id => window.OutputId;
         public string output_uniqueid => window.OutputUniqueId;
-        public bool is_closed_by_user => window.ClosedByUser;
+        /// <summary>
+        /// True once a window of this output has been closed, and stays true after a later write
+        /// opens a replacement. Reading it never creates a window.
+        /// </summary>
+        public bool is_closed_by_user => _replacedClosedWindow || IsWindowClosed;
         public string last_line => window.GetLastLine();
         public bool has_errors => _hasErrors;
 
@@ -645,7 +663,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <remarks>
         /// Every row has one cell per column of the widest row, empty ones included. A <c>|</c> inside a
         /// header or value, or a Markdown-escaped <c>\|</c>, is written as <c>&amp;#124;</c>, so cell HTML
-        /// such as a <c>linkify</c> link keeps its <c>||</c> and the browser still reads a pipe.
+        /// such as a <c>linkify</c> link keeps its <c>||</c> and the browser still reads a pipe. A line break
+        /// is written as <c>&lt;br /&gt;</c>, because a new line would end the row.
         /// </remarks>
         internal static string TableToMarkdown(List<List<string>> rows, List<string> headers, List<string> formats) {
             var maxCols = 0;
@@ -678,7 +697,9 @@ namespace PyRevitLabs.PyRevit.Runtime {
         }
 
         private static string EscapeTableCell(string value) {
-            return (value ?? string.Empty).Replace(@"\|", "&#124;").Replace("|", "&#124;");
+            return Regex.Replace(value ?? string.Empty, @"\r\n|\r|\n", "<br />")
+                .Replace(@"\|", "&#124;")
+                .Replace("|", "&#124;");
         }
 
         public void print_html_table(
@@ -865,12 +886,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         private static string MarkdownTableToHtml(string[] lines, int startIndex, int endIndex) {
             var rows = new List<string[]>();
             var aligns = new List<string>();
+            var alignmentIndex = AlignmentRowIndex(lines, startIndex, endIndex);
             for (var i = startIndex; i <= endIndex; i++) {
                 var trimmed = lines[i].Trim();
                 if (!(trimmed.StartsWith("|") && trimmed.EndsWith("|")))
                     continue;
                 var cells = SplitTableRow(trimmed);
-                if (IsAlignmentRow(cells)) {
+                if (i == alignmentIndex) {
                     foreach (var spec in cells) {
                         var s = spec.Trim();
                         var left = s.StartsWith(":");
@@ -919,8 +941,17 @@ namespace PyRevitLabs.PyRevit.Runtime {
             return inner.Split('|');
         }
 
-        private static bool IsAlignmentRow(string[] cells) {
-            return Array.TrueForAll(cells, cell => Regex.IsMatch(cell, @"^\s*:?-+:?\s*$"));
+        private static int AlignmentRowIndex(string[] lines, int startIndex, int endIndex) {
+            var secondIndex = startIndex + 1;
+            if (secondIndex <= endIndex && IsAlignmentRow(lines[secondIndex]))
+                return secondIndex;
+            return IsAlignmentRow(lines[startIndex]) ? startIndex : -1;
+        }
+
+        private static bool IsAlignmentRow(string line) {
+            var row = line.Trim();
+            return row.EndsWith("|")
+                && Array.TrueForAll(SplitTableRow(row), cell => Regex.IsMatch(cell, @"^\s*:?-+:?\s*$"));
         }
 
         private static string AlignAttr(List<string> aligns, int idx) {

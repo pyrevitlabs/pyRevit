@@ -630,8 +630,13 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// <summary>
         /// Deliver a JSON message to the page's <c>chrome.webview</c> message
         /// listeners. Returns false when the window cannot deliver messages,
-        /// including while the renderer is starting or the page is navigating.
+        /// including while the renderer is starting or pyRevit loads a page.
         /// </summary>
+        /// <remarks>
+        /// While the page navigates itself, the message is held and the result
+        /// is true. It arrives if the page stays, and is dropped if another
+        /// page replaces it.
+        /// </remarks>
         public bool PostWebMessage(string json) {
             return SupportsWebMessages && _renderer.PostMessage(json);
         }
@@ -1239,7 +1244,10 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         /// <summary>
         /// Bring the renderer up and block until the document can be read, then
-        /// drain buffered content so a following read observes it.
+        /// drain buffered content so a following read observes it. If the view
+        /// is lost while waiting, this waits for each replacement in turn, but
+        /// never twice for the same view: a read that arrives while the view is
+        /// being replaced cannot get a new one before it returns.
         ///
         /// Warning: for the synchronous API only — DOM reads, freeze, and
         /// injection, which run from user commands and would otherwise silently
@@ -1248,7 +1256,12 @@ namespace PyRevitLabs.PyRevit.Runtime {
         /// </summary>
         internal void EnsureDocumentReadyBlocking() {
             EnsureDocumentReady();
-            _renderer.WaitUntilReady();
+            IScriptRenderer awaited = null;
+            while (_plainTextOutput == null && !ReferenceEquals(awaited, _renderer)) {
+                awaited = _renderer;
+                awaited.WaitUntilReady();
+                EnsureDocumentReady();
+            }
             SyncFlushBlocking();
         }
 
@@ -1772,8 +1785,11 @@ namespace PyRevitLabs.PyRevit.Runtime {
             }
         }
 
+        internal static string ToFileName(string title) =>
+            string.Join("_", (title ?? string.Empty).Split(Path.GetInvalidFileNameChars()));
+
         private string SaveContentsToTemp() {
-            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", OutputTitle));
+            string tempHtml = Path.Combine(UserEnv.UserTemp, string.Format("{0}.html", ToFileName(OutputTitle)));
             var f = File.CreateText(tempHtml);
             f.Write(GetFullHtml());
             f.Close();
@@ -1782,9 +1798,8 @@ namespace PyRevitLabs.PyRevit.Runtime {
 
         private void OpenButton_Click(object sender, RoutedEventArgs e) {
             try {
-                var uri = new Uri(SaveContentsToTemp()).ToString();
                 var processInfo = new ProcessStartInfo() {
-                    FileName = uri,
+                    FileName = SaveContentsToTemp(),
                     UseShellExecute = true
                 };
                 Process.Start(processInfo);

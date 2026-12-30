@@ -1,12 +1,20 @@
-"""Module to load Family into project"""
+# -*- coding: utf-8 -*-
+"""Load families, with all or with picked types, into the active document."""
 
-# pylint: disable=import-error,invalid-name,broad-except,superfluous-parens
 import os
 import re
 
-from pyrevit import forms, revit, DB, script
+from pyrevit import forms, script
+from pyrevit import revit, DB
+from pyrevit.coreutils import applocales
 
 logger = script.get_logger()
+
+
+def _t(key):
+    return applocales.get_locale_string_from_xaml(
+        script.get_bundle_file("resources.xaml"), key
+    )
 
 
 def get_family_name(path):
@@ -22,7 +30,7 @@ def get_family_name(path):
 
 
 def get_loaded_family_names(doc=None):
-    """Names of the families that are already in the project.
+    """Names of the families that are already in the document.
 
     Collects once, so a whole selection can be checked without running a
     collector per family.
@@ -39,45 +47,19 @@ def get_loaded_family_names(doc=None):
 
 
 class FamilyLoader:
-    """
-    Enables loading a family from an absolute path.
+    """Loads one family file into the active document.
 
-    Attributes
-    ----------
-    path : str
-        Absolute path to family .rfa file
-    name : str
-        File name
-    overwrite : bool
-        Overwrite a family of the same name that is already in the project
-    is_loaded : bool
-        Checks if family name already exists in project
+    Based on Ehsan Iran-Nejad's 'Load More Types'.
 
-    Methods
-    -------
-    get_symbols()
-        Loads family in a fake transaction to return all symbols
-    load_selective()
-        Loads the family and selected symbols, returns whether it worked
-    load_all()
-        Loads family and all its symbols, returns whether it worked
-
-    Credit
-    ------
-    Based on Ehsan Iran-Nejads 'Load More Types'
+    Attributes:
+        path (str): absolute path to the family .rfa file
+        name (str): family name, taken from the file name
+        overwrite (bool): if True, a family already present in the document is
+            replaced by the one on disk and its parameter values are
+            overwritten; if False, Revit refuses to reload an existing family
     """
 
     def __init__(self, path, overwrite=False):
-        """
-        Parameters
-        ----------
-        path : str
-            Absolute path to family .rfa file
-        overwrite : bool, optional
-            If True, a family already present in the project is replaced by
-            the one on disk and its parameter values are overwritten.
-            If False, Revit refuses to reload an existing family.
-        """
         self.path = path
         self.name = get_family_name(path)
         self.overwrite = overwrite
@@ -109,28 +91,17 @@ class FamilyLoader:
 
     @property
     def is_loaded(self):
-        """
-        Checks if family name already exists in project
-
-        Returns
-        -------
-        bool
-            Flag indicating if family is already loaded
-        """
+        """Whether a family with this name is already in the document."""
         return self.name in get_loaded_family_names()
 
     def get_symbols(self):
-        """
-        Loads family in a fake transaction to return all symbols.
+        """Types the family file offers, sorted with numbers compared as numbers.
 
-        Returns
-        -------
-        set()
-            Set of family symbols
+        The family is loaded in a transaction that is rolled back, so the
+        document is left unchanged.
 
-        Remark
-        ------
-        Uses SmartSortableFamilySymbol for effective sorting
+        Returns:
+            list[SmartSortableFamilySymbol]: the type names of the file
         """
         logger.debug("Fake loading family: {}".format(self.name))
         symbol_set = set()
@@ -161,7 +132,10 @@ class FamilyLoader:
 
         # User input -> Select family symbols
         selected_symbols = forms.SelectFromList.show(
-            symbols, title=self.name, button_name="Load type(s)", multiselect=True
+            symbols,
+            title=self.name,
+            button_name=_t("load_types_button"),
+            multiselect=True,
         )
         if not selected_symbols:
             logger.debug("No family symbols selected.")
@@ -169,7 +143,7 @@ class FamilyLoader:
         logger.debug("Selected symbols are: {}".format(selected_symbols))
 
         # Load family with selected symbols
-        with revit.Transaction("Loaded {}".format(self.name)):
+        with revit.Transaction(_t("transaction").format(self.name)):
             try:
                 loaded = True
                 for symbol in selected_symbols:
@@ -196,7 +170,7 @@ class FamilyLoader:
         Returns:
             bool: False if Revit refused the file
         """
-        with revit.Transaction("Loaded {}".format(self.name)):
+        with revit.Transaction(_t("transaction").format(self.name)):
             try:
                 if not self._load_family():
                     logger.error(
@@ -215,27 +189,11 @@ class FamilyLoader:
 
 
 class SmartSortableFamilySymbol:
-    """
-    Enables smart sorting of family symbols.
+    """Family type name that sorts by the numbers it contains.
 
-    Attributes
-    ----------
-    symbol_name : str
-        name of the family symbol
-
-    Example
-    -------
-    symbol_set = set()
-    for family_symbol in familiy_symbols:
-        family_symbol_name = revit.query.get_name(family_symbol)
-        sortable_sym = SmartSortableFamilySymbol(family_symbol_name)
-        symbol_set.add(sortable_sym)
-    sorted_symbols = sorted(symbol_set)
-
-    Credit
-    ------
-    Copied from Ehsan Iran-Nejads SmartSortableFamilyType
-    in 'Load More Types'.
+    Names with numbers compare by the list of their numbers, so "Door 900"
+    comes before "Door 1000"; names without numbers compare alphabetically.
+    Copied from Ehsan Iran-Nejad's SmartSortableFamilyType in 'Load More Types'.
     """
 
     def __init__(self, symbol_name):

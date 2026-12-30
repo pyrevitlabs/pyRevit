@@ -49,7 +49,14 @@ class Transaction:
         the commit raises, the transaction is rolled back and the error is
         logged; a commit that only returns a rolled back status is not logged.
         Read `committed` after the `with` block to tell whether Revit kept the
-        changes.
+        changes, and `commit_status` for what Revit answered.
+
+    Warning:
+        A script that runs several transactions in one command needs
+        `show_error_dialog=True`. Without it Revit resolves failures after
+        `Commit` has returned: `commit_status` is `Pending`, and if the user
+        then cancels the error dialog, every later transaction of the command
+        fails to start. Inside a `TransactionGroup` this has crashed Revit.
     """
 
     def __init__(
@@ -87,9 +94,11 @@ class Transaction:
             self._rvtxn.SetFailureHandlingOptions(self._fhndlr_ops)
         self._logerror = log_errors
         self._committed = False
+        self._commit_status = None
 
     def __enter__(self):
         self._committed = False
+        self._commit_status = None
         self._rvtxn.Start()
         return self
 
@@ -104,7 +113,8 @@ class Transaction:
                 )
         else:
             try:
-                self._committed = self._rvtxn.Commit() == DB.TransactionStatus.Committed
+                self._commit_status = self._rvtxn.Commit()
+                self._committed = self._commit_status == DB.TransactionStatus.Committed
             except Exception as errmsg:
                 self._rvtxn.RollBack()
                 if self._logerror:
@@ -134,6 +144,16 @@ class Transaction:
         transaction, which can still be rolled back.
         """
         return self._committed
+
+    @property
+    def commit_status(self):
+        """The `DB.TransactionStatus` that `Commit` returned in the last run.
+
+        None before the context ends, and when the context rolled back because
+        of an exception. `Pending` means Revit has not yet decided: the user can
+        still cancel the changes in a failure dialog.
+        """
+        return self._commit_status
 
     @property
     def status(self):

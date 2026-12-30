@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="select_first">Select at least one family instance first.</sys:String>
+    <sys:String x:Key="no_family_instances">The selection contains no family instances.</sys:String>
+    <sys:String x:Key="confirm">Families to delete, with all their types and instances: {}. Continue?</sys:String>
+    <sys:String x:Key="more_families">... and {} more</sys:String>
+    <sys:String x:Key="transaction">Delete selected families</sys:String>
+    <sys:String x:Key="rolled_back">Revit rolled the changes back. No family was deleted.</sys:String>
+    <sys:String x:Key="report_title">Deleted families</sys:String>
+    <sys:String x:Key="column_family">Family</sys:String>
+    <sys:String x:Key="column_category">Category</sys:String>
+    <sys:String x:Key="column_result">Result</sys:String>
+    <sys:String x:Key="column_deleted_count">Deleted elements</sys:String>
+    <sys:String x:Key="result_deleted">Deleted</sys:String>
+    <sys:String x:Key="result_failed">Not deleted: {}</sys:String>
+</ResourceDictionary>

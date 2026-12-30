@@ -613,6 +613,29 @@ namespace pyRevitCLI {
                         title: TryGetValue("--title")
                         );
 
+                else if (all("new-project"))
+                    PyRevitCLIAgentCmds.CreateProject(
+                        projectPath: TryGetValue("<project_path>"),
+                        template: TryGetValue("--template"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("new-family"))
+                    PyRevitCLIAgentCmds.CreateFamily(
+                        familyPath: TryGetValue("<family_path>"),
+                        template: TryGetValue("<family_template>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
+                else if (all("open"))
+                    PyRevitCLIAgentCmds.OpenDocument(
+                        documentPath: TryGetValue("<document_path>"),
+                        revitSelector: TryGetValue("--revit"),
+                        title: TryGetValue("--title")
+                        );
+
                 else if (all("lookup"))
                     PyRevitCLIAgentCmds.LookupApi(
                         name: TryGetValue("<api_name>"),
@@ -669,6 +692,7 @@ namespace pyRevitCLI {
                         : (arguments["codex"].IsTrue || arguments["chatgpt"].IsTrue) ? McpClientKind.Codex
                         : arguments["cursor"].IsTrue ? McpClientKind.Cursor
                         : arguments["opencode"].IsTrue ? McpClientKind.OpenCode
+                        : arguments["copilot"].IsTrue ? McpClientKind.Copilot
                         : McpClientKind.VSCode;
                     if (all("install"))
                         PyRevitCLIAgentCmds.InstallMcp(client, project: arguments["--project"].IsTrue);
@@ -743,14 +767,16 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.BIM360Cache
+                        cachetype: TargetCacheType.BIM360Cache,
+                        force: arguments["--force"].IsTrue
                         );
 
                 else if (all("clear"))
                     PyRevitCLIAppCmds.ClearCaches(
                         allCaches: arguments["--all"].IsTrue,
                         revitYear: TryGetValue("<revit_year>"),
-                        cachetype: TargetCacheType.PyRevitCache
+                        cachetype: TargetCacheType.PyRevitCache,
+                        force: arguments["--force"].IsTrue
                         );
             }
 

@@ -76,6 +76,25 @@ namespace pyRevitLabs.PyRevit.Integration.Tests {
         }
 
         /// <summary>
+        ///     Regression for #4594: a git clone is printed without the deployment that the tracked <c>.pyrevitargs</c>
+        ///     names, and also when that file is missing.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        [Category("Regression")]
+        public void AGitCloneIsPrintedWithoutADeployment(bool hasDeploymentArgs) {
+            File.WriteAllText(Path.Combine(mainPath, "pyRevitfile"), "[deployments]\nbasepublic = ['pyrevitlib']\n");
+            if (!hasDeploymentArgs)
+                File.Delete(Path.Combine(mainPath, ".pyrevitargs"));
+
+            var clone = new PyRevitClone(mainPath, "main");
+
+            if (hasDeploymentArgs)
+                Assert.That(clone.Deployment.Name, Is.EqualTo("basepublic"));
+            Assert.That(clone.ToString(), Does.StartWith("main | Branch: \"develop\" |"));
+        }
+
+        /// <summary>
         ///     Verifies that a <c>.git</c> file that points nowhere does not make the folder a repository clone.
         /// </summary>
         [Test]

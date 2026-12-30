@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="save_title">保存族配置文件</sys:String>
+    <sys:String x:Key="select_title">选择要导出的参数</sys:String>
+    <sys:String x:Key="select_button">导出</sys:String>
+    <sys:String x:Key="ask_types">是否同时导出族类型？</sys:String>
+    <sys:String x:Key="ask_defaults">是否将当前参数值作为默认值一并导出？否则参数不包含任何值，导入时由 Revit 指定默认值。</sys:String>
+    <sys:String x:Key="duplicate_guid">已存在具有相同 GUID 的参数。</sys:String>
+    <sys:String x:Key="duplicate_guid_detail">参数 {} 将被忽略。</sys:String>
+    <sys:String x:Key="summary">已导出参数：**{0}** 个（共享参数 {1} 个）。值：{2}。文件：{3}</sys:String>
+    <sys:String x:Key="summary_types">全部族类型（{} 个）</sys:String>
+    <sys:String x:Key="summary_defaults">当前值作为默认值</sys:String>
+    <sys:String x:Key="summary_no_values">无</sys:String>
+</ResourceDictionary>

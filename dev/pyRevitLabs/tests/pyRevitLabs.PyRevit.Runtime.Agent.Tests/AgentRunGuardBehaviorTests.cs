@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Windows.Threading;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
@@ -211,6 +212,123 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
                 Assert.NotNull(description["rolled_back"]);
                 Assert.Null(description["scope"]);
+            }
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4362: an add-in that writes to every file Revit opens
+        /// failed each run that read one.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ChangesMadeWhileAFileOpensAreReportedButAreNotTheScripts() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Change(opened, transaction: "Bind parameters");
+                app.Application.Change(opened, transaction: "Update templates");
+                app.Application.Change(opened, transaction: "");
+                app.Application.Open(opened);
+
+                Assert.False(guard.ChangedOtherOpenDocument);
+                Assert.False(guard.HasUnrevertedOtherDocumentChanges);
+                Assert.Empty(guard.DescribeOtherDocuments());
+                var description = Assert.Single(guard.DescribeChangesOnOpen());
+                Assert.Contains("'Disk'", description);
+                Assert.Contains("added 3 elements (Bind parameters, Update templates).", description);
+                Assert.Contains("still open", description);
+
+                opened.Close(false);
+                Assert.DoesNotContain("still open", Assert.Single(guard.DescribeChangesOnOpen()));
+            }
+        }
+
+        /// <summary>Regression for pyrevitlabs/pyRevit#4362.</summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AChangeTheScriptMakesAfterAFileOpenedStillCounts() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Change(opened, transaction: "Bind parameters");
+                app.Application.Open(opened);
+                app.Application.Change(opened, transaction: "Script");
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.True(guard.HasUnrevertedOtherDocumentChanges);
+                var description = Assert.Single(guard.DescribeOtherDocuments());
+                Assert.Equal(1, description.Value<int>("added_count"));
+                Assert.Equal("Script", Assert.Single(description["transactions"]).Value<string>());
+                Assert.Contains("(Bind parameters)", Assert.Single(guard.DescribeChangesOnOpen()));
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void OpeningADocumentThatIsAlreadyOpenDoesNotExcuseTheScriptsChanges(bool openAtStart) {
+            var app = new UIApplication();
+            var document = new Document { Title = "Disk", PathName = "existing.rvt" };
+            if (openAtStart)
+                app.Application.Documents.Add(document);
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                if (!openAtStart)
+                    app.Application.Open(document);
+                app.Application.Change(document, transaction: "Script");
+                app.Application.Open(document);
+
+                Assert.True(guard.ChangedOtherOpenDocument);
+                Assert.Empty(guard.DescribeChangesOnOpen());
+            }
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4362: Revit renames a detached model only after its
+        /// <c>DocumentOpened</c> event, so the title it has until then is an old one. The report is
+        /// written after the document may have been closed, by the script or by the host after the run.
+        /// </summary>
+        [Theory]
+        [InlineData("left open")]
+        [InlineData("closed by the script")]
+        [InlineData("closed after the run")]
+        [Trait("Purpose", "Regression")]
+        public void AFileIsDescribedByTheTitleItGetsAfterItOpened(string end) {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Tower", PathName = "central.rvt" };
+                app.Application.Change(opened);
+                app.Application.Open(opened);
+                opened.Title = "Tower_detached";
+                app.Application.Change(opened);
+
+                if (end == "closed by the script")
+                    app.Application.CloseDocument(opened);
+                if (end == "closed after the run")
+                    guard.Dispose();
+                if (end != "left open") {
+                    opened.Close(false);
+                    opened.Title = "read after closing";
+                }
+
+                Assert.StartsWith("'Tower_detached' changed", Assert.Single(guard.DescribeChangesOnOpen()));
+                Assert.Equal("Tower_detached", Assert.Single(guard.DescribeOtherDocuments()).Value<string>("document"));
+            }
+        }
+
+        [Fact]
+        public void AFileThatNothingChangedWhileItOpenedIsNotDescribed() {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Disk", PathName = "existing.rvt" };
+                app.Application.Open(opened);
+                app.Application.Change(opened);
+
+                Assert.Empty(guard.DescribeChangesOnOpen());
             }
         }
 
@@ -1411,6 +1529,45 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var id = new ElementId();
             document.Elements[id] = element;
             return id;
+        }
+    }
+
+    [Trait("Environment", "HostFree")]
+    [Trait("Level", "Unit")]
+    public class AgentRunGuardHandlerErrorTests {
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4610: a <c>Closed</c> handler that raised while a run
+        /// closed its window ended the Revit process.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AnUnhandledDispatcherExceptionIsRecordedOnceWhileArmed() {
+            using (var guard = new AgentRunGuard(new UIApplication(), new Document())) {
+                guard.Arm("Test");
+
+                Raise("The agent run guard refused the call.");
+                Raise("The agent run guard refused the call.");
+
+                Assert.Equal(
+                    "InvalidOperationException: The agent run guard refused the call.", Assert.Single(guard.HandlerErrors));
+            }
+        }
+
+        [Fact]
+        public void DispatcherExceptionsReachTheCallerAfterTheRun() {
+            var guard = new AgentRunGuard(new UIApplication(), new Document());
+            using (guard)
+                guard.Arm("Test");
+
+            var error = Assert.Throws<InvalidOperationException>(() => Raise("after the run"));
+
+            Assert.Equal("after the run", error.Message);
+            Assert.Empty(guard.HandlerErrors);
+        }
+
+        private static void Raise(string message) {
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.Send, new Action(() => throw new InvalidOperationException(message)));
         }
     }
 }

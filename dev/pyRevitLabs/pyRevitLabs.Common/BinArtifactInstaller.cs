@@ -30,7 +30,7 @@ namespace pyRevitLabs.Common {
                 && GitInstaller.IsLocalAheadOfTrackingBranch(clonePath)) {
                 logger.Warn(
                     "Local clone is ahead of its remote tracking branch. Skipping binary download. "
-                    + "Build locally with \"dotnet run -- ci\" in the repository root, "
+                    + "Build locally with \"dotnet run -- ci\" in the build folder of the repository, "
                     + "or push your commits and wait for CI.");
                 return;
             }
@@ -75,7 +75,7 @@ namespace pyRevitLabs.Common {
                         string.Format(
                             "Could not find pre-built binaries for commit \"{0}\" on ref \"{1}\". "
                             + "Wait for CI on develop/master, clone a published v* GitHub Release, "
-                            + "or run \"dotnet run -- ci\" in the clone root.",
+                            + "or run \"dotnet run -- ci\" in the build folder of the clone.",
                             normalizedSha,
                             branchName));
                 }

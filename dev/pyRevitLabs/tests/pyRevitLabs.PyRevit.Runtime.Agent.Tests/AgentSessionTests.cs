@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using PyRevitLabs.PyRevit.Runtime.Agent;
 using pyRevitLabs.Json.Linq;
 
@@ -192,7 +193,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AnAdminPinEndsAnAutomaticSessionWithoutAsking() {
-            var pinned = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+            var answers = new Queue<bool>(new[] { true });
+            var pinned = new AgentSessionTracker(null, () => answers.Dequeue());
             pinned.SetStartMode(AgentSessionStart.Auto, Now);
             pinned.StartAutomatically(new[] { Tower }, Now);
 
@@ -226,17 +228,18 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void AfterAnAdminPinAutoNeedsTheConfirmationAgain() {
+            var answers = new Queue<bool>(new[] { true, false });
             var asked = 0;
             var confirmed = new AgentSessionTracker(null, () => {
                 asked++;
-                return false;
+                return answers.Dequeue();
             });
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
             confirmed.TightenStartModeToUser(Now);
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(1, asked);
+            Assert.Equal(2, asked);
             Assert.Equal(AgentSessionStart.User, confirmed.StartMode);
         }
 
@@ -298,13 +301,20 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Equal(1, resumed);
         }
 
+        /// <summary>Regression for #4517: a looser value found on the first read was trusted.</summary>
         [Fact]
-        public void TheFirstStartModeIsTakenWithoutAsking() {
-            var first = new AgentSessionTracker(null, () => throw new Xunit.Sdk.XunitException("asked"));
+        [Trait("Purpose", "Regression")]
+        public void AnAutomaticStartModeOnTheFirstReadNeedsTheConfirmation() {
+            var asked = 0;
+            var first = new AgentSessionTracker(null, () => {
+                asked++;
+                return false;
+            });
 
             first.SetStartMode(AgentSessionStart.Auto, Now);
 
-            Assert.Equal(AgentSessionStart.Auto, first.StartMode);
+            Assert.Equal(1, asked);
+            Assert.Equal(AgentSessionStart.User, first.StartMode);
         }
 
         [Fact]
@@ -326,6 +336,30 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             confirmed.SetStartMode(AgentSessionStart.Auto, Now);
             Assert.Equal(AgentSessionStart.Auto, confirmed.StartMode);
             Assert.Equal(2, asked);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARequestDuringTheAutomaticStartPromptIsToldThatItWaits(bool answer) {
+            const string prompt = "Revit is asking the user";
+            AgentSessionTracker asking = null;
+            string refusal = null;
+            asking = new AgentSessionTracker(null, () => {
+                var pipeThread = new Thread(() => refusal = Record.Exception(() => asking.CheckOnArrival())?.Message) { IsBackground = true };
+                pipeThread.Start();
+                Assert.True(pipeThread.Join(TimeSpan.FromSeconds(10)), "The prompt holds the tracker's lock.");
+                return answer;
+            });
+            Assert.DoesNotContain(prompt, MessageOf(() => asking.CheckOnArrival()));
+
+            asking.SetStartMode(AgentSessionStart.Auto, Now);
+
+            Assert.Contains(prompt, refusal);
+            if (answer)
+                asking.CheckOnArrival();
+            else
+                Assert.DoesNotContain(prompt, MessageOf(() => asking.CheckOnArrival()));
         }
 
         [Fact]
@@ -372,6 +406,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
             Arrive();
             Dequeue(_ => throw new InvalidOperationException("No session, so no document to compare."), "Tower.rvt");
+        }
+
+        [Fact]
+        public void ARequestThatNeedsNoSessionPassesWithoutOne() {
+            tracker.CheckOnArrival(sessionNotNeeded: true);
+            tracker.CheckOnDequeue(_ => throw new InvalidOperationException("No session."), null, sessionNotNeeded: true);
+        }
+
+        [Fact]
+        public void ARequestThatNeedsNoSessionStillStopsAtAPause() {
+            StartOnDocument();
+            tracker.Pause();
+
+            Assert.Equal("paused_by_user", CodeOf(() => tracker.CheckOnArrival(sessionNotNeeded: true)));
+            Assert.Equal("paused_by_user", CodeOf(() => tracker.CheckOnDequeue(_ => true, null, sessionNotNeeded: true)));
         }
 
         [Fact]
@@ -606,6 +655,21 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             tracker.EndInRevit(Now);
 
             Assert.Equal(new[] { "Annex.rvt" }, released);
+        }
+
+        [Fact]
+        public void AnAgentsDocumentShownToTheUserIsNotReleasedWhenTheSessionEnds() {
+            var released = new List<string>();
+            tracker.EndedWithOpenedDocuments += documents => released.AddRange(documents.Select(entry => entry.Title));
+            StartOnDocument();
+            tracker.AdoptOpenedDocument(Annex);
+
+            Assert.True(tracker.KeepOpen("doc-2"));
+            Assert.False(tracker.KeepOpen("doc-2"));
+            Assert.Equal(new[] { "Tower.rvt", "Annex.rvt" }, Titles(tracker.Describe()));
+            tracker.EndInRevit(Now);
+
+            Assert.Empty(released);
         }
 
         [Fact]
@@ -913,6 +977,44 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var message = MessageOf(() => AgentPermissions.CheckRun(AgentRunMode.Modify, AgentPolicy.ReadOnly, readOnlySetByAdministrator: true));
 
             Assert.Contains("(set by your administrator)", message);
+        }
+
+        [Fact]
+        public void DocumentCreationNeedsNoSessionOnlyUnderAsk() {
+            foreach (var kind in new[] { "create_project", "create_family", "open_document" }) {
+                Assert.True(AgentPermissions.OpensDocuments(kind));
+                Assert.True(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Ask));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Auto));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.ReadOnly));
+            }
+            foreach (var kind in new[] { "run", "context", "capture", "inspect", "show" }) {
+                Assert.False(AgentPermissions.OpensDocuments(kind));
+                Assert.False(AgentPermissions.NeedsNoSession(kind, AgentPolicy.Ask));
+            }
+        }
+
+        [Fact]
+        public void ADocumentRequestWhosePolicyPromptWasAnsweredNeedsNoSession() {
+            foreach (var policy in new[] { AgentPolicy.ReadOnly, AgentPolicy.Ask, AgentPolicy.Auto })
+                Assert.True(AgentPermissions.NeedsNoSession("open_document", policy, policyPromptAnswered: true));
+            Assert.False(AgentPermissions.NeedsNoSession("run", AgentPolicy.Auto, policyPromptAnswered: true));
+        }
+
+        [Fact]
+        public void AutoAsksAboutADocumentThatNoSessionCovers() {
+            Assert.Equal(AgentPolicy.Ask, AgentPermissions.ForDocumentRequest(AgentPolicy.Auto, sessionIsOpen: false));
+            Assert.Equal(AgentPolicy.Auto, AgentPermissions.ForDocumentRequest(AgentPolicy.Auto, sessionIsOpen: true));
+            Assert.Equal(AgentPolicy.Ask, AgentPermissions.ForDocumentRequest(AgentPolicy.Ask, sessionIsOpen: true));
+            Assert.Equal(AgentPolicy.ReadOnly, AgentPermissions.ForDocumentRequest(AgentPolicy.ReadOnly, sessionIsOpen: false));
+        }
+
+        [Fact]
+        public void CreatingAProjectIsOnlyRefusedUnderReadOnly() {
+            AgentPermissions.CheckDocumentOperation(AgentPolicy.Ask, "creating a project");
+            AgentPermissions.CheckDocumentOperation(AgentPolicy.Auto, "creating a project");
+            Assert.Equal("policy_readonly", CodeOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project")));
+            Assert.Contains("creating a project is disabled", MessageOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project")));
+            Assert.Contains("(set by your administrator)", MessageOf(() => AgentPermissions.CheckDocumentOperation(AgentPolicy.ReadOnly, "creating a project", readOnlySetByAdministrator: true)));
         }
     }
 }

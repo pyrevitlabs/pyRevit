@@ -78,6 +78,7 @@ L'outil de contrôle qualité vous renvoie les données suivantes:
 
     !! Revit 2018 + uniquement !!
     !!Chargez les liens avant d'utiliser!!</system:String>
+    <system:String x:Key="AuditAllNoCriticalWarningsList">Aucune liste d'avertissements critiques n'est définie, aucun n'est donc compté comme critique. Maj+clic sur Preflight Checks pour en choisir une.</system:String>
     <system:String x:Key="CheckDescription_AuditAll">Audit préalable de tous les modèles, y compris les modèles liés.
 !!Les liens doivent être chargés.!!
 Cet outil de contrôle qualité renvoie les données suivantes:

@@ -12,6 +12,7 @@ from collections import deque
 from pyrevit.api import UI
 from pyrevit.coreutils.logger import get_logger
 from pyrevit.coreutils import moduleutils as modutils
+from pyrevit.coreutils import get_exception_message
 from pyrevit.compat import make_request
 
 from pyrevit.routes.server import exceptions as excp
@@ -266,6 +267,11 @@ class RequestHandler(UI.IExternalEventHandler):
                 # grab original CLS exception (IronPython 2 exposes
                 # .clsException; IronPython 3 may not)
                 clsx = getattr(hndlr_ex, "clsException", None)
+                if clsx is None and all(
+                    hasattr(hndlr_ex, name)
+                    for name in ("Message", "Source", "StackTrace", "TargetSite")
+                ):
+                    clsx = hndlr_ex
                 # get exception info
                 exc_type, exc_value, exc_tb = sys.exc_info()
                 # go back one frame to grab exception stack from handler
@@ -273,13 +279,17 @@ class RequestHandler(UI.IExternalEventHandler):
                 tb_report = "".join(traceback.format_tb(exc_tb)[1:])
                 # wrap all the exception info
                 response = excp.RouteHandlerException(
-                    message=str(hndlr_ex),
+                    message=get_exception_message(hndlr_ex),
                     exception_type=exc_type,
                     exception_traceback=tb_report,
-                    clsx_message=clsx.Message if clsx else str(hndlr_ex),
+                    clsx_message=clsx.Message
+                    if clsx
+                    else get_exception_message(hndlr_ex),
                     clsx_source=clsx.Source if clsx else "",
-                    clsx_stacktrace=clsx.StackTrace if clsx else tb_report,
-                    clsx_targetsite=(clsx.TargetSite.ToString() if clsx else ""),
+                    clsx_stacktrace=(clsx.StackTrace if clsx else None) or tb_report,
+                    clsx_targetsite=(
+                        clsx.TargetSite.ToString() if clsx and clsx.TargetSite else ""
+                    ),
                 )
         else:
             response = excp.RouteHandlerIsNotCallableException(handler.__name__)
@@ -431,7 +441,9 @@ class RequestHandler(UI.IExternalEventHandler):
                 )
                 response = self.run_handler(item.handler, kwargs)
             except Exception as exec_ex:
-                response = excp.RouteHandlerExecException(message=str(exec_ex))
+                response = excp.RouteHandlerExecException(
+                    message=get_exception_message(exec_ex)
+                )
             finally:
                 item.complete(response)
                 self._notify_callback(item)

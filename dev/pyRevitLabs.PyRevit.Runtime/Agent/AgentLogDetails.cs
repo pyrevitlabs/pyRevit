@@ -9,7 +9,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
     /// <summary>
     /// The summary of a request that the agent log keeps in memory. For a run: what it changed,
     /// what it exported, what it printed, what went wrong, and the script, cut to sizes the panel
-    /// can show. For a capture: the view and the image it saved.
+    /// can show. For a capture: the view and the image it saved. For a request that creates or
+    /// opens a document: its file.
     /// </summary>
     /// <remarks>
     /// A run's full response and script stay in the run folder on disk; <c>run_dir</c> points
@@ -80,6 +81,8 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent {
                 ["image"] = Text(IsCaptureImage(path, capturesDir) ? path : null),
             };
         }
+
+        public static JObject FromDocument(string path) => new JObject { ["file"] = path };
 
         private static bool IsCaptureImage(string path, string capturesDir) {
             if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(capturesDir))

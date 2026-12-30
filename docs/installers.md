@@ -17,7 +17,9 @@ The **pyRevit CLI** installers are for administrators who deploy and configure p
 
 ## Update pyRevit
 
-Close Revit and run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
+Close Revit and quit every AI client that uses pyRevit's [MCP server](agents/get-started.md), such as Claude Code or Cursor. Such a client keeps `pyrevit.exe` running, and the installer may then be unable to replace its files. If Setup says that it was unable to close all applications, or stops with **DeleteFile failed; code 5**, quit the client and choose **Try again**. If the error comes back, check whether `pyrevit.exe` is still running, as described in [Troubleshooting](agents/troubleshooting.md). It can take a few minutes to finish a tool call.
+
+Then run the installer of the new release over the existing install. Use the same kind of installer as before: per user or for all users. The installer uses the existing install folder and starts with the components chosen there.
 
 Before it copies the new release, and only when the install folder holds an install made by the same installer, it deletes the folders it ships: `bin`, `pyrevitlib`, `site-packages` and the bundled `pyRevit*.extension` folders under `extensions`. A tool that the new release removed or renamed is gone after the update. Everything else in the install folder stays, such as your own extensions next to the bundled ones in `extensions`. Changes you made inside the folders the installer ships are lost. The [configuration file](teams/configuration-file.md) and the extensions installed with the **Extensions** tool or `pyrevit extend` are outside the install folder by default and stay too.
 
@@ -40,9 +42,11 @@ The all-users installer only sees the per-user install of the account that appro
 This is by design when the CLI is the only pyRevit on the machine. Installing, and uninstalling, a CLI `.exe` installer (per-user or all-users) starts from a clean slate by running:
 
 ```shell
-pyrevit caches clear --all
+pyrevit caches clear --all --force
 pyrevit detach --all
 ```
+
+`--force` ends running Revit processes without saving (see [Caches](cli/caches.md)), so save your work and close Revit before you install or uninstall.
 
 `pyrevit detach --all` removes the pyRevit `.addin` manifests from every Revit version, both the current user's and the all-users ones. Both CLI `.exe` installers skip these two commands, on install and on uninstall, when the full pyRevit installer is registered, so an existing full install stays attached. On a machine without a registered full install they still detach. The full install is looked up in the current user's registry and in the machine registry, so the all-users installer misses a per-user full install under another admin account, as described in [Switch between per user and all users](#switch-between-per-user-and-all-users). The `.msi` CLI package does not check for a full install and still runs both commands.
 

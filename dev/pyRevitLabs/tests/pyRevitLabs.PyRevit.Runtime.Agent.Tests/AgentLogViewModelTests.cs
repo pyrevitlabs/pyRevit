@@ -39,6 +39,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Log.Flag.Warning"] = "warned: {0}",
             ["AgentPanel.Log.Engine"] = "engine {0}",
             ["AgentPanel.Log.RunFolder"] = "folder {0}",
+            ["AgentPanel.Log.File"] = "file {0}",
             ["AgentPanel.Log.Capture"] = "{0} at {1}x{2}",
         };
 
@@ -244,6 +245,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentRequestTheUserDeclinedIsNotAnError() {
+            Finish("create_project", "Start the house", "s1", "declined");
+            log.Update(activity.History);
+
+            Assert.Equal("rejected", log.Groups[0].Entries[0].StatusKind);
+        }
+
+        [Fact]
         public void AFailedRollbackIsFlaggedFirstWithItsDocumentAndReason() {
             Finish("modify", "Add walls", "s1", "ZeroDivisionError", Run(new JObject {
                 ["decision"] = "rollback_incomplete",
@@ -363,6 +372,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentRequestShowsItsFileWhenExpanded() {
+            Finish("open_document", "Open the house", "s1", details: AgentLogDetails.FromDocument("C:\\models\\house.rvt"));
+            log.Update(activity.History);
+            var entry = log.Groups[0].Entries[0];
+
+            Assert.Equal("file C:\\models\\house.rvt", entry.File);
+            Assert.True(entry.HasFile);
+            Assert.True(entry.CanExpand);
+        }
+
+        [Fact]
         public void ACaptureWithoutAnImageAndOtherRequestsShowNone() {
             Finish("capture", "Check the plan", "s1", details: new JObject { ["view"] = "Level 1", ["image"] = null });
             Finish("modify", "Add walls", "s1", "committed", Run());
@@ -374,7 +394,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
         [Fact]
         public void TogglingARowExpandsAndCollapsesIt() {
-            Finish("query", "Read", "s1");
+            Finish("query", "Read", "s1", details: Run());
             log.Update(activity.History);
             var entry = log.Groups[0].Entries[0];
 
@@ -391,7 +411,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         [Fact]
         [Trait("Purpose", "Regression")]
         public void RowHeaderNameAnnouncesTheTitleAndTheExpandedState() {
-            Finish("query", "Read", "s1");
+            Finish("query", "Read", "s1", details: Run());
             log.Update(activity.History);
             var entry = log.Groups[0].Entries[0];
             var changed = new List<string>();
@@ -401,6 +421,46 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             entry.ToggleCommand.Execute(null);
             Assert.Equal("Read (expanded)", entry.HeaderName);
             Assert.Contains(nameof(AgentLogEntryViewModel.HeaderName), changed);
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4434: a request with something in its expanded
+        /// section can be expanded, even when that is only its reason.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ARowWithDetailsOrAReasonCanBeExpanded() {
+            Finish("modify", "Add walls", "s1", "committed", Run());
+            Finish("query", "Read", "s1", reason: "To count them");
+            log.Update(activity.History);
+
+            var entries = log.Groups[0].Entries;
+            Assert.All(entries, entry => Assert.True(entry.CanExpand));
+            Assert.Equal(new[] { "Read (collapsed)", "Add walls (collapsed)" }, entries.Select(entry => entry.HeaderName));
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4434: a request without details, a marker, and a row
+        /// whose flags or capture already show while it is collapsed have nothing to expand, so
+        /// toggling them does nothing and their names announce no state.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void ARowWithNothingMoreToShowStaysCollapsedAndIsNamedByItsTitle() {
+            Finish("query", "Read", "s1");
+            activity.RecordAdded("Annex.rvt", ("s1", "Tower.rvt, Annex.rvt"), Now);
+            Finish("query", "Flagged", "s1", details: new JObject { ["warnings"] = new JArray("A commit was lost") });
+            Finish("capture", "Check the plan", "s1", details: new JObject { ["view"] = "Level 1", ["image"] = "C:\\captures\\a.png" });
+            log.Update(activity.History);
+
+            var entries = log.Groups[0].Entries;
+            Assert.True(entries[0].HasCapture);
+            Assert.True(entries[1].HasFlags);
+            foreach (var entry in entries)
+                entry.ToggleCommand.Execute(null);
+
+            Assert.All(entries, entry => Assert.False(entry.CanExpand || entry.IsExpanded));
+            Assert.Equal(new[] { "Check the plan", "Flagged", "added Annex.rvt", "Read" }, entries.Select(entry => entry.HeaderName));
         }
     }
 }

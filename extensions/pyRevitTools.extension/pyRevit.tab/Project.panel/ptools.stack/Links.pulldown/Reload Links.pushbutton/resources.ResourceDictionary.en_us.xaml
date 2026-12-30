@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="prompt_link_kind">Select link type:</sys:String>
+    <sys:String x:Key="option_revit_links">Revit Links</sys:String>
+    <sys:String x:Key="option_cad_links">CAD Links</sys:String>
+    <sys:String x:Key="select_links_title">Select Links to Reload</sys:String>
+    <sys:String x:Key="select_links_button">Reload</sys:String>
+    <sys:String x:Key="no_revit_links">The model has no Revit links.</sys:String>
+    <sys:String x:Key="no_cad_links">The model has no CAD links.</sys:String>
+    <sys:String x:Key="reload_locally_title">Reload locally?</sys:String>
+    <sys:String x:Key="reload_locally_message">Do you want to reload links locally, without taking ownership and without affecting other users?&#10;Clicking "No" will reload for all users.</sys:String>
+    <sys:String x:Key="reloading">Reloading "{}"</sys:String>
+    <sys:String x:Key="reload_completed">Reload completed.</sys:String>
+    <sys:String x:Key="reload_failed">{} of {} links could not be reloaded. See the errors above.</sys:String>
+    <sys:String x:Key="transaction_reload_cad">Reload CAD Links</sys:String>
+</ResourceDictionary>

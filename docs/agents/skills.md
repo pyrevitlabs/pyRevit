@@ -36,7 +36,7 @@ Names, descriptions, files and paths are bounded and validated; reparse-point pa
 
 ### Installing the skills as files
 
-Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills))
+Coding agents that read skill folders ([opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [Claude Code](https://code.claude.com/docs/en/skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills))
 can load the shipped skills from disk instead of calling `get_skill`. Copy them with:
 
 ```
@@ -55,11 +55,15 @@ without `--scope` selects the project scope. The user folder comes from the Wind
 
 | Target | Project folder | User folder | Read by |
 |---|---|---|---|
-| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions) |
+| `agents` | `.agents/skills` | `~/.agents/skills` | [opencode](https://opencode.ai/docs/skills/), [Codex](https://learn.chatgpt.com/docs/build-skills), [Antigravity](https://antigravity.google/docs/skills) (project), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (local sessions), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | `antigravity` | `.agents/skills` | `~/.gemini/config/skills` | [Antigravity](https://antigravity.google/docs/skills) |
-| `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
-| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) |
+| `claude` | `.claude/skills` | `~/.claude/skills` | [Claude Code](https://code.claude.com/docs/en/skills), [opencode](https://opencode.ai/docs/skills/), Cursor, [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) (project) |
+| `copilot` | `.github/skills` | `~/.copilot/skills` | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | `opencode` | `.opencode/skills` | `~/.config/opencode/skills` | [opencode](https://opencode.ai/docs/skills/) |
+
+With `COPILOT_HOME` set, the user folder of `copilot` is the `skills` folder inside it, because GitHub
+Copilot replaces `~/.copilot` with that folder. It must be an absolute path inside your profile,
+otherwise `copilot` reads `failed` and the other targets still run. For VS Code, use `agents` then.
 
 Each shipped skill folder is copied whole (markdown files only) under its own name. User skills and
 `INSTRUCTIONS.md` are never copied. Each copy gets a `.pyrevit-skill.json` file that records
@@ -99,7 +103,8 @@ committed to git and checked out with other line endings is not reported as `edi
 - Shipped descriptions stay at most 240 characters, because some clients budget the metadata of all skills
   and may shorten or drop longer ones; `install` and `status` warn about longer ones.
 - The Antigravity CLI needs `/skills reload` after an install. Claude Code reads `.claude/skills`, so add
-  `--target=claude`.
+  `--target=claude`. In user scope the `claude` target always writes to `~/.claude/skills`; while `CLAUDE_CONFIG_DIR` is set,
+  Claude Code may read another folder, and the user-scope `install`, `status` and `uninstall` say so.
 - The server adds one line to its instructions, "Skills are also available as files: run
   `pyrevit agent skills install` (add `--target=claude` for Claude Code).", when `initialize` (or `server/discover`) finds no pyRevit-owned copy of the
   shipped skills, for any target, in its working folder or the user profile. It looks for a valid marker in the
@@ -150,7 +155,7 @@ To a 2026-07-28 client the server always declares the Skills extension `io.model
 - Markdown files only, 128 KiB per file and 256 files per skill. A skill is skipped whole, with one line on
   standard error (standard output carries only the protocol), when its folder name differs from its `name`,
   its front matter is not flat or has no description, it breaks a limit, a file is not UTF-8, or its folder holds
-  anything other than listed markdown files (links, other file types). A stray file such as `.DS_Store`,
+  anything other than listed markdown files (links such as junctions and symlinks, other file types). A stray file such as `.DS_Store`,
   `Thumbs.db`, `desktop.ini` or a `__pycache__` folder inside a shipped skill therefore makes the extension skip
   that skill, because its manifest must be complete; `list_skills` and `get_skill` keep serving it. There is one
   page of results; a non-empty `cursor` is refused.

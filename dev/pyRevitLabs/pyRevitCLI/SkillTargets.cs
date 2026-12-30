@@ -20,6 +20,12 @@ namespace pyRevitCLI {
 
         /// <summary>Installs a skill whose plain name is taken as <c>pyrevit-&lt;name&gt;</c>.</summary>
         public bool Prefix { get; init; }
+
+        /// <summary>
+        /// Refreshes only the copies pyRevit already installed: no skill or skills folder is added, and a missing
+        /// or foreign one is not reported.
+        /// </summary>
+        public bool OwnedOnly { get; init; }
     }
 
     /// <summary>
@@ -28,6 +34,15 @@ namespace pyRevitCLI {
     internal sealed class SkillDestination {
         public string Label { get; set; }
         public string SkillsDir { get; set; }
+
+        /// <summary>Why this folder must not be read or written, or null.</summary>
+        public string Problem { get; set; }
+
+        /// <exception cref="PyRevitException">The folder has a <see cref="Problem"/>.</exception>
+        public void RejectUnusable() {
+            if (Problem != null)
+                throw new PyRevitException(Problem);
+        }
     }
 
     /// <summary>
@@ -35,8 +50,8 @@ namespace pyRevitCLI {
     /// shipped skills are.
     /// </summary>
     /// <remarks>
-    /// This is the one owner of the scope rules. It takes the project folder, the profile folder and the
-    /// shipped skills folder as arguments and never reads them from the environment.
+    /// This is the one owner of the scope rules. It takes the project folder, the profile folder, the
+    /// shipped skills folder and <c>COPILOT_HOME</c> as arguments and never reads them from the environment.
     /// </remarks>
     internal sealed class SkillContext {
         private string[] targets;
@@ -62,11 +77,15 @@ namespace pyRevitCLI {
         /// <param name="currentFolder">The project folder when <paramref name="path"/> is null.</param>
         /// <param name="home">The user profile folder.</param>
         /// <param name="shippedDir">The shipped skills folder, or null when it was not found; the run then fails with a clear message.</param>
+        /// <param name="copilotHome">
+        /// The value of <c>COPILOT_HOME</c>, or null. It moves the user folder of the <c>copilot</c> target; see
+        /// <see cref="SkillTargets.Destinations"/>.
+        /// </param>
         /// <exception cref="PyRevitException">
         /// An unknown target or scope, <paramref name="path"/> together with the user scope, a missing project
         /// folder, or a profile folder that cannot be resolved.
         /// </exception>
-        public static SkillContext Create(string targets, string scope, string path, string currentFolder, string home, string shippedDir) {
+        public static SkillContext Create(string targets, string scope, string path, string currentFolder, string home, string shippedDir, string copilotHome = null) {
             var names = SkillTargets.ParseTargets(targets);
             var parsedScope = SkillTargets.ParseScope(scope);
             string baseRoot;
@@ -91,15 +110,15 @@ namespace pyRevitCLI {
                 Scope = parsedScope,
                 BaseRoot = baseRoot,
                 ShippedDir = shippedDir,
-                Destinations = SkillTargets.Destinations(names, parsedScope, baseRoot),
+                Destinations = SkillTargets.Destinations(names, parsedScope, baseRoot, copilotHome),
             };
         }
 
         /// <summary>
         /// Same as <see cref="Create"/> for <c>uninstall</c>, which uses the shipped skills only for their names.
         /// </summary>
-        public static SkillContext CreateForUninstall(string targets, string scope, string path, string currentFolder, string home, string shippedDir) {
-            return Create(targets, scope, path, currentFolder, home, shippedDir);
+        public static SkillContext CreateForUninstall(string targets, string scope, string path, string currentFolder, string home, string shippedDir, string copilotHome = null) {
+            return Create(targets, scope, path, currentFolder, home, shippedDir, copilotHome);
         }
     }
 
@@ -109,13 +128,14 @@ namespace pyRevitCLI {
     internal static class SkillTargets {
         internal static readonly string[] TargetNames = { "agents", "antigravity", "claude", "copilot", "opencode" };
         internal const string AllTargets = "all";
+        internal const string CopilotTarget = "copilot";
 
         private static readonly Dictionary<string, (string[] Project, string[] User, string ReadBy)> Folders =
             new Dictionary<string, (string[] Project, string[] User, string ReadBy)>(StringComparer.OrdinalIgnoreCase) {
-                ["agents"] = (new[] { ".agents", "skills" }, new[] { ".agents", "skills" }, "opencode, Codex, Antigravity (project), Cursor, VS Code"),
+                ["agents"] = (new[] { ".agents", "skills" }, new[] { ".agents", "skills" }, "opencode, Codex, Antigravity (project), Cursor, VS Code, GitHub Copilot"),
                 ["antigravity"] = (new[] { ".agents", "skills" }, new[] { ".gemini", "config", "skills" }, "Antigravity"),
-                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }, "Claude Code, opencode, Cursor, VS Code"),
-                ["copilot"] = (new[] { ".github", "skills" }, new[] { ".copilot", "skills" }, "VS Code"),
+                ["claude"] = (new[] { ".claude", "skills" }, new[] { ".claude", "skills" }, "Claude Code, opencode, Cursor, VS Code, GitHub Copilot (project)"),
+                ["copilot"] = (new[] { ".github", "skills" }, new[] { ".copilot", "skills" }, "VS Code, GitHub Copilot"),
                 ["opencode"] = (new[] { ".opencode", "skills" }, new[] { ".config", "opencode", "skills" }, "opencode"),
             };
 
@@ -165,12 +185,35 @@ namespace pyRevitCLI {
             }
         }
 
-        internal static List<SkillDestination> Destinations(string[] names, SkillScope scope, string baseRoot) {
+        /// <summary>
+        /// The skills folder of each target, with targets that share a folder merged.
+        /// </summary>
+        /// <remarks>
+        /// At user scope a non-blank <paramref name="copilotHome"/> replaces <c>~/.copilot</c> for the <c>copilot</c>
+        /// target, as GitHub Copilot does. A relative value, or one outside <paramref name="baseRoot"/>, gives that
+        /// destination a <see cref="SkillDestination.Problem"/> and leaves the other targets usable.
+        /// </remarks>
+        internal static List<SkillDestination> Destinations(string[] names, SkillScope scope, string baseRoot, string copilotHome = null) {
+            var movedCopilot = scope == SkillScope.User && !string.IsNullOrWhiteSpace(copilotHome);
             return names
-                .Select(name => (Name: name, Dir: SkillsDir(baseRoot, scope == SkillScope.Project ? Folders[name].Project : Folders[name].User)))
+                .Select(name => movedCopilot && name == CopilotTarget
+                    ? (Name: name, Dir: Path.Combine(copilotHome, "skills"), Problem: CopilotHomeProblem(copilotHome, baseRoot))
+                    : (Name: name, Dir: SkillsDir(baseRoot, scope == SkillScope.Project ? Folders[name].Project : Folders[name].User), Problem: null))
                 .GroupBy(entry => entry.Dir, StringComparer.OrdinalIgnoreCase)
-                .Select(group => new SkillDestination { Label = string.Join("+", group.Select(entry => entry.Name)), SkillsDir = group.Key })
+                .Select(group => new SkillDestination {
+                    Label = string.Join("+", group.Select(entry => entry.Name)),
+                    SkillsDir = group.Key,
+                    Problem = group.Select(entry => entry.Problem).FirstOrDefault(problem => problem != null),
+                })
                 .ToList();
+        }
+
+        private static string CopilotHomeProblem(string copilotHome, string home) {
+            if (!Path.IsPathFullyQualified(copilotHome))
+                return $"COPILOT_HOME is a relative path ({copilotHome}); set it to an absolute folder or unset it.";
+            return McpClient.IsInsideFolder(copilotHome, home)
+                ? null
+                : $"COPILOT_HOME ({copilotHome}) is outside your profile, so its skills folder is not used; unset COPILOT_HOME or leave copilot out of --target.";
         }
 
         /// <summary>

@@ -120,6 +120,7 @@ nav:
     - Update pyRevit: get-started/update.md
   - Tools:
     - tools/index.md
+    - Attribute Editor: tools/attribute-editor.md
     - Keynotes: tools/keynotes.md
     - Patterns: tools/patterns.md
     - Print Sheets: tools/print-sheets.md
@@ -134,6 +135,10 @@ nav:
     - Overkill: tools/overkill.md
     - Preflight Checks: tools/preflight-checks.md
     - Wipe: tools/wipe.md
+    - Wipe Model Components: tools/wipe-model-components.md
+    - FamSlide: tools/famslide.md
+    - Load and Save Families: tools/load-and-save-families.md
+    - Export and Import Family Config: tools/family-config.md
   - Agents (MCP):
     - agents/index.md
     - Get started: agents/get-started.md

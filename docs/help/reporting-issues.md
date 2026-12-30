@@ -40,7 +40,7 @@ filelogging = true
 
 ### Clearing the cache
 
-Before collecting the debug log, we would want to clear all existing ones first. Open a command prompt window and run the command below:
+Before collecting the debug log, we would want to clear all existing ones first. Close Revit, then open a command prompt window and run the command below:
 
 ```powershell
 pyrevit caches clear --all

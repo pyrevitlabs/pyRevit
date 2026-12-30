@@ -2,6 +2,7 @@
 
 Guides for the tools that ship with pyRevit.
 
+- [Attribute Editor](attribute-editor.md)
 - [Keynotes](keynotes.md)
 - [Patterns](patterns.md)
 - [Print Sheets](print-sheets.md)
@@ -16,3 +17,7 @@ Guides for the tools that ship with pyRevit.
 - [Overkill](overkill.md)
 - [Preflight Checks](preflight-checks.md)
 - [Wipe](wipe.md)
+- [Wipe Model Components](wipe-model-components.md)
+- [FamSlide](famslide.md)
+- [Load and Save Families](load-and-save-families.md)
+- [Export and Import Family Config](family-config.md)

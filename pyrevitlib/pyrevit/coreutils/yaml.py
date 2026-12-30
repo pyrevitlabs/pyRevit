@@ -5,7 +5,7 @@ import io
 
 from pyrevit.framework import StringReader, KeyValuePair, List, Dictionary, System
 from pyrevit.labs import libyaml
-from pyrevit.compat import PY3, PY2, IRONPY
+from pyrevit.compat import PY3, PY2
 
 
 def _convert_yamldotnet_to_dict(ynode, level=0):
@@ -35,9 +35,9 @@ def _convert_yamldotnet_to_dict(ynode, level=0):
 def _convert_to_dotnet(value):
     """Convert Python dicts, lists and ints into .NET values YamlDotNet can serialize.
 
-    IronPython hands its own dicts and lists to .NET as .NET collections. CPython does not:
-    a dict reaches YamlDotNet as a Python object, and an int as a reference to one,
-    as a key or as a value.
+    IronPython hands its dicts to .NET without their key order, an `OrderedDict`
+    included. CPython hands over a dict as a Python object, and an int as a reference
+    to one, as a key or as a value.
     """
     if isinstance(value, dict):
         mapping = Dictionary[System.Object, System.Object]()
@@ -94,12 +94,13 @@ def load_as_dict(yaml_file):
 def dump_dict(dict_object, yaml_file):
     """Save YamlDotNet object to Yaml file.
 
+    Mappings are written in the key order of the dict.
+
     Args:
         dict_object (dict): dict object to be serialized into yaml
         yaml_file (str): file path to yaml file
     """
     ybuilder = libyaml.Serialization.SerializerBuilder().Build()
-    graph = dict_object if IRONPY else _convert_to_dotnet(dict_object)
-    serialized_yaml = ybuilder.Serialize(graph)
+    serialized_yaml = ybuilder.Serialize(_convert_to_dotnet(dict_object))
     with io.open(yaml_file, "w", encoding="utf-8", newline="") as yamlfile:
         yamlfile.write(serialized_yaml.replace("\r\n", "\n"))

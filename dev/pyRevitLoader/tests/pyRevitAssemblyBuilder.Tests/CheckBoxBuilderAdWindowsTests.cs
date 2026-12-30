@@ -20,6 +20,9 @@ namespace pyRevitExtensionParserTest
     /// Runs the AdWindows.dll of an installed Revit, so it is tagged Revit and CI never selects it.
     /// The fixture is ignored when no installed Revit has an AdWindows.dll for the runtime the tests
     /// run on; see the project README.
+    /// Important: a field of an AdWindows type must have no initializer. It makes the constructor load
+    /// AdWindows before <see cref="LoadInstalledAdWindows"/> can say where it is, which fails in a debug
+    /// build.
     /// </remarks>
     [TestFixture]
     [Category("Revit")]
@@ -35,7 +38,9 @@ namespace pyRevitExtensionParserTest
         private string _adWindowsPath = string.Empty;
         private MockLogger _logger = null!;
         private CheckBoxBuilder _builder = null!;
-        private RibbonPanelSource _panel = null!;
+#pragma warning disable CS8618
+        private RibbonPanelSource _panel;
+#pragma warning restore CS8618
 
         [OneTimeSetUp]
         public void LoadInstalledAdWindows()

@@ -33,6 +33,61 @@ public class AgentSkillTargetTests : SkillInstallFixture {
         Assert.False(Directory.Exists(Skills(project, ".agents")));
     }
 
+    private SkillContext CopilotContext(string copilotHome, string targets = "copilot", string scope = "user") =>
+        SkillContext.Create(targets, scope, scope == "project" ? project : null, project, home, shipped, copilotHome);
+
+    private static SkillsReport Install(SkillContext context) => PyRevitAgentSkillInstaller.Install(context, new SkillOptions());
+
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public void CopilotHomeMovesTheUserFolderOfTheCopilotTarget() {
+        var copilotHome = Skills(home, "copilot-data");
+
+        Install(CopilotContext(copilotHome));
+
+        Assert.True(File.Exists(Skills(copilotHome, "skills", "alpha", "SKILL.md")));
+        Assert.False(Directory.Exists(Skills(home, ".copilot")));
+        Assert.True(PyRevitAgentSkills.HasInstalledCopy(project, home, copilotHome));
+        Assert.False(PyRevitAgentSkills.HasInstalledCopy(project, home));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void ABlankCopilotHomeKeepsTheDefaultFolder(string copilotHome) {
+        Install(CopilotContext(copilotHome));
+
+        Assert.True(File.Exists(Skills(home, ".copilot", "skills", "alpha", "SKILL.md")));
+    }
+
+    [Fact]
+    public void CopilotHomeDoesNotMoveTheProjectFolder() {
+        Install(CopilotContext(Skills(home, "copilot-data"), scope: "project"));
+
+        Assert.True(File.Exists(Skills(project, ".github", "skills", "alpha", "SKILL.md")));
+    }
+
+    [Theory]
+    [Trait("Purpose", "Regression")]
+    [InlineData(true, "outside your profile")]
+    [InlineData(false, "relative path")]
+    public void AnUnusableCopilotHomeFailsOnlyTheCopilotTarget(bool absolute, string reason) {
+        var copilotHome = absolute ? Skills(temp, "outside-copilot") : "pyrevit-relative-copilot-home";
+        var context = CopilotContext(copilotHome, "copilot,agents");
+
+        var install = Install(context);
+        var status = PyRevitAgentSkillInstaller.Status(context);
+        var uninstall = PyRevitAgentSkillInstaller.Uninstall(context, force: false);
+
+        Assert.All(new[] { install, status, uninstall }, report => {
+            Assert.Single(report.Actions, action => action.Target == "copilot" && action.State == SkillState.Failed);
+            Assert.Contains(report.Warnings, warning => warning.Contains("COPILOT_HOME") && warning.Contains(reason));
+        });
+        Assert.Contains(install.Actions, action => action.Target == "agents" && action.State == SkillState.Installed);
+        Assert.False(Directory.Exists(copilotHome));
+        Assert.False(Directory.Exists(Skills(home, ".copilot")));
+    }
+
     [Fact]
     public void SeveralTargetsAreInstalledAndASharedFolderIsWrittenOnce() {
         var report = Install("agents,antigravity,claude");

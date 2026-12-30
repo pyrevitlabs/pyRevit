@@ -77,6 +77,11 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
         repo.Network.Remotes.Update("origin", remote => remote.Url = Path.Combine(temporary, "gone"));
     }
 
+    private void CloneThenCommitAnotherChange(string name) {
+        CloneThenPublish(name);
+        Commit(ExtensionPath(name), Edited);
+    }
+
     private void CloneThenDamageTheConfig(string name) {
         CloneThenPublish(name);
         File.WriteAllText(Path.Combine(ExtensionPath(name), ".git", "config"), "[core");
@@ -132,6 +137,24 @@ public sealed class ExtensionsUpdateAllCliTests : IDisposable {
         var registered = await Pyrevit("extensions", "paths", "add", searchPath);
         Assert.True(registered.ExitCode == 0, registered.Output + registered.Error);
         return await Pyrevit(["extensions", "update", "--all", .. options]);
+    }
+
+    /// <summary>
+    ///     Verifies that an extension whose commits conflict with the remote ones is reported and keeps its files, and
+    ///     that the clone after it is updated (#4639).
+    /// </summary>
+    [Fact]
+    [Trait("Purpose", "Regression")]
+    public async Task UpdateAllLeavesAnExtensionWithConflictingCommitsAlone() {
+        CloneThenCommitAnotherChange("Conflicting");
+        CloneThenPublish("Tracked");
+
+        var (exitCode, output, error) = await UpdateAll();
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("its commits and those of its remote branch conflict", output + error);
+        Assert.Equal(Edited, InstalledContent("Conflicting"));
+        Assert.Equal(Published, InstalledContent("Tracked"));
     }
 
     /// <summary>

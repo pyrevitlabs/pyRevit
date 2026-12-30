@@ -21,7 +21,7 @@ The pyRevit and pyRevitTools buttons, windows and messages are translated into t
 | Russian | `ru` |
 | Brazilian Portuguese | `pt_br` |
 
-Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution right now. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, which work too, but stick to the Region Settings code so the files are easy to find.
+Most of these translations were machine-generated from the English text. Reviewing them as a native speaker and fixing wrong or awkward wording is the most useful contribution. To add one of the other languages listed in **Region Settings**, add a file or entry for its locale code wherever there is an `en_us` one. Use the code that Region Settings shows in parentheses next to the language, such as `it_it`. [Bundle metadata](../build-extensions/bundles/metadata.md) also lists aliases such as `italian`, which work too, but stick to the Region Settings code so the files are easy to find.
 
 ## Where translations are stored
 
@@ -98,6 +98,8 @@ class MainWindow(forms.WPFWindow):
     Only one dictionary is merged: the one for the current language, or the English one if that file does not exist. A key missing from a translated file is not filled in from English, so that text stays empty in the window, and `self.get_locale_string` returns the key itself unless you pass a `default`. Keep the same keys in every language file.
 
 To merge a dictionary into something other than the window, such as an item template, get its path with `applocales.find_locale_file(script.get_bundle_file("template.xaml"))`. It follows the same language order and returns `None` when no file exists.
+
+The `*.Keywords` strings of the Settings window are not shown. Its search box finds a section by them, so keep the English words and add the ones a user of your language would type.
 
 ## Messages in scripts
 

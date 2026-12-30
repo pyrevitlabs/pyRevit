@@ -205,7 +205,7 @@ namespace pyRevitCLI {
                             { "<extension_name>",       "Extension name to install" },
                             { "<repo_url>",             "Extension source git repo url" },
                             { "--dest=<dest_path>",     "Extension destination directory" },
-                            { "--branch=<branch_name>", "Branch to clone from" },
+                            { "--branch=<branch_name>", "Branch or tag to clone from" },
                             { "--username=<username>",  "Username to access private repo. Must be specified with --password" },
                             { "--password=<password>",  "Password to access private repo. Must be specified with --username" },
                             { "--token=<auth_token>",   "Access token to access private repo" },
@@ -325,7 +325,7 @@ namespace pyRevitCLI {
                             { "--models=<model_list_file>",
                                                         "Text file listing the model files to run the script on; requires --revit" },
                             { "--clone=<clone_name_or_path>",
-                                                        "Run on this clone's default engine instead of the attached clone, without attaching it" },
+                                                        "Run on this clone's default engine instead of the attached clone, without attaching it; writes a loader manifest with the standard add-in id, so Revit loads that clone's loader and not the attached one" },
                             { "--inputs=<inputs_json>", "JSON object exposed to the script as JSON text in `__inputs__`" },
                             { "--inputs-file=<inputs_file>",
                                                         "Path of a JSON file whose object is exposed to the script as JSON text in `__inputs__`" },
@@ -353,7 +353,8 @@ namespace pyRevitCLI {
                 case PyRevitCLICommandType.Caches:
                     return BuildHelp(
                         new List<string>() { "caches" },
-                        header: "Manage pyRevit caches",
+                        header: "Manage pyRevit caches\n"
+                                + "Clearing refuses while Revit is running for an affected year, unless --force is given.",
                         commands: new Dictionary<string, string>() {
                             { "clear",                  "Clear existing pyRevit caches" },
                         },
@@ -361,6 +362,7 @@ namespace pyRevitCLI {
                             { "bim360",                 "Clear the BIM360 caches instead of the pyRevit caches" },
                             { "--all",                  "All Revit version caches" },
                             { "<revit_year>",           "Caches for specific Revit version year e.g. " + RevitProductData.MinimumSupportedProductYear },
+                            { "--force",                "End the running Revit processes of the affected years without saving, then clear" },
                         });
 
                 case PyRevitCLICommandType.Config:
@@ -377,7 +379,7 @@ namespace pyRevitCLI {
                         new List<string>() { "agent setup" },
                         header: "Connect pyRevit to the AI apps on this machine and install the skills for the ones that read skill folders",
                         options: new Dictionary<string, string>() {
-                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode or opencode; skips detection" },
+                            { "--client=<client>",      "Set up only this client: claude, codex, cursor, vscode, opencode or copilot; skips detection" },
                             { "--force",                "Replace a registration that points at a different pyRevit install" },
                             { "--json",                 "Print the result per client as json" },
                         });
@@ -391,6 +393,9 @@ namespace pyRevitCLI {
                             { "context",                "Print the context of a Revit session (document, view, selection...)" },
                             { "capture",                "Save a PNG of a Revit view" },
                             { "inspect",                "Describe elements of a document by id" },
+                            { "new-project",            "Create a project from a template, save it and open it in Revit" },
+                            { "new-family",             "Create a family from a template, save it and open it in Revit" },
+                            { "open",                   "Open an existing project or family in Revit, or activate it if it is open" },
                             { "lookup",                 "Look up a Revit API type or member in the running Revit" },
                             { "run",                    "Run a Python script in Revit through the agent host" },
                             { "runs",                   "List recent agent runs" },
@@ -410,6 +415,11 @@ namespace pyRevitCLI {
                             { "--out=<png_file>",       "Write the capture to this file; otherwise the host keeps it under %APPDATA%\\pyRevit\\agent\\captures" },
                             { "<element_id>",           "Element ids to inspect, at most 50" },
                             { "--no-parameters",        "Leave the parameters out of 'agent inspect'" },
+                            { "<project_path>",         "Path of the .rvt file to create; it must not exist" },
+                            { "--template=<template_path>", "Path of the .rte template for 'agent new-project' (default: Revit's default project template)" },
+                            { "<family_template>",      "Path of the .rft template for 'agent new-family' (default: the Generic Model family template)" },
+                            { "<family_path>",          "Path of the .rfa file to create; it must not exist" },
+                            { "<document_path>",        "Path of the .rvt or .rfa file to open; workshared projects are refused" },
                             { "<api_name>",             "Revit API type or member, e.g. Wall, Wall.Create, ElementId.Value" },
                             { "<script_file>",          "Python script to run" },
                             { "--mode=<run_mode>",      "query (default), dry_run or modify" },
@@ -420,7 +430,7 @@ namespace pyRevitCLI {
                             { "--timeout=<seconds>",    "Stop the script after this many seconds (default 300, max 3600)" },
                             { "--workspace=<folder>",   "Folder of your own modules to put on sys.path for the run" },
                             { "--document=<document_key>", "Document to run, capture or inspect in: a key from 'agent context' (default: the active document)" },
-                            { "--title=<request_title>", "What 'agent capture' or 'agent inspect' is for; shown in Revit's agent panel" },
+                            { "--title=<request_title>", "What 'agent capture', 'agent inspect', 'agent new-project', 'agent new-family' or 'agent open' is for; shown in Revit's agent panel" },
                             { "--limit=<count>",        "Number of runs to list (default 20)" },
                             { "<run_id>",               "Run id printed by 'agent run' or 'agent runs', or the request id (req-...) of a request that got no answer" },
                             { "--reason=<reason>",      "Why the session or recording is needed; shown to the user in Revit" },
@@ -458,6 +468,7 @@ namespace pyRevitCLI {
                             { "claude | codex | chatgpt", "Claude Code; OpenAI Codex and the ChatGPT desktop app (codex CLI, else ~/.codex/config.toml)" },
                             { "cursor | vscode",        "Cursor, Visual Studio Code (configured through mcp.json)" },
                             { "opencode",               "OpenCode (configured through opencode.json / opencode.jsonc)" },
+                            { "copilot",                "GitHub Copilot app and CLI (configured through mcp-config.json)" },
                             { "--project",              "Register for the current directory instead of the user" },
                             { "--all",                  "Remove 'pyrevit mcp' from the user-level config of every MCP client" },
                             { "--owned",                "With --all, keep registrations that point to another pyrevit.exe" },

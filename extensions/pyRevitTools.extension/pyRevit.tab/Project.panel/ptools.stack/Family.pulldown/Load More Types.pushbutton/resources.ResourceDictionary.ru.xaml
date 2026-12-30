@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="system_family">Выберите экземпляр или тип загружаемого семейства. У системных семейств нет внешних определений типов.</sys:String>
+    <sys:String x:Key="file_not_found">Файл семейства, из которого оно было загружено, не найден:</sys:String>
+    <sys:String x:Key="all_loaded">Все типы этого семейства уже загружены.</sys:String>
+    <sys:String x:Key="select_title">Выберите типы для загрузки</sys:String>
+    <sys:String x:Key="select_button">Загрузить</sys:String>
+    <sys:String x:Key="transaction">Загрузить типы семейства</sys:String>
+</ResourceDictionary>

@@ -8,7 +8,7 @@ the host is listening, and has one button per MCP client to register the server.
 runtime is independent of the Routes server and doesn't need it enabled.
 
 The simplest way is one command. It registers pyRevit with the AI apps it finds (Claude Code,
-Codex, Cursor, VS Code, opencode), installs the skills for them in your user profile, and
+Codex, Cursor, VS Code, opencode, GitHub Copilot), installs the skills for them in your user profile, and
 enables the agent host:
 
 ```shell
@@ -23,7 +23,9 @@ that is not found is skipped; use `--client` to set one up anyway. An app alread
 different pyRevit install is left alone unless you add `--force`. A skill you edited by hand is
 never overwritten, and the line for that app names it and the command that replaces it
 (`pyrevit agent skills install --scope=user --target=<claude|agents> --force`); `--force` on
-`agent setup` only replaces another install's registration. If an administrator locks the agent host
+`agent setup` only replaces another install's registration. For GitHub Copilot, setup also refreshes
+skills pyRevit installed earlier with `--target=copilot`, because Copilot loads those instead of the
+ones in `~/.agents/skills`; it adds none there, and names an edited one. If an administrator locks the agent host
 setting, the plain output says so and the setting stays as it is. Setup also leaves the agent host
 alone when run from an elevated terminal, because that can change the machine-wide setting; run
 `pyrevit configs agent enable` on purpose there. `--json` prints no host note, so check it with
@@ -41,7 +43,7 @@ Code is also set up. That is harmless.
 
 The steps below do the same by hand. They register the server but do not install skills; for that
 run `pyrevit agent skills install --scope=user --target=claude` for Claude Code, or
-`--target=agents` for Codex, Cursor, VS Code and opencode.
+`--target=agents` for Codex, Cursor, VS Code, opencode and GitHub Copilot.
 
 1. **Enable the agent host.** Run this with the `pyrevit.exe` of the clone you want the
    agent to use, then reload pyRevit or restart Revit.
@@ -59,11 +61,12 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
     pyrevit mcp install cursor        # Cursor (~/.cursor/mcp.json)
     pyrevit mcp install vscode        # VS Code (user mcp.json)
     pyrevit mcp install opencode      # OpenCode (~/.config/opencode/opencode.json[c])
+    pyrevit mcp install copilot       # GitHub Copilot app and CLI (~/.copilot/mcp-config.json)
     ```
 
     Add `--project` to register for the current directory instead (Claude Code:
     `.mcp.json`, Cursor: `.cursor/mcp.json`, VS Code: `.vscode/mcp.json`, OpenCode:
-    `opencode.json[c]`). Codex only supports user-level servers.
+    `opencode.json[c]`, GitHub Copilot: `.github/mcp.json`). Codex only supports user-level servers.
     A JSON config file that
     contains comments is never rewritten; the command prints the entry to add by hand.
 
@@ -88,6 +91,22 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
     because adding the table by hand doesn't fix the encoding. The
     first edit saves the original file as `config.toml.pyrevit.bak` next to it, and later edits
     keep that first backup.
+
+    `copilot` registers one entry that the GitHub Copilot app and Copilot CLI share. Copilot in
+    VS Code is a separate client, `vscode`. The entry sets `timeout` to one hour, because
+    Copilot's tool timeout defaults to 30 seconds. `COPILOT_HOME` moves the user file: pyRevit
+    edits it there only when it is an absolute folder inside your profile, and a relative one
+    blocks the user-level registration. Copilot loads a project's servers only after you trust
+    the folder. It ignores `.github/mcp.json` when the same folder has a `.mcp.json`, such as the
+    one `pyrevit mcp install claude --project` writes, so the Copilot project install is refused
+    there and prints what to add to `.mcp.json` by hand. A `pyrevit` entry in `.mcp.json` also
+    wins over the user-level one, and without `timeout` it keeps the 30-second default.
+    `pyrevit mcp install claude --project` warns when `.github/mcp.json` already lists `pyrevit`.
+    `pyrevit mcp uninstall copilot --project` removes only the `.github/mcp.json` entry and fails
+    while `.mcp.json` lists `pyrevit`, so remove that one by hand.
+    `agent setup` counts Copilot as installed when it finds the desktop app or the `copilot`
+    command; the `copilot` launcher that VS Code puts on `PATH` doesn't count.
+
     A project install is refused when the current folder or the client's config folder is a
     link or junction, or the config file itself is a link, so the file isn't written outside the
     project. The check runs when the command starts and walks every folder above the target, so a
@@ -104,7 +123,7 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
    Agents can read or change models only while a session is active, and only in its documents;
    **Add** next to another open document adds it later. When an agent asks for a session first,
    the panel opens with the agent's reason; click **Start** or **Decline**. See [Sessions and the agent panel](sessions.md#sessions-and-the-agent-panel).
-   On a dedicated agent machine, set `[agent] session_start` to `auto` so the first model request starts a session (see [Configuration](configuration.md)).
+   On a dedicated agent machine, set `[agent] session_start` to `auto` so the first model request starts a session. Revit asks you to confirm it once after each launch, when pyRevit loads, so answer that before leaving the machine (see [Configuration](configuration.md)).
 5. **Check the connection:**
 
     ```shell
@@ -117,7 +136,8 @@ run `pyrevit agent skills install --scope=user --target=claude` for Claude Code,
    isolated in the active view. *Keep* commits them as one undo entry named
    `Agent: <title>`; *Discard* rolls them back.
 
-To remove the server: `pyrevit mcp uninstall <client>`. `pyrevit mcp uninstall --all` removes
+To remove the server: `pyrevit mcp uninstall <client>`, which also says when there was no entry
+to remove; for Claude Code, the `claude` tool reports that as an error. `pyrevit mcp uninstall --all` removes
 the user-level entry from every client, and the pyRevit uninstaller runs it with `--owned`, which
 keeps entries that point at another pyRevit install. It only cleans the profile of the account
 running it, never other users' profiles, so on a shared machine each user who registered the
