@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using LibGit2Sharp;
 using pyRevitLabs.Common;
 
@@ -598,11 +599,13 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
-        /// A staged edit is the user's too, also when the file on disk is back at the committed version.
+        /// A staged edit is the user's too, also when the file on disk is back at the committed version, and when the
+        /// rewritten branch only has another mode of the file.
         /// </summary>
-        [Test]
-        public void FollowRewrittenBranch_KeepsAStagedEdit() {
-            RewriteSharedFileOfUpstream();
+        [TestCase(SharedFile.Edited)]
+        [TestCase(SharedFile.MadeExecutable)]
+        public void FollowRewrittenBranch_KeepsAStagedEdit(SharedFile rewritten) {
+            RewriteSharedFileOfUpstream(rewritten);
             using (var clone = new Repository(clonePath)) {
                 File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "mine");
                 Commands.Stage(clone, "shared.txt");
@@ -651,8 +654,8 @@ namespace pyRevitLabs.Common.Tests {
         /// When a move stopped after the checkout, because the branch was locked for example, the next one ends it.
         /// </summary>
         [Test]
-        public void FollowRewrittenBranch_EndsAnInterruptedMove() {
-            RewriteSharedFileOfUpstream();
+        public void FollowRewrittenBranch_EndsAnInterruptedMove([Values] SharedFile rewritten) {
+            RewriteSharedFileOfUpstream(rewritten);
             using (var clone = new Repository(clonePath))
                 clone.Checkout(clone.Head.TrackedBranch.Tip.Tree, null, new CheckoutOptions());
 
@@ -682,13 +685,36 @@ namespace pyRevitLabs.Common.Tests {
                 Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo(ownCommit ? "own" : "first"));
         }
 
-        private void RewriteSharedFileOfUpstream() {
+        /// <summary>What became of the shared file in the rewritten branch.</summary>
+        public enum SharedFile {
+            /// <summary>It has other content.</summary>
+            Edited,
+            /// <summary>It has the same content and is executable.</summary>
+            MadeExecutable,
+            /// <summary>There is a folder of its name, with a file in it.</summary>
+            TurnedIntoAFolder,
+        }
+
+        private void RewriteSharedFileOfUpstream(SharedFile rewritten = SharedFile.Edited) {
             using (var upstream = new Repository(upstreamPath))
                 CommitFile(upstream, "shared", "before");
             GitInstaller.ForcedUpdate(clonePath, null);
             DropLastCommitOfUpstream();
-            using (var upstream = new Repository(upstreamPath))
-                CommitFile(upstream, "shared", "after");
+            using (var upstream = new Repository(upstreamPath)) {
+                if (rewritten == SharedFile.Edited)
+                    CommitFile(upstream, "shared", "after");
+                else {
+                    var blob = upstream.ObjectDatabase.CreateBlob(new MemoryStream(Encoding.UTF8.GetBytes("before")));
+                    if (rewritten == SharedFile.MadeExecutable)
+                        upstream.Index.Add(blob, "shared.txt", Mode.ExecutableFile);
+                    else
+                        upstream.Index.Add(blob, "shared.txt/inner.txt", Mode.NonExecutableFile);
+                    upstream.Index.Write();
+                    var author = new Signature("tester", "tester@example.com", DateTimeOffset.Now);
+                    upstream.Commit("rewritten", author, author);
+                    upstream.Reset(ResetMode.Hard);
+                }
+            }
             FetchIntoClone();
         }
 

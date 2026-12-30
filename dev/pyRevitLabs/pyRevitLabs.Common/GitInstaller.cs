@@ -392,7 +392,7 @@ namespace pyRevitLabs.Common {
         private static void ThrowIfOperationIsUnfinished(Repository repo, string repoPath) {
             if (repo.Info.CurrentOperation != CurrentOperation.None)
                 throw new PyRevitException(string.Format(
-                    "\"{0}\" was not updated: a git {1} in it is not finished. Finish or abort it with git first.",
+                    "\"{0}\" was not updated: a git {1} in it is not finished. Finish or abort it with git, or install it again.",
                     repoPath, repo.Info.CurrentOperation.ToString().ToLowerInvariant()));
         }
 
@@ -408,8 +408,23 @@ namespace pyRevitLabs.Common {
             return repo.Diff.Compare<TreeChanges>(head.Tree, DiffTargets.Index)
                 .SelectMany(change => new[] { change.Path, change.OldPath })
                 .Distinct()
-                .Any(path => target[path]?.Target.Id != head[path]?.Target.Id
-                             && target[path]?.Target.Id != repo.Index[path]?.Id);
+                .Any(path => {
+                    var wanted = FileVersion(target, path);
+                    return wanted != FileVersion(head, path) && wanted != StagedVersion(repo, path);
+                });
+        }
+
+        /// <summary>The mode and content id of a file in a commit, or null when it has none at that path.</summary>
+        private static string FileVersion(Commit commit, string path) {
+            var entry = commit[path];
+            return entry is null || entry.TargetType == TreeEntryTargetType.Tree
+                ? null
+                : $"{entry.Mode} {entry.Target.Id}";
+        }
+
+        private static string StagedVersion(Repository repo, string path) {
+            var entry = repo.Index[path];
+            return entry is null ? null : $"{entry.Mode} {entry.Id}";
         }
 
         /// <summary>
