@@ -27,6 +27,7 @@ import uuid
 
 from pyrevit.compat import safe_strtype
 from pyrevit.coreutils.logger import get_logger
+from pyrevit.coreutils import get_exception_message
 from pyrevit.output import _log_without_reopening
 
 mlogger = get_logger(__name__)
@@ -76,11 +77,11 @@ class PageBridge(object):
                 result = function(payload)
             except expected as ex:
                 mlogger.info("Action '%s' refused: %s", action, safe_strtype(ex))
-                self.reply(request_id, False, safe_strtype(ex))
+                self.reply(request_id, False, get_exception_message(ex))
                 return
             except Exception as ex:
                 mlogger.exception("Action '%s' failed", action)
-                self.reply(request_id, False, safe_strtype(ex))
+                self.reply(request_id, False, get_exception_message(ex))
                 return
             self.reply(request_id, True, result)
 
@@ -117,7 +118,7 @@ class PageBridge(object):
                 {
                     "action": action,
                     "requestId": request_id,
-                    "message": safe_strtype(ex),
+                    "message": get_exception_message(ex),
                 },
             )
 
