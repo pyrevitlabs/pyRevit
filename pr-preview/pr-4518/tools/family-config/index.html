@@ -794,6 +794,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../keynotes/" class="md-nav__link">
         
   
@@ -7513,6 +7541,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9429,6 +9513,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -11739,7 +11851,7 @@
     
     
       <li class="md-path__item">
-        <a href="../keynotes/" class="md-path__link">
+        <a href="../attribute-editor/" class="md-path__link">
           
   <span class="md-ellipsis">
     Tools
@@ -11772,7 +11884,7 @@
 <li>Open the family and click <strong>Export Family Config</strong>.</li>
 <li>Choose where to save the file, in the dialog <strong>Save the family configuration file</strong>.</li>
 <li>
-<p>The list <strong>Select Parameters to Export</strong> shows every parameter of the family, with tags for type parameters, built-in parameters, parameters used as labels and parameters associated with others. Use <strong>Parameter Filters</strong> or the search box to narrow it, check the parameters and click <strong>Export</strong>.</p>
+<p>The list <strong>Select Parameters to Export</strong> shows every parameter of the family, with tags for type parameters, built-in parameters, parameters used as labels and parameters associated with others. Use <strong>Parameter Filters</strong> or the search box to narrow it, check the parameters and click <strong>Export</strong>. The file lists them in the order of the <strong>Family Types</strong> dialog.</p>
 <p><img alt="Parameter list of Export Family Config" src="../../assets/tools/family-config/export-parameter-picker.png" /></p>
 </li>
 <li>
@@ -11793,14 +11905,16 @@
 <p>The tool then works through the file in one transaction, so one <strong>Undo</strong> takes back the whole import:</p>
 <ul>
 <li>A parameter that is not in the family is added with the type, group, instance or type setting, and category the file gives it. A shared parameter is added from the shared parameter definition stored in the file, with its GUID.</li>
-<li>A parameter that is already in the family, found by name, keeps its definition. Only its formula and values change.</li>
+<li>A parameter that is already in the family, found by name, keeps its definition. Only its formula and values change, and it is made reporting if the file says so.</li>
 <li>Formulas are set after all parameters exist, so a formula can use a parameter that comes later in the file.</li>
-<li>Each family type in the file is created if the family does not have it, and gets the values from the file. Parameters with a formula keep their formula; their value in the file is ignored.</li>
+<li>A parameter the file marks as reporting, and gives no formula, is made reporting. If Revit refuses, the report says why.</li>
+<li>Each family type in the file is created under the name the file gives it if the family does not have it, and gets the values from the file. Parameters with a formula keep their formula; their value in the file is ignored. Reporting parameters get no value.</li>
+<li>A family without types gets a temporary <strong>Default</strong> type so that formulas can be set. It is deleted when the file adds other family types.</li>
 </ul>
 <p>The output window lists the result in two tables:</p>
 <ul>
-<li><strong>Parameters</strong>: each parameter of the file with <strong>Added</strong>, <strong>Already in the family, definition kept</strong>, or <strong>Not added</strong> and the reason, and whether its formula or default value was set.</li>
-<li><strong>Family types</strong>: each type with <strong>Created</strong> or <strong>Updated</strong>, the number of values set, and the values that could not be set, with the reason.</li>
+<li><strong>Parameters</strong>: each parameter of the file with <strong>Added</strong>, <strong>Already in the family, definition kept</strong>, or <strong>Not added</strong> and the reason, and whether its formula or default value was set and it was made reporting.</li>
+<li><strong>Family types</strong>: each type with <strong>Created</strong>, <strong>Updated</strong>, or <strong>Skipped</strong> and the reason, the number of values set, and the values that could not be set, with the reason. Revit refuses, for example, a type name that is only spaces.</li>
 </ul>
 <p><img alt="Import report" src="../../assets/tools/family-config/import-report.png" /></p>
 <p>A value Revit refuses, such as text in a number parameter or a nested family type that is not loaded, is listed under <strong>Values not set</strong>. The rest of the file is still imported.</p>
@@ -11809,55 +11923,52 @@
 <p>The file is YAML with three sections. This example was written by Revit 2026 from the Revit sample family <code>rac_basic_sample_family.rfa</code> with added parameters, shortened to four parameters and one type:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">parameters</span><span class="p">:</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">P06 Length</span><span class="p">:</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">P06 Double Length</span><span class="p">:</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">P06 Length * 2</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">P06 Length * 2</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nt">P06 Nested</span><span class="p">:</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:general-1.0.0</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Generic Models</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.revit.category.family:genericModel-1.0.0</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.revit.category.family:genericModel-1.0.0</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:general-1.0.0</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OST_GenericModel</span>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="nt">P06 Shared Depth</span><span class="p">:</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="nt">GUID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">76048d66-fe65-4b0d-b69c-487eba3ac205</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.spec.aec:length-2.0.1</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autodesk.parameter.group:dimensions-1.0.0</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="nt">reporting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">    </span><span class="nt">formula</span><span class="p">:</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nt">instance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="nt">xref_sharedparams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;+</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">  </span><span class="no"># This is a Revit shared parameter file.</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">  </span><span class="no">...</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">  </span><span class="no">PARAM 76048d66-fe65-4b0d-b69c-487eba3ac205    P06 Shared Depth    LENGTH      1   1       1   0</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="nt">types</span><span class="p">:</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">  </span><span class="nt">0762 x 0762mm</span><span class="p">:</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">    </span><span class="nt">P06 Length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1219.20</span>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">    </span><span class="nt">P06 Double Length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2438.40</span>
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">    </span><span class="nt">P06 Nested</span><span class="p">:</span><span class="w"> </span><span class="s">'Family3</span><span class="nv"> </span><span class="s">:</span><span class="nv"> </span><span class="s">Nested</span><span class="nv"> </span><span class="s">B'</span>
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="nt">P06 Shared Depth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1066.80</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">    </span><span class="nt">GUID</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">76048d66-fe65-4b0d-b69c-487eba3ac205</span>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="nt">types</span><span class="p">:</span>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">  </span><span class="nt">0762 x 0762mm</span><span class="p">:</span>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="w">    </span><span class="nt">P06 Length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal:4.0</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="w">    </span><span class="nt">P06 Double Length</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal:8.0</span>
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="w">    </span><span class="nt">P06 Nested</span><span class="p">:</span><span class="w"> </span><span class="s">'Family3</span><span class="nv"> </span><span class="s">:</span><span class="nv"> </span><span class="s">Nested</span><span class="nv"> </span><span class="s">B'</span>
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">    </span><span class="nt">P06 Shared Depth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">internal:3.5</span>
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="nt">xref_sharedparams</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;+</span>
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="w">  </span><span class="no"># This is a Revit shared parameter file.</span>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">  </span><span class="no">...</span>
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">  </span><span class="no">PARAM 76048d66-fe65-4b0d-b69c-487eba3ac205    P06 Shared Depth    LENGTH      1   1       1   0</span>
 </span></code></pre></div>
 <ul>
-<li><strong>parameters</strong> holds one entry per parameter. <code>type</code> and <code>group</code> are the Revit identifiers of the parameter's type and group. <code>category</code> is written for family type parameters, <code>GUID</code> for shared parameters, and <code>default</code> when the current values were exported as defaults.</li>
+<li><strong>parameters</strong> holds one entry per parameter. <code>type</code> and <code>group</code> are the Revit identifiers of the parameter's type and group. <code>category</code> is written for family type parameters, as the <code>BuiltInCategory</code> name, which is the same in every Revit language. <code>GUID</code> is written for shared parameters, and <code>default</code> when the current values were exported as defaults.</li>
 <li><strong>xref_sharedparams</strong> is the text of a shared parameter file with the definitions of the shared parameters. Import uses it instead of your own shared parameter file, and restores your shared parameter file setting afterwards.</li>
-<li><strong>types</strong> holds one entry per family type, with a value per parameter. A value of a family type parameter is written as <code>Family : Type</code>, as Revit shows it.</li>
+<li><strong>types</strong> holds one entry per family type, with a value per parameter. A value of a family type parameter is written as <code>Family : Type</code>, as Revit shows it. A measured value, such as a length, is written as <code>internal:&lt;number&gt;</code> in Revit's internal units (feet for lengths), so it does not depend on the units or decimal separator of the family.</li>
 </ul>
-<p>When you write a file by hand, a parameter without <code>type</code> becomes a text parameter, and one without <code>group</code> goes in the <strong>Construction</strong> group. From Revit 2023, a new parameter whose group your Revit version does not have goes in <strong>Other</strong>.</p>
+<p>When you write a file by hand, a parameter without <code>type</code> becomes a text parameter, and one without <code>group</code> goes in the <strong>Construction</strong> group. From Revit 2023, a new parameter whose group your Revit version does not have goes in <strong>Other</strong>. A measured value without <code>internal:</code> is read in the units of the family, for example <code>1200</code>.</p>
 <h2 id="limits">Limits</h2>
 <ul>
-<li>This page describes files written by Revit 2023 and later, which store <code>type</code> and <code>group</code> as identifiers such as <code>autodesk.spec.aec:length-2.0.1</code>. Files written by Revit 2021 or 2022, and imports into those versions, were not checked.</li>
-<li>The <code>category</code> of a family type parameter is the category name in the Revit language that wrote the file, so a file written in an English Revit fails for that parameter in a Revit in another language.</li>
-<li>Measured values, such as lengths, are written as Revit shows them in the family's units, without the unit. Import them into a family that uses the same units and the same decimal separator.</li>
+<li>Revit 2021 and 2022 write the names of their own parameter types and groups instead of identifiers such as <code>autodesk.spec.aec:length-2.0.1</code>. Import translates between the two forms; this was not checked in a running Revit 2021 or 2022.</li>
 <li>A family type parameter can only be added when the family already has a nested family of that category loaded. Otherwise the report says which category to load.</li>
-<li>A family type whose name is only spaces is not imported.</li>
 </ul>
 
 

@@ -789,6 +789,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tools/attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tools/keynotes/" class="md-nav__link">
         
   
@@ -7502,6 +7530,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9418,6 +9502,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -11805,6 +11917,18 @@
 <td>Describes elements by id, like <code>inspect_elements</code></td>
 </tr>
 <tr>
+<td><code>pyrevit agent new-project</code></td>
+<td>Creates a project from a template, saves it and opens it, like <code>create_project</code></td>
+</tr>
+<tr>
+<td><code>pyrevit agent new-family</code></td>
+<td>Creates a family from a template, saves it and opens it, like <code>create_family</code></td>
+</tr>
+<tr>
+<td><code>pyrevit agent open</code></td>
+<td>Opens an existing project or family, like <code>open_document</code></td>
+</tr>
+<tr>
 <td><code>pyrevit agent lookup</code></td>
 <td>Looks up a Revit API type or member, like <code>lookup_revit_api</code></td>
 </tr>
@@ -11843,7 +11967,8 @@
 </tbody>
 </table>
 <p><code>capture</code>, <code>inspect</code> and <code>lookup</code> are the CLI forms of the <code>capture_view</code>, <code>inspect_elements</code> and <code>lookup_revit_api</code> tools, for clients without MCP. <code>capture</code> takes the view the way the tool does (a name, sheet number or id; the active view without one; <code>3d</code> for a temporary 3D view; <code>--view-type=FloorPlan</code> and the like keep only views of that type when a name is shared, as <code>view_type</code> does) and prints the host's answer without the image data. The host keeps the PNG under <code>%APPDATA%\pyRevit\agent\captures</code>; <code>--out</code> writes it to a file of your choice as well, and <code>path</code> in the output then names that file. <code>inspect</code> takes up to 50 element ids of one document.</p>
-<p><code>run</code>, <code>context</code>, <code>capture</code> and <code>inspect</code> read or change the model, so they need an <a href="../sessions/#sessions-and-the-agent-panel">agent session</a> like the MCP tools and are refused with <code>session_inactive</code> without one; <code>status</code>, <code>lookup</code>, <code>runs</code>, <code>show</code> and <code>session</code> are not. <code>run</code>, <code>capture</code> and <code>inspect</code> work in the active document unless <code>--document</code> names another by its key from <code>agent context</code>; <code>capture</code> still needs that document to be the active one. <code>--title</code> says what a <code>capture</code> or <code>inspect</code> is for in the agent panel, as it does for <code>run</code>.</p>
+<p><code>new-project</code>, <code>new-family</code> and <code>open</code> are the CLI forms of the <a href="../tools/#creating-and-opening-documents"><code>create_project</code>, <code>create_family</code> and <code>open_document</code></a> tools. <code>new-project</code> takes its template with <code>--template</code>; <code>new-family</code> takes an optional <code>.rft</code> template before the path. Relative paths are resolved against the current folder.</p>
+<p><code>run</code>, <code>context</code>, <code>capture</code> and <code>inspect</code> read or change the model, so they need an <a href="../sessions/#sessions-and-the-agent-panel">agent session</a> like the MCP tools and are refused with <code>session_inactive</code> without one; <code>status</code>, <code>lookup</code>, <code>runs</code>, <code>show</code> and <code>session</code> are not. <code>new-project</code>, <code>new-family</code> and <code>open</code> need one too, except under policy <code>ask</code>, where the approval prompt is the user's consent; see <a href="../tools/#creating-and-opening-documents">Creating and opening documents</a>. <code>run</code>, <code>capture</code> and <code>inspect</code> work in the active document unless <code>--document</code> names another by its key from <code>agent context</code>; <code>capture</code> still needs that document to be the active one. <code>--title</code> says what a <code>capture</code>, <code>inspect</code>, <code>new-project</code>, <code>new-family</code> or <code>open</code> is for in the agent panel, as it does for <code>run</code>.</p>
 <p><code>--timeout</code> defaults to 300 and is capped at 3600; <a href="../approval/#reckless-mode">reckless mode</a> ignores it.
 <code>--workspace</code> must be an existing local folder; network (UNC) paths are refused, and so is a folder that is a link or junction or sits behind one (the error names the link). The
 check runs when the request is parsed, not at import time. Only folders that report the

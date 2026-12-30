@@ -789,6 +789,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../tools/attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tools/keynotes/" class="md-nav__link">
         
   
@@ -7417,6 +7445,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9333,6 +9417,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -12431,7 +12543,7 @@
 <li>The certificate is removed from <code>My</code>, <code>Root</code> and <code>TrustedPublisher</code> in an <code>if: always()</code> step.</li>
 </ul>
 <h3 id="why-not-on-pull-requests">Why not on pull requests</h3>
-<p>The job does not run for pull requests, and in particular never for fork PRs. It needs a runner that holds a trusted certificate and executes the code under test; running unreviewed code there would let a PR sign binaries with a certificate the runner trusts. It is also slow, because each Revit year needs its own launch. Pushes to <code>develop</code> cover the change before it lands, and <code>workflow_dispatch</code> takes a <code>revit_years</code> input for targeted re-runs.</p>
+<p>The job does not run for pull requests, and in particular never for fork PRs. It needs a runner that holds a trusted certificate and executes the code under test; running unreviewed code there would let a PR sign binaries with a certificate the runner trusts. It is also slow, because each Revit year needs its own launch. Start it by hand with <code>workflow_dispatch</code> for every release candidate, as the <a href="../release-qualification/#automated-gates">release qualification</a> asks; <code>revit_years</code> selects the years for a targeted run. Pushes to <code>release/**</code> that touch the workflow's <code>paths</code> filter are set to start it too, but don't rely on that.</p>
 <h3 id="verified-support-matrix">Verified support matrix</h3>
 <p>Result of running the job on a Windows 11 host with Revit 2021-2027 installed, using a self-signed code-signing certificate in <code>CurrentUser\Root</code> plus <code>CurrentUser\TrustedPublisher</code>:</p>
 <table>

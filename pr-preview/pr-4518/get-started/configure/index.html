@@ -1012,6 +1012,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tools/attribute-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attribute Editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tools/keynotes/" class="md-nav__link">
         
   
@@ -7640,6 +7668,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/output/echarts_presets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    echarts_presets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/pyrevit/output/linkmaker/" class="md-nav__link">
         
   
@@ -9556,6 +9640,34 @@
     
   
     test_coreutils_network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/pyrevit/unittests/test_create_detail_helpers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_create_detail_helpers
   
 
     
@@ -12021,6 +12133,7 @@
 <h1 id="configure-pyrevit">Configure pyRevit</h1>
 <p>pyRevit ships with a decent set of configuration defaults. To change them, open <strong>Settings</strong> in the <strong>pyRevit</strong> panel of the <strong>pyRevit</strong> tab. Shift-click the button to show the configuration file in Explorer instead.</p>
 <p>The window is a list of sections, described below. <strong>Just Save Settings</strong> saves without reloading, <strong>Save Settings and Reload</strong> saves and reloads pyRevit. Some options need a reload or a Revit restart, and the window says so next to them.</p>
+<p>Type in the search box at the top to show only the sections and groups that match. The search covers the text of the window and related words, so <code>mcp</code> finds the agent runtime and <code>css</code> finds the output window styling. Press Escape to clear the search.</p>
 <p>When an administrator has locked the configuration, the window shows <em>pyRevit settings are set by your admin</em> and the settings cannot be changed. See <a href="../../teams/configuration-file/">Configuration file</a>.</p>
 <h2 id="core-settings">Core Settings</h2>
 <h3 id="general">General</h3>
@@ -12029,6 +12142,7 @@
 <p><img alt="General settings: Rocket Mode and Check updates at startup" src="../../assets/get-started/configure/settings-general.png" /></p>
 <h3 id="engines">Engines</h3>
 <p><strong>Active Engine</strong> is the IronPython engine pyRevit is attached with, and <strong>Active CPython Engine</strong> is the engine used by scripts that ask for CPython. Restart Revit after changing either one. <a href="../../runtime/engines/">Engines</a> lists the engines shipped with pyRevit.</p>
+<p>Settings locks <strong>Active Engine</strong> when saving can't change it. In a Revit started with <a href="../../cli/doctor-launch-update/#start-revit-on-a-clone-with-launch"><code>pyrevit launch</code></a>, the engine comes from that command. For an all-users install, an administrator sets it with <a href="../../cli/attach/"><code>pyrevit attach</code></a> and <code>--allusers</code>.</p>
 <p><img alt="Engines settings" src="../../assets/get-started/configure/settings-engines.png" /></p>
 <h3 id="development">Development</h3>
 <p><strong>Load Beta Tools</strong> loads the tools marked as beta.</p>
