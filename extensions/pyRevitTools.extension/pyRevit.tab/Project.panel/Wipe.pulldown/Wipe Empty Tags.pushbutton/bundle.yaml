@@ -9,44 +9,44 @@ title:
   pt_br: Remover Identificadores Vazios ●
 tooltip:
   en_us: |-
-    Remove the tags that show no text from the active view. Tags without a label, such as symbol-only tags, count as empty and are removed too. The output window lists how many tags were removed.
+    Remove the tags whose label shows no text from the active view. Tags without a label, such as symbol-only tags, are kept. The output window lists how many tags were removed.
 
     Shift-click:
-    Pick the plan views to remove empty tags from.
+    Pick the views to remove empty tags from.
   ko: |-
-    활성 뷰에서 텍스트가 표시되지 않는 태그를 제거합니다. 기호만 있는 태그처럼 레이블이 없는 태그도 빈 태그로 간주되어 함께 제거됩니다. 출력 창에 제거된 태그 수가 표시됩니다.
+    활성 뷰에서 레이블에 텍스트가 표시되지 않는 태그를 제거합니다. 기호만 있는 태그처럼 레이블이 없는 태그는 유지됩니다. 출력 창에 제거된 태그 수가 표시됩니다.
 
     Shift 키를 누르고 클릭:
-    빈 태그를 제거할 평면도를 선택합니다.
+    빈 태그를 제거할 뷰를 선택합니다.
   fr_fr: |-
-    Enlève de la vue active les étiquettes qui n'affichent aucun texte. Les étiquettes sans libellé, comme les étiquettes symboles, comptent comme vides et sont aussi enlevées. La fenêtre de sortie indique combien d'étiquettes ont été enlevées.
+    Enlève de la vue active les étiquettes dont le libellé n'affiche aucun texte. Les étiquettes sans libellé, comme les étiquettes symboles, sont conservées. La fenêtre de sortie indique combien d'étiquettes ont été enlevées.
 
     Maj+clic :
-    Choisir les vues en plan dont enlever les étiquettes vides.
+    Choisir les vues dont enlever les étiquettes vides.
   ru: |-
-    Удаляет с активного вида марки, которые не показывают текст. Марки без метки, например марки-символы, считаются пустыми и тоже удаляются. Окно вывода показывает число удалённых марок.
+    Удаляет с активного вида марки, метка которых не показывает текст. Марки без метки, например марки-символы, сохраняются. Окно вывода показывает число удалённых марок.
 
     Shift + Щелчок:
-    Выбрать планы, с которых удаляются пустые марки.
+    Выбрать виды, с которых удаляются пустые марки.
   chinese_s: |-
-    从活动视图中移除不显示任何文字的标记。没有标签的标记（例如仅含符号的标记）也视为空标记并被移除。输出窗口列出移除的标记数量。
+    从活动视图中移除标签不显示任何文字的标记。没有标签的标记（例如仅含符号的标记）予以保留。输出窗口列出移除的标记数量。
 
     按住 Shift 键单击：
-    选择要移除空标记的平面视图。
+    选择要移除空标记的视图。
   es_es: |-
-    Elimina de la vista activa las etiquetas que no muestran texto. Las etiquetas sin rótulo, como las de solo símbolo, cuentan como vacías y también se eliminan. La ventana de salida muestra cuántas etiquetas se eliminaron.
+    Elimina de la vista activa las etiquetas cuyo rótulo no muestra texto. Las etiquetas sin rótulo, como las de solo símbolo, se conservan. La ventana de salida muestra cuántas etiquetas se eliminaron.
 
     Mayús-clic:
-    Elegir las vistas de planta de las que eliminar etiquetas vacías.
+    Elegir las vistas de las que eliminar etiquetas vacías.
   de_de: |-
-    Entfernt aus der aktiven Ansicht die Beschriftungen, die keinen Text zeigen. Beschriftungen ohne Bezeichnung, etwa reine Symbole, gelten als leer und werden ebenfalls entfernt. Das Ausgabefenster zeigt, wie viele Beschriftungen entfernt wurden.
+    Entfernt aus der aktiven Ansicht die Beschriftungen, deren Bezeichnung keinen Text zeigt. Beschriftungen ohne Bezeichnung, etwa reine Symbole, bleiben erhalten. Das Ausgabefenster zeigt, wie viele Beschriftungen entfernt wurden.
 
     Bei gedrückter Umschalttaste klicken:
-    Die Grundrisse wählen, aus denen leere Beschriftungen entfernt werden.
+    Die Ansichten wählen, aus denen leere Beschriftungen entfernt werden.
   pt_br: |-
-    Remove da vista ativa os identificadores que não mostram texto. Identificadores sem rótulo, como os só de símbolo, contam como vazios e também são removidos. A janela de saída mostra quantos identificadores foram removidos.
+    Remove da vista ativa os identificadores cujo rótulo não mostra texto. Identificadores sem rótulo, como os só de símbolo, são mantidos. A janela de saída mostra quantos identificadores foram removidos.
 
     Clique mantendo a tecla Shift pressionada:
-    Escolher as vistas de planta das quais remover identificadores vazios.
+    Escolher as vistas das quais remover identificadores vazios.
 context:
   - doc-project

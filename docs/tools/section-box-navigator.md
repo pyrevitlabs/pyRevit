@@ -126,7 +126,7 @@ The navigator remembers these settings, the nudge amounts and the preview's disp
 
 ## Troubleshooting
 
-**The window opens too small.** The navigator remembers its size and position. Resize the window once and it opens at that size from then on. To go back to the default size, close the navigator and delete the file ending in `last_window_position_Section Box Navigator.pym` in `%APPDATA%\pyRevit\<Revit version>`. Do not use `pyrevit caches clear` for this: it closes running Revit sessions and deletes all stored pyRevit data of that version.
+**The window opens too small.** The navigator remembers its size and position. Resize the window once and it opens at that size from then on. To go back to the default size, close the navigator and delete the file ending in `last_window_position_Section Box Navigator.pym` in `%APPDATA%\pyRevit\<Revit version>`. Do not use `pyrevit caches clear` for this: it deletes all stored pyRevit data of that version.
 
 **Pipe or duct fittings are missing from the 3D preview.** In a Coarse or Medium view, click **Load** next to their category, or set the detail level of the view to **Fine**. See [Which elements are shown](#which-elements-are-shown).
 

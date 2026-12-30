@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">Aucun schéma de données n'est chargé.</sys:String>
     <sys:String x:Key="picker_title">Sélectionner les schémas de données à effacer</sys:String>
     <sys:String x:Key="picker_button">Effacer les schémas sélectionnés</sys:String>
+    <sys:String x:Key="mark_in_model">données dans ce modèle</sys:String>
+    <sys:String x:Key="mark_no_write_access">pas d'accès en écriture</sys:String>
     <sys:String x:Key="transaction">Effacer des schémas de données</sys:String>
     <sys:String x:Key="result_erased">Effacé</sys:String>
     <sys:String x:Key="result_failed">Échec : {}</sys:String>

@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 from pyrevit import forms, script
 from pyrevit import revit, DB
-from pyrevit.coreutils import applocales, escape_for_output
+from pyrevit.coreutils import (
+    applocales,
+    escape_for_output,
+    get_exception_message,
+)
 
 logger = script.get_logger()
 output = script.get_output()
@@ -14,20 +18,38 @@ def _t(key):
 
 
 class DataSchemaItem(forms.TemplateListItem):
+    def __init__(self, schema):
+        super(DataSchemaItem, self).__init__(schema)
+        self.in_model = has_entities(schema)
+
     @property
     def name(self):
-        return "{} ({})".format(self.item.SchemaName, self.item.GUID)
+        marks = [
+            "{} ({})".format(self.item.SchemaName, self.item.GUID),
+        ]
+        if self.in_model:
+            marks.append(_t("mark_in_model"))
+        if not self.item.WriteAccessGranted():
+            marks.append(_t("mark_no_write_access"))
+        return " - ".join(marks)
+
+
+def has_entities(schema):
+    stored_in = DB.ExtensibleStorage.ExtensibleStorageFilter(schema.GUID)
+    collector = DB.FilteredElementCollector(revit.doc).WherePasses(stored_in)
+    return collector.GetElementCount() > 0
 
 
 def pick_schemas():
-    schemas = sorted(
-        DB.ExtensibleStorage.Schema.ListSchemas(),
-        key=lambda schema: schema.SchemaName.lower(),
+    schemas = DB.ExtensibleStorage.Schema.ListSchemas()
+    items = sorted(
+        [DataSchemaItem(schema) for schema in schemas],
+        key=lambda item: (not item.in_model, item.item.SchemaName.lower()),
     )
-    if not schemas:
+    if not items:
         forms.alert(_t("no_schemas"), exitscript=True)
     return forms.SelectFromList.show(
-        [DataSchemaItem(schema) for schema in schemas],
+        items,
         title=_t("picker_title"),
         button_name=_t("picker_button"),
         multiselect=True,
@@ -45,7 +67,8 @@ def erase(schema):
         return row + [_t("result_erased")]
     except Exception as error:
         logger.exception("Failed erasing schema {}".format(row[1]))
-        return row + [_t("result_failed").format(escape_for_output(str(error)))]
+        message = escape_for_output(get_exception_message(error))
+        return row + [_t("result_failed").format(message)]
 
 
 def main():

@@ -6,6 +6,7 @@
     <sys:String x:Key="filter_revit_model">Modelo do Revit</sys:String>
     <sys:String x:Key="filter_revit_template">Modelo de projeto do Revit</sys:String>
     <sys:String x:Key="filter_revit_family">Família do Revit</sys:String>
+    <sys:String x:Key="filter_revit_family_template">Modelo de família do Revit</sys:String>
     <sys:String x:Key="read_failed">Não foi possível ler o arquivo como arquivo do Revit.</sys:String>
     <sys:String x:Key="table_file">Informações do arquivo</sys:String>
     <sys:String x:Key="table_project_info">Informações do projeto</sys:String>

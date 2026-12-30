@@ -6,6 +6,9 @@ structure is described in that script. The shared parameters are distinguished
 from the family parameters by the presence of a GUID in the YAML file, and are
 added from the shared parameter definitions stored under ``xref_sharedparams``.
 
+Type and group names written by the other Revit generation are translated, see
+`type_names`.
+
 If a parameter in Revit has the same name as one in the YAML file, it keeps its
 definition, and the value or formula from the YAML file takes precedence.
 The parameters in Revit that are not in the YAML file will not be affected by
@@ -25,6 +28,9 @@ from pyrevit.coreutils import (
     get_file_name,
     yaml,
 )
+from pyrevit.framework import clr, System
+
+import type_names
 
 
 logger = script.get_logger()
@@ -62,6 +68,9 @@ else:
 FAMILY_SYMBOL_SEPARATOR = " : "
 ELECTRICAL_LOAD_CLASS = "ELECTRICAL_LOAD_CLASS"
 TEMP_TYPENAME = "Default"
+INTERNAL_VALUE_PREFIX = "internal:"
+LEGACY_FAMILY_TYPE = "FamilyType"
+FAMILY_TYPE_ID_PREFIX = "autodesk.revit.category"
 
 
 ParamConfig = namedtuple(
@@ -136,10 +145,60 @@ def get_load_class_id(param_value):
         return new_load_class.Id
 
 
-def get_forge_type_id(param_opts, key, default):
+def get_member_ids(forge_class_name):
+    """Map each member of `SpecTypeId` or `GroupTypeId` to its ForgeTypeId string.
+
+    Revit 2021 has no `GroupTypeId`, so the mapping is empty there.
+    """
+    forge_class = getattr(DB, forge_class_name, None)
+    if forge_class is None:
+        return {}
+    flags = (
+        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static
+    )
+    root = clr.GetClrType(forge_class)
+    return {
+        type_names.normalize(prop.Name): prop.GetValue(None).TypeId
+        for class_type in [root] + list(root.GetNestedTypes())
+        for prop in class_type.GetProperties(flags)
+        if prop.PropertyType.Name == "ForgeTypeId"
+    }
+
+
+def get_forge_type_id(param_opts, key, default, to_id, forge_class_name):
+    """Return the ForgeTypeId the file gives, translating a legacy name."""
     if key not in param_opts:
         return default
-    return DB.ForgeTypeId(param_opts[key] or "")
+    value = param_opts[key] or ""
+    if value and not type_names.is_forge_id(value):
+        value = to_id(value, get_member_ids(forge_class_name)) or value
+    return DB.ForgeTypeId(value)
+
+
+def get_legacy_type_name(value, known_names):
+    """Return the `ParameterType` name for the type the file gives."""
+    if not type_names.is_forge_id(value):
+        return value
+    if value.startswith(FAMILY_TYPE_ID_PREFIX):
+        return LEGACY_FAMILY_TYPE
+    return (
+        type_names.legacy_name(
+            value, known_names, get_member_ids("SpecTypeId"), type_names.spec_id
+        )
+        or value
+    )
+
+
+def get_legacy_group_name(value, known_names):
+    """Return the `BuiltInParameterGroup` name for the group the file gives."""
+    if not type_names.is_forge_id(value):
+        return value or "INVALID"
+    return (
+        type_names.legacy_name(
+            value, known_names, get_member_ids("GroupTypeId"), type_names.group_id
+        )
+        or DEFAULT_PARAM_GROUP
+    )
 
 
 def get_param_config(param_name, param_opts):
@@ -151,28 +210,54 @@ def get_param_config(param_name, param_opts):
             "Other"; before that `bigroup` is None.
     """
     param_famtype = None
+    famcat_name = param_opts.get(PARAM_SECTION_CAT, None)
     if HOST_APP.is_newer_than(2022):  # ParameterType deprecated in 2023
         param_group = get_forge_type_id(
-            param_opts, PARAM_SECTION_GROUP, DEFAULT_PARAM_GROUP
+            param_opts,
+            PARAM_SECTION_GROUP,
+            DEFAULT_PARAM_GROUP,
+            type_names.group_id,
+            "GroupTypeId",
         )
-        param_type = get_forge_type_id(param_opts, PARAM_SECTION_TYPE, DEFAULT_TYPE)
-        is_family_type = DB.Category.IsBuiltInCategory(param_type)
-        if not (is_family_type or DB.SpecUtils.IsSpec(param_type)):
-            param_type = None
         if param_group.TypeId and not DB.ParameterUtils.IsBuiltInGroup(param_group):
             param_group = DB.ForgeTypeId("")
+        if param_opts.get(PARAM_SECTION_TYPE) == LEGACY_FAMILY_TYPE:
+            if famcat_name:
+                param_famtype = revit.query.get_category(famcat_name)
+            param_type = DB.ForgeTypeId("") if param_famtype else None
+        else:
+            param_type = get_forge_type_id(
+                param_opts,
+                PARAM_SECTION_TYPE,
+                DEFAULT_TYPE,
+                type_names.spec_id,
+                "SpecTypeId",
+            )
+            if DB.Category.IsBuiltInCategory(param_type):
+                if famcat_name:
+                    param_famtype = revit.query.get_category(famcat_name)
+                if not param_famtype:
+                    param_famtype = revit.query.get_category(
+                        DB.Category.GetBuiltInCategory(param_type)
+                    )
+            elif not DB.SpecUtils.IsSpec(param_type):
+                param_type = None
     else:
         param_group = get_enum_value(
             DB.BuiltInParameterGroup,
-            param_opts.get(PARAM_SECTION_GROUP, DEFAULT_PARAM_GROUP),
+            get_legacy_group_name(
+                param_opts.get(PARAM_SECTION_GROUP, DEFAULT_PARAM_GROUP),
+                System.Enum.GetNames(DB.BuiltInParameterGroup),
+            ),
         )
         param_type = get_enum_value(
-            DB.ParameterType, param_opts.get(PARAM_SECTION_TYPE, DEFAULT_TYPE)
+            DB.ParameterType,
+            get_legacy_type_name(
+                param_opts.get(PARAM_SECTION_TYPE, DEFAULT_TYPE),
+                System.Enum.GetNames(DB.ParameterType),
+            ),
         )
-        is_family_type = param_type == DB.ParameterType.FamilyType
-    if is_family_type:
-        famcat_name = param_opts.get(PARAM_SECTION_CAT, None)
-        if famcat_name:
+        if param_type == DB.ParameterType.FamilyType and famcat_name:
             param_famtype = revit.query.get_category(famcat_name)
 
     return ParamConfig(
@@ -254,6 +339,8 @@ def set_fparam_value(pvcfg, fparam):
             fm.Set(fparam, 1 if pvcfg.value.lower() == "true" else 0)
         else:
             fm.Set(fparam, int(pvcfg.value))
+    elif pvcfg.value.startswith(INTERNAL_VALUE_PREFIX):
+        fm.Set(fparam, float(pvcfg.value[len(INTERNAL_VALUE_PREFIX) :]))
     else:
         fm.SetValueString(fparam, pvcfg.value)
     return True
@@ -290,7 +377,7 @@ def ensure_param_value(fm, fparam, pcfg, failed_params):
             )
             steps.append(_t("step_default_failed").format(defaultval_ex))
 
-    if pcfg.isreport and not pcfg.formula:
+    if pcfg.isreport and not pcfg.formula and not fparam.IsReporting:
         try:
             fm.MakeReporting(fparam)
             steps.append(_t("step_reporting"))
@@ -384,7 +471,7 @@ def ensure_params(fconfig):
         rows.append(row)
         if not fparam:
             failed_params.append(pname)
-        elif pcfg.formula or pcfg.default:
+        elif pcfg.formula or pcfg.default or pcfg.isreport:
             params_with_value.append((fparam, pcfg, row))
 
     for fparam, pcfg, row in params_with_value:
@@ -419,6 +506,15 @@ def set_type_values(type_config):
     return values_set, problems
 
 
+def find_family_type(type_name):
+    """Return the family type of that name, ignoring surrounding spaces."""
+    wanted = type_name.strip()
+    for family_type in revit.doc.FamilyManager.Types:
+        if family_type.Name.strip() == wanted:
+            return family_type
+    return None
+
+
 def ensure_types(fconfig):
     """Create the family types of the file that are missing, and set their values.
 
@@ -428,26 +524,38 @@ def ensure_types(fconfig):
     rows = []
     fm = revit.doc.FamilyManager
     for tname, topts in (fconfig.get(TYPES_SECTION_NAME) or {}).items():
-        tname = tname.strip()
-        if not (tname and topts):
-            continue
         logger.debug("ensuring type: %s", tname)
         tcfg = TypeConfig(
             name=tname,
             param_values=[
                 ParamValueConfig(name=pname, value=pvalue)
-                for pname, pvalue in topts.items()
+                for pname, pvalue in (topts or {}).items()
             ],
         )
-        ftype = revit.query.get_family_type(tcfg.name, revit.doc)
+        ftype = find_family_type(tcfg.name)
         result = _t("type_updated")
         if not ftype:
-            ftype = fm.NewType(tcfg.name)
+            try:
+                ftype = fm.NewType(tcfg.name)
+            except Exception as newtype_ex:
+                logger.debug("Could not create type %s: %s", tname, newtype_ex)
+                rows.append([tname, _t("type_skipped").format(newtype_ex), 0, []])
+                continue
             result = _t("type_created")
         fm.CurrentType = ftype
         values_set, problems = set_type_values(tcfg)
         rows.append([tname, result, values_set, problems])
     return rows
+
+
+def delete_temporary_type(temporary_type, fconfig):
+    """Delete the type added for the formulas once the family has other types."""
+    fm = revit.doc.FamilyManager
+    file_types = fconfig.get(TYPES_SECTION_NAME) or {}
+    if fm.Types.Size < 2 or TEMP_TYPENAME in [name.strip() for name in file_types]:
+        return
+    fm.CurrentType = temporary_type
+    fm.DeleteCurrentType()
 
 
 def recover_sharedparam_defs(sharedparam_def_contents, config_path):
@@ -476,8 +584,9 @@ def load_config_file(config_path):
 def import_configs(family_configs):
     """Apply the configuration in one transaction.
 
-    The current type is kept. A family without types gets a "Default" type
-    first, otherwise setting formulas fails.
+    The current type is kept. A family without types gets a temporary "Default"
+    type first, otherwise setting formulas fails; it is deleted again when the
+    file adds types.
 
     Returns:
         (tuple[list, list]): parameter and type report rows
@@ -485,11 +594,12 @@ def import_configs(family_configs):
     family_mgr = revit.doc.FamilyManager
     with revit.Transaction(_t("transaction")) as transaction:
         ctype = family_mgr.CurrentType
-        if not ctype:
-            ctype = family_mgr.NewType(TEMP_TYPENAME)
+        temporary_type = None if ctype else family_mgr.NewType(TEMP_TYPENAME)
         param_rows = ensure_params(family_configs)
         type_rows = ensure_types(family_configs)
-        if ctype.Name != TEMP_TYPENAME:
+        if temporary_type:
+            delete_temporary_type(temporary_type, family_configs)
+        else:
             family_mgr.CurrentType = ctype
     if not transaction.committed:
         forms.alert(_t("rolled_back"), exitscript=True)
@@ -517,7 +627,12 @@ def print_report(param_rows, type_rows):
     if type_rows:
         output.print_table(
             [
-                [escape_for_output(name), result, values_set, join_steps(problems)]
+                [
+                    escape_for_output(name),
+                    escape_for_output(result),
+                    values_set,
+                    join_steps(problems),
+                ]
                 for name, result, values_set, problems in type_rows
             ],
             title=_t("types_title"),

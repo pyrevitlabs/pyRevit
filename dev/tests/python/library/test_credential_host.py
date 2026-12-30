@@ -119,6 +119,7 @@ class _StoredTokenTestCase(unittest.TestCase):
         logger = types.ModuleType("pyrevit.coreutils.logger")
         logger.get_logger = logging.getLogger
         coreutils = types.ModuleType("pyrevit.coreutils")
+        coreutils.get_exception_message = str
         modules = {
             "pyrevit": types.ModuleType("pyrevit"),
             "pyrevit.coreutils": coreutils,
@@ -348,13 +349,22 @@ class CredentialHostTests(_StoredTokenTestCase):
 class UpdaterCredentialTests(_StoredTokenTestCase):
     """The update check asks for the credential of the url it fetches from."""
 
-    def fetch(self, url, server_asks, repo_info=None, update=False):
+    def fetch(self, url, server_asks, repo_info=None, update=False, conflict=False):
         """Fetch or update once and return the username and secret git was given."""
         repo_info = repo_info or self.repo_info()
 
         def git_fetch(info):
             if server_asks and info.username:
                 info.credentials_sent = True
+            return info
+
+        class ConflictError(Exception):
+            msg = "conflict"
+
+        def git_pull(info):
+            git_fetch(info)
+            if conflict:
+                raise ConflictError()
             return info
 
         updater = _functions(
@@ -370,15 +380,19 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
                 "credentials": self.credentials,
                 "libgit": types.SimpleNamespace(
                     git_fetch=git_fetch,
-                    git_pull=git_fetch,
+                    git_pull=git_pull,
                     get_fetch_url=lambda info: url,
                     PyRevitGitAuthenticationError=PermissionError,
+                    PyRevitGitConflictError=ConflictError,
                 ),
                 "logger": logging.getLogger("updater"),
                 "safe_strtype": str,
             },
         )
-        if update:
+        if conflict:
+            with self.assertRaises(ConflictError):
+                updater["update_repo"](repo_info)
+        elif update:
             updater["update_repo"](repo_info)
         else:
             updater["_fetch_remote"](types.SimpleNamespace(Name="origin"), repo_info)
@@ -446,6 +460,14 @@ class UpdaterCredentialTests(_StoredTokenTestCase):
         self.store(url=None)
 
         self.fetch(SAVED_URL, server_asks=True)
+
+        self.assertEqual("https://github.com", self.stored().host)
+
+    def test_the_host_is_remembered_when_the_commits_conflict(self):
+        """The server let the token in, whatever becomes of the merge (#4639)."""
+        self.store(url=None)
+
+        self.fetch(SAVED_URL, server_asks=True, update=True, conflict=True)
 
         self.assertEqual("https://github.com", self.stored().host)
 
@@ -586,7 +608,7 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
 
         manager = _functions(
             EXTENSION_MANAGER,
-            ("_may_store_token", "_store_token"),
+            ("_may_store_token", "_read_stored_token", "_store_token"),
             {"forms": types.SimpleNamespace(alert=alert)},
         )
         manager["_store_token"](SECTION, token, url, current_url)
@@ -639,6 +661,16 @@ class ExtensionManagerTokenTests(_StoredTokenTestCase):
         self.assertEqual("another-token", self.stored().secret)
         self.assertEqual("https://git.example.com", self.stored().host)
 
+    def test_a_new_token_for_an_unchanged_folder_is_refused(self):
+        """The user typed it to have it used, and it never would be (#4631)."""
+        folder = "D:/repos/tool"
+        self.store()
+
+        with self.assertRaises(self.credentials.PyRevitCredentialError):
+            self.save("another-token", folder, current_url=folder)
+
+        self.assertEqual("secret-token", self.stored().secret)
+
     def test_an_empty_token_field_clears_the_token(self):
         """Clearing asks nothing, whatever the url."""
         self.store()
@@ -656,7 +688,9 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
     extension.
     """
 
-    def save(self, origin=OTHER_URL, url=None, token=None, answer=None):
+    def save(
+        self, origin=OTHER_URL, url=None, token=None, answer=None, remote="origin"
+    ):
         """Select the extension, change the given fields and save them.
 
         Returns:
@@ -672,14 +706,18 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         def get_repo(_directory):
             if origin is None:
                 raise ValueError("not a repository")
-            return MagicMock()
+            repo_info = MagicMock()
+            repo_info.repo.Head.RemoteName = remote
+            return repo_info
 
         manager = _functions(
             EXTENSION_MANAGER,
             (
                 "ExtensionsWindow",
                 "_get_git_url",
+                "_get_update_remote",
                 "_may_store_token",
+                "_origin_note",
                 "_read_stored_token",
                 "_store_token",
                 "_without_login",
@@ -732,6 +770,7 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         window.install_custom_extension(None, None)
 
         self.assertIn("Extension settings saved", messages[-1][0])
+        self.saved_message = messages[-1][0]
         return shown, config, [text for text, is_question in messages if is_question]
 
     def test_a_renewed_token_is_saved_for_the_url_the_updates_come_from(self):
@@ -784,6 +823,69 @@ class ExtensionManagerUrlTests(_StoredTokenTestCase):
         )
 
         self.assertEqual(OTHER_URL, config.url)
+
+    def test_a_changed_url_says_how_to_change_the_origin(self):
+        """Saving the url does not touch the repository updates come from (#4624).
+
+        A name or url in the command could mean something else to a shell, and the
+        name can match another extension too.
+        """
+        self.store(url=OTHER_URL)
+
+        self.save(url=SAVED_URL, answer=True)
+
+        self.assertIn(OTHER_URL, self.saved_message)
+        self.assertIn("MyTool.extension", self.saved_message)
+        self.assertIn("pyrevit extensions origin <name> <url>", self.saved_message)
+
+        self.save(url=OTHER_URL)
+
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_the_origin_command_is_not_named_for_another_remote(self):
+        """It would change a remote that the updates don't come from (#4624)."""
+        self.store(url=OTHER_URL)
+
+        self.save(url=SAVED_URL, answer=True, remote="upstream")
+
+        self.assertIn(OTHER_URL, self.saved_message)
+        self.assertIn('remote "upstream"', self.saved_message)
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_a_url_that_was_not_read_from_the_repository_is_not_named(self):
+        """The url in extension.json can be another one than updates use (#4624)."""
+        self.store(url=SAVED_URL)
+
+        self.save(origin=None, url=OTHER_URL, answer=True)
+
+        self.assertIn("could not read", self.saved_message)
+        self.assertNotIn(SAVED_URL, self.saved_message)
+        self.assertNotIn("pyrevit extensions origin", self.saved_message)
+
+    def test_a_token_can_be_cleared_whatever_the_origin_is(self):
+        """The url field shows the origin, a folder or an SSH url too (#4624)."""
+        for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
+            with self.subTest(origin=origin):
+                self.store()
+
+                self.save(origin=origin, token="")
+
+                self.assertIsNone(self.stored())
+
+    def test_saving_an_unchanged_origin_leaves_its_token_alone(self):
+        """A token can't be saved for a folder or an SSH url, but it can stay (#4631)."""
+        for origin in ("D:/repos/tool", "ssh://git@git.example.com/org/tool.git"):
+            for stored_for in (SAVED_URL, None):
+                with self.subTest(origin=origin, stored_for=stored_for):
+                    self.store(url=stored_for)
+                    before = self.stored()
+
+                    _shown, _config, questions = self.save(origin=origin)
+
+                    self.assertEqual([], questions)
+                    self.assertIn("settings saved", self.saved_message)
+                    self.assertEqual(before.secret, self.stored().secret)
+                    self.assertEqual(before.host, self.stored().host)
 
     def test_an_at_sign_after_the_host_is_not_a_login(self):
         """Cutting there would save the token for another host."""

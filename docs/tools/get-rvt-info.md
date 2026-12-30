@@ -7,7 +7,7 @@ The button is on the **pyRevit** tab, in the **Project** panel. It works with no
 ## Read a file
 
 1. Click **Get RVT Info**.
-2. Pick a Revit model (`.rvt`), template (`.rte`) or family (`.rfa`) file.
+2. Pick a Revit model (`.rvt`), template (`.rte`), family (`.rfa`) or family template (`.rft`) file.
 
 The output window shows the file name and a **File information** table:
 

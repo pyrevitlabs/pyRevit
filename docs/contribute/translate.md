@@ -99,6 +99,8 @@ class MainWindow(forms.WPFWindow):
 
 To merge a dictionary into something other than the window, such as an item template, get its path with `applocales.find_locale_file(script.get_bundle_file("template.xaml"))`. It follows the same language order and returns `None` when no file exists.
 
+The `*.Keywords` strings of the Settings window are not shown. Its search box finds a section by them, so keep the English words and add the ones a user of your language would type.
+
 ## Messages in scripts
 
 Text that a script shows outside a WPF window, such as `forms.alert` messages, `output` tables and prompts, is translated with `pyrevit.coreutils.applocales`. pyRevitTools scripts usually wrap the lookup in a small helper at the top of the script.

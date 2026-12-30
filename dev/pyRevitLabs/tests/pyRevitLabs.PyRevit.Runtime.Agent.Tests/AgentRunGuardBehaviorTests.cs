@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Windows.Threading;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
@@ -281,6 +282,40 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
 
                 Assert.True(guard.ChangedOtherOpenDocument);
                 Assert.Empty(guard.DescribeChangesOnOpen());
+            }
+        }
+
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4362: Revit renames a detached model only after its
+        /// <c>DocumentOpened</c> event, so the title it has until then is an old one. The report is
+        /// written after the document may have been closed, by the script or by the host after the run.
+        /// </summary>
+        [Theory]
+        [InlineData("left open")]
+        [InlineData("closed by the script")]
+        [InlineData("closed after the run")]
+        [Trait("Purpose", "Regression")]
+        public void AFileIsDescribedByTheTitleItGetsAfterItOpened(string end) {
+            var app = new UIApplication();
+            using (var guard = new AgentRunGuard(app, null)) {
+                guard.Arm("Test");
+                var opened = new Document { Title = "Tower", PathName = "central.rvt" };
+                app.Application.Change(opened);
+                app.Application.Open(opened);
+                opened.Title = "Tower_detached";
+                app.Application.Change(opened);
+
+                if (end == "closed by the script")
+                    app.Application.CloseDocument(opened);
+                if (end == "closed after the run")
+                    guard.Dispose();
+                if (end != "left open") {
+                    opened.Close(false);
+                    opened.Title = "read after closing";
+                }
+
+                Assert.StartsWith("'Tower_detached' changed", Assert.Single(guard.DescribeChangesOnOpen()));
+                Assert.Equal("Tower_detached", Assert.Single(guard.DescribeOtherDocuments()).Value<string>("document"));
             }
         }
 
@@ -1494,6 +1529,45 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             var id = new ElementId();
             document.Elements[id] = element;
             return id;
+        }
+    }
+
+    [Trait("Environment", "HostFree")]
+    [Trait("Level", "Unit")]
+    public class AgentRunGuardHandlerErrorTests {
+        /// <summary>
+        /// Regression for pyrevitlabs/pyRevit#4610: a <c>Closed</c> handler that raised while a run
+        /// closed its window ended the Revit process.
+        /// </summary>
+        [Fact]
+        [Trait("Purpose", "Regression")]
+        public void AnUnhandledDispatcherExceptionIsRecordedOnceWhileArmed() {
+            using (var guard = new AgentRunGuard(new UIApplication(), new Document())) {
+                guard.Arm("Test");
+
+                Raise("The agent run guard refused the call.");
+                Raise("The agent run guard refused the call.");
+
+                Assert.Equal(
+                    "InvalidOperationException: The agent run guard refused the call.", Assert.Single(guard.HandlerErrors));
+            }
+        }
+
+        [Fact]
+        public void DispatcherExceptionsReachTheCallerAfterTheRun() {
+            var guard = new AgentRunGuard(new UIApplication(), new Document());
+            using (guard)
+                guard.Arm("Test");
+
+            var error = Assert.Throws<InvalidOperationException>(() => Raise("after the run"));
+
+            Assert.Equal("after the run", error.Message);
+            Assert.Empty(guard.HandlerErrors);
+        }
+
+        private static void Raise(string message) {
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.Send, new Action(() => throw new InvalidOperationException(message)));
         }
     }
 }

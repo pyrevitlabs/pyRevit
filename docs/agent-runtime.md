@@ -112,7 +112,8 @@ characters (up to three bytes each in UTF-8) is answered with a `request_too_lar
 the same limit. Reading a line character by character costs about 1.5 to 2 s for a 16 MB line
 on .NET 8 and about twice that on .NET Framework, well inside the 30 second idle limit.
 Methods: `ping`,
-`get_context`, `run`, `inspect_elements`, `show`, `capture`, `lookup_api`, `recording_start`,
+`get_context`, `run`, `inspect_elements`, `show`, `capture`, `create_project`,
+`create_family`, `open_document`, `lookup_api`, `recording_start`,
 `recording_stop`, `recording_status`, and the session requests `session_status`,
 `request_session`, `pause_session` and `end_session`.
 `recording_start` takes the recording's limits and a `reason`; while recordings start in the

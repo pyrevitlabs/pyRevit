@@ -39,6 +39,7 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             ["AgentPanel.Log.Flag.Warning"] = "warned: {0}",
             ["AgentPanel.Log.Engine"] = "engine {0}",
             ["AgentPanel.Log.RunFolder"] = "folder {0}",
+            ["AgentPanel.Log.File"] = "file {0}",
             ["AgentPanel.Log.Capture"] = "{0} at {1}x{2}",
         };
 
@@ -244,6 +245,14 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
         }
 
         [Fact]
+        public void ADocumentRequestTheUserDeclinedIsNotAnError() {
+            Finish("create_project", "Start the house", "s1", "declined");
+            log.Update(activity.History);
+
+            Assert.Equal("rejected", log.Groups[0].Entries[0].StatusKind);
+        }
+
+        [Fact]
         public void AFailedRollbackIsFlaggedFirstWithItsDocumentAndReason() {
             Finish("modify", "Add walls", "s1", "ZeroDivisionError", Run(new JObject {
                 ["decision"] = "rollback_incomplete",
@@ -360,6 +369,17 @@ namespace PyRevitLabs.PyRevit.Runtime.Agent.Tests {
             Assert.Single(thumbnailsLoaded);
             entry.Capture.OpenCommand.Execute(null);
             Assert.Equal(new[] { "C:\\captures\\a.png" }, opened);
+        }
+
+        [Fact]
+        public void ADocumentRequestShowsItsFileWhenExpanded() {
+            Finish("open_document", "Open the house", "s1", details: AgentLogDetails.FromDocument("C:\\models\\house.rvt"));
+            log.Update(activity.History);
+            var entry = log.Groups[0].Entries[0];
+
+            Assert.Equal("file C:\\models\\house.rvt", entry.File);
+            Assert.True(entry.HasFile);
+            Assert.True(entry.CanExpand);
         }
 
         [Fact]

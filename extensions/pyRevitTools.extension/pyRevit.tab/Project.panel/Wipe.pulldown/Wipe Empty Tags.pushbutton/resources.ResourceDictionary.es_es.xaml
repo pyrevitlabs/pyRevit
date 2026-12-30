@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <sys:String x:Key="picker_title">Seleccione las vistas de planta de las que eliminar etiquetas vacías</sys:String>
+    <sys:String x:Key="picker_title">Seleccione las vistas de las que eliminar etiquetas vacías</sys:String>
     <sys:String x:Key="picker_button">Eliminar etiquetas vacías</sys:String>
     <sys:String x:Key="no_empty_tags">No se encontraron etiquetas vacías.</sys:String>
     <sys:String x:Key="transaction">Eliminar etiquetas vacías</sys:String>

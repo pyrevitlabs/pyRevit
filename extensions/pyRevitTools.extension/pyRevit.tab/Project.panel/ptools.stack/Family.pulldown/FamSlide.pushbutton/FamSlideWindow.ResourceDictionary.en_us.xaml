@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Re-scan the active family document for new or removed parameters. Also useful after switching to a different open family.</system:String>
     <system:String x:Key="TooltipShuffle">Shuffle parameter values. Randomizes every editable parameter within its current slider range. Use with caution - this cannot be undone from FamSlide itself.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Delete all unused parameters. Removes family parameters that are not driving a dimension, not involved in a formula, and are not built-in. Use with caution.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Show only editable parameters. Hides parameters that a formula drives or that are locked or read-only; click again to show all parameters.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Show only editable parameters. Hides parameters that a formula drives or that are read-only; click again to show all parameters.</system:String>
     <system:String x:Key="TooltipToggleLabels">Show/hide labels. Toggles the small tag pills shown under each parameter name.</system:String>
     <system:String x:Key="BtnClose">Close</system:String>
     <system:String x:Key="TooltipClose">Close FamSlide</system:String>
@@ -41,6 +41,7 @@ Open a family for editing and run this tool again.</system:String>
     <system:String x:Key="DialogRenameTitle">Rename Parameter</system:String>
     <system:String x:Key="PromptRenameParameter">Enter a new name for this parameter:</system:String>
     <system:String x:Key="AlertRenameFailed">Could not rename parameter '{}'. It may be built-in, or the new name may already be in use.</system:String>
+    <system:String x:Key="AlertValueRefused">Revit did not accept the value for parameter '{}'.</system:String>
     <system:String x:Key="AlertToggleInstanceTypeFailed">Could not toggle Instance/Type for parameter '{}'. It may be driven by a formula or otherwise restricted by Revit.</system:String>
     <system:String x:Key="TooltipSavePreset">Save preset. Stores the current values of every editable parameter for this family, so you can quickly return to them later.</system:String>
     <system:String x:Key="TooltipRestorePreset">Restore preset. Re-applies the values last saved with Save Preset for this family. Does nothing if no preset has been saved yet.</system:String>

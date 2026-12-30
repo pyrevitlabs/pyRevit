@@ -64,6 +64,7 @@ Note:
 """
 
 from pyrevit.coreutils.logger import get_logger
+from pyrevit.coreutils import get_exception_message
 
 mlogger = get_logger(__name__)
 
@@ -351,7 +352,9 @@ def _seal(username, secret, kind, host=""):
         return protector.Protect(credential)
     except Exception as seal_err:
         raise PyRevitCredentialError(
-            "Could not encrypt the credential: {}".format(seal_err)
+            "Could not encrypt the credential: {}".format(
+                get_exception_message(seal_err)
+            )
         )
 
 
@@ -388,7 +391,7 @@ def _unseal(stored_value):
             "The stored extension credential could not be decrypted. It was "
             "encrypted for a different Windows user or a different pyRevit "
             "version, or the config value was altered. Re-enter the access token "
-            "for this extension. ({})".format(seal_err)
+            "for this extension. ({})".format(get_exception_message(seal_err))
         )
 
     # Compare against the resolved enum member, not a substring of the CLR value's
@@ -501,7 +504,7 @@ def _read_from_disk(section_name, key=CONFIG_KEY):
     except Exception as open_err:
         raise PyRevitCredentialError(
             "The pyRevit config file {} could not be reopened to verify the "
-            "stored credential: {}".format(config_path, open_err)
+            "stored credential: {}".format(config_path, get_exception_message(open_err))
         )
 
     try:
@@ -772,7 +775,9 @@ def set_credential(section_name, username, secret, kind="token", remote_url=None
         _save()
     except Exception as write_err:
         raise PyRevitCredentialError(
-            "Can not store the credential for [{}]: {}".format(section_name, write_err)
+            "Can not store the credential for [{}]: {}".format(
+                section_name, get_exception_message(write_err)
+            )
         )
 
     # Verify against the file, not the in-memory store: save_changes swallows a

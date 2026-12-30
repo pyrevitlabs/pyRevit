@@ -4,11 +4,12 @@
 
     <sys:String x:Key="window_title">삭제 옵션</sys:String>
     <sys:String x:Key="button_wipe">모델 삭제</sys:String>
+    <sys:String x:Key="button_delete_checked">선택한 항목 삭제</sys:String>
     <sys:String x:Key="transaction_wipe">모델 구성요소 삭제</sys:String>
     <sys:String x:Key="message_nothing_to_remove">삭제할 항목이 없습니다.</sys:String>
+    <sys:String x:Key="message_skipped">건너뜀, 삭제한 항목이 없습니다.</sys:String>
     <sys:String x:Key="message_removed_count">요소 {1}개 중 {0}개를 삭제했습니다.</sys:String>
     <sys:String x:Key="message_rolled_back">Revit에서 이 옵션을 롤백하여 아무것도 삭제되지 않았습니다.</sys:String>
-    <sys:String x:Key="message_links_need_saved_model">외부 링크는 저장된 모델 파일에서 읽습니다. 모델을 저장한 후 이 옵션을 다시 실행하십시오.</sys:String>
     <sys:String x:Key="message_option_failed">이 옵션이 실패했습니다. 위의 오류를 참조하십시오. 다른 옵션에는 영향이 없습니다.</sys:String>
     <sys:String x:Key="message_purge_posted">삭제가 끝나면 Revit에서 "사용하지 않는 항목 제거"가 열립니다.</sys:String>
     <sys:String x:Key="failures_title">Revit에서 삭제할 수 없는 요소</sys:String>

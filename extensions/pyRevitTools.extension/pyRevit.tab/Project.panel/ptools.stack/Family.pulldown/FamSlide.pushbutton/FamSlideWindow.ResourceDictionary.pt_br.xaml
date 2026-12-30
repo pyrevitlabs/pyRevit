@@ -5,7 +5,7 @@
     <system:String x:Key="TooltipRefresh">Verifica novamente o documento de família ativo em busca de parâmetros novos ou removidos. Também útil após alternar para outra família aberta.</system:String>
     <system:String x:Key="TooltipShuffle">Embaralhar valores de parâmetros. Atribui um valor aleatório a cada parâmetro editável dentro do intervalo atual do controle deslizante. Use com cautela - isso não pode ser desfeito pelo FamSlide.</system:String>
     <system:String x:Key="TooltipDeleteUnused">Excluir todos os parâmetros não utilizados. Remove parâmetros de família que não controlam nenhuma cota, não fazem parte de nenhuma fórmula e não são integrados. Use com cautela.</system:String>
-    <system:String x:Key="TooltipToggleEditable">Mostrar apenas os parâmetros editáveis. Oculta os parâmetros determinados por fórmula, bloqueados ou somente leitura; clique novamente para mostrar todos os parâmetros.</system:String>
+    <system:String x:Key="TooltipToggleEditable">Mostrar apenas os parâmetros editáveis. Oculta os parâmetros determinados por fórmula ou somente leitura; clique novamente para mostrar todos os parâmetros.</system:String>
     <system:String x:Key="TooltipToggleLabels">Mostrar/ocultar rótulos. Alterna as pequenas etiquetas exibidas abaixo do nome de cada parâmetro.</system:String>
     <system:String x:Key="BtnClose">Fechar</system:String>
     <system:String x:Key="TooltipClose">Fechar FamSlide</system:String>
@@ -41,6 +41,7 @@ Abra uma família para edição e execute esta ferramenta novamente.</system:Str
     <system:String x:Key="DialogRenameTitle">Renomear parâmetro</system:String>
     <system:String x:Key="PromptRenameParameter">Digite um novo nome para este parâmetro:</system:String>
     <system:String x:Key="AlertRenameFailed">Não foi possível renomear o parâmetro '{}'. Ele pode ser integrado, ou o novo nome já está em uso.</system:String>
+    <system:String x:Key="AlertValueRefused">O Revit não aceitou o valor do parâmetro '{}'.</system:String>
     <system:String x:Key="AlertToggleInstanceTypeFailed">Não foi possível alternar Instância/Tipo para o parâmetro '{}'. Ele pode ser controlado por uma fórmula ou restrito de outra forma pelo Revit.</system:String>
     <system:String x:Key="TooltipSavePreset">Salvar predefinição. Armazena os valores atuais de todos os parâmetros editáveis desta família, para que você possa retornar a eles rapidamente depois.</system:String>
     <system:String x:Key="TooltipRestorePreset">Restaurar predefinição. Reaplica os valores salvos com 'Salvar predefinição' para esta família. Não faz nada se nenhuma predefinição tiver sido salva ainda.</system:String>

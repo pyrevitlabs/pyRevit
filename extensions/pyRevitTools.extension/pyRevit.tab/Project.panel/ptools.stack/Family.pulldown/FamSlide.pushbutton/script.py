@@ -94,6 +94,7 @@ class FamSlideWindow(forms.WPFWindow):
         # document (not globally) so switching between open families
         # can't accidentally apply one family's preset to another.
         self._presets = {}
+        self._units = None
 
         self._apply_locale()
 
@@ -106,6 +107,7 @@ class FamSlideWindow(forms.WPFWindow):
         self.RestorePresetButton.Click += self.on_restore_preset_click
         self.CloseButton.Click += self.on_close_click
         self.Closed += self.on_closed
+        self._show_toggle_states()
 
         script.restore_window_position(self)
 
@@ -145,6 +147,7 @@ class FamSlideWindow(forms.WPFWindow):
             return
 
         self.FamilyNameLabel.Text = doc.Title
+        self._units = doc.GetUnits()
         fm = doc.FamilyManager
         if fm.CurrentType is None:
             self.GroupsHost.Children.Clear()
@@ -282,13 +285,12 @@ class FamSlideWindow(forms.WPFWindow):
             slider.VerticalAlignment = Windows.VerticalAlignment.Center
             slider.Margin = Windows.Thickness(8, 0, 8, 0)
             slider.IsMoveToPointEnabled = True
-            slider.AutoToolTipPlacement = (
-                Controls.Primitives.AutoToolTipPlacement.TopLeft
-            )
+            slider.SmallChange = famslide_paramutils.slider_step(self._units, row)
             slider.Tag = row
+            slider.ValueChanged += self.on_slider_value_changed
             slider.PreviewMouseUp += self.on_slider_mouse_up
             slider.KeyUp += self.on_slider_key_up
-            return slider, fm.CurrentType.AsValueString(row.param)
+            return slider, self._numeric_text(fm, row, current_raw)
 
         # String / ElementId user parameters: no meaningful slider.
         spacer = Controls.TextBlock()
@@ -300,6 +302,12 @@ class FamSlideWindow(forms.WPFWindow):
         elif row.storage_type == DB.StorageType.ElementId:
             value_display = self._referenced_name(fm, row.param)
         return spacer, value_display
+
+    def _numeric_text(self, fm, row, current_raw):
+        """str: the value Revit shows, formatted here when Revit gives none."""
+        return fm.CurrentType.AsValueString(
+            row.param
+        ) or famslide_paramutils.format_value(self._units, row, current_raw)
 
     def _referenced_name(self, fm, param):
         try:
@@ -346,6 +354,8 @@ class FamSlideWindow(forms.WPFWindow):
             value_box.KeyDown += self.on_value_box_key_down
             value_box.LostFocus += self.on_value_box_lost_focus
             value_border.Child = value_box
+            row.value_cell = value_box
+            row.shown_text = value_box.Text
         else:
             value_text = Controls.TextBlock()
             value_text.Text = value_display
@@ -403,14 +413,25 @@ class FamSlideWindow(forms.WPFWindow):
     def on_group_toggled(self, sender, args):
         self._expanded_state[sender.Tag] = sender.IsExpanded
 
+    def _show_toggle_states(self):
+        for button, is_on in (
+            (self.ToggleEditableButton, self._show_editable_only),
+            (self.ToggleLabelsButton, self._show_labels),
+        ):
+            button.Style = self.Resources[
+                "ToggledToolbarButton" if is_on else "ToolbarButton"
+            ]
+
     def on_toggle_editable_click(self, sender, args):
         self._show_editable_only = not self._show_editable_only
+        self._show_toggle_states()
         doc = revit.doc
         if doc is not None and doc.IsFamilyDocument:
             self._build_ui(doc.FamilyManager)
 
     def on_toggle_labels_click(self, sender, args):
         self._show_labels = not self._show_labels
+        self._show_toggle_states()
         doc = revit.doc
         if doc is not None and doc.IsFamilyDocument:
             self._build_ui(doc.FamilyManager)
@@ -459,6 +480,15 @@ class FamSlideWindow(forms.WPFWindow):
             return
         events.execute_in_revit_context(self._do_restore_preset)
 
+    def on_slider_value_changed(self, sender, args):
+        row = sender.Tag
+        if row.value_cell is None:
+            return
+        row.shown_text = famslide_paramutils.format_value(
+            self._units, row, sender.Value
+        )
+        row.value_cell.Text = row.shown_text
+
     def on_slider_mouse_up(self, sender, args):
         row = sender.Tag
         value = sender.Value
@@ -484,19 +514,21 @@ class FamSlideWindow(forms.WPFWindow):
         events.execute_in_revit_context(self._commit_numeric, row, new_value)
 
     def on_value_box_key_down(self, sender, args):
-        row = sender.Tag
-        if not row.is_editable:
-            return
         if args.Key == Input.Key.Enter:
-            text = sender.Text
-            events.execute_in_revit_context(self._commit_text, row, text)
+            self._submit_value_box(sender)
 
     def on_value_box_lost_focus(self, sender, args):
-        row = sender.Tag
-        if not row.is_editable:
+        self._submit_value_box(sender)
+
+    def _submit_value_box(self, value_box):
+        """Commit the typed text once, and only when it differs from the value shown."""
+        row = value_box.Tag
+        if not row.is_editable or value_box.Text == row.shown_text:
             return
-        text = sender.Text
-        events.execute_in_revit_context(self._commit_text, row, text)
+        previous_text = row.shown_text
+        row.shown_text = value_box.Text
+        if not events.execute_in_revit_context(self._commit_text, row, row.shown_text):
+            row.shown_text = previous_text
 
     def on_refresh_click(self, sender, args):
         events.execute_in_revit_context(self.refresh_from_document)
@@ -527,22 +559,64 @@ class FamSlideWindow(forms.WPFWindow):
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        with revit.Transaction(_t("TransactionSetValue").format(row.name), doc=doc):
+
+        def set_value():
             if row.group == "yesno" or row.storage_type == DB.StorageType.Integer:
                 fm.Set(row.param, int(round(value)))
             else:
                 fm.Set(row.param, float(value))
+
+        self._commit_value(row, set_value, self.refresh_from_document)
 
     def _commit_text(self, row, text):
         doc = revit.doc
         if doc is None or not doc.IsFamilyDocument or not row.is_editable:
             return
         fm = doc.FamilyManager
-        with revit.Transaction(_t("TransactionSetValue").format(row.name), doc=doc):
-            if row.storage_type in (DB.StorageType.Double, DB.StorageType.Integer):
+
+        def set_value():
+            if row.storage_type == DB.StorageType.Integer:
+                fm.Set(row.param, int(text.strip()))
+            elif row.storage_type == DB.StorageType.Double:
                 fm.SetValueString(row.param, text)
             elif row.storage_type == DB.StorageType.String:
                 fm.Set(row.param, str(text))
+
+        def show_family_value():
+            row.shown_text = self._build_input(fm, row)[1] or ""
+            row.value_cell.Text = row.shown_text
+
+        self._commit_value(row, set_value, show_family_value)
+
+    def _commit_value(self, row, set_value, revert):
+        """Set a value in a transaction and revert the row when Revit drops it.
+
+        Important: Revit's error dialog is forced to be modal so `committed`
+        is final, and `revert` runs before any alert takes the focus away from
+        the value box.
+        """
+        transaction = revit.Transaction(
+            _t("TransactionSetValue").format(row.name),
+            doc=revit.doc,
+            show_error_dialog=True,
+            log_errors=False,
+        )
+        try:
+            with transaction:
+                set_value()
+        except Exception as error:
+            revert()
+            self._report_refused_value(row, error)
+            return
+        if transaction.committed:
+            return
+        revert()
+        if transaction.commit_status is None:
+            self._report_refused_value(row, "")
+
+    def _report_refused_value(self, row, error):
+        logger.debug("Revit refused a value for %s: %s", row.name, error)
+        forms.alert(_t("AlertValueRefused").format(row.name), sub_msg=str(error))
 
     def _do_shuffle(self):
         doc = revit.doc

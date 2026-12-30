@@ -41,6 +41,7 @@ def load_bridge():
     logger_module.get_logger = lambda name: logging.getLogger(name)
     coreutils_module = types.ModuleType("pyrevit.coreutils")
     coreutils_module.logger = logger_module
+    coreutils_module.get_exception_message = str
     compat_module = types.ModuleType("pyrevit.compat")
     compat_module.safe_strtype = str
     output_module = types.ModuleType("pyrevit.output")
@@ -88,12 +89,14 @@ class RecordingOutput:
         self.window = RecordingWindow()
         self.posted = []
         self.listeners = []
+        self.channels = []
         self.can_receive = True
 
-    def on_message(self, handler):
+    def on_message(self, handler, channel=None):
         if not self.can_receive:
             return False
         self.listeners.append(handler)
+        self.channels.append(channel)
         return True
 
     def off_message(self, handler):
@@ -135,6 +138,7 @@ class PageBridgeTests(unittest.TestCase):
 
     def test_start_reports_whether_the_window_can_receive(self):
         self.assertTrue(self.bridge.start())
+        self.assertEqual(self.output.channels, [self.bridge.channel])
         self.output.can_receive = False
         self.assertFalse(self.module.PageBridge(self.output, "grid").start())
 

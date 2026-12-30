@@ -29,17 +29,46 @@ namespace pyRevitLabs.PyRevit {
         private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
         // managing extensions =======================================================================================
-        // check if extension name matches the given pattern
-        private static bool CompareExtensionNames(string extName, string searchTerm) {
-            var extMatcher = new Regex(searchTerm,
-                                       RegexOptions.IgnoreCase | RegexOptions.IgnorePatternWhitespace);
-            return extMatcher.IsMatch(extName);
+        private static bool IsSameName(string extName, string name) =>
+            !string.IsNullOrEmpty(name) && string.Equals(extName, name, StringComparison.OrdinalIgnoreCase);
+
+        private static List<T> WithExactName<T>(List<T> extensions, Func<T, string> nameOf, string name) =>
+            extensions.Where(ext => IsSameName(nameOf(ext), name)).ToList();
+
+        private static List<T> WithMatchingName<T>(List<T> extensions, Func<T, string> nameOf, string searchPattern) {
+            if (string.IsNullOrEmpty(searchPattern))
+                return new List<T>();
+            var named = WithExactName(extensions, nameOf, searchPattern);
+            var matcher = ToMatcher(searchPattern);
+            return extensions.Where(ext => named.Contains(ext)
+                                           || nameOf(ext) is string name && matcher.IsMatch(name)).ToList();
         }
 
-        // find all extensions under a given directory
-        public static List<PyRevitExtension> FindExtensions(string searchPath) {
-            var installedExtensions = new List<PyRevitExtension>();
+        /// <summary>
+        /// Text that is no valid pattern stands for itself, such as the "C++" in the name of an extension.
+        /// </summary>
+        private static Regex ToMatcher(string searchPattern) {
+            try {
+                return new Regex(searchPattern, RegexOptions.IgnoreCase);
+            }
+            catch (ArgumentException) {
+                return new Regex(Regex.Escape(searchPattern), RegexOptions.IgnoreCase);
+            }
+        }
 
+        private static List<PyRevitExtension> ExactNameOrMatches(List<PyRevitExtension> extensions, string searchPattern) {
+            var named = WithExactName(extensions, ext => ext.Name, searchPattern);
+            return named.Count > 0 ? named : WithMatchingName(extensions, ext => ext.Name, searchPattern);
+        }
+
+        /// <summary>
+        /// Reads the UI extensions directly under a directory, and then the library extensions.
+        /// </summary>
+        /// <exception cref="PyRevitException">The metadata of one can't be read.</exception>
+        public static List<PyRevitExtension> FindExtensions(string searchPath) =>
+            FindExtensionFolders(searchPath).Select(ReadExtension).ToList();
+
+        private static IEnumerable<string> FindExtensionFolders(string searchPath) {
             _logger.Debug("Looking for installed extensions under \"{0}\"...", searchPath);
             foreach (var extPostFix in PyRevitExtension.GetAllExtentionDirExts()) {
                 if (string.IsNullOrEmpty(extPostFix))
@@ -47,69 +76,101 @@ namespace pyRevitLabs.PyRevit {
                 foreach (var subdir in Directory.EnumerateDirectories(searchPath, "*" + extPostFix)) {
                     if (PyRevitExtension.IsExtensionDirectory(subdir)) {
                         _logger.Debug("Found installed extension \"{0}\"...", subdir);
-                        installedExtensions.Add(new PyRevitExtension(subdir));
+                        yield return subdir;
                     }
                 }
             }
-
-            return installedExtensions;
         }
 
-        // find a specific extension under a given directory
-        public static PyRevitExtension FindExtension(string searchPath, string searchPattern) {
-            foreach (PyRevitExtension ext in FindExtensions(searchPath))
-                if (CompareExtensionNames(ext.Name, searchPattern))
-                    return ext;
-
-            throw new PyRevitException(string.Format("Can not find extension matching \"{0}\"", searchPattern));
-        }
-
-        // list registered extensions based on search pattern if provided, if not list all
-        // @handled @logs
-        public static List<PyRevitExtensionDefinition> LookupRegisteredExtensions(string searchPattern = null) {
-            var matchedExtensions = new List<PyRevitExtensionDefinition>();
-
-            // attemp to find the extension in default ext file
+        private static PyRevitExtension ReadExtension(string folder) {
             try {
-                matchedExtensions =
-                    LookupExtensionInDefinitionFile(GetDefaultExtensionLookupSource(),
-                                                    searchPattern);
+                var extension = new PyRevitExtension(folder);
+                _logger.Debug("Read extension \"{0}\" in \"{1}\"", extension.Name, folder);
+                return extension;
             }
             catch (Exception ex) {
-                _logger.Error(
-                    string.Format(
-                        "Error looking up extension with pattern \"{0}\" in default extension source."
-                        + " | {1}", searchPattern, ex.Message)
-                        );
+                throw new PyRevitException(
+                    string.Format("Can not read the metadata of extension \"{0}\" | {1}", folder, ex.Message), ex);
             }
-
-            // if not found in downloaded file or downlod failed, try the additional sources
-            if (matchedExtensions.Count == 0)
-                foreach (var extLookupSrc in GetRegisteredExtensionLookupSources()) {
-                    try {
-                        // attemp to find the extension in ext lookup source
-                        matchedExtensions = LookupExtensionInDefinitionFile(extLookupSrc, searchPattern);
-                        if (matchedExtensions.Count > 0)
-                            return matchedExtensions;
-                    }
-                    catch (Exception ex) {
-                        _logger.Error(
-                            string.Format(
-                                "Error looking up extension with pattern \"{0}\" in extension lookup source \"{1}\""
-                                + " | {2}", searchPattern, extLookupSrc, ex.Message)
-                                );
-                    }
-                }
-
-            // return empty results since nothing has been found and no exception has occured
-            return matchedExtensions;
         }
 
-        // lookup registered extension by name
+        private static PyRevitExtension ReadExtensionOrSkip(string folder) {
+            try {
+                return ReadExtension(folder);
+            }
+            catch (PyRevitException ex) {
+                _logger.Warn("Skipped an extension. {0}", ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Finds an extension under a directory: the one with exactly this name, or else the first one whose name
+        /// matches the pattern.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// No name matches, or the metadata of an extension can't be read. That one may be meant.
+        /// </exception>
+        public static PyRevitExtension FindExtension(string searchPath, string searchPattern) =>
+            ExactNameOrMatches(FindExtensions(searchPath), searchPattern).FirstOrDefault()
+            ?? throw new PyRevitException(string.Format("Can not find extension matching \"{0}\"", searchPattern));
+
+        /// <summary>
+        /// Lists the extensions of the first source that has any whose name matches the pattern: pyRevit's own list,
+        /// then the registered sources. Without a pattern, the first source that lists any extension.
+        /// </summary>
         // @handled @logs
-        public static PyRevitExtensionDefinition FindRegisteredExtension(string extensionName) {
+        public static List<PyRevitExtensionDefinition> LookupRegisteredExtensions(string searchPattern = null) =>
+            FirstMatches(GetExtensionLookupSources().Select(ReadExtensionLookupSource), searchPattern);
+
+        private static IEnumerable<string> GetExtensionLookupSources() =>
+            new[] { GetDefaultExtensionLookupSource() }.Concat(GetRegisteredExtensionLookupSources());
+
+        private static List<PyRevitExtensionDefinition> ReadExtensionLookupSource(string source) {
+            try {
+                return LookupExtensionInDefinitionFile(source);
+            }
+            catch (Exception ex) {
+                _logger.Error("Error looking up extensions in source \"{0}\" | {1}", source, ex.Message);
+                return new List<PyRevitExtensionDefinition>();
+            }
+        }
+
+        private static List<PyRevitExtensionDefinition> FirstMatches(
+                IEnumerable<List<PyRevitExtensionDefinition>> sources, string searchPattern) =>
+            sources.Select(listed => searchPattern is null
+                               ? listed
+                               : WithMatchingName(listed, ext => ext.Name, searchPattern))
+                   .FirstOrDefault(matches => matches.Count > 0)
+            ?? new List<PyRevitExtensionDefinition>();
+
+        /// <summary>
+        /// Finds an extension in the extension sources: the one with exactly this name in any of them, or else the
+        /// only one whose name matches it as a pattern in the first source that has a match.
+        /// </summary>
+        /// <returns>
+        /// Null when several names match, with <see cref="ErrorCodes.MoreThanOneItemMatched"/> as the latest error.
+        /// </returns>
+        /// <exception cref="PyRevitException">No name matches.</exception>
+        // @handled @logs
+        public static PyRevitExtensionDefinition FindRegisteredExtension(string extensionName) =>
+            FindRegisteredExtension(extensionName, exactName: false);
+
+        /// <inheritdoc cref="FindRegisteredExtension(string)"/>
+        /// <param name="exactName">Accepts no other name.</param>
+        public static PyRevitExtensionDefinition FindRegisteredExtension(string extensionName, bool exactName) {
             _logger.Debug("Looking up registered extension \"{0}\"...", extensionName);
-            var matchingExts = LookupRegisteredExtensions(extensionName);
+            var sources = new List<List<PyRevitExtensionDefinition>>();
+            var matchingExts = new List<PyRevitExtensionDefinition>();
+            foreach (var source in GetExtensionLookupSources()) {
+                var listed = ReadExtensionLookupSource(source);
+                sources.Add(listed);
+                matchingExts = WithExactName(listed, ext => ext.Name, extensionName);
+                if (matchingExts.Count > 0)
+                    break;
+            }
+            if (matchingExts.Count == 0 && !exactName)
+                matchingExts = FirstMatches(sources, extensionName);
             if (matchingExts.Count == 0) {
                 throw new PyRevitException(string.Format("Can not find extension \"{0}\"", extensionName));
             }
@@ -139,21 +200,76 @@ namespace pyRevitLabs.PyRevit {
             return installedExtensions;
         }
 
-        // find extension installed under registered search paths
+        /// <summary>
+        /// Finds an extension in the registered search paths: the one with exactly this name, or else the first one
+        /// whose name matches the pattern.
+        /// </summary>
+        /// <exception cref="PyRevitException">
+        /// No name matches, or the metadata of an extension can't be read. That one may be meant.
+        /// </exception>
         // @handled @logs
         public static PyRevitExtension GetInstalledExtension(string searchPattern) {
             _logger.Debug("Looking up installed extension \"{0}\"...", searchPattern);
-            foreach (var ext in GetInstalledExtensions()) {
-                _logger.Debug("-----------> {0}", ext.Name);
-                if (CompareExtensionNames(ext.Name, searchPattern)) {
-                    _logger.Debug(string.Format("\"{0}\" Matched installed extension \"{1}\"",
-                                               searchPattern, ext.Name));
-                    return ext;
-                }
-            }
-
-            throw new PyRevitException(string.Format("Installed extension \"{0}\" not found.", searchPattern));
+            var ext = ExactNameOrMatches(GetInstalledExtensions(), searchPattern).FirstOrDefault()
+                ?? throw new PyRevitException(string.Format("Installed extension \"{0}\" not found.", searchPattern));
+            _logger.Debug("\"{0}\" Matched installed extension \"{1}\"", searchPattern, ext.Name);
+            return ext;
         }
+
+        /// <summary>
+        /// Finds extensions in the registered search paths: those with exactly this name, or else all whose name
+        /// matches the pattern. Several can have the same name, since it comes from their metadata.
+        /// </summary>
+        /// <remarks>
+        /// Important: one whose metadata can't be read is skipped with a warning, so this is only for showing
+        /// extensions. What changes one uses <see cref="GetInstalledExtension"/>.
+        /// </remarks>
+        public static List<PyRevitExtension> FindInstalledExtensions(string searchPattern) =>
+            ExactNameOrMatches(ReadableInstalledExtensions(), searchPattern);
+
+        private static List<PyRevitExtension> ReadableInstalledExtensions() =>
+            GetRegisteredExtensionSearchPaths().SelectMany(FindExtensionFolders)
+                                               .Select(ReadExtensionOrSkip)
+                                               .Where(ext => ext != null)
+                                               .ToList();
+
+        /// <summary>
+        /// Finds the clone that ships the extension a name stands for. The exact name comes first, in the installed
+        /// extensions and then in the clones, and then a match of the name as a pattern in the same order.
+        /// </summary>
+        /// <param name="clones">
+        /// Clones to search, read only up to the first one with the exact name. One that is null, not valid or without
+        /// extensions is skipped.
+        /// </param>
+        /// <param name="clone">Null when the name stands for an installed extension.</param>
+        /// <returns>False when neither the installed extensions nor the clones have a match.</returns>
+        /// <exception cref="PyRevitException">
+        /// The metadata of an extension can't be read. That one may be meant.
+        /// </exception>
+        public static bool TryFindShippingClone(
+                string extensionName, IEnumerable<PyRevitClone> clones, out PyRevitClone clone) {
+            clone = null;
+            var installed = GetInstalledExtensions();
+            if (WithExactName(installed, ext => ext.Name, extensionName).Count > 0)
+                return true;
+            PyRevitClone similar = null;
+            foreach (var candidate in clones.Where(ShipsExtensions)) {
+                var shipped = candidate.GetExtensions();
+                if (WithExactName(shipped, ext => ext.Name, extensionName).Count > 0) {
+                    clone = candidate;
+                    return true;
+                }
+                if (similar is null && WithMatchingName(shipped, ext => ext.Name, extensionName).Count > 0)
+                    similar = candidate;
+            }
+            if (WithMatchingName(installed, ext => ext.Name, extensionName).Count > 0)
+                return true;
+            clone = similar;
+            return clone != null;
+        }
+
+        private static bool ShipsExtensions(PyRevitClone clone) =>
+            clone != null && clone.IsValid && Directory.Exists(clone.ExtensionsPath);
 
         // return a list of installed extensions found under registered search paths
         // @handled @logs
@@ -400,10 +516,24 @@ namespace pyRevitLabs.PyRevit {
         /// Deletes the installed extension with this name and the credential stored for it. Its other settings
         /// stay in the config.
         /// </summary>
+        /// <exception cref="PyRevitException">
+        /// No installed extension has exactly this name, ignoring case, or more than one has. Nothing is deleted.
+        /// </exception>
         // @handled @logs
         public static void UninstallExtension(string extensionName, bool removeSearchPath = false) {
             _logger.Debug("Uninstalling extension \"{0}\"", extensionName);
-            UninstallExtension(GetInstalledExtension(extensionName), removeSearchPath);
+            var named = WithExactName(GetInstalledExtensions(), ext => ext.Name, extensionName);
+            if (named.Count == 0)
+                throw new PyRevitException(string.Format(
+                    "No installed extension is named \"{0}\", so none was deleted. \"pyrevit extensions\" lists the "
+                    + "full names.",
+                    extensionName));
+            if (named.Count > 1)
+                throw new PyRevitException(string.Format(
+                    "More than one installed extension is named \"{0}\", so none was deleted. Delete the folder you "
+                    + "don't need: {1}",
+                    extensionName, string.Join(", ", named.Select(ext => ext.InstallPath))));
+            UninstallExtension(named[0], removeSearchPath);
         }
 
         private static void RemoveStoredCredential(PyRevitExtension ext) {
@@ -450,8 +580,7 @@ namespace pyRevitLabs.PyRevit {
             change(loaded.Configuration);
         }
 
-        private static string CredentialSectionOf(PyRevitExtension ext) =>
-            Path.GetFileName(ext.InstallPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        private static string CredentialSectionOf(PyRevitExtension ext) => ext.ConfigName;
 
         /// <summary>
         /// Reads the credential stored for an installed extension, as written by
@@ -666,7 +795,9 @@ namespace pyRevitLabs.PyRevit {
             var used = ResolveRemoteCredentials(ext, credentials);
             var res = GitInstaller.ForcedUpdate(ext.InstallPath, used);
             RememberHost(ext, used);
-            if (res <= UpdateStatus.Conflicts)
+            if (res == UpdateStatus.Conflicts)
+                throw GitInstaller.ConflictingCommits(ext.InstallPath);
+            if (res == UpdateStatus.Error)
                 throw new PyRevitException(
                     string.Format("Error updating extension \"{0}\" installed at \"{1}\"", ext.Name, ext.InstallPath)
                     );
@@ -897,11 +1028,8 @@ namespace pyRevitLabs.PyRevit {
         }
 
         // other private helprs  =====================================================================================
-        // find extension with search patten in extension lookup resource (file or url to a remote file)
         // @handled @logs
-        private static List<PyRevitExtensionDefinition> LookupExtensionInDefinitionFile(
-                string fileOrUri,
-                string searchPattern = null) {
+        private static List<PyRevitExtensionDefinition> LookupExtensionInDefinitionFile(string fileOrUri) {
 
             var pyrevtExts = new List<PyRevitExtensionDefinition>();
             string filePath = null;
@@ -960,15 +1088,7 @@ namespace pyRevitLabs.PyRevit {
                             var extDef = new PyRevitExtensionDefinition(extObj);
 
                             _logger.Debug("Registered extension \"{0}\"", extDef.Name);
-                            if (searchPattern != null) {
-                                if (CompareExtensionNames(extDef.Name, searchPattern)) {
-                                    _logger.Debug(string.Format("\"{0}\" Matched registered extension \"{1}\"",
-                                                               searchPattern, extDef.Name));
-                                    pyrevtExts.Add(extDef);
-                                }
-                            }
-                            else
-                                pyrevtExts.Add(extDef);
+                            pyrevtExts.Add(extDef);
                         }
                     }
                 }

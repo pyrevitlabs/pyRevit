@@ -5,6 +5,8 @@
     <sys:String x:Key="no_schemas">No hay esquemas de datos cargados.</sys:String>
     <sys:String x:Key="picker_title">Seleccione los esquemas de datos que desea borrar</sys:String>
     <sys:String x:Key="picker_button">Borrar esquemas seleccionados</sys:String>
+    <sys:String x:Key="mark_in_model">con datos en este modelo</sys:String>
+    <sys:String x:Key="mark_no_write_access">sin acceso de escritura</sys:String>
     <sys:String x:Key="transaction">Borrar esquemas de datos</sys:String>
     <sys:String x:Key="result_erased">Borrado</sys:String>
     <sys:String x:Key="result_failed">Error: {}</sys:String>

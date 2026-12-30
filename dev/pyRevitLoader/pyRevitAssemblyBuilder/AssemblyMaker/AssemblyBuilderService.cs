@@ -99,7 +99,7 @@ namespace pyRevitAssemblyBuilder.AssemblyMaker
             using var turn = AssemblyBuildLock.Take(outputPath, AssemblyBuildLock.DefaultTimeout);
             if (!turn.IsHeld)
             {
-                _logger.Debug($"Another session is still building: {outputPath}");
+                _logger.Debug($"Did not get the build lock, so this session uses its own copy of: {outputPath}");
                 outputPath = OwnAssemblyPath(outputPath, extension.Name);
             }
 
