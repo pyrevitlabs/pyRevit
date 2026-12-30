@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using pyRevitLabs.Json;
 using pyRevitLabs.Json.Linq;
 
+using PyRevitLabs.PyRevit.Runtime.Agent;
+
 namespace pyRevitCLI {
     /// <summary>
     /// Shapes run responses for agents: what matters first, empty bookkeeping dropped, and
@@ -143,19 +145,23 @@ namespace pyRevitCLI {
         /// </summary>
         internal const string CliReadResult = "Read it from response.json in run_dir, or with pyrevit agent show <run_id>";
 
+        /// <summary>The note a shell caller gets for a result the host saved to <c>result.json</c>.</summary>
+        internal const string CliReadSavedResult = "The result is over the host's 262,144-character limit and is saved to result_path. "
+            + "Read it from that file, or with pyrevit agent show <run_id>.";
+
         /// <summary>Where a shell caller finds output <see cref="LimitInline"/> cut.</summary>
         internal const string CliReadOutput = "response.json in run_dir holds the recorded output, which pyrevit agent show <run_id> prints";
 
         /// <summary>
         /// Keeps the <c>result</c> and <c>output</c> of a run response within the inline limits,
         /// in place: a larger result is replaced by <c>result_truncated</c>, <c>result_summary</c>
-        /// and <c>result_note</c>, and a longer output is cut with <c>output_truncated</c> and
+        /// and <c>result_note</c>, and a longer output loses its middle, with <c>output_truncated</c> and
         /// <c>output_note</c>. The notes end with <paramref name="readResult"/> and
         /// <paramref name="readOutput"/>.
         /// </summary>
         /// <remarks>
         /// Leaves both whole when <c>record_written</c> is false, because then no record holds the rest.
-        /// Output is cut on a character boundary, never inside a surrogate pair.
+        /// Output is cut on character boundaries, never inside a surrogate pair.
         /// </remarks>
         internal static void LimitInline(JObject response, string readResult, string readOutput) {
             if (response.Value<bool?>("record_written") == false)
@@ -173,9 +179,9 @@ namespace pyRevitCLI {
             }
             var output = response.Value<string>("output");
             if (!string.IsNullOrEmpty(output) && Utf8.GetByteCount(output) > MaxInlineOutputBytes) {
-                response["output"] = CutToBytes(output, MaxInlineOutputBytes);
+                response["output"] = AgentTextCut.KeepEndsOfUtf8(output, MaxInlineOutputBytes);
                 response["output_truncated"] = true;
-                response["output_note"] = $"Only the first {MaxInlineOutputBytes} bytes of the output are returned inline; {readOutput}.";
+                response["output_note"] = $"Only the start and end of the output are returned inline, {MaxInlineOutputBytes} bytes together; {readOutput}.";
             }
         }
 
@@ -183,14 +189,6 @@ namespace pyRevitCLI {
 
         internal static int Utf8Bytes(string text) {
             return Utf8.GetByteCount(text);
-        }
-
-        /// <summary>
-        /// The longest start of <paramref name="text"/> whose UTF-8 encoding fits in
-        /// <paramref name="maxBytes"/>, never ending inside a surrogate pair.
-        /// </summary>
-        internal static string CutToBytes(string text, int maxBytes) {
-            return CutToSize(text, maxBytes, escaped: false);
         }
 
         /// <summary>
@@ -202,15 +200,11 @@ namespace pyRevitCLI {
         /// control escape, six for any other control character or U+0085, U+2028 and U+2029.
         /// </remarks>
         internal static string CutToJsonBytes(string text, int maxBytes) {
-            return CutToSize(text, maxBytes, escaped: true);
-        }
-
-        private static string CutToSize(string text, int maxBytes, bool escaped) {
             var bytes = 0;
             var index = 0;
             while (index < text.Length) {
                 var pair = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]);
-                var size = pair ? 4 : escaped ? EscapedSize(text[index]) : Utf8Size(text[index]);
+                var size = pair ? 4 : EscapedSize(text[index]);
                 if (bytes + size > maxBytes)
                     break;
                 bytes += size;
