@@ -992,15 +992,15 @@ if not USER_DESKTOP or not op.exists(USER_DESKTOP):
 
 # default extensions directory
 EXTENSIONS_DEFAULT_DIR = op.join(HOME_DIR, "extensions")
-THIRDPARTY_EXTENSIONS_DEFAULT_DIR = op.join(
-    USER_ROAMING_DIR, PYREVIT_ADDON_NAME, "Extensions"
-)
 
 # create paths for pyrevit files
 # pyrevit file directory
 PYREVIT_ALLUSER_APP_DIR = op.join(ALLUSER_PROGRAMDATA, PYREVIT_ADDON_NAME)
-PYREVIT_APP_DIR = op.join(USER_ROAMING_DIR, PYREVIT_ADDON_NAME)
+PYREVIT_APP_DIR = (os.getenv("PYREVIT_PATH_OVERRIDE") or "").strip() or op.join(
+    USER_ROAMING_DIR, PYREVIT_ADDON_NAME
+)
 PYREVIT_VERSION_APP_DIR = op.join(PYREVIT_APP_DIR, HOST_APP.version)
+THIRDPARTY_EXTENSIONS_DEFAULT_DIR = op.join(PYREVIT_APP_DIR, "Extensions")
 
 # add runtime paths to sys.paths
 # this will allow importing any dynamically compiled DLLs that
@@ -1012,7 +1012,7 @@ for pyrvt_app_dir in [
 ]:
     if not op.isdir(pyrvt_app_dir):
         try:
-            os.mkdir(pyrvt_app_dir)
+            os.makedirs(pyrvt_app_dir)
             add_to_sys_path(pyrvt_app_dir)
         except Exception as err:
             raise PyRevitException(
