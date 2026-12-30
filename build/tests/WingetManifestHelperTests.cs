@@ -81,10 +81,11 @@ public sealed class WingetManifestHelperTests
     }
 
     [TestMethod]
-    public void ParseInstallerTypes_usesTopLevelTypeForEntriesWithoutOwnType()
+    public void ParseInstallers_usesTopLevelValuesForEntriesWithoutTheirOwn()
     {
         var yaml = string.Join(
-            "\n",
+            "\r\n",
+            "# Created using wingetcreate 1.28.1.0",
             "PackageIdentifier: pyRevit.pyRevit.CLI",
             "InstallerType: inno",
             "Scope: machine",
@@ -98,13 +99,13 @@ public sealed class WingetManifestHelperTests
             "ManifestType: installer",
             "");
 
-        var types = WingetManifestHelper.ParseInstallerTypes(yaml);
+        var installers = WingetManifestHelper.ParseInstallers(yaml);
 
-        CollectionAssert.AreEqual(new[] { "inno" }, types.ToArray());
+        CollectionAssert.AreEqual(new[] { new WingetInstaller("x64", "machine", "inno") }, installers.ToArray());
     }
 
     [TestMethod]
-    public void ParseInstallerTypes_readsExplicitTypesFromEachMultiInstallerEntry()
+    public void ParseInstallers_readsTheValuesOfEachEntry()
     {
         var yaml = string.Join(
             "\n",
@@ -117,16 +118,41 @@ public sealed class WingetManifestHelperTests
             "  InstallerType: inno",
             "  InstallerUrl: https://example.com/setup.exe",
             "  InstallerSha256: ABC",
-            "- Architecture: x64",
-            "  InstallerType: wix",
+            "- InstallerType: wix",
+            "  Architecture: x86",
+            "  Scope: user",
             "  InstallerUrl: https://example.com/setup.msi",
             "  InstallerSha256: DEF",
             "ManifestType: installer",
             "");
 
-        var types = WingetManifestHelper.ParseInstallerTypes(yaml);
+        var installers = WingetManifestHelper.ParseInstallers(yaml);
 
-        CollectionAssert.AreEqual(new[] { "inno", "wix" }, types.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { new WingetInstaller("x64", "machine", "inno"), new WingetInstaller("x86", "user", "wix") },
+            installers.ToArray());
+    }
+
+    [TestMethod]
+    public void ParseInstallers_skipsListsInsideAnEntry()
+    {
+        var yaml = string.Join(
+            "\n",
+            "Installers:",
+            "- Architecture: x64",
+            "  Commands:",
+            "  - pyrevit",
+            "  AppsAndFeaturesEntries:",
+            "  - DisplayName: pyRevit",
+            "    InstallerType: msi",
+            "  InstallerType: inno",
+            "  Scope: machine",
+            "ManifestType: installer",
+            "");
+
+        var installers = WingetManifestHelper.ParseInstallers(yaml);
+
+        CollectionAssert.AreEqual(new[] { new WingetInstaller("x64", "machine", "inno") }, installers.ToArray());
     }
 
     [TestMethod]
@@ -138,25 +164,73 @@ public sealed class WingetManifestHelperTests
     }
 
     [TestMethod]
-    public void EnsureCompatibleInstallerCount_passesWhenCountsMatch()
+    public void EnsureCompatibleInstallers_passesWhenTheInstallersMatchInAnyOrder()
     {
-        var published = new WingetPublishedInstallers("6.5.5.26237", ["inno", "wix"]);
+        var published = new WingetPublishedInstallers(
+            "6.5.5.26237",
+            [new WingetInstaller("x64", "machine", "inno"), new WingetInstaller("X86", "user", "inno")]);
 
-        WingetManifestHelper.EnsureCompatibleInstallerCount(published, 2, "pyRevit.pyRevit.CLI");
+        WingetManifestHelper.EnsureCompatibleInstallers(
+            published,
+            [Intended("x86", "user"), Intended("x64", "machine")],
+            "pyRevit.pyRevit.CLI");
     }
 
     [TestMethod]
-    public void EnsureCompatibleInstallerCount_throwsWithRunbookWhenCountsDiffer()
+    public void EnsureCompatibleInstallers_throwsWithRunbookWhenCountsDiffer()
     {
-        var published = new WingetPublishedInstallers("6.5.4.26228", ["inno"]);
+        var published = new WingetPublishedInstallers(
+            "6.5.4.26228",
+            [new WingetInstaller("x64", "machine", "inno")]);
 
         var exception = Assert.ThrowsExactly<InvalidOperationException>(
-            () => WingetManifestHelper.EnsureCompatibleInstallerCount(published, 2, "pyRevit.pyRevit.CLI"));
+            () => WingetManifestHelper.EnsureCompatibleInstallers(
+                published,
+                [Intended("x64", "machine"), Intended("x64", "machine")],
+                "pyRevit.pyRevit.CLI"));
 
         StringAssert.Contains(exception.Message, "pyRevit.pyRevit.CLI");
         StringAssert.Contains(exception.Message, "6.5.4.26228");
-        StringAssert.Contains(exception.Message, "1 installer(s)");
-        StringAssert.Contains(exception.Message, "2");
+        StringAssert.Contains(exception.Message, "1 installer(s) [x64/machine inno]");
+        StringAssert.Contains(exception.Message, "2 [x64/machine, x64/machine]");
         StringAssert.Contains(exception.Message, "baseline migration PR");
     }
+
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4642: a third-party submission published the per-user
+    /// installer, and the check only compared the number of installers.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    [DataRow("x86", "user", "x86/user")]
+    [DataRow("x86", "machine", "x86/machine")]
+    [DataRow("x64", "user", "x64/user")]
+    [DataRow("x64", "", "x64/no scope")]
+    public void EnsureCompatibleInstallers_throwsWhenArchitectureOrScopeDiffers(
+        string architecture,
+        string scope,
+        string described)
+    {
+        var published = new WingetPublishedInstallers(
+            "7.2.0.26357",
+            [new WingetInstaller(architecture, scope, "inno")]);
+
+        var exception = Assert.ThrowsExactly<InvalidOperationException>(
+            () => WingetManifestHelper.EnsureCompatibleInstallers(
+                published,
+                [Intended("x64", "machine")],
+                "pyRevit.pyRevit"));
+
+        StringAssert.Contains(exception.Message, $"1 installer(s) [{described} inno]");
+        StringAssert.Contains(exception.Message, "1 [x64/machine]");
+    }
+
+    [TestMethod]
+    public void ToArgument_overridesTheArchitectureAndScope()
+    {
+        Assert.AreEqual("https://example.com/setup.exe|x64|machine", Intended("x64", "machine").ToArgument());
+    }
+
+    private static WingetInstallerUrl Intended(string architecture, string scope) =>
+        new("https://example.com/setup.exe", architecture, scope);
 }

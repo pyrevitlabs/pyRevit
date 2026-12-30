@@ -3,9 +3,25 @@ using System.Text.Json;
 namespace Build.Helpers;
 
 /// <summary>
+/// One entry of an installer manifest. A value the manifest leaves out is an empty string.
+/// </summary>
+public sealed record WingetInstaller(string Architecture, string Scope, string InstallerType);
+
+/// <summary>
 /// The installer set currently published for a package's latest version in microsoft/winget-pkgs.
 /// </summary>
-public sealed record WingetPublishedInstallers(string LatestVersion, IReadOnlyList<string> InstallerTypes);
+public sealed record WingetPublishedInstallers(string LatestVersion, IReadOnlyList<WingetInstaller> Installers);
+
+/// <summary>
+/// An installer this pipeline submits, with the architecture and scope its manifest entry must have.
+/// </summary>
+public sealed record WingetInstallerUrl(string Url, string Architecture, string Scope)
+{
+    /// <summary>
+    /// The <c>url|architecture|scope</c> form that <c>wingetcreate update -u</c> takes.
+    /// </summary>
+    public string ToArgument() => $"{Url}|{Architecture}|{Scope}";
+}
 
 public static class WingetManifestHelper
 {
@@ -15,12 +31,14 @@ public static class WingetManifestHelper
 
     public const string ElevationProhibitedLine = "ElevationRequirement: elevationProhibited";
 
+    private const string YamlListItemPrefix = "- ";
+
     /// <summary>
     /// Resolves the latest published version of <paramref name="packageId"/> in microsoft/winget-pkgs
-    /// and reads its installer types.
-    /// Returns null when the package is unpublished or the catalog cannot be reached, letting callers
-    /// fail open: wingetcreate independently rejects incompatible updates, so this lookup only exists
-    /// to turn those late failures into actionable ones.
+    /// and reads its installers.
+    /// Returns null when the package is unpublished or GitHub answers with an error, letting callers
+    /// fail open: wingetcreate itself rejects every incompatible update except a different scope, so
+    /// this lookup mostly turns late failures into actionable ones.
     /// </summary>
     public static async Task<WingetPublishedInstallers?> GetPublishedInstallerSetAsync(
         string packageId,
@@ -50,99 +68,102 @@ public static class WingetManifestHelper
         }
 
         var installerYaml = await installerResponse.Content.ReadAsStringAsync(cancellationToken);
-        return new WingetPublishedInstallers(latestVersion, ParseInstallerTypes(installerYaml));
+        return new WingetPublishedInstallers(latestVersion, ParseInstallers(installerYaml));
     }
 
     /// <summary>
-    /// Extracts the effective InstallerType of each entry in an installer manifest, in order.
-    /// Entries inherit the top-level InstallerType unless they declare their own.
+    /// Reads the entries of an installer manifest, in order.
+    /// An entry inherits the top-level Architecture, Scope and InstallerType unless it declares its own.
+    /// Lists nested in an entry, such as AppsAndFeaturesEntries, are skipped: they can repeat these keys.
     /// </summary>
-    public static IReadOnlyList<string> ParseInstallerTypes(string installerYaml)
+    public static IReadOnlyList<WingetInstaller> ParseInstallers(string installerYaml)
     {
-        var types = new List<string>();
-        var topLevelType = string.Empty;
-        string? entryType = null;
+        var topLevel = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var entries = new List<Dictionary<string, string>>();
         var inInstallersSection = false;
+        var entryIndent = 0;
 
-        void CloseOpenEntry()
+        foreach (var rawLine in installerYaml.Split('\n'))
         {
-            if (inInstallersSection && entryType is not null)
-            {
-                types.Add(entryType);
-            }
-
-            entryType = null;
-        }
-
-        foreach (var rawLine in installerYaml.Replace("\r\n", "\n").Split('\n'))
-        {
-            if (string.IsNullOrWhiteSpace(rawLine))
+            var line = rawLine.TrimEnd();
+            var text = line.TrimStart();
+            if (text.Length == 0 || text[0] == '#')
             {
                 continue;
             }
 
-            var isIndented = rawLine[0] is ' ' or '\t';
-            var trimmed = rawLine.Trim();
+            var indent = line.Length - text.Length;
+            var startsListItem = text.StartsWith(YamlListItemPrefix, StringComparison.Ordinal);
 
-            if (trimmed.StartsWith("- "))
+            if (indent == 0 && !startsListItem)
             {
-                CloseOpenEntry();
-
-                if (inInstallersSection)
-                {
-                    entryType = topLevelType;
-                }
-
+                inInstallersSection = text.Equals("Installers:", StringComparison.OrdinalIgnoreCase);
+                AddYamlScalar(topLevel, text);
                 continue;
             }
 
-            if (!isIndented)
+            if (!inInstallersSection)
             {
-                CloseOpenEntry();
-                inInstallersSection = trimmed.Equals("Installers:", StringComparison.OrdinalIgnoreCase);
-
-                if (trimmed.StartsWith("InstallerType:", StringComparison.OrdinalIgnoreCase))
-                {
-                    topLevelType = ExtractYamlScalar(trimmed);
-                }
-
                 continue;
             }
 
-            if (inInstallersSection && trimmed.StartsWith("InstallerType:", StringComparison.OrdinalIgnoreCase))
+            if (startsListItem && (entries.Count == 0 || indent == entryIndent))
             {
-                entryType = ExtractYamlScalar(trimmed);
+                entryIndent = indent;
+                entries.Add(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+                AddYamlScalar(entries[^1], text[YamlListItemPrefix.Length..]);
+                continue;
+            }
+
+            if (!startsListItem && entries.Count > 0 && indent == entryIndent + YamlListItemPrefix.Length)
+            {
+                AddYamlScalar(entries[^1], text);
             }
         }
 
-        CloseOpenEntry();
+        string Effective(Dictionary<string, string> entry, string key) =>
+            entry.GetValueOrDefault(key) ?? topLevel.GetValueOrDefault(key, string.Empty);
 
-        return types;
+        return entries
+            .Select(entry => new WingetInstaller(
+                Effective(entry, "Architecture"),
+                Effective(entry, "Scope"),
+                Effective(entry, "InstallerType")))
+            .ToArray();
     }
 
     /// <summary>
-    /// Guards against installer-set drift between this pipeline and the published winget catalog:
-    /// wingetcreate update only supports replacing installers one-for-one, so any addition or removal
-    /// of installers requires a baseline migration PR against microsoft/winget-pkgs first.
-    /// Note: equal-count-but-different-types mismatches (e.g. exe swapped for msi) pass this guard and
-    /// are rejected later by wingetcreate itself during URL matching.
+    /// Guards against installer-set drift between this pipeline and the published winget catalog.
+    /// wingetcreate update replaces the published installers one for one and keeps their architecture
+    /// and scope. It rejects another installer count or architecture late, and doesn't notice another
+    /// scope when one installer is published, so the manifest would list a machine-wide installer as
+    /// per-user. Such a difference needs a baseline migration PR against microsoft/winget-pkgs first.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown when the installer counts differ.</exception>
-    public static void EnsureCompatibleInstallerCount(
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the installers differ in number, architecture or scope.
+    /// </exception>
+    public static void EnsureCompatibleInstallers(
         WingetPublishedInstallers published,
-        int intendedInstallerCount,
+        IReadOnlyCollection<WingetInstallerUrl> intended,
         string packageId)
     {
-        if (published.InstallerTypes.Count == intendedInstallerCount)
+        var publishedTargets = SortTargets(published.Installers.Select(i => DescribeTarget(i.Architecture, i.Scope)));
+        var intendedTargets = SortTargets(intended.Select(i => DescribeTarget(i.Architecture, i.Scope)));
+
+        if (publishedTargets.SequenceEqual(intendedTargets, StringComparer.OrdinalIgnoreCase))
         {
             return;
         }
 
+        var publishedList = published.Installers
+            .Select(i => $"{DescribeTarget(i.Architecture, i.Scope)} {i.InstallerType}".TrimEnd());
+
         throw new InvalidOperationException(
             $"WinGet baseline mismatch for {packageId}: the latest published version "
-            + $"{published.LatestVersion} in microsoft/winget-pkgs contains {published.InstallerTypes.Count} "
-            + $"installer(s) [{string.Join(", ", published.InstallerTypes)}] but this pipeline intends to submit "
-            + $"{intendedInstallerCount}. wingetcreate update cannot add or remove installers. "
+            + $"{published.LatestVersion} in microsoft/winget-pkgs contains {published.Installers.Count} "
+            + $"installer(s) [{string.Join(", ", publishedList)}] but this pipeline intends to submit "
+            + $"{intended.Count} [{string.Join(", ", intendedTargets)}]. wingetcreate update cannot add or "
+            + $"remove installers or change their architecture or scope. "
             + $"Submit a baseline migration PR that publishes the intended installer set for "
             + $"{published.LatestVersion} (or adds a new version with it), merge it, then re-run.");
     }
@@ -241,8 +262,20 @@ public static class WingetManifestHelper
         return latestName;
     }
 
-    private static string ExtractYamlScalar(string line)
+    private static string DescribeTarget(string architecture, string scope) =>
+        $"{(architecture.Length > 0 ? architecture : "no architecture")}/{(scope.Length > 0 ? scope : "no scope")}";
+
+    private static string[] SortTargets(IEnumerable<string> targets) =>
+        targets.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    private static void AddYamlScalar(Dictionary<string, string> values, string text)
     {
-        return line.Substring(line.IndexOf(':') + 1).Trim().Trim('"', '\'');
+        var separator = text.IndexOf(':');
+        if (separator < 0)
+        {
+            return;
+        }
+
+        values[text[..separator]] = text[(separator + 1)..].Trim().Trim('"', '\'');
     }
 }

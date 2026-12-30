@@ -35,8 +35,8 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         var pyRevitUrls = BuildPyRevitUrls(versionInfo, releaseTag).ToArray();
         var cliUrls = BuildCliUrls(versionInfo, releaseTag).ToArray();
 
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit", pyRevitUrls.Length, cancellationToken);
-        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit.CLI", cliUrls.Length, cancellationToken);
+        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit", pyRevitUrls, cancellationToken);
+        await EnsurePublishedBaselineSupportsAsync("pyRevit.pyRevit.CLI", cliUrls, cancellationToken);
 
         await PublishPackageAsync(
             context,
@@ -62,7 +62,7 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         PublishOptions options,
         string packageId,
         string installVersion,
-        IEnumerable<string> urls,
+        IEnumerable<WingetInstallerUrl> urls,
         string outputDir,
         CancellationToken cancellationToken)
     {
@@ -97,7 +97,7 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
         PublishOptions options,
         string packageId,
         string installVersion,
-        IEnumerable<string> urls,
+        IEnumerable<WingetInstallerUrl> urls,
         string outputDir,
         CancellationToken cancellationToken)
     {
@@ -109,7 +109,7 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
             installVersion,
             "-u",
         };
-        arguments.AddRange(urls);
+        arguments.AddRange(urls.Select(url => url.ToArgument()));
         arguments.AddRange(["-o", outputDir, "--no-open"]);
 
         if (!string.IsNullOrWhiteSpace(options.WingetToken))
@@ -165,7 +165,7 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
 
     private static async Task EnsurePublishedBaselineSupportsAsync(
         string packageId,
-        int installerCount,
+        IReadOnlyCollection<WingetInstallerUrl> intended,
         CancellationToken cancellationToken)
     {
         var published = await WingetManifestHelper.GetPublishedInstallerSetAsync(packageId, cancellationToken);
@@ -174,19 +174,19 @@ public sealed class PublishWingetModule(IOptions<PublishOptions> publishOptions)
             return;
         }
 
-        WingetManifestHelper.EnsureCompatibleInstallerCount(published, installerCount, packageId);
+        WingetManifestHelper.EnsureCompatibleInstallers(published, intended, packageId);
     }
 
-    private static IEnumerable<string> BuildPyRevitUrls(VersionInfo versionInfo, string releaseTag)
+    private static IEnumerable<WingetInstallerUrl> BuildPyRevitUrls(VersionInfo versionInfo, string releaseTag)
     {
         var baseUrl = $"https://github.com/pyrevitlabs/pyRevit/releases/download/{releaseTag}/";
-        yield return $"{baseUrl}pyRevit_{versionInfo.InstallVersion}_admin_signed.exe|x64|machine";
+        yield return new WingetInstallerUrl($"{baseUrl}pyRevit_{versionInfo.InstallVersion}_admin_signed.exe", "x64", "machine");
     }
 
-    private static IEnumerable<string> BuildCliUrls(VersionInfo versionInfo, string releaseTag)
+    private static IEnumerable<WingetInstallerUrl> BuildCliUrls(VersionInfo versionInfo, string releaseTag)
     {
         var baseUrl = $"https://github.com/pyrevitlabs/pyRevit/releases/download/{releaseTag}/";
-        yield return $"{baseUrl}pyRevit_CLI_{versionInfo.InstallVersion}_admin_signed.exe|x64|machine";
+        yield return new WingetInstallerUrl($"{baseUrl}pyRevit_CLI_{versionInfo.InstallVersion}_admin_signed.exe", "x64", "machine");
     }
 
 }
