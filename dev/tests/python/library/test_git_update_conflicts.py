@@ -121,7 +121,10 @@ class ConflictError(PyRevitException):
 
 @pytest.mark.regression
 class UpdateRepoTests(unittest.TestCase):
-    """What only the user can fix is not just a debug message."""
+    """What only the user can fix is not just a debug message.
+
+    The refused login was found in the review of #4648.
+    """
 
     def update(self, error):
         """Update a repository whose pull fails, and return the warning."""

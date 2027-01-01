@@ -142,7 +142,10 @@ class UpdateAdviceTests(unittest.TestCase):
 
     @pytest.mark.regression
     def test_a_refused_login_says_where_to_enter_a_new_token(self):
-        """An expired token stays refused until the user replaces it."""
+        """An expired token stays refused until the user replaces it.
+
+        Found in the review of #4648.
+        """
         advice = []
 
         self.update({"Private": AuthenticationError("status 401")}, advice=advice)
