@@ -21,6 +21,7 @@
     <PackageReference Include="ModularPipelines.DotNet" Version="3.2.8" />
     <PackageReference Include="ModularPipelines.Git" Version="3.2.8" />
     <PackageReference Include="ModularPipelines.GitHub" Version="3.2.8" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
