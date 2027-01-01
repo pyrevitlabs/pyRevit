@@ -2156,6 +2156,21 @@ class _PyRevitUI(GenericPyRevitUIContainer):
                     "Native tab added to the list of tabs: %s", new_pyrvt_tab.name
                 )
 
+    def _add_component(self, new_component):
+        """Add a tab, unless it would hide a pyRevit tab of the same name.
+
+        A native tab is keyed by its title, and Revit has hidden tabs that share
+        one: next to ``Modify`` there is a second tab titled Modify.
+        """
+        same_name = self._sub_pyrvt_components.get(new_component.name)
+        if (
+            same_name is not None
+            and same_name.is_pyrevit_tab()
+            and not new_component.is_pyrevit_tab()
+        ):
+            return
+        GenericPyRevitUIContainer._add_component(self, new_component)
+
     def get_adwindows_ribbon_control(self):
         return AdWindows.ComponentManager.Ribbon
 
