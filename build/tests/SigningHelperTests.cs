@@ -9,6 +9,40 @@ namespace Build.Tests;
 [TestCategory("Unit")]
 public sealed class SigningHelperTests
 {
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4593: Smart App Control blocked YamlDotNet.dll, which nobody had signed.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    public void FindBinariesToSign_leaves_out_only_what_another_publisher_signed()
+    {
+        using var bin = new TestSignatureDetectorTests.TempBin();
+        bin.AddBinary("pyRevitLabs.Common.dll");
+        bin.AddBinary("YamlDotNet.dll");
+        bin.AddBinary("tool.exe");
+        bin.AddBinary("YamlDotNet.xml");
+        TestSignatureDetectorTests.SignWithThrowawayCertificate(bin.AddBinary("pyRevitSigned.dll"), "CN=Someone Else");
+        TestSignatureDetectorTests.SignWithThrowawayCertificate(bin.AddBinary("Vendor.dll"), "CN=Someone Else");
+
+        CollectionAssert.AreEquivalent(
+            new[] { "pyRevitLabs.Common.dll", "pyRevitSigned.dll", "tool.exe", "YamlDotNet.dll" },
+            SigningHelper.FindBinariesToSign(bin.Path).Select(Path.GetFileName).ToArray());
+    }
+
+    /// <summary>
+    /// Taking a locked file for unsigned would sign over the publisher's signature once the lock is gone.
+    /// </summary>
+    [TestMethod]
+    public void FindBinariesToSign_fails_when_it_cannot_tell_whether_a_file_is_signed()
+    {
+        using var bin = new TestSignatureDetectorTests.TempBin();
+        using var locked = new FileStream(bin.AddBinary("Vendor.dll"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var error = Assert.ThrowsExactly<InvalidOperationException>(
+            () => SigningHelper.FindBinariesToSign(bin.Path).ToArray());
+        StringAssert.Contains(error.Message, "Vendor.dll");
+    }
+
     [TestMethod]
     public void BuildSigningSummary_groups_files_by_extension()
     {
