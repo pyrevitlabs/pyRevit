@@ -176,7 +176,8 @@ def update_repo(repo_info):
             fetched; also logged as a warning
         PyRevitCredentialUnavailable: a stored token can't be read; also logged
             as a warning
-        PyRevitGitAuthenticationError: the server refused the login
+        PyRevitGitAuthenticationError: the server refused the login; also logged
+            as a warning
     """
     repo = repo_info.repo
     logger.debug("Updating repo: %s", repo_info.directory)
@@ -204,10 +205,10 @@ def update_repo(repo_info):
         raise
 
     except libgit.PyRevitGitAuthenticationError as auth_err:
-        logger.debug(
+        logger.warning(
             "Can not login to git repository to get updates: %s | %s",
-            repo_info,
-            auth_err,
+            repo_info.directory,
+            auth_err.msg,
         )
         raise auth_err
 
@@ -228,9 +229,16 @@ def update_repo(repo_info):
 def get_updates(repo_info):
     """Fetch updates on repository.
 
+    A refused login, an unreadable token and a shallow clone are logged as a
+    warning, because only the user can fix them. Other failures are debug messages.
+
     Args:
         repo_info (pyrevit.coreutils.git.RepoInfo):
             repository info wrapper object
+
+    Returns:
+        bool: True if a fetch was successful. A refused login or a shallow clone
+            ends the check at once, as every fetch goes to the tracked remote.
     """
     repo = repo_info.repo
     at_least_one_fetch_was_successful = False
@@ -241,12 +249,13 @@ def get_updates(repo_info):
             _fetch_remote(remote, repo_info)
             at_least_one_fetch_was_successful = True
 
-        except libgit.PyRevitGitAuthenticationError:
-            logger.debug(
-                "Failed fetching updates. Can not login to repo to get updates: %s",
-                repo_info,
+        except libgit.PyRevitGitAuthenticationError as auth_err:
+            logger.warning(
+                "Can not login to git repository to check for updates: %s | %s",
+                repo_info.directory,
+                auth_err.msg,
             )
-            continue
+            break
 
         except credentials.PyRevitCredentialUnavailable as cred_err:
             # Not a network problem and not a "no updates" answer: the token is
@@ -362,6 +371,13 @@ def _add_advice(advice, repo_info, update_err):
     """
     if isinstance(update_err, credentials.PyRevitCredentialUnavailable):
         advice.append("{}: {}".format(repo_info.name, update_err))
+    elif isinstance(update_err, libgit.PyRevitGitAuthenticationError):
+        advice.append(
+            "{}: the login failed ({}). If it needs an access token, enter a "
+            "new one in the extension manager.".format(
+                repo_info.name, update_err.msg.rstrip(".")
+            )
+        )
     elif isinstance(
         update_err,
         (libgit.PyRevitGitConflictError, libgit.PyRevitGitShallowCloneError),
