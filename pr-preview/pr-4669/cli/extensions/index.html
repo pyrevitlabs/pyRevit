@@ -11972,8 +11972,8 @@
 </span></code></pre></div>
 <p><code>--check</code> fetches from the repository, so it downloads the new commits, but it does not change the installed files. The exit code is for scripts:</p>
 <ul>
-<li><code>0</code>: the extension is not behind.</li>
-<li><code>1</code>: at least one checked extension is behind.</li>
+<li><code>0</code>: there is no update.</li>
+<li><code>1</code>: there is an update for at least one checked extension: it is behind, or its author removed commits from the branch (<code>1 commit removed from origin/main</code>).</li>
 <li><code>-1</code>: a check failed, for example because the repository could not be reached or the credential was refused.</li>
 </ul>
 <p><code>pyrevit extensions update --all --check</code> checks every installed extension, and skips and continues the same way.</p>
