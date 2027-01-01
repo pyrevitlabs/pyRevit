@@ -553,15 +553,16 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
-        /// A file the user added is not overwritten by one of the rewritten branch, and the clone stays where it is.
+        /// A file the user added is not overwritten by one of the rewritten branch, staged or not, and the clone stays
+        /// where it is.
         /// </summary>
         [Test]
-        public void ForcedUpdate_WhenAnAddedFileIsInTheWayOfTheRewrittenBranch_KeepsIt() {
+        public void ForcedUpdate_WhenAnAddedFileIsInTheWayOfTheRewrittenBranch_KeepsIt([Values] bool isStaged) {
             CommitToUpstream("second");
             GitInstaller.ForcedUpdate(clonePath, null);
             DropLastCommitOfUpstream();
             CommitToUpstream("settings");
-            File.WriteAllText(Path.Combine(clonePath, "settings.txt"), "mine");
+            AddFileToTheClone(isStaged);
 
             Assert.Throws<PyRevitFilesInTheWayException>(() => GitInstaller.ForcedUpdate(clonePath, null));
 
@@ -569,6 +570,27 @@ namespace pyRevitLabs.Common.Tests {
             Assert.That(ReadIfPresent("second"), Is.EqualTo("second"));
             using (var clone = new Repository(clonePath))
                 Assert.That(clone.Head.Tip.MessageShort, Is.EqualTo("second"));
+        }
+
+        /// <summary>
+        /// Discarding edits of tracked files would delete a staged new file, which is in no commit yet.
+        /// </summary>
+        [Test]
+        public void ForcedUpdate_WhenTheRemoteBranchWasRewritten_KeepsAnAddedFile([Values] bool isStaged) {
+            RewriteSharedFileOfUpstream();
+            AddFileToTheClone(isStaged);
+
+            Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.NonFastForward));
+
+            Assert.That(ReadIfPresent("settings"), Is.EqualTo("mine"));
+            Assert.That(ReadIfPresent("shared"), Is.EqualTo("after"));
+        }
+
+        private void AddFileToTheClone(bool isStaged) {
+            File.WriteAllText(Path.Combine(clonePath, "settings.txt"), "mine");
+            if (isStaged)
+                using (var clone = new Repository(clonePath))
+                    Commands.Stage(clone, "settings.txt");
         }
 
         /// <summary>
@@ -621,6 +643,31 @@ namespace pyRevitLabs.Common.Tests {
         }
 
         /// <summary>
+        /// A staged edit can be the same as the one in the rewritten branch. When the user took it back on disk only,
+        /// the file on disk is still not touched.
+        /// </summary>
+        [Test]
+        public void FollowRewrittenBranch_KeepsAnEditThatWasTakenBackOnDisk([Values] bool thereIsMoreToMove) {
+            RewriteSharedFileOfUpstream();
+            if (thereIsMoreToMove) {
+                CommitToUpstream("third");
+                FetchIntoClone();
+            }
+            using (var clone = new Repository(clonePath)) {
+                File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "after");
+                Commands.Stage(clone, "shared.txt");
+                File.WriteAllText(Path.Combine(clonePath, "shared.txt"), "before");
+            }
+
+            if (thereIsMoreToMove)
+                Assert.Throws<PyRevitFilesInTheWayException>(() => GitInstaller.FollowRewrittenBranch(clonePath));
+            else
+                Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.True);
+
+            Assert.That(ReadIfPresent("shared"), Is.EqualTo("before"));
+        }
+
+        /// <summary>
         /// A merge the user hasn't finished stops the update before it changes a file.
         /// </summary>
         [Test]
@@ -654,12 +701,17 @@ namespace pyRevitLabs.Common.Tests {
         /// When a move stopped after the checkout, because the branch was locked for example, the next one ends it.
         /// </summary>
         [Test]
-        public void FollowRewrittenBranch_EndsAnInterruptedMove([Values] SharedFile rewritten) {
+        public void AnInterruptedMove_IsEnded([Values] SharedFile rewritten, [Values] bool insideRevit) {
             RewriteSharedFileOfUpstream(rewritten);
+            CommitToUpstream("third");
+            FetchIntoClone();
             using (var clone = new Repository(clonePath))
                 clone.Checkout(clone.Head.TrackedBranch.Tip.Tree, null, new CheckoutOptions());
 
-            Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.True);
+            if (insideRevit)
+                Assert.That(GitInstaller.FollowRewrittenBranch(clonePath), Is.True);
+            else
+                Assert.That(GitInstaller.ForcedUpdate(clonePath, null), Is.EqualTo(UpdateStatus.NonFastForward));
 
             using (var clone = new Repository(clonePath)) {
                 Assert.That(clone.Head.Tip.Sha, Is.EqualTo(clone.Head.TrackedBranch.Tip.Sha));

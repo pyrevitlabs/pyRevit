@@ -286,8 +286,11 @@ namespace pyRevitLabs.Common {
                     Commands.Fetch(repo, remote.Name, Array.Empty<string>(), fetchOpts, null);
                     var upstreamTip = FindFetchedUpstream(repo) ?? throw MissingRemoteBranch(repo.Head, repoPath);
                     var isReplaced = IsReplacedBy(repo, upstreamTip);
-                    if (isReplaced)
+                    if (isReplaced) {
                         ThrowIfOperationIsUnfinished(repo, repoPath);
+                        if (!IsStaged(repo, upstreamTip))
+                            UnstageAddedFiles(repo);
+                    }
                     else if (!repo.ObjectDatabase.CanMergeWithoutConflict(repo.Head.Tip, upstreamTip))
                         return UpdateStatus.Conflicts;
 
@@ -357,7 +360,7 @@ namespace pyRevitLabs.Common {
                     if (upstreamTip is null)
                         return false;
                     ThrowIfOperationIsUnfinished(repo, repoPath);
-                    if (HasStagedEditsInTheWay(repo, upstreamTip))
+                    if (!IsStaged(repo, upstreamTip) && HasStagedEditsInTheWay(repo, upstreamTip))
                         throw new PyRevitFilesInTheWayException(repoPath, null);
                     MoveBranchTo(repo, upstreamTip, repoPath);
                     return true;
@@ -423,21 +426,33 @@ namespace pyRevitLabs.Common {
         }
 
         /// <summary>
+        /// Takes new files that are not committed yet out of the index. A forced checkout deletes staged ones and keeps
+        /// untracked ones.
+        /// </summary>
+        private static void UnstageAddedFiles(Repository repo) {
+            var exactPaths = new CompareOptions { Similarity = SimilarityOptions.None };
+            foreach (var added in repo.Diff.Compare<TreeChanges>(repo.Head.Tip.Tree, DiffTargets.Index, null, null, exactPaths).Added.ToList())
+                repo.Index.Remove(added.Path);
+            repo.Index.Write();
+        }
+
+        /// <summary>
+        /// Tells whether the index has exactly the files of a commit. Before a move to that commit, this is what an
+        /// interrupted move left: its checkout was complete, but the branch was not moved yet.
+        /// </summary>
+        private static bool IsStaged(Repository repo, Commit commit) =>
+            !repo.Diff.Compare<TreeChanges>(commit.Tree, DiffTargets.Index).Any();
+
+        /// <summary>
         /// Tells whether the index has an edit of a file that differs in <paramref name="target"/>. The checkout only
         /// notices one that is in the file on disk too.
         /// </summary>
-        /// <remarks>
-        /// A staged version that <paramref name="target"/> has as well is left from a move that was interrupted.
-        /// </remarks>
         private static bool HasStagedEditsInTheWay(Repository repo, Commit target) {
             var head = repo.Head.Tip;
             return repo.Diff.Compare<TreeChanges>(head.Tree, DiffTargets.Index)
                 .SelectMany(change => new[] { change.Path, change.OldPath })
                 .Distinct()
-                .Any(path => {
-                    var wanted = FileVersion(target, path);
-                    return wanted != FileVersion(head, path) && wanted != StagedVersion(repo, path);
-                });
+                .Any(path => FileVersion(target, path) != FileVersion(head, path));
         }
 
         /// <summary>The mode and content id of a file in a commit, or null when it has none at that path.</summary>
@@ -448,11 +463,6 @@ namespace pyRevitLabs.Common {
                 : $"{entry.Mode} {entry.Target.Id}";
         }
 
-        private static string StagedVersion(Repository repo, string path) {
-            var entry = repo.Index[path];
-            return entry is null ? null : $"{entry.Mode} {entry.Id}";
-        }
-
         /// <summary>
         /// Checks out a commit and moves the current branch to it. The checkout comes first and changes nothing when a
         /// file is in the way.
@@ -460,7 +470,8 @@ namespace pyRevitLabs.Common {
         private static void MoveBranchTo(Repository repo, Commit commit, string repoPath) {
             logger.Debug("Moving \"{0}\" from {1} to the rewritten branch at {2}", repoPath, repo.Head.Tip.Sha, commit.Sha);
             try {
-                repo.Checkout(commit.Tree, null, new CheckoutOptions());
+                if (!IsStaged(repo, commit))
+                    repo.Checkout(commit.Tree, null, new CheckoutOptions());
             }
             catch (CheckoutConflictException ex) {
                 throw new PyRevitFilesInTheWayException(repoPath, ex);
