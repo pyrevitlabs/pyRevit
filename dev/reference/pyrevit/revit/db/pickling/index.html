@@ -16497,6 +16497,8 @@
 
 
 
+        <p>Grid geometry as shown in the active view of the grid's own document.</p>
+
 
 
 
@@ -16506,9 +16508,7 @@
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pyrevitlib/pyrevit/revit/db/pickling.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-158">158</a></span>
-<span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-159">159</a></span>
-<span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160">160</a></span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160">160</a></span>
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-161">161</a></span>
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-162">162</a></span>
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-163">163</a></span>
@@ -16550,10 +16550,8 @@
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-199">199</a></span>
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-200">200</a></span>
 <span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-201">201</a></span>
-<span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-202">202</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-158"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-158" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-158"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">gridline</span><span class="p">):</span>
-</span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-159"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-159" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-159"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">rpw</span><span class="w"> </span><span class="kn">import</span> <span class="n">doc</span>
-</span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-160"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160"></a>
-</span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-161"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-161" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-161"></a>    <span class="n">cView</span> <span class="o">=</span> <span class="n">doc</span><span class="o">.</span><span class="n">ActiveView</span>
+<span class="normal"><a href="#pyrevit.revit.db.pickling.Grid--source--__codelineno-0-202">202</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-160"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-160"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">gridline</span><span class="p">):</span>
+</span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-161"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-161" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-161"></a>    <span class="n">cView</span> <span class="o">=</span> <span class="n">gridline</span><span class="o">.</span><span class="n">Document</span><span class="o">.</span><span class="n">ActiveView</span>
 </span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-162"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-162" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-162"></a>    <span class="n">curves</span> <span class="o">=</span> <span class="n">gridline</span><span class="o">.</span><span class="n">GetCurvesInView</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">DatumExtentType</span><span class="o">.</span><span class="n">ViewSpecific</span><span class="p">,</span> <span class="n">cView</span><span class="p">)</span>
 </span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-163"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-163" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-163"></a>    <span class="n">cCurve</span> <span class="o">=</span> <span class="n">curves</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 </span><span id="pyrevit.revit.db.pickling.Grid--source--__span-0-164"><a id="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-164" name="pyrevit.revit.db.pickling.Grid--source--__codelineno-0-164"></a>    <span class="n">start_curve</span> <span class="o">=</span> <span class="n">gridline</span><span class="o">.</span><span class="n">GetLeader</span><span class="p">(</span><span class="n">DB</span><span class="o">.</span><span class="n">DatumEnds</span><span class="o">.</span><span class="n">End0</span><span class="p">,</span> <span class="n">cView</span><span class="p">)</span>
