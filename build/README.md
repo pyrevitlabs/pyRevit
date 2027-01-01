@@ -163,7 +163,8 @@ Non-secret defaults live in [`appsettings.json`](appsettings.json). Override via
 | Variable | Purpose |
 |----------|---------|
 | `Build__Channel` | `none`, `wip`, or `release` |
-| `Build__NotifyUrl` | URL posted to linked issues |
+| `Build__NotifyFromSha` | Which commits `notify` leaves out, because they were notified before: up to the last notified commit for WIP builds, everything in the earlier releases (tags, separated by spaces) for a release |
+| `Build__NotifyUrl` | URL posted to linked issues; `notify` fails without it, unless `publish` drafted a release in the same checkout |
 | `Signing__TenantId`, `Signing__ClientId`, `Signing__ClientSecret`, `Signing__Endpoint`, `Signing__SigningAccountName`, `Signing__CertificateProfileName` | Azure Trusted Signing |
 | `Publish__ChocoToken` | Chocolatey push token |
 | `Publish__WingetToken` | WinGet manifest submit token |
@@ -181,3 +182,4 @@ On GitHub Actions, version stamping on the main repo is gated by `Build__Channel
 - [`wip.yml`](../.github/workflows/wip.yml) — `dotnet run -- pack sign`, called by `ci.yml` on pushes to `develop` and `release/*`, so a release candidate branch gets signed WIP installers
 - [`release.yml`](../.github/workflows/release.yml) — `dotnet run -- release pack sign publish`
 - [`winget.yml`](../.github/workflows/winget.yml) — `dotnet run -- winget` (on release published)
+- [`notify-release.yml`](../.github/workflows/notify-release.yml) — `dotnet run -- notify` (on release published)

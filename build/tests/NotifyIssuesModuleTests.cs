@@ -96,7 +96,64 @@ public sealed class NotifyIssuesModuleTests
             IssueReferenceHelper.ExtractIssueNumbers("no ticket here").ToList());
     }
 
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4579: a run without a link notified nobody and still succeeded.
+    /// </summary>
     [TestMethod]
+    [TestCategory("Integration")]
+    [TestCategory("Regression")]
+    [DataRow(null)]
+    [DataRow("")]
+    public void ResolveNotifyUrl_throws_when_there_is_no_link(string? configured)
+    {
+        Directory.CreateDirectory(PyRevitPaths.DistPath);
+        var path = PyRevitPaths.GitHubReleaseUrlFile;
+        var previous = File.Exists(path) ? File.ReadAllText(path) : null;
+        try
+        {
+            File.Delete(path);
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => NotifyIssuesModule.ResolveNotifyUrl(configured));
+        }
+        finally
+        {
+            if (previous is not null)
+            {
+                File.WriteAllText(path, previous);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Regression for pyrevitlabs/pyRevit#4579: without the earlier releases, there is no falling back to the last tag or commit.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Regression")]
+    [DataRow(null)]
+    [DataRow(" ")]
+    public void ResolveEarlierReleases_throws_when_there_are_none(string? tags)
+    {
+        Assert.ThrowsExactly<InvalidOperationException>(() => NotifyIssuesModule.ResolveEarlierReleases(tags));
+    }
+
+    [TestMethod]
+    public void ResolveEarlierReleases_splits_the_tags()
+    {
+        CollectionAssert.AreEqual(
+            new[] { "v7.1.0.26319+1907", "v7.0.1.26312+1155" },
+            NotifyIssuesModule.ResolveEarlierReleases("v7.1.0.26319+1907 v7.0.1.26312+1155\n"));
+    }
+
+    [TestMethod]
+    public void ResolveNotifyUrl_uses_the_configured_link()
+    {
+        const string configured = "https://example.test/releases/tag/v7.2.0";
+
+        Assert.AreEqual(configured, NotifyIssuesModule.ResolveNotifyUrl(configured));
+    }
+
+    [TestMethod]
+    [TestCategory("Integration")]
     public void ReadPublishedReleaseUrl_returns_null_when_file_missing()
     {
         var path = PyRevitPaths.GitHubReleaseUrlFile;
@@ -122,6 +179,7 @@ public sealed class NotifyIssuesModuleTests
     }
 
     [TestMethod]
+    [TestCategory("Integration")]
     public void ReadPublishedReleaseUrl_reads_trimmed_url_from_dist_file()
     {
         Directory.CreateDirectory(PyRevitPaths.DistPath);
