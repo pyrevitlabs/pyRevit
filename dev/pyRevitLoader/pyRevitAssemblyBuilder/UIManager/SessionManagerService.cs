@@ -145,6 +145,8 @@ namespace pyRevitAssemblyBuilder.SessionManager
             _ribbonScanner.ResetDirtyFlags();
             LogStep(step);
 
+            NativeTabPanelRegistry.Clear();
+
             // Clear all caches to ensure newly installed/enabled extensions are discovered
             // This is critical for reload scenarios where extensions may have been added or toggled
             step = timeline.StartSpan("ClearParserCaches");

@@ -53,6 +53,8 @@ extension: .tab
 can_contain: Only .panel bundles; all other bundles will be ignored
 ```
 
+A tab named `Modify.tab` with `native: true` in its `bundle.yaml` extends the native Revit Modify tab instead of creating a new tab. Without `native: true` it stays a regular pyRevit tab. See [Modify Tab](layout.md#modify-tab).
+
 ## Panel UI Bundle
 
 This bundle creates a Panel in a Ribbon Tab with the bundle name.
@@ -88,6 +90,15 @@ collapsed: true
 This is how the panels would show up (collaped) and expand when user hovers over the panel.
 
 ![](../../assets/build-extensions/bundles/command-bundles/66415326-338e7200-e9b0-11e9-8c18-2c4b1c6ba2bd.gif)
+
+### Filtering Panels By Category
+
+Panels on `Modify.tab` accept a `categories` list in the panel bundle file to limit them to selections of those Revit categories. See [Category Filter](layout.md#category-filter).
+
+```yaml
+categories:
+  - Walls
+```
 
 ## Stack UI Bundle
 

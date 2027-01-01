@@ -29,6 +29,7 @@ namespace pyRevitAssemblyBuilder.UIManager
         private readonly ICheckBoxBuilder _checkBoxBuilder;
         private readonly IUIRibbonScanner? _ribbonScanner;
         private readonly UIApplication _uiApp;
+        private readonly NativeTabPanelBuilder _nativeTabPanelBuilder;
         private readonly BuildContext _buildContext;
         private readonly ContextMenuCatalog _contextMenus = new ContextMenuCatalog();
         private ParsedExtension? _currentExtension;
@@ -105,6 +106,7 @@ namespace pyRevitAssemblyBuilder.UIManager
             _checkBoxBuilder = checkBoxBuilder ?? throw new ArgumentNullException(nameof(checkBoxBuilder));
             _buildContext = buildContext ?? throw new ArgumentNullException(nameof(buildContext));
             _ribbonScanner = ribbonScanner;
+            _nativeTabPanelBuilder = new NativeTabPanelBuilder(uiApp, logger);
 
             RefreshBuildSettings(initial: true);
         }
@@ -334,6 +336,12 @@ namespace pyRevitAssemblyBuilder.UIManager
 
         private void HandleTab(ParsedComponent component, ExtensionAssemblyInfo assemblyInfo)
         {
+            if (component.IsNativeTab)
+            {
+                HandleNativeTab(component, assemblyInfo);
+                return;
+            }
+
             // CreateTab handles find → tag → re-enable in a single ribbon scan.
             // Returns the tab's current Title if it was renamed (e.g. by a translation
             // script), or null if no rename detected.
@@ -359,6 +367,55 @@ namespace pyRevitAssemblyBuilder.UIManager
 
                 RecursivelyBuildUI(child, component, null, tabName, assemblyInfo);
             }
+        }
+
+        private void HandleNativeTab(ParsedComponent tabComponent, ExtensionAssemblyInfo assemblyInfo)
+        {
+            var extensionName = _currentExtension?.Name ?? string.Empty;
+
+            var panels = (tabComponent.Children ?? Enumerable.Empty<ParsedComponent>())
+                .Where(p => p != null && p.Type == CommandComponentType.Panel && IsComponentSupported(p))
+                .ToList();
+
+            string PanelId(ParsedComponent panel) => NativeTabPanelNaming.BuildPanelId(extensionName, panel.DisplayName);
+
+            IEnumerable<string> PanelKeys(ParsedComponent panel) =>
+                new[] { panel.DisplayName, ExtensionParser.GetComponentTitle(panel), PanelId(panel) };
+
+            string? DirectiveTarget(ParsedComponent panel) =>
+                tabComponent.LayoutDirectives != null
+                && tabComponent.LayoutDirectives.TryGetValue(panel.DisplayName, out var directive)
+                    ? directive?.Target
+                    : null;
+
+            foreach (var panelComponent in NativeTabPanelNaming.OrderByDirectiveTargets(panels, PanelKeys, DirectiveTarget))
+            {
+                var directiveTarget = NativeTabPanelNaming.ResolveDirectiveTarget(
+                    panels,
+                    PanelKeys,
+                    PanelId,
+                    panels.IndexOf(panelComponent),
+                    DirectiveTarget(panelComponent));
+
+                _nativeTabPanelBuilder.BuildPanel(
+                    tabComponent,
+                    panelComponent,
+                    extensionName,
+                    directiveTarget,
+                    (stagingPanel, stagingTabName) => BuildNativePanelItems(panelComponent, stagingPanel, stagingTabName, assemblyInfo),
+                    adwPanel => _panelBuilder.ApplyPanelBackgroundColors(adwPanel, panelComponent, tabComponent.DisplayName));
+            }
+        }
+
+        private void BuildNativePanelItems(
+            ParsedComponent panelComponent,
+            RibbonPanel stagingPanel,
+            string stagingTabName,
+            ExtensionAssemblyInfo assemblyInfo)
+        {
+            var freshAssemblyInfo = new ExtensionAssemblyInfo(assemblyInfo.Name, assemblyInfo.Location, false);
+            foreach (var child in panelComponent.Children ?? Enumerable.Empty<ParsedComponent>())
+                RecursivelyBuildUI(child, panelComponent, stagingPanel, stagingTabName, freshAssemblyInfo);
         }
 
         private void HandlePanel(ParsedComponent component, string tabName, ExtensionAssemblyInfo assemblyInfo)
