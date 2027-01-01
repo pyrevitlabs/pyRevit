@@ -317,6 +317,9 @@ namespace pyRevitCLI {
                     PyRevitCLIAppCmds.PrintHeader("Execution Log");
                     Console.WriteLine(execEnv.ExecutionLog);
                 }
+
+                if (execEnv.Failure != null)
+                    throw new PyRevitException(execEnv.Failure);
             }
 
         }

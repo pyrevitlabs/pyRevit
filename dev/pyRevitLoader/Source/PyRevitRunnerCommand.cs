@@ -54,6 +54,7 @@ namespace PyRevitRunner
                     ModuleSearchPaths.Add(scriptDirectory);
                 AddRunnerAssemblyPaths(ModuleSearchPaths);
 
+                RecordStatus(LogFile, PyRevitRunnerStatus.Started);
                 EnsureLogFile(LogFile);
                 SeedEnvDictionary(Application);
 
@@ -106,15 +107,15 @@ namespace PyRevitRunner
 
                 // 3
                 // Log results
-                if (resultCode == ScriptExecutorResultCodes.Succeeded)
-                    return Result.Succeeded;
-                else
-                    return Result.Cancelled;
+                var succeeded = resultCode == ScriptExecutorResultCodes.Succeeded;
+                var exited = resultCode == ScriptExecutorResultCodes.SysExited;
+                RecordStatus(LogFile, succeeded || exited ? PyRevitRunnerStatus.Succeeded : PyRevitRunnerStatus.Failed);
+                return succeeded ? Result.Succeeded : Result.Cancelled;
             }
             catch (Exception ex)
             {
                 LogRunnerError(LogFile, ex);
-                commandData.JournalData.Add("pyRevitRunner Execution Failure", ex.Message);
+                RecordStatus(LogFile, PyRevitRunnerStatus.Failed);
                 return Result.Cancelled;
             }
         }
@@ -235,6 +236,23 @@ namespace PyRevitRunner
             }
         }
 
+        private static void RecordStatus(string logFilePath, PyRevitRunnerStatus status)
+        {
+            if (string.IsNullOrWhiteSpace(logFilePath))
+                return;
+
+            try
+            {
+                PyRevitRunnerStatusFile.Write(logFilePath, status);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    string.Format("[PyRevitRunner] Failed to record the status '{0}' of '{1}': {2}", status, logFilePath, ex)
+                );
+            }
+        }
+
         private static string ResolveOutputStyleSheet(string configuredStyleSheet, string clonePath)
         {
             var configured = configuredStyleSheet?.Trim();
@@ -294,7 +312,8 @@ namespace PyRevitRunner
                     clone.ClonePath,
                     engine?.IsNetCore);
             var ipyVersion = engine != null ? engine.Version.Version.ToString() : "0";
-            var cpyVersion = PyRevitConfigs.GetCpythonEngineVersion().ToString();
+            var cpyVersion = PyRevitClone.GetActiveCPythonEngine(GetDeployPath(), PyRevitConfigs.GetCpythonEngineVersion())
+                ?.Version.ToString() ?? "0";
 
             if (!envData.Contains(EnvDictionaryKeys.SessionUUID)
                 || string.IsNullOrWhiteSpace(envData[EnvDictionaryKeys.SessionUUID] as string))

@@ -23,6 +23,10 @@ Log File: "C:\Users\<user>\AppData\Local\Temp\75a32a23-54b6-450f-a265-12d611970e
 
 The script above prints `HOST_APP.version` and `__inputs__`. `--inputs` passes a JSON object to the script, which reads it as JSON text from `__inputs__`; `--inputs-file` reads the object from a file instead. Windows PowerShell 5.1 and PowerShell before 7.3 drop the double quotes inside an argument passed to a command, so use `--inputs-file` there.
 
+The command exits with a non-zero code and prints the reason when the script raises an error, or when Revit closes before the script starts or finishes. In an IronPython script, `script.exit()` and `sys.exit()` end the run successfully, also when `sys.exit()` is given a non-zero code.
+
+A `#! python3` script runs on the [Active CPython Engine](../get-started/configure.md) when the clone has it, and on the newest CPython engine of the clone otherwise.
+
 - `--purge`: Runner creates a temporary directory under `%TEMP%` for this execution. Specifying this option, will clear the temporary files after completion. This is helpful when running a script over many files. The output of the script is still printed, after `Execution env is successfully purged.`; the log file itself is deleted with the directory.
 
 If `--revit` option is not specified, the run command will use the newest installed version of Revit to run the command. You can however specify the version of Revit e.g. `--revit=2026`

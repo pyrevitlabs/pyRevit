@@ -36,6 +36,51 @@ namespace pyRevitLabs.PyRevit {
         public string Path { get; }
     }
 
+    /// <summary>How far <c>pyRevitRunner.dll</c> got with a <c>pyrevit run</c>.</summary>
+    public enum PyRevitRunnerStatus {
+        /// <summary>The script was about to run and has not reported an end.</summary>
+        Started,
+        /// <summary>The script finished, or its engine reports that it exited on purpose.</summary>
+        Succeeded,
+        /// <summary>The script, or the runner around it, raised an error.</summary>
+        Failed
+    }
+
+    /// <summary>
+    /// The file beside a run log in which <c>pyRevitRunner.dll</c> records its <see cref="PyRevitRunnerStatus"/>,
+    /// for <c>pyrevit run</c> to read once Revit has exited.
+    /// </summary>
+    public static class PyRevitRunnerStatusFile {
+        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+
+        /// <summary>The status file of the run that logs to <paramref name="logFile"/>.</summary>
+        public static string PathFor(string logFile) => Path.ChangeExtension(logFile, ".status");
+
+        /// <summary>Replaces the recorded status of the run that logs to <paramref name="logFile"/>.</summary>
+        public static void Write(string logFile, PyRevitRunnerStatus status) =>
+            File.WriteAllText(PathFor(logFile), status.ToString());
+
+        /// <summary>
+        /// The recorded status, or null when there is no status file. A status file that holds no readable
+        /// status reads as <see cref="PyRevitRunnerStatus.Started"/>, since no end was recorded in it.
+        /// </summary>
+        public static PyRevitRunnerStatus? Read(string logFile) {
+            var statusFile = PathFor(logFile);
+            if (!File.Exists(statusFile))
+                return null;
+
+            try {
+                if (Enum.TryParse(File.ReadAllText(statusFile), out PyRevitRunnerStatus status))
+                    return status;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                logger.Warn("Could not read the run status \"{0}\": {1}", statusFile, ex.Message);
+            }
+
+            return PyRevitRunnerStatus.Started;
+        }
+    }
+
     public class PyRevitRunnerExecEnv {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -94,6 +139,7 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
 
         public void End(PyRevitRunnerOptions opts) {
             ReadExecutionLog();
+            Failure = FindFailure();
 
             // purge files if requested
             if (opts.PurgeTempFiles)
@@ -142,6 +188,12 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
         /// Null when the run wrote no log file.
         /// </summary>
         public string ExecutionLog { get; private set; }
+
+        /// <summary>
+        /// Why the run did not succeed, once <see cref="End"/> has run. Null when the script finished, and when
+        /// the clone's runner records no <see cref="PyRevitRunnerStatus"/> but wrote a log file.
+        /// </summary>
+        public string Failure { get; private set; }
 
         /// <summary>
         /// How Revit is started to play this run's journal.
@@ -251,6 +303,21 @@ Jrn.Data ""TaskDialogResult"" , ""Do you want to save changes to Untitled?"", ""
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
                 logger.Warn("Could not read the run log \"{0}\": {1}", LogFile, ex.Message);
+            }
+        }
+
+        private string FindFailure() {
+            switch (PyRevitRunnerStatusFile.Read(LogFile)) {
+                case PyRevitRunnerStatus.Succeeded:
+                    return null;
+                case PyRevitRunnerStatus.Failed:
+                    return "The script failed. See the execution log.";
+                case PyRevitRunnerStatus.Started:
+                    return "Revit closed before the script finished.";
+                default:
+                    return File.Exists(LogFile)
+                        ? null
+                        : "The script did not run: Revit closed without writing the run log.";
             }
         }
 
