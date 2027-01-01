@@ -163,6 +163,35 @@ class UpdateRepoTests(unittest.TestCase):
             self.update(AuthenticationError),
         )
 
+    def test_a_refused_login_is_a_warning_in_the_check_for_updates_too(self):
+        """Revit runs the check at startup; without updates there is no Update icon."""
+        logger = mock.MagicMock()
+        updater = _load(
+            PYREVIT_ROOT / "versionmgr" / "updater.py",
+            ("get_updates",),
+            {
+                "libgit": types.SimpleNamespace(
+                    PyRevitGitAuthenticationError=AuthenticationError
+                ),
+                "logger": logger,
+                "_fetch_remote": mock.MagicMock(
+                    side_effect=AuthenticationError("status 401")
+                ),
+            },
+        )
+        repo_info = mock.MagicMock(directory="Tool")
+        remote = types.SimpleNamespace(Name="origin")
+        repo_info.repo.Network.Remotes = [remote]
+
+        self.assertFalse(updater.get_updates(repo_info))
+
+        logger.warning.assert_called_once()
+        text, *values = logger.warning.call_args.args
+        self.assertEqual(
+            "Can not login to origin to check for updates: Tool | status 401",
+            text % tuple(values),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

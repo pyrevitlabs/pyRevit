@@ -242,10 +242,12 @@ def get_updates(repo_info):
             _fetch_remote(remote, repo_info)
             at_least_one_fetch_was_successful = True
 
-        except libgit.PyRevitGitAuthenticationError:
-            logger.debug(
-                "Failed fetching updates. Can not login to repo to get updates: %s",
-                repo_info,
+        except libgit.PyRevitGitAuthenticationError as auth_err:
+            logger.warning(
+                "Can not login to %s to check for updates: %s | %s",
+                remote.Name,
+                repo_info.directory,
+                auth_err.msg,
             )
             continue
 
