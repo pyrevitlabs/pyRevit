@@ -12031,6 +12031,8 @@
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="p">$</span> <span class="n">pyrevit</span> <span class="n">clones</span> <span class="n">update</span> <span class="n">dev</span>         <span class="c"># update `dev` clone only</span>
 </span></code></pre></div>
 <p>Updating a git clone discards uncommitted edits to its tracked files. The edits are kept when the update can't reach the remote, the remote no longer has the branch, or your commits conflict with the remote's. In that last case, merge them with git or install the clone again. It also happens without commits of your own, after the remote branch was rewritten.</p>
+<p>A shallow clone, made with <code>git clone --depth</code>, can't be updated. Run <code>git fetch --unshallow</code> in its folder first.</p>
+<p><code>--all</code> continues after a failed update. The exit code is then <code>-1</code>.</p>
 
 
 
